@@ -446,6 +446,9 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   Fiesta inchangée à 78,5 %. Note de ce chantier : une cuisson hors LevelUp doit passer `RandomStarts` selon le mode.)
   1. `go test ./...` du décodeur, vert. Fait le 09/12 sans données à 4aa09e7 (38 paquets, code 0) ; avec les données
      de l'hôte (`-p 1`) en cours.
+     Refait le 10/12 sur a1fc91b, avec les données de l'hôte (`-p 1`) : seul rouge, les fixtures de contrat 151, que
+     les correctifs de revue changent (tirs par corps, lancers par le handle) ; recuites dans le worktree 3D (4668f9c938,
+     13 087 096 octets pour un plafond de 13 107 200), puis vertes. Cinq gardes du point 2 rejoués sous `GOWORK` : verts.
   2. Sous `GOWORK` pointé sur la branche : `go test ./internal/archlint/...` de LevelUp, en particulier
      `TestUneSeuleConversionBooleenneParPaquet`, `TestLaBriqueNeConnaitPasSonHote`, `TestFilmdecPackageVarsNeCroitPas`
      (plafond 23), `TestAucunVarDePaquetEcriteDansFilmdec`, `TestAucuneVarExporteeModifiableDansLeDecodeur`.
@@ -495,6 +498,40 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
      corrigé ; gate sans données rejoué par le pilote, code 0 ; avance rapide. Décision du user (10/12) : ces six
      replis acceptés TEMPORAIREMENT au contrôle, comme ceux de la précision. Gate du corpus relancé sur c7d1785
      (scratchpad `gate3/`).
+     Résultat sur c7d1785 (10/12) : schéma 151, toujours FAUX sur les 19 témoins, mais les FAUX qui restent sont des
+     replis acceptés par le user (précision, positions estimées des tirs), plus trois points :
+     `repli_sonde_non_lancee_porte_relachee` (5 témoins), `repli_visee_du_tir_lue_dans_le_record` (1), et V-3 sur le
+     vieux film à générations toujours à 1 (3 -> 50, accepté par la décision du 10/12). Le repli du lancer au plus
+     proche a disparu ; il ne reste plus de tirs hors vie ailleurs. 64 lignes de filet en perte, dont 35 déjà
+     présentes au passage précédent et 29 neuves (dégâts hors unité -1 sur deux témoins, liens projectile vers tir,
+     grappin sur un vieux film). Instruction ligne par ligne en cours (Sonnet, `instr_pertes/`).
+     Instruction faite : écarts attendus, la base y était fausse (tirs sans unité ou d'arme inconnue du jeu, coup
+     mortel compté hors corps alors qu'il est dans `damage[]`, arme au sol dessinée avant son premier mouvement,
+     candidats de socle devenus de vrais socles ; sonde non lancée : couverture du fil devenue complète, déduit ;
+     visée lue dans le record : 57 tirs de plus sur 396cfc92, repli déjà au registre). Deux défauts du code neuf,
+     corrigés avant le tag (agent, items 8 et 9) : (D1) le lancer prend la PREMIÈRE piste d'une clé de projectile
+     réutilisée, 55 lancers sur 170 mal posés et 14 liens projectile vers tir perdus ; (D2) une fin de vie allongée
+     par un tir dépasse le début de la piste suivante du slot (64 cas, un vieux film, 13 grappins raccourcis). Point
+     non établi, gardé tel quel (prudent) : une prise de socle devenue ambiguë sur a521164d.
+     D1 et D2 corrigés (1e14ab2 à 209a742 ; `coverage.tracks.endsBounded`, `overlaps`), NOTICE.md mis à jour (7967d8f).
+     Gate du corpus sur 209a742 (scratchpad `gate4/`) : les pertes de D1 et D2 ont disparu (liens projectile vers tir
+     de a349fea8 et 4f77afc1, grappins de a349fea8) ; `overlaps` = 0 sur les 19 témoins, 64 fins bornées sur a349fea8.
+     Restent : les FAUX R-1 acceptés (précision, positions estimées), V-3 sur 50247b26 (accepté), sonde non lancée (5)
+     et visée lue dans le record (1), 52 lignes de filet toutes instruites (a), sauf la prise ambiguë (c). Acceptation
+     du user demandée pour les deux replis anciens et les 52 filets, puis inscription au manifeste. replay-equiv lancé.
+     Acceptation du user (10/12) : inscrite, 132 décisions bornées à leur valeur et à leur témoin (`config/
+     replay_corpus.toml`, commit 849896cc8d de `feat/rejeu-3d-hindsight`).
+     replay-equiv, passe de comparaison (20 films, `equiv1/`) : 20 différents, attribués par étape nommée (le
+     harnais compare par position, et l'étape neuve `pings` décale tout). Écarts par étape : `pings` neuve (reprise
+     15) ; `score` 20 (courbe de score, reprise 27) ; `killsource` 20 (règles de kills, A.1-A.2) ; `fire` 20 (tir
+     tronqué, unité, précision) ; `damages` 16 (catégorie, A.3) ; `gestures` 16 (unité de l'en-tête) ;
+     `grappleReads` 15 (grappin sur un objet, comptes en hausse seulement) ; `killRefs` 6, `eliminations` 2 (causes et
+     icônes, comptes identiques) ; `zones` 3 (type et hauteur) ; `artifact` 20 (schéma 151). Aucun compte en baisse.
+     `-update` puis passe de vérification : 20 identiques sur 20 ; références refigées (34d8c17). Goldens d'assemblage
+     refigés (a1fc91b) : chaque ligne changée vient d'un compteur neuf, d'un repli de tir nommé, du repli du lancer
+     retiré ou des tirs recomptés. Gate final du corpus avec les décisions inscrites (10/12, `gate5/`, code 0) : banc de vérité ok sur
+     les 19 témoins, schéma 130 -> 151, toutes les pertes restantes passent par une décision inscrite. Le gate signale 21
+     décisions du 29/11 (décodeur v1.7.0) sans effet : à retirer du manifeste avec la montée de C.1.
   6 (fait le 09/12, avancé). Revue du diff cumulé : deux relecteurs Sonnet (lot 3D ; causes, gestes, backlog). Aucun
      P0 ni P1. P2 corrigés : effacement de la courbe de score par `AttachScoreTimeline(doc, nil)`, tests de l'auteur du
      geste. P2 au backlog : voir Découvertes.
@@ -509,9 +546,36 @@ Modèle : Sonnet par lot ; revue adversariale (Sonnet) par lot sur A.2 et A.3 (a
   5. Témoin d'unification (D-20) : pour 20 films du parc (dont 5 Forge, 5 CTF, 5 Fiesta, 2 des versions 1.9 / 1.10),
      document de sa copie contre document de la branche, sur les sections reprises (après correspondance des noms de
      D-15) ; chaque écart est expliqué.
+     Fait le 10/12 (scratchpad `temoin_unif/SYNTHESE.md`, 20 films, 1.9 à 1.13, Forge, CTF, Fiesta, grandes batailles) :
+     27 groupes d'écarts. 12 où notre sortie est plus juste (objectifs : 339 kills d'objectif sur 340 contre 150 sur
+     64e32547 ; prises et sécurisations conformes au tableau des scores ; causes de mort justes pour 26 joueurs sur 26 sur
+     b1b62f38). 7 où la sienne porte plus, vérifiés par le pilote : AUCUN ne touche une section reprise (D-20) ;
+     `src` des dégâts et causes `unknown` qui en découlent = forme différente, son hôte adapté en B.2 (D-15) ; colonnes
+     de vitalité du plein débit = `[!]` de A.5 ligne 21 ; causes sans piste du tueur écartées = règle documentée
+     (`document_kill_causes.go`) ; restent trois écarts de contenu antérieurs à la piste, que sa scène lit : postures
+     accroupi et glissade (0 chez nous contre 422 et 426 sur 64e32547 ; notre lecture `i29` / `i62` ne donne rien sur ces
+     builds, les siennes viennent de la cinématique), responsable d'un dégât perdu quand sa piste est finie
+     (`document_damage.go:189`, depuis v1.6.0), pose des projectiles collés publiée brute (depuis v1.7.0). 8
+     indéterminés, chacun avec la mesure qui trancherait (drapeau neutre de 7aa132d1, portage en plus, visée des tirs,
+     `endFrame` à une trame près, dégâts sur une piste finie, saut sur les builds 1.11 et avant, refus de munitions).
+     Décision du user (10/12) : après le tag. Les trois écarts entrent en B.2 (item B.2 bis) et sortent dans une v1.10.1
+     du décodeur, que la montée de C.1 exige à la place de v1.10.0.
   5 bis. Témoin de non-régression du rejeu entier : les comptes par section de `replay-corpus-gate` (pas seulement
      tirs et touches) comparés à v1.9.4 ; toute baisse d'une section est expliquée ou bloquante.
+     Fait le 10/12 sur `gate5/` (base : la release, décodeur v1.9.5, même sortie que v1.9.4 hors précision) : 47 comptes
+     en baisse, sur 7 témoins. Tous sont soit des filets instruits et inscrits au point 3 (dégâts hors unité, socles
+     candidats, durée des armes au sol, prise ambiguë de a521164d, lien projectile vers tir de 11de8353, armes des
+     stats de tir de 084a804d), soit un transfert exact entre deux causes de fin de vie (`died` vers `killed` : 3 sur
+     084a804d, 4 sur 60ae07c4, 1 sur 4f77afc1, par la règle du tir de la mort). Aucune baisse inexpliquée.
   6. Revue adversariale du diff cumulé de la piste (Sonnet).
+     Relecture des correctifs du 10/12 (375881b à a1fc91b, relecteur Sonnet neuf) : aucun P0 ni P1, 16 conditions
+     vérifiées ; trois P2 au backlog (lancer dont une naissance voisine l'emporte sur le handle ; piste de clé sans borne
+     haute, mesurée : 1 lancer sur 168 placés par le handle partage sa piste sur les 19 témoins ; tir de tourelle entre
+     deux vies publiées du même joueur, sans compteur).
+  7. (10/12, en cours) levelup-6b et levelup-39 prévenus, rien ne bloque ; v1.9.5 (`main` du décodeur) fusionnée dans la
+     branche (5fd6e90, seul conflit : la ligne `go get` du README) ; README à v1.10.0 ; branche poussée, PR #47 ; CI :
+     tout vert sauf golangci-lint (15 constats : constantes, complexité, De Morgan), corrigés sans changement de sortie
+     (agent Sonnet, goldens et fixtures de contrat comme témoins) avant la fusion.
   7. Prévenir la session v1.9.4 si elle est ouverte, puis tag `v1.10.0`, release GitHub disant chaque changement de
      sortie (dont : cause et icône des kills de mêlée d'abordage, du Scrap Cannon et de la grenade à pointes ; le
      schéma saute à 151).
@@ -536,6 +600,12 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   compilation de son hôte. Témoins : `go vet ./...` sans erreur ; ses tests Go et vitest ciblés verts ; le témoin
   d'unification A.7.5 rejoué depuis son serveur sur 5 films ; à l'écran du pilote par capture : un match natif et un
   match CTF identiques avant/après sur les sections adaptées (tirs, morts, gestes).
+- [ ] **B.2 bis** (décision du user du 10/12, après le tag v1.10.0) Les trois écarts de contenu du témoin A.7.5, dans
+  une v1.10.1 du décodeur, chacun statué `[x]` ou `[!]` selon ce que sa scène lit vraiment au contrôle à l'écran de B.2 :
+  (1) postures accroupi et glissade : chercher d'abord pourquoi notre lecture `i29` / `i62` ne donne rien sur les builds
+  récents ; une estimation par la cinématique, s'il le faut, est un repli nommé soumis au user ; (2) responsable d'un
+  dégât gardé quand sa piste est finie (`replay/document_damage.go:189`) ; (3) pose des projectiles collés en unités
+  du jeu, si sa conversion se prouve. Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
 - [ ] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
   paquet Go `theater` (ouvrir un dossier de données, enregistrer un match, lancer / annuler / prioriser une
   construction, priorité « High », état, mesure du dossier, suppression d'un match ou d'une carte, état des
