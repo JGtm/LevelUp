@@ -23,7 +23,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"levelup/go-api/internal/ctxkeys"
@@ -122,25 +121,14 @@ func jetonsDuJoueur(ctx context.Context, tokens TokenFunc) (*domain.HaloTokens, 
 
 // avecFiletAuth exécute fn (un enregistrement qui lit ses jetons par [jetonsDuJoueur]) sous le filet du refus
 // d'authentification : le filet relit le joueur du contexte pour re-dériver SON jeton. Sans joueur, fn tourne
-// seul et rend [ErrNoPlayer] avant toute requête.
-func avecFiletAuth(ctx context.Context, fn func(context.Context) error) error {
+// seul et rend [ErrNoPlayer] avant toute requête. `refus` dit si l'erreur de la scène est un refus
+// d'authentification (`errors.Is(err, theater.ErrAuthRejected)`, posé par `host_on.go` qui seul importe la scène).
+func avecFiletAuth(ctx context.Context, refus func(error) bool, fn func(context.Context) error) error {
 	if xuid := joueurDe(ctx); xuid != "" {
 		ctx = ctxkeys.WithHaloXUID(ctx, xuid)
 	}
-	_, err := tokencache.RetryWithFreshTokens(ctx, estRefusAuth, func(ctx context.Context) (struct{}, error) {
+	_, err := tokencache.RetryWithFreshTokens(ctx, refus, func(ctx context.Context) (struct{}, error) {
 		return struct{}{}, fn(ctx)
 	})
 	return err
-}
-
-// estRefusAuth dit si l'erreur de la scène est un refus 401 ou 403 d'un service Halo. La scène ne type pas ce
-// refus : elle le range sous le texte « Halo service returned HTTP <code> ». Si ce texte change, le filet ne se
-// déclenche plus et l'enregistrement échoue une fois de plus avant qu'un nouvel essai rende un jeton frais :
-// `TestEstRefusAuth` tient le texte attendu.
-func estRefusAuth(err error) bool {
-	if err == nil {
-		return false
-	}
-	msg := err.Error()
-	return strings.Contains(msg, "Halo service returned HTTP 401") || strings.Contains(msg, "Halo service returned HTTP 403")
 }

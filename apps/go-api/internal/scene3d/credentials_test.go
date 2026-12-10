@@ -164,23 +164,6 @@ func TestJetonsDuJoueur_JetonsDUnAutrePorteurIgnores(t *testing.T) {
 	}
 }
 
-func TestEstRefusAuth(t *testing.T) {
-	for _, tc := range []struct {
-		err  error
-		want bool
-	}{
-		{errors.New("register m: match data: Halo service returned HTTP 401"), true},
-		{errors.New("register m: summary: Halo service returned HTTP 403"), true},
-		{errors.New("register m: match data: Halo service returned HTTP 500"), false},
-		{errors.New("autre"), false},
-		{nil, false},
-	} {
-		if got := estRefusAuth(tc.err); got != tc.want {
-			t.Errorf("estRefusAuth(%v) = %v, attendu %v", tc.err, got, tc.want)
-		}
-	}
-}
-
 // poserJetonsEtHook arme le cache de jetons du joueur et la re-dérivation de production (hooks de `tokencache`).
 func poserJetonsEtHook(t *testing.T, xuid string, derivations *int) {
 	t.Helper()
@@ -199,20 +182,26 @@ func poserJetonsEtHook(t *testing.T, xuid string, derivations *int) {
 }
 
 // Un refus 401 ou 403 rejoue l'enregistrement UNE fois, avec le jeton frais du même joueur.
+// Le refus de la scène est ici un sentinelle : la reconnaissance du vrai refus (`theater.ErrAuthRejected`) est
+// celle de `estRefusAuth`, testée sous l'étiquette `scene3d`.
+var errRefusTest = errors.New("refus d'authentification")
+
+func estRefusTest(err error) bool { return errors.Is(err, errRefusTest) }
+
 func TestAvecFiletAuth_RefusRejoueUneFoisAvecJetonFrais(t *testing.T) {
 	const xuid = "1000000000000099"
 	var derivations int
 	poserJetonsEtHook(t, xuid, &derivations)
 
 	var vus []string
-	err := avecFiletAuth(WithPlayer(context.Background(), xuid), func(ctx context.Context) error {
+	err := avecFiletAuth(WithPlayer(context.Background(), xuid), estRefusTest, func(ctx context.Context) error {
 		j, err := jetonsDuJoueur(ctx, nil)
 		if err != nil {
 			return err
 		}
 		vus = append(vus, j.SpartanToken)
 		if len(vus) == 1 {
-			return errors.New("register: match data: Halo service returned HTTP 401")
+			return errRefusTest
 		}
 		return nil
 	})
@@ -231,18 +220,18 @@ func TestAvecFiletAuth_SecondRefusRendLErreurEtAutreErreurNeRejouePas(t *testing
 	ctx := WithPlayer(context.Background(), xuid)
 
 	essais := 0
-	err := avecFiletAuth(ctx, func(context.Context) error {
+	err := avecFiletAuth(ctx, estRefusTest, func(context.Context) error {
 		essais++
-		return errors.New("Halo service returned HTTP 403")
+		return errRefusTest
 	})
 	if err == nil || essais != 2 {
 		t.Errorf("erreur %v, %d essai(s) : attendu un refus après UN seul rejeu", err, essais)
 	}
 
 	essais = 0
-	err = avecFiletAuth(ctx, func(context.Context) error {
+	err = avecFiletAuth(ctx, estRefusTest, func(context.Context) error {
 		essais++
-		return errors.New("Halo service returned HTTP 500")
+		return errors.New("erreur autre")
 	})
 	if err == nil || essais != 1 {
 		t.Errorf("erreur %v, %d essai(s) : une autre erreur ne se rejoue pas", err, essais)
@@ -251,7 +240,7 @@ func TestAvecFiletAuth_SecondRefusRendLErreurEtAutreErreurNeRejouePas(t *testing
 
 func TestAvecFiletAuth_SansJoueurNeRejoueRien(t *testing.T) {
 	essais := 0
-	err := avecFiletAuth(context.Background(), func(ctx context.Context) error {
+	err := avecFiletAuth(context.Background(), estRefusTest, func(ctx context.Context) error {
 		essais++
 		_, err := jetonsDuJoueur(ctx, jetonsTest(t))
 		return err

@@ -158,3 +158,16 @@ func TestAvecEtiquetteLesBibliothequesSansJeuRendentLaCauseTypee(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+// Le filet d'authentification ne se déclenche que sur le refus TYPÉ de la scène : rouge si `estRefusAuth` ne le
+// reconnaît plus, et aucune comparaison de texte ne le remplace.
+func TestEstRefusAuth_SeulLeRefusTypeDeLaScene(t *testing.T) {
+	if !estRefusAuth(fmt.Errorf("register m: match data: %w", theater.ErrAuthRejected)) {
+		t.Error("le refus typé de la scène doit déclencher le filet")
+	}
+	for _, err := range []error{nil, errors.New("Halo service returned HTTP 401"), theater.ErrMapUnknown} {
+		if estRefusAuth(err) {
+			t.Errorf("estRefusAuth(%v) = true : seul theater.ErrAuthRejected déclenche le filet", err)
+		}
+	}
+}

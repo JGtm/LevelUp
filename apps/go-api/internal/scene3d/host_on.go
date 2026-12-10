@@ -92,7 +92,7 @@ func (h *Host) Close(grace time.Duration) {
 // Halo ([WithPlayer]). m.Chunk0 est le premier morceau du film, décompressé.
 func (h *Host) Register(ctx context.Context, xuid string, m domain.Replay3DMatch) error {
 	match := theater.Match{ID: m.ID, MapName: m.MapName, ModeName: m.ModeName, Chunk0: m.Chunk0}
-	return registerError(avecFiletAuth(WithPlayer(ctx, xuid), func(ctx context.Context) error {
+	return registerError(avecFiletAuth(WithPlayer(ctx, xuid), estRefusAuth, func(ctx context.Context) error {
 		return h.h.Register(ctx, match)
 	}))
 }
@@ -168,3 +168,7 @@ func removalError(err error) error {
 	}
 	return err
 }
+
+// estRefusAuth dit si l'erreur de la scène est un refus d'authentification d'un appel qui porte les jetons du joueur
+// (401 ou 403) : la scène le type par [theater.ErrAuthRejected], son message est inchangé.
+func estRefusAuth(err error) bool { return errors.Is(err, theater.ErrAuthRejected) }
