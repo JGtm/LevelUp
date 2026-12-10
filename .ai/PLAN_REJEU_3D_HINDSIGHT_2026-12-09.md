@@ -651,7 +651,7 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   corpus) importé depuis l'archive sans ses statistiques : aucun drapeau, AVANT (a2a5a7bf, sa copie du décodeur, schéma
   150) comme APRÈS (schéma 152) ; pas une régression de B.2 (Découvertes) ; contrôle CTF versé à la collection `verifs`
   (`h3d-b2-ctf`, décision du user du 10/12). Statut B.2 : `[x]` ; le point CTF `[!]` -> `verifs`.
-- [ ] **B.2 ter** (D-22, D-23) Ses versions jusqu'à v0.2.8 et le suivi durable :
+- [x] **B.2 ter** (D-22, D-23) Ses versions jusqu'à v0.2.8 et le suivi durable :
   Rendu (10/12, agent Sonnet, `91780e2d` fusion de v0.2.8, `f6c2f924` outil `tools/upstream-watch.mjs`, `9c9b0d03`
   usage dans `docs/TODO.md`, `b1b9b804` test de contrat `internal/build/publishedcontract`, non poussés) : six conflits,
   tous dans sa copie du décodeur, gardée supprimée ; aucune lecture neuve à adapter (`grenadeLabels`, `abilityLabels`,
@@ -703,6 +703,9 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
      plus). Accepté par le user (10/12 ; question posée en « 3 ms », corrigée auprès de lui : 3 trames, environ 0,1 s)
      et inscrit (bc6da85f66, 391e29f4f7) ; gate rejoué : code 0, `fb1a1a72` ok. Gardes archlint sous GOWORK, suite
      avec données `-p 1` et lint : verts. PR #50 du décodeur ouverte.
+     Publication (10/12, pilote) : PR #50 fusionnée (`c6cc4e8` sur `main`, CI 6 sur 6), tag `v1.11.1`, release GitHub,
+     version servie par le proxy Go ; branche supprimée. Fork monté sur v1.11.1 (`15cad875`, build et vet 0,
+     `publishedcontract` vert). Item 2 `[x]`.
   3. Outil de veille dans le fork : liste ses commits depuis la dernière fusion, en deux groupes (sa copie du décodeur ;
      le reste), avec les canaux du document qu'ils lisent.
   4. Test de contrat dans le fork : sur les fixtures de contrat de notre décodeur, chaque canal que sa scène lit existe
