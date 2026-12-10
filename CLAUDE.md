@@ -545,7 +545,7 @@ git commit -m "refactor(phase2): ..."
   première lecture du jeu par le serveur en production, chemin tiré du réglage et jamais de l'environnement ; dossier des
   fichiers 3D choisi par le joueur ; `IT3D_EKUR_DIR` lue par la scène seule ; crédit du contributeur, clause 7(b) ;
   amendement du 2026-11-30 : onglet Tâches `/admin/tasks` (routes `desktop/replay-3d/jobs/*`), dossier 3D commun à deux serveurs
-  (verrous de construction et présence sous `.verrous/`, file et index sous `<Data>/replay3d-state/`, tampon de format jamais
+  (présence et dernière ouverture sous `.verrous/`, verrous de construction tenus par la scène sous `<data>/locks` depuis le 2026-12-10, file et index sous `<Data>/replay3d-state/`, tampon de format jamais
   descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`); amendement du 2026-12-08 : images « Vue 3D » publiées avec les fonds, libellé « Satellite » ; amendement du 2026-12-10 : la scène est appelée dans le serveur de bureau (`internal/hostserver` du fork), décodeur publié sans copie, réseau = client HTTP + identifiants prêtés par LevelUp avec la garde `netguard` dans le `Transport`, verrous et révision de cache à la scène, `ErrGameNotFound` typé) ·
   `0052` **temps forts : détection et clips** (détecteur pur `analysis/highlights`, un fichier par match à côté de l'artefact
   de rejeu, aucune écriture en base ; signaux à poids en quatre paliers, regroupement des actes par valeur, fusion des moments

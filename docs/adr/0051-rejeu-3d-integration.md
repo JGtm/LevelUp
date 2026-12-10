@@ -75,7 +75,7 @@ map-images brick (`himap -> himodule -> ooz`), and through the adapter's own rea
 (`internal/scene3d`). This is allowed because LevelUp is AGPL-3.0 and section 13 of the GPLv3 permits combining a
 GPLv3 work with an AGPLv3 one. The hosted server never links it: it is built without the tag, and
 `cmd/server/licence_gplv3_test.go` enforces it on two walks of the import graph (without the tag, no forbidden
-package at all; with the tag, `ooz` only through `internal/scene3d`). The decoder and its upstream source are listed
+package at all; with the tag, `ooz` only through `internal/scene3d`). Since 2026-12-10 the scene module also carries its own copy of the same decoder (package `third_party/files-reader/ooz` of the module, GPLv3, symbols kept in a namespace so that it links next to the brick copy); it is reached only through the scene module, hence only through `internal/scene3d`. The decoder and its upstream source are listed
 in `apps/desktop/THIRD_PARTY_NOTICES.md`, which the desktop package ships.
 
 ## Consequences
@@ -275,7 +275,7 @@ revision of the scene's cache, the scene's source of game and Halo data, and the
   versions 0.2.2 to 0.2.8 (182 commits) without answering our pull requests; merged on our side, they only collided
   with his own copy of the film decoder. The fork `github.com/JGtm/installation-08`, called Hindsight in our
   credits, is therefore the source of the scene, not a stopgap. The `replace` in `apps/go-api/go.mod` points at a
-  numbered tag of the fork (`v0.2.8-levelup.1`, branch `integration/hindsight`) and is no longer removed "when the
+  numbered tag of the fork (`v0.2.8-levelup.N`, branch `integration/hindsight`; the exact tag is the one `go.mod` names) and is no longer removed "when the
   contributor merges". We merge HIS versions into the fork, never the other way round, once per LevelUp version.
   The pull requests stay open on his side, with nothing waited for. The module path stays
   `github.com/llampwall/infinite-theater-3d`, so that a later return to his repository only changes the `replace`.
