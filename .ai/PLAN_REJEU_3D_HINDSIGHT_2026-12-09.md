@@ -108,6 +108,12 @@ la vue de dessus « Satellite » ; un seul décodeur dans le binaire ; aucune pe
 - **D-23** (user, 2026-12-10) : ses versions v0.2.2 à v0.2.8 entrent dans ce plan, donc dans la 8.3.0 (étape B.2 ter),
   avec son correctif de décodeur (grenades de distributeur liées à leur détonation dans un film de matchmaking :
   fenêtre de suppression 66 ms -> 250 ms, son commit `aad49ba3`) reporté dans notre décodeur.
+- **D-24** (user, 2026-12-10) : la scène reste APPELÉE DE L INTÉRIEUR du serveur de bureau de LevelUp, comme avant (option
+  « programme à côté » refusée). Fait qui l a posé : depuis sa 0.2, sa couche serveur (134 fichiers, 24 000 lignes, les 94
+  adresses `/api` que sa page 3D interroge) vit dans `cmd/infinite-theater-3d`, en `package main` ; ses bibliothèques
+  (60 000 lignes) sont sous `internal/`. Le plan supposait un paquet `internal/server` : il n existait déjà plus à
+  `eef64907`. Conséquence : B.3 sort sa couche serveur dans un paquet importable de notre fork, en limitant le coût des
+  fusions de ses versions (D-22) ; la méthode est fixée par une sonde (B.3, item 0).
 
 ## Pistes et chemin critique
 
@@ -690,6 +696,13 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
      (sœur intacte supprimée 32 ms après la détonation, film `5d1df471`) existe AVANT comme après : décision du pilote,
      pas un effet du correctif, non bloquant (Découvertes). Préparation de la v1.11.1 (schéma 154, chronique, gate du
      corpus, équivalence, goldens, fixtures 154) confiée à un agent Sonnet ; PR, tag et release par le pilote.
+     Préparation (10/12) : décodeur 709b1a4 (schéma 154, chronique v154), b38caf8 (équivalence 20/20), a8338a2
+     (goldens) ; worktree 3D a3b4822104 (base : décodeur v1.11.0 et les 8 décisions de la v1.11.0), 1380c3c23f
+     (fixtures 154, 8,0 Mo). Gate du corpus : 153 -> 154 sur les 19 témoins, 18 ok, `fb1a1a72` en PERTE sur
+     `grenadeItems/duree-totale` (181 839 -> 181 836 trames : deux grenades finies à leur détonation, une liée de
+     plus). Accepté par le user (10/12 ; question posée en « 3 ms », corrigée auprès de lui : 3 trames, environ 0,1 s)
+     et inscrit (bc6da85f66, 391e29f4f7) ; gate rejoué : code 0, `fb1a1a72` ok. Gardes archlint sous GOWORK, suite
+     avec données `-p 1` et lint : verts. PR #50 du décodeur ouverte.
   3. Outil de veille dans le fork : liste ses commits depuis la dernière fusion, en deux groupes (sa copie du décodeur ;
      le reste), avec les canaux du document qu'ils lisent.
   4. Test de contrat dans le fork : sur les fixtures de contrat de notre décodeur, chaque canal que sa scène lit existe
@@ -744,6 +757,13 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
   proxy Go OK ; levelup-39 prévenu (sa v1.11.0, règle des touches, schéma 153, se rebase dessus).
   Statut B.2 bis : 1 accroupi `[x]`, glissade `[!]` (manque accepté par le user), 2 `[x]`, 3 `[!]`, 4 `[x]`, 5 `[!]`. Gate : celui de A.7 (corpus, équivalence, goldens, contrat), puis tag v1.10.1.
 - [ ] **B.3** Entrée pour un hôte, refaite sur 0.2.x à partir de l'ancienne #10 (liste fermée) :
+  0. (D-24) Sonde, avant tout code de `theater` : comment rendre sa couche serveur de `cmd/infinite-theater-3d`
+     importable au moindre coût de fusion. Piste à éprouver d abord : un paquet ENGENDRÉ (copie mécanique des fichiers de
+     `cmd/`, clause `package` réécrite, fichiers propres à l exécutable exclus) plus un fichier écrit à la main qui
+     exporte les entrées ; régénéré après chaque fusion, ses fichiers d origine restent intacts. À mesurer : compilation,
+     effets de bord des `init`, entrées à exporter pour l ancienne API de `theater`, coût d une fusion simulée.
+     Repli : déplacement des fichiers avec détection des renommages par git. Le gate de B.3 remplace
+     `./internal/server/...` par le paquet retenu.
   paquet Go `theater` (ouvrir un dossier de données, enregistrer un match, lancer / annuler / prioriser une
   construction, priorité « High », état, mesure du dossier, suppression d'un match ou d'une carte, état des
   bibliothèques, `ErrMapUnknown`, résumé d'un match enregistré) ; serveur (règle d'origine et révision de cache
