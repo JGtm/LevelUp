@@ -87,10 +87,6 @@ type Scene3DShared interface {
 	OpenedAt(dataDir string, mapKeys []string) (map[string]time.Time, error)
 	// ForgetOpened retire la date d'ouverture d'une carte qui n'existe plus.
 	ForgetOpened(dataDir, mapKey string) error
-	// PurgeBuildLocks supprime les fichiers de verrou de construction dont ni la carte ni le match n'existent dans
-	// maps et que personne ne tient ; rend leur nombre. Un verrou tenu, la présence des hôtes et le tampon de format
-	// ne sont jamais touchés.
-	PurgeBuildLocks(dataDir string, maps []domain.Replay3DMapUsage) (removed int, err error)
 }
 
 // Replay3DService tient la scène du rejeu 3D : son ouverture selon le réglage « Rejeu 3D », son service

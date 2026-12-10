@@ -19,9 +19,6 @@ import (
 // Compiled dit si la scène est compilée dans ce serveur : vrai avec l'étiquette `scene3d`.
 const Compiled = true
 
-// *Gate est le point d'accroche des constructions de la scène : la contrainte se vérifie à la compilation.
-var _ theater.BuildGate = (*Gate)(nil)
-
 // Host est l'hôte de la scène, ouvert sur le dossier des fichiers 3D.
 type Host struct {
 	h        *theater.Host
@@ -30,26 +27,27 @@ type Host struct {
 
 // Open ouvre l'hôte de la scène sur cfg.DataDir et démarre sa file de constructions. Un seul hôte
 // existe par processus : un second [Open] rend [ErrAlreadyOpen] tant que le premier n'est pas fermé.
-// L'hôte construit sous le verrou entre processus du dossier ([Gate]) et y tient sa présence
-// ([HostPresent]) jusqu'à sa fermeture.
+// La scène tient ses propres verrous de construction entre processus ; l'hôte tient sa présence
+// ([HostPresent]) jusqu'à sa fermeture. Le réseau que la scène emprunte est le client de [NewHTTPClient] et les
+// jetons du joueur de l'appel de [Host.Register].
 func Open(ctx context.Context, cfg Config) (*Host, error) {
-	gate, err := NewGate(cfg.DataDir)
-	if err != nil {
-		return nil, err
-	}
 	presence, err := takePresence(cfg.DataDir)
 	if err != nil {
 		return nil, err
 	}
+	tokens := cfg.Tokens
 	tc := theater.Config{
-		DataDir:       cfg.DataDir,
-		GameRoot:      cfg.GameRoot,
-		AllowOrigin:   cfg.AllowOrigin,
-		BuildRevision: cfg.BuildRevision,
-		BuildGate:     gate,
-	}
-	if cfg.Source != nil {
-		tc.Source = cfg.Source
+		DataDir:     cfg.DataDir,
+		GameRoot:    cfg.GameRoot,
+		AllowOrigin: cfg.AllowOrigin,
+		HTTPClient:  NewHTTPClient(cfg.HTTP),
+		Credentials: func(ctx context.Context) (theater.Credentials, error) {
+			jetons, err := jetonsDuJoueur(ctx, tokens)
+			if err != nil {
+				return theater.Credentials{}, err
+			}
+			return theater.Credentials{Spartan: jetons.SpartanToken, Clearance: jetons.ClearanceToken}, nil
+		},
 	}
 	h, err := theater.Open(tc)
 	if errors.Is(err, theater.ErrAlreadyOpen) {
@@ -93,7 +91,10 @@ func (h *Host) Close(grace time.Duration) {
 // Register enregistre un match auprès de la scène, avec le jeton du joueur xuid pour ses lectures de l'API
 // Halo ([WithPlayer]). m.Chunk0 est le premier morceau du film, décompressé.
 func (h *Host) Register(ctx context.Context, xuid string, m domain.Replay3DMatch) error {
-	return registerError(h.h.Register(WithPlayer(ctx, xuid), theater.Match{ID: m.ID, MapName: m.MapName, ModeName: m.ModeName, Chunk0: m.Chunk0}))
+	match := theater.Match{ID: m.ID, MapName: m.MapName, ModeName: m.ModeName, Chunk0: m.Chunk0}
+	return registerError(avecFiletAuth(WithPlayer(ctx, xuid), func(ctx context.Context) error {
+		return h.h.Register(ctx, match)
+	}))
 }
 
 // registerError range le refus d'une carte inconnue (theater.ErrMapUnknown) sous l'erreur de domaine, qui garde
@@ -131,7 +132,7 @@ func (h *Host) Usage() (domain.Replay3DUsage, error) {
 	if err != nil {
 		return domain.Replay3DUsage{}, fmt.Errorf("scene3d: mesure du dossier: %w", err)
 	}
-	out := domain.Replay3DUsage{Libraries: u.Libraries, Textures: u.Textures, Other: u.Other}
+	out := domain.Replay3DUsage{Libraries: u.Libraries, Other: u.Other}
 	for _, m := range u.Maps {
 		out.Maps = append(out.Maps, domain.Replay3DMapUsage{
 			MapKey: m.MapKey, Bytes: m.Bytes, MapBytes: m.MapBytes, LayerBytes: m.LayerBytes, MatchIDs: m.MatchIDs,
@@ -153,7 +154,11 @@ func (h *Host) RemoveMap(mapKey string) (int64, error) {
 }
 
 func buildStatus(s theater.Status) domain.Replay3DBuildStatus {
-	return domain.Replay3DBuildStatus{State: s.State, Progress: s.Progress, Error: s.Error}
+	st := domain.Replay3DBuildStatus{State: s.State, Progress: s.Progress, Error: s.Error}
+	if errors.Is(s.Err, theater.ErrGameNotFound) {
+		st.Err = domain.ErrReplay3DGameNotFound
+	}
+	return st
 }
 
 // removalError traduit le refus de la scène pendant une construction en erreur de domaine.

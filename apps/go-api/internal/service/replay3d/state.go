@@ -251,7 +251,11 @@ func librariesState(loc i18n.Locale, sc domain.Replay3DBuildStatus) domain.Repla
 	case domain.Replay3DBuildReady:
 		st.Message = i18n.Msg(loc, "replay3d.libraries.ready", nil)
 	case domain.Replay3DBuildFailed:
-		st.Message = i18n.Msg(loc, "replay3d.libraries.failed", nil)
+		if errors.Is(sc.Err, domain.ErrReplay3DGameNotFound) {
+			st.Message = i18n.Msg(loc, "replay3d.libraries.game_not_found", nil)
+		} else {
+			st.Message = i18n.Msg(loc, "replay3d.libraries.failed", nil)
+		}
 	}
 	return st
 }

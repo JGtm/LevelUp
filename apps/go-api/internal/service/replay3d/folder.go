@@ -47,8 +47,8 @@ type FolderConfig struct {
 	PeerPresence port.Scene3DPeerPresence
 	// Format est le format des fichiers que ce serveur construit. Le zéro (inconnu) désarme la garde de format.
 	Format domain.Replay3DFormat
-	// Shared tient les dates d'ouverture communes des cartes et le ménage des verrous de construction du dossier
-	// des fichiers 3D. Nil : l'éviction ne lit que l'index de ce serveur et aucun verrou n'est purgé.
+	// Shared tient les dates d'ouverture communes des cartes du dossier des fichiers 3D. Nil : l'éviction ne lit
+	// que l'index de ce serveur.
 	Shared port.Scene3DShared
 	// ReadFormat et RaiseFormat lisent et portent le tampon de format du dossier. Nils : la garde est désarmée.
 	ReadFormat  port.Scene3DFormatRead

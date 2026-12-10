@@ -75,17 +75,14 @@ func TestHostPresent_DeuxHotes(t *testing.T) {
 	}
 }
 
-// Le fichier d'un hôte mort (verrou rendu par le noyau) est un reste : il ne compte pas et se supprime. Les
-// verrous de construction et tout autre fichier ne sont jamais touchés.
+// Le fichier d'un hôte mort (verrou rendu par le noyau) est un reste : il ne compte pas et se supprime. Tout
+// autre fichier n'est jamais touché.
 func TestHostPresent_SupprimeLesRestes(t *testing.T) {
 	dir := t.TempDir()
-	g := newTestGate(t, dir)
-	release, ok := g.TryAcquire("weapons")
-	if !ok {
-		t.Fatal("TryAcquire")
-	}
-	defer release()
 	lockDir := filepath.Join(dir, lockDirName)
+	if err := os.MkdirAll(lockDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	reste := filepath.Join(lockDir, presenceFilePrefix+"mort"+lockFileSuffix)
 	autre := filepath.Join(lockDir, "notes.txt")
 	for _, p := range []string{reste, autre} {
@@ -103,9 +100,6 @@ func TestHostPresent_SupprimeLesRestes(t *testing.T) {
 	}
 	if _, err := os.Stat(autre); err != nil {
 		t.Errorf("un fichier étranger ne se touche pas : %v", err)
-	}
-	if _, err := os.Stat(g.pathOf("weapons")); err != nil {
-		t.Errorf("un verrou de construction ne se supprime pas : %v", err)
 	}
 }
 

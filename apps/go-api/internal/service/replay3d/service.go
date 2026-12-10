@@ -75,7 +75,7 @@ type Service struct {
 type hosted struct {
 	scene    port.Scene3D
 	at       port.Scene3DPlacement
-	shared   port.Scene3DShared // dates d'ouverture communes et ménage des verrous du dossier ; nil : désarmé
+	shared   port.Scene3DShared // dates d'ouverture communes du dossier ; nil : désarmé
 	dates    sharedDates
 	stateDir string // dossier d'état de ce serveur : file et index ; vide, rien ne se range sur disque
 	handler  http.Handler

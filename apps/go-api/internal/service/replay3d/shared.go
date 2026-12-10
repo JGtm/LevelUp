@@ -2,7 +2,7 @@ package replay3d
 
 // shared.go — ce que le service dit et lit, dans le dossier des fichiers 3D, pour que deux serveurs qui le partagent
 // ne s'évincent pas à l'aveugle : la dernière ouverture COMMUNE de chaque carte (un fichier vide par carte, daté à
-// chaque ouverture par n'importe quel serveur) et le ménage des fichiers de verrou orphelins. L'index de ce serveur
+// chaque ouverture par n'importe quel serveur) L'index de ce serveur
 // reste la référence quand le fichier commun manque ; le plafond reste celui du réglage de ce serveur. Sans
 // [FolderConfig.Shared], rien de ceci ne s'écrit ni ne se lit.
 
@@ -162,26 +162,4 @@ func (d *sharedDates) currentOpenKey() string {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.openKey
-}
-
-// purgeLocks supprime les fichiers de verrou de construction que plus aucune carte ni aucun match n'appelle : ceux
-// des cartes de u, moins celles que cette éviction vient de retirer (removed), restent. Un verrou tenu par un autre
-// processus n'est jamais supprimé.
-func (s *Service) purgeLocks(ctx context.Context, h *hosted, u domain.Replay3DUsage, removed map[string]int64) {
-	if h.shared == nil {
-		return
-	}
-	maps := make([]domain.Replay3DMapUsage, 0, len(u.Maps))
-	for _, m := range u.Maps {
-		if _, gone := removed[m.MapKey]; !gone {
-			maps = append(maps, m)
-		}
-	}
-	n, err := h.shared.PurgeBuildLocks(h.at.DataDir, maps)
-	if err != nil {
-		slog.WarnContext(ctx, "replay3d: ménage des verrous de construction incomplet", "data_dir", h.at.DataDir, "removed", n, "err", err)
-	}
-	if n > 0 {
-		slog.InfoContext(ctx, "replay3d: verrous de construction orphelins supprimés", "removed", n)
-	}
 }
