@@ -921,8 +921,15 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
   sans `-tags=scene3d` 0 (sans option d édition de liens), tests `scene3d` étiquetés et non étiquetés verts, `archlint` vert.
   Restent pour C.2 : fixtures en colonnes (2 Go, 3 web). Vérif écran ajoutée à C.6 : mur de la zone de colline en 3D,
   couleurs d équipe du HUD de la scène.
-- [ ] **C.2** Fixtures en colonnes régénérées (`LEVELUP_REGEN_COLUMNS_FIXTURES=1`) ; tests du décodeur côté LevelUp.
-- [ ] **C.3** Catégorie par touche (D-10, D-14) : concordance mesurée sur le parc régénéré (touches fatales, catégorie
+- [x] **C.2** Fixtures en colonnes régénérées (`LEVELUP_REGEN_COLUMNS_FIXTURES=1`) ; tests du décodeur côté LevelUp.
+  Rendu (11/12, agent Sonnet, `5e56bf2025`, `1ed443962d`) : fixtures en colonnes au schéma 154 (elles dataient du 130 ;
+  écart expliqué : champs des schémas 131 à 154, pistes allégées à 500 ms, `upZ`/`downZ`/`typeId` servis ; document
+  fabriqué : un champ de plus décale le compteur de remplissage, déduit) ; aucun identifiant ni chemin du poste. Témoin 2D
+  « véhicules » : vert sur la release, rouge dès les fixtures 151 ; cause : film `a521164d`, trois armes au repos hors carte
+  deviennent des occupations des socles 12, 22, 23 (compte à rebours 97 s au lieu de 127 s, un cycle de plus à la fin),
+  règle acceptée par le user le 10/12 (`config/replay_corpus.toml`, décision vérifiée par le pilote) : témoin régénéré.
+  Rejoué par le pilote : `replayview` vert, vitest `features/match-replay` 7 343 verts.
+- [ ] **C.3** Catégorie par touche (dépendance, 11/12 : les documents du parc portent la catégorie seulement après la régénération unique de C.5 (règle 19) ; C.3 se fait juste après elle, avant C.6) (D-10, D-14) : concordance mesurée sur le parc régénéré (touches fatales, catégorie
   par touche contre catégorie de la mort, par arme), rangée dans `annexes_rejeu_3d_hindsight/concordance_categorie.md`
   avec le verdict (au moins 95 % ou non) pour la session qui fera l'affichage. Aucun code d'interface ni d'API ici.
 - [ ] **C.4** Gates : `go test ./...` et `-tags=integration` des paquets touchés, `go test -tags=scene3d ./internal/scene3d/...`,
