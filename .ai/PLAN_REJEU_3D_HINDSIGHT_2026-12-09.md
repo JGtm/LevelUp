@@ -897,6 +897,22 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
   `internal/scene3d` adapté à `theater` 0.2.x et à ses verrous (D-8). Amendement de l'ADR 0051 (verrous de
   Hindsight, décodeur unifié, copies rangées dans son module, nom Hindsight dans le crédit ; fork permanent de D-22 :
   fusion de ses versions une fois par version de LevelUp, outil de veille, test de contrat).
+  Rendu 1 (10/12, agent Sonnet, 4 commits 1b89f5f2ac..856d97f1f3 sur `feat/rejeu-3d-hindsight`, après fusion de la release
+  ca0ca7c325 ; un `replace` temporaire vers un dossier local, laissé non commité par une étape antérieure, retiré par le
+  pilote) : décodeur v1.11.1, `replace` au tag du fork, paquet web de la release (intégrité vérifiée par le pilote) ;
+  réseau prêté avec la garde netguard dans le `Transport` (test rouge sans elle), jetons par `tokencache` ; `BuildGate`,
+  `BuildRevision`, `Usage.Textures` retirés ; `ErrGameNotFound` typé (fr, en) ; ADR 0051 amendée, ligne 0051 de
+  `CLAUDE.md`, remerciements ; décisions de parité du décodeur v1.11.1 (plafonds de façade, polarités, clé
+  `hinf_spike_grenade`, 21 décisions du 29/11 sans effet retirées). BLOQUANT trouvé : lien `-tags=scene3d` en échec,
+  symboles `ooz` en double (copie de la scène rangée dans son module par B.1, plus la brique du lecteur de LevelUp ;
+  sources C++ identiques au code près, vérifié par le pilote). Le témoin de B.1 ne couvrait pas le lien de LevelUp.
+  Correctif du fork (agent Sonnet, décision du pilote dans le cadre de D-3 : copies gardées) : espace de noms
+  `it3d_ooz` et pont `it3d_ooz_decompress` (e9b2559e ; intersection des symboles vide, lien `-tags=scene3d` et tests de
+  `scene3d` verts sans option d édition de liens) ; refus de jetons Halo typé `theater.ErrAuthRejected` (387a9bdd ; la
+  reconnaissance par le texte était fragile, constat de l agent). Tag `v0.2.8-levelup.2` et préversion (sans paquet web
+  neuf). Les PR #13 et #14 n en ont pas besoin pour l application du contributeur seule.
+  Rendu 2 en cours : montée au tag .2 et `errors.Is`, hauteur des zones d objectif transmise comme chez lui, deux
+  rouges du témoin 2D « véhicules » à dater, nom FR de la grenade à pointes en EN (règle de `weapon_names.toml`).
 - [ ] **C.2** Fixtures en colonnes régénérées (`LEVELUP_REGEN_COLUMNS_FIXTURES=1`) ; tests du décodeur côté LevelUp.
 - [ ] **C.3** Catégorie par touche (D-10, D-14) : concordance mesurée sur le parc régénéré (touches fatales, catégorie
   par touche contre catégorie de la mort, par arme), rangée dans `annexes_rejeu_3d_hindsight/concordance_categorie.md`
