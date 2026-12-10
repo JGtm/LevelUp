@@ -666,6 +666,14 @@ Modèle : Sonnet ; B.3 revue adversariale en fin de lot.
      (routes de l'application autonome qui prennent un chemin dans le corps : import et export de film, dossier des
      matchs) : décision du pilote pour B.3, l'entrée de l'hôte ne les monte pas, comme l'ancien mux de l'hôte (aucun
      changement de comportement).
+     Correctifs (10/12, agent Sonnet, 141a004a, 12dc8d74, 45759d27, d2e7d387, 5359740f, non poussés) : gardes de taille
+     de `himodule` et filet `internal/panicguard` (build de la file, pools `parallel` et `ekurport`) ; compte du
+     trailer borné par les octets restants ; profondeur de `mapvar` bornée à 64 (15 mesurés sur les deux variantes
+     disponibles) ; noms de fichiers de variante de jeu refusés hors nom local, côté écriture et côté `haloapi` ;
+     dossier du jeu de l'hôte passé aux poses, aux armes Forge et aux cônes de lumière. Chaque test rouge avant, vert
+     après. Rejoué par le pilote : build et vet 0, tests des sept paquets touchés verts, aucun xuid ni chemin du poste.
+     Témoin : 3 documents identiques octet pour octet. Item 5 `[x]`. Découverte : le filet ne couvre pas la
+     comptabilité de `pump` après le build (simple tenue de compte, laissée).
   1. Fusion de son tag `v0.2.8` dans `integration/hindsight` (conflits attendus : sa copie du décodeur seulement, gardée
      supprimée). Contrôle des lectures neuves de sa scène contre les canaux renommés de D-15.
   2. Son correctif de décodeur `aad49ba3` reporté dans notre décodeur, avec crédit, mesuré sur le parc ; publié dans la
