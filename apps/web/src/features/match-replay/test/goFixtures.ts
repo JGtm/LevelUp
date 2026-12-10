@@ -27,7 +27,8 @@
  *    Les sept fixtures par build ne gardent qu'UN POINT DE PISTE SUR CINQ (`pointsStride`,
  *    déclaré par entrée) : le document plein pèserait 5,86 Mio pour le jeu, contre un plafond
  *    de 3 Mio, et ces fixtures servent le contrat de FORME, pas la reproduction du document
- *    servi. `000d5950` reste intacte.
+ *    servi. `000d5950` reste intacte. Leurs séries à pleine cadence sont coupées de la même façon, à un
+ *    échantillon toutes les 500 ms (`fullRateStrideMS`, déclaré par entrée ; décision du 2026-12-10).
  *
  * LE DOSSIER NE PORTE QU'UN SEUL JEU, celui de la version courante : la régénération Go
  * supprime celui de la version précédente (l'historique git garde le reste).
@@ -69,6 +70,14 @@ export interface GoFixtureEntry {
    * supposer. `000d5950` reste à 1, document intact.
    */
   pointsStride: number
+  /**
+   * L'ÉCART DE TEMPS MINIMAL, en ms, gardé entre deux échantillons des séries à pleine cadence
+   * (`tracks[].fullRate`, `projectiles[].fullRate`, `groundWeapons[].flight.fullRate`) ; le premier,
+   * le dernier et les lacunes sont toujours gardés. 0 = séries intactes (`000d5950`). DÉCLARÉ pour la
+   * même raison que `pointsStride` : un test qui compterait des échantillons de pleine cadence doit
+   * lire ce pas, pas le supposer.
+   */
+  fullRateStrideMS: number
 }
 
 /** Le manifeste écrit par Go : la version du producteur et les documents publiés. */
@@ -100,7 +109,9 @@ function entreeValide(e: GoFixtureEntry): boolean {
     Number.isInteger(e.bytes) &&
     e.bytes > 0 &&
     Number.isInteger(e.pointsStride) &&
-    e.pointsStride >= 1
+    e.pointsStride >= 1 &&
+    Number.isInteger(e.fullRateStrideMS) &&
+    e.fullRateStrideMS >= 0
   )
 }
 
