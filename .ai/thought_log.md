@@ -1,3 +1,9 @@
+## [2026-12-11] Rejeu 3D : LevelUp sur Hindsight 0.2.8 et le décodeur v1.11.1, fusionné dans la release (étapes C.1, C.2, C.4) - En cours
+
+- **Décision** : scène appelée dans le serveur de bureau au tag `v0.2.8-levelup.3` du fork, réseau et identifiants prêtés par LevelUp (garde réseau dans le `Transport`, refus de jetons typé), décodeur v1.11.1 ; C.3 (concordance) déplacée après la régénération unique du parc de C.5.
+- **Résultats** : deux défauts trouvés avant fusion et corrigés dans le fork : symboles du décompresseur en double au lien de la version de bureau (copie de la scène isolée) ; entrée de la scène pour un hôte qui ne traduisait pas le document publié (dégâts, gestes, rechargements, vitalité, accroupi perdus dans LevelUp ; trouvé par la revue finale Fable, test sur la forme publiée et CI du fork ajoutés). Gates C.4 verts, deux relectures Sonnet sans constat. Fusion `8cb436abc1`.
+- **Conclusion** : reste C.5 (CI de la release, prévenir la session des images Satellite ; à la publication : régénération unique, rattrapages, mesures), C.3, puis C.6 (vérifications à l écran du user).
+
 ## [2026-12-10] Rejeu 3D : version du fork publiée, propositions ouvertes chez le contributeur (étape B.6) - Complété
 
 - **Décision** : tag `v0.2.8-levelup.1` sur la branche d intégration du fork, préversion GitHub avec le paquet de la scène ; propositions reconstruites sur le `main` actuel du contributeur et empilées, anciennes fermées avec renvoi.

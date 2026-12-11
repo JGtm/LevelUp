@@ -932,7 +932,7 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
 - [ ] **C.3** Catégorie par touche (dépendance, 11/12 : les documents du parc portent la catégorie seulement après la régénération unique de C.5 (règle 19) ; C.3 se fait juste après elle, avant C.6) (D-10, D-14) : concordance mesurée sur le parc régénéré (touches fatales, catégorie
   par touche contre catégorie de la mort, par arme), rangée dans `annexes_rejeu_3d_hindsight/concordance_categorie.md`
   avec le verdict (au moins 95 % ou non) pour la session qui fera l'affichage. Aucun code d'interface ni d'API ici.
-- [ ] **C.4** Gates : `go test ./...` et `-tags=integration` des paquets touchés, `go test -tags=scene3d ./internal/scene3d/...`,
+- [x] **C.4** Gates : `go test ./...` et `-tags=integration` des paquets touchés, `go test -tags=scene3d ./internal/scene3d/...`,
   `make desktop-test`, e2e Windows du serveur, specs de rasterisation, `npx vitest run` complet une fois par le pilote,
   `make check-types`. Revue adversariale du diff cumulé (Sonnet), puis revue finale (Fable) de A + B + C.
   Gates (11/12, pilote, en série, journaux lus en entier) : `go test ./...` 0 (255 paquets ok) ; `-tags=integration` des
@@ -952,7 +952,14 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
   fork par le même agent. P2 : trois inexactitudes de l ADR 0051 et de `CLAUDE.md` corrigées (`7a89978465`) ; ancien dépôt
   de textures de la scène (455 Mo, plus lu) : backlog. Reste sans défaut : serveur hébergé sans la scène, réseau prêté,
   causes de mort, mise à jour du dossier 3D sans perte de match (déduit pour la lecture des dossiers de match).
-- [ ] **C.5** Fusion de `feat/rejeu-3d-hindsight` dans `release/v8.3.0`, CI lue. À la publication de la 8.3.0 (geste du
+  Correctif (11/12, agent Sonnet, vérifié par le pilote) : `fromPublishedDocument` appliqué à l entrée de l hôte, type servi =
+  forme publiée, test sur la forme publiée rouge (2 sur 3) puis vert, test de contrat corrigé ; workflow `levelup-guards`
+  du fork (build, tests `theater`, `hostserver`, `publishedcontract`, `--check`, types et tests de l entrée) : vert sur
+  GitHub ; correctif reporté sur les PR #13 et #14 (poussées avec garde). Tag `v0.2.8-levelup.3` (db40b317), paquet de la
+  scène neuf (sha256 92648779…c870, aucun chemin du poste, `crouchCommand` présent dans le paquet). LevelUp `645a75d181` :
+  module et paquet au même tag, ADR 0051 complétée ; rejoué : `make check-types` 0, build `-tags=scene3d` 0, tests `scene3d`
+  verts, vitest `match-replay` + `lib/replay` + `lib/desktop` 8 229 verts. Pas de seconde ronde de revue (aucun P0 restant).
+- [ ] **C.5** Fusion de `feat/rejeu-3d-hindsight` dans `release/v8.3.0`, CI lue. Fusion faite le 11/12 (`8cb436abc1`, la release n avait reçu que les notes du plan depuis la dernière synchronisation de la branche). À la publication de la 8.3.0 (geste du
   user) : régénération UNIQUE du parc, puis `backfill-usage-summary` (résumés d usage, révision `us9` du décodeur v1.11.1, D-20), puis `backfill-pad-tiers --force` (prises de socle, D-20), puis `backfill-killsource --force`, puis mesure « après » `diag-precision-film`
   rangée dans `mesures-precision/v1.10.0-<date>/` et comparée à v1.9.4 (D-11), puis `diag-portages` sur les 10 films de
   A.5 ter point 9 (copies des bases), à version égale.
