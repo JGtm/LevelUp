@@ -1,3 +1,9 @@
+## [2026-12-11] Image Satellite de Chasm : base du bas remplie par symétrie - Complété
+
+- **Décision** : la base du bas sortait noire (toits sans texture) ; Chasm est symétrique par demi-tour (94 % de la carte se superpose), chaque pixel noir prend celui de son vis-à-vis quand ce dernier n est pas noir. Les 4 carrés noirs des ponts, noirs aussi chez leur vis-à-vis, sont laissés (choix du user : pas de contenu inventé).
+- **Résultats** : 65 % des pixels noirs remplis, la base du bas montre ses sols ; calage inchangé.
+- **Conclusion** : chantier des images Satellite clos.
+
 ## [2026-12-11] Images Satellite régénérées avec la scène Hindsight : 62 cartes refaites, 51 gardées - Complété
 
 - **Décision** : à la demande du user, toutes les cartes rendues de nouveau par la page de la release sur la scène Hindsight 0.2.8, avec les contournements adaptés à cette scène (sols rangés dans le décor, calque Forge, rendu lancé à la main sur les cartes où la page ne le fait pas, coupe basse pour le losange de Recharge). Une nouvelle image n est versée que si elle couvre autant de zone jouable que l ancienne et n est pas nettement plus sombre.
