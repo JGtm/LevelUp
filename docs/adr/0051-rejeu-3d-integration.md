@@ -282,7 +282,11 @@ revision of the scene's cache, the scene's source of game and Halo data, and the
 - **Two tools keep the fork honest.** `tools/upstream-watch` (in the fork) lists what his new versions change in his
   decoder code, so that each change is carried into OUR decoder by hand, with credit. A contract test of the fork
   (`internal/build/publishedcontract`) fails when the scene reads a channel our replay document does not publish
-  (renamed field, missing channel).
+  (renamed field, missing channel). The host entry `mountScene` adapts the document exactly as LevelUp serves it, with
+  the same `fromPublishedDocument` as the standalone fetch, and its test feeds the published shape (fixed on 2026-12-11
+  after the final review: the entry had read the application's shape, so a host lost damage, gestures, reloads, vitals
+  and crouch). The fork's workflow `levelup-guards` runs these guards, `genhostserver --check` and the embed tests on
+  every push to `integration/hindsight` and `pr/**`.
 - **The scene is called from inside the desktop server.** The scene's own server layer (134 files) is generated into
   the fork's `internal/hostserver` by `tools/genhostserver`, which leaves the contributor's files intact; its
   `routes.txt` sorts every route of his application (served, or refused), and an unsorted route stops the generation.
