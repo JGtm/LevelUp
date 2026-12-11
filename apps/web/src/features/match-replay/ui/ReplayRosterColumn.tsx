@@ -11,7 +11,7 @@
  *
  * UNE SEULE FICHE, DEUX FORMES (`ReplayPlayerCard`) : la LIGNE (nom, cellules d'équipement, F / M / A, barres sur toute la largeur),
  * qui prend la largeur de la colonne ; et, pour une GRANDE ÉQUIPE (`grandeEquipe` : plus de `PLACES_PAR_CAMP_MAX_RANGEE` places dans
- * un camp), la MINI, rangée par paires côte à côte sous l'en-tête de camp, sans en-tête de colonne, sans défilement ni
+ * un camp), la MINI avec ses compteurs F / M / A (`compteurs`), rangée par paires côte à côte sous l'en-tête de camp, sans en-tête de colonne, sans défilement ni
  * compression. Les autres effectifs gardent leurs lignes : la part des équipes est alors une zone à défilement vertical dont les
  * fiches gardent leur hauteur, et l'en-tête de chaque camp reste collé en haut pendant que ses fiches passent. LE DÉFILEMENT GARDE
  * L'OURLET : les anneaux d'une fiche (jusqu'à 5 px hors du bord) ne sont jamais rognés par la zone qui défile, qui leur réserve une
@@ -160,6 +160,7 @@ function seatsOf(group: ReplaySeatGroup, ctx: SeatCtx) {
         selected={selectedXuid === player.xuid}
         onCard={onCard}
         actions={tileActionsFor(tileActions, player.xuid)}
+        compteurs
       />
     )
   })

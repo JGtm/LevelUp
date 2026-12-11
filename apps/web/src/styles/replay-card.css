@@ -93,6 +93,11 @@
   grid-template-rows: var(--rc-nmh) var(--rc-bh);
   grid-template-areas: 'nm' 'bars';
 }
+/* La mini de la colonne porte ses compteurs à droite du nom. */
+.rc--mini.rc--kda .rc-in {
+  grid-template-columns: minmax(0, 1fr) minmax(var(--rc-kdaw), auto);
+  grid-template-areas: 'nm kda' 'bars bars';
+}
 
 /* ─── Le nom ────────────────────────────────────────────────────────────────── */
 .rc-nm {

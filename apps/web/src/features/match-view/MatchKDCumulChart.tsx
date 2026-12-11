@@ -39,7 +39,7 @@ import type {
   MatchScoreboardRow,
 } from '@/lib/api/types'
 import { tipNumberAuto } from '@/components/charts/tipNumber'
-import { buildKdCumul, type KdCumul, type KdCumulBadge } from './_kdCumul'
+import { buildKdCumul, chipAlign, type KdCumul, type KdCumulBadge } from './_kdCumul'
 import type { MatchViewText } from './i18n'
 import { resolveXuidMeta } from './xuidMeta'
 
@@ -96,7 +96,6 @@ export function MatchKDCumulChart({ events, badges, scoreboard, meXUID, objectiv
       title={t.combatKdCumulTitle}
       series={series}
       height={340}
-      fluid
       buildOption={buildOption}
       emptyMessage={t.combatNoData}
     />
@@ -120,7 +119,11 @@ function kdCumulOption(model: KdCumul, tc: EChartsThemeColors, t: MatchViewText,
   const colorAlly = resolveToken('team-ally')
   const colorEnemy = resolveToken('team-enemy')
   const accents = { good: resolveToken('success'), bad: resolveToken('warning') }
-  const marks = { ally: badgeMarks(model, 'ally', accents, tc), enemy: badgeMarks(model, 'enemy', accents, tc) }
+  const endMs = sharedMatchEndMs(model.totalMs, filmEndMs)
+  const marks = {
+    ally: badgeMarks(model, 'ally', { accents, tc, endMs }),
+    enemy: badgeMarks(model, 'enemy', { accents, tc, endMs }),
+  }
 
   const axis = getAxisBase(tc)
   return {
@@ -133,12 +136,15 @@ function kdCumulOption(model: KdCumul, tc: EChartsThemeColors, t: MatchViewText,
       formatter: tooltipFormatter(t),
     },
     legend: { ...getLegendBase(tc), data: [t.combatTeamLabel, t.combatEnemyLabel] },
-    xAxis: matchTimeAxis(tc, sharedMatchEndMs(model.totalMs, filmEndMs)),
+    xAxis: matchTimeAxis(tc, endMs),
     yAxis: {
       ...axis,
       type: 'value',
       min: model.yMin,
       max: model.yMax,
+      // Les bornes sont la marge des pastilles (`axisBounds`), pas des valeurs à lire : leur libellé tombait contre la
+      // graduation voisine (« 65 » contre « 60 »). Le bas garde le sien quand il vaut zéro.
+      axisLabel: { ...axis.axisLabel, showMaxLabel: false, showMinLabel: model.yMin >= 0 },
     },
     series: [
       teamSeries(t.combatTeamLabel, model.ally, colorAlly, marks.ally),
@@ -178,9 +184,9 @@ function teamSeries(
 function badgeMarks(
   model: KdCumul,
   team: KdCumulBadge['team'],
-  accents: Record<KdCumulBadge['tone'], string>,
-  tc: EChartsThemeColors,
+  view: { accents: Record<KdCumulBadge['tone'], string>; tc: EChartsThemeColors; endMs: number },
 ): BadgeMarks {
+  const { accents, tc, endMs } = view
   const chipRich = (border: string) => ({
     backgroundColor: tc.tooltipBg,
     borderColor: border,
@@ -214,7 +220,7 @@ function badgeMarks(
         show: true,
         formatter: `{${toneTag}|${b.label}}`,
         rich: { g: chipRich(accents.good), b: chipRich(accents.bad) },
-        align: 'center',
+        align: chipAlign(b.tMs, endMs),
         verticalAlign: 'middle',
       },
     })

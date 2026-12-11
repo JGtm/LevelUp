@@ -4,7 +4,8 @@
  *
  * LA FORME « OURLET À BARRES » : une ligne pour le nom, les cellules d'équipement (arme, seconde arme, grenade,
  * équipement, objectif) et les compteurs F / M / A ; dessous, le bouclier au-dessus de la santé sur toute la largeur.
- * Sur la tuile les cellules passent sous le nom ; sur la mini il ne reste que le nom et les barres. Le fond est un
+ * Sur la tuile les cellules passent sous le nom ; sur la mini il ne reste que le nom, les barres et, dans la colonne
+ * seulement (`compteurs`), les compteurs F / M / A à droite du nom : la rangée du Cinéma n'a pas leur place. Le fond est un
  * aplat. AUCUN EFFET NE RECOUVRE UN TEXTE NI UNE ICÔNE : ils vivent sur le bord, dans l'ourlet ou sous le contenu
  * (`ReplayCardFx`, `styles/replay-card.css`), et la fiche garde sa marge intérieure.
  *
@@ -72,6 +73,8 @@ export interface ReplayPlayerCardProps {
   onCard?: (xuid: string) => void
   /** Suivre et l'œil de CE joueur : absent = la fiche n'a pas ces boutons. */
   actions?: TileActions
+  /** Vrai = la mini porte les compteurs F / M / A à droite du nom. La ligne et la tuile les portent toujours. */
+  compteurs?: boolean
 }
 
 /** Les classes de la boîte : sa forme, son état de vie, ses effets, et ce que la page en fait. */
@@ -90,10 +93,13 @@ function boxClasses(parts: {
   actions: boolean
   breaking: boolean
   respawning: boolean
+  /** La mini porte ses compteurs : sa grille gagne la colonne F / M / A. */
+  miniCompteurs: boolean
 }): string {
   return [
     'rc',
     `rc--${parts.forme}`,
+    parts.miniCompteurs ? 'rc--kda' : '',
     // Un joueur PARTI n'est pas mort : sa fiche prend l'habit d'une place sans joueur.
     parts.departed ? 'rc--seat rc--departed' : parts.alive ? '' : 'rc--dead',
     parts.stateClasses,
@@ -111,9 +117,10 @@ function boxClasses(parts: {
 }
 
 export function ReplayPlayerCard({
-  forme, player, doc, frame, locale, scene, scores, ally, tracked = false, selected = false, onCard, actions,
+  forme, player, doc, frame, locale, scene, scores, ally, tracked = false, selected = false, onCard, actions, compteurs = false,
 }: ReplayPlayerCardProps) {
   const t = REPLAY_TEXT[locale]
+  const avecCompteurs = forme !== 'mini' || compteurs
   const read = playerCardReadings({
     player, doc, frame, presence: scene.presence, flashFrames: scene.flashFrames,
     vitalityWindows: scene.vitalityWindows, scoreTimeline: scene.scoreTimeline, fxScene: scene.fxScene, text: t,
@@ -136,6 +143,7 @@ export function ReplayPlayerCard({
     actions: actions !== undefined,
     breaking: fx.breakDelay !== null,
     respawning,
+    miniCompteurs: forme === 'mini' && compteurs,
   })
   const style = {
     ...ficheStyle(forme, campInk(ally)),
@@ -178,7 +186,7 @@ export function ReplayPlayerCard({
             objective={read.objective}
           />
         )}
-        {forme !== 'mini' && (
+        {avecCompteurs && (
           <ReplayCountersBadge board={player.board} live={live} score={playerScoreAt(scores, player, frame)} locale={locale} />
         )}
         {state.alive ? (

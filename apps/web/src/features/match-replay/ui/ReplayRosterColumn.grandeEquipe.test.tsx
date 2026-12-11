@@ -1,6 +1,6 @@
 /**
  * Tests — la colonne des équipes en FICHES (`ReplayRosterColumn`) en GRANDE ÉQUIPE : le seuil (5 places par camp en fiches
- * en ligne, 6 en minis par paires), le 12 contre 12 (paires de minis, pas de défilement, pas de F / M / A) et la place sans
+ * en ligne, 6 en minis par paires), le 12 contre 12 (paires de minis avec leur F / M / A, pas de défilement) et la place sans
  * rendu qui garde sa cellule. Extraits de `ReplayRosterColumn.test.tsx` (seuil de taille) sans changer un test.
  */
 import { useMemo } from 'react'
@@ -16,6 +16,7 @@ import { ReplayRosterColumn } from './ReplayRosterColumn'
 import { COTES_COLONNE_FICHES, GABARIT_FICHE } from '../model/cardGabarit'
 import { trackedPlayerOf } from '../model/playerPanelLogic'
 import { REPLAY_TEXT } from '../i18n/i18n'
+import { scoreboardRow } from '../test/scoreboardRow'
 import { testReplayDoc } from '../test/testDoc'
 
 type Props = Omit<ComponentProps<typeof ReplayRosterColumn>, 'players' | 'tracked' | 'allegiance'> & {
@@ -92,11 +93,19 @@ describe('ReplayRosterColumn — Grande équipe, 12 contre 12', () => {
     expect(lignes(vue.container)).toHaveLength(24)
   })
 
-  it('aucune zone défilante, aucun en-tête de colonnes, aucune statistique F / M / A', () => {
-    const vue = render(<Colonne doc={documentParCamp(12)} scoreboard={[]} frame={10} locale="fr" onCard={vi.fn()} />)
+  it('aucune zone défilante ni en-tête de colonnes ; chaque mini porte son triplet F / M / A, sans cellule d’équipement', () => {
+    const feuille = Array.from({ length: 24 }, (_, i) =>
+      scoreboardRow(`X${i}`, `Joueur${i}`, i < 12 ? 'a' : 'b', { kills: i, deaths: 3, assists: 2 }),
+    )
+    const vue = render(<Colonne doc={documentParCamp(12)} scoreboard={feuille} frame={10} locale="fr" onCard={vi.fn()} />)
     expect(vue.container.querySelectorAll('.overflow-y-auto')).toHaveLength(0)
     expect(screen.queryByText(T.roster.colKda)).toBeNull()
-    expect(vue.container.textContent).not.toMatch(/\d\/\d\/\d/)
+    for (const mini of lignes(vue.container)) {
+      expect(mini.classList.contains('rc--kda')).toBe(true)
+      expect(mini.querySelector('.rc-kit')).toBeNull()
+    }
+    const septieme = screen.getByRole('button', { name: 'Ouvrir la fiche de Joueur7' })
+    expect(septieme.querySelector('.rc-kda')?.textContent).toBe('7/3/2')
   })
 
   it('un clic sur une fiche rend la page avec la bonne clé', () => {

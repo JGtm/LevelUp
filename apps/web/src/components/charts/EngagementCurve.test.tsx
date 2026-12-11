@@ -125,8 +125,10 @@ describe('buildEngagementOption — axe du temps partagé (Chronologie)', () => 
     expect(opt.series[0].data).toEqual([[0, 10], [60_000, 12], [120_000, 11]])
   })
 
-  it('l’axe ne rogne pas un échantillon qui dépasse la fin donnée', () => {
-    expect(build('intra', 100_000).xAxis).toMatchObject({ max: 120_000 })
+  it('l’axe s’arrête à la fin du film : les échantillons d’après la fin du jeu ne sont pas tracés', () => {
+    const opt = build('intra', 100_000)
+    expect(opt.xAxis).toMatchObject({ max: 100_000 })
+    expect(opt.series[0].data).toEqual([[0, 10], [60_000, 12]])
   })
 
   it('sans fin de match, ou en session : l’axe reste par catégories', () => {

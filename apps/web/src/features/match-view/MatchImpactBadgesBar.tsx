@@ -1,7 +1,7 @@
 /**
  * MatchImpactBadgesBar — bandeau des badges d'impact du match.
  *
- * Affiche, au-dessus des onglets de la page match, les badges narratifs
+ * Affiche, en rangée au-dessus de « Frags cumulés » (onglet Chronologie), les badges narratifs
  * calculés côté backend (analysis.ComputeMatchImpactFull) :
  *   - event-based : Premier sang, Première victime, Finisseur, Boulet,
  *     Touriste, Top Gun (timing affiché)
@@ -129,10 +129,10 @@ export function MatchImpactBadgesBar({
   )
 
   if ((!badges || badges.length === 0) && killBadges.length === 0) {
-    // Placeholder muet (style carte badge) au lieu de disparaître : la colonne
-    // garde sa place à côté du graphe Frags cumulés.
+    // Placeholder muet (style carte badge) au lieu de disparaître : la rangée garde sa place au-dessus du graphe
+    // Frags cumulés.
     return (
-      <div className="flex h-full min-h-[80px] items-center justify-center rounded-lg border border-border bg-card px-3 py-2 text-center text-xs text-muted-foreground">
+      <div className="flex h-full min-h-12 items-center justify-center rounded-lg border border-border bg-card px-3 py-2 text-center text-xs text-muted-foreground">
         {t.impactBadgesNoData}
       </div>
     )
@@ -148,7 +148,7 @@ export function MatchImpactBadgesBar({
   })
 
   return (
-    <div className="flex h-full flex-col gap-2">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
       {killBadges.map((kb) => (
         <Tooltip
           key={`equipment-kill:${kb.family}`}
@@ -189,7 +189,7 @@ export function MatchImpactBadgesBar({
           <Tooltip
             key={`${b.key}:${b.player_xuid ?? 'anon'}`}
             content={description ? <span>{description}</span> : null}
-            className="w-full flex-1"
+            className="w-full"
           >
             <div
               className={`flex h-full w-full flex-col justify-center gap-1.5 rounded-lg border bg-card px-3 py-2 ${

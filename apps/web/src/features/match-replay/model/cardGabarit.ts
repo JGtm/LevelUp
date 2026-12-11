@@ -31,7 +31,7 @@ export interface FicheGabarit {
   /** Écart entre colonnes et entre rangées, px. */
   colGapPx: number
   rowGapPx: number
-  /** Largeur minimale de la colonne du nom, du bloc F / M / A (0 : absent) et de la colonne des actions (boutons et marge droite comprises). */
+  /** Largeur minimale de la colonne du nom, du bloc F / M / A et de la colonne des actions (boutons et marge droite comprises). */
   nameColW: number
   kdaColW: number
   actionsColW: number
@@ -103,7 +103,9 @@ function fiche(forme: FicheForme, c: CotesDeForme): FicheGabarit {
   const avecKit = forme === 'tuile'
   const heightPx =
     2 * BORDURE_PX + c.padTop + c.nameRowPx + c.rowGapPx + (avecKit ? c.kitRowPx + c.rowGapPx : 0) + c.barsPx + c.padBottom
-  // La ligne met nom, cellules et F / M / A sur une rangée ; la tuile range les cellules sous le nom ; la mini n'a que le nom.
+  // La ligne met nom, cellules et F / M / A sur une rangée ; la tuile range les cellules sous le nom. Le minimum de la
+  // mini est celui du nom seul : c'est le seuil que la rangée du Cinéma lit (`COTES_RANGEE_GRANDE_EQUIPE`). Ses compteurs
+  // F / M / A ne sont posés que par la colonne (`ReplayPlayerCard`, `compteurs`), où la mini a la place de les porter.
   const contenu =
     forme === 'ligne'
       ? c.nameColW + colGapPx + LARGEUR_KIT_PX + colGapPx + c.kdaColW
@@ -131,9 +133,9 @@ export const GABARIT_FICHE: Readonly<Record<FicheForme, FicheGabarit>> = Object.
   }),
   mini: fiche('mini', {
     padTop: 6, padBottom: 5, rowGapPx: 3,
-    nameColW: 54, kdaColW: 0, actionsColW: 19,
+    nameColW: 54, kdaColW: 40, actionsColW: 19,
     nameRowPx: 14, kitRowPx: 0, barsPx: 9, shieldPx: 3, healthPx: 2,
-    namePx: 11, kdaPx: 0, respawnPx: 10, seatTextPx: 9.5,
+    namePx: 11, kdaPx: 10, respawnPx: 10, seatTextPx: 9.5,
     actionBtnPx: 13, actionIconPx: 9, actionGapPx: 2, respawnShort: true,
   }),
 })

@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { MatchHighlightEvent, MatchImpactBadge } from '@/lib/api/types'
 
-import { buildKdCumul, KD_CUMUL_MIN_SPAN_MS, valueAtMs, type KdCumulInput } from './_kdCumul'
+import { buildKdCumul, chipAlign, KD_CUMUL_MIN_SPAN_MS, valueAtMs, type KdCumulInput } from './_kdCumul'
 import type { XuidMeta } from './xuidMeta'
 
 /**
@@ -192,5 +192,14 @@ describe('buildKdCumul — les bornes de l’axe vertical', () => {
   it('DESCEND sous zéro seulement quand une pastille de mort l’exige', () => {
     const m = buildKdCumul(input({ badges: [badge('first_group_death', 20_000, 'A')] }))!
     expect(m.yMin).toBe(-5) // floor(−1,5 − 2,625) = floor(−4,125)
+  })
+})
+
+describe('chipAlign', () => {
+  it('centre la pastille sur son instant, et la rentre vers l’intérieur près d’un bord de l’axe', () => {
+    expect(chipAlign(260_000, 522_000)).toBe('center')
+    expect(chipAlign(514_000, 522_000)).toBe('right')
+    expect(chipAlign(15_000, 522_000)).toBe('left')
+    expect(chipAlign(15_000, 0)).toBe('center')
   })
 })

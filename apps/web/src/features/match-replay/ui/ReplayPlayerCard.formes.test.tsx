@@ -3,14 +3,14 @@
  * grandes équipes.
  *
  * Ce qu'ils protègent : UNE seule fiche, un seul langage — le même squelette (nom, barres, colonne des actions) aux cotes de
- * sa forme ; la mini n'a ni cellules d'équipement ni compteurs ; la mort écrit son retour à la place des barres, sous sa
+ * sa forme ; la mini n'a pas de cellules d'équipement, et ses compteurs seulement quand la colonne les pose ; la mort écrit son retour à la place des barres, sous sa
  * forme courte hors de la ligne ; le joueur suivi se lit à son nom souligné ; aucune pilule ni étiquette d'état ; la place
  * en attente a la même boîte ; Suivre et Masquer ont une place réservée, dans la rangée comme dans la colonne.
  */
 import { useMemo } from 'react'
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
 import type { MatchScoreboardRow } from '@/lib/api/types'
 import { filmAllegianceOf, NO_ALLEGIANCE } from '@/lib/replay/filmAllegiance'
@@ -111,6 +111,14 @@ describe.each(FORMES)('ReplayPlayerCard — forme %s', (forme) => {
     if (forme === 'mini') {
       expect(f.querySelector('.rc-kit, .rc-kda')).toBeNull()
       expect(f.textContent).toBe('Alpha')
+      cleanup()
+      // La mini de la colonne porte ses compteurs, jamais ses cellules d'équipement.
+      rendre(doc, 10, { compteurs: true })
+      const c = fiche('Alpha')
+      expect(c.classList.contains('rc--kda')).toBe(true)
+      expect(c.querySelector('.rc-kda')).toBeTruthy()
+      expect(c.querySelector('.rc-kit')).toBeNull()
+      expect(within(c).queryByText('Fusil')).toBeNull()
     } else {
       expect(f.querySelectorAll('.rc-kit > .rc-k')).toHaveLength(5)
       expect(f.querySelector('.rc-kda')).toBeTruthy()

@@ -86,26 +86,25 @@ export function MatchViewTabChronology({
   return (
     /* §1 — Déroulé du match (lecture chronologique) */
     <DetailSection title={t.sectionFlow}>
-      {/* Faits marquants | Frags cumulés */}
-      <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-[180px_1fr]">
-        <MatchImpactBadgesBar
-          badges={impactBadges}
-          scoreboard={scoreboard}
-          t={t}
-          playerSlug={playerSlug}
-          matchId={matchId}
-          replayAvailable={replayAvailable}
-        />
-        <MatchKDCumulChart
-          events={highlightEvents}
-          badges={impactBadges}
-          scoreboard={scoreboard}
-          meXUID={meXUID}
-          objectiveEvents={objectiveEvents}
-          endMs={endMs}
-          t={t}
-        />
-      </div>
+      {/* Faits marquants en rangée, puis « Frags cumulés » sur TOUTE la largeur : son tracé commence au même pixel que
+          les graphiques pleine largeur du dessous (`matchTimeGrid`), une colonne à côté de lui le décalait. */}
+      <MatchImpactBadgesBar
+        badges={impactBadges}
+        scoreboard={scoreboard}
+        t={t}
+        playerSlug={playerSlug}
+        matchId={matchId}
+        replayAvailable={replayAvailable}
+      />
+      <MatchKDCumulChart
+        events={highlightEvents}
+        badges={impactBadges}
+        scoreboard={scoreboard}
+        meXUID={meXUID}
+        objectiveEvents={objectiveEvents}
+        endMs={endMs}
+        t={t}
+      />
 
       {/* Le SCORE DANS LE TEMPS (film) ouvre le déroulé : c'est le fil du match.
           Sans artefact il ne rend rien, et la mise en page ne bouge pas.

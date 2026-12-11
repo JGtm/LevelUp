@@ -9,12 +9,12 @@ import type { Locale } from '@/lib/i18n/locale'
 
 import type { EngagementCurvePoint, EngagementSeriesLabels } from './EngagementCurve'
 import { engagementYAxisName } from './engagementAxisName'
-import { matchTimeAxis, matchTimeGrid, sharedMatchEndMs } from './matchTimeAxis'
+import { matchTimeAxis, matchTimeGrid } from './matchTimeAxis'
 import { CHART_BG, escapeHtml, getAxisBase, getEChartsThemeColors, getLegendBase, getTooltipBase } from './_utils'
 import { tipNumber } from './tipNumber'
 
 export function buildEngagementOption(
-  points: EngagementCurvePoint[],
+  allPoints: EngagementCurvePoint[],
   granularity: 'intra' | 'session',
   // `| undefined` plutot que `?` : un parametre REQUIS (`labels`) ne peut pas suivre un
   // parametre optionnel — alors qu'il peut suivre un parametre a valeur par defaut.
@@ -24,7 +24,10 @@ export function buildEngagementOption(
   view: { hideAttendu: boolean; labels: EngagementSeriesLabels; locale: Locale; timeAxisEndMs?: number },
 ): EChartsCoreOption {
   const { hideAttendu, labels, locale } = view
-  const time = sharedTimeAxis(points, granularity, view.timeAxisEndMs)
+  const time = sharedTimeAxis(granularity, view.timeAxisEndMs)
+  // Sur l'axe partagé, les échantillons d'après la fin du film ne décrivent aucun jeu : le serveur échantillonne la
+  // fenêtre début-fin du match enregistré, qui compte l'avant-match, donc dépasse la fin du jeu de cette durée.
+  const points = time ? allPoints.filter((p) => p.x <= time.endMs) : allPoints
   if (points.length === 0) {
     return {} as EChartsCoreOption
   }
@@ -151,16 +154,17 @@ export function buildEngagementOption(
 
 /**
  * L'axe du temps partagé de l'onglet Chronologie, ou `null` : seul le mode intra-match à qui l'on a donné la fin du match
- * le prend ; l'axe par catégories des autres modes s'arrête au dernier échantillon.
+ * le prend, et il s'arrête à cette fin, comme les graphiques tirés du film ; l'axe par catégories des autres modes
+ * s'arrête au dernier échantillon.
  */
-function sharedTimeAxis(
-  points: EngagementCurvePoint[],
-  granularity: 'intra' | 'session',
-  timeAxisEndMs: number | undefined,
-) {
+function sharedTimeAxis(granularity: 'intra' | 'session', timeAxisEndMs: number | undefined) {
   if (granularity !== 'intra' || timeAxisEndMs === undefined) return null
-  const endMs = sharedMatchEndMs(Math.max(...points.map((p) => p.x)), timeAxisEndMs)
-  return { grid: matchTimeGrid(56), xAxis: (tc: ReturnType<typeof getEChartsThemeColors>) => matchTimeAxis(tc, endMs) }
+  const endMs = timeAxisEndMs
+  return {
+    endMs,
+    grid: matchTimeGrid(56),
+    xAxis: (tc: ReturnType<typeof getEChartsThemeColors>) => matchTimeAxis(tc, endMs),
+  }
 }
 
 /** Les valeurs d'une courbe : des couples `[instant, valeur]` sur l'axe du temps, des valeurs seules sur l'axe par catégories. */
