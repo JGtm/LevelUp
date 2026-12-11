@@ -103,7 +103,7 @@ func (h *harness) seedIndex(states map[string]string) {
 	matches := map[string]any{}
 	var ready []string
 	for id, st := range states {
-		matches[id] = map[string]any{"title_slug": "halo_infinite", "registered": st == "ready", "standard": map[string]any{"state": st}, "high": map[string]any{}}
+		matches[id] = map[string]any{"title_slug": "halo_infinite", "registered": st == "ready", "registered_rev": replay3d.RegistrationRev, "standard": map[string]any{"state": st}, "high": map[string]any{}}
 		if st == "ready" {
 			ready = append(ready, id)
 		}

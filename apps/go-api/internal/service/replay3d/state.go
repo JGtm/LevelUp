@@ -119,6 +119,9 @@ func (s *Service) settled(ctx context.Context, h *hosted, fullID, titleSlug, qua
 	sc := h.scene.Status(fullID, quality)
 	switch sc.State {
 	case domain.Replay3DBuildReady:
+		if h.registrationStale(fullID) { // la demande suivante l'enregistre de nouveau, la scène refait ce qui en dépend
+			return domain.Replay3DQualityState{State: domain.Replay3DBuildOutdated, Message: i18n.Msg(loc, "replay3d.outdated", nil)}
+		}
 		s.markOpened(ctx, h, titleSlug, fullID)
 		return domain.Replay3DQualityState{State: domain.Replay3DBuildReady, Progress: 1}
 	case domain.Replay3DBuildBuilding, domain.Replay3DBuildQueued:

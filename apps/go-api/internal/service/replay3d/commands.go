@@ -96,7 +96,7 @@ func (s *Service) Prepare(ctx context.Context, ref port.Replay3DRef, quality str
 		return domain.Replay3DMatchState{}, domain.ErrReplay3DUnavailable
 	}
 	it := queueItem{TitleSlug: ref.TitleSlug, MatchID: info.FullID, XUID: ref.XUID, Quality: quality, Requested: true, EnqueuedAt: s.now()}
-	if h.scene.Status(info.FullID, quality).State == domain.Replay3DBuildReady {
+	if h.scene.Status(info.FullID, quality).State == domain.Replay3DBuildReady && !h.registrationStale(info.FullID) {
 		s.markOpened(ctx, h, ref.TitleSlug, info.FullID) // déjà prêt : rien à construire, le rejeu s'ouvre
 		return s.matchState(ctx, h, info, ref.TitleSlug), nil
 	}

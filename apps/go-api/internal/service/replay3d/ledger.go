@@ -119,13 +119,16 @@ type indexMatch struct {
 	// MapNames, ModeNames et PlayedAt sont ce que la page des tâches montre d'un match qui n'est plus en file : les
 	// libellés d'affichage par langue (choisis à la lecture par la langue de la requête) et la fin du match, notés
 	// avec l'issue, vides pour un match noté avant eux.
-	MapNames   i18n.Text    `json:"map_names,omitempty"`
-	ModeNames  i18n.Text    `json:"mode_names,omitempty"`
-	PlayedAt   time.Time    `json:"played_at,omitzero"`
-	Registered bool         `json:"registered"`
-	LastOpened time.Time    `json:"last_opened,omitzero"`
-	Standard   indexQuality `json:"standard"`
-	High       indexQuality `json:"high"`
+	MapNames   i18n.Text `json:"map_names,omitempty"`
+	ModeNames  i18n.Text `json:"mode_names,omitempty"`
+	PlayedAt   time.Time `json:"played_at,omitzero"`
+	Registered bool      `json:"registered"`
+	// RegisteredRev est la révision d'enregistrement ([RegistrationRev]) sous laquelle la scène a enregistré le match ;
+	// zéro pour un match enregistré avant elle.
+	RegisteredRev int          `json:"registered_rev,omitempty"`
+	LastOpened    time.Time    `json:"last_opened,omitzero"`
+	Standard      indexQuality `json:"standard"`
+	High          indexQuality `json:"high"`
 }
 
 func (m *indexMatch) quality(q string) *indexQuality {
@@ -285,7 +288,8 @@ func (h *hosted) noteRun(ctx context.Context, it queueItem, st indexQuality, run
 func (h *hosted) markRegistered(ctx context.Context, it queueItem) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.matchLocked(it.MatchID, it.TitleSlug).Registered = true
+	m := h.matchLocked(it.MatchID, it.TitleSlug)
+	m.Registered, m.RegisteredRev = true, RegistrationRev
 	h.persistIndexLocked(ctx)
 }
 

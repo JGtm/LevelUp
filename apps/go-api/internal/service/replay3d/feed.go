@@ -343,9 +343,9 @@ func (s *Service) ensureKillCauses(ctx context.Context, info matchInfo, it queue
 	}
 }
 
-// registerAndPrepare enregistre le match auprès de la scène s'il ne l'est pas, le met en construction et attend
-// l'issue. Un match que l'index tient pour enregistré mais que la scène ne connaît plus (dossier vidé à la main)
-// s'enregistre une fois de nouveau.
+// registerAndPrepare enregistre le match auprès de la scène s'il ne l'est pas, ou s'il l'est sous une révision
+// d'enregistrement plus ancienne, le met en construction et attend l'issue. Un match que l'index tient pour
+// enregistré mais que la scène ne connaît plus (dossier vidé à la main) s'enregistre une fois de nouveau.
 func (s *Service) registerAndPrepare(ctx context.Context, h *hosted, it queueItem, fullID string, m domain.Replay3DMatch) outcome {
 	for attempt := range 2 {
 		if !h.isRegistered(fullID) {
@@ -353,6 +353,8 @@ func (s *Service) registerAndPrepare(ctx context.Context, h *hosted, it queueIte
 				return s.registerFailure(ctx, fullID, err)
 			}
 			h.markRegistered(ctx, it)
+		} else if h.registrationStale(fullID) && !s.refreshRegistration(ctx, h, it, m) {
+			return outcome{state: outcomeInterrupted}
 		}
 		if h.wasCancelled() {
 			return outcome{state: indexCancelled}

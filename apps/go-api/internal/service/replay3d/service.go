@@ -90,6 +90,8 @@ type hosted struct {
 	endedTried map[string]bool // dates de fin déjà demandées au registre dans ce processus
 	// bgTried : les demandes (clés) déjà rangées de fond dans ce processus ; une demande n'est rangée de fond qu'une fois.
 	bgTried map[string]bool
+	// refreshTried : les matchs dont le nouvel enregistrement (révision d'enregistrement périmée) a échoué dans ce processus.
+	refreshTried map[string]bool
 	// meta : ce que le registre dit des matchs vus par la page des tâches (par identifiant complet) ; metaTried : les
 	// matchs dont la lecture a déjà été tentée dans ce processus, qu'elle ait réussi ou non.
 	meta       map[string]matchInfo
