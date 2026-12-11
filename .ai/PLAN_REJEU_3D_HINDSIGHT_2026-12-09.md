@@ -973,6 +973,7 @@ Modèle : Sonnet ; skills `arch-rules`, `frontend-patterns`, `color-tokens` selo
 - [ ] **C.6** Vérifications à l'écran pour le user, ajoutées à la collection `verifs` : ouverture d'un match natif et
   d'un match Forge en 3D, Seul / Masquer / Mettre en évidence, export vidéo avec HUD, vue « Satellite » ; Catalyst en 3D :
   sols de pierre sombre avec des plaques de mousse, pas un vert uni.
+  Vu par le user le 11/12 : match Forge en 3D (Detachment, HD) éclairé et texturé, vitesse de lecture juste. Restent les autres lignes.
 
 ## Statuts, ordre, clôture
 
