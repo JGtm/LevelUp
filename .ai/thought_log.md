@@ -123020,3 +123020,13 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 **Décision technique principale :** le bail `dblease` d'un chemin devient un jeton servi dans l'ordre d'arrivée (`verrous.Jetons`, canal de capacité 1 ; essai direct quand la place est libre, donc sans file d'attente). Les quatre fonctions de prise partagent la même file ; signatures et erreurs inchangées. Le rejeu des notes reçoit l'option `skill.WithBetweenBursts` : entre deux rafales, `yieldBetweenBursts` rend le verrou de la base du joueur et le reprend derrière les écrivains en attente. Câblée dans le recalcul d'exclusion et de révision (`MatchRecomputer`), l'étape 1.585 et l'étape LUSR incrémentale de l'après-synchronisation ; une reprise refusée arrête le rejeu (rien n'est rangé) et l'après-synchronisation reprend le verrou avant l'étape suivante ou s'arrête. `RecomputeLUSRCanonical` (CLI, admin) et le rejeu d'après-import OpenSpartan prennent le tour de travail long sans céder (l'écrivain partagé y est tenu tout le rejeu). ADR 0013 et 0047 amendés.
 **Résultats observés :** tests rouges avant le code (ordre [0 4 1 2 3] et demandeur servi après 100 reprises ; écrivain court en échec à 5 s pendant le recalcul) puis verts, `-race -count=20` vert ; mutations rouges (cession sans reprise : rafales sans verrou ; cession absente : écrivain court en échec). Preuve sur copie des bases, recalcul réel du joueur principal (1 188 matchs) avec persistance et écrivain court en boucle : avant, verrou tenu 83,5 s d'un tenant, 13 écrivains courts sur 14 en échec à 5 s, persistance bloquée 80,6 s sur l'écrivain partagé ; après, 77 tenues de 2,9 s au plus, 0 échec sur 57 écritures, attente au plus 2,2 s, recalcul 84,8 s contre 83,5 s (+1,5 %), notes et composantes identiques. Coût du passage de main sous contention : 1,2 à 2,3 µs contre 0,3 µs. Calcul des notes de performance laissé sous le verrou : environ 1 s mesurée.
 **Conclusion / prochaine étape :** découvertes hors périmètre : le post-score Halo 5 et les étapes d'après-import OpenSpartan autres que le LUSR écrivent la base du joueur sans bail.
+
+## [2026-12-11] Nom français de la grenade Spike
+
+**Statut** : Complété
+
+**Décision** : nom français officiel donné par le user le 11/12, « Grenade directionnelle » (`config/titles/halo_infinite/mappings/weapon_names.toml`). Le démarrage du serveur met à jour la ligne de `weapon_name_labels` (UPDATE si le nom diffère) ; le catalogue de libellés du rejeu le prend à la régénération du parc prévue à la publication de la 8.3.0.
+
+**Résultats** : tests ciblés verts (mappings, weapons, replaylabels, archlint).
+
+**Suite** : publication de la 8.3.0 par le user, puis séquence de production du plan 3D Hindsight (C.5) et concordance (C.3).

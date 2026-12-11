@@ -45,7 +45,7 @@ hinf_vestige_carbine = { en = "Vestige Carbine", fr = "Carabine Vestige" }
 hinf_frag_grenade   = { en = "Frag Grenade", fr = "Grenade frag" }
 hinf_plasma_grenade = { en = "Plasma Grenade", fr = "Grenade plasma" }
 hinf_dynamo_grenade = { en = "Dynamo Grenade", fr = "Grenade dynamo" }
-hinf_spike_grenade  = { en = "Spike Grenade", fr = "Spike Grenade" }
+hinf_spike_grenade  = { en = "Spike Grenade", fr = "Grenade directionnelle" }
 
 # Hors arsenal (lot « kills hors arme a feu », 2026-08-29). Ces cles ne se resolvent
 # PAS par weapon_id : elles viennent du pont killicon (source de degat jpt! -> weapon_key).
