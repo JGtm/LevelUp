@@ -344,7 +344,7 @@ describe('SquadSynergyHistoryTable — repère « rejeu 3D »', () => {
     const { container } = renderWithProviders(
       <SquadSynergyHistoryTable rows={[makeRow({ has_replay: true, has_replay_3d: true })]} playerSlug="me" />,
     )
-    const lien = screen.getByRole('link', { name: 'Ouvrir le rejeu en 3D de ce match' })
+    const lien = screen.getByRole('button', { name: 'Ouvrir le rejeu de ce match, en 2D ou en 3D' })
     expect(lien.querySelector('[data-replay-3d-badge]')).not.toBeNull()
     expect(container.querySelectorAll('[data-replay-3d-badge]')).toHaveLength(1)
   })

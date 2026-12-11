@@ -2964,11 +2964,31 @@ en = "{count, plural, one {# win} other {# wins}}"
 fr = "{count, plural, one {# défaite} other {# défaites}}"
 en = "{count, plural, one {# loss} other {# losses}}"
 
-# Repere « rejeu 3D » des listes de matchs (lib/match-nav/MatchReplayLink) : pastille posee dans la
-# colonne « Rejeu » quand le match s'ouvre en 3D (rejeu 2D present et rejeu 3D pret dans la scene du bureau).
+# Menu « Rejeu 2D / Rejeu 3D » (lib/match-nav/ReplayViewMenu) : ouvert par l'icone de rejeu quand le match
+# s'ouvre aussi en 3D (rejeu 2D present et rejeu 3D pret dans la scene du bureau).
 [common.replay3d.open]
-fr = "Ouvrir le rejeu en 3D de ce match"
-en = "Open the 3D replay of this match"
+fr = "Ouvrir le rejeu de ce match, en 2D ou en 3D"
+en = "Open this match's replay, in 2D or 3D"
+
+[common.replay3d.menu_2d]
+fr = "Rejeu 2D"
+en = "2D replay"
+
+[common.replay3d.menu_2d_hint]
+fr = "Plan vu de dessus, s'ouvre tout de suite"
+en = "Top-down map, opens right away"
+
+[common.replay3d.menu_3d]
+fr = "Rejeu 3D"
+en = "3D replay"
+
+[common.replay3d.menu_3d_hint]
+fr = "Scène du jeu, plus longue à charger"
+en = "Game scene, takes longer to load"
+
+[common.replay3d.tag_2d]
+fr = "2D"
+en = "2D"
 
 [common.replay3d.badge]
 fr = "3D"

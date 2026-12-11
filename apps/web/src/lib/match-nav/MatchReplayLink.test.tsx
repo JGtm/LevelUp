@@ -13,6 +13,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 // TanStack Router : <Link> exige un RouterProvider. Même stub que les tests de tableaux —
 // on veut la route ciblée, pas le rendu du routeur.
@@ -131,72 +132,171 @@ describe('MatchReplayLink — variante `large` avec instant', () => {
   })
 })
 
-// Repère « rejeu 3D » : une petite pastille ambre dans la MÊME cellule que l'icône, et le lien ouvre le rejeu en
-// vue 3D. Les deux portes (titre, ligne) restent celles de la 2D : la 3D s'ajoute à un rejeu 2D, jamais seule.
-describe('MatchReplayLink — repère « rejeu 3D »', () => {
-  const NOM_3D = /3D/
+// Repère « rejeu 3D » : une petite pastille ambre dans la MÊME cellule que l'icône ; l'icône devient alors un bouton qui
+// ouvre le menu « Rejeu 2D / Rejeu 3D ». Les deux portes (titre, ligne) restent celles de la 2D : la 3D s'ajoute à un
+// rejeu 2D, jamais seule.
+describe('MatchReplayLink — repère « rejeu 3D » et menu', () => {
+  const NOM_MENU = 'Ouvrir le rejeu de ce match, en 2D ou en 3D'
 
-  function rendre3D(props: { available?: boolean; available3D?: boolean; variant?: 'icon' | 'button' | 'large' }) {
+  function rendre3D(props: { available?: boolean; available3D?: boolean; variant?: 'icon' | 'button' | 'large'; surClicParent?: () => void }) {
     return renderWithProviders(
-      <MatchReplayLink
-        available={props.available ?? true}
-        available3D={props.available3D ?? true}
-        matchId="match-1"
-        playerSlug="me"
-        label={LABEL}
-        variant={props.variant}
-        search={{ t: '4200', clock: 'film' }}
-      />,
+      <div onClick={props.surClicParent}>
+        <MatchReplayLink
+          available={props.available ?? true}
+          available3D={props.available3D ?? true}
+          matchId="match-1"
+          playerSlug="me"
+          label={LABEL}
+          variant={props.variant}
+          search={{ t: '4200', clock: 'film' }}
+        />
+      </div>,
     )
   }
 
-  it.each(['icon', 'button', 'large'] as const)('variante %s : pastille 3D dans le lien, tokens sémantiques', (variant) => {
+  async function ouvrir() {
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: NOM_MENU }))
+    return user
+  }
+
+  function query(href: string) {
+    return new URLSearchParams(href.split('?')[1])
+  }
+
+  it.each(['icon', 'button', 'large'] as const)('variante %s : pastille 3D dans le bouton, tokens sémantiques', (variant) => {
     setTitleCaps(['replay'])
     const { container } = rendre3D({ variant })
-    const lien = screen.getByRole('link', { name: NOM_3D })
+    const bouton = screen.getByRole('button', { name: NOM_MENU })
     const pastille = container.querySelector('[data-replay-3d-badge]') as HTMLElement
     expect(pastille).not.toBeNull()
-    expect(lien.contains(pastille)).toBe(true)
+    expect(bouton.contains(pastille)).toBe(true)
+    expect(bouton.getAttribute('type')).toBe('button')
+    expect(bouton.getAttribute('aria-haspopup')).toBe('menu')
+    expect(bouton.getAttribute('aria-expanded')).toBe('false')
     expect(pastille.textContent).toBe('3D')
     expect(pastille.style.backgroundColor).toBe('var(--ac-replay-3d)')
     expect(pastille.style.color).toBe('var(--ac-replay-3d-text)')
-    // Une seule cellule, un seul lien : pas de second repère à côté de l'icône.
-    expect(container.querySelectorAll('a')).toHaveLength(1)
+    // Une seule cellule, aucun lien tant que le menu est fermé.
+    expect(container.querySelectorAll('a')).toHaveLength(0)
   })
 
-  it('le lien ouvre le rejeu en 3D et garde l’instant demandé', () => {
-    setTitleCaps(['replay'])
-    rendre3D({ variant: 'icon' })
-    const href = screen.getByRole('link', { name: NOM_3D }).getAttribute('href') as string
-    expect(href).toContain('/matches/match-1/replay?')
-    const query = new URLSearchParams(href.split('?')[1])
-    expect(query.get('view')).toBe('3d')
-    expect(query.get('t')).toBe('4200')
-    expect(query.get('clock')).toBe('film')
-  })
-
-  it('le nom du lien dit la 3D (texte commun, pas celui de la 2D)', () => {
+  it('le clic ouvre le menu : deux choix, la 2D d’abord, focus sur le premier', async () => {
     setTitleCaps(['replay'])
     rendre3D({})
-    expect(screen.queryByRole('link', { name: LABEL })).not.toBeInTheDocument()
+    await ouvrir()
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: NOM_MENU }).getAttribute('aria-expanded')).toBe('true')
+    const choix = screen.getAllByRole('menuitem')
+    expect(choix).toHaveLength(2)
+    expect(choix[0].textContent).toContain('Rejeu 2D')
+    expect(choix[1].textContent).toContain('Rejeu 3D')
+    expect(choix[0]).toHaveFocus()
+    // Rendu en portail sur body : hors du conteneur du déclencheur.
+    expect(document.body.contains(screen.getByRole('menu'))).toBe(true)
   })
 
-  it('sans repère 3D : l’icône 2D seule, aucun paramètre de vue', () => {
+  it('la 2D garde l’instant avec view=2d, la 3D y ajoute view=3d', async () => {
+    setTitleCaps(['replay'])
+    rendre3D({})
+    await ouvrir()
+    const [lien2D, lien3D] = screen.getAllByRole('menuitem')
+    const q2D = query(lien2D.getAttribute('href') as string)
+    expect(lien2D.getAttribute('href')).toContain('/matches/match-1/replay?')
+    expect(q2D.get('t')).toBe('4200')
+    expect(q2D.get('clock')).toBe('film')
+    expect(q2D.get('view')).toBe('2d')
+    const q3D = query(lien3D.getAttribute('href') as string)
+    expect(q3D.get('view')).toBe('3d')
+    expect(q3D.get('t')).toBe('4200')
+    expect(q3D.get('clock')).toBe('film')
+  })
+
+  it('un second clic sur le déclencheur ferme le menu', async () => {
+    setTitleCaps(['replay'])
+    rendre3D({})
+    const user = await ouvrir()
+    await user.click(screen.getByRole('button', { name: NOM_MENU }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('Échap ferme le menu et rend le focus au déclencheur', async () => {
+    setTitleCaps(['replay'])
+    rendre3D({})
+    const user = await ouvrir()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: NOM_MENU })).toHaveFocus()
+  })
+
+  it('un clic à l’extérieur ferme le menu', async () => {
+    setTitleCaps(['replay'])
+    rendre3D({})
+    const user = await ouvrir()
+    await user.click(document.body)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('Tab ferme le menu', async () => {
+    setTitleCaps(['replay'])
+    rendre3D({})
+    const user = await ouvrir()
+    await user.keyboard('{Tab}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('flèches haut et bas : choix suivant et précédent, en boucle', async () => {
+    setTitleCaps(['replay'])
+    rendre3D({})
+    const user = await ouvrir()
+    const [c2D, c3D] = screen.getAllByRole('menuitem')
+    await user.keyboard('{ArrowDown}')
+    expect(c3D).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(c2D).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(c3D).toHaveFocus()
+  })
+
+  it('choisir un item ferme le menu sans activer l’élément parent', async () => {
+    setTitleCaps(['replay'])
+    const surClicParent = vi.fn()
+    rendre3D({ surClicParent })
+    const user = await ouvrir()
+    await user.click(screen.getAllByRole('menuitem')[1])
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(surClicParent).not.toHaveBeenCalled()
+  })
+
+  it('ouvrir le menu n’active pas l’élément parent', async () => {
+    setTitleCaps(['replay'])
+    const surClicParent = vi.fn()
+    rendre3D({ surClicParent })
+    await ouvrir()
+    expect(surClicParent).not.toHaveBeenCalled()
+  })
+
+  it('sans 3D : lien direct vers la 2D, ni bouton, ni pastille, ni paramètre de vue', () => {
     setTitleCaps(['replay'])
     const { container } = rendre3D({ available3D: false })
     expect(container.querySelector('[data-replay-3d-badge]')).toBeNull()
-    expect(screen.getByRole('link', { name: LABEL }).getAttribute('href')).not.toContain('view=')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    const href = screen.getByRole('link', { name: LABEL }).getAttribute('href') as string
+    expect(href).not.toContain('view=')
+    expect(query(href).get('t')).toBe('4200')
   })
 
   it('un repère 3D sans rejeu 2D ou sur un titre sans rejeu : rien', () => {
     setTitleCaps(['replay'])
     rendre3D({ available: false })
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('titre sans `replay` : rien, même avec le repère 3D', () => {
     setTitleCaps(['ranked'])
     rendre3D({})
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })

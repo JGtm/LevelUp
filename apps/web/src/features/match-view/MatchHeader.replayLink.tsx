@@ -1,5 +1,9 @@
 /**
- * MatchHeader.replayLink.tsx — la porte d'entrée du rejeu 2D, et la SEULE.
+ * MatchHeader.replayLink.tsx — la porte d'entrée du rejeu depuis la page match, et la SEULE.
+ *
+ * Rejeu 2D seul : un lien direct vers la 2D. Rejeu 3D prêt aussi (`available3D`) : le même bouton, avec la
+ * pastille « 3D », ouvre le menu « Rejeu 2D / Rejeu 3D » partagé avec les listes (`ReplayViewMenu`). Sans artefact :
+ * l'action de génération, ou rien.
  *
  * Extrait de MatchHeader.card.tsx, qui suit déjà ce découpage (`.perfRank`, `.utils`) et
  * approchait le seuil de 500 lignes.
@@ -12,6 +16,7 @@ import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest } from '@/lib/i18n/generated/common'
 import { themedIconSrc } from '@/lib/themedIcon'
 import { useTitleSlug } from '@/lib/title-routing'
+import { ReplayViewMenu } from '@/lib/match-nav/ReplayViewMenu'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
 import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
@@ -20,7 +25,7 @@ import { ON_IMAGE_PENDING_CHIP_CLASS, onImageIconButtonClass, onImageTextButtonC
 interface ReplayLinkProps {
   /** `header.replay_available` : la PRÉSENCE de l'artefact, résolue par un os.Stat côté API. */
   available: boolean
-  /** `header.has_replay_3d` : le match s'ouvre en 3D (rejeu 3D prêt dans la scène du bureau) : pastille « 3D » sur le bouton, lien en vue 3D. */
+  /** `header.has_replay_3d` : le match s'ouvre aussi en 3D (rejeu 3D prêt dans la scène du bureau) : pastille « 3D » sur le bouton, qui ouvre le menu 2D / 3D. */
   available3D?: boolean
   matchId: string
   playerSlug: string
@@ -57,26 +62,32 @@ export function ReplayLink({ available, available3D = false, matchId, playerSlug
       />
     )
   }
+  const className = `${onImage ? onImageIconButtonClass(onImage.size) : REPLAY_LINK_CLASS}${available3D ? ' relative' : ''}`
+  const icon = <img src={themedIconSrc('replay', onImage ? 'dark' : theme)} alt="" aria-hidden className="h-5 w-auto" />
+  if (!available3D) {
+    return (
+      <Link
+        to="/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay"
+        params={{ titleSlug, playerSlug, matchId }}
+        title={t.replayTooltip}
+        aria-label={t.replayTooltip}
+        className={className}
+      >
+        {icon}
+      </Link>
+    )
+  }
   return (
-    <Link
-      to="/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay"
-      params={{ titleSlug, playerSlug, matchId }}
-      {...(available3D ? { search: { view: '3d' as const } } : {})}
-      title={available3D ? t.replayTooltip3D : t.replayTooltip}
-      aria-label={available3D ? t.replayTooltip3D : t.replayTooltip}
-      className={`${onImage ? onImageIconButtonClass(onImage.size) : REPLAY_LINK_CLASS}${available3D ? ' relative' : ''}`}
-    >
-      <img src={themedIconSrc('replay', onImage ? 'dark' : theme)} alt="" aria-hidden className="h-5 w-auto" />
-      {available3D && (
-        <span
-          aria-hidden
-          data-replay-3d-badge
-          className="absolute -bottom-1 -right-1 rounded-sm px-[3px] text-[8px] font-bold leading-[10px]"
-          style={{ backgroundColor: tokenCssVar('replay-3d'), color: tokenCssVar('replay-3d-text') }}
-        >
-          {formatMessage(commonManifest, 'common.replay3d.badge', locale)}
-        </span>
-      )}
-    </Link>
+    <ReplayViewMenu playerSlug={playerSlug} matchId={matchId} locale={locale} triggerClassName={className}>
+      {icon}
+      <span
+        aria-hidden
+        data-replay-3d-badge
+        className="absolute -bottom-1 -right-1 rounded-sm px-[3px] text-[8px] font-bold leading-[10px]"
+        style={{ backgroundColor: tokenCssVar('replay-3d'), color: tokenCssVar('replay-3d-text') }}
+      >
+        {formatMessage(commonManifest, 'common.replay3d.badge', locale)}
+      </span>
+    </ReplayViewMenu>
   )
 }

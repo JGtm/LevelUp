@@ -38,7 +38,8 @@ describe('rejeu — paramètre d’instant `t`', () => {
 })
 
 describe('rejeu — paramètre de vue `view`', () => {
-  it('`view=3d` est conservé, avec ou sans instant', () => {
+  it('`view=2d` et `view=3d` sont conservés, avec ou sans instant', () => {
+    expect(rechercheValidee('?view=2d')).toEqual({ view: '2d' })
     expect(rechercheValidee('?view=3d')).toEqual({ view: '3d' })
     expect(rechercheValidee('?t=4200&clock=film&view=3d')).toEqual({ t: '4200', clock: 'film', view: '3d' })
   })
@@ -48,7 +49,7 @@ describe('rejeu — paramètre de vue `view`', () => {
   })
 
   it('toute autre valeur retombe sur « pas de vue imposée », sans erreur', () => {
-    expect(rechercheValidee('?view=2d')).toEqual({})
+    expect(rechercheValidee('?view=4d')).toEqual({})
     expect(rechercheValidee('?view=true')).toEqual({})
   })
 })

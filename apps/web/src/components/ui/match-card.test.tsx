@@ -268,8 +268,8 @@ describe('MatchCard', () => {
 
     it('has_replay_3d : le bouton de rejeu porte la pastille 3D', () => {
       const { container } = render(<MatchCard match={{ ...WIN_MATCH, has_replay: true, has_replay_3d: true }} playerSlug="chief" />)
-      const link = screen.getByLabelText('Ouvrir le rejeu en 3D de ce match')
-      expect(link.getAttribute('href')).toContain('/matches/match-001/replay')
+      const link = screen.getByRole('button', { name: 'Ouvrir le rejeu de ce match, en 2D ou en 3D' })
+      expect(link.getAttribute('aria-haspopup')).toBe('menu')
       expect(link.querySelector('[data-replay-3d-badge]')).not.toBeNull()
       expect(container.querySelectorAll('[data-replay-3d-badge]')).toHaveLength(1)
     })

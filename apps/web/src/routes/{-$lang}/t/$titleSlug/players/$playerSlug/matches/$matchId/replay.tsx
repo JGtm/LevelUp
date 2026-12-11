@@ -29,8 +29,8 @@
  * exactement au début du moment (sur l'axe du film, sans le recul des liens tactiques) et `follow` pose la caméra
  * sur son joueur (`useOpenFollow`).
  *
- * `?view=3d` OUVRE LE REJEU EN VUE 3D (lien du repère « rejeu 3D » de `MatchReplayLink` et du bouton de la page
- * match) ; absent, la vue est celle que le joueur a mémorisée.
+ * `?view=2d` / `?view=3d` OUVRE LE REJEU DANS CETTE VUE (choix du menu « Rejeu 2D / Rejeu 3D » de `MatchReplayLink` et
+ * du bouton de la page match), sans toucher à la vue mémorisée ; absent, la vue est celle que le joueur a mémorisée.
  */
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -78,9 +78,9 @@ export const Route = createFileRoute(
     // nombre (2^53), donc un `?follow=2533…` écrit à la main, lu en JSON comme un nombre, désignerait un autre
     // joueur. Les liens de l'app citent la chaîne (`?follow=%22…%22`) ; un nombre retombe sur « personne ».
     follow: z.string().min(1).optional().catch(undefined),
-    // `view=3d` ouvre le rejeu directement en vue 3D (repère « rejeu 3D » des listes). Toute autre valeur
+    // `view=2d` / `view=3d` ouvre le rejeu dans cette vue (menu « Rejeu 2D / Rejeu 3D » des listes). Toute autre valeur
     // retombe sur la vue mémorisée : jamais une page en erreur.
-    view: z.enum(['3d']).optional().catch(undefined),
+    view: z.enum(['2d', '3d']).optional().catch(undefined),
     // Le rendu d'un clip (page cachée, application de bureau) : `clip=render` et ses réglages, lus par
     // `features/match-replay/export/clipRenderContract`. Des chaînes, comme `t` : `FullSearchSchema` les fusionne.
     clip: z.enum(['render']).optional().catch(undefined),
