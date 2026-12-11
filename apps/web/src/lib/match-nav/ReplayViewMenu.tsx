@@ -18,7 +18,7 @@
  * quand le bas manque de place ; recalé au défilement (en capture, le conteneur qui défile n'est pas la fenêtre) et au
  * redimensionnement. À l'ouverture le focus va au premier choix ; flèches haut et bas passent d'un choix à l'autre (en
  * boucle) ; Échap ferme et rend le focus au déclencheur ; Tab ferme ; un clic dehors ferme ; choisir ferme et navigue.
- * Pas d'animation. Cibles de 44 px de haut.
+ * Pas d'animation. Chaque choix est réduit à sa vignette et à son libellé, sans sous-titre ; cibles de 36 px de haut.
  */
 import { Link } from '@tanstack/react-router'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
@@ -45,7 +45,7 @@ const GAP_PX = 6
 const EDGE_PX = 8
 
 const ITEM_CLASS =
-  'flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-foreground no-underline transition-colors hover:bg-accent focus:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-foreground no-underline transition-colors hover:bg-accent focus:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const TAG_CLASS = 'inline-flex h-[18px] w-[26px] shrink-0 items-center justify-center rounded-sm text-[10px] font-bold'
 
 /** Pose le menu (déjà dans le document) sous le déclencheur, ou au-dessus s'il n'y a pas la place en bas. */
@@ -77,11 +77,10 @@ interface ItemProps {
   onChoose: () => void
   tag: ReactNode
   label: string
-  hint: string
 }
 
-/** Un choix du menu : un lien vers la route du rejeu, avec sa vignette, son libellé et son sous-titre. */
-function ReplayViewItem({ params, search, onChoose, tag, label, hint }: ItemProps) {
+/** Un choix du menu : un lien vers la route du rejeu, avec sa vignette et son libellé. */
+function ReplayViewItem({ params, search, onChoose, tag, label }: ItemProps) {
   return (
     <Link
       to="/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay"
@@ -92,10 +91,7 @@ function ReplayViewItem({ params, search, onChoose, tag, label, hint }: ItemProp
       className={ITEM_CLASS}
     >
       {tag}
-      <span>
-        <span className="block font-medium">{label}</span>
-        <span className="block text-xs text-muted-foreground">{hint}</span>
-      </span>
+      <span className="font-medium">{label}</span>
     </Link>
   )
 }
@@ -156,7 +152,6 @@ function ReplayViewMenuList({ triggerRef, menuRef, playerSlug, matchId, search, 
           </span>
         }
         label={msg('common.replay3d.menu_2d')}
-        hint={msg('common.replay3d.menu_2d_hint')}
       />
       <ReplayViewItem
         params={params}
@@ -172,7 +167,6 @@ function ReplayViewMenuList({ triggerRef, menuRef, playerSlug, matchId, search, 
           </span>
         }
         label={msg('common.replay3d.menu_3d')}
-        hint={msg('common.replay3d.menu_3d_hint')}
       />
     </div>,
     document.body,

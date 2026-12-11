@@ -2974,17 +2974,9 @@ en = "Open this match's replay, in 2D or 3D"
 fr = "Rejeu 2D"
 en = "2D replay"
 
-[common.replay3d.menu_2d_hint]
-fr = "Plan vu de dessus, s'ouvre tout de suite"
-en = "Top-down map, opens right away"
-
 [common.replay3d.menu_3d]
 fr = "Rejeu 3D"
 en = "3D replay"
-
-[common.replay3d.menu_3d_hint]
-fr = "Scène du jeu, plus longue à charger"
-en = "Game scene, takes longer to load"
 
 [common.replay3d.tag_2d]
 fr = "2D"
