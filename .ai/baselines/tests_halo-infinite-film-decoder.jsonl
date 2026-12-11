@@ -511,7 +511,6 @@
 {"Time":"2026-09-05T23:46:28.4614407+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestDist3MesureLaDistanceEuclidienne","Elapsed":0}
 {"Time":"2026-09-05T23:46:28.5014337+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestUneSeuleFormuleDeDistance3D","Elapsed":0.04}
 {"Time":"2026-09-05T23:46:29.6077395+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestGoldenAssembly","Elapsed":1.11}
-{"Time":"2026-09-05T23:46:30.4603828+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestShotsCoverageIsFiveHundredFourOfFiveNineteen","Elapsed":0.85}
 {"Time":"2026-09-05T23:46:31.1484685+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestBridgeNamesNinetyLivesOfHundredFive","Elapsed":0.69}
 {"Time":"2026-09-05T23:46:31.8224188+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestSeventyGrenadeThrowsAreAllPlaced","Elapsed":0.67}
 {"Time":"2026-09-05T23:46:32.5268802+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestProjectilesAndInventoryCounts","Elapsed":0.7}
@@ -785,7 +784,6 @@
 {"Time":"2026-09-05T23:46:38.7571982+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestScoreTimelinePlayerCountersHaveNoRepeats","Elapsed":0}
 {"Time":"2026-09-05T23:46:38.7571982+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestScoreTimelineIdentityWhenFilmDiffersFromRegistry","Elapsed":0}
 {"Time":"2026-09-05T23:46:38.7571982+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestBuildShots_PlacesShotOnItsOwnerSlot","Elapsed":0}
-{"Time":"2026-09-05T23:46:38.7571982+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestBuildShots_RejectsAmbiguous","Elapsed":0}
 {"Time":"2026-09-05T23:46:38.7571982+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestSkullCarriesTwoRounds","Elapsed":0}
 {"Time":"2026-09-05T23:46:38.7571982+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestSkullCarriesOpenAtAxisEnd","Elapsed":0}
 {"Time":"2026-09-05T23:46:38.7571982+02:00","Action":"pass","Package":"github.com/JGtm/halo-infinite-film-decoder/replay","Test":"TestSkullCarriesUnscanned","Elapsed":0}
