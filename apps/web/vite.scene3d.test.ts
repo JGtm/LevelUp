@@ -9,7 +9,7 @@ import path from 'node:path'
 import { build, type Rollup } from 'vite'
 import { describe, expect, it } from 'vitest'
 
-import { SCENE_PACKAGE, TRANSCODER_FILES, scene3dTranscoder, sceneBundled } from './vite.scene3d.ts'
+import { SCENE_PACKAGE, TRANSCODER_FILES, scene3dTranscoder, sceneAssetFiles, sceneBundled } from './vite.scene3d.ts'
 
 const ENTRY = '\0scene-entry'
 /** Le chargement gardé par le drapeau de build, tel que le fait SceneMount. */
@@ -42,6 +42,15 @@ describe('scene3dTranscoder', () => {
       const octets = Buffer.from((asset as Rollup.OutputAsset).source)
       expect(octets.equals(readFileSync(path.join(sourceDir, name)))).toBe(true)
     }
+  })
+
+  it('range aussi chaque worker du paquet sous assets/assets/, là où le module les démarre', async () => {
+    const workers = sceneAssetFiles().filter((name) => /Worker3d-[\w-]+\.js$/.test(name))
+    expect(workers.length, 'le paquet de la scène ne livre aucun worker').toBeGreaterThan(0)
+    const sortie = await buildEntry('export const rien = 1')
+    for (const name of workers) expect(sortie.some((o) => o.type === 'asset' && o.fileName === `assets/assets/${name}`), name).toBe(true)
+    const module = readFileSync(path.join(sourceDir, '..', 'scene3d.js'), 'utf8')
+    for (const name of workers) expect(module, name).toContain(`new URL("assets/${name}", import.meta.url)`)
   })
 
   it('le morceau de la scène est dans assets/, donc voisin de assets/assets/ où se trouve le transcodeur', async () => {

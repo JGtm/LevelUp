@@ -7,7 +7,7 @@
  * aucun ne dessine ni ne décide rien de plus qu'avant. Le temps de la lecture, ses commandes et leurs
  * contrats restent dans `useReplayPlayback.ts`.
  */
-import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { useEffect, useEffectEvent, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
@@ -72,43 +72,49 @@ interface PlaybackLoopInput {
  */
 export function usePlaybackLoop(i: PlaybackLoopInput): void {
   const { playing, setPlaying, doc, baseFps, speed, renderWidth, endFrame, frameRef, writeCursor, draw, soundTick, onEnded, onAdvance } = i
+  // LE PAS LIT LES FONCTIONS DU DERNIER RENDU SANS EN DÉPENDRE. Une page qui se rend à chaque image (la vue 3D)
+  // donne à chaque fois de nouvelles fonctions `draw`, `soundTick`... : si la boucle en dépendait, elle repartirait
+  // à chaque rendu, et le premier pas d'une boucle neuve ne fait rien parcourir (pas d'instant précédent). La
+  // lecture perdrait alors une image à chaque rendu et paraîtrait ralentie.
+  const advance = useEffectEvent((dtSec: number): boolean => {
+    const from = frameRef.current
+    let next = from + dtSec * baseFps * speed
+    // LA FIN DU FILM : on borne à la dernière image, on la PEINT, puis on s'arrête (cf.
+    // l'en-tête de `useReplayPlayback`). L'ordre compte — sortir avant le tracé laisserait la scène
+    // une image en arrière, et sortir avant le curseur laisserait la frise mentir.
+    const ended = next >= endFrame
+    if (ended) next = endFrame
+    frameRef.current = next
+    writeCursor(next)
+    soundTick(frameToMs(next, doc))
+    onAdvance?.(from, next)
+    draw()
+    if (ended) {
+      // FRANCHIR LA BORNE, PAS Y ÊTRE. `from < endFrame` est ce qui distingue une ARRIVÉE
+      // d'un simple constat : une frise tirée jusqu'au bout pose déjà le curseur sur la
+      // borne, et le pas suivant conclurait « fin » sans que la lecture ait rien parcouru.
+      // C'est la décision D-C1 (« pas de son sur un scrub qui atteint la fin ») ; l'unicité,
+      // elle, est structurelle — la boucle s'arrête ici, et repartir passe par un rembobinage
+      // ou une position en deçà de la borne.
+      if (from < endFrame) onEnded()
+      setPlaying(false)
+    }
+    return ended
+  })
   useEffect(() => {
     if (!playing || renderWidth === 0) return
-    const fps = baseFps * speed
     let raf = 0
     let last = 0
     const step = (ts: number) => {
       if (last === 0) last = ts
       const dtSec = (ts - last) / 1000
       last = ts
-      const from = frameRef.current
-      let next = from + dtSec * fps
-      // LA FIN DU FILM : on borne à la dernière image, on la PEINT, puis on s'arrête (cf.
-      // l'en-tête de `useReplayPlayback`). L'ordre compte — sortir avant le tracé laisserait la scène
-      // une image en arrière, et sortir avant le curseur laisserait la frise mentir.
-      const ended = next >= endFrame
-      if (ended) next = endFrame
-      frameRef.current = next
-      writeCursor(next)
-      soundTick(frameToMs(next, doc))
-      onAdvance?.(from, next)
-      draw()
-      if (ended) {
-        // FRANCHIR LA BORNE, PAS Y ÊTRE. `from < endFrame` est ce qui distingue une ARRIVÉE
-        // d'un simple constat : une frise tirée jusqu'au bout pose déjà le curseur sur la
-        // borne, et le pas suivant conclurait « fin » sans que la lecture ait rien parcouru.
-        // C'est la décision D-C1 (« pas de son sur un scrub qui atteint la fin ») ; l'unicité,
-        // elle, est structurelle — la boucle s'arrête ici, et repartir passe par un rembobinage
-        // ou une position en deçà de la borne.
-        if (from < endFrame) onEnded()
-        setPlaying(false)
-        return
-      }
+      if (advance(dtSec)) return
       raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [playing, setPlaying, baseFps, speed, doc, renderWidth, draw, soundTick, onEnded, onAdvance, endFrame, frameRef, writeCursor])
+  }, [playing, renderWidth])
 }
 
 /**

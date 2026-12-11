@@ -63,6 +63,18 @@ describe('useReplayPlayback : onAdvance', () => {
     expect(frameRef.current).toBe(108)
   })
 
+  it('un rendu de la page entre deux images ne perd pas de temps de lecture', () => {
+    // La vue 3D fait un rendu de la page presque à chaque image, avec de nouvelles fonctions `draw`,
+    // `soundTick`... : la boucle ne doit pas repartir de zéro, sinon chaque pas perdu ralentit la lecture.
+    const { frameRef, rerender } = monter(1)
+    etape(1000)
+    for (let i = 1; i <= 10; i++) {
+      rerender()
+      etape(1000 + i * 100)
+    }
+    expect(frameRef.current).toBe(110) // 1 s d'horloge murale à ×1 : 10 images à 10 images par seconde
+  })
+
   it('un glissé ou un saut du curseur n’annonce rien', () => {
     const { result, onAdvance } = monter(1)
     act(() => result.current.seekBy(30))

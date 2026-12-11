@@ -6,7 +6,12 @@
  * à côté du module. Une fois rangé par Vite, le module est un morceau de `<assetsDir>/` : ses voisins sont donc
  * à `<assetsDir>/assets/`, et le build n'y écrit rien de lui-même.
  *
- * Ce plugin y copie les deux fichiers du paquet installé, à chaque build, que la scène soit déjà importée ou non.
+ * Ses fils d'exécution (workers : cuisson des corps, lancer de rayons sur les surfaces) se chargent de la même façon,
+ * par `new URL('assets/<nom>.js', import.meta.url)`. Sans eux, leur travail tombe sur le fil de la page et la
+ * cadence d'affichage chute.
+ *
+ * Ce plugin y copie tout le dossier `assets/` du paquet installé (transcodeur et workers), à chaque build, que la
+ * scène soit déjà importée ou non.
  * Si un morceau issu du paquet se range ailleurs que dans `<assetsDir>/`, le build échoue : le transcodeur
  * ne serait plus à côté de lui.
  *
@@ -15,7 +20,7 @@
  * code). Le drapeau `__SCENE3D_BUNDLED__` (`define`) garde l'import dynamique de `SceneMount.tsx` ; un morceau de la
  * scène qui apparaît malgré lui dans un build hébergé fait échouer le build.
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
@@ -23,6 +28,16 @@ import type { Plugin } from 'vite'
 
 export const SCENE_PACKAGE = '@jgtm/infinite-theater-3d-scene'
 export const TRANSCODER_FILES = ['basis_transcoder.js', 'basis_transcoder.wasm'] as const
+
+/** Le dossier `assets/` du paquet installé de la scène. */
+export function sceneAssetsDir(): string {
+  return path.join(path.dirname(createRequire(import.meta.url).resolve(`${SCENE_PACKAGE}/package.json`)), 'assets')
+}
+
+/** Les fichiers du dossier `assets/` du paquet : transcodeur et workers, tous chargés à côté du module. */
+export function sceneAssetFiles(dir: string = sceneAssetsDir()): string[] {
+  return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort()
+}
 
 /**
  * Le serveur de développement sert la scène depuis son paquet, jamais pré-empaquetée : rangée dans le cache des
@@ -58,14 +73,14 @@ export function scene3dTranscoder({ bundled }: { bundled: boolean }): Plugin {
         }
         return
       }
-      const sourceDir = path.join(path.dirname(createRequire(import.meta.url).resolve(`${SCENE_PACKAGE}/package.json`)), 'assets')
-      for (const name of TRANSCODER_FILES) {
+      const sourceDir = sceneAssetsDir()
+      for (const name of sceneAssetFiles(sourceDir)) {
         this.emitFile({ type: 'asset', fileName: `${assetsDir}/assets/${name}`, source: readFileSync(path.join(sourceDir, name)) })
       }
       for (const output of Object.values(bundle)) {
         if (!isScenePackageChunk(output)) continue
         if (path.posix.dirname(output.fileName) !== assetsDir) {
-          this.error(`le morceau ${output.fileName} vient de ${SCENE_PACKAGE} mais n'est pas dans ${assetsDir}/ : son transcodeur ne serait pas à côté de lui`)
+          this.error(`le morceau ${output.fileName} vient de ${SCENE_PACKAGE} mais n'est pas dans ${assetsDir}/ : son transcodeur et ses workers ne seraient pas à côté de lui`)
         }
       }
     },

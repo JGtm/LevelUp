@@ -183,7 +183,7 @@ Noté le 2026-12-10 (relecture des correctifs du décodeur avant la v1.10.0, tro
 Noté le 2026-12-10 (plan du rejeu 3D, B.2 bis point 3). `projectiles[].attach.pose` est publié en trois entiers bruts de 16 bits. Sur 355 cas, la pose se tient à une distance presque fixe du nœud (0,030 de la demi-plage) : une demi-plage de 2 unités la placerait à 0,06 unité du jeu (environ 18 cm), plausible, mais 1 ou 4 ne sont pas exclues (29 vols exploitables seulement, positions arrondies à 3 cm, parent qui bouge). La scène 3D pose donc le projectile au nœud. **Pour reprendre :** un film où un projectile se colle à une cible immobile (véhicule à l'arrêt, joueur qui ne bouge pas), ou la définition du projectile lue dans les fichiers du jeu ; publier un champ neuf en unités du jeu si la plage se prouve.
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (10)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (11)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
@@ -196,6 +196,14 @@ fichiers rangée dans le fork de la scène paniquait sur un module du jeu tronqu
 nombre d'entrées contre la taille du fichier) et sur un `map.mvar` trop imbriqué (récursion sans borne de
 `mapvar/cb2.go`) ; le fork est corrigé. Notre brique publiée `halo-infinite-files-reader` v1.5.1 porte le même code
 (déduit par comparaison des sources) : reporter les deux gardes dans la brique, avec ses tests, à sa prochaine version.
+
+### [rejeu 3D] Fichiers du HUD de la scène demandés à la racine
+
+Noté le 2026-12-11 (comparaison avec l application du contributeur). Dans LevelUp, la scène demande ses polices et ses
+tables du HUD (`NormativePro-*.ttf`, `Industry-*.ttf`, `Consolas-*.ttf`, `hud-colors.json`, `reticle-screens.json`)
+sous `/static/weapons-assets/halo_infinite/hud/` à la racine de la page, où le serveur répond 404 ; les autres fichiers
+de la scène passent par `/api/v1/scene3d/static/`. Le HUD s affiche avec des polices de repli. Effet visible à mesurer
+avant de corriger (adresse de base des fichiers statiques passée à la scène, ou route du serveur).
 
 ### [rejeu 3D/fork] Préparation des revêtements qui continue après la fermeture de l hôte
 - [rejeu 3D/fork] Ancien dépôt de textures de variante (`variant-textures/` du dossier 3D, 455 Mo sur le poste) : la scène 0.2.x ne le lit plus, ne le compte plus et ne le nettoie jamais ; retrait à la mise à jour ou commande de nettoyage (revue finale du plan 3D Hindsight, 11/12).
