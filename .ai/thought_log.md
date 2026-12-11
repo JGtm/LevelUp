@@ -123030,3 +123030,13 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 **Résultats** : tests ciblés verts (mappings, weapons, replaylabels, archlint).
 
 **Suite** : publication de la 8.3.0 par le user, puis séquence de production du plan 3D Hindsight (C.5) et concordance (C.3).
+
+## [2026-12-11] Vérifications à l'écran faites par Claude sur la release 8.3.0
+
+**Statut** : Complété
+
+**Décision** : sur demande du user, contrôle des lignes de l'artefact des vérifications que Claude peut prouver seul (serveur de développement sans authentification, navigateur piloté). Nouvel état « Vérifié par Claude » sur la page des vérifications ; posé seulement sur preuve complète de l'attendu. Note datée ajoutée à la suite des notes existantes, sans les effacer.
+
+**Résultats** : deux lignes marquées vérifiées (tri des tableaux ; fond Relief et traits). Sept lignes gardées à faire avec une note : durée de jeu (9 écarts sur 1 213 matchs entre l'en-tête et l'Explorateur), groupe Rythme de Tendances (débordement à 1 100 et 932 px), session ouverte en « 90 jours » (doutes sur le navigateur des sessions et le fuseau), tableau Impact des coéquipiers (session hors période gardée dans l'Escouade), barre repliée du match (rang absent à 900 et 1 000 px), relief Pétrole, Mainmise. Découverte hors des lignes : après la migration `shared_match_usage_perfect_v1` appliquée au démarrage, le même processus renvoie `Binder Error ... perfect_read` sur le tableau final de chaque match (1 229 erreurs en 15 min, pages de match partielles) ; disparu après redémarrage ; base et vue correctes lues en CLI. Les lignes qui dépendent d'un rejeu n'ont pas été contrôlées : le parc n'est pas régénéré pour le décodeur courant.
+
+**Suite** : décision du user sur l'erreur après migration (correctif avant main, car le premier lancement de l'application installée et le premier démarrage du serveur après déploiement passeront par là) et sur la régénération des rejeux.
