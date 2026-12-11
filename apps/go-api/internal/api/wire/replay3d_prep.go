@@ -137,12 +137,18 @@ func (r *ServiceRegistry) connectReplay3DSync() {
 func disconnectReplay3DSync() { replayartifacts.SetNotifieurMatchsEnregistres(nil) }
 
 // ReplayFullDocument rend le service du document complet du rejeu pour le joueur de la page : le document stocké
-// que la scène 3D lit, causes des frags comprises (route réservée au bureau).
+// que la scène 3D lit, avec les résolutions du titre du document 2D (mêmes catalogues de libellés, même traduction
+// des sources de dégât) et les causes des frags (route réservée au bureau).
 func (r *ServiceRegistry) ReplayFullDocument(ctx context.Context, slug string) (port.ReplayFullDocument, error) {
 	pdb, err := r.resolve(ctx, slug)
 	if err != nil {
 		return nil, err
 	}
 	maps := duckdb.NewReplayMapRepo(pdb.SharedReadDB(), pdb.Metadata)
-	return service.NewReplayFullDocumentService(pdb.TitleSlug, r.cfg.Roots().Resources, maps), nil
+	var icons port.KillSourceIconResolver
+	if a := r.assetURLFor(pdb.TitleSlug); a != nil {
+		icons = a
+	}
+	return service.NewReplayFullDocumentService(pdb.TitleSlug, r.cfg.Roots().Resources, maps, r.replayLabels(),
+		service.WithReplayKillSourceIcons(icons)), nil
 }

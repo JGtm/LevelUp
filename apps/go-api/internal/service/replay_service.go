@@ -225,38 +225,7 @@ func (s *replayService) GetReplay(ctx context.Context, matchID string) (port.Ser
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return port.ServedReplay{}, fmt.Errorf("désérialisation artefact rejeu %s: %w", matchID, err)
 	}
-	// LES CLÉS DE CARTE, UNE SEULE FOIS : deux calques statiques les partagent, et la base
-	// ne doit pas être interrogée deux fois pour la même réponse.
-	keys := s.matchMapKeys(ctx, matchID)
-	doc.MapObjectives = s.mapObjectivesForKeys(ctx, matchID, keys)
-	doc.MapWeaponPads = s.mapWeaponPadsForKeys(ctx, matchID, keys, doc.WeaponPads)
-	// LES REGLAGES DE NIVEAU D ARME, meme regime et meme raison : ils dependent du MODE, que
-	// l artefact ne nomme pas (cf. replay_weapon_tiers.go).
-	doc.WeaponTiers = s.weaponTiersForKeys(ctx, matchID, keys)
-	// La CLÉ CANONIQUE et la TEINTE de chaque arme, même règle et même raison : elles se
-	// résolvent d'un catalogue du titre, donc ici et pas dans l'artefact (cf.
-	// replay_weapon_labels.go).
-	s.resolveWeaponLabels(ctx, &doc)
-	// LE NOM DE CHAQUE CAPACITÉ, relu dans le manifeste courant pour qu'un nom corrigé se voie
-	// aussi sur les rejeux déjà générés (cf. replay_ability_labels.go).
-	s.resolveAbilityLabels(ctx, &doc)
-	// LE SPRITE DE CHAQUE FAMILLE DE CHASSIS, même règle et même raison : une URL d'asset
-	// statique dépend du titre, et ne se fige donc pas dans l'artefact (cf.
-	// replay_vehicle_labels.go).
-	s.resolveVehicleLabels(ctx, &doc)
-	// LA CLÉ D'ARME DE LA CAUSE DE CHAQUE DESTRUCTION DE VÉHICULE, même règle et même raison
-	// (cf. replay_destruction_causes.go).
-	s.resolveDestructionCauses(ctx, &doc)
-	// LE REGISTRE DES ARMES DE VÉHICULE, même règle et même raison : une résolution du titre qui
-	// s'améliore (cf. replay_vehicle_weapons.go).
-	s.resolveVehicleWeapons(ctx, &doc)
-	// LE DECOR DE CARTE, meme regle et meme raison : la zone jouable est une reference de CARTE,
-	// que l artefact ne connait pas (cf. replay_vehicle_scenery.go, lot M7).
-	s.resolveVehicleScenery(ctx, &doc, matchID, keys)
-	// LE GARDE-RAIL DES NIVEAUX D'ARMES : il a besoin des clés canoniques que les deux
-	// résolutions ci-dessus viennent de poser, donc il passe en dernier (cf.
-	// replay_weapon_tier_check.go). Silencieux quand tout va bien.
-	s.checkWeaponTierJoin(ctx, matchID, &doc)
+	s.resolveStored(ctx, matchID, &doc)
 	served := replayview.FromArtifact(doc)
 	// LE LIBELLÉ ET LE VISUEL DES MÉDAILLES, même règle et même raison : le référentiel du titre est lu à la
 	// requête, et le champ n'existe que dans le document SERVI (cf. replay_medal_labels.go).
@@ -278,4 +247,43 @@ func (s *replayService) GetReplay(ctx context.Context, matchID string) (port.Ser
 		return port.ServedReplay{ReplayDocument: masked, CadenceStale: stale}, nil
 	}
 	return port.ServedReplay{ReplayDocument: served, CadenceStale: stale}, nil
+}
+
+// resolveStored pose sur le document STOCKÉ ce que le titre résout à la requête (calques de carte, réglages de
+// niveau d'arme, libellés, registres des véhicules), dans l'ordre où chaque étape lit ce que les précédentes posent.
+// Le document 2D de la page et le document complet de la scène 3D passent tous deux par elle : la scène lit les
+// mêmes clés d'arme (réticule, éclair de bouche, son) que la page.
+func (s *replayService) resolveStored(ctx context.Context, matchID string, doc *replay.ReplayDocument) {
+	// LES CLÉS DE CARTE, UNE SEULE FOIS : deux calques statiques les partagent, et la base
+	// ne doit pas être interrogée deux fois pour la même réponse.
+	keys := s.matchMapKeys(ctx, matchID)
+	doc.MapObjectives = s.mapObjectivesForKeys(ctx, matchID, keys)
+	doc.MapWeaponPads = s.mapWeaponPadsForKeys(ctx, matchID, keys, doc.WeaponPads)
+	// LES REGLAGES DE NIVEAU D ARME, meme regime et meme raison : ils dependent du MODE, que
+	// l artefact ne nomme pas (cf. replay_weapon_tiers.go).
+	doc.WeaponTiers = s.weaponTiersForKeys(ctx, matchID, keys)
+	// La CLÉ CANONIQUE et la TEINTE de chaque arme, même règle et même raison : elles se
+	// résolvent d'un catalogue du titre, donc ici et pas dans l'artefact (cf.
+	// replay_weapon_labels.go).
+	s.resolveWeaponLabels(ctx, doc)
+	// LE NOM DE CHAQUE CAPACITÉ, relu dans le manifeste courant pour qu'un nom corrigé se voie
+	// aussi sur les rejeux déjà générés (cf. replay_ability_labels.go).
+	s.resolveAbilityLabels(ctx, doc)
+	// LE SPRITE DE CHAQUE FAMILLE DE CHASSIS, même règle et même raison : une URL d'asset
+	// statique dépend du titre, et ne se fige donc pas dans l'artefact (cf.
+	// replay_vehicle_labels.go).
+	s.resolveVehicleLabels(ctx, doc)
+	// LA CLÉ D'ARME DE LA CAUSE DE CHAQUE DESTRUCTION DE VÉHICULE, même règle et même raison
+	// (cf. replay_destruction_causes.go).
+	s.resolveDestructionCauses(ctx, doc)
+	// LE REGISTRE DES ARMES DE VÉHICULE, même règle et même raison : une résolution du titre qui
+	// s'améliore (cf. replay_vehicle_weapons.go).
+	s.resolveVehicleWeapons(ctx, doc)
+	// LE DECOR DE CARTE, meme regle et meme raison : la zone jouable est une reference de CARTE,
+	// que l artefact ne connait pas (cf. replay_vehicle_scenery.go, lot M7).
+	s.resolveVehicleScenery(ctx, doc, matchID, keys)
+	// LE GARDE-RAIL DES NIVEAUX D'ARMES : il a besoin des clés canoniques que les deux
+	// résolutions ci-dessus viennent de poser, donc il passe en dernier (cf.
+	// replay_weapon_tier_check.go). Silencieux quand tout va bien.
+	s.checkWeaponTierJoin(ctx, matchID, doc)
 }
