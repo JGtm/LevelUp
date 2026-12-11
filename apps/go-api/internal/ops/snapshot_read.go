@@ -31,6 +31,11 @@ var ErrNoSnapshot = errors.New("snapshot: aucune version active")
 // tables). Le caller doit dégrader vers la lecture live (jamais servir un schéma partiel).
 var ErrSnapshotIncomplete = errors.New("snapshot: schéma shared incomplet")
 
+// ErrSnapshotStale : la version active a été produite sous un autre schéma shared que celui
+// du binaire (migration appliquée depuis le cut). Le caller dégrade vers la lecture live
+// jusqu'au cut suivant.
+var ErrSnapshotStale = errors.New("snapshot: version d'un autre schéma shared")
+
 // CurrentSnapshotVersion retourne le numéro de version active d'un titre (0 si aucune).
 // Lecture légère de CURRENT.json — sert au cache versionné d'un SharedReader snapshot.
 func CurrentSnapshotVersion(paths *title.PathResolver, titleSlug string) (int64, error) {
@@ -130,6 +135,9 @@ func OpenSnapshotShared(ctx context.Context, paths *title.PathResolver, titleSlu
 	if version == 0 {
 		return nil, ErrNoSnapshot
 	}
+	if err := verifierSchemaDuCut(paths, titleSlug, version); err != nil {
+		return nil, err
+	}
 	versionDir := paths.SnapshotVersionDir(titleSlug, version)
 	sharedFile := func(name string) string { return filepath.Join(versionDir, "shared", name+".parquet") }
 
@@ -142,6 +150,22 @@ func OpenSnapshotShared(ctx context.Context, paths *title.PathResolver, titleSlu
 		return nil, err
 	}
 	return &SnapshotQuerier{DB: db, Version: version, closeFn: func() { _ = db.Close() }}, nil
+}
+
+// verifierSchemaDuCut refuse (ErrSnapshotStale) une version produite sous un autre schéma shared
+// que celui du binaire : après une migration qui ajoute une colonne, les requêtes la citent et
+// elle manque aux tables du cut. Un manifest sans empreinte (cut antérieur à ce contrôle) est
+// refusé de même. Le producteur refait un cut au prochain passage (snapshotUnchanged).
+func verifierSchemaDuCut(paths *title.PathResolver, slug string, version int64) error {
+	m, err := readManifest(paths, slug, version)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSnapshotIncomplete, err)
+	}
+	if binaire := sharedSchemaFingerprint(slug); m.SharedSchema != binaire {
+		return fmt.Errorf("%w: version %d, schéma du cut %q, schéma du binaire %q",
+			ErrSnapshotStale, version, m.SharedSchema, binaire)
+	}
+	return nil
 }
 
 // reconstruireSchemaShared matérialise les tables du snapshot dans `db` puis y recrée les vues

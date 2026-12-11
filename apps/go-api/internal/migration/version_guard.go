@@ -11,10 +11,32 @@ package migration
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"sort"
+	"strings"
 )
+
+// SchemaFingerprint rend l'empreinte du schéma que ce binaire produit pour (slug, target) : un
+// condensé des noms des étapes qui s'appliquent au titre, triés. Une étape ajoutée ou retirée la
+// change ; l'ordre d'enregistrement ne la change pas. Sert à reconnaître une copie de la base
+// (snapshot Parquet) produite sous un autre schéma. Les étapes du titre doivent être
+// enregistrées (titleseams.RegisterAll), comme pour le runner.
+func SchemaFingerprint(slug string, target TargetDB) string {
+	steps, _ := stepsAndOrderFor(slug, target)
+	names := make([]string, 0, len(steps))
+	for i := range steps {
+		if steps[i].appliesToTitle(slug) {
+			names = append(names, steps[i].Name)
+		}
+	}
+	sort.Strings(names)
+	sum := sha256.Sum256([]byte(strings.Join(names, "\n")))
+	return hex.EncodeToString(sum[:8])
+}
 
 // ErrSchemaNewerThanBinary : la base porte une version de schéma supérieure à celle que ce
 // binaire sait produire. Aucune migration ne doit être tentée ; le démarrage est refusé.

@@ -21,6 +21,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/migration"
 )
 
 // SnapshotSchemaVersion : version du SCHÉMA du manifest/layout (incompatibilité =
@@ -61,14 +64,36 @@ func (f PlayerReadOpenerFunc) OpenPlayerRO(ctx context.Context, gamertag string)
 
 // SnapshotManifest décrit une version de snapshot (écrit dans `vNNN…/manifest.json`).
 type SnapshotManifest struct {
-	Version           int64           `json:"version"`
-	TitleSlug         string          `json:"title_slug"`
-	CreatedAt         string          `json:"created_at"`          // RFC3339 UTC
-	Watermark         string          `json:"watermark"`           // max(snapshot_ready_at) couvert, RFC3339
-	ReadyMatchCount   int             `json:"ready_match_count"`   // matchs uniques (union joueurs) inclus
-	PartialMatchCount int             `json:"partial_match_count"` // dont avec partial_reasons non vide
-	SchemaVersion     int             `json:"schema_version"`
-	Partitions        []PartitionInfo `json:"partitions"`
+	Version           int64  `json:"version"`
+	TitleSlug         string `json:"title_slug"`
+	CreatedAt         string `json:"created_at"`          // RFC3339 UTC
+	Watermark         string `json:"watermark"`           // max(snapshot_ready_at) couvert, RFC3339
+	ReadyMatchCount   int    `json:"ready_match_count"`   // matchs uniques (union joueurs) inclus
+	PartialMatchCount int    `json:"partial_match_count"` // dont avec partial_reasons non vide
+	SchemaVersion     int    `json:"schema_version"`
+	// SharedSchema : empreinte du schéma shared du binaire qui a produit la version
+	// (migration.SchemaFingerprint). Une version d'un autre schéma n'est pas servie : une
+	// colonne ajoutée depuis le cut manquerait aux requêtes (Binder Error sur chaque match).
+	SharedSchema string          `json:"shared_schema,omitempty"`
+	Partitions   []PartitionInfo `json:"partitions"`
+}
+
+// readManifest lit le manifest de la version `version` d'un titre.
+func readManifest(paths *title.PathResolver, slug string, version int64) (SnapshotManifest, error) {
+	var m SnapshotManifest
+	data, err := os.ReadFile(filepath.Join(paths.SnapshotVersionDir(slug, version), "manifest.json"))
+	if err != nil {
+		return m, fmt.Errorf("lecture manifest v%d: %w", version, err)
+	}
+	if err := json.Unmarshal(data, &m); err != nil {
+		return m, fmt.Errorf("parse manifest v%d: %w", version, err)
+	}
+	return m, nil
+}
+
+// sharedSchemaFingerprint : l'empreinte du schéma shared que ce binaire produit pour le titre.
+func sharedSchemaFingerprint(slug string) string {
+	return migration.SchemaFingerprint(slug, migration.TargetShared)
 }
 
 // PartitionInfo décrit un fichier Parquet du snapshot (un par table×mois côté shared,

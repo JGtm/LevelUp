@@ -18,12 +18,10 @@ package ops
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"sort"
 	"time"
 
@@ -98,7 +96,8 @@ func ProduceSnapshot(ctx context.Context, opts SnapshotOptions) (SnapshotResult,
 	if len(readyIDs) == 0 {
 		return SnapshotResult{NoopReason: "no_ready_matches"}, nil
 	}
-	if unchanged := snapshotUnchanged(opts.Paths, slug, currentVersion, len(readyIDs), watermark); unchanged {
+	schema := sharedSchemaFingerprint(slug)
+	if unchanged := snapshotUnchanged(opts.Paths, slug, currentVersion, cutKey{len(readyIDs), watermark, schema}); unchanged {
 		return SnapshotResult{Version: currentVersion, ReadyMatchCount: len(readyIDs),
 			PartialMatchCount: len(partial), NoopReason: "unchanged"}, nil
 	}
@@ -126,6 +125,7 @@ func ProduceSnapshot(ctx context.Context, opts SnapshotOptions) (SnapshotResult,
 		ReadyMatchCount:   len(readyIDs),
 		PartialMatchCount: len(partial),
 		SchemaVersion:     SnapshotSchemaVersion,
+		SharedSchema:      schema,
 		Partitions:        parts,
 	}
 	if err := writeManifest(versionDir, m); err != nil {
@@ -216,20 +216,26 @@ func collectPlayerReady(ctx context.Context, db *sql.DB, idSet, partial map[stri
 	return watermark, nil
 }
 
-// snapshotUnchanged compare le cut candidat (compte ready + watermark) au manifest de
-// la version courante : si identiques, rien de neuf à figer (no-op). Toute erreur de
-// lecture du manifest courant ⇒ traiter comme "changé" (on reproduit, plus sûr).
-func snapshotUnchanged(paths *title.PathResolver, slug string, currentVersion int64, readyCount int, watermark time.Time) bool {
+// cutKey : ce qui distingue un cut candidat de la version courante.
+type cutKey struct {
+	readyCount int
+	watermark  time.Time
+	schema     string // empreinte du schéma shared du binaire (sharedSchemaFingerprint)
+}
+
+// snapshotUnchanged compare le cut candidat (compte ready + watermark + schéma shared) au
+// manifest de la version courante : si identiques, rien de neuf à figer (no-op). Un schéma
+// différent force un cut même sans match nouveau : la version courante n'est plus servie
+// (OpenSnapshotShared la refuse). Toute erreur de lecture du manifest courant ⇒ traiter
+// comme "changé" (on reproduit, plus sûr).
+func snapshotUnchanged(paths *title.PathResolver, slug string, currentVersion int64, k cutKey) bool {
 	if currentVersion == 0 {
 		return false
 	}
-	data, err := os.ReadFile(filepath.Join(paths.SnapshotVersionDir(slug, currentVersion), "manifest.json"))
+	m, err := readManifest(paths, slug, currentVersion)
 	if err != nil {
 		return false
 	}
-	var m SnapshotManifest
-	if err := json.Unmarshal(data, &m); err != nil {
-		return false
-	}
-	return m.ReadyMatchCount == readyCount && m.Watermark == watermark.UTC().Format(time.RFC3339)
+	return m.ReadyMatchCount == k.readyCount && m.Watermark == k.watermark.UTC().Format(time.RFC3339) &&
+		m.SharedSchema == k.schema
 }
