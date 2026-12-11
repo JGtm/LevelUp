@@ -1,14 +1,15 @@
 /**
  * SidebarFooter — pied de la barre latérale de bureau (`SidebarNav`).
  *
- * Une seule rangée de sept boutons d'icône de 32 px (la barre fait 240 px, marge comprise) : Aide,
- * référentiels (volet ancré, raccourci Ctrl+Maj+L), signalement d'un problème, Paramètres, bascule de
- * thème, « À propos » (qui porte tout ce que le pied de page du site portait) et bouton de repliement
- * de la barre (Ctrl+B), puis la version de l'application. Chaque bouton porte son nom en `aria-label` et en
- * `title` : la rangée remplace sept lignes de texte, dont la hauteur faisait déborder les fenêtres basses.
- * Le chemin courant, la langue et la version viennent du parent ; l'état des deux panneaux (référentiels,
- * signalement) et du thème est lu par `useSidebarFooterActions`, partagé avec la barre repliée ; « À propos » est
- * ouvert par `onOpenAbout`, son état et sa fenêtre étant tenus par `SidebarNav`.
+ * Une seule rangée de boutons d'icône de 32 px (la barre fait 240 px, marge comprise ; sept au plus) : Aide,
+ * référentiels (volet ancré, raccourci Ctrl+Maj+L), Paramètres, Administration (administrateur seulement),
+ * menu « Plus » (signalement d'un problème, bascule de thème, « À propos », qui porte tout ce que le pied de
+ * page du site portait) et bouton de repliement de la barre (Ctrl+B), puis la version de l'application.
+ * Les gestes rares vont dans « Plus » pour laisser leur place aux pages. Chaque bouton porte son nom en
+ * `aria-label` et en `title` : la rangée remplace des lignes de texte, dont la hauteur faisait déborder les
+ * fenêtres basses. Le chemin courant, la langue et la version viennent du parent ; l'état des deux panneaux
+ * (référentiels, signalement) et du thème est lu par `useSidebarFooterActions`, partagé avec la barre
+ * repliée ; « À propos » est ouvert par `onOpenAbout`, son état et sa fenêtre étant tenus par `SidebarNav`.
  */
 import { Link } from '@tanstack/react-router'
 import { ASSET_PANEL_ID, ASSET_PANEL_TRIGGER_ID } from '@/features/asset-drawer'
@@ -16,22 +17,19 @@ import { formatMessage } from '@/lib/i18n/format'
 import { assetDrawerManifest } from '@/lib/i18n/generated/asset_drawer'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 import type { Locale } from '@/lib/i18n/locale'
-import {
-  BookOpenIcon,
-  BookOpenTextIcon,
-  BugIcon,
-  InfoIcon,
-  PanelLeftCloseIcon,
-  SettingsIcon,
-  SunMoonIcon,
-} from '@/components/icons/lucide'
+import { useAppShellStore } from '@/stores/appShellStore'
+import { BookOpenIcon, BookOpenTextIcon, PanelLeftCloseIcon, SettingsIcon, ShieldCheckIcon } from '@/components/icons/lucide'
 import { SIDEBAR_TOGGLE_ATTR } from './sidebarCollapse'
-import { SIDEBAR_SHORTCUT_LABEL, useSidebarFooterActions } from './sidebarFooterActions'
+import { isAdminPath, SIDEBAR_SHORTCUT_LABEL, useSidebarFooterActions } from './sidebarFooterActions'
+import { SidebarMoreMenu, type SidebarMoreItem } from './SidebarMoreMenu'
 
 const FOOT_BUTTON_BASE =
   'flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 
 const ICON_CLASS = 'h-4 w-4 shrink-0'
+
+/** Entrées du menu « Plus » de la barre dépliée : les gestes rares, qui n'ouvrent pas de page. */
+const FOOT_MORE_ITEMS: readonly SidebarMoreItem[] = ['feedback', 'theme', 'about']
 
 function footButtonClass(active: boolean): string {
   return `${FOOT_BUTTON_BASE} ${active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/70'}`
@@ -51,20 +49,20 @@ export interface SidebarFooterProps {
 export function SidebarFooter({ pathname, locale, appVersion, onCollapse, onOpenAbout }: SidebarFooterProps) {
   const t = (key: CommonManifestKey, vars?: Record<string, unknown>) =>
     formatMessage(commonManifest, key, locale, vars)
-  const { assetsOpen, toggleAssets, openFeedback, isDark, toggleTheme } = useSidebarFooterActions()
+  const isAdmin = useAppShellStore((s) => s.isAdmin)
+  const { assetsOpen, toggleAssets } = useSidebarFooterActions()
   const helpLabel = t('common.shell.nav_help')
   const settingsLabel = t('common.shell.nav_settings')
+  const adminLabel = t('common.admin.page_title')
   const helpActive = pathname.startsWith('/help')
   const settingsActive = pathname.startsWith('/settings')
+  const adminActive = isAdminPath(pathname)
   const assetsLabel = formatMessage(assetDrawerManifest, 'asset_drawer.mini_tab', locale)
-  const feedbackLabel = t('common.shell.nav_feedback')
-  const themeLabel = t('common.shell.nav_theme')
-  const aboutLabel = t('common.shell.nav_about')
   const collapseLabel = t('common.shell.sidebar_collapse')
 
   return (
     <div className="shrink-0 border-t border-border p-2" role="group" aria-label={t('common.shell.sidebar_footer_aria')}>
-      <div className="grid grid-cols-7 justify-items-center">
+      <div className="flex items-center justify-between">
         <Link
           to="/help"
           search={{ tab: 'glossary' }}
@@ -87,15 +85,6 @@ export function SidebarFooter({ pathname, locale, appVersion, onCollapse, onOpen
         >
           <BookOpenIcon className={ICON_CLASS} />
         </button>
-        <button
-          type="button"
-          onClick={openFeedback}
-          aria-label={feedbackLabel}
-          title={feedbackLabel}
-          className={footButtonClass(false)}
-        >
-          <BugIcon className={ICON_CLASS} />
-        </button>
         <Link
           to="/settings"
           search={{ tab: 'appearance' }}
@@ -106,20 +95,26 @@ export function SidebarFooter({ pathname, locale, appVersion, onCollapse, onOpen
         >
           <SettingsIcon className={ICON_CLASS} />
         </Link>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isDark}
-          onClick={toggleTheme}
-          aria-label={themeLabel}
-          title={themeLabel}
-          className={footButtonClass(false)}
-        >
-          <SunMoonIcon className={ICON_CLASS} />
-        </button>
-        <button type="button" onClick={onOpenAbout} aria-label={aboutLabel} title={aboutLabel} className={footButtonClass(false)}>
-          <InfoIcon className={ICON_CLASS} />
-        </button>
+        {isAdmin && (
+          <Link
+            to="/admin"
+            aria-label={adminLabel}
+            title={adminLabel}
+            className={footButtonClass(adminActive)}
+            aria-current={adminActive ? 'page' : undefined}
+          >
+            <ShieldCheckIcon className={ICON_CLASS} />
+          </Link>
+        )}
+        <SidebarMoreMenu
+          items={FOOT_MORE_ITEMS}
+          pathname={pathname}
+          locale={locale}
+          onOpenAbout={onOpenAbout}
+          triggerClassName={footButtonClass}
+          iconClassName={ICON_CLASS}
+          placement="above"
+        />
         <button
           type="button"
           onClick={onCollapse}

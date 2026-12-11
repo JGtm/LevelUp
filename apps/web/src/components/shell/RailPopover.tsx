@@ -1,5 +1,6 @@
 /**
- * RailPopover — infobulle et menu volant de la barre latérale repliée (`SidebarRail`).
+ * RailPopover — infobulle et menu volant de la barre latérale repliée (`SidebarRail`) ; le menu « Plus » du
+ * pied de la barre dépliée s'en sert aussi (`SidebarMoreMenu`, placement `above`).
  *
  * Les deux se placent en `position: fixed` à droite de leur ancre, mesurée à l'ouverture : la zone des
  * sections défile (`overflow-y-auto`), un panneau absolu y serait rogné. Le menu volant touche son
@@ -87,6 +88,8 @@ export function RailTip({ label, children }: { label: string; children: ReactNod
   )
 }
 
+type MenuPlacement = 'top' | 'bottom' | 'above'
+
 interface RailMenuProps {
   /** Libellé de l'entrée : titre du menu, nom accessible du déclencheur, infobulle au focus. */
   label: string
@@ -99,15 +102,24 @@ interface RailMenuProps {
   /**
    * Bord de l'ancre auquel le menu s'aligne : `top` (défaut) le fait descendre depuis le haut de l'ancre,
    * `bottom` le fait monter depuis son bas. Une entrée du pied de barre prend `bottom` : un menu qui
-   * descendrait sortirait de la fenêtre.
+   * descendrait sortirait de la fenêtre. `above` l'ouvre au-dessus de l'ancre, aligné sur son bord droit :
+   * le pied de la barre dépliée, où un menu à droite couvrirait les icônes voisines.
    */
-  placement?: 'top' | 'bottom'
+  placement?: MenuPlacement
   /** Entrées du menu : des éléments `role="menuitem"` (ou `menuitemradio`, `menuitemcheckbox`). Reçoit la fermeture. */
   children: (close: () => void) => ReactNode
 }
 
 /** Position fixe du conteneur du menu, calée sur le bord haut ou bas de l'ancre et bornée par la fenêtre. */
-function menuPlacementStyle(anchor: Anchor, placement: 'top' | 'bottom'): CSSProperties {
+function menuPlacementStyle(anchor: Anchor, placement: MenuPlacement): CSSProperties {
+  if (placement === 'above') {
+    return {
+      position: 'fixed',
+      right: Math.max(VIEWPORT_MARGIN_PX, window.innerWidth - anchor.right),
+      bottom: window.innerHeight - anchor.top,
+      maxHeight: `calc(${anchor.top}px - ${VIEWPORT_MARGIN_PX}px)`,
+    }
+  }
   const maxHeight = `calc(100vh - ${2 * VIEWPORT_MARGIN_PX}px)`
   if (placement === 'bottom') {
     return { position: 'fixed', left: anchor.right, bottom: Math.max(VIEWPORT_MARGIN_PX, window.innerHeight - anchor.bottom), maxHeight }
@@ -228,7 +240,7 @@ export function RailMenu({ label, trigger, triggerClassName, current = false, pl
       </button>
       {!open && focused && anchor && <Tooltip label={label} anchor={anchor} />}
       {open && anchor && (
-        <div style={menuPlacementStyle(anchor, placement)} className="z-50 overflow-y-auto pl-2">
+        <div style={menuPlacementStyle(anchor, placement)} className={`z-50 overflow-y-auto ${placement === 'above' ? 'pb-2' : 'pl-2'}`}>
           <div
             ref={menuRef}
             role="menu"

@@ -1,3 +1,11 @@
+## [2026-12-11] Accès à l'administration dans la barre latérale de l'application de bureau - Complété
+
+- **Constat** : la barre latérale du bureau (dépliée et repliée) n'avait aucun lien vers `/admin` ; le lien « Administration » ne vivait que dans le menu des paramètres de la barre haute du site. L'utilisateur du bureau, administrateur d'office depuis le 03/12, n'atteignait l'onglet Tâches que par les liens contextuels (rejeu 3D, clips), affichés seulement pendant une tâche.
+- **Décisions du user (11/12)** : ajouter l'entrée avec le bouclier coché (lucide `shield-check`), choisi sur maquette parmi trois symboles ; la placer dans le pied sans prendre de hauteur, les gestes rares passant dans un menu « Plus », organisation laissée à mon choix.
+- **Fait** : pied déplié = Aide, Référentiels, Paramètres, Administration (administrateur seulement), « Plus » (Signaler un problème, Thème, À propos), Replier ; le menu s'ouvre au-dessus de son icône (placement `above` ajouté au menu volant). Barre repliée : Administration entre dans son menu « Plus ». Les deux menus partagent un composant (`SidebarMoreMenu`) qui remplace l'ancien menu propre à la barre repliée. Plafond des fonctions de plus de 80 lignes abaissé de 233 à 232 (l'ancien menu en était une).
+- **Résultats** : tests de la barre réécrits pour la nouvelle rangée ; typecheck, lint, frontières d'imports, suite web complète et specs de bout en bout du bureau (lancées contre un serveur Vite du worktree) verts.
+- **Conclusion** : reste la vérification à l'écran du user dans l'app de bureau.
+
 ## [2026-12-11] Image Satellite de Chasm : base du bas remplie par symétrie - Complété
 
 - **Décision** : la base du bas sortait noire (toits sans texture) ; Chasm est symétrique par demi-tour (94 % de la carte se superpose), chaque pixel noir prend celui de son vis-à-vis quand ce dernier n est pas noir. Les 4 carrés noirs des ponts, noirs aussi chez leur vis-à-vis, sont laissés (choix du user : pas de contenu inventé).

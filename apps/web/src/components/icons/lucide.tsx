@@ -21,7 +21,7 @@
  *
  * Glyphes copiés de lucide-static 0.552.0 : layout-dashboard, crosshair, swords, award, flame, globe,
  * film, search, book-open, bug, book-open-text, settings, sun-moon, info, panel-left-close,
- * panel-left-open, ellipsis, pin, pin-off. Un composant par glyphe, décoratif (`aria-hidden` : le libellé vit sur le bouton ou le
+ * panel-left-open, ellipsis, pin, pin-off, shield-check. Un composant par glyphe, décoratif (`aria-hidden` : le libellé vit sur le bouton ou le
  * lien), couleur `currentColor`, trait de 2 px. Réservées à l'interface de l'application : les icônes du
  * jeu restent réservées au contenu Halo (règles de contenu de Microsoft). La mention de licence est
  * aussi dans `apps/desktop/THIRD_PARTY_NOTICES.md`.
@@ -256,6 +256,15 @@ export function PinOffIcon(props: LucideIconProps) {
       <path d="M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89" />
       <path d="m2 2 20 20" />
       <path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11" />
+    </LucideSvg>
+  )
+}
+
+export function ShieldCheckIcon(props: LucideIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+      <path d="m9 12 2 2 4-4" />
     </LucideSvg>
   )
 }
