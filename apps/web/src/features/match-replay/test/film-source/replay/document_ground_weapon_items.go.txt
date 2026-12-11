@@ -134,6 +134,30 @@ type GroundWeapon struct {
 	// c'est-à-dire à l'instant du lâcher. Les deux coexistent : `ammo` quand il est là, le
 	// repli daté sinon.
 	Ammo *GroundWeaponAmmo `json:"ammo,omitempty"`
+	// Flight est le mouvement enregistré de l'objet, de son premier déplacement à son repos : sa piste de
+	// vie delta dans l'encodage des projectiles (`t0` / `p` / `z` / `fullRate` de `Projectile`, bâtis par le
+	// même `volPublie` : un point de grille par frame plus chaque échantillon au rythme du film jusqu'au
+	// premier pas impossible de la règle des projectiles). X/Y/Z restent le lieu de repos. Absent quand
+	// l'objet n'a jamais bougé ou que sa piste a moins de deux points de grille.
+	Flight *GroundWeaponFlight `json:"flight,omitempty"`
+}
+
+// GroundWeaponFlight est la piste d'une arme au sol en mouvement, dans la forme des champs de vol de
+// `Projectile` : un seul lecteur sert les deux.
+type GroundWeaponFlight struct {
+	T0       int             `json:"t0"`
+	P        [][3]float32    `json:"p"`
+	Z        []float32       `json:"z,omitempty"`
+	FullRate *FullRateFlight `json:"fullRate,omitempty"`
+}
+
+// gwFlightOf rend le vol publié d'un objet déplacé, ou nil.
+func gwFlightOf(life types.ProjectileTrack, clock replayClock) *GroundWeaponFlight {
+	v, lu := volPublie(life, clock.origin, clock.step, true)
+	if !lu || !v.publie() {
+		return nil
+	}
+	return &GroundWeaponFlight{T0: v.t0, P: v.pts, Z: v.z, FullRate: v.plein.rendre()}
 }
 
 // GroundWeaponAmmo est ce qu'il restait dans l'arme quand elle a touché le sol.
@@ -215,14 +239,21 @@ func buildGroundWeaponItems(
 
 	out := make([]GroundWeapon, 0, len(moving))
 	for i, o := range moving {
+		// Un objet qui s'est d'abord reposé sur son socle (gwRestUntil) commence ici, à son premier mouvement ;
+		// avant, c'est l'occupation du socle.
+		t0US := o.Appar.TUS
+		if o.RestUntilUS > 0 {
+			t0US = o.RestUntilUS
+		}
 		g := GroundWeapon{
-			T0: clock.frame(o.Appar.TUS), X: o.Pos[0], Y: o.Pos[1], Z: o.Pos[2],
+			T0: clock.frame(t0US), X: o.Pos[0], Y: o.Pos[1], Z: o.Pos[2],
 			W: fmt.Sprintf("%08x", o.FamilyID), Origin: o.Appar.Class,
 			Dropper: o.DropperSlot, Picker: -1,
 		}
 		if g.Dropper >= 0 {
 			cov.DropperNamed++
 		}
+		g.Flight = gwFlightOf(o.Life, clock)
 		if o.HasAmmo {
 			g.Ammo = &GroundWeaponAmmo{Mag: int(o.Ammo.Mag), Res: int(o.Ammo.Res)}
 			cov.AmmoRead++

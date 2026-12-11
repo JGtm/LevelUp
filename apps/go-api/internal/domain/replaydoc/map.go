@@ -31,6 +31,12 @@ type ObjectiveZoneDTO struct {
 	Radius float32 `json:"radius,omitempty"`
 	FwdX   float32 `json:"fwdX"`
 	FwdY   float32 `json:"fwdY"`
+	// UpZ et DownZ : l'étendue verticale de la forme au-dessus et au-dessous de son centre (unités du jeu) ; le mur
+	// d'une colline de la scène 3D s'étend sur elles. Zéro est une valeur.
+	UpZ   float32 `json:"upZ"`
+	DownZ float32 `json:"downZ"`
+	// TypeID : l'identifiant de type de l'objet de la zone, dont la scène 3D tire le dessin de sa frontière.
+	TypeID int32 `json:"typeId"`
 }
 
 // ObjectiveMarkerDTO est un objectif ponctuel prêt à dessiner.

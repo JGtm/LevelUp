@@ -217,6 +217,9 @@ type Shot struct {
 	P       float32 `json:"p,omitempty"`
 	Weapon  string  `json:"w,omitempty"`
 	Vehicle *uint32 `json:"v,omitempty"`
+	// Pos : d'où viennent X, Y quand ce n'est pas un échantillon du tireur (`held`, `interp`, `nearest`, `last`), ou
+	// `none` : aucune position, X et Y valent 0 et le tir ne se dessine pas ; il reste compté.
+	Pos string `json:"ps,omitempty"`
 }
 
 // Loadout est l'ensemble des armes PORTÉES par un slot à un instant de référence.

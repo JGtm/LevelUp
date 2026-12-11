@@ -1,15 +1,13 @@
 package replay3d_test
 
 // shared_test.go — l'éviction quand deux serveurs partagent un dossier des fichiers 3D : dernière ouverture commune,
-// fenêtre de protection de quinze minutes, retrait refusé puis carte suivante, ménage des verrous orphelins. Les deux
+// fenêtre de protection de quinze minutes, retrait refusé puis carte suivante. Les deux
 // serveurs sont deux services, chacun avec son index, sur un même dossier temporaire et le vrai adaptateur du dossier
 // commun (`scene3d.Shared`) ; seule la scène est simulée.
 
 import (
 	"context"
 	"errors"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -273,67 +271,6 @@ func TestOuvertureParUnServeurProtegeLaCarteContreLAutre(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	if got := removedMaps(evictor); !slices.Equal(got, []string{"autre"}) {
 		t.Errorf("cartes retirées = %v : celle qu'un autre serveur vient d'ouvrir reste", got)
-	}
-}
-
-func gateLocks(t *testing.T, dir, readable string) []string {
-	t.Helper()
-	got, err := filepath.Glob(filepath.Join(dir, ".verrous", "build-"+readable+"-*.lock"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return got
-}
-
-// À chaque éviction, les fichiers de verrou de construction dont la carte ou le match n'existe plus et que personne ne
-// tient sont supprimés ; un verrou tenu, ceux des cartes présentes, la présence et le tampon de format restent.
-func TestEvictionPurgeLesVerrousOrphelins(t *testing.T) {
-	dir := t.TempDir()
-	h := sharedHarness(t, dir)
-	h.cap.Store(20 * gib)
-	builtUsage(h)
-	gate, err := scene3d.NewGate(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx := context.Background()
-	for _, key := range []string{"built", "variant:m00", "carte-disparue", "variant:match-disparu"} {
-		release, err := gate.Acquire(ctx, key)
-		if err != nil {
-			t.Fatal(err)
-		}
-		release()
-	}
-	held, err := gate.Acquire(ctx, "orpheline-tenue")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer held()
-	if _, err := scene3d.RaiseFormat(ctx, dir, domain.Replay3DFormat{Build: 7, Variant: 3}); err != nil {
-		t.Fatal(err)
-	}
-
-	build(t, h)
-	eventually(t, "verrous orphelins supprimés", func() bool {
-		return len(gateLocks(t, dir, "carte-disparue")) == 0 && len(gateLocks(t, dir, "variant_match-disparu")) == 0
-	})
-	for _, readable := range []string{"built", "variant_m00", "orpheline-tenue"} {
-		if len(gateLocks(t, dir, readable)) != 1 {
-			t.Errorf("le verrou %q devait rester", readable)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(dir, ".verrous", "format.lock")); err != nil {
-		t.Errorf("le verrou du tampon de format a disparu : %v", err)
-	}
-	if _, found, err := scene3d.ReadFormat(dir); err != nil || !found {
-		t.Errorf("le tampon de format a disparu : %v", err)
-	}
-	other, err := scene3d.NewGate(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := other.TryAcquire("orpheline-tenue"); ok {
-		t.Error("le verrou tenu a été pris par un autre")
 	}
 }
 

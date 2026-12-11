@@ -19,7 +19,7 @@
  */
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
 
-import type { CameraMode3d, LoadState, SceneHandle, SceneHost, SceneView3d } from '@jgtm/infinite-theater-3d-scene'
+import type { CameraMode3d, LoadState, SceneHandle, SceneView3d } from '@jgtm/infinite-theater-3d-scene'
 
 import { scene3dServerBase } from '@/lib/api/scene3d'
 import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
@@ -33,6 +33,7 @@ import { setDimensionOpening, useDimensionOpening } from '../settings/dimensionO
 import { useReplayDimension, type ReplayDimension, type ReplayDimensionState } from '../settings/useReplayDimension'
 import { useClipRenderMode } from '../export/clipRenderBridge'
 import { cameraAfterHighlight } from './highlightCamera'
+import type { PageSceneHost } from './SceneMount'
 import { sceneActionOf, type PageAction } from './scene3dAction'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
 import { activeCameraOf, cameraAfterPick, cameraAfterTopToggle, type CameraState, type SceneQuality, type StageView } from './scene3dStageLogic'
@@ -61,7 +62,7 @@ export interface Replay3dStageProps {
   view: StageView
   /** Le match affiché : la réduction du bandeau de génération ne passe pas d'un match à l'autre. */
   matchId: string | undefined
-  host: SceneHost | null
+  host: PageSceneHost | null
   high: HighBar | null
   commands: Replay3dCommands
   /** `mode` : la caméra retenue ; `active` : celle que les boutons montrent actifs (aucune pendant la vue de dessus, cf. `cameraAfterPick`). */
@@ -175,7 +176,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   // UN CLIP RESSEMBLE AU JEU : la scène garde son radar et son fil, LevelUp n'en ajoute aucun (`ClipRenderHost`).
   const clip = useClipRenderMode()
   const sceneAction = useMemo(() => (served ? sceneActionOf(action, served) : null), [action, served])
-  const host = useMemo<SceneHost | null>(
+  const host = useMemo<PageSceneHost | null>(
     () =>
       served && sceneAction
         ? {

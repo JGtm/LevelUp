@@ -203,9 +203,9 @@
 {"op":"set lineJoin","args":["round"]}
 {"op":"set lineWidth","args":[2.4]}
 {"op":"set strokeStyle","args":["#4ee3ef"]}
-{"op":"strokeText","args":["127 s",383.2985188715505,290.45628810823274]}
+{"op":"strokeText","args":["97 s",383.2985188715505,290.45628810823274]}
 {"op":"set fillStyle","args":["#5b6f63"]}
-{"op":"fillText","args":["127 s",383.2985188715505,290.45628810823274]}
+{"op":"fillText","args":["97 s",383.2985188715505,290.45628810823274]}
 {"op":"set strokeStyle","args":["#d71486"]}
 {"op":"set fillStyle","args":["#d71486"]}
 {"op":"set globalAlpha","args":[0.35]}

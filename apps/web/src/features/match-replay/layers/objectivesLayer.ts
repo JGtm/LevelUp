@@ -86,6 +86,14 @@ export interface ObjectiveElementReady {
   radius: number
   /** Axe de la boîte, unitaire 2D (les repères dégénérés sont refusés côté serveur). */
   fwd: XY
+  /**
+   * Zone : l'étendue verticale de la forme au-dessus et au-dessous de son centre (unités du jeu) ; le mur d'une colline de
+   * la scène 3D s'étend sur elles. Absente (0) pour un repère et pour les objectifs que la 2D fabrique elle-même.
+   */
+  upZ?: number
+  downZ?: number
+  /** Zone : l'identifiant de type de l'objet de la zone, dont la scène 3D tire le dessin de sa frontière ; 0 pour un repère. */
+  typeId?: number
 }
 
 /**
@@ -110,6 +118,9 @@ export function normalizeMapObjectives(
       halfY: z.halfY ?? 0,
       radius: z.radius ?? 0,
       fwd: unit2D(z.fwdX, z.fwdY),
+      upZ: Number.isFinite(z.upZ) ? z.upZ : 0,
+      downZ: Number.isFinite(z.downZ) ? z.downZ : 0,
+      typeId: Number.isInteger(z.typeId) ? z.typeId : 0,
     })
   }
   for (const m of mo.markers ?? []) {

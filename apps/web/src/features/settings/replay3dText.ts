@@ -51,7 +51,6 @@ export interface Replay3DText {
   sceneAbsent: string
   usageLibraries: string
   usageMaps: string
-  usageTextures: string
   usageCapped: string
   usageFree: string
   usageOverCap: string
@@ -111,7 +110,6 @@ const FR: Replay3DText = {
   sceneAbsent: "Le lecteur 3D n'est pas inclus dans cette version de l'application.",
   usageLibraries: 'Éléments communs (jamais supprimés)',
   usageMaps: 'Cartes et calques',
-  usageTextures: 'Textures partagées des calques',
   usageCapped: 'Place comptée pour le plafond',
   usageFree: 'Espace libre du disque',
   usageOverCap: 'Au-dessus du plafond : {size}. Les cartes les plus anciennes seront retirées.',
@@ -171,7 +169,6 @@ const EN: Replay3DText = {
   sceneAbsent: 'The 3D player is not included in this version of the application.',
   usageLibraries: 'Shared elements (never deleted)',
   usageMaps: 'Maps and layers',
-  usageTextures: 'Shared layer textures',
   usageCapped: 'Space counted against the limit',
   usageFree: 'Free disk space',
   usageOverCap: 'Over the limit: {size}. The oldest maps will be removed.',

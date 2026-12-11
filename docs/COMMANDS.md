@@ -1691,6 +1691,19 @@ named lives lost, names changed, teams changed and re-cut tracks — the proof a
 give on the whole park. Give the work root a `parc*` name in the scratchpad (disk hygiene).
 
 ```bash
+levelup diag-portages --base <shared DB COPY> --rejeux <replay documents dir> --films <film cache root> \
+  --matchs <id[,id...]> | --fichier <list> [--metadata <metadata DB COPY>] [--seuil-ms 1000] [--title slug]
+```
+
+Objective carries, sync against replay document. For each named match it decodes the film from the
+cache by the production chain (`KillSourceCollector.PortagesPourDiagnostic`: `replay.PortagesAuSync`
+and the life placement, nothing written), reads the `carried` intervals of the stored document, and
+reports per player (neutral label, last four digits of the xuid) the two totals, the pieces present
+on one side only (start, end, duration, share inside or outside a named life, upper bound of the
+"unplaced" time) and a cause: `decodeur` (intervals differ), `placement` (intervals agree, `carrier_ms`
+does not) or `accord`. It reads a COPY of the DB (never a live server's) and takes the solo decode lock.
+
+```bash
 LEVELUP_LOG_LEVEL=debug go run ./cmd/replay-build --map "<map name>" --facts <f>.facts.json \
   --cpuprofile tmp/<f>.cpu.prof --memprofile tmp/<f>.heap.prof <short8> [filmDir]
 ```
@@ -1970,7 +1983,7 @@ The 3D replay scene comes from the public fork `JGtm/installation-08` (module
 `github.com/llampwall/infinite-theater-3d`) in two halves that must come from the SAME commit of the fork: the
 Go module (`apps/go-api/go.mod`, compiled only with the `scene3d` build tag) and the web package
 (`@jgtm/infinite-theater-3d-scene`, an archive installed by URL). `<short>` is the first 8 characters of the
-fork commit to take, on its `integration/levelup` branch.
+fork version to take: a tag `vX.Y.Z-levelup.N` of its `integration/hindsight` branch (the fork is permanent, ADR 0051, amendment of 2026-12-10; its release carries the web archive).
 
 1. **On the fork.** `go test ./theater -run TestContract -count=1`; then, in `web/`,
    `npm run test:run -- src/embed` and `npm run build:embed` (output in `web/dist-embed/`). Pack a `package/`
@@ -1978,12 +1991,11 @@ fork commit to take, on its `integration/levelup` branch.
    `types` field of `package.json`), `assets/basis_transcoder.js`, `assets/basis_transcoder.wasm`,
    `README.md`, `LICENSE` and a `package.json` whose `version` is `0.0.0-integration.<short>` and whose
    `sourceCommit` is the full commit, with `tar czf infinite-theater-3d-scene-0.0.0-integration.<short>.tgz
-   package`. Publish a GitHub pre-release `scene-<short>` on `JGtm/installation-08` with that file as its
+   package`. Publish a GitHub release for the tag `vX.Y.Z-levelup.N` on `JGtm/installation-08` with that file as its
    asset, then read the archive's integrity: `sha512-` followed by
    `openssl dgst -sha512 -binary <file> | openssl base64 -A`.
-2. **In LevelUp.** In `apps/go-api`: get the pseudo-version with
-   `GOWORK=off go list -m github.com/JGtm/installation-08@<short>`, write it in BOTH the `require` of
-   `github.com/llampwall/infinite-theater-3d` and its `replace` (same value), then `make tidy`. In `apps/web`:
+2. **In LevelUp.** In `apps/go-api`: write the tag in BOTH the `require` of
+   `github.com/llampwall/infinite-theater-3d` and its `replace` (same value), then `make tidy` with `GOWORK=off`. In `apps/web`:
    point `@jgtm/infinite-theater-3d-scene` in `package.json` at the new pre-release asset and run
    `npm install`; the `integrity` written in `package-lock.json` must equal the one read in step 1. Until both
    halves name the same commit, `npx vitest run src/features/match-replay/scene3d/sceneFreshness.test.ts` stays red.
@@ -1996,9 +2008,9 @@ fork commit to take, on its `integration/levelup` branch.
    `make go-api-lint`. From `apps/web`: `npx tsc -b` (the compiler checks LevelUp's adaptation of the scene's inputs
    against the types the package ships) and `npx vitest run src/features/match-replay`. Then one screen-check line
    (`verifs`) named "scene after bump".
-5. **When the contributor merges the facade** into their repository (ADR 0051): remove the `replace`, require the
-   contributor's tagged version, and replay steps 2 and 4. If they never merge, the fork stays the source and
-   the credit stays.
+5. **The fork stays the source** (ADR 0051, amendment of 2026-12-10). Once per LevelUp version, merge the
+   contributor's new versions into the fork (never the other way round), read `tools/upstream-watch` for what changed
+   in his decoder code and carry it into OUR decoder with credit, then replay steps 2 and 4.
 
 #### `gamefiles` build-tag corpus (map reverse engineering **and** committed catalogues)
 

@@ -20,6 +20,11 @@ import (
 )
 
 const (
+	// lockDirName est le sous-dossier caché du dossier des fichiers 3D qui range les fichiers de présence et le
+	// verrou du tampon de format. La scène ne lit ni ne supprime ce que son nom ne désigne pas.
+	lockDirName = ".verrous"
+	// lockFileSuffix termine le nom d'un fichier de verrou.
+	lockFileSuffix     = ".lock"
 	presenceFilePrefix = "presence-"
 	// presenceAttempts borne les nouveaux essais quand le fichier tout juste créé est pris ou retiré par une
 	// demande de présence concurrente avant que son hôte n'ait pu le verrouiller.

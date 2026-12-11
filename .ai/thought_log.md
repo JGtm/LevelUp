@@ -4,6 +4,11 @@
 - **Résultats** : paquet de la scène publié (sans chemin du poste ni identifiant) ; PR #11 (décodeur publié), #12 (durcissement des lectures, en plus de D-12), #13 et #14 (entrée pour un hôte, carte avant le film, brouillons empilés) ; #2, #4, #8, #10 fermées, #8 avec la mesure.
 - **Conclusion** : piste B close. C.1 (montée de LevelUp sur la nouvelle scène et le décodeur v1.11.1) en cours chez un agent.
 
+## [2026-12-09] Commande `diag-portages` : portages du drapeau, sync contre document (A.5 ter, n° 43) - Complété
+
+- **Décision** : `levelup diag-portages` rejoue la chaîne de la production jusqu'au placement des vies (`KillSourceCollector.PortagesPourDiagnostic`, mêmes fonctions que la passe, sans écriture) et compare les intervalles du sync (`replay.PortagesAuSync`) à ceux du document rangé (`flagCarries`, crâne, bombe, couronne), par joueur. Logique pure dans `internal/diagportages`, testée sans base. Lit une COPIE de la base (`--base`, `--metadata`), décode les films du cache sous le verrou solo.
+- **Résultats** : tests de la comparaison verts ; commande non lancée sur le parc (consigne : aucune lecture des films pendant une autre lecture). Lecture du code du décodeur v1.9.4 : le placement classe un instant « porteur » avant « non situé » ; le temps non situé ne peut donc pas cacher un portage de `carrier_ms`. La part qui manque à `carrier_ms` est le portage hors de toute vie nommée, que la commande chiffre.
+- **Suite** : lancer la commande sur les dix films du plan (F.3), classer chaque écart côté décodeur ou côté placement.
 ## [2026-12-10] Rejeu 3D : les 7 commits de vitesse de la vue mesurés, aucun repris (étape B.5) - Complété
 
 - **Décision** : chaque commit de vitesse porté seul sur la scène 0.2.8, paquet web construit par variante, mesuré dans le navigateur sur un match de Live Fire déjà importé (chargement jusqu à la scène prête, puis 15 s de cadence) ; repris seulement si le gain sort du bruit.

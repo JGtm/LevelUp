@@ -1,4 +1,4 @@
-{"variant":"vehicules","instant":"fin","frame":10292,"opCount":3422}
+{"variant":"vehicules","instant":"fin","frame":10292,"opCount":3432}
 {"op":"setTransform","args":[1,0,0,1,0,0]}
 {"op":"clearRect","args":[0,0,960,752]}
 {"op":"drawImage","args":[{"canvas":{"w":960,"h":752,"ops":29325,"sha":"29db601f4c38747079da3847414feae986af5fb4c40c3131478370423dd8a3ac"}},-1.4210854715202004e-14,-1.0658141036401503e-14,960,752]}
@@ -316,6 +316,16 @@
 {"op":"lineTo","args":[666.8981314474595,623.6839381966331]}
 {"op":"closePath","args":[]}
 {"op":"fill","args":[]}
+{"op":"set globalAlpha","args":[1]}
+{"op":"set font","args":["600 8px ui-sans-serif, system-ui, sans-serif"]}
+{"op":"set textAlign","args":["center"]}
+{"op":"set textBaseline","args":["bottom"]}
+{"op":"set lineJoin","args":["round"]}
+{"op":"set lineWidth","args":[2.4]}
+{"op":"set strokeStyle","args":["#4ee3ef"]}
+{"op":"strokeText","args":["78 s",670.8981314474595,617.1839381966331]}
+{"op":"set fillStyle","args":["#5b6f63"]}
+{"op":"fillText","args":["78 s",670.8981314474595,617.1839381966331]}
 {"op":"set strokeStyle","args":["#d71486"]}
 {"op":"set fillStyle","args":["#d71486"]}
 {"op":"set globalAlpha","args":[0.35]}

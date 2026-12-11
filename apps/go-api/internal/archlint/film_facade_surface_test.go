@@ -168,7 +168,10 @@ const exigenceDeJustificationDatee = "UNE HAUSSE EXIGE UNE JUSTIFICATION DATEE D
 // 181 LE 2026-11-22 (montee du decodeur v1.5.0, version finale) : UNE constante neuve, `ObjectiveTypeVip`, famille
 // `objectives` : la cuisson (`replaybuild.objectiveFamilyOfVariant`) la passe a `NamedEventsFrom` sur une variante VIP,
 // que `ObjectiveTypeOf` ne reconnait pas ; le VIP nomme ainsi ses actions dans `objectives[]`.
-const plafondSurfaceFacade = 181 // 2026-11-22 — decodeur v1.5.0 : 182 - 2 (deux noms de repli retires) + 1 (ObjectiveTypeVip) ; cf. l historique ci-dessus
+// 182 LE 2026-12-10 (montee du decodeur v1.11.1, base re-mesuree sur ce tag) : UNE constante neuve, `OriginOtherSource`,
+// famille `killsource` : l origine « autre source » d une arme, introduite par le decodeur apres v1.9.5 et jamais
+// comptee ici ; +1, famille `killsource`.
+const plafondSurfaceFacade = 182 // 2026-12-10 — decodeur v1.11.1 : +1 (OriginOtherSource) ; 2026-11-22 — decodeur v1.5.0 : 182 - 2 (deux noms de repli retires) + 1 (ObjectiveTypeVip) ; cf. l historique ci-dessus
 
 // plafondSurfaceReplay — identifiants `replay.<Symbole>` DISTINCTS cites hors de `film/`.
 //
@@ -505,7 +508,7 @@ const plafondSurfaceReplay = 344 // 2026-12-07 — precision par arme : 343 + 1 
 var plafondsParFamilleFacade = map[string]int{
 	"grammar":    45, // 2026-09-30 — J12.4 : -1 (BuildBipedTracks) ; 2026-09-26 — J4.2 : +4 (lectures du pont) ; J4.3 : +3 (etage du pont) ; J4.5 : -7 (DecodeFrameRecords, FrameConfig, LecteurSur, NewWorld, ProfilDeBalayageParDefaut, Registry, World)
 	"objectives": 40, // 2026-11-22 — decodeur v1.5.0 : +1 (ObjectiveTypeVip, famille VIP des actions nommees) ; 2026-09-27 — J8.7 : +2 (StatRecordsAvecReplis, ComptesDesReplisObjectifs) ; 2026-09-28 — J8.7-bis : +1 (ReplisALaConsultation) ; 2026-10-03 — lot 2.6 de la RI sur 129512162 : -1 (CaptureBurstTimes, re-exporte depuis signaux ; total inchange)
-	"killsource": 36, // 2026-09-26 — lot J3.3 : `decfilm.Rev` renvoie a `killsource.Rev` (la famille `facts` disparait avec son paquet ; total inchange) ; 2026-09-27 — carte obligatoire (J7) : +1 (`ErrCarteAbsente`) ; 2026-10-02 — retrait des replis nuls (DU-7) : -1 (`XUIDNamePrefix`)
+	"killsource": 37, // 2026-12-10 — decodeur v1.11.1 : +1 (OriginOtherSource) ; 2026-09-26 — lot J3.3 : `decfilm.Rev` renvoie a `killsource.Rev` (la famille `facts` disparait avec son paquet ; total inchange) ; 2026-09-27 — carte obligatoire (J7) : +1 (`ErrCarteAbsente`) ; 2026-10-02 — retrait des replis nuls (DU-7) : -1 (`XUIDNamePrefix`)
 	"fallback":   21, // 2026-11-22 — decodeur v1.5.0 : -2 (NomPrecisionParArmePasseSautee, NomDistancesDeToucheDesactivees, retires de la facade) ; 2026-09-27 — J8.7 : +18 (noms des replis declenches par replaybuild, sync/replayartifacts et sync/killcollector) ; 2026-10-02 — retrait des replis nuls (DU-7) : -6 (noms des replis retires)
 	"types":      10,
 	"profile":    10, // 2026-11-08 — item 4.6b : +2 (ErrUnknownBuild, ErrUnknownFormat)

@@ -24160,6 +24160,9 @@ components:
     ObjectiveZoneDTO:
       additionalProperties: false
       properties:
+        downZ:
+          format: float
+          type: number
         family:
           type: string
         fwdX:
@@ -24182,6 +24185,12 @@ components:
         team:
           format: int64
           type: integer
+        typeId:
+          format: int32
+          type: integer
+        upZ:
+          format: float
+          type: number
         x:
           format: float
           type: number
@@ -24200,6 +24209,9 @@ components:
         - family
         - fwdX
         - fwdY
+        - upZ
+        - downZ
+        - typeId
       type: object
     OrphanDirRef:
       additionalProperties: false
@@ -29012,6 +29024,8 @@ components:
         p:
           format: float
           type: number
+        ps:
+          type: string
         slot:
           format: int32
           minimum: 0

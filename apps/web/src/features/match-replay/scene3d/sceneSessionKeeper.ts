@@ -10,7 +10,7 @@
  *  - LA SORTIE DÉFINITIVE LIBÈRE : quitter la page du rejeu arme un délai (`SCENE_RETAIN_MS`) ; s'il s'écoule sans
  *    réouverture, tout est libéré.
  *
- * La clé du gardien est celle du cache du paquet : la carte (`SceneHost.mapKey`, donnée par le serveur) et la qualité.
+ * La clé du gardien est celle du cache du paquet : la carte (`PageSceneHost.mapKey`, donnée par le serveur ; le paquet ne la lit plus) et la qualité.
  * Sans clé de carte (le serveur ne la connaît pas encore), la clé retombe sur le match : une carte rouverte par un
  * autre match se recharge alors, comme le fait le paquet.
  *

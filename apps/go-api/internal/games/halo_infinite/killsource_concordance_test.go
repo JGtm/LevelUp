@@ -49,9 +49,9 @@ type dispenseConcordance struct {
 // et sont donc SORTIES d'ici : c'est le ratchet inverse, une dispense qui survit à sa
 // raison d'être couvrirait un jour une régression qu'elle n'a jamais eu à couvrir.
 //
-// Les cinq qui restent ne sont pas un retard, ce sont cinq refus motivés : trois objets
-// que le registre ne porte pas (et ne DOIT pas porter sans décision de catalogue), une
-// quatrième grenade que le titre ne distingue pas, et le repli de classe de la mêlée dont
+// Les quatre qui restent ne sont pas un retard, ce sont quatre refus motivés : trois objets
+// que le registre ne porte pas (et ne DOIT pas porter sans décision de catalogue : épée infectée, sandwich,
+// canon à ferraille), et le repli de classe de la mêlée dont
 // le total vient du compteur API.
 var dispensesConcordance = []dispenseConcordance{
 	{killicon.GenreNom, "Infected Energy Sword", "2026-09-01",
@@ -64,9 +64,11 @@ var dispensesConcordance = []dispenseConcordance{
 	// 2026-09-10) et `hinf_mutilator` est au registre. Elle citait 116 morts ; la mesure par
 	// la vue `match_kill_events_latest` en donne 1262 — le lot du 2026-09-01 avait compté sur
 	// un périmètre plus étroit. C'est ce garde-rail qui a signalé la péremption, au bon moment.
-	{killicon.GenreGGGL, "3", "2026-09-01",
-		"entrée 3/4 de la liste des grenades (`kineticbanished`, grenade à pointes) : le " +
-			"registre Halo Infinite ne porte que frag, plasma et dynamo"},
+	// Grenade à pointes (GGGL 3) — DISPENSE LEVÉE LE 2026-12-10, entrée retirée : le décodeur v1.11.1 la nomme
+	// `hinf_spike_grenade` et le registre la porte désormais.
+	{killicon.GenreNom, "Scrap Cannon", "2026-12-10",
+		"canon à ferraille du Skiff, repris de la copie du contributeur avec le décodeur v1.11.1 : le décodeur le " +
+			"déclare hors registre d'armes (vignette de kill feed seule) ; lui donner une entrée est une décision de catalogue"},
 	{killicon.GenreClasse, "MELEE", "2026-09-01",
 		"repli de classe : la mêlée est servie par le compteur API `melee_kills`, dont le " +
 			"total est autoritatif — le graphe n'a pas besoin d'une clé pour la compter (D4)"},

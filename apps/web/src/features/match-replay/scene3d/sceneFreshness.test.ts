@@ -52,9 +52,17 @@ function ligneDuReplace(goMod: string): { version: string; commentaire: string |
 
 type LigneReplace = NonNullable<ReturnType<typeof ligneDuReplace>>
 
-/** Le commit Go du `replace` : celui de la pseudo-version, sinon celui du commentaire `// commit <hex>` d'une étiquette. */
+/**
+ * Le commit de la moitié WEB que désigne le `replace` : celui de la pseudo-version, sinon celui du commentaire d'une étiquette
+ * `// commit <hex>`. Quand une étiquette ne change que le module Go (le paquet web reste celui d'une étiquette plus ancienne),
+ * le commentaire le dit : `// commit <hex Go> ; web <hex du paquet web>` ; le paquet web est alors comparé à ce second commit.
+ */
 function commitDuReplace(ligne: LigneReplace): string | null {
-  return commitDePseudoVersion(ligne.version) ?? /^commit\s+([0-9a-f]{12,40})$/.exec(ligne.commentaire ?? '')?.[1] ?? null
+  const pseudo = commitDePseudoVersion(ligne.version)
+  if (pseudo) return pseudo
+  const commentaire = ligne.commentaire ?? ''
+  const web = /;\s*web\s+([0-9a-f]{7,40})/.exec(commentaire)?.[1]
+  return web ?? /^commit\s+([0-9a-f]{7,40})/.exec(commentaire)?.[1] ?? null
 }
 
 describe('fraîcheur : la scène web et la scène Go viennent du même commit', () => {
@@ -65,7 +73,7 @@ describe('fraîcheur : la scène web et la scène Go viennent du même commit', 
     const commitGo = ligne ? commitDuReplace(ligne) : null
     expect(
       commitGo,
-      `le replace de la scène est l'étiquette ${ligne?.version} sans commit : ajouter en fin de ligne « // commit <12 caractères hexadécimaux au moins du commit de l'étiquette> »`,
+      `le replace de la scène est l'étiquette ${ligne?.version} sans commit : ajouter en fin de ligne « // commit <7 caractères hexadécimaux au moins du commit de l'étiquette> »`,
     ).not.toBeNull()
 
     const pkg = JSON.parse(readFileSync(resolve(racineWeb(), 'node_modules', PAQUET, 'package.json'), 'utf8')) as {

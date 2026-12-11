@@ -397,6 +397,7 @@ var weaponRegistryFamilies = []weaponFamilyRow{
 	{"frag_grenade"},
 	{"plasma_grenade"},
 	{"dynamo_grenade"},
+	{"spike_grenade"}, // pose le 2026-12-10 avec `hinf_spike_grenade`
 	{"splinter_grenade"},
 	{"grenade_launcher"},
 	{"railgun"},
@@ -494,6 +495,9 @@ var weaponRegistryWeapons = []weaponRow{
 	{"hinf_frag_grenade", titleHINF, "Frag Grenade", clsGrenade, clsGrenade, "frag_grenade", facHuman, dmgExplosive, mfrMisriah},
 	{"hinf_plasma_grenade", titleHINF, "Plasma Grenade", clsGrenade, clsGrenade, "plasma_grenade", facCovenant, dmgPlasma, ""},
 	{"hinf_dynamo_grenade", titleHINF, "Dynamo Grenade", clsGrenade, clsGrenade, "dynamo_grenade", facBanished, "shock", ""},
+	// Grenade à pointes : clé du pont killicon (GGGL entrée 3, vignette 49 nommée `spike_grenade`), sans identifiant de
+	// film mesuré. Type de dégât et fabricant laissés vides à dessein plutôt que devinés.
+	{"hinf_spike_grenade", titleHINF, "Spike Grenade", clsGrenade, clsGrenade, "spike_grenade", facBanished, "", ""},
 	// ── Halo Infinite HORS ARSENAL (lot « kills hors arme à feu », 2026-08-29) ──
 	// Ces six entrées ne sont PAS des armes de l'arsenal : ce sont les sources de dégât
 	// LÉTALES que l'attribution arme-à-feu ne peut pas voir (elle repose sur les records

@@ -25,11 +25,11 @@ const MO: ReplayMapObjectives = {
     {
       // Boîte tournée : Forward le long de +Y monde -> halfX porte sur Y, halfY sur X.
       role: 'strongholds_zone', team: OBJECTIVE_TEAM_NEUTRAL,
-      x: 5, y: 5, z: 1, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1,
+      x: 5, y: 5, z: 1, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1, upZ: 0, downZ: 0, typeId: 0,
     },
     {
       role: 'flag_delivery', team: 1,
-      x: 8, y: 2, z: 1, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0,
+      x: 8, y: 2, z: 1, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0, upZ: 0, downZ: 0, typeId: 0,
     },
   ],
   markers: [
@@ -57,7 +57,7 @@ describe('normalizeMapObjectives', () => {
 
   it('un Forward dégénéré retombe sur (1,0) — boîte alignée, jamais NaN', () => {
     const els = normalizeMapObjectives({
-      zones: [{ role: 'r', team: -1, x: 0, y: 0, z: 0, family: 'box', halfX: 1, halfY: 1, fwdX: 0, fwdY: 0 }],
+      zones: [{ role: 'r', team: -1, x: 0, y: 0, z: 0, family: 'box', halfX: 1, halfY: 1, fwdX: 0, fwdY: 0, upZ: 0, downZ: 0, typeId: 0 }],
     })
     expect(els[0].fwd).toEqual({ x: 1, y: 0 })
   })

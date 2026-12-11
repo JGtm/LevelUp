@@ -1,6 +1,6 @@
 # ADR 0051 — 3D replay: how the contributor's scene is integrated
 
-Status: accepted (2026-11-30), first integration code (plan lot 1) written on the same date. Amended: 2026-11-30 (Tasks tab, 3D folder shared by two servers), 2026-12-02 (3D view, a fourth 2D background).
+Status: accepted (2026-11-30), first integration code (plan lot 1) written on the same date. Amended: 2026-11-30 (Tasks tab, 3D folder shared by two servers), 2026-12-02 (3D view, a fourth 2D background), 2026-12-08 ("Satellite" images published; one cached map per map and quality), 2026-12-10 (permanent fork "Hindsight", host entry, network lent by LevelUp).
 Relates to: ADR 0043 (briques are published modules; the scene is not one), ADR 0045 (desktop shell and server
 sidecar), ADR 0044 (deployment profile, capabilities), ADR 0041 (module boundaries), ADR 0034 (the replay document the
 scene reads).
@@ -75,7 +75,7 @@ map-images brick (`himap -> himodule -> ooz`), and through the adapter's own rea
 (`internal/scene3d`). This is allowed because LevelUp is AGPL-3.0 and section 13 of the GPLv3 permits combining a
 GPLv3 work with an AGPLv3 one. The hosted server never links it: it is built without the tag, and
 `cmd/server/licence_gplv3_test.go` enforces it on two walks of the import graph (without the tag, no forbidden
-package at all; with the tag, `ooz` only through `internal/scene3d`). The decoder and its upstream source are listed
+package at all; with the tag, `ooz` only through `internal/scene3d`). Since 2026-12-10 the scene module also carries its own copy of the same decoder (package `third_party/files-reader/ooz` of the module, GPLv3, symbols kept in a namespace so that it links next to the brick copy); it is reached only through the scene module, hence only through `internal/scene3d`. The decoder and its upstream source are listed
 in `apps/desktop/THIRD_PARTY_NOTICES.md`, which the desktop package ships.
 
 ## Consequences
@@ -265,3 +265,55 @@ Decision of the maintainer, 2026-12-08. It amends D-8 and the last two bullets o
 - **The cache cap does not change** (512 MiB, shared with the libraries). A map whose counted size does not fit under it
   is still evicted when its scene closes and loaded again at the next opening; the key helps the maps that fit (the
   Forge maps and the lighter native ones). Raising the cap would cost 2 to 2.5 times its value in memory (the GPU copy).
+
+## Amendment of 2026-12-10 — A permanent fork, a scene called inside the server, a network LevelUp lends
+
+This amendment replaces what the decisions above say about the dependency on the fork (D-1), the build gate, the
+revision of the scene's cache, the scene's source of game and Halo data, and the map key of the 2026-12-08 amendment.
+
+- **The fork is permanent (D-22 of the plan).** Since the base LevelUp had taken, the contributor published
+  versions 0.2.2 to 0.2.8 (182 commits) without answering our pull requests; merged on our side, they only collided
+  with his own copy of the film decoder. The fork `github.com/JGtm/installation-08`, called Hindsight in our
+  credits, is therefore the source of the scene, not a stopgap. The `replace` in `apps/go-api/go.mod` points at a
+  numbered tag of the fork (`v0.2.8-levelup.N`, branch `integration/hindsight`; the exact tag is the one `go.mod` names) and is no longer removed "when the
+  contributor merges". We merge HIS versions into the fork, never the other way round, once per LevelUp version.
+  The pull requests stay open on his side, with nothing waited for. The module path stays
+  `github.com/llampwall/infinite-theater-3d`, so that a later return to his repository only changes the `replace`.
+- **Two tools keep the fork honest.** `tools/upstream-watch` (in the fork) lists what his new versions change in his
+  decoder code, so that each change is carried into OUR decoder by hand, with credit. A contract test of the fork
+  (`internal/build/publishedcontract`) fails when the scene reads a channel our replay document does not publish
+  (renamed field, missing channel). The host entry `mountScene` adapts the document exactly as LevelUp serves it, with
+  the same `fromPublishedDocument` as the standalone fetch, and its test feeds the published shape (fixed on 2026-12-11
+  after the final review: the entry had read the application's shape, so a host lost damage, gestures, reloads, vitals
+  and crouch). The fork's workflow `levelup-guards` runs these guards, `genhostserver --check` and the embed tests on
+  every push to `integration/hindsight` and `pr/**`.
+- **The scene is called from inside the desktop server.** The scene's own server layer (134 files) is generated into
+  the fork's `internal/hostserver` by `tools/genhostserver`, which leaves the contributor's files intact; its
+  `routes.txt` sorts every route of his application (served, or refused), and an unsorted route stops the generation.
+  The package `theater` opens that layer in the process of the desktop server: LevelUp calls it, it does not start a
+  program next to it. The build tag `scene3d` and the stub `ErrUnavailable` do not change.
+- **The film decoder is the published one.** The scene no longer carries its own reading of the film: it reads the
+  document of the published decoder (v1.11.1 here), and the copies of the briques it still needs live inside its own
+  module. LevelUp reads one decoder only.
+- **The network is LevelUp's.** The scene takes no source and no token of its own. `theater.Config` receives an
+  `HTTPClient` and a `Credentials` function. LevelUp lends a client whose transport carries the network guard
+  (`netguard`, surface `scene3d.halo_api`): the scene copies the client and calls `client.Do`, so a guard placed in a
+  `haloapi.Doer` would never be consulted; it lives in the `Transport`, where redirections pass too, and a test fails
+  if it leaves it. The scene removes the Spartan and Clearance headers from redirections itself. Tokens come from the
+  canonical helper (`tokencache`, ADR 0023): the player of the call is set in the context, and a 401 or 403 refusal
+  replays the registration once with fresh tokens of the same player. Without a client, the scene has no network
+  (`ErrNoNetwork`).
+- **Locks and revisions belong to the scene.** The scene takes its own build locks (`<data>\locks`, its own
+  `buildlock`), so LevelUp's `Gate`, `BuildGate`, `BuildRevision` and the purge of orphan locks are gone; so is
+  `Usage.Textures`, which the scene stopped producing. Nothing in the scene's cache depends on the executable's
+  revision (`TestNoCacheKeyReadsTheExecutable`), so nothing of LevelUp's revision is passed. The 3D folder shared by two
+  servers keeps its presence and last-opening files under `.verrous/` and its state under `<Data>/replay3d-state/`.
+  Old `.verrous/build-*.lock` files of earlier versions stay on disk; nothing reads them.
+- **A missing game is a typed error.** `theater.ErrGameNotFound` is mapped to `domain.ErrReplay3DGameNotFound`, and the
+  state of the libraries says so in each language (`replay3d.libraries.game_not_found`) instead of a generic failure.
+- **The map key is the scene's.** The 2026-12-08 amendment had the page hand the map key to the scene
+  (`SceneHost.mapKey`). The scene now derives the key of a loaded map itself; the page keeps the key only for its own
+  session keeper, so that opening another match on the same map still frees nothing.
+- **The page.** The scene mounts on `SceneHost.document`, and the page releases the scene's session (`releaseSceneSession`)
+  when it is left.
+- **Credit.** The acknowledgments name Hindsight (the maintained fork of the scene) next to the contributor.

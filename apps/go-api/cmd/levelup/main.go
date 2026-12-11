@@ -128,6 +128,7 @@ func commandes() map[string]func(cfg *config.AppConfig, args []string) error {
 		"spawn-model":                runSpawnModel,
 		"replay-facts-export":        runReplayFactsExport,
 		"replay-parc-vies":           runReplayParcVies,
+		"diag-portages":              runDiagPortages,
 		"migrate":                    runMigrate,
 		"restore-csr":                runRestoreCSR,
 		"add-title":                  runAddTitle,
@@ -313,6 +314,8 @@ Commandes:
   replay-parc-vies  Mesure les vies sans identite du parc : cuit chaque film nomme par un fichier de faits dans un enfant borne (un a la fois,
                   verrou solo), sans base ni ecriture sous le depot ; films.tsv + identites/<id>.tsv (--faits, --cache, --sortie, --ids) ;
                   --comparer <avant> <apres> : vies nommees, perdues, noms changes entre deux passes
+  diag-portages   Compare, film par film, les portages d objectif du sync et ceux du document de rejeu (lecture seule :
+                  COPIE de la base, décode les films du cache ; --base, --rejeux, --films, --matchs | --fichier, --metadata, --seuil-ms)
   migrate         Migrer les donnees vers le namespace multi-titres
   restore-csr     Ajouter les CSR historiques absents depuis un backup DuckDB legacy (INSERT seul, le CSR prime sur le LUSR à la lecture) (--gamertag X --backup PATH [--dry-run])
   add-title       Initialiser l'arborescence d'un nouveau titre de jeu

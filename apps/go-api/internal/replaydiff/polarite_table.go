@@ -57,6 +57,28 @@ const (
 
 // tablePolarites — relevee sur pieces le 2026-09-28 (forme du document au schema 76).
 var tablePolarites = []blocPolarites{
+	// DECODEUR v1.11.1 (2026-12-10) : mesures neuves sans grandeur jugee, neutres par la regle du 2026-11-29 (en-tete) tant qu une
+	// decision datee ne les classe pas.
+	{Blocs: []string{"coverage.shots.", "coverage.grenades.", "coverage.objectives."},
+		Neutres: "aim.lastKnown byHandle position.ambiguous position.held position.interp position.last position.nearest position.noTrack position.noUnit position.none position.notABody position.sample position.vehicle"},
+	{Blocs: []string{"coverage.bridge."},
+		Neutres: "livesCutContradicted"},
+	{Blocs: []string{"coverage.gestures."},
+		Neutres: "reassigned"},
+	{Blocs: []string{"coverage.grapple."},
+		Neutres: "itemAttaches itemFires itemNoPickup itemPulls itemUnresolved"},
+	{Blocs: []string{"coverage.grenadeItems."},
+		Neutres: "beforeOrigin detonated detonatedEndUnread endsRead open published read unlinked unpositioned"},
+	{Blocs: []string{"coverage.hits."},
+		Neutres: "damagesByEnded damagesByNoLife offUnitByEnded offUnitByNoLife"},
+	{Blocs: []string{"coverage.knockbacks."},
+		Neutres: "objects objectsBeforeOrigin"},
+	{Blocs: []string{"coverage.pings."},
+		Neutres: "beforeOrigin fromEvents published read withPosition withRef0 withRef1 withRef2"},
+	{Blocs: []string{"coverage.reloads."},
+		Neutres: "reassigned"},
+	{Blocs: []string{"coverage.tracks."},
+		Neutres: "endsBounded overlaps"},
 	{Blocs: []string{racineCouverture},
 		Echecs:  "fallbacks/n",
 		Neutres: "filmMajorVersion"},

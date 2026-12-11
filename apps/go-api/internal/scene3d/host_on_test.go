@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -41,7 +42,7 @@ func TestAvecEtiquetteLHoteSOuvreEtSeFerme(t *testing.T) {
 // L'hôte réel monte les routes que la page lit et seulement elles : une route d'état répond, la connexion de
 // l'application autonome de la scène répond 404,.
 func TestAvecEtiquetteLeGestionnaireNeSertQueLesRoutesDeLaPage(t *testing.T) {
-	h, err := Open(context.Background(), Config{DataDir: t.TempDir(), BuildRevision: "test"})
+	h, err := Open(context.Background(), Config{DataDir: t.TempDir()})
 	if err != nil {
 		t.Fatalf("Open : %v", err)
 	}
@@ -71,7 +72,7 @@ func TestAvecEtiquetteLeGestionnaireNeSertQueLesRoutesDeLaPage(t *testing.T) {
 // rien n'est construit, rien n'occupe de place, une carte ou un match absents se retirent sans erreur, et une
 // qualité inconnue est un échec.
 func TestAvecEtiquetteLesCommandesDePreparationRendentDesEtatsDeDomaine(t *testing.T) {
-	h, err := Open(context.Background(), Config{DataDir: t.TempDir(), BuildRevision: "test"})
+	h, err := Open(context.Background(), Config{DataDir: t.TempDir()})
 	if err != nil {
 		t.Fatalf("Open : %v", err)
 	}
@@ -118,5 +119,55 @@ func TestAvecEtiquetteRegisterRangeLaCarteInconnueSousLErreurDeDomaine(t *testin
 	}
 	if registerError(nil) != nil {
 		t.Error("registerError(nil) doit rendre nil")
+	}
+}
+
+// Le jeu introuvable, typé par la scène (LibrariesStatus après PrepareLibraries), devient l'erreur de domaine que le
+// service lit pour choisir son texte ; sans cause typée, rien ne change.
+func TestAvecEtiquetteBuildStatusRangeLeJeuIntrouvableSousLErreurDeDomaine(t *testing.T) {
+	got := buildStatus(theater.Status{State: theater.StateFailed, Error: "host: game install not found", Err: theater.ErrGameNotFound})
+	if got.State != domain.Replay3DBuildFailed || !errors.Is(got.Err, domain.ErrReplay3DGameNotFound) {
+		t.Errorf("état = %+v : attendu failed et l'erreur de domaine", got)
+	}
+	if got := buildStatus(theater.Status{State: theater.StateReady}); got.Err != nil {
+		t.Errorf("sans cause typée, Err = %v", got.Err)
+	}
+}
+
+// Un dossier de jeu qui n'est pas un dossier : les bibliothèques échouent avec la cause typée.
+func TestAvecEtiquetteLesBibliothequesSansJeuRendentLaCauseTypee(t *testing.T) {
+	dir := t.TempDir()
+	h, err := Open(context.Background(), Config{DataDir: dir, GameRoot: filepath.Join(dir, "absent")})
+	if err != nil {
+		t.Fatalf("Open : %v", err)
+	}
+	defer h.Close(time.Second)
+	h.PrepareLibraries()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		st := h.LibrariesStatus()
+		if st.State == domain.Replay3DBuildFailed {
+			if !errors.Is(st.Err, domain.ErrReplay3DGameNotFound) {
+				t.Fatalf("état = %+v : attendu la cause typée", st)
+			}
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("les bibliothèques n'ont pas échoué : %+v", st)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// Le filet d'authentification ne se déclenche que sur le refus TYPÉ de la scène : rouge si `estRefusAuth` ne le
+// reconnaît plus, et aucune comparaison de texte ne le remplace.
+func TestEstRefusAuth_SeulLeRefusTypeDeLaScene(t *testing.T) {
+	if !estRefusAuth(fmt.Errorf("register m: match data: %w", theater.ErrAuthRejected)) {
+		t.Error("le refus typé de la scène doit déclencher le filet")
+	}
+	for _, err := range []error{nil, errors.New("Halo service returned HTTP 401"), theater.ErrMapUnknown} {
+		if estRefusAuth(err) {
+			t.Errorf("estRefusAuth(%v) = true : seul theater.ErrAuthRejected déclenche le filet", err)
+		}
 	}
 }

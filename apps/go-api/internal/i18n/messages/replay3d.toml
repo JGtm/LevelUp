@@ -75,6 +75,10 @@ en = "Shared elements ready. The 3D replay is prepared when a match is opened."
 fr = "La préparation des éléments communs a échoué."
 en = "Preparing the shared elements failed."
 
+[replay3d.libraries.game_not_found]
+fr = "Fichiers de Halo Infinite introuvables : vérifier le dossier du jeu dans l'onglet Jeux."
+en = "Halo Infinite files not found: check the game folder in the Games tab."
+
 [replay3d.purge.done]
 fr = "{size} libérés."
 en = "{size} freed."

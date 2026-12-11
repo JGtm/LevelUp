@@ -29,7 +29,7 @@ art we learned from, not code we ship, except the data files named below:
   follow (`cmd/chatter-build`, `static/sounds/halo_infinite/repliques/`). The texts and the voices themselves are read
   from the installed game; no code is copied.
 - **llampwall** ([llampwall](https://github.com/llampwall)) for the 3D replay reader built on the film decoder
-  (`llampwall/installation-08`) and the readings it brought: gestures, crouch and jump commands, the shooter by control
+  (`llampwall/installation-08`, maintained as the public fork "Hindsight" for LevelUp) and the readings it brought: gestures, crouch and jump commands, the shooter by control
   place, aims without a position, the weapon in hand, the ammunition carried, positions at the film's full rate,
   projectiles that stick, equipment pads. They were written again under the decoder's rules (in v1.6.1); no line of the
   fork is copied.

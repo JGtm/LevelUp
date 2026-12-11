@@ -8,7 +8,8 @@ import type { ServedReplayDocument } from '@jgtm/infinite-theater-3d-scene'
 
 import type { ReplayInks } from '../layers/useReplayInks'
 import type { ShotFxEntry, VehicleShotSource } from '../model/shotFx'
-import { sceneActionOf, sceneInksOf, type PageAction } from './scene3dAction'
+import { normalizeMapObjectives } from '../layers/objectivesLayer'
+import { pageAction3dOf, sceneActionOf, sceneInksOf, type PageAction } from './scene3dAction'
 
 vi.mock('@/lib/accessibility/resolveToken', () => ({ resolveToken: (token: string) => `ink:${token}` }))
 vi.mock('@/lib/accessibility/scales', () => ({ shiftLightness: (color: string, step: number) => `${color}@${step}` }))
@@ -73,5 +74,21 @@ describe('sceneActionOf', () => {
       docOf(100, []),
     )
     expect(byPlayer.shotFx[0]?.vehicleShot).toMatchObject({ mount: null, weaponSource: 'player' })
+  })
+})
+
+describe('objectifs de la carte', () => {
+  it('une zone de colline du document arrive à la scène avec son étendue verticale et son type, un repère avec 0', () => {
+    const objectifs = normalizeMapObjectives({
+      zones: [
+        { role: 'koth_hill', team: -1, x: 8, y: 2, z: 5, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0, upZ: 6.5, downZ: 1.5, typeId: 4242 },
+      ],
+      markers: [{ role: 'flag_spawn', team: 0, x: 1, y: 1, z: 1 }],
+    })
+    const action = pageAction3dOf({ mapObjectives: objectifs, inks: INKS, show: {}, baseFps: 20 } as unknown as Parameters<typeof pageAction3dOf>[0])
+    const [zone, repere] = action.mapObjectives
+    expect(zone).toMatchObject({ kind: 'zone', upZ: 6.5, downZ: 1.5, typeId: 4242 })
+    expect(zone.upZ).toBeGreaterThan(0)
+    expect(repere).toMatchObject({ kind: 'marker', upZ: 0, downZ: 0, typeId: 0 })
   })
 })

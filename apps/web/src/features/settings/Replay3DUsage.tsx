@@ -1,6 +1,6 @@
 /**
  * Replay3DUsage — LA PLACE QUE PRENNENT LES FICHIERS 3D, dans l'onglet Jeux : éléments communs (jamais supprimés), cartes
- * et calques, dépôt de textures partagées (la place comptée pour le plafond se lit en une ligne), espace libre du disque, dépassement du plafond, et « Libérer l'espace » (retire les cartes
+ * et calques, la place comptée pour le plafond, espace libre du disque, dépassement du plafond, et « Libérer l'espace » (retire les cartes
  * les plus anciennement ouvertes). Il remplace le bloc pointillé tant qu'un fichier existe : sans fichier 3D construit,
  * rien à mesurer ni à libérer, donc ni chiffre ni bouton (le bloc pointillé reste).
  */
@@ -25,11 +25,9 @@ export function Replay3DUsage({ state, t, disabled }: { state: Replay3DDesktopSt
         <dd className="text-foreground">{sizeLabel(state.libraries_bytes, t)}</dd>
         <dt className="text-muted-foreground">{t.usageMaps}</dt>
         <dd className="text-foreground">{sizeLabel(state.maps_bytes, t)}</dd>
-        <dt className="text-muted-foreground">{t.usageTextures}</dt>
-        <dd className="text-foreground">{sizeLabel(state.textures_bytes, t)}</dd>
         <dt className="text-muted-foreground">{t.usageCapped}</dt>
         <dd className="text-foreground">
-          {sizeLabel(state.maps_bytes + state.textures_bytes, t)} / {sizeLabel(state.cap_bytes, t)}
+          {sizeLabel(state.maps_bytes, t)} / {sizeLabel(state.cap_bytes, t)}
         </dd>
         <dt className="text-muted-foreground">{t.usageFree}</dt>
         <dd className="text-foreground">{sizeLabel(state.free_bytes, t)}</dd>

@@ -14,9 +14,11 @@
 import type { Action3dShow, PageAction3dInputs, ReplayInks as SceneInks, ServedReplayDocument } from '@jgtm/infinite-theater-3d-scene'
 
 import { resolveToken } from '@/lib/accessibility/resolveToken'
+import { hexToLinearRgb } from '@/lib/accessibility/colorDistance'
 import { shiftLightness } from '@/lib/accessibility/scales'
 import type { SemanticToken } from '@/lib/accessibility/semantic-tokens'
 
+import type { ObjectiveElementReady } from '../layers/objectivesLayer'
 import type { ReplayInks } from '../layers/useReplayInks'
 import type { ShotFxEntry, VehicleShotSource } from '../model/shotFx'
 import type { VehicleWeaponMountEntry } from '../model/vehicleWeaponMounts'
@@ -36,8 +38,10 @@ const SHROUD_CELL_DARKEN = -0.3
 /** L'action de la page avant son passage par le document de la scène : les tirs de la 2D, sans leur date fractionnaire. */
 export type PageAction = Omit<PageAction3dInputs, 'shotFx'> & { shotFx: readonly ShotFxEntry[] }
 
-type Inputs = Omit<PageAction, 'show' | 'framesPerSecond' | 'inks'> & {
+type Inputs = Omit<PageAction, 'show' | 'framesPerSecond' | 'inks' | 'mapObjectives'> & {
   inks: ReplayInks
+  /** Les objectifs de la carte tels que la 2D les peint ; la scène les reçoit par `sceneObjectiveOf`. */
+  mapObjectives: readonly ObjectiveElementReady[]
   show: {
     shotFx: boolean
     killFx: boolean
@@ -74,6 +78,29 @@ function action3dShowOf(show: Inputs['show']): Action3dShow {
   }
 }
 
+type SceneDisposition = ReturnType<SceneInks['teamOf']>
+
+/**
+ * L'entrée de « disposition » d'un camp pour la scène, tirée de l'encre d'équipe de la page : la scène lit
+ * `fx` (bouclier et effets), `outline` (contour du joueur) et `navpoint` (étiquette de nom) ; les couleurs de
+ * l'interface de la scène prennent la même teinte. La page n'a pas de catalogue de dispositions : la couleur du camp
+ * vient de la palette d'accessibilité du joueur, la même que celle de la 2D.
+ */
+function sceneDispositionOf(teamHex: string, isAlly: boolean): SceneDisposition {
+  const linear = hexToLinearRgb(teamHex)
+  return {
+    name: isAlly ? 'ally' : 'enemy',
+    inWorld: linear,
+    outline: linear,
+    fx: linear,
+    bitmap: teamHex,
+    killFeed: teamHex,
+    motionTracker: teamHex,
+    text: teamHex,
+    navpoint: teamHex,
+  }
+}
+
 /**
  * Les encres de la 2D, plus ce que seule la 3D lit : l'encre du surbouclier (résolue à chaque changement d'encres,
  * elles suivent la palette), l'arête des alvéoles de la bulle de l'écran occultant, et la teinte de décharge
@@ -84,6 +111,8 @@ export function sceneInksOf(inks: ReplayInks): SceneInks {
   const { tint } = inks.fx
   return {
     ...inks,
+    teamOf: (isAlly) => sceneDispositionOf(inks.teamColorOf(isAlly), isAlly),
+    teamWorldOf: inks.teamColorOf,
     fx: { ...inks.fx, tint: { ...tint, plasma_green: tint.neutral } },
     shroud: { ...inks.shroud, cell: shiftLightness(inks.shroud.glow, SHROUD_CELL_DARKEN) },
     body: { overshield: resolveToken(OVERSHIELD_TOKEN) },
@@ -104,10 +133,19 @@ function sceneVehicleShotOf(source: VehicleShotSource | null) {
   return { ...rest, mount: sceneMountOf(mount), weaponSource: arme === 'vehicule' ? ('vehicle' as const) : ('player' as const) }
 }
 
+/**
+ * Un objectif de la 2D sous la forme de la scène : l'étendue verticale d'une zone (`upZ`, `downZ`) et le type d'objet du
+ * fichier de carte (`typeId`) viennent du document, comme chez le contributeur ; 0 pour un repère, que la scène ne
+ * dessine pas comme un mur.
+ */
+function sceneObjectiveOf(o: ObjectiveElementReady): PageAction['mapObjectives'][number] {
+  return { ...o, upZ: o.upZ ?? 0, downZ: o.downZ ?? 0, typeId: o.typeId ?? 0 }
+}
+
 /** pageAction3dOf assemble l'entrée « action » de la scène, hors la date fractionnaire des tirs. */
 export function pageAction3dOf(input: Inputs): PageAction {
-  const { show, baseFps, inks, ...rest } = input
-  return { ...rest, inks: sceneInksOf(inks), show: action3dShowOf(show), framesPerSecond: baseFps }
+  const { show, baseFps, inks, mapObjectives, ...rest } = input
+  return { ...rest, mapObjectives: mapObjectives.map(sceneObjectiveOf), inks: sceneInksOf(inks), show: action3dShowOf(show), framesPerSecond: baseFps }
 }
 
 /**

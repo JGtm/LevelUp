@@ -1,6 +1,6 @@
 package scene3d
 
-// source_garde_test.go : la source ne tient son jeton que du helper canonique (ADR 0023, 0038).
+// credentials_garde_test.go : la scène ne tient son jeton que du helper canonique (ADR 0023, 0038).
 //
 // Du paquet `platform/auth` et de ses sous-paquets, les fichiers de production de `scene3d` n'importent
 // que `platform/auth/tokencache` et n'y nomment que `ResolveFreshPlayerTokens` (jeton du joueur) et
@@ -27,7 +27,7 @@ const (
 
 var nomsTokencacheAdmis = map[string]bool{"ResolveFreshPlayerTokens": true, "RetryWithFreshTokens": true}
 
-func TestSource_JetonSeulementParLeHelperCanonique(t *testing.T) {
+func TestCredentials_JetonSeulementParLeHelperCanonique(t *testing.T) {
 	fichiers, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +79,7 @@ func TestSource_JetonSeulementParLeHelperCanonique(t *testing.T) {
 	if vus != 2 {
 		t.Errorf("%d usage(s) de tokencache dans scene3d, attendu 2 (le helper et son filet) : le garde ne lit plus rien ?", vus)
 	}
-	if _, err := os.Stat("source.go"); err != nil {
-		t.Errorf("source.go absent du dossier courant : %v", err)
+	if _, err := os.Stat("credentials.go"); err != nil {
+		t.Errorf("credentials.go absent du dossier courant : %v", err)
 	}
 }

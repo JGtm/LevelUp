@@ -5,11 +5,13 @@ package domain
 
 // Replay3DBuildStatus est l'état d'une construction dans la scène. `State` prend les valeurs
 // Replay3DBuild* (absent, queued, building, ready, outdated, failed, unavailable) ; `Error` est le texte
-// anglais de la scène, qui se journalise et ne s'affiche jamais.
+// anglais de la scène, qui se journalise et ne s'affiche jamais. `Err` est la cause typée d'un échec quand la
+// scène en donne une ([ErrReplay3DGameNotFound]) : elle fixe le texte affiché, sans lire `Error`.
 type Replay3DBuildStatus struct {
 	State    string
 	Progress float64
 	Error    string
+	Err      error
 }
 
 // Replay3DUsage est la place occupée par le dossier des fichiers 3D, en octets.
@@ -18,8 +20,6 @@ type Replay3DUsage struct {
 	Libraries int64
 	// Maps : une entrée par carte construite ou portant un match enregistré.
 	Maps []Replay3DMapUsage
-	// Textures : le dépôt d'images que les calques partagent, attribué à aucune carte.
-	Textures int64
 	// Other : tout le reste du dossier.
 	Other int64
 }
