@@ -1,3 +1,9 @@
+## [2026-12-11] Image Satellite de Catalyst : sols rendus par la scène Hindsight, le vert uni disparaît - Complété
+
+- **Décision** : image refaite dès que la release lit la scène Hindsight 0.2.8 (fusion de l étape C.5 du plan du rejeu 3D), sans rétroportage dans l ancienne scène. Rendu par la page de la release elle-même (production à la première ouverture en 3D), sur la copie de rendu, puis coupe à la silhouette du fond et versement par `mapfond-build -vue3d-seul`.
+- **Résultats** : les sols de Catalyst sortent en pierre et métal au lieu du vert uni : Hindsight lit le masque des couches dans le bon canal pour les matériaux de la famille « Default ». Calage inchangé ; part de la zone jouable couverte 97,5 % (ancienne image : 97,9 %).
+- **Conclusion** : 113 cartes sur 114 ont une image Satellite juste ; galerie mise à jour. Reste Ivory Tower, sans film sur son canevas.
+
 ## [2026-12-11] Rejeu 3D : LevelUp sur Hindsight 0.2.8 et le décodeur v1.11.1, fusionné dans la release (étapes C.1, C.2, C.4) - En cours
 
 - **Décision** : scène appelée dans le serveur de bureau au tag `v0.2.8-levelup.3` du fork, réseau et identifiants prêtés par LevelUp (garde réseau dans le `Transport`, refus de jetons typé), décodeur v1.11.1 ; C.3 (concordance) déplacée après la régénération unique du parc de C.5.
