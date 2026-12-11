@@ -123050,3 +123050,9 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 **Résultats** : tests unitaires et `-tags=integration` verts sur `ops`, `migration`, `sync/snapshot` ; nouveau test d'intégration (version d'une autre empreinte refusée, nouveau cut produit, puis no-op) ; `archlint` vert ; golangci-lint sans constat neuf.
 
 **Suite** : régénération des rejeux du poste, coordonnée avec la session des vues Satellite.
+
+## [2026-12-11] Rejeu 3D Hindsight C.3 et C.5 : passes dérivées du parc régénéré, concordance de la catégorie par touche - Complété
+
+- **Décision** : après la régénération unique du parc (session levelup-d8), toutes les passes dérivées en série sur la base du poste, sauvegarde d'abord, accord du user du 11/12 ; la concordance prend pour référence la marque de tête du compteur du jeu, les causes des frags n'étant pas dans l'artefact.
+- **Résultats** : dix passes en code 0 (killsource : 1 462 films, 0 erreur) ; précision par arme en hausse sur toutes les lignes contre v1.9.4 (classiques 92,7 -> 93,7 %) ; portages à version égale : 6 films sur 10 sans écart, `3efe4592` confirmé ; catégorie par touche : 93,0 % des morts à la tête retrouvées, 0,05 % de fausses têtes, jugé suffisant par le user.
+- **Suite** : vérifications à l'écran C.6 du user ; publication de la 8.3.0 après les images Satellite ; rangement de fin de plan.
