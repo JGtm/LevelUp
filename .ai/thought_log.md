@@ -1,3 +1,9 @@
+## [2026-12-11] Images Satellite régénérées avec la scène Hindsight : 62 cartes refaites, 51 gardées - Complété
+
+- **Décision** : à la demande du user, toutes les cartes rendues de nouveau par la page de la release sur la scène Hindsight 0.2.8, avec les contournements adaptés à cette scène (sols rangés dans le décor, calque Forge, rendu lancé à la main sur les cartes où la page ne le fait pas, coupe basse pour le losange de Recharge). Une nouvelle image n est versée que si elle couvre autant de zone jouable que l ancienne et n est pas nettement plus sombre.
+- **Résultats** : 62 cartes refaites (couleurs plus justes, mobilier et végétation). 49 cartes gardent leur ancienne image : la nouvelle scène rend sombres et sans texture les blocs Forge (Live Fire - Ranked aussi). Chasm et Breaker Heavies gardent la leur : la construction 3D y échoue (« glTF json: unsupported value: +Inf »). Les deux défauts sont signalés à la session du rejeu 3D.
+- **Conclusion** : refaire les 51 cartes gardées quand la scène sera corrigée ; outils et méthode dans le dossier des outils Satellite.
+
 ## [2026-12-11] Image Satellite de Behemoth : sable, rochers et végétation rendus par la scène Hindsight - Complété
 
 - **Décision** : à la demande du user, Behemoth refaite par la page de la release sur la scène Hindsight 0.2.8, même méthode que Catalyst (rendu sur la copie de rendu, coupe, `mapfond-build -vue3d-seul`).
