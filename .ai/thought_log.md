@@ -1,3 +1,9 @@
+## [2026-12-11] Image Satellite de Behemoth : sable, rochers et végétation rendus par la scène Hindsight - Complété
+
+- **Décision** : à la demande du user, Behemoth refaite par la page de la release sur la scène Hindsight 0.2.8, même méthode que Catalyst (rendu sur la copie de rendu, coupe, `mapfond-build -vue3d-seul`).
+- **Résultats** : l ancienne image était délavée (sol jaune pâle, rochers bleutés) ; la nouvelle montre le sable, les rochers et la végétation. Calage inchangé ; couverture de la zone jouable 99,9 % (inchangée).
+- **Conclusion** : image versée, galerie à jour.
+
 ## [2026-12-11] Image Satellite de Catalyst : sols rendus par la scène Hindsight, le vert uni disparaît - Complété
 
 - **Décision** : image refaite dès que la release lit la scène Hindsight 0.2.8 (fusion de l étape C.5 du plan du rejeu 3D), sans rétroportage dans l ancienne scène. Rendu par la page de la release elle-même (production à la première ouverture en 3D), sur la copie de rendu, puis coupe à la silhouette du fond et versement par `mapfond-build -vue3d-seul`.
