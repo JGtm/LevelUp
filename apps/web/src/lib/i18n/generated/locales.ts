@@ -11,5 +11,5 @@ export const FALLBACK_LOCALE: KnownLocale = 'en'
 
 export const INTL_TAG: Record<KnownLocale, string> = {
   fr: 'fr-FR',
-  en: 'en-GB',
+  en: 'en-US',
 }

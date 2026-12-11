@@ -77,6 +77,22 @@ en = "No session available"
 fr = "Aucune session n'a pu être reconstruite avec les filtres actuels."
 en = "No session could be reconstructed with the current filters."
 
+[session.detail.no_session_in_scope_solo_title]
+fr = "Aucune session en Solo"
+en = "No Solo session"
+
+[session.detail.no_session_in_scope_solo_description]
+fr = "Aucun match joué seul ne correspond aux filtres actuels. Une session jouée en escouade s'affiche avec Escouade ou Mixte, dans la barre de filtres."
+en = "No match played alone fits the current filters. A session played with a squad shows under Squad or Mixed, in the filter bar."
+
+[session.detail.no_session_in_scope_squad_title]
+fr = "Aucune session en Escouade"
+en = "No Squad session"
+
+[session.detail.no_session_in_scope_squad_description]
+fr = "Aucun match joué en escouade ne correspond aux filtres actuels. Une session jouée seul s'affiche avec Solo ou Mixte, dans la barre de filtres."
+en = "No match played with a squad fits the current filters. A session played alone shows under Solo or Mixed, in the filter bar."
+
 [session.detail.header_compare]
 fr = "Comparer"
 en = "Compare"

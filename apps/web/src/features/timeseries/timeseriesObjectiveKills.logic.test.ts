@@ -34,7 +34,7 @@ describe('objectiveKillsPoints', () => {
   it('mois : le mois court et l’année ; jour : le jour', () => {
     expect(objectiveKillsPoints(serie('month'), 'fr', TEXT)[0].label).toBe('nov. 26')
     const [d] = objectiveKillsPoints(serie('day'), 'en', TEXT)
-    expect(d.label).toBe('2 Nov')
+    expect(d.label).toBe('Nov 2')
     expect(d.header).not.toContain('Semaine')
   })
 

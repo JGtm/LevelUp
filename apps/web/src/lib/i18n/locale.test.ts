@@ -39,8 +39,8 @@ describe('liste des langues générée', () => {
     }
   })
 
-  it('intlLocale : fr → fr-FR, en → en-GB', () => {
+  it('intlLocale : fr → fr-FR, en → en-US', () => {
     expect(intlLocale('fr')).toBe('fr-FR')
-    expect(intlLocale('en')).toBe('en-GB')
+    expect(intlLocale('en')).toBe('en-US')
   })
 })

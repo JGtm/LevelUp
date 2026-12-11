@@ -6,7 +6,7 @@
    "film": "000d5950",
    "build": "HI_1_13_0",
    "schemaVersion": 154,
-   "bytes": 1735511,
+   "bytes": 1735518,
    "pointsStride": 1,
    "fullRateStrideMS": 0
   },
@@ -15,7 +15,7 @@
    "film": "a521164d",
    "build": "HI_1_4_1",
    "schemaVersion": 154,
-   "bytes": 896981,
+   "bytes": 897001,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
@@ -24,7 +24,7 @@
    "film": "60ae07c4",
    "build": "HI_1_8_0",
    "schemaVersion": 154,
-   "bytes": 628255,
+   "bytes": 628262,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
@@ -33,7 +33,7 @@
    "film": "11de8353",
    "build": "HI_1_9_0",
    "schemaVersion": 154,
-   "bytes": 1253127,
+   "bytes": 1253143,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
@@ -42,7 +42,7 @@
    "film": "111fa685",
    "build": "HI_1_10_0",
    "schemaVersion": 154,
-   "bytes": 1287557,
+   "bytes": 1287574,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
@@ -51,7 +51,7 @@
    "film": "e5adf7b2",
    "build": "HI_1_11_0",
    "schemaVersion": 154,
-   "bytes": 1600016,
+   "bytes": 1600036,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
@@ -60,7 +60,7 @@
    "film": "bcb6d393",
    "build": "HI_1_12_0",
    "schemaVersion": 154,
-   "bytes": 277443,
+   "bytes": 277457,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   },
@@ -69,7 +69,7 @@
    "film": "fb1a1a72",
    "build": "HI_1_13_0",
    "schemaVersion": 154,
-   "bytes": 673876,
+   "bytes": 673890,
    "pointsStride": 15,
    "fullRateStrideMS": 500
   }

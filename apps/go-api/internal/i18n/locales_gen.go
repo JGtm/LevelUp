@@ -11,5 +11,5 @@ const Fallback Locale = "en"
 // table liste les langues dans leur ordre d'affichage.
 var table = []entry{
 	{code: "fr", intl: "fr-FR", halo: []string{"fr-FR"}, required: true},
-	{code: "en", intl: "en-GB", halo: []string{"en-US"}, required: true},
+	{code: "en", intl: "en-US", halo: []string{"en-US"}, required: true},
 }

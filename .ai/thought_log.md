@@ -3,6 +3,13 @@
 - **Décision** : la base du bas sortait noire (toits sans texture) ; Chasm est symétrique par demi-tour (94 % de la carte se superpose), chaque pixel noir prend celui de son vis-à-vis quand ce dernier n est pas noir. Les 4 carrés noirs des ponts, noirs aussi chez leur vis-à-vis, sont laissés (choix du user : pas de contenu inventé).
 - **Résultats** : 65 % des pixels noirs remplis, la base du bas montre ses sols ; calage inchangé.
 - **Conclusion** : chantier des images Satellite clos.
+## [2026-12-11] Noms de l'équipement et des véhicules, anglais américain, message des Sessions sans session - Complété
+
+- **Décisions du user (11/12)** : garder l'orthographe américaine des textes anglais (l'étiquette des formats passe de en-GB à en-US : dates au format américain) ; corriger les noms d'équipement ; garder visibles les sessions jouées dans l'autre contexte, avec un message plus clair.
+- **Noms** : la cause n'était pas le décodeur mais le manifeste du titre (`replay_labels.toml`). Équipement en français avec majuscule et accents (Répulseur, Détecteur de menaces, Écran occultant, Champ de réparation...) ; le service relit ces noms à la requête par famille, donc les rejeux déjà générés les affichent sans régénération. Véhicules : chaque famille à sprite reçoit son nom (décision du 01/09 : anglais sauf Apparition, Warthog lance-roquettes, Pélican), au lieu de la clé en minuscules (« banshee »). Le décodeur v1.11.2 est publié (PR #51 : instantané du catalogue et goldens d'assemblage, aucune sortie changée) et requis ; fixtures de contrat et fixtures en colonnes du web régénérées.
+- **Constat retiré** : « Mutilator » n'est pas une erreur pour « Mangler » : ce sont deux armes du jeu (le Mangler s'appelle Déchiqueteur en français).
+- **Sessions** : en Solo ou en Escouade, la page sans session dit que le contexte écarte des matchs et où les retrouver (Escouade, Mixte). Vu sur la session du 30/10 en Solo.
+- **Conclusion** : tests Go des paquets touchés, archlint, suite du décodeur avec données (go test -p 1 et CI de la PR) verts ; suite web complète : 7 échecs, dont 6 dus à ce lot (formats de date anglais, message des Sessions, fixtures en colonnes) corrigés et rejoués verts ; le 7e (fraîcheur de la scène 3D) vient du paquet de la scène installé en local, hors de ce lot. Restent les vérifications à l'écran du user.
 
 ## [2026-12-11] Images Satellite régénérées avec la scène Hindsight : 62 cartes refaites, 51 gardées - Complété
 

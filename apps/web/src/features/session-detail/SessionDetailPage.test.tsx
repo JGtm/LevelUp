@@ -130,9 +130,10 @@ describe("SessionDetailPage", () => {
     renderWithProviders(<SessionDetailPage />);
 
     await waitFor(() => {
-      expect(screen.getByText("Aucune session disponible")).toBeInTheDocument();
+      // Contexte Solo par défaut : le message dit où retrouver une session jouée en escouade.
+      expect(screen.getByText("Aucune session en Solo")).toBeInTheDocument();
       expect(
-        screen.getByText(/Aucune session n'a pu être reconstruite/i),
+        screen.getByText(/s'affiche avec Escouade ou Mixte/i),
       ).toBeInTheDocument();
     });
   });

@@ -31,7 +31,8 @@ import { PageUnavailable } from '@/components/ui/page-unavailable'
 import { Spinner } from '@/components/ui/spinner'
 import { apiErrorCode } from '@/lib/api/client'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
-import { useSessionContextStore } from '@/stores/sessionContextStore'
+import { useSessionContextStore, type SessionMatchContext } from '@/stores/sessionContextStore'
+import type { SessionManifestKey } from '@/lib/i18n/generated/session'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { useEffectiveHpToKill, useProvidesDamageTaken } from '@/lib/damage/effectiveHp'
@@ -45,6 +46,29 @@ import { sessionRowKeys } from './_sections'
 import { sessionColumnBlocks } from './sessionEmprise.logic'
 import { computeCompareScale, rangeDeltaDomain, type CompareScale } from './_compareScale'
 import { perMinuteDomains } from './sessionPerMinute.logic'
+
+/**
+ * Message de la page sans session, selon le contexte Solo / Escouade / Mixte : en Solo ou en
+ * Escouade, il dit que le contexte écarte des matchs et où les retrouver (une session choisie
+ * peut n'avoir été jouée que dans l'autre contexte).
+ */
+const NO_SESSION_IN_SCOPE_KEYS: Record<
+  SessionMatchContext,
+  { title: SessionManifestKey; description: SessionManifestKey }
+> = {
+  solo: {
+    title: 'session.detail.no_session_in_scope_solo_title',
+    description: 'session.detail.no_session_in_scope_solo_description',
+  },
+  squad: {
+    title: 'session.detail.no_session_in_scope_squad_title',
+    description: 'session.detail.no_session_in_scope_squad_description',
+  },
+  all: {
+    title: 'session.detail.no_session_in_scope_title',
+    description: 'session.detail.no_session_in_scope_description',
+  },
+}
 
 export function SessionDetailPage() {
   const { playerSlug } = useParams({ strict: false }) as { playerSlug: string }
@@ -387,8 +411,8 @@ export function SessionDetailPage() {
           </>
         ) : (
           <EmptyStateCard
-            title={t('session.detail.no_session_in_scope_title')}
-            description={t('session.detail.no_session_in_scope_description')}
+            title={t(NO_SESSION_IN_SCOPE_KEYS[sessionMatchContext].title)}
+            description={t(NO_SESSION_IN_SCOPE_KEYS[sessionMatchContext].description)}
           />
         )}
       </div>

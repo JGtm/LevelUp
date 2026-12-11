@@ -27,6 +27,6 @@ required = true
 
 [[locale]]
 code = "en"
-intl = "en-GB"
+intl = "en-US"
 halo = ["en-US"]
 required = true

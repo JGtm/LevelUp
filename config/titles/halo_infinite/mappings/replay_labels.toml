@@ -111,27 +111,27 @@ id = "famille_a"
 markers = [1, 2, 4, 5, 6, 8, 9, 10, 11, 12, 23]
 
 [ability_palettes.ranks]
-"1"  = { label = { en = "Threat Sensor", fr = "detecteur de menaces" }, icon = "hud/ThreatSensor", family = "sensor" }
-"2"  = { label = { en = "Drop Wall", fr = "mur de protection" }, icon = "hud/DropWall", family = "wall" }
-"4"  = { label = { en = "Grappleshot", fr = "grappin" }, icon = "hud/Grappleshot", family = "grapple" }
-"5"  = { label = { en = "Thruster", fr = "propulseur" }, icon = "hud/Thruster", family = "thruster" }
-"6"  = { label = { en = "Repulsor", fr = "repulseur" }, icon = "hud/Repulsor", family = "repulsor" }
+"1"  = { label = { en = "Threat Sensor", fr = "Détecteur de menaces" }, icon = "hud/ThreatSensor", family = "sensor" }
+"2"  = { label = { en = "Drop Wall", fr = "Mur de protection" }, icon = "hud/DropWall", family = "wall" }
+"4"  = { label = { en = "Grappleshot", fr = "Grappin" }, icon = "hud/Grappleshot", family = "grapple" }
+"5"  = { label = { en = "Thruster", fr = "Propulseur" }, icon = "hud/Thruster", family = "thruster" }
+"6"  = { label = { en = "Repulsor", fr = "Répulseur" }, icon = "hud/Repulsor", family = "repulsor" }
 # Rangs 8 et 9 : les DEUX BONUS. Leur `family` est celle des POSES (`powerup_*`), et elle est
 # posee le 2026-09-10 (lot 4.3) parce que le document publie desormais la table rang -> famille
 # et que le resume d usage joint dessus : sans elle, les deux familles les plus lues du bilan
 # d equipement sortaient du perimetre. Elles ne figurent dans AUCUNE liste `families` mesuree
 # ([ability_impulses], [ability_charges]) — la famille NOMME, elle n ouvre aucun canal.
-"8"  = { label = { en = "Active Camouflage", fr = "camouflage actif" }, icon = "hud/ActiveCamouflage", family = "powerup_camo" }
-"9"  = { label = { en = "Overshield", fr = "surbouclier" }, icon = "hud/Overshield", family = "powerup_overshield" }
+"8"  = { label = { en = "Active Camouflage", fr = "Camouflage actif" }, icon = "hud/ActiveCamouflage", family = "powerup_camo" }
+"9"  = { label = { en = "Overshield", fr = "Surbouclier" }, icon = "hud/Overshield", family = "powerup_overshield" }
 # Rang 10 : NOMME LE 2026-09-10 par releve Theater guide (3 matchs, 9 scenes : `cde26226`,
 # `f0220a96`, `4f77afc1`) — l ecran occultant, ramasse au socle ou au sol, a 2 ou 4 charges
 # selon la partie. Coherent avec l objet `0x4396db42` (banque sonore `sb_007_abl_shroud`).
-"10" = { label = { en = "Shroud Screen", fr = "ecran occultant" }, icon = "hud/ShroudScreen", family = "shroud_screen" }
-"11" = { label = { en = "Quantum Translocator", fr = "translocateur quantique" }, icon = "hud/QuantumTranslocator", family = "translocator_beacon" }
-"12" = { label = { en = "Threat Seeker", fr = "traqueur de menaces" }, icon = "hud/ThreatSeeker", family = "threat_seeker" }
+"10" = { label = { en = "Shroud Screen", fr = "Écran occultant" }, icon = "hud/ShroudScreen", family = "shroud_screen" }
+"11" = { label = { en = "Quantum Translocator", fr = "Translocateur quantique" }, icon = "hud/QuantumTranslocator", family = "translocator_beacon" }
+"12" = { label = { en = "Threat Seeker", fr = "Traqueur de menaces" }, icon = "hud/ThreatSeeker", family = "threat_seeker" }
 # 23 est le SEUL rang confirme par DEUX chaines : l'inversion murmur3 ET la banque sonore
 # `sb_007_abl_repairfield`, atteinte depuis ce rang a la distance la plus courte.
-"23" = { label = { en = "Repair Field", fr = "champ de reparation" }, icon = "hud/RepairField", family = "repair_field" }
+"23" = { label = { en = "Repair Field", fr = "Champ de réparation" }, icon = "hud/RepairField", family = "repair_field" }
 
 # --- FAMILLE B ---------------------------------------------------------------------
 # Cette famille n'expose que les rangs 19 a 22, et AUCUN rang inferieur a 13 : mesure sur
@@ -160,10 +160,10 @@ id = "famille_b"
 markers = [19, 20, 21, 22]
 
 [ability_palettes.ranks]
-"20" = { label = { en = "Grappleshot", fr = "grappin" }, icon = "hud/Grappleshot", family = "grapple" }
-"19" = { label = { en = "Drop Wall", fr = "mur de protection" }, icon = "hud/DropWall", family = "wall" }
-"21" = { label = { en = "Thruster", fr = "propulseur" }, icon = "hud/Thruster", family = "thruster" }
-"22" = { label = { en = "Threat Sensor", fr = "detecteur de menaces" }, icon = "hud/ThreatSensor", family = "sensor" }
+"20" = { label = { en = "Grappleshot", fr = "Grappin" }, icon = "hud/Grappleshot", family = "grapple" }
+"19" = { label = { en = "Drop Wall", fr = "Mur de protection" }, icon = "hud/DropWall", family = "wall" }
+"21" = { label = { en = "Thruster", fr = "Propulseur" }, icon = "hud/Thruster", family = "thruster" }
+"22" = { label = { en = "Threat Sensor", fr = "Détecteur de menaces" }, icon = "hud/ThreatSensor", family = "sensor" }
 
 # Familles de capacite dont l'USAGE est MESURE par le canal d'IMPULSION du bipede : le corps
 # de tag externe `R(2) == 1` des composants `biped-spartan-ability` (i57) et
@@ -854,3 +854,97 @@ family = "tourelle_fixe"
 label  = { en = "Fixed turret", fr = "Tourelle fixe" }
 kind   = "fixed_turret"
 sprite = false
+
+# LES VEHICULES DE LA PARTIE : une entree par famille qui a un sprite, pour que le rejeu affiche le
+# nom du jeu et non la cle de famille. Noms arretes par l'utilisateur le 2026-09-01 (memes noms que
+# `weapon_names.toml`) : l'anglais est garde, sauf Apparition, Warthog lance-roquettes et Pelican.
+# La tourelle montee est une description, elle se traduit.
+[[vehicle_families]]
+family = "banshee"
+label  = { en = "Banshee", fr = "Banshee" }
+sprite = true
+
+[[vehicle_families]]
+family = "chopper"
+label  = { en = "Chopper", fr = "Chopper" }
+sprite = true
+
+[[vehicle_families]]
+family = "falcon"
+label  = { en = "Falcon", fr = "Falcon" }
+sprite = true
+
+[[vehicle_families]]
+family = "ghost"
+label  = { en = "Ghost", fr = "Ghost" }
+sprite = true
+
+[[vehicle_families]]
+family = "gungoose"
+label  = { en = "Gungoose", fr = "Gungoose" }
+sprite = true
+
+[[vehicle_families]]
+family = "mongoose"
+label  = { en = "Mongoose", fr = "Mongoose" }
+sprite = true
+
+[[vehicle_families]]
+family = "pelican"
+label  = { en = "Pelican", fr = "Pélican" }
+sprite = true
+
+[[vehicle_families]]
+family = "phantom"
+label  = { en = "Phantom", fr = "Phantom" }
+sprite = true
+
+[[vehicle_families]]
+family = "razorback"
+label  = { en = "Razorback", fr = "Razorback" }
+sprite = true
+
+[[vehicle_families]]
+family = "rockethog"
+label  = { en = "Rockethog", fr = "Warthog lance-roquettes" }
+sprite = true
+
+[[vehicle_families]]
+family = "scorpion"
+label  = { en = "Scorpion", fr = "Scorpion" }
+sprite = true
+
+[[vehicle_families]]
+family = "shade"
+label  = { en = "Shade", fr = "Shade" }
+sprite = true
+
+[[vehicle_families]]
+family = "skiff"
+label  = { en = "Skiff", fr = "Skiff" }
+sprite = true
+
+[[vehicle_families]]
+family = "tourelle_montee"
+label  = { en = "Mounted turret", fr = "Tourelle montée" }
+sprite = true
+
+[[vehicle_families]]
+family = "warthog"
+label  = { en = "Warthog", fr = "Warthog" }
+sprite = true
+
+[[vehicle_families]]
+family = "warthog_gauss"
+label  = { en = "Gauss Warthog", fr = "Warthog Gauss" }
+sprite = true
+
+[[vehicle_families]]
+family = "wasp"
+label  = { en = "Wasp", fr = "Wasp" }
+sprite = true
+
+[[vehicle_families]]
+family = "wraith"
+label  = { en = "Wraith", fr = "Apparition" }
+sprite = true

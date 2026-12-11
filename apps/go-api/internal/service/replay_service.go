@@ -237,6 +237,9 @@ func (s *replayService) GetReplay(ctx context.Context, matchID string) (port.Ser
 	// résolvent d'un catalogue du titre, donc ici et pas dans l'artefact (cf.
 	// replay_weapon_labels.go).
 	s.resolveWeaponLabels(ctx, &doc)
+	// LE NOM DE CHAQUE CAPACITÉ, relu dans le manifeste courant pour qu'un nom corrigé se voie
+	// aussi sur les rejeux déjà générés (cf. replay_ability_labels.go).
+	s.resolveAbilityLabels(ctx, &doc)
 	// LE SPRITE DE CHAQUE FAMILLE DE CHASSIS, même règle et même raison : une URL d'asset
 	// statique dépend du titre, et ne se fige donc pas dans l'artefact (cf.
 	// replay_vehicle_labels.go).

@@ -34,9 +34,8 @@ func (sourceEnPanne) LabelCatalogue(string) (replay.LabelCatalog, error) {
 	return replay.LabelCatalog{}, errors.New("manifeste illisible")
 }
 
-// TestVehicleFamilyLabels — seules les familles que le manifeste du titre qualifie portent un
-// libellé, dans la langue de la requête (français par défaut, anglais sur demande) ; les noms
-// propres du jeu (Warthog) n'en ont pas, le client les affiche depuis leur clé.
+// TestVehicleFamilyLabels — les familles déclarées par le manifeste du titre portent leur nom dans la
+// langue de la requête (français par défaut, anglais sur demande), traduit ou non selon le jeu.
 func TestVehicleFamilyLabels(t *testing.T) {
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", "..", ".."))
 	if err != nil {
@@ -48,8 +47,8 @@ func TestVehicleFamilyLabels(t *testing.T) {
 	if fr["tourelle_fixe"] != "Tourelle fixe" {
 		t.Errorf("libellé FR = %q, attendu « Tourelle fixe »", fr["tourelle_fixe"])
 	}
-	if _, nomme := fr["warthog"]; nomme {
-		t.Errorf("Warthog est un nom propre, sans libellé : %v", fr)
+	if fr["warthog"] != "Warthog" || fr["wraith"] != "Apparition" {
+		t.Errorf("noms FR des véhicules = %v, attendu Warthog et Apparition", fr)
 	}
 	if en := VehicleFamilyLabels(ctx, src, "halo_infinite", "en"); en["tourelle_fixe"] != "Fixed turret" {
 		t.Errorf("libellé EN = %q, attendu « Fixed turret »", en["tourelle_fixe"])

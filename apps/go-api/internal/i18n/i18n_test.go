@@ -64,7 +64,7 @@ func TestDefaultAndFallbackAreRequired(t *testing.T) {
 }
 
 func TestIntlTagAndHaloTags(t *testing.T) {
-	if got := IntlTag("en"); got != "en-GB" {
+	if got := IntlTag("en"); got != "en-US" {
 		t.Errorf("IntlTag(en) = %q", got)
 	}
 	if got := IntlTag("fr"); got != "fr-FR" {

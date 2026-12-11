@@ -1,13 +1,11 @@
 package squadagg
 
-// vehicle_labels.go — LE NOM DES FAMILLES DE VEHICULE QUE LE TITRE QUALIFIE (ressource véhicules de
-// l'Emprise).
+// vehicle_labels.go — LE NOM DES FAMILLES DE VEHICULE (ressource véhicules de l'Emprise).
 //
-// Un nom de famille de véhicule est un NOM PROPRE du jeu (Warthog, Banshee) : il ne se traduit pas
-// et la clé publiée par le calque EST ce nom ; le client l'affiche depuis la clé. Seules les
-// familles que le manifeste du titre qualifie (`replay_labels.toml`, `[[vehicle_families]]` : une
-// tourelle fixe, dont le nom est une DESCRIPTION) portent un libellé bilingue — le même que celui du
-// rejeu 2D, lu du même catalogue. Jamais de nom en dur côté Go.
+// Le nom d'une famille vient du manifeste du titre (`replay_labels.toml`, `[[vehicle_families]]`),
+// le même que celui du rejeu 2D, lu du même catalogue : le nom du jeu pour un véhicule (Warthog,
+// Apparition), une description pour une tourelle. Une famille absente du manifeste garde sa clé à
+// l'écran. Jamais de nom en dur côté Go.
 
 import (
 	"context"

@@ -74,8 +74,8 @@ describe('buildDescriptorLabel', () => {
         { kind: 'session', startTimeUtc: '2026-05-07T21:30:00Z' },
         'en',
       )
-      // L'anglais suit le format britannique (INTL_TAG.en) : jour/mois/année et horloge de 24 h.
-      expect(got).toMatch(/^from session of \d{2}\/\d{2}\/\d{2} at \d{2}:\d{2}$/)
+      // L'anglais suit le format américain (INTL_TAG.en) : mois/jour/année et horloge de 12 h.
+      expect(got).toMatch(/^from session of \d{2}\/\d{2}\/\d{2} at \d{1,2}:\d{2} [AP]M$/)
     })
     it('startTimeUtc absent → chaîne vide', () => {
       expect(buildDescriptorLabel({ kind: 'session', startTimeUtc: '' }, 'fr')).toBe('')
