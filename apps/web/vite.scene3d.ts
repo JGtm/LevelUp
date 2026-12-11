@@ -24,6 +24,13 @@ import type { Plugin } from 'vite'
 export const SCENE_PACKAGE = '@jgtm/infinite-theater-3d-scene'
 export const TRANSCODER_FILES = ['basis_transcoder.js', 'basis_transcoder.wasm'] as const
 
+/**
+ * Le serveur de développement sert la scène depuis son paquet, jamais pré-empaquetée : rangée dans le cache des
+ * dépendances de Vite, elle chercherait son transcodeur dans ce cache, où il n'existe pas, et aucune texture Basis
+ * ne se décoderait (toutes celles des blocs Forge). Le paquet est un module ES autonome : rien à pré-empaqueter.
+ */
+export const SCENE_OPTIMIZE_DEPS = { exclude: [SCENE_PACKAGE] }
+
 /** Vrai quand le build (ou le serveur de développement, ou les tests) embarque la scène. */
 export function sceneBundled(command: 'build' | 'serve', target: string | undefined): boolean {
   if (command !== 'build') return true

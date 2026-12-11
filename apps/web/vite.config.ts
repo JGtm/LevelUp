@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 import { visualizer } from 'rollup-plugin-visualizer'
 import path from 'path'
-import { scene3dTranscoder, sceneBundled } from './vite.scene3d.ts'
+import { SCENE_OPTIMIZE_DEPS, scene3dTranscoder, sceneBundled } from './vite.scene3d.ts'
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8000'
 
@@ -13,6 +13,8 @@ export default defineConfig(({ command, mode }) => {
   const bundled = sceneBundled(command, process.env.LEVELUP_WEB_TARGET)
   return {
     define: { __SCENE3D_BUNDLED__: JSON.stringify(bundled) },
+    // Scène 3D servie depuis son paquet en développement, à côté de son transcodeur (voir vite.scene3d.ts)
+    optimizeDeps: SCENE_OPTIMIZE_DEPS,
     plugins: [
       // Plugin TanStack Router — génère les types de routes depuis src/routes/
       // routeFileIgnorePattern : exclut les tests colocalisés (ex. __root.test.tsx)
