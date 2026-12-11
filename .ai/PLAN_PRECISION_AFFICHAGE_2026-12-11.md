@@ -1,0 +1,570 @@
+# Plan : affichage de la précision (générale, par arme, tête ou corps)
+
+Date : 2026-12-11. Plan accepté par le user le 2026-12-11 ; implémentation lancée plus tard, à sa demande.
+Contrat d'exécution : skill `plan-execution` (avec `levelup-plan`). Ce plan fait foi sur la
+maquette pour tout ce qu'il écrit ; pour le reste, la maquette fait foi.
+
+- Maquette validée par le user le 2026-12-11 : `.ai/annexes_precision_affichage/maquette/index.html`
+  (artefact publié, même contenu). Les états à reproduire sont dans la section 4 ; tout écart non listé là est un défaut.
+- Mesure de concordance de la catégorie par touche : `.ai/annexes_rejeu_3d_hindsight/concordance_categorie.md`
+  (93 % des têtes retrouvées, 0,05 % de fausses têtes ; décision du user : suffisant).
+- Entrée du backlog : `.ai/BACKLOG.md`, section « précision », « Affichage de la précision générale, par arme et par
+  zone de touche ».
+
+## 0. Objectif et critère de succès
+
+Remplacer les blocs de précision actuels par un seul bloc « Précision » (barre des tirs : tête, corps, manqué), le
+poser sur la vue du match, et décliner sur Sessions (comparaison comprise), Escouade, Séries temporelles, Synthèse
+et Tendances (carte de chaleur par arme). Halo Infinite a les trois lectures ; Halo 5 a le même bloc sans la tête.
+
+Critère de succès observable :
+1. Chaque page de la section 4 montre le bloc dans tous les états listés, conforme ligne à ligne au tableau de
+   conformité (section 4.9), vérifié par le pilote sur les données du poste puis par le user à l'écran.
+2. La part des têtes est servie pour les matchs anciens comme pour les nouveaux, sans geste du user (rattrapage au
+   démarrage, D-9), et vaut 0 pour les armes sans tir à la tête.
+3. Les blocs remplacés n'existent plus (code, tests, champs d'API, clés de traduction) ; les chiffres isolés gardés
+   (D-4) n'ont pas bougé.
+
+Branche d'intégration : `feat/precision-affichage`, tirée de `release/v8.3.0` (D-14). Une branche et un worktree par
+piste, dans le dossier parent du clone (jamais `C:\t`).
+
+## 1. Décisions
+
+Décisions du user (2026-12-11), à ne pas rouvrir :
+
+- **D-1** Forme : la barre des tirs (variante A de la maquette). Les variantes « barre et losange » et « nuage » ne sont
+  pas construites.
+- **D-2** Part des têtes = touches à la tête / touches **des armes qui peuvent toucher la tête**, affichée « têtes
+  29 % des touches ». Le calcul sur les tirs est écarté.
+- **D-3** Remplacer cinq blocs : `WeaponAccuracyChart` dans Synthèse, dans le résumé de Séries temporelles et dans la
+  carte des frags de Sessions ; « Précision par rôle » d'Escouade (`SquadWeaponAccuracyBarsChart`) ; la carte
+  « Précision » des graphes de performance d'Escouade (`SquadPerformanceCharts`).
+- **D-4** Garder sans changement : la colonne du tableau des scores, les tuiles de l'Explorateur, l'Accueil, Comparer,
+  le record de Synthèse, les distributions de Séries temporelles, la matrice et la comparaison victoire / défaite de
+  Tendances.
+- **D-5** Sessions : une ligne par arme. En comparaison (vue compacte et tiroir), les mêmes armes dans le même ordre
+  des deux côtés ; une arme absente d'une session reste à sa place, grisée.
+- **D-6** Tri dans l'en-tête du bloc : liste « Nombre de tirs » / « Précision » et bouton croissant / décroissant. Aucune
+  liste déroulante hors du bloc.
+- **D-7** Tendances : une carte « Précision par arme » en carte de chaleur, armes × 12 mois puis horizons, groupes
+  « Précision » et « Têtes, en part des touches », sur le modèle de la matrice du haut.
+- **D-8** Halo 5 : le même bloc, précision seule (pas de tête ni de corps).
+- **D-15** Infobulle concise et factuelle (texte exact en 4.8).
+
+Décisions prises par ce plan (réversibles par le user avant le lancement ; sans contre-ordre, elles s'appliquent) :
+
+- **D-9** Données : le nombre de touches à la tête par joueur et par arme est compté dans `hits[]` du document de
+  rejeu (catégorie `Headshot` seule ; `HeadshotMultiplier` n'est pas une tête), écrit dans la même passe que la
+  précision par arme, et rattrapé **au démarrage** du serveur par une révision rangée dans le `sync_meta` partagé
+  (modèle : `sync/kickoff.Backfill` et `api/wire/registry_kickoff_revision.go`, ADR 0050). La commande
+  `levelup backfill-weapon-accuracy` appelle la même fonction. Motif : le bureau des autres joueurs n'aurait jamais
+  les têtes des matchs anciens avec une commande à lancer à la main.
+- **D-10** Têtes connues pour un match si le document porte au moins une touche catégorisée (n'importe quelle
+  catégorie) ; sinon têtes inconnues (NULL), jamais 0. Les builds 1.8 et antérieurs n'ont aucune catégorie : têtes
+  inconnues. Les builds 1.10 et 1.11 voient moins de têtes (62 à 81 %) : montrés quand même, l'aide (i) dit « un peu
+  sous-estimée ». Si l'étape 0 trouve dans le document un indicateur explicite de lecture des catégories, il remplace
+  cette règle.
+- **D-11** Arme « sans tir à la tête » : déduite des données, sur toute la base partagée du titre. Une arme est « à
+  tête » si ses touches à la tête valent au moins 0,5 % de ses touches et au moins 1 ; sinon « sans tête ». Le seuil
+  absorbe les fausses têtes isolées (0,05 %). Il est contrôlé au gate de B1 sur le parc (liste écrite dans l'annexe).
+- **D-12** « Toutes armes » : précision tirée du compteur du jeu (tirs et touches de la feuille du match), sur tous
+  les matchs du périmètre ; à défaut de compteur (Halo 5), somme des armes. Jamais « ≈ » quand elle vient du compteur.
+  Part des têtes : têtes / touches des armes à tête, sur les seuls matchs où les têtes sont connues. Largeur rose de
+  la barre = précision × (têtes / touches de toutes les armes, mêmes matchs).
+- **D-13** Lignes d'armes : une arme apparaît si elle a au moins 5 tirs dans le périmètre. Synthèse garde sa limite
+  de 20 armes (`synthesisWeaponChartTopN`). Tendances : au plus 12 armes, triées par tirs sur 365 jours ; une ligne
+  sans aucune valeur est omise (règle de la matrice). Escouade et Séries : la liste « Arme » propose « Toutes armes »
+  puis les armes du périmètre triées par tirs.
+- **D-14** Branche : intégration dans `release/v8.3.0` à la clôture (fusion par le pilote, gates passés). Si le user
+  veut ce chantier dans une version suivante, la branche attend.
+- **D-16** Tendances : la carte suit exactement les matchs de la matrice du haut (vue Solo, filtre de type de partie).
+  En vue Escouade, la carte n'est pas montrée. Une valeur de mois existe dès 5 matchs avec l'arme (règle
+  `minMatchesMonth`), un horizon dès 1 match, sa comparaison dès 10 matchs de part et d'autre ; couleur = écart à la
+  moyenne des mois de la ligne (z borné à ± 2,5), rampe divergente de la matrice existante (pas les verts et rouges
+  de la maquette).
+- **D-17** Le survol lié par classe d'arme de l'ancien graphe (`hoveredClass` / `onClassHover` avec la carte des
+  frags) disparaît : la maquette n'en a pas.
+- **D-18** Contexte d'en-tête (texte gris à droite du titre) : rendu comme dans la maquette, texte fixé par page en 4.
+- **D-19** Vue du match : le bloc va dans l'onglet Arsenal, section « Frags et armes », juste après la carte des frags,
+  pour le joueur de la page. Pas de liste de tri sur le match (la maquette n'en a pas) : armes triées par tirs,
+  décroissant.
+- **D-20** Message « film absent » (aucune ligne de précision par arme pour le match, film non lu) distinct de « film
+  incomplet » (lecture insuffisante). Texte en 4.2.
+
+## 2. Orchestration, modèles, coût
+
+| Étape | Modèle | Effort | Motif |
+|---|---|---|---|
+| 0 — instruction sur pièces | Fable | moyen | étape 0 (règle) |
+| B1 données (migration, projection, persistance) | Sonnet | moyen | recette écrite ; revue adversariale par lot (persist) |
+| B2 rattrapage au démarrage | Sonnet | moyen | modèle à copier ; revue adversariale par lot (sync) |
+| B3 calcul pur (`analysis/weaponprecision`) | Sonnet | moyen | |
+| B4 port et dépôt | Sonnet | moyen | |
+| B5 services et contrats des pages | Sonnet | lourd | |
+| F1 composant partagé | **Opus** | lourd | composant central, onze états, toute dérive se propage à six pages |
+| F2 Match, Sessions (comparaison comprise), Synthèse | Sonnet | lourd | |
+| F3 Séries temporelles | Sonnet | moyen | |
+| F4 Escouade | Sonnet | moyen | |
+| F5 Tendances | Sonnet | moyen | |
+| F6 retraits | Haiku | rapide | liste fermée |
+| Revues adversariales (B1+B2, puis diff cumulé du front) | Sonnet | moyen | une ronde chacune |
+| Revue finale | Fable | moyen | règle |
+
+Chemin critique : 0 → B1 → B4 → B5 → F2..F5 → F6 → clôture. En parallèle : B3 et F1 dès la fin de l'étape 0 (ils ne
+dépendent que des contrats de la section 3) ; B2 après B1 ; F2 à F5 en parallèle entre eux.
+
+Pistes et worktrees (une branche `feat/precision-affichage-<piste>` chacune, supprimée dès son intégration) :
+`LevelUp-wt-prec-donnees` (B1, B2), `LevelUp-wt-prec-calcul` (B3), `LevelUp-wt-prec-api` (B4, B5),
+`LevelUp-wt-prec-bloc` (F1), `LevelUp-wt-prec-pages` (F2), `LevelUp-wt-prec-series` (F3), `LevelUp-wt-prec-escouade`
+(F4), `LevelUp-wt-prec-tendances` (F5). F6 dans le worktree d'intégration. Caches Go dédiés :
+`%LOCALAPPDATA%\go-build-prec-<piste>` et `golangci-prec-<piste>`, supprimés par
+`scripts/disk-hygiene.ps1 -Lot prec-<piste> -Apply` à la clôture de la piste.
+
+Coût annoncé : 9 agents Sonnet, 1 Opus, 1 Haiku, 2 Fable, 2 relecteurs Sonnet. Aucun workflow multi-agents.
+
+## 3. Contrats fixés avant de coder
+
+Ces contrats permettent à B3 et F1 de démarrer sans attendre l'API. Les noms de champs JSON sont figés ; un écart
+se signale au pilote, il ne se corrige pas en silence.
+
+### 3.1 Base partagée (Halo Infinite)
+
+Variante A (retenue si le test 0.1 passe) : colonne `head_hits INTEGER` (NULL = têtes inconnues) ajoutée à
+`match_weapon_accuracy` par `addColumnIfMissing`, puis `CREATE OR REPLACE VIEW match_weapon_accuracy_latest` dans la
+même migration (précédent : `steps_shared_h5_weapon_kill_kind.go`). Variante B (si DuckDB 1.5.6 refuse l'ajout de
+colonne à cause de l'index) : table append-only `match_weapon_head_hits` (`id`, `match_id`, `decode_pass`, `xuid`,
+`weapon_id`, `head_hits`, `written_at`), écrite dans la même transaction et la même passe, vue `_latest` jointe par
+(`match_id`, `decode_pass`, `xuid`, `weapon_id`). Recette ADR 0026 dans les deux cas ; aucun UPDATE, aucun DELETE.
+
+Révision : `weaponprecision.ProjectionRev` (chaîne datée), rangée dans le `sync_meta` partagé sous la clé
+`weapon_accuracy_revision`.
+
+### 3.2 Types de domaine (`internal/domain/weapon_precision.go`)
+
+```go
+// Une ligne du bloc. WeaponID vide = « Toutes armes ».
+type PrecisionLine struct {
+    WeaponID    string        `json:"weapon_id,omitempty"`
+    Label       string        `json:"label"`          // libellé résolu dans la langue de la requête
+    Shots       int64         `json:"shots"`
+    Hits        float64       `json:"hits"`           // peut être fractionnaire (parts estimées du décodeur)
+    Accuracy    float64       `json:"accuracy"`       // 0..1 (ADR 0006)
+    Approximate bool          `json:"approximate,omitempty"`
+    Head        PrecisionHead `json:"head"`
+}
+
+type PrecisionHead struct {
+    State    PrecisionHeadState `json:"state"`
+    HeadHits int64              `json:"head_hits,omitempty"`
+    BaseHits float64            `json:"base_hits,omitempty"` // touches des armes à tête (dénominateur)
+    Share    *float64           `json:"share,omitempty"`     // HeadHits / BaseHits, 0..1
+    BarShare *float64           `json:"bar_share,omitempty"` // part rose de la partie touchée de la barre, 0..1
+}
+
+// "known" | "unknown" (film incomplet ou sans catégorie) | "no_head" (arme sans tir à la tête)
+// | "unavailable" (le titre ne fournit pas la tête : Halo 5). Constantes nommées, jamais de littéral.
+type PrecisionHeadState string
+
+type PrecisionBlock struct {
+    Total             PrecisionLine       `json:"total"`
+    Weapons           []PrecisionLine     `json:"weapons"`
+    HeadCapable       bool                `json:"head_capable"`  // capacité du titre
+    Detail            PrecisionDetail     `json:"detail"`        // "available" | "incomplete" | "unread"
+    MatchCount        int                 `json:"match_count"`
+    IncompleteMatches []PrecisionMatchRef `json:"incomplete_matches,omitempty"`
+}
+
+type PrecisionMatchRef struct {
+    MatchID  string `json:"match_id"`
+    MapLabel string `json:"map_label"`
+}
+```
+
+Par page :
+- Match : `PrecisionBlock` dans la réponse de l'onglet Arsenal (endpoint confirmé en 0.5).
+- Sessions : `precision PrecisionBlock` dans l'entrée de session (remplace `weapon_accuracy`).
+- Synthèse : `precision PrecisionBlock` (remplace `weapon_accuracy`).
+- Escouade : `precision { weapons: [{weapon_id,label}], players: [{gamertag, match_count, block PrecisionBlock}] }`
+  (remplace `weapon_accuracy` de l'escouade et la série `accuracy` des graphes de performance si 0.9 confirme qu'elle
+  n'a pas d'autre lecteur).
+- Séries temporelles : `precision_series { weapons: [{weapon_id,label,head_state}], points: [{match_id, start_time,
+  map_label, total PrecisionLine, weapons []PrecisionLine}] }` (remplace `weapon_accuracy`). Le libellé n'est pas
+  répété dans les lignes des points (`label` vide), il est dans `weapons`.
+- Tendances : `weapon_precision { rows: [TrendsWeaponRow] }`, nul en vue Escouade, avec
+  `TrendsWeaponRow { weapon_id, label, head_state, accuracy TrendsWeaponCells, heads TrendsWeaponCells }` et
+  `TrendsWeaponCells { months: [{value?, z?, matches, shots, hits}], horizons: [{days, value?, z?, prev_value?,
+  matches, prev_matches, shots, hits}] }` ; `heads` absent si `head_state` vaut `no_head` ou `unavailable`.
+
+### 3.3 Vue du composant (F1)
+
+F1 consomme ces types à travers `lib/api/types.ts` dès que B5 les a générés. Avant, F1 déclare dans
+`components/precision/precision.types.ts` des interfaces de même forme, que F2 supprime au profit des réexports
+(garde `response-types`).
+
+## 4. Spécification de l'interface (référence de conformité)
+
+### 4.1 Le bloc
+
+- Carte de l'application (`SectionCard` ou équivalent relevé en 0.7). En-tête sur une ligne qui passe à la ligne si
+  besoin : titre « Précision », icône (i) avec l'aide, outils (listes et bouton), contexte gris aligné à droite.
+- Grille d'une ligne : colonne libellé `minmax(0,10em)`, barre `minmax(0,1fr)`, valeur `9.5em`, écart 12 px,
+  marge verticale 6 px. Sous 560 px : `6.5em` / `1fr` / `8.6em`, écart 8 px. En comparaison : `7.5em` / `1fr` / `8.8em`,
+  écart 8 px.
+- Ligne « Toutes armes » en tête quand la page en a une (pas Escouade) : barre de 20 px, valeur en 20 px, libellé en
+  gras, filet sous la ligne, 12 px d'air dessous.
+- Libellé : nom sur une ligne (coupé par « … », nom entier au survol), dessous en petit gris « 212 tirs » ; pour
+  « Toutes armes » d'une session ou d'Escouade : « 6 matchs · 3 720 tirs ».
+- Barre : 14 px, coins de 4 px ; fond = manqué ; de gauche à droite tête (rose) puis corps (bleu), largeurs
+  rapportées aux tirs (tête = précision × part rose ; corps = précision − tête). Têtes inconnues : un seul segment gris
+  de largeur = précision. Arme sans tête et Halo 5 : un seul segment bleu. Animation d'apparition de gauche à droite
+  0,7 s, aucune sous `prefers-reduced-motion`.
+- Valeur : en gras 16 px « 42,9 % » (une décimale), précédé de « ≈ » si approximative. Dessous en petit gris : carré
+  rose de 8 px puis « têtes 29 % des touches » (entier) ; « sans tête » ; « têtes — » si inconnues ; rien sous Halo 5.
+- Légende en bas, centrée, sous un filet : « Tête », « Corps », « Manqué » ; plus « Tête ou corps inconnu » si une
+  ligne a des têtes inconnues ; plus « ≈ estimé » si une ligne est approximative. Halo 5 : « Touché », « Manqué ».
+- Aide (i), Infinite : « Précision : touches sur tirs, toutes armes d'après le compteur du jeu. Part des têtes :
+  touches à la tête sur touches des armes qui peuvent toucher la tête ; un peu sous-estimée (environ 7 % des têtes ne
+  sont pas vues), jamais gonflée. » Halo 5 : « Précision : touches sur tirs, d'après le compteur du jeu. »
+- Tri (où la page l'a) : liste « Nombre de tirs » / « Précision », bouton « ↓ » / « ↑ » à côté. Défaut : nombre de
+  tirs, décroissant. Libellés accessibles du bouton : « Décroissant, passer en croissant » / « Croissant, passer en
+  décroissant » ; titre « Décroissant » / « Croissant ». Le tri ne range que les armes ; « Toutes armes » reste en tête.
+  Le focus reste sur la commande après un changement.
+
+### 4.2 Vue du match (onglet Arsenal)
+
+- Contexte : « <carte> · <mode> ». Pas de tri (D-19).
+- Film lu : « Toutes armes » puis une ligne par arme.
+- Film incomplet (`detail = incomplete`) : « Toutes armes » seule (barre grise si têtes inconnues), puis un cadre en
+  pointillé : « Le film de ce match est incomplet : ni détail par arme, ni part des têtes. La précision vient du
+  compteur du jeu. »
+- Film absent (`detail = unread`, D-20) : même forme, texte « Le film de ce match n'est pas lu : ni détail par arme, ni
+  part des têtes. La précision vient du compteur du jeu. »
+- Fiesta : armes approximatives marquées « ≈ » ; « Toutes armes » sans « ≈ » (D-12, écart voulu avec l'état
+  « Fiesta » de la maquette, où le total portait « ≈ »).
+
+### 4.3 Sessions
+
+- Pleine page : contexte « session du <jour mois> » ; outils = tri. Sous les lignes, si des matchs n'ont pas de film
+  complet : « Streets, Live Fire : film incomplet, compté dans « Toutes armes » seulement. » (jusqu'à 3 noms de carte ;
+  au-delà : « 4 matchs au film incomplet, comptés dans « Toutes armes » seulement. »).
+- Comparaison (vue compacte et tiroir) : une carte par colonne, rangée partagée existante. Ordre commun calculé sur
+  les deux sessions réunies (tirs ou précision des deux sessions additionnés), par une fonction pure de
+  `precisionCompare.logic.ts`. Une arme absente d'un côté : libellé et texte à 45 % d'opacité, petit texte « — », à la
+  place de la barre un cadre pointillé « non utilisée dans cette session », pas d'infobulle. Le tri n'apparaît que dans
+  la colonne principale et range les deux colonnes ; son état vit au niveau de la page.
+
+### 4.4 Synthèse (et recherche d'un joueur, qui monte la même page)
+
+Contexte : libellé de la période choisie. Outils = tri. Au plus 20 armes.
+
+### 4.5 Escouade
+
+Une ligne par joueur de l'escouade, dans l'ordre de l'escouade (joueur principal d'abord), pas de ligne « Toutes
+armes » ; libellé = gamertag, dessous « 14 matchs ». Outils = liste « Arme » (« Toutes armes » puis les armes). Un
+joueur sans l'arme : ligne grisée « arme non utilisée » ; un joueur sans film complet : ligne grisée « film
+incomplet ». Contexte : libellé de la période des filtres. Pas de tri.
+
+### 4.6 Séries temporelles
+
+- Carte « Précision » à la place de l'ancien graphe ; contexte « <N> matchs » ; outils = liste « Arme ».
+- Graphique ECharts (wrapper sous `components/charts/`) : un point par match ; précision à gauche (bleu), part des
+  têtes à droite (rose, axe secondaire) ; points de 4 px, lignes coupées où la valeur manque (pas de jonction) ;
+  graduations de 5 points de pourcentage à gauche, l'axe droit aligné sur le même nombre de graduations ; une date
+  « 14 oct. » environ tous les 8 points.
+- Arme jamais utilisée sur le périmètre : pas de courbe, texte « Arme non utilisée sur la période. » Arme sans tête ou
+  Halo 5 : pas d'axe droit ni de courbe rose, texte sous le graphique « Pas de part des têtes avec cette arme. »
+  (Halo 5 : pas de texte).
+- Légende en bas : « Précision » (trait bleu), « Part des têtes » (trait rose).
+
+### 4.7 Tendances
+
+Carte « Précision par arme », contexte « 12 derniers mois », placée juste après la matrice. Deux grilles
+(`Heatmap2DChart`, même mise en page que la matrice) : « Précision » puis « Têtes, en part des touches » (absente sous
+Halo 5). Lignes : « Toutes armes » (en gras) puis les armes (D-13). Colonnes : les 12 mois (nom court), un espace, les
+horizons de la matrice (365 j, 90 j, 30 j, 7 j). Case : valeur en pourcentage entier ; case vide « — » à bord
+pointillé. Légende : « Au-dessus de l'habitude », « En dessous », « Arme non utilisée ».
+
+### 4.8 Infobulles (D-15)
+
+Français :
+
+| Cas | Texte |
+|---|---|
+| Arme, têtes connues | `BR75 · 212 tirs` / `Précision 42,9 % (91 touches)` / `Têtes 29 % des touches (26)` |
+| Toutes armes | `Toutes armes · 1 840 tirs` / `Précision 41,2 % (758 touches)` / `Têtes 17 % des touches d'armes à tête (98)` |
+| Approximative | deuxième ligne `Précision ≈ 46,4 % (390 touches)` |
+| Arme sans tête | troisième ligne `Arme sans tir à la tête` |
+| Têtes inconnues | troisième ligne `Têtes inconnues : film incomplet` |
+| Halo 5 | deux premières lignes seulement |
+| Point de Séries | `14 oct. · Houseki · 212 tirs` / ligne Précision / ligne Têtes |
+| Case de Tendances, Précision | `BR75 · déc. 2026` / `Précision 42,9 % · 212 tirs` |
+| Case de Tendances, Têtes | `BR75 · déc. 2026` / `Têtes 29 % des touches · 91 touches` |
+| Horizon comparé | ligne de plus : `Avant : 40,1 %` |
+| Case vide | `BR75 · déc. 2026` / `Arme non utilisée`, ou `Arme sans tir à la tête`, ou `Pas assez de matchs (3 sur 5)` |
+| Ligne grisée | aucune infobulle |
+
+Anglais (mêmes cas) : `BR75 · 212 shots` / `Accuracy 42.9% (91 hits)` / `Heads 29% of hits (26)` ; `Heads 17% of
+hits from headshot weapons (98)` ; `Weapon cannot headshot` ; `Heads unknown: incomplete film` ; `Weapon not used` ;
+`Not enough matches (3 of 5)` ; `Before: 40.1%`. Tous les autres textes de la section 4 ont leur traduction anglaise
+dans le même lot (règle 1 de `CLAUDE.md`).
+
+### 4.9 Tableau de conformité (gate de F1 à F5 et de la clôture)
+
+Chaque ligne se coche dans le compte rendu de l'agent avec la preuve (test qui l'affirme ou capture du DOM par
+jsdom). Aucune ligne cochée sans preuve.
+
+| # | Élément | Où | Preuve attendue |
+|---|---|---|---|
+| C1 | Grille 10em / 1fr / 9.5em, 6.5em sous 560 px, 7.5em / 8.8em en comparaison | F1 | test de classes |
+| C2 | Ligne totale : barre 20 px, valeur 20 px, libellé gras, filet | F1 | test |
+| C3 | Barre tête puis corps, largeurs sur les tirs, fond = manqué | F1 | test des largeurs (cas 212 / 91 / 26) |
+| C4 | Segment gris unique si têtes inconnues | F1 | test |
+| C5 | Segment bleu unique pour arme sans tête et Halo 5 | F1 | test |
+| C6 | Valeur une décimale, « ≈ », petit texte des trois états | F1 | test |
+| C7 | Légende : trois entrées, plus inconnu et estimé seulement si besoin ; Halo 5 deux entrées | F1 | test |
+| C8 | Aide (i) Infinite et Halo 5, textes exacts | F1 | test |
+| C9 | Tri : liste + bouton, défaut tirs décroissant, total fixe, libellés accessibles, focus gardé | F1 | test |
+| C10 | Infobulles exactes (4.8) | F1, F3, F5 | tests de chaînes fr et en |
+| C11 | Animation et `prefers-reduced-motion` | F1 | test de classe |
+| C12 | Ligne grisée « non utilisée dans cette session », sans infobulle | F1, F2 | test |
+| C13 | Match : incomplet et absent, deux textes | F2 | test |
+| C14 | Session : note des films incomplets (3 noms, puis compte) | F2 | test |
+| C15 | Comparaison : même ordre des deux côtés, tri commun, tri seulement à gauche | F2 | test de `precisionCompare.logic.ts` et du rendu |
+| C16 | Synthèse : 20 armes au plus, tri | F2 | test |
+| C17 | Escouade : une ligne par joueur, liste « Arme », lignes grisées | F4 | test |
+| C18 | Séries : deux axes, trous, textes d'absence, légende | F3 | test des options du graphique |
+| C19 | Tendances : deux grilles, « Toutes armes » en gras, cases vides, légende, absente en vue Escouade | F5 | test |
+| C20 | Halo 5 sur chaque page : pas de tête, légende Touché / Manqué | F2 à F5 | test par page |
+| C21 | Couleurs par jetons, aucune valeur hexadécimale | F1 à F5 | garde des couleurs |
+| C22 | Contexte d'en-tête par page (4.2 à 4.7) | F2 à F5 | test |
+
+## 5. Étape 0 — instruction sur pièces (Fable, lecture seule)
+
+Résultats dans `.ai/annexes_precision_affichage/etape0.md`, un paragraphe par point, chacun marqué vérifié ou déduit.
+Si un résultat contredit une décision ou un contrat, le pilote corrige le plan avant de lancer les pistes.
+
+- [ ] **0.1** DuckDB 1.5.6 : l'ajout de colonne sur `match_weapon_accuracy` (avec son index) passe-t-il ? Essai sur
+  une base `:memory:` par un test Go jetable non versionné, ou sur une copie, jamais sur la base vivante. Verdict :
+  variante A ou B (3.1).
+- [ ] **0.2** Sur 20 artefacts du parc (`couches-629f91be4244`) : même forme d'identifiant d'arme dans `hits[].w` et
+  `shotStats[].weapons[].w` ; par (joueur, arme), têtes comptées contre touches du bilan (cas où têtes > touches :
+  nombre ; règle : borner à la valeur des touches) ; présence d'un indicateur de lecture des catégories (D-10).
+- [ ] **0.3** Surface de la façade du décodeur : lire `doc.Hits` et `Category` dans `sync/replayartifacts`
+  ajoute-t-il un identifiant compté par `archlint/film_facade_surface_test.go` ? Si oui, plafond à monter avec motif
+  ou lecture par `decfilm`.
+- [ ] **0.4** Compteur du jeu : champs de tirs et touches par joueur et par match (canonique, `match_participants`)
+  pour Infinite et Halo 5 ; repli D-12.
+- [ ] **0.5** Endpoints : réponse de l'onglet Arsenal du match (`match_emprise` ?), entrée de session, Synthèse,
+  Séries, Escouade, Tendances ; où vivent `weapon_accuracy` et la série `accuracy` d'Escouade, et leurs lecteurs.
+  Taille estimée de `precision_series` sur le plus gros profil du poste (requête SQL : matchs × armes). Au-delà de
+  300 ko, le pilote décide avant B5 (Découverte).
+- [ ] **0.6** Les quatre chargements de la précision par arme des services (`synthesis_service.go`,
+  `timeseries_service.go`, `session_page_frag_distribution.go`, `teammates_squad_charts_weapons_accuracy.go`) : même
+  forme, prêts pour le helper unique de B5 (règle 6).
+- [ ] **0.7** Front : carte et en-tête (titre, (i), outils, contexte), primitive d'infobulle HTML, liste déroulante,
+  icônes de tri, jetons de couleur existants proches (skill `color-tokens`), API de `Heatmap2DChart` (formateur
+  d'infobulle, ligne en gras, case vide), wrapper ECharts à deux axes pour Séries.
+- [ ] **0.8** Témoins : hash de `openapi.yaml` et de `generated.ts` ; liste des fichiers des blocs gardés (D-4) et de
+  leurs tests ; disposition actuelle du résumé de Séries (l'ancien graphe est apparié à la tendance FDA) et de la
+  section des frags d'Escouade.
+- [ ] **0.9** Escouade : le service sert-il déjà la précision du film pour Infinite ? La série `accuracy` des points
+  de performance a-t-elle un autre lecteur (règle 18) ?
+- [ ] **0.10** Libellés de contexte existants : période de Synthèse, période des filtres d'Escouade, date de session.
+- [ ] **0.11** Libellés d'armes : résolus dans la langue de la requête (ADR 0040) par `attachWeaponLabels` ?
+- [ ] **0.12** Modèle du rattrapage au démarrage : `sync/kickoff/backfill.go`, `api/wire/registry_kickoff_revision.go`
+  (écrivain partagé par rafales, révision rangée seulement après succès complet). Coût de lecture d'un artefact
+  (temps et mémoire pour un artefact, extrapolé au parc).
+
+Gate de 0 : l'annexe existe, chaque point a un verdict, le plan est corrigé (section « Résultats de l'étape 0 »
+ajoutée ici).
+
+## 6. Piste B — données et API (Go)
+
+Gates communs Go (dans le worktree, cache dédié) :
+`cd apps/go-api && go test ./internal/<paquets touchés>/...`, puis `go test -tags=integration` des mêmes paquets dès
+que persist, sync, migration ou `platform/duckdb` sont touchés ; `go test ./internal/archlint/...` ;
+`make go-api-lint` (cliquet). Compte rendu = sorties lues en entier.
+
+### B1 — migration, projection, persistance (Sonnet ; worktree `prec-donnees`)
+
+- [ ] B1.1 Migration (variante de 0.1), nom `shared_match_weapon_accuracy_head_hits_v1`, ordre après
+  `shared_match_weapon_accuracy_v1`, idempotente ; instantané de schéma à jour (`schema_snapshot_test.go`).
+- [ ] B1.2 `persist.WeaponAccuracyWeapon.HeadHits *int64` ; validation (≥ 0, ≤ arrondi supérieur des touches) ;
+  INSERT de la colonne ; tests unitaires et d'intégration du persister (NULL et valeur).
+- [ ] B1.3 `ProjeterPrecisionParArme` compte les têtes depuis `doc.Hits` (auteur = joueur, catégorie `Headshot`,
+  arme par `identifiantDArme`), règle D-10, bornage de 0.2 ; bots exclus comme aujourd'hui. Tests sur document
+  construit : têtes connues, inconnues, arme sans tête, touche sans arme, touche d'un bot.
+- [ ] B1.4 `analysis/weaponprecision.ProjectionRev` déclarée (valeur datée) ; aucun lecteur avant B2.
+- [ ] B1.5 Commande `backfill-weapon-accuracy` : aide mise à jour (têtes), comportement inchangé sinon.
+- [ ] B1.6 Skill `db-schema` : colonne (ou table) documentée.
+
+Gate B1 : gates communs ; puis, sur le poste, serveur arrêté, `go run ./cmd/levelup backfill-weapon-accuracy --force`
+(lit les artefacts un par un, ne cuit rien) ; requête DuckDB (CLI 1.5.6, lecture seule) : part des lignes à têtes
+connues par build ; par arme, têtes / touches sur la base ; la liste « sans tête » qui sort du seuil D-11 est écrite
+dans l'annexe et comparée à la mesure de concordance (Needler, Bulldog, Rayon de Sentinelle, M41, Ravageur, Hydra,
+Marteau doivent y être ; BR75, MA40, Sidekick, S7, Bandit, Commando ne doivent pas y être). Écart = Découverte, pas de
+retouche du seuil sans le pilote.
+
+### B2 — rattrapage au démarrage (Sonnet ; même worktree, après B1)
+
+- [ ] B2.1 `sync/weaponprecision.Backfill` (ou nom relevé en 0.12) : une fonction, appelée au démarrage quand
+  `weapon_accuracy_revision` du `sync_meta` partagé diffère de `ProjectionRev`, et par la commande. Artefact par
+  artefact, écritures par rafales courtes sous l'écrivain partagé, jamais de cuisson ; révision rangée seulement si
+  toute la passe a réussi ; un échec se journalise (`slog.ErrorContext`) et laisse la révision.
+- [ ] B2.2 Câblage dans `api/wire` à côté de la révision du coup d'envoi ; ordre au démarrage relevé en 0.12.
+- [ ] B2.3 Profils : actif sur `hosted`, `desktop` et `dev` ; capacité du titre (`CapFilmWeaponAccuracy`) ; jamais en
+  `demo`.
+- [ ] B2.4 Tests : révision égale = rien ; différente = passe puis révision rangée ; échec partiel = révision non
+  rangée ; titre sans capacité = rien. Test d'intégration DuckDB.
+
+Revue adversariale B1 + B2 (Sonnet, une ronde, skill `adversarial-review` + `levelup-revue`, lentilles anti-ART et
+écrivain unique) ; P0 et P1 corrigés avant B4.
+
+### B3 — calcul pur (Sonnet ; worktree `prec-calcul` ; démarre après l'étape 0)
+
+`internal/analysis/weaponprecision/` (vérifier d'abord l'existant : skill `go-features`). Entrées : lignes par match,
+joueur et arme (`port` de B4, forme fixée ici : match_id, xuid, weapon_id, shots, hits, approx, head_hits *int64,
+sufficient) et compteur du jeu par match ; ensemble des armes à tête.
+
+- [ ] B3.1 `BuildBlock` : bloc d'un périmètre (D-12, D-13), états de tête, `BarShare`, matchs incomplets, `Detail`.
+- [ ] B3.2 `HeadCapableWeapons` : seuil D-11 sur des totaux par arme.
+- [ ] B3.3 `BuildSeries` : points par match pour Séries (3.2).
+- [ ] B3.4 `BuildTrendsRows` : lignes de Tendances (D-13, D-16) en réutilisant le cadre de `analysis/trends`
+  (mois, horizons, z) sans le dupliquer : exposer ce qui manque dans `analysis/trends` plutôt que recopier.
+- [ ] B3.5 Tests de table : cas de la maquette (BR75 212 / 91 / 26 ; Fiesta ; film incomplet ; arme sans tête ; Halo 5) ;
+  sommes de touches fractionnaires ; mois sous 5 matchs ; horizon sous 10 matchs.
+
+### B4 — port et dépôt (Sonnet ; worktree `prec-api` ; après B1)
+
+- [ ] B4.1 `port.WeaponAccuracyRow` gagne `HeadHits *int64` et `HeadKnownHits float64` ; nouvelle méthode
+  `LoadWeaponAccuracyByMatch` (lignes par match, même filtre) ; `LoadWeaponHeadTotals` (totaux par arme sur la base,
+  pour D-11).
+- [ ] B4.2 Dépôt `platform/duckdb` : lecture par `match_weapon_accuracy_latest` seule ; Halo 5 rend `HeadHits` nul ;
+  `ErrCapabilityNotSupported` inchangé. Tests sur DuckDB `:memory:`.
+- [ ] B4.3 Capacité fine `film.weapon_head_hits` dans `config/titles/halo_infinite/mappings/capabilities.toml` et
+  `games/capabilities.go` ; servie au front par le bootstrap.
+
+### B5 — services et contrats des pages (Sonnet ; worktree `prec-api` ; après B3 et B4)
+
+- [ ] B5.1 Helper unique de chargement (best-effort, journalisation actuelle conservée) appelé par les quatre services ;
+  garde-rail : test qui refuse tout autre appel à `LoadWeaponAccuracyAggregated` ou `LoadWeaponAccuracyByMatch` hors
+  du helper (règle 6).
+- [ ] B5.2 Match (endpoint de 0.5), Sessions, Synthèse, Escouade, Séries, Tendances : champs de 3.2 ; anciens champs
+  retirés (`weapon_accuracy` partout, `SynthesisWeaponAccuracyEntry`, `SquadWeaponAccuracy`, série `accuracy`
+  d'Escouade selon 0.9).
+- [ ] B5.3 Locale de la requête dans les clés de cache serveur touchées (ADR 0040).
+- [ ] B5.4 Tests de service (ports simulés) par page, dont Halo 5 et capacité absente ; tests `httptest` des handlers
+  touchés.
+- [ ] B5.5 `openapi.yaml` régénéré, `make generate-types`, `lib/api/types.ts` réexporte les nouveaux types et retire
+  les anciens.
+
+Gate B5 : gates communs + test de contrat ; témoin : le diff de `openapi.yaml` ne contient que les ajouts et retraits
+listés en B5.2 (comparé au hash de 0.8).
+
+## 7. Piste F — front
+
+Gates communs web (dans le worktree) : `npx vitest run <dossiers touchés> --maxWorkers=2` (aucun vitest qui survit),
+`make check-types`, `node tools/lint-cross-feature-imports.mjs`, gardes `*.guard.test.ts` des dossiers touchés,
+`node apps/web/scripts/build_i18n_manifests.mjs` si un manifeste change. Vérification visuelle par l'agent : jsdom
+seulement, jamais de navigateur.
+
+### F1 — composant partagé (Opus ; worktree `prec-bloc` ; démarre après l'étape 0)
+
+- [ ] F1.1 `components/precision/PrecisionBlock.tsx` (+ sous-fichiers sous 500 lignes) : section 4.1, états C1 à C12.
+- [ ] F1.2 `precisionBlock.logic.ts` : largeurs, formats, tri, choix de légende, textes d'infobulle (4.8) ; tests.
+- [ ] F1.3 `PrecisionSortControl` (liste + bouton) contrôlé de l'extérieur (pour la comparaison).
+- [ ] F1.4 Jetons `--ac-precision-head`, `--ac-precision-body`, `--ac-precision-unknown` (valeurs clair et sombre de
+  la maquette : `#c0267e` / `#f472b6`, `#2f6fe0` / `#5b9cff`, `#9aa3b5` / `#6b7280`), déclarés selon le skill
+  `color-tokens` ; fond de piste = jeton de piste existant.
+- [ ] F1.5 Dictionnaire typé `Record<Locale, T>` du composant, fr et en complets.
+- [ ] F1.6 Page de démonstration absente : les états sont prouvés par les tests (C1 à C12).
+
+### F2 — Match, Sessions, Synthèse (Sonnet ; worktree `prec-pages` ; après B5 et F1)
+
+- [ ] F2.1 Arsenal du match (D-19, 4.2).
+- [ ] F2.2 Sessions pleine page : la clé `weapon_accuracy` de `_sections.ts` rend le bloc (renommer la clé si son nom
+  ne dit plus vrai, dans les deux tables) ; note des films incomplets.
+- [ ] F2.3 Comparaison : `precisionCompare.logic.ts` (union, ordre commun, lignes grisées), état de tri au niveau de
+  `SessionDetailPage`, transmis aux deux colonnes ; tri dans la colonne principale seulement.
+- [ ] F2.4 Synthèse (4.4).
+- [ ] F2.5 Remplacement des interfaces provisoires de F1 par les réexports de `lib/api/types.ts`.
+- [ ] F2.6 Query keys : aucune neuve si les données arrivent par les réponses existantes ; sinon `lib/query/keys.ts`.
+
+### F3 — Séries temporelles (Sonnet ; worktree `prec-series` ; après B5 et F1)
+
+- [ ] F3.1 Wrapper ECharts sous `components/charts/` (ou extension de l'existant relevé en 0.7) ; 4.6.
+- [ ] F3.2 Carte dans `TimeseriesPage.summary.tsx` à la place de l'ancien graphe ; disposition relevée en 0.8 tenue
+  (appariement avec la tendance FDA).
+
+### F4 — Escouade (Sonnet ; worktree `prec-escouade` ; après B5 et F1)
+
+- [ ] F4.1 Bloc par joueur à la place de « Précision par rôle » dans `SquadFragSection` ; liste « Arme » ; 4.5.
+- [ ] F4.2 Carte « Précision » retirée de `SquadPerformanceCharts` (et libellés).
+
+### F5 — Tendances (Sonnet ; worktree `prec-tendances` ; après B5)
+
+- [ ] F5.1 `TendancesWeaponPrecision.tsx` + logique (réutiliser `tendancesMatrix.logic.ts`, ne pas le recopier) ;
+  4.7 ; masquée en vue Escouade.
+
+### F6 — retraits (Haiku ; worktree d'intégration ; après F2 à F5)
+
+Liste fermée : `components/charts/WeaponAccuracyChart.tsx` et son test ; `features/squad/SquadWeaponAccuracyBarsChart.tsx`,
+`features/squad/charts/squadWeaponAccuracyBarsChart.ts` et leurs tests ; clés de traduction devenues sans lecteur
+(squad, synthesis, session, timeseries) ; `weapon_accuracy` de `lib/capabilities/capabilities.ts` si plus lu ;
+prédicats `weapon_accuracy` de `sessionEmprise.logic.ts` remplacés. Gate : recherche des anciens noms = 0 résultat
+hors `.ai/` ; vitest des dossiers touchés ; `make check-types`.
+
+Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau 4.9 en contrat.
+
+## 8. Clôture (pilote)
+
+- [ ] 8.1 Intégration des pistes dans `feat/precision-affichage` (avant chaque fusion : tête du worktree = la branche ;
+  tous les gardes du front, contrat Go, tests supprimés comparés à la référence).
+- [ ] 8.2 Gates du pilote, en série, journaux lus en entier : `go test ./...` ; `-tags=integration` des paquets
+  touchés ; `make go-api-lint` ; `npx vitest run` complet une fois ; `make check-types` ; imports entre features.
+  `make gate-push` n'est pas lancé ici (seulement avant `main`).
+- [ ] 8.3 Témoins : diff d'`openapi.yaml` conforme à B5 ; fichiers des blocs gardés (D-4) et leurs tests sans diff
+  (`git diff --stat` vide sur la liste de 0.8).
+- [ ] 8.4 Données du poste : démarrage du serveur de dev, rattrapage au démarrage observé dans le journal, révision
+  rangée ; requêtes de contrôle de B1 rejouées ; un profil Halo 5 contrôlé par l'API (pas de tête, précision servie).
+- [ ] 8.5 Contrôle des états par le pilote sur les réponses réelles (match classique, Fiesta, film incomplet, session
+  avec film incomplet, comparaison, Escouade, Séries, Tendances) : « bon » seulement sur preuve complète, sinon
+  laissé au user.
+- [ ] 8.6 Lignes de vérification à l'écran ajoutées à l'artefact des vérifications du user (collection `verifs`), une
+  par page et par état de 4.2 à 4.7.
+- [ ] 8.7 Revue finale (Fable) sur le diff cumulé contre `release/v8.3.0`.
+- [ ] 8.8 Fusion dans `release/v8.3.0` (D-14), branches des pistes supprimées, caches dédiés nettoyés.
+- [ ] 8.9 `.ai/thought_log.md` (entrée de clôture), `.ai/BACKLOG.md` (entrée retirée, ligne dans « Récemment
+  complété »), `.ai/REGISTRE_REPORTS.md` (reports éventuels), `.ai/project_map.md` si un paquet neuf.
+- [ ] 8.10 Gestes de production : aucun propre à ce chantier (rattrapage automatique au démarrage) ; à noter dans
+  `.ai/gestes_prod_8_3_0.md` que le premier démarrage en production relit les artefacts de rejeu (durée mesurée en
+  0.12).
+
+## 9. Règles d'exécution
+
+- Ordre : 0, puis les pistes selon le chemin critique (section 2). Une étape n'est close que gate passé et compte
+  rendu relu par le pilote sur pièces.
+- Statuts : `[x]` fait, `[~]` couvert ailleurs (référence), `[!]` non traité (justification écrite). Aucune case vide
+  à la clôture.
+- Hors périmètre (ne pas toucher) : la fiche des tirs du rejeu, le décodeur, les variantes B et C de la maquette, la
+  matrice et la comparaison victoire / défaite de Tendances, tout ce que liste D-4.
+- Aucun commit sur `release/v8.3.0` ni `main` par un agent ; agents sans poussée.
+
+## 10. Blocages connus
+
+- Variante de stockage tranchée par 0.1 seulement.
+- Taille de `precision_series` (0.5) : si elle dépasse 300 ko, décision du pilote avant B5.
+- Le rattrapage relit tout le parc au premier démarrage : durée et mémoire mesurées en 0.12 avant B2.
+
+## 11. Découvertes
+
+(Une ligne par découverte : date, constat, preuve, décision. Aucun correctif hors périmètre.)
+
+## 12. Reprise de session
+
+Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-affichage` et de chaque branche de piste,
+puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
+
+## 13. Journal d'exécution
+
+(Une ligne par étape close : date, étape, commit, gate.)
