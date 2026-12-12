@@ -19,6 +19,7 @@ package duckdb
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 
@@ -39,7 +40,9 @@ SELECT
     a.weapon_id,
     SUM(a.shots)::INTEGER                                           AS shots_fired,
     ROUND(SUM(LEAST(a.hits, a.shots)))::INTEGER                     AS shots_landed,
-    BOOL_OR(a.shots_approx > 0 OR a.hits_approx > 0 OR a.hits > a.shots) AS approximate
+    BOOL_OR(a.shots_approx > 0 OR a.hits_approx > 0 OR a.hits > a.shots) AS approximate,
+    SUM(a.head_hits)::BIGINT                                        AS head_hits,
+    COALESCE(SUM(LEAST(a.hits, a.shots)) FILTER (WHERE a.head_hits IS NOT NULL), 0)::DOUBLE AS head_known_hits
 FROM match_weapon_accuracy_latest a
 WHERE a.sufficient
   AND a.match_id IN (`)
@@ -73,11 +76,16 @@ func (r *WeaponAccuracyRepo) queryFilmWeaponAccuracy(
 		var (
 			row      port.WeaponAccuracyRow
 			weaponID UBigint
+			head     sql.NullInt64
 		)
-		if err := dbRows.Scan(&row.XUID, &weaponID, &row.ShotsFired, &row.ShotsLanded, &row.Approximate); err != nil {
+		if err := dbRows.Scan(&row.XUID, &weaponID, &row.ShotsFired, &row.ShotsLanded, &row.Approximate,
+			&head, &row.HeadKnownHits); err != nil {
 			return nil, fmt.Errorf("scan film: %w", err)
 		}
 		row.WeaponID = weaponID.Int64()
+		if head.Valid {
+			row.HeadHits = &head.Int64
+		}
 		out = append(out, row)
 	}
 	if err := dbRows.Err(); err != nil {
@@ -118,6 +126,8 @@ func foldWeaponAccuracyByKey(film []port.WeaponAccuracyRow, meta map[int64]weapo
 		out[i].ShotsFired += r.ShotsFired
 		out[i].ShotsLanded += r.ShotsLanded
 		out[i].Approximate = out[i].Approximate || r.Approximate
+		out[i].HeadKnownHits += r.HeadKnownHits
+		out[i].HeadHits = sumHeadHits(out[i].HeadHits, r.HeadHits)
 		if uint64(r.WeaponID) < uint64(out[i].WeaponID) { //nolint:gosec // réinterprétation bit à bit, cf. UBigint
 			out[i].WeaponID = r.WeaponID
 		}
@@ -148,6 +158,8 @@ func mergeWeaponAccuracy(native, film []port.WeaponAccuracyRow) []port.WeaponAcc
 				out[i].ShotsFired += r.ShotsFired
 				out[i].ShotsLanded += r.ShotsLanded
 				out[i].Approximate = out[i].Approximate || r.Approximate
+				out[i].HeadKnownHits += r.HeadKnownHits
+				out[i].HeadHits = sumHeadHits(out[i].HeadHits, r.HeadHits)
 				continue
 			}
 			idx[k] = len(out)
@@ -155,4 +167,20 @@ func mergeWeaponAccuracy(native, film []port.WeaponAccuracyRow) []port.WeaponAcc
 		}
 	}
 	return out
+}
+
+// sumHeadHits somme deux nombres de têtes dont l'absence veut dire « inconnues » : nil + nil reste nil, une
+// valeur connue d'un côté seulement est gardée telle quelle. Jamais de nil pris pour 0.
+func sumHeadHits(a, b *int64) *int64 {
+	if a == nil && b == nil {
+		return nil
+	}
+	var sum int64
+	if a != nil {
+		sum += *a
+	}
+	if b != nil {
+		sum += *b
+	}
+	return &sum
 }

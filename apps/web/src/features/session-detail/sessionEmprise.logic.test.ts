@@ -141,13 +141,9 @@ describe('sessionCardsPresence — une carte n’existe que si elle dessine quel
     expect(sessionColumnPresence({ ...solo, entry: null }).frag_donut).toBe(false)
   })
 
-  it('Halo 5 (sans film) : A, B, B’ et la barre des armes spéciales de G, rien d’autre', () => {
+  it('Halo 5 (sans film) : A, B et la barre des armes spéciales de G, rien d’autre', () => {
     const col: SessionColumnBlocks = {
       ...session2209(),
-      entry: {
-        ...session2209().entry,
-        weapon_accuracy: [{ weapon: 'BR', shots_fired: 10, shots_hit: 5 }],
-      } as unknown as SessionCompareEntry,
       emprise: soloEmpriseSansFilm(),
       lives: null,
       formes: null,
@@ -156,7 +152,6 @@ describe('sessionCardsPresence — une carte n’existe que si elle dessine quel
     expect(Object.entries(p).filter(([, v]) => v).map(([k]) => k)).toEqual([
       'frag_donut',
       'tools',
-      'weapon_accuracy',
       'production',
     ])
   })

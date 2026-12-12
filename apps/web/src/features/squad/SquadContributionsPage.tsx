@@ -130,15 +130,14 @@ export function SquadContributionsPage() {
 
       {/* FRAGS ET ARMES — arrivés d'Usages (lot L2 du plan
           PLAN_EMPRISE_ET_CARTES_DEPLACEES_2026-09-26) : qui apporte quoi à l'escouade.
-          « Répartition des frags » pleine largeur (à côté de « Précision par rôle » sur
-          Halo 5), « Outils de destruction » juste en dessous, pleine largeur. Toujours
+          « Répartition des frags » pleine largeur, « Outils de destruction » juste en dessous,
+          pleine largeur. Toujours
           montés, comme les autres graphes de la page : chaque carte gère son état vide. */}
       <section className="space-y-3">
         <SectionTitle>{t.sections.fragsArmes}</SectionTitle>
         <SquadFragSection
           fragClassesByPlayer={fragClassesByPlayer}
           weaponTools={pageData?.weapon_tools}
-          weaponAccuracy={pageData?.weapon_accuracy}
           playerColors={playerColors}
           playerOrder={fragPlayerOrder}
           locale={locale}

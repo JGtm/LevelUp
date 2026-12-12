@@ -41,10 +41,9 @@ type SessionPageService struct {
 	weaponKillsRepo port.WeaponKillsRepository
 	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte des lignes de match. Nil -> pas de vignette.
 	mapThumb domain.MapThumbURLFunc
-	// weaponAccuracyRepo : loader weapon_accuracy agrégé pour le graphe « Précision
-	// par arme » de la session (Halo 5 natif, MIROIR de weaponKillsRepo). Optionnel —
-	// nil ou capability absente (Infinite) → WeaponAccuracy best-effort nil (le front
-	// retombe sur « Détails des frags »).
+	// weaponAccuracyRepo : loader de la précision par match et par arme pour le bloc « Précision »
+	// de la session (Halo 5 natif, Halo Infinite lu du film). Optionnel — nil ou titre sans source →
+	// Precision best-effort nil.
 	weaponAccuracyRepo port.WeaponAccuracyRepository
 	// csrThreshold (optionnel) : résolveur season_id → seuil placement CSR (5 ou 10).
 	// Sans lui, applyMatchPlacements retombe sur le défaut (5). Cf. match_history_placement.go.
@@ -120,9 +119,8 @@ func (s *SessionPageService) WithWeaponKillsRepo(repo port.WeaponKillsRepository
 	return s
 }
 
-// WithWeaponAccuracyRepo injecte le loader weapon_accuracy alimentant le graphe
-// « Précision par arme » de la session (Halo 5 natif, MIROIR de WithWeaponKillsRepo).
-// Optionnel — nil / capability absente (Infinite) → WeaponAccuracy best-effort nil.
+// WithWeaponAccuracyRepo injecte le loader alimentant le bloc « Précision » de la session.
+// Optionnel — nil / titre sans source → Precision best-effort nil.
 func (s *SessionPageService) WithWeaponAccuracyRepo(repo port.WeaponAccuracyRepository) *SessionPageService {
 	s.weaponAccuracyRepo = repo
 	return s
@@ -270,7 +268,7 @@ func (s *SessionPageService) GetPage(
 
 	// Répartition des frags (sunburst v2) de la session courante — nouveau chemin de
 	// données P5 (weapon_kills + compteurs kill-type canoniques du scope session).
-	s.attachSessionFragDistribution(ctx, resp.CurrentSession, canonicalRows, matchIDsFromStatsRows(currentMatches))
+	s.attachSessionFragDistribution(ctx, resp.CurrentSession, canonicalRows, currentMatches)
 
 	if compareEnabled {
 		// Matchs de la session comparée : depuis le vivier élargi, pour qu'une session
@@ -283,7 +281,7 @@ func (s *SessionPageService) GetPage(
 			resp.CompareMatches = buildSessionDetailRows(compareMatches, resp.CompareSession.DominantCategory, req.Locale,
 				computeExpectedAssistsBatch(ctx, s.expectedAssistsModels, s.expectedAssistsCoefs, compareMatches), careerXPEras)
 			attachSessionMapThumbs(resp.CompareMatches, compareMatches, s.mapThumb)
-			s.attachSessionFragDistribution(ctx, resp.CompareSession, canonicalRows, matchIDsFromStatsRows(compareMatches))
+			s.attachSessionFragDistribution(ctx, resp.CompareSession, canonicalRows, compareMatches)
 		} else {
 			resp.CompareEnabled = false
 			slog.WarnContext(ctx, "session page: compare session missing after filtering",

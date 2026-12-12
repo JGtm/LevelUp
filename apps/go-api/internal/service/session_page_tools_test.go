@@ -12,6 +12,7 @@ import (
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/canonical"
 	"levelup/go-api/internal/i18n"
+	"levelup/go-api/internal/legacymatch"
 	"levelup/go-api/internal/port"
 )
 
@@ -77,7 +78,7 @@ func TestAttachSessionFragDistribution_OutilsDeDestruction(t *testing.T) {
 	}
 	svc := &SessionPageService{titleSlug: "halo_infinite", gamertag: "GT", weaponKillsRepo: repo}
 	entry := &domain.SessionCompareEntry{}
-	svc.attachSessionFragDistribution(context.Background(), entry, canonDeSession(), []string{"m1"})
+	svc.attachSessionFragDistribution(context.Background(), entry, canonDeSession(), []legacymatch.StatsMatchRow{{MatchID: "m1"}})
 
 	if entry.WeaponTools == nil || len(entry.WeaponTools.Players) != 1 || entry.WeaponTools.Players[0] != "GT" {
 		t.Fatalf("outils = %+v, attendu le seul joueur de la page", entry.WeaponTools)
@@ -114,7 +115,7 @@ func TestAttachSessionFragDistribution_OutilsSansCategories(t *testing.T) {
 	} {
 		svc := &SessionPageService{titleSlug: "halo_infinite", gamertag: "GT", weaponKillsRepo: repo}
 		entry := &domain.SessionCompareEntry{}
-		svc.attachSessionFragDistribution(context.Background(), entry, canonDeSession(), []string{"m1"})
+		svc.attachSessionFragDistribution(context.Background(), entry, canonDeSession(), []legacymatch.StatsMatchRow{{MatchID: "m1"}})
 		if entry.WeaponTools == nil {
 			t.Fatalf("%T : outils absents", repo)
 		}

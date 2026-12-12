@@ -338,6 +338,7 @@ func (s *MatchViewService) buildMatchViewFromData(
 		logFragDistribution(ctx, "match view", s.titleSlug, s.xuid, *combat.FragDistribution)
 	}
 	combat.WeaponTools = s.matchWeaponTools(ctx, matchID, d.bulkWeapons, findViewerScoreboardRow(team.Scoreboard))
+	combat.Precision = s.matchPrecision(ctx, matchID)
 	// KillDistanceByWeapon (POC LOT G.3) : déjà agrégé par (xuid, weapon_key) côté
 	// repo (kill_positions_latest × match_kill_events_latest) — assemblage direct,
 	// contrairement à FragDistribution qui doit croiser scoreboard+bulkWeapons.

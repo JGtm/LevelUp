@@ -54,7 +54,6 @@ const PERF_ZONES: Array<{ yMin: number; yMax: number; token: SemanticToken }> = 
 export type PerformanceMetricKey =
   | 'kda'
   | 'assists'
-  | 'accuracy'
   | 'avg_life_seconds'
   | 'performance_score'
   | 'max_killing_spree'
@@ -78,7 +77,7 @@ export interface PerformanceLineOpts extends CommonOpts {
   decimals?: number
   /** Suffixe pour le label de l'axe Y et le tooltip (ex: " %", " s"). */
   unitSuffix?: string
-  /** Multiplicateur appliqué avant affichage (ex: 100 pour accuracy 0..1 → %). */
+  /** Multiplicateur appliqué avant affichage (ex: 100 pour une valeur 0..1 → %). */
   scale?: number
   /** 'bar' pour des batons groupés, 'line' (défaut) pour une ligne. */
   chartType?: 'line' | 'bar'
@@ -96,8 +95,6 @@ function extractValue(p: SquadPerformanceSeriesPoint, metric: PerformanceMetricK
       return p.kda ?? null
     case 'assists':
       return p.assists
-    case 'accuracy':
-      return p.accuracy ?? null
     case 'avg_life_seconds':
       return p.avg_life_seconds ?? null
     case 'performance_score':

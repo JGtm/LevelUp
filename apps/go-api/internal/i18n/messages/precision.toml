@@ -1,0 +1,6 @@
+# Libellés du bloc « Précision » composés par le serveur.
+
+# Ligne « Toutes armes » du bloc, de la liste « Arme » des Séries temporelles et de l'Escouade, de la carte de Tendances.
+[precision.all_weapons]
+fr = "Toutes armes"
+en = "All weapons"

@@ -6,22 +6,44 @@ import (
 	"strings"
 	"testing"
 
+	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/port"
 )
 
-// fakeWeaponAccuracyRepo mocke port.WeaponAccuracyRepository pour les tests du builder
-// buildSquadWeaponAccuracy (précision native par arme, comparatif escouade).
-type fakeWeaponAccuracyRepo struct {
-	rows []port.WeaponAccuracyRow
-	err  error
+// fakePrecisionRepo simule port.WeaponAccuracyRepository : les lignes par match, le compteur du jeu et les
+// totaux de têtes se règlent par champ ; err remplace la lecture par match.
+type fakePrecisionRepo struct {
+	rows     []port.WeaponAccuracyMatchRow
+	counters []domain.MatchShotCounter
+	totals   []weaponprecision.WeaponHeadTotal
+	err      error
+	filters  []port.WeaponAccuracyFilters
 }
 
-func (f *fakeWeaponAccuracyRepo) LoadWeaponAccuracyAggregated(
-	_ context.Context, _ string, _ port.WeaponAccuracyFilters,
-) ([]port.WeaponAccuracyRow, error) {
+func (f *fakePrecisionRepo) LoadWeaponAccuracyByMatch(
+	_ context.Context, _ string, filters port.WeaponAccuracyFilters,
+) ([]port.WeaponAccuracyMatchRow, error) {
+	f.filters = append(f.filters, filters)
 	return f.rows, f.err
+}
+
+func (f *fakePrecisionRepo) LoadWeaponHeadTotals(context.Context, string) ([]weaponprecision.WeaponHeadTotal, error) {
+	return f.totals, nil
+}
+
+func (f *fakePrecisionRepo) LoadMatchShotCounters(
+	context.Context, string, port.WeaponAccuracyFilters,
+) ([]domain.MatchShotCounter, error) {
+	return f.counters, nil
+}
+
+func (f *fakePrecisionRepo) LoadWeaponAccuracyAggregated(
+	context.Context, string, port.WeaponAccuracyFilters,
+) ([]port.WeaponAccuracyRow, error) {
+	return nil, games.ErrCapabilityNotSupported
 }
 
 func teammateWithXUID(gt, xuid string) domain.TeammateRow {
@@ -29,147 +51,115 @@ func teammateWithXUID(gt, xuid string) domain.TeammateRow {
 	return domain.TeammateRow{Gamertag: gt, XUID: &x}
 }
 
-// TestBuildSquadWeaponAccuracy_AggregatesByRole vérifie le regroupement PAR RÔLE : deux
-// armes du même rôle (precision) sont sommées en 1 barre, la précision par joueur = RAW
-// ΣShotsLanded/ΣShotsFired (jamais la moyenne des ratios par arme), le pivot xuid→gamertag
-// et le tri ASC par total de tirs.
-func TestBuildSquadWeaponAccuracy_AggregatesByRole(t *testing.T) {
-	svc := &TeammatesService{
-		titleSlug: "halo_5",
-		weaponAccuracyRepo: &fakeWeaponAccuracyRepo{
-			rows: []port.WeaponAccuracyRow{
-				// Rôle precision = 2 armes (BR75 id 10, DMR id 11), classe shoulder.
-				// main : BR75 40/150 + DMR 10/50 → Σ 50/200 = 0.25 RAW (la moyenne des
-				// ratios donnerait ~0.233 → l'assertion 0.25 prouve le calcul RAW).
-				{XUID: "x_main", WeaponID: 10, ShotsFired: 150, ShotsLanded: 40, Class: "shoulder", Role: "precision"},
-				{XUID: "x_main", WeaponID: 11, ShotsFired: 50, ShotsLanded: 10, Class: "shoulder", Role: "precision"},
-				// friend1 : BR75 30/100 → 0.3 sur le rôle precision.
-				{XUID: "x_f1", WeaponID: 10, ShotsFired: 100, ShotsLanded: 30, Class: "shoulder", Role: "precision"},
-				// Rôle sniper : main seul 8/10=0.8 → total tirs 10.
-				{XUID: "x_main", WeaponID: 20, ShotsFired: 10, ShotsLanded: 8, Class: "shoulder", Role: "sniper"},
-			},
+func precisionRow(match, xuid, weapon, label string, shots int64, hits float64) port.WeaponAccuracyMatchRow {
+	return port.WeaponAccuracyMatchRow{
+		WeaponPrecisionRow: domain.WeaponPrecisionRow{
+			MatchID: match, XUID: xuid, WeaponID: weapon, Shots: shots, Hits: hits, Sufficient: true,
 		},
-	}
-	allSquadRows := []domain.SquadMatchRow{{MatchID: "m1"}}
-	teammates := []domain.TeammateRow{teammateWithXUID("friend1", "x_f1")}
-
-	got := svc.buildSquadWeaponAccuracy(context.Background(), allSquadRows, "main", "x_main", teammates)
-	if got == nil {
-		t.Fatal("want non-nil accuracy")
-	}
-	if len(got.Players) != 2 || got.Players[0] != "main" || got.Players[1] != "friend1" {
-		t.Fatalf("Players want [main friend1] (ordre canonique), got %v", got.Players)
-	}
-	if len(got.Bars) != 2 {
-		t.Fatalf("want 2 role bars, got %d", len(got.Bars))
-	}
-	// Tri ASC par total de tirs : sniper (10) avant precision (300).
-	if got.Bars[0].Role != "sniper" || got.Bars[1].Role != "precision" {
-		t.Errorf("tri ASC total tirs attendu [sniper, precision], got [%s, %s]", got.Bars[0].Role, got.Bars[1].Role)
-	}
-	prec := got.Bars[1]
-	if prec.AccuracyByPlayer["main"] != 0.25 {
-		t.Errorf("main precision RAW (ΣLanded/ΣFired = 50/200) want 0.25, got %v", prec.AccuracyByPlayer["main"])
-	}
-	if prec.AccuracyByPlayer["friend1"] != 0.3 {
-		t.Errorf("friend1 precision want 0.3, got %v", prec.AccuracyByPlayer["friend1"])
-	}
-	if prec.ShotsFiredByPlayer["main"] != 200 || prec.ShotsFiredByPlayer["friend1"] != 100 {
-		t.Errorf("precision tirs par joueur inattendus: %+v", prec.ShotsFiredByPlayer)
-	}
-	if prec.TotalShotsSquad != 300 {
-		t.Errorf("precision total tirs want 300, got %d", prec.TotalShotsSquad)
-	}
-	// Sniper : main uniquement (friend1 n'a pas tiré → pas d'entrée).
-	sn := got.Bars[0]
-	if sn.AccuracyByPlayer["main"] != 0.8 {
-		t.Errorf("main sniper précision want 0.8, got %v", sn.AccuracyByPlayer["main"])
-	}
-	if _, ok := sn.AccuracyByPlayer["friend1"]; ok {
-		t.Errorf("friend1 ne devrait pas avoir de précision sniper (aucun tir)")
+		Label: label, Class: "shoulder",
 	}
 }
 
-// TestBuildSquadWeaponAccuracy_NilRepo : sans repo câblé → nil (best-effort).
-func TestBuildSquadWeaponAccuracy_NilRepo(t *testing.T) {
-	svc := &TeammatesService{titleSlug: "halo_5"} // weaponAccuracyRepo == nil
-	got := svc.buildSquadWeaponAccuracy(context.Background(),
+func shotCounter(match, xuid string, shots, hits int64) domain.MatchShotCounter {
+	return domain.MatchShotCounter{MatchID: match, XUID: xuid, ShotsFired: &shots, ShotsHit: &hits}
+}
+
+// Halo 5 : un bloc par joueur dans l'ordre canonique (principal d'abord), « Toutes armes » en tête de la
+// liste des armes, puis les armes par volume de tirs de l'escouade ; aucune tête (capacité absente du titre).
+func TestBuildSquadPrecision_UnBlocParJoueur(t *testing.T) {
+	repo := &fakePrecisionRepo{
+		rows: []port.WeaponAccuracyMatchRow{
+			precisionRow("m1", "x_main", "br75", "BR75", 150, 40),
+			precisionRow("m1", "x_main", "sniper", "Sniper", 10, 8),
+			precisionRow("m1", "x_f1", "br75", "BR75", 100, 30),
+		},
+		counters: []domain.MatchShotCounter{shotCounter("m1", "x_main", 160, 48), shotCounter("m1", "x_f1", 100, 30)},
+	}
+	svc := &TeammatesService{titleSlug: "halo_5", weaponAccuracyRepo: repo}
+	rows := []domain.SquadMatchRow{{MatchID: "m1", MapUI: "Recharge"}, {MatchID: "m1"}}
+	got := svc.buildSquadPrecision(context.Background(), rows, "main", "x_main",
+		[]domain.TeammateRow{teammateWithXUID("friend1", "x_f1")})
+	if got == nil || len(got.Players) != 2 {
+		t.Fatalf("deux joueurs attendus, got %+v", got)
+	}
+	if got.Players[0].Gamertag != "main" || got.Players[1].Gamertag != "friend1" {
+		t.Errorf("ordre canonique attendu [main friend1], got %+v", got.Players)
+	}
+	if got.Players[0].MatchCount != 1 || got.Players[1].MatchCount != 1 {
+		t.Errorf("nombre de matchs par joueur : %+v", got.Players)
+	}
+	if got.Players[0].Block.Total.Shots != 160 || got.Players[1].Block.Total.Shots != 100 {
+		t.Errorf("tirs « Toutes armes » = compteur du jeu : %+v / %+v", got.Players[0].Block.Total, got.Players[1].Block.Total)
+	}
+	if got.Players[0].Block.Total.Head.State != domain.PrecisionHeadUnavailable {
+		t.Errorf("Halo 5 : têtes indisponibles, got %v", got.Players[0].Block.Total.Head.State)
+	}
+	var ids []string
+	for _, w := range got.Weapons {
+		ids = append(ids, w.WeaponID)
+	}
+	if strings.Join(ids, ",") != ",br75,sniper" {
+		t.Errorf("liste des armes attendue [Toutes, br75, sniper], got %v", ids)
+	}
+	if want := (weaponprecisionLabel(t)); got.Weapons[0].Label != want {
+		t.Errorf("libellé « Toutes armes » = %q, attendu %q", got.Weapons[0].Label, want)
+	}
+	f := repo.filters[0]
+	if len(f.MatchIDs) != 1 || len(f.XUIDs) != 2 || f.Gamertag != "" {
+		t.Errorf("filtre : un match dédoublonné, deux xuids, sans gamertag ; got %+v", f)
+	}
+}
+
+// weaponprecisionLabel donne le libellé « Toutes armes » du catalogue pour la langue par défaut.
+func weaponprecisionLabel(t *testing.T) string {
+	t.Helper()
+	return i18n.Msg(i18n.Default, "precision.all_weapons", nil)
+}
+
+func TestBuildSquadPrecision_DepotAbsent(t *testing.T) {
+	svc := &TeammatesService{titleSlug: "halo_5"}
+	got := svc.buildSquadPrecision(context.Background(),
 		[]domain.SquadMatchRow{{MatchID: "m1"}}, "main", "x_main",
 		[]domain.TeammateRow{teammateWithXUID("friend1", "x_f1")})
 	if got != nil {
-		t.Errorf("repo nil → want nil, got %+v", got)
+		t.Errorf("dépôt nul : attendu nil, got %+v", got)
 	}
 }
 
-// TestBuildSquadWeaponAccuracy_CapabilityAbsent : ErrCapabilityNotSupported (Halo Infinite,
-// pas de table weapon_accuracy) → nil sans erreur remontée.
-func TestBuildSquadWeaponAccuracy_CapabilityAbsent(t *testing.T) {
+// Titre sans source de précision par arme : bloc omis, sans erreur remontée.
+func TestBuildSquadPrecision_CapabiliteAbsente(t *testing.T) {
 	svc := &TeammatesService{
 		titleSlug:          "halo_infinite",
-		weaponAccuracyRepo: &fakeWeaponAccuracyRepo{err: games.ErrCapabilityNotSupported},
+		weaponAccuracyRepo: &fakePrecisionRepo{err: games.ErrCapabilityNotSupported},
 	}
-	got := svc.buildSquadWeaponAccuracy(context.Background(),
+	got := svc.buildSquadPrecision(context.Background(),
 		[]domain.SquadMatchRow{{MatchID: "m1"}}, "main", "x_main",
 		[]domain.TeammateRow{teammateWithXUID("friend1", "x_f1")})
 	if got != nil {
-		t.Errorf("ErrCapabilityNotSupported → want nil, got %+v", got)
+		t.Errorf("capacité absente : attendu nil, got %+v", got)
 	}
 }
 
-// TestBuildSquadWeaponAccuracy_ExcludesNonAccuracyClasses : une grenade lancée
-// (shots_fired > 0) mais de classe grenade ne doit PAS apparaître (pas de « tir au but »),
-// tandis qu'une arme à tir valide subsiste (regroupée sous son rôle).
-func TestBuildSquadWeaponAccuracy_ExcludesNonAccuracyClasses(t *testing.T) {
-	svc := &TeammatesService{
-		titleSlug: "halo_5",
-		weaponAccuracyRepo: &fakeWeaponAccuracyRepo{
-			rows: []port.WeaponAccuracyRow{
-				{XUID: "x_main", WeaponID: 0, ShotsFired: 20, ShotsLanded: 5, Class: domain.FragClassGrenade, Role: "grenade"},
-				{XUID: "x_main", WeaponID: 10, ShotsFired: 100, ShotsLanded: 40, Class: "shoulder", Role: "precision"},
-			},
-		},
+// Halo Infinite : la part des têtes se sert pour une arme à tête, sur le joueur qui l'a.
+func TestBuildSquadPrecision_TetesHaloInfinite(t *testing.T) {
+	head := int64(30)
+	r := precisionRow("m1", "x_main", "0xBR75", "BR75", 100, 50)
+	r.HeadHits = &head
+	repo := &fakePrecisionRepo{
+		rows:     []port.WeaponAccuracyMatchRow{r},
+		counters: []domain.MatchShotCounter{shotCounter("m1", "x_main", 110, 55)},
+		totals:   []weaponprecision.WeaponHeadTotal{{WeaponID: "0xBR75", Hits: 1000, HeadHits: 400}},
 	}
-	got := svc.buildSquadWeaponAccuracy(context.Background(),
+	svc := &TeammatesService{titleSlug: "halo_infinite", weaponAccuracyRepo: repo}
+	got := svc.buildSquadPrecision(context.Background(),
 		[]domain.SquadMatchRow{{MatchID: "m1"}}, "main", "x_main",
 		[]domain.TeammateRow{teammateWithXUID("friend1", "x_f1")})
-	if got == nil {
-		t.Fatal("want non-nil (precision valide)")
+	if got == nil || len(got.Players[0].Block.Weapons) != 1 {
+		t.Fatalf("une arme attendue, got %+v", got)
 	}
-	for _, b := range got.Bars {
-		if b.Role == "grenade" {
-			t.Errorf("la classe grenade ne doit pas apparaître dans la précision par rôle")
-		}
-	}
-	if len(got.Bars) != 1 || got.Bars[0].Role != "precision" {
-		t.Errorf("want [precision] uniquement, got %+v", got.Bars)
-	}
-}
-
-// TestBuildSquadWeaponAccuracy_ExcludesEmptyRole : une arme à tir (classe à précision
-// pertinente) mais SANS rôle résolu (registre incomplet) est écartée — pas de barre à clé
-// de rôle vide (comptée + loggée côté builder, jamais silencieuse) et ses tirs ne gonflent
-// aucun rôle.
-func TestBuildSquadWeaponAccuracy_ExcludesEmptyRole(t *testing.T) {
-	svc := &TeammatesService{
-		titleSlug: "halo_5",
-		weaponAccuracyRepo: &fakeWeaponAccuracyRepo{
-			rows: []port.WeaponAccuracyRow{
-				{XUID: "x_main", WeaponID: 99, ShotsFired: 50, ShotsLanded: 25, Class: "shoulder", Role: ""},
-				{XUID: "x_main", WeaponID: 10, ShotsFired: 100, ShotsLanded: 40, Class: "shoulder", Role: "precision"},
-			},
-		},
-	}
-	got := svc.buildSquadWeaponAccuracy(context.Background(),
-		[]domain.SquadMatchRow{{MatchID: "m1"}}, "main", "x_main",
-		[]domain.TeammateRow{teammateWithXUID("friend1", "x_f1")})
-	if got == nil {
-		t.Fatal("want non-nil (precision valide)")
-	}
-	if len(got.Bars) != 1 || got.Bars[0].Role != "precision" {
-		t.Errorf("want [precision] uniquement (rôle vide ignoré), got %+v", got.Bars)
-	}
-	if got.Bars[0].ShotsFiredByPlayer["main"] != 100 {
-		t.Errorf("l'arme sans rôle ne doit pas gonfler les tirs precision: %+v", got.Bars[0].ShotsFiredByPlayer)
+	l := got.Players[0].Block.Weapons[0]
+	if l.Head.State != domain.PrecisionHeadKnown || l.Head.HeadHits != 30 {
+		t.Errorf("têtes connues attendues : %+v", l.Head)
 	}
 }
 
@@ -177,7 +167,7 @@ func TestBuildSquadWeaponAccuracy_ExcludesEmptyRole(t *testing.T) {
 // (règle CLAUDE.md ≤2 copies) : la dérivation du périmètre par-arme (matchs partagés +
 // xuids alignés sur les gamertags ordonnés via xuidByPlayer) ne doit exister qu'UNE fois,
 // dans resolveSquadScope. buildSquadWeaponKills / buildSquadKillMechanics /
-// buildSquadWeaponAccuracy passent tous par le helper. Le littéral distinctif ci-dessous
+// buildSquadPrecision passent tous par le helper. Le littéral distinctif ci-dessous
 // n'existe QUE dans le scope par-arme (buildSquadFirstBlood a sa propre dérivation
 // partielle, sans slice xuids) → toute réintroduction inline le fait réapparaître.
 func TestSquadScopeCentralized(t *testing.T) {

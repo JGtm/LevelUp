@@ -11,7 +11,6 @@
  */
 import { useCallback, useMemo, type ReactNode } from 'react'
 
-import { WeaponAccuracyChart } from '@/components/charts/WeaponAccuracyChart'
 import { ScopeEmptyCard } from '@/components/ui/scope-empty'
 import { FilmGapCard } from '@/features/_shared/filmGap/FilmGapSection'
 import { FILM_GAP_TEXT } from '@/features/_shared/filmGap/filmGapStrings'
@@ -50,9 +49,6 @@ import {
 import { SESSION_CARD_TEXT, type SessionCardTexts } from './sessionEmpriseText'
 import { SessionFragDonutCard } from './SessionFragDonutCard'
 import { SessionToolsCard } from './SessionToolsCard'
-
-/** Hauteur de « Précision par arme » (B'), celle des cartes de frags d'avant (`ChartCard`). */
-const ACCURACY_HEIGHT = 320
 
 /** Les cartes présentes de la colonne, par clé de section. */
 type SessionEmpriseCards = Partial<Record<keyof SessionCardsPresence, ReactNode>>
@@ -148,9 +144,7 @@ function cardRenderers(x: CardsContext): Record<keyof SessionCardsPresence, () =
       <SessionFragDonutCard entry={entry} title={t.squad.performanceCharts.fragBreakdownTitle} info={t.squad.performanceCharts.fragBreakdownInfo} />
     ),
     tools: () => <SessionToolsCard tools={entry?.weapon_tools} player={x.player} locale={locale} texts={t} />,
-    weapon_accuracy: () => (
-      <WeaponAccuracyChart weapons={entry?.weapon_accuracy ?? []} weaponKills={entry?.top_weapon_kills ?? []} height={ACCURACY_HEIGHT} />
-    ),
+    weapon_accuracy: () => null,
     control: () => <ResourceControlCard rows={m.controlRows} t={t.emprise} />,
     fil: () =>
       m.fil && (

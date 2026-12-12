@@ -114,36 +114,25 @@ type SquadMatchSeriesPoint struct {
 	SessionLabel     *string  `json:"session_label,omitempty"`
 }
 
-// SquadWeaponAccuracyBar est une ligne du comparatif « Précision par rôle » de la page
-// Escouade : agrégat PAR RÔLE d'arme (precision/automatic/sniper/…) — les ~30 armes sont
-// regroupées par rôle pour la lisibilité — avec sa précision (0..1) par joueur, le volume
-// de tirs par joueur (tooltip) et le total de tirs escouade (tri).
-type SquadWeaponAccuracyBar struct {
-	// Role : clé de rôle canonique du registre (ex. "precision", "automatic", "sniper") ;
-	// localisée côté front via frags.role.<role>.
-	Role string `json:"role"`
-	// AccuracyByPlayer : précision native 0..1 (ΣShotsLanded/ΣShotsFired du rôle) par gamertag.
-	AccuracyByPlayer map[string]float64 `json:"accuracy_by_player"`
-	// ShotsFiredByPlayer : Σ tirs du rôle par gamertag (contexte tooltip).
-	ShotsFiredByPlayer map[string]int `json:"shots_fired_by_player"`
-	// TotalShotsSquad : Σ tirs escouade sur le rôle (clé de tri des barres).
-	TotalShotsSquad int `json:"total_shots_squad"`
-	// ApproximateByPlayer : gamertag → vrai quand la précision de ce joueur sur ce rôle vient, en tout
-	// ou partie, d'une règle ajustée ou d'un repli du décodeur de film (précision lue du rejeu,
-	// Infinite). Seuls les joueurs concernés figurent dans la table ; absente quand aucun ne l'est
-	// (Halo 5 : jamais). Lu par l'affichage de la page Escouade pour marquer la valeur comme approximative.
-	ApproximateByPlayer map[string]bool `json:"approximate_by_player,omitempty"`
+// SquadPrecisionWeapon est une arme de la liste des choix de la précision Escouade.
+type SquadPrecisionWeapon struct {
+	WeaponID string `json:"weapon_id,omitempty"`
+	Label    string `json:"label"`
 }
 
-// SquadWeaponAccuracy alimente la comparaison « Précision par rôle » multi-joueurs de la
-// page Escouade (barres groupées horizontales). Players = ordre canonique (main puis
-// teammates) ; Bars = 1 par RÔLE à précision pertinente (grenade/mêlée/capacités exclues).
-// Précision NATIVE Halo 5 (table weapon_accuracy) ou lue du film pour Halo Infinite (marquée
-// approximative joueur par joueur) ; OMISE pour un titre qui ne déclare pas la capability → le
-// front ne rend pas les blocs précision.
-type SquadWeaponAccuracy struct {
-	Players []string                 `json:"players"`
-	Bars    []SquadWeaponAccuracyBar `json:"bars"`
+// SquadPrecisionPlayer est le bloc « Précision » d'un joueur de l'escouade sur les matchs partagés.
+type SquadPrecisionPlayer struct {
+	Gamertag   string         `json:"gamertag"`
+	MatchCount int            `json:"match_count"`
+	Block      PrecisionBlock `json:"block"`
+}
+
+// SquadPrecision alimente la comparaison « Précision » multi-joueurs de la page Escouade. Players suit
+// l'ordre canonique (joueur principal, puis coéquipiers) ; Weapons liste les armes tirées par au moins un
+// joueur, « Toutes armes » d'abord (identifiant vide).
+type SquadPrecision struct {
+	Weapons []SquadPrecisionWeapon `json:"weapons"`
+	Players []SquadPrecisionPlayer `json:"players"`
 }
 
 // SquadKillMechanicBar est une barre du breakdown « mécaniques de kill » de la
@@ -191,7 +180,6 @@ type SquadPerformanceSeriesPoint struct {
 	Deaths                    int      `json:"deaths"`
 	Assists                   int      `json:"assists"`
 	KDA                       *float64 `json:"kda,omitempty"`
-	Accuracy                  *float64 `json:"accuracy,omitempty"`
 	AvgLifeSeconds            *float64 `json:"avg_life_seconds,omitempty"`
 	PerformanceScore          *float64 `json:"performance_score,omitempty"`
 	MaxKillingSpree           *int     `json:"max_killing_spree,omitempty"`
@@ -562,10 +550,9 @@ type TeammatesPageResponse struct {
 	// WeaponTools alimente « Outils de destruction » (frags par outil et par joueur,
 	// D8). Nil si aucune donnée d'arme (capability absente ou matchs partagés vides).
 	WeaponTools *SquadWeaponTools `json:"weapon_tools,omitempty"`
-	// WeaponAccuracy alimente la comparaison « Précision par arme » multi-joueurs
-	// (heatmap joueurs×armes + dot plot). Précision NATIVE Halo 5 ; OMISE sur Infinite
-	// (capability weapon_accuracy absente) ou si aucune arme à précision pertinente.
-	WeaponAccuracy *SquadWeaponAccuracy `json:"weapon_accuracy,omitempty"`
+	// Precision alimente la comparaison « Précision » multi-joueurs sur les matchs partagés. Nil pour un
+	// titre sans précision par arme ou sans match partagé.
+	Precision *SquadPrecision `json:"precision,omitempty"`
 	// NativeKillMechanics : breakdown des mécaniques natives Halo 5 par coéquipier
 	// (assassinats + compétences spartiate, barres empilées). Nil hors h5
 	// (capability native_kill_mechanics) ou aucune mécanique sur les matchs partagés.

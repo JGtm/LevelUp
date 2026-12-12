@@ -640,6 +640,7 @@
     "MSRCSRCoverage",
     "MapBackground",
     "MapBackgroundCalibration",
+    "MapBackgroundSpawn",
     "MapBackgroundStats",
     "MapBreakdownRow",
     "MapCalloutsEntry",
@@ -826,6 +827,13 @@
     "Point",
     "PostSyncResult",
     "PostSyncStepTiming",
+    "PrecisionBlock",
+    "PrecisionHead",
+    "PrecisionLine",
+    "PrecisionMatchRef",
+    "PrecisionSeries",
+    "PrecisionSeriesPoint",
+    "PrecisionSeriesWeapon",
     "Preference",
     "PresenceInterval",
     "PresenceSnapshot",
@@ -1003,6 +1011,9 @@
     "SquadPerformanceScore",
     "SquadPerformanceSeriesPoint",
     "SquadPlayerEngagement",
+    "SquadPrecision",
+    "SquadPrecisionPlayer",
+    "SquadPrecisionWeapon",
     "SquadRecord",
     "SquadScoreCard",
     "SquadSessionPoint",
@@ -1011,8 +1022,6 @@
     "SquadSynergyRadarSeries",
     "SquadTables",
     "SquadTimeseriesPoint",
-    "SquadWeaponAccuracy",
-    "SquadWeaponAccuracyBar",
     "SquadWeaponToolLine",
     "SquadWeaponTools",
     "Stance",
@@ -1039,7 +1048,6 @@
     "SynthesisOverview",
     "SynthesisPageV2Response",
     "SynthesisScope",
-    "SynthesisWeaponAccuracyEntry",
     "SynthesisWeaponKillEntry",
     "SynthesisWeaponRange",
     "SynthesisWeaponRecords",
@@ -1125,6 +1133,11 @@
     "TrendsPageResponse",
     "TrendsPoint",
     "TrendsSeries",
+    "TrendsWeaponCells",
+    "TrendsWeaponHorizonCell",
+    "TrendsWeaponMonthCell",
+    "TrendsWeaponPrecision",
+    "TrendsWeaponRow",
     "TrendsWinLossBlock",
     "TrendsWinLossRow",
     "UnreadCount",
@@ -1735,6 +1748,12 @@
       "present",
       "unknown"
     ],
+    "SessionCompareEntry.role_time_status": [
+      "measured",
+      "no_film",
+      "player_absent",
+      "unmeasured"
+    ],
     "SessionContextRequest.locale": [
       "en",
       "fr"
@@ -1858,7 +1877,8 @@
     ],
     "getTacticalMapBackgroundImage.variante": [
       "plan",
-      "relief"
+      "relief",
+      "vue3d"
     ],
     "getTitleFieldMappings.locale": [
       "en",
