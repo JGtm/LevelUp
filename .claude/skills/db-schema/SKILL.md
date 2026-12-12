@@ -185,6 +185,19 @@ ranked_ms` (fraction 0..1, ADR 0006 ; sur plusieurs matchs, somme des durées su
 `platform/duckdb.RoleTimelineRepo` derrière `port.RoleTimelineRepository`. **Lecture : vue
 `match_role_timeline_latest` UNIQUEMENT.**
 
+### match_weapon_accuracy — précision par arme lue du film, avec les têtes (append-only, 2026-12-12)
+Écrite par la dérivation post-rangement `sync/replayartifacts/weaponaccuracy.go` et par `levelup backfill-weapon-accuracy`, depuis le
+bilan `shotStats[].weapons[]` et les touches `hits[]` du document de rejeu. Une ligne par (match, joueur humain, arme) et par passe
+(`decode_pass`) : `shots`, `hits` (au centième), `shots_approx`, `hits_approx`, `sufficient`, `doc_schema`, puis deux colonnes
+NULLABLES (migration `shared_match_weapon_accuracy_head_hits_v1`) :
+- `head_hits INTEGER` : touches à la tête de l'arme (catégorie `Headshot` seule ; `HeadshotMultiplier` n'en est pas une), auteur =
+  le joueur, bornées par les touches du bilan. **NULL = têtes inconnues** (document sans aucune touche catégorisée, ou ligne d'avant
+  la colonne), jamais 0 ; 0 = mesuré, aucune tête. Une part des têtes se divise par les touches du BILAN, jamais par le nombre de `hits[]`.
+- `projection_rev VARCHAR` : révision de la projection (`analysis/weaponprecision.ProjectionRev`) ; NULL = passe d'avant la colonne.
+  Le rattrapage au démarrage saute un match dont la dernière passe la porte.
+**Lecture : vue `match_weapon_accuracy_latest` UNIQUEMENT** (dernière passe ENTIÈRE par match ; la vue est recréée par la migration
+des têtes, DuckDB fige son `SELECT *`). Le lecteur filtre `sufficient`.
+
 ### match_usage_players / match_usage_films — mesures de LevelUp sur le film et vue `v_medals_earned`
 Trois colonnes NULLABLES de `match_usage_players` (NULL = non mesuré, distinct de zéro) : `shield_breaks`,
 `shield_recharges` (cycles de bouclier, `analysis/shieldcycle`) et `revenge_kills` (vengeances,

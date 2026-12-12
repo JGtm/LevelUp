@@ -405,16 +405,26 @@ que persist, sync, migration ou `platform/duckdb` sont touchés ; `go test ./int
 
 ### B1 — migration, projection, persistance (Sonnet ; worktree `prec-donnees`)
 
-- [ ] B1.1 Migration (variante de 0.1), nom `shared_match_weapon_accuracy_head_hits_v1`, ordre après
+- [x] B1.1 Migration (variante de 0.1), nom `shared_match_weapon_accuracy_head_hits_v1`, ordre après
   `shared_match_weapon_accuracy_v1`, idempotente ; instantané de schéma à jour (`schema_snapshot_test.go`).
-- [ ] B1.2 `persist.WeaponAccuracyWeapon.HeadHits *int64` ; validation (≥ 0, ≤ arrondi supérieur des touches) ;
+  Faite : `head_hits INTEGER` ET `projection_rev VARCHAR` (E-11), vue recréée ; preuve `internal/migration/steps_shared_weapon_accuracy_head_hits_test.go`
+  (colonnes, vue, anciennes lignes NULL, idempotence). Aucun instantané de schéma versionné : `schema_snapshot_test.go` est un test de
+  l'outil, le plancher `canonicalOrderFloor` passe à 254. Le nom de la migration est `shared_match_weapon_accuracy_head_hits_v1`.
+- [x] B1.2 `persist.WeaponAccuracyWeapon.HeadHits *int64` ; validation (≥ 0, ≤ arrondi supérieur des touches) ;
   INSERT de la colonne ; tests unitaires et d'intégration du persister (NULL et valeur).
-- [ ] B1.3 `ProjeterPrecisionParArme` compte les têtes depuis `doc.Hits` (auteur = joueur, catégorie `Headshot`,
+  Faite, avec `WeaponAccuracyBatch.ProjectionRev` ; preuve `weapon_accuracy_persister_test.go` (`EcritLesTetesEtLaRevision`,
+  `SansRevisionLaColonneResteNull`, `RefuseDesTetesIncoherentes`).
+- [x] B1.3 `ProjeterPrecisionParArme` compte les têtes depuis `doc.Hits` (auteur = joueur, catégorie `Headshot`,
   arme par `identifiantDArme`), règle D-10, bornage de 0.2 ; bots exclus comme aujourd'hui. Tests sur document
   construit : têtes connues, inconnues, arme sans tête, touche sans arme, touche d'un bot.
-- [ ] B1.4 `analysis/weaponprecision.ProjectionRev` déclarée (valeur datée) ; aucun lecteur avant B2.
-- [ ] B1.5 Commande `backfill-weapon-accuracy` : aide mise à jour (têtes), comportement inchangé sinon.
-- [ ] B1.6 Skill `db-schema` : colonne (ou table) documentée.
+  Faite dans `sync/replayartifacts/weaponaccuracy.go` (`ProjeterPrecision` sur trois champs, `ProjeterPrecisionParArme` en enveloppe) ; bornage = arrondi
+  supérieur des touches du bilan et tirs (E-5) ; preuve `weaponaccuracy_test.go` (têtes par arme, inconnues, une catégorie suffit, bornage).
+- [x] B1.4 `analysis/weaponprecision.ProjectionRev` déclarée (valeur datée) ; aucun lecteur avant B2.
+  Faite (`revision.go`, `2026-12-12.1`, plus la clé `SyncMetaKey`) ; lue par la projection, qui la range sur chaque passe.
+- [x] B1.5 Commande `backfill-weapon-accuracy` : aide mise à jour (têtes), comportement inchangé sinon.
+  Faite : texte d'aide de `cmd/levelup/main.go` (`TestAideBackfillChaqueEntreePorteSonTexte` passe).
+- [x] B1.6 Skill `db-schema` : colonne (ou table) documentée.
+  Faite : section `match_weapon_accuracy` de `.claude/skills/db-schema/SKILL.md`.
 
 Gate B1 : gates communs ; puis, sur le poste, serveur arrêté, `go run ./cmd/levelup backfill-weapon-accuracy --force`
 (lit les artefacts un par un, ne cuit rien) ; requête DuckDB (CLI 1.5.6, lecture seule) : part des lignes à têtes
@@ -602,3 +612,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 (Une ligne par étape close : date, étape, commit, gate.)
 
 - 2026-12-12 — étape 0 close (annexe `etape0.md`) ; E-1 tranché par le user (plan tel qu'écrit) ; corrections E-2 à E-19 retenues.
+- 2026-12-12 — B1 close en code (migration, persister, projection, aide, skill), gates Go lus ; reste le gate sur les données du poste, fait par le pilote (`backfill-weapon-accuracy --force`, requêtes de contrôle, liste D-11).

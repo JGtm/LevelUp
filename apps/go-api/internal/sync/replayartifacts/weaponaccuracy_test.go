@@ -6,6 +6,9 @@ package replayartifacts
 import (
 	"testing"
 
+	"levelup/go-api/internal/domain/killscope"
+	"levelup/go-api/internal/persist"
+
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 )
 
@@ -59,5 +62,109 @@ func TestProjeterPrecisionParArme_UnDocumentSansBilanRendUnePasseVide(t *testing
 	doc := replay.ReplayDocument{SchemaVersion: 120, ShotStats: []replay.ShotStat{{XUID: "111", Sufficient: true}}}
 	if b := ProjeterPrecisionParArme("m1", &doc); b.MatchID != "" {
 		t.Errorf("passe non vide pour un document sans bilan par arme : %+v", b)
+	}
+}
+
+// docTetes : un document dont les touches portent des categories. Joueur 111 : 2 armes ; le joueur 222 une.
+func docTetes(hits []replay.Hit) replay.ReplayDocument {
+	return replay.ReplayDocument{
+		SchemaVersion: 153,
+		Hits:          hits,
+		ShotStats: []replay.ShotStat{
+			{XUID: "111", Sufficient: true, Weapons: []replay.WeaponStat{
+				{Weapon: "0x9D6AAED242C9679F", Shots: 40, Hits: 14.25}, // BR : a tete
+				{Weapon: "0x2B1824D542C9679F", Shots: 10, Hits: 4},     // sans tete
+			}},
+			{XUID: "222", Sufficient: true, Weapons: []replay.WeaponStat{{Weapon: "0x9D6AAED242C9679F", Shots: 20, Hits: 6}}},
+			{Bot: true, Bid: "bid(3.0)", Weapons: []replay.WeaponStat{{Weapon: "0x9D6AAED242C9679F", Shots: 50, Hits: 20}}},
+		},
+	}
+}
+
+// multiplicateurDeTete : la categorie voisine `HeadshotMultiplier`, qui n'est pas une tete (le ratchet des
+// categories interdit le litteral brut hors du paquet proprietaire).
+const multiplicateurDeTete = killscope.CategoryHeadshot + "Multiplier"
+
+func hit(tireur, arme, categorie string) replay.Hit {
+	return replay.Hit{Shooter: tireur, Victim: "999", Weapon: arme, Category: categorie}
+}
+
+func tetesDe(t *testing.T, b persist.WeaponAccuracyBatch, xuid string, arme uint64) *int64 {
+	t.Helper()
+	for _, p := range b.Players {
+		if p.XUID != xuid {
+			continue
+		}
+		for _, w := range p.Weapons {
+			if w.WeaponID == arme {
+				return w.HeadHits
+			}
+		}
+	}
+	t.Fatalf("arme %x du joueur %s absente de la passe", arme, xuid)
+	return nil
+}
+
+func TestProjeterPrecisionParArme_CompteLesTetesDuJoueurParArme(t *testing.T) {
+	const br, sans = uint64(0x9D6AAED242C9679F), uint64(0x2B1824D542C9679F)
+	doc := docTetes([]replay.Hit{
+		hit("111", "0x9D6AAED242C9679F", "Headshot"),
+		hit("111", "0x9D6AAED242C9679F", "Headshot"),
+		hit("111", "0x9D6AAED242C9679F", multiplicateurDeTete), // pas une tete
+		hit("111", "0x9D6AAED242C9679F", "WeakSpot"),           // pas une tete
+		hit("111", "0x2B1824D542C9679F", ""),                   // touche non categorisee
+		hit("111", "", "Headshot"),                             // touche sans arme : ecartee
+		hit("222", "0x9D6AAED242C9679F", "Headshot"),
+		hit("bid(3.0)", "0x9D6AAED242C9679F", "Headshot"), // tireur bot : aucune ligne
+	})
+	b := ProjeterPrecisionParArme("m1", &doc)
+	if t1 := tetesDe(t, b, "111", br); t1 == nil || *t1 != 2 {
+		t.Errorf("tetes du BR du joueur 111 : %v, attendu 2", t1)
+	}
+	if t2 := tetesDe(t, b, "111", sans); t2 == nil || *t2 != 0 {
+		t.Errorf("arme sans tete : %v, attendu 0 (mesure, pas NULL)", t2)
+	}
+	if t3 := tetesDe(t, b, "222", br); t3 == nil || *t3 != 1 {
+		t.Errorf("tetes du joueur 222 : %v, attendu 1", t3)
+	}
+	if len(b.Players) != 2 {
+		t.Errorf("%d joueurs, attendu 2 (le bot n a pas de ligne)", len(b.Players))
+	}
+}
+
+func TestProjeterPrecisionParArme_SansCategorieLesTetesSontInconnues(t *testing.T) {
+	doc := docTetes([]replay.Hit{hit("111", "0x9D6AAED242C9679F", ""), hit("222", "0x9D6AAED242C9679F", "")})
+	b := ProjeterPrecisionParArme("m1", &doc)
+	if h := tetesDe(t, b, "111", 0x9D6AAED242C9679F); h != nil {
+		t.Errorf("document sans aucune categorie : tetes %d, attendu NULL (D-10)", *h)
+	}
+	doc = docTetes(nil) // aucune touche
+	b = ProjeterPrecisionParArme("m1", &doc)
+	if h := tetesDe(t, b, "222", 0x9D6AAED242C9679F); h != nil {
+		t.Errorf("document sans touche : tetes %d, attendu NULL", *h)
+	}
+}
+
+func TestProjeterPrecisionParArme_UneCategorieSuffitAConnaitreLesTetes(t *testing.T) {
+	// Le seul indice de lecture des categories : une touche categorisee quelconque, d un autre joueur par exemple.
+	doc := docTetes([]replay.Hit{hit("222", "0x9D6AAED242C9679F", "WeakSpot")})
+	b := ProjeterPrecisionParArme("m1", &doc)
+	if h := tetesDe(t, b, "111", 0x9D6AAED242C9679F); h == nil || *h != 0 {
+		t.Errorf("tetes %v, attendu 0 (categories lues, aucune tete)", h)
+	}
+}
+
+func TestProjeterPrecisionParArme_LesTetesSontBorneesParLesTouches(t *testing.T) {
+	var hits []replay.Hit
+	for range 30 { // 30 touches a la tete pour 14,25 touches au bilan
+		hits = append(hits, hit("111", "0x9D6AAED242C9679F", "Headshot"))
+	}
+	doc := docTetes(hits)
+	b := ProjeterPrecisionParArme("m1", &doc)
+	if h := tetesDe(t, b, "111", 0x9D6AAED242C9679F); h == nil || *h != 15 {
+		t.Errorf("tetes %v, attendu 15 (arrondi superieur des touches du bilan)", h)
+	}
+	if b.ProjectionRev == "" {
+		t.Error("la passe doit porter la revision de la projection")
 	}
 }
