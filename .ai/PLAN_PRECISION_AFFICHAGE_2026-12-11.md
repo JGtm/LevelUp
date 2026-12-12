@@ -534,7 +534,8 @@ seulement, jamais de navigateur.
 Liste fermée : `components/charts/WeaponAccuracyChart.tsx` et son test ; `features/squad/SquadWeaponAccuracyBarsChart.tsx`,
 `features/squad/charts/squadWeaponAccuracyBarsChart.ts` et leurs tests ; clés de traduction devenues sans lecteur
 (squad, synthesis, session, timeseries) ; `weapon_accuracy` de `lib/capabilities/capabilities.ts` si plus lu ;
-prédicats `weapon_accuracy` de `sessionEmprise.logic.ts` remplacés. Gate : recherche des anciens noms = 0 résultat
+prédicats `weapon_accuracy` de `sessionEmprise.logic.ts` remplacés ; `components/charts/ApproximateLegend.tsx` et son
+test s'il n'a plus de lecteur (ajout du pilote, 2026-12-12, découverte de F1). Gate : recherche des anciens noms = 0 résultat
 hors `.ai/` ; vitest des dossiers touchés ; `make check-types`.
 
 Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau 4.9 en contrat.
@@ -611,6 +612,9 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 
 (Une ligne par étape close : date, étape, commit, gate.)
 
+- 2026-12-12 — F1 intégrée dans `feat/precision-affichage` (67321e83d2) ; gate relu par le pilote (vitest du composant
+  71/71). Couleurs : valeurs de départ refusées par le test de contraste (E-9 l'autorise) ; retenues par palette, tête
+  `#EA299B` dans la palette par défaut ; quatre palettes d'interface (`spartan` n'en est pas une).
 - 2026-12-12 — étape 0 close (annexe `etape0.md`) ; E-1 tranché par le user (plan tel qu'écrit) ; corrections E-2 à E-19 retenues.
 - 2026-12-12 — F1 close (composant partagé « Précision », branche `feat/precision-affichage-bloc`) ; gates : vitest
   `src/components/precision` + `src/lib` (263 fichiers, 2 907 tests), gardes de `components/` et des grilles, `tsc -b`,
