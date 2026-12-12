@@ -444,12 +444,12 @@ Revue adversariale B1 + B2 (Sonnet, une ronde, skill `adversarial-review` + `lev
 joueur et arme (`port` de B4, forme fixée ici : match_id, xuid, weapon_id, shots, hits, approx, head_hits *int64,
 sufficient) et compteur du jeu par match ; ensemble des armes à tête.
 
-- [ ] B3.1 `BuildBlock` : bloc d'un périmètre (D-12, D-13), états de tête, `BarShare`, matchs incomplets, `Detail`.
-- [ ] B3.2 `HeadCapableWeapons` : seuil D-11 sur des totaux par arme.
-- [ ] B3.3 `BuildSeries` : points par match pour Séries (3.2).
-- [ ] B3.4 `BuildTrendsRows` : lignes de Tendances (D-13, D-16) en réutilisant le cadre de `analysis/trends`
+- [x] B3.1 `BuildBlock` : bloc d'un périmètre (D-12, D-13), états de tête, `BarShare`, matchs incomplets, `Detail`.
+- [x] B3.2 `HeadCapableWeapons` : seuil D-11 sur des totaux par arme.
+- [x] B3.3 `BuildSeries` : points par match pour Séries (3.2).
+- [x] B3.4 `BuildTrendsRows` : lignes de Tendances (D-13, D-16) en réutilisant le cadre de `analysis/trends`
   (mois, horizons, z) sans le dupliquer : exposer ce qui manque dans `analysis/trends` plutôt que recopier.
-- [ ] B3.5 Tests de table : cas de la maquette (BR75 212 / 91 / 26 ; Fiesta ; film incomplet ; arme sans tête ; Halo 5) ;
+- [x] B3.5 Tests de table : cas de la maquette (BR75 212 / 91 / 26 ; Fiesta ; film incomplet ; arme sans tête ; Halo 5) ;
   sommes de touches fractionnaires ; mois sous 5 matchs ; horizon sous 10 matchs.
 
 ### B4 — port et dépôt (Sonnet ; worktree `prec-api` ; après B1)
@@ -602,6 +602,7 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   liste fermée de F6. À ajouter à F6 par le pilote.
 - 2026-12-12 — Le build du jeu n'est rangé nulle part (ni document, ni manifeste, ni base) ; les contrôles se font par
   mois de match (E-13).
+- 2026-12-12 — B3 : le libellé de « Toutes armes » (`Total.Label`, `TrendsWeaponRow.Label` vide) est laissé à B5 (message i18n) ; `HeadCapableWeapons` somme les identifiants d une même arme par `Key` (clé de registre) mais B4 doit déjà réunir les lignes par match (E-3). Décision du pilote : aucune.
 
 ## 12. Reprise de session
 
@@ -619,3 +620,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 - 2026-12-12 — F1 close (composant partagé « Précision », branche `feat/precision-affichage-bloc`) ; gates : vitest
   `src/components/precision` + `src/lib` (263 fichiers, 2 907 tests), gardes de `components/` et des grilles, `tsc -b`,
   imports entre features et couleurs propres ; C1 à C12 prouvés par tests.
+- 2026-12-12 — B3 close (branche `feat/precision-affichage-calcul`) : paquet `analysis/weaponprecision`, types dans `domain/weapon_precision.go`, cadre de `analysis/trends` exporté (`trends.Frame`, seuils `MinMatchesMonth` et `MinMatchesCompare`) ; gates : tests `analysis` et `domain`, `archlint`, lint.
