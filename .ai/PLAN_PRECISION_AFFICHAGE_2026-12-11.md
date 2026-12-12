@@ -601,6 +601,18 @@ de l’exception datée `weapon_accuracy` de `orphanCapabilityAllowlist` et des 
 `response-types.guard.test.ts` (types provisoires de F1, retirés en F2.5). Gate : recherche des anciens noms = 0 résultat
 hors `.ai/` ; vitest des dossiers touchés ; `make check-types`.
 
+Ajouts du pilote (2026-12-12, après l'intégration de F2 à F5) :
+- `features/squad/squadPrecision.logic.ts` importe encore `components/precision/precision.types`, que F2 a supprimé :
+  passer aux types de `@/lib/api/types` et retirer le cast ; vérifier de même l'appel de `precisionTooltipLines` de F3 ;
+- libellé de période : F4 a écrit le sien dans `squadPrecision.logic.ts`, F2 a posé `periodContextLabel`
+  (`components/shell/_filter_pills/periodLabel.ts`) : une seule fonction (règle 6), étendue aux sessions si Escouade l'exige ;
+- `lint:fields` (gate de la CI) signale quatre littéraux « Précision » / « Accuracy » dans
+  `components/precision/precisionBlock.text.ts` : les faire porter par la source de libellés attendue par ce linter ;
+- `TestOrphanCapabilityAllowlistIsCurrent` est rouge depuis F2 (la capacité est relue) : l'exception datée se retire ici.
+Modèle : Sonnet au lieu de Haiku (motif : corrections d'intégration Go et front, pas seulement des retraits).
+Gate ajouté : `go test ./internal/domain/title/... ./internal/archlint/...`, `go build ./...`, `npm run lint:fields`,
+`npm run lint:colors`, imports entre features.
+
 Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau 4.9 en contrat.
 
 ## 8. Clôture (pilote)
