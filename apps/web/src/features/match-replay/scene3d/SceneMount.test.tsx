@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SceneHost } from '@jgtm/infinite-theater-3d-scene'
 
+import { SCENE_CACHE_CAP_BYTES } from './sceneSessionKeeper'
+
 const unmount = vi.fn()
 const update = vi.fn()
 const mountScene = vi.fn(() => ({ update, unmount, exportSource: () => null }))
@@ -46,7 +48,7 @@ describe('SceneMount', () => {
     const host = hostOf('m1')
     const { container, unmount: leave } = render(<SceneMount host={host} onError={vi.fn()} />)
     await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
-    expect(mountScene).toHaveBeenCalledWith(container.querySelector('[data-testid="scene3d-mount"]'), host)
+    expect(mountScene).toHaveBeenCalledWith(container.querySelector('[data-testid="scene3d-mount"]'), { ...host, cacheCapBytes: SCENE_CACHE_CAP_BYTES })
     leave()
     expect(unmount).toHaveBeenCalledTimes(1)
   })
@@ -76,52 +78,20 @@ describe('SceneMount', () => {
     expect(releaseSceneSession).toHaveBeenCalledTimes(1)
   })
 
-  it('garde la carte d’un match à l’autre quand les deux matchs sont sur la même carte, la libère pour une autre carte', async () => {
-    // La session du paquet est celle de la page : on part d'une carte gardée, puis on compte les libérations.
+  it('ne libère pas la session au montage d’un autre match, sur la même carte ou sur une autre', async () => {
     const first = render(<SceneMount host={hostOf('s1', 'carte-a')} onError={vi.fn()} />)
     await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
     first.unmount()
-    releaseSceneSession.mockClear()
-    mountScene.mockClear()
-
     const sameMap = render(<SceneMount host={hostOf('s2', 'carte-a')} onError={vi.fn()} />)
-    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
-    expect(releaseSceneSession).not.toHaveBeenCalled()
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(2))
     sameMap.unmount()
-
     const otherMap = render(<SceneMount host={hostOf('s3', 'carte-b')} onError={vi.fn()} />)
-    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(2))
-    expect(releaseSceneSession).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(3))
     otherMap.unmount()
-  })
-
-  it('sans clé de carte, un autre match libère la carte gardée', async () => {
-    mountScene.mockClear()
-    const first = render(<SceneMount host={hostOf('n1')} onError={vi.fn()} />)
-    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
-    first.unmount()
-    releaseSceneSession.mockClear()
-    const second = render(<SceneMount host={hostOf('n2')} onError={vi.fn()} />)
-    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(2))
-    expect(releaseSceneSession).toHaveBeenCalledTimes(1)
-    second.unmount()
-  })
-
-  it('sans poignée de scène, un host qui change ne fait pas suivre la clé gardée : la carte précédente est libérée au montage', async () => {
-    const first = render(<SceneMount host={hostOf('p1', 'carte-p-a')} onError={vi.fn()} />)
-    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
-    first.unmount()
-    releaseSceneSession.mockClear()
-    mountScene.mockClear()
-
-    // Le paquet est déjà chargé, mais le montage attend un tour de promesse : les deux rendus suivants
-    // arrivent sans poignée. La clé gardée reste celle de la carte précédente.
-    const second = render(<SceneMount host={hostOf('p2', 'carte-p-b')} onError={vi.fn()} />)
-    second.rerender(<SceneMount host={hostOf('p2', 'carte-p-b')} onError={vi.fn()} />)
-    expect(update).not.toHaveBeenCalled()
-    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
-    expect(releaseSceneSession).toHaveBeenCalledTimes(1)
-    second.unmount()
+    const noKey = render(<SceneMount host={hostOf('s4')} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(4))
+    noKey.unmount()
+    expect(releaseSceneSession).not.toHaveBeenCalled()
   })
 
   it('remonte l’erreur d’un montage qui échoue au lieu de l’avaler', async () => {
