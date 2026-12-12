@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/port"
@@ -22,6 +23,22 @@ func (f *fakeWeaponAccuracyRepo) LoadWeaponAccuracyAggregated(
 	_ context.Context, _ string, _ port.WeaponAccuracyFilters,
 ) ([]port.WeaponAccuracyRow, error) {
 	return f.rows, f.err
+}
+
+func (f *fakeWeaponAccuracyRepo) LoadWeaponAccuracyByMatch(
+	context.Context, string, port.WeaponAccuracyFilters,
+) ([]port.WeaponAccuracyMatchRow, error) {
+	return nil, games.ErrCapabilityNotSupported
+}
+
+func (f *fakeWeaponAccuracyRepo) LoadWeaponHeadTotals(context.Context, string) ([]weaponprecision.WeaponHeadTotal, error) {
+	return nil, games.ErrCapabilityNotSupported
+}
+
+func (f *fakeWeaponAccuracyRepo) LoadMatchShotCounters(
+	context.Context, string, port.WeaponAccuracyFilters,
+) ([]domain.MatchShotCounter, error) {
+	return nil, games.ErrCapabilityNotSupported
 }
 
 func teammateWithXUID(gt, xuid string) domain.TeammateRow {

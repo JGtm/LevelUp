@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/port"
@@ -26,6 +27,22 @@ func (f *fakeSessionWeaponAccuracyRepo) LoadWeaponAccuracyAggregated(
 		return nil, f.err
 	}
 	return f.rows, nil
+}
+
+func (f *fakeSessionWeaponAccuracyRepo) LoadWeaponAccuracyByMatch(
+	context.Context, string, port.WeaponAccuracyFilters,
+) ([]port.WeaponAccuracyMatchRow, error) {
+	return nil, games.ErrCapabilityNotSupported
+}
+
+func (f *fakeSessionWeaponAccuracyRepo) LoadWeaponHeadTotals(context.Context, string) ([]weaponprecision.WeaponHeadTotal, error) {
+	return nil, games.ErrCapabilityNotSupported
+}
+
+func (f *fakeSessionWeaponAccuracyRepo) LoadMatchShotCounters(
+	context.Context, string, port.WeaponAccuracyFilters,
+) ([]domain.MatchShotCounter, error) {
+	return nil, games.ErrCapabilityNotSupported
 }
 
 // TestAttachSessionFragDistribution_WeaponAccuracy : quand le repo précision renvoie

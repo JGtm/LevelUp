@@ -216,6 +216,14 @@ schema_version = 1
 # ⚠ Clé FINE, distincte de film.weapon_shots (tirs bruts du décodage, autre table, aucune touche).
 # ABSENTE pour Halo 5 : pas de décodeur de film, sa précision par arme est native.
 "film.weapon_accuracy"  = "supported"
+# film.weapon_head_hits — LES TOUCHES A LA TETE de cette précision par arme : colonne head_hits de
+# shared.match_weapon_accuracy (catégorie Headshot des touches du rejeu, bornée par les touches du bilan ;
+# NULL = têtes inconnues). Gouverne la production de la colonne et l'exposition de la part des têtes dans
+# le bloc « Précision » (états known, unknown, no_head ; sans la clé : unavailable). Pendant title-level :
+# weapon_head_hits (le bootstrap ne sert que celles-ci).
+# ⚠ Clé FINE, colonne de film.weapon_accuracy : ne pas l'élargir.
+# ABSENTE pour Halo 5 : ses touches n'ont aucune catégorie.
+"film.weapon_head_hits" = "supported"
 # L'ARTEFACT DE REJEU 2D lui-même (data/cache/replays/halo_infinite/{match}.json.gz) : trame de
 # positions, kill-feed recalé, score, roster, calques d'objectif. C'est la SOURCE dont les
 # quatre dérivés du film sont les projections (film.usage_summary, film.bomb_stats, la

@@ -475,13 +475,21 @@ sufficient) et compteur du jeu par match ; ensemble des armes à tête.
 
 ### B4 — port et dépôt (Sonnet ; worktree `prec-api` ; après B1)
 
-- [ ] B4.1 `port.WeaponAccuracyRow` gagne `HeadHits *int64` et `HeadKnownHits float64` ; nouvelle méthode
+- [x] B4.1 `port.WeaponAccuracyRow` gagne `HeadHits *int64` et `HeadKnownHits float64` ; nouvelle méthode
   `LoadWeaponAccuracyByMatch` (lignes par match, même filtre) ; `LoadWeaponHeadTotals` (totaux par arme sur la base,
   pour D-11).
-- [ ] B4.2 Dépôt `platform/duckdb` : lecture par `match_weapon_accuracy_latest` seule ; Halo 5 rend `HeadHits` nul ;
+  Fait, avec `LoadMatchShotCounters` (E-7) et la réunion des identifiants (E-3). `LoadWeaponAccuracyByMatch` rend des
+  `port.WeaponAccuracyMatchRow` (la `domain.WeaponPrecisionRow` de B3, plus libellé et classe), clé d'arme en chaîne
+  (E-4), lignes insuffisantes transmises, touches au centième non plafonnées ; `LoadWeaponHeadTotals` rend des
+  `weaponprecision.WeaponHeadTotal` (lignes suffisantes aux têtes connues seulement). Code : `platform/duckdb/weapon_accuracy_bymatch_repo.go`.
+- [x] B4.2 Dépôt `platform/duckdb` : lecture par `match_weapon_accuracy_latest` seule ; Halo 5 rend `HeadHits` nul ;
   `ErrCapabilityNotSupported` inchangé. Tests sur DuckDB `:memory:`.
-- [ ] B4.3 Capacité fine `film.weapon_head_hits` dans `config/titles/halo_infinite/mappings/capabilities.toml` et
+  Fait ; preuves `weapon_accuracy_bymatch_repo_test.go` (réunion Bandit, têtes nil, ligne native, aucune source, totaux, compteur,
+  agrégé avec têtes).
+- [x] B4.3 Capacité fine `film.weapon_head_hits` dans `config/titles/halo_infinite/mappings/capabilities.toml` et
   `games/capabilities.go` ; servie au front par le bootstrap.
+  Faite : clé fine `film.weapon_head_hits` et pendant de titre `weapon_head_hits` (`title.CapWeaponHeadHits`, déclaré pour Halo
+  Infinite, listé par le bootstrap dans `available_titles[].capabilities`), égalité tenue par `TestWeaponHeadHitsCoarseFineMirror`.
 
 ### B5 — services et contrats des pages (Sonnet ; worktree `prec-api` ; après B3 et B4)
 
@@ -653,3 +661,5 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 - 2026-12-12 — Gate de B1 sur les données du poste (pilote) : 1 457 matchs écrits, 0 échec, 3 min 18 s ; contrôles propres
   (annexe, « Gate de B1 sur les données du poste »). Revue adversariale B1+B2 : aucun P0 ni P1 ; P2-2 et P3-2 corrigés
   dans la piste, P2-1 et P3-1 notés en section 11.
+- 2026-12-12 — B4 close (branche `feat/precision-affichage-api`) : port, dépôt par match, totaux de têtes, compteur du jeu,
+  capacité `film.weapon_head_hits` ; gates : tests `platform/duckdb`, `port`, `games`, `domain`, `service` (unitaires et `-tags=integration`), `archlint`, lint.

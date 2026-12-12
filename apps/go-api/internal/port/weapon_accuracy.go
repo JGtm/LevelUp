@@ -3,6 +3,9 @@ package port
 import (
 	"context"
 	"errors"
+
+	"levelup/go-api/internal/analysis/weaponprecision"
+	"levelup/go-api/internal/domain"
 )
 
 // WeaponAccuracyFilters paramètre la lecture agrégée de la précision par arme
@@ -68,17 +71,59 @@ type WeaponAccuracyRow struct {
 	// entrées de précision par arme ; l'affichage de la Synthèse, des sessions et de l'Escouade le lit
 	// pour marquer la valeur comme approximative.
 	Approximate bool `json:"approximate,omitempty"`
+	// HeadHits : touches à la tête, sommées sur les seules lignes aux têtes connues (colonne
+	// head_hits non nulle) ; nil quand aucune ligne de la somme n'a de têtes connues. Toujours nil
+	// sur une lecture native (Halo 5 : aucune catégorie de touche).
+	HeadHits *int64 `json:"head_hits,omitempty"`
+	// HeadKnownHits : touches (plafonnées aux tirs, ligne par ligne) de ces mêmes lignes aux têtes
+	// connues — le dénominateur de HeadHits ; 0 quand HeadHits est nil.
+	HeadKnownHits float64 `json:"head_known_hits,omitempty"`
 }
 
-// WeaponAccuracyRepository expose le loader agrégé weapon_accuracy.
+// WeaponAccuracyMatchRow est une ligne par (match, joueur, arme) de la précision par arme : la ligne
+// d'entrée du calcul de analysis/weaponprecision (WeaponPrecisionRow), plus le libellé et la classe que
+// le dépôt résout au registre. WeaponID porte la clé de l'arme (clé du registre quand elle existe, sinon
+// l'identifiant du film en 0x + 16 chiffres) : les identifiants d'une même arme du registre sont déjà
+// réunis. Les lignes insuffisantes sont transmises (Sufficient faux) : le calcul s'en sert pour savoir
+// qu'un film existe sans les compter. Label est dans la langue de la requête, vide si l'arme n'a pas de
+// nom ; Class est la classe du registre, vide si l'arme n'y est pas.
+type WeaponAccuracyMatchRow struct {
+	domain.WeaponPrecisionRow
+	Label string
+	Class string
+}
+
+// WeaponAccuracyRepository expose les loaders de la précision par arme.
 //
 // Deux sources, une par famille de titre, jamais mélangées pour un même titre : la table native
 // weapon_accuracy (Halo 5) et la précision lue du film (Halo Infinite, vue
-// match_weapon_accuracy_latest, joueurs aux données suffisantes seulement).
+// match_weapon_accuracy_latest).
 //
 // Capability gating : retourne games.ErrCapabilityNotSupported si AUCUNE des deux sources n'existe
 // dans la base → dégradation gracieuse côté service (best-effort nil).
 type WeaponAccuracyRepository interface {
+	// LoadWeaponAccuracyByMatch charge les lignes (match, joueur, arme) du périmètre, mêmes filtres que
+	// LoadWeaponAccuracyAggregated, identifiants d'une même arme réunis. Aucun plafond ni arrondi : le
+	// calcul plafonne et somme. Le service appelant doit appeler filters.Validate() avant.
+	LoadWeaponAccuracyByMatch(
+		ctx context.Context,
+		slug string,
+		filters WeaponAccuracyFilters,
+	) ([]WeaponAccuracyMatchRow, error)
+
+	// LoadWeaponHeadTotals charge, sur TOUTE la base du titre (aucun filtre), les totaux de touches et de
+	// têtes par arme (identifiants réunis, lignes suffisantes aux têtes connues seulement) : l'entrée de
+	// weaponprecision.HeadCapableWeapons. WeaponID = clé de l'arme, comme WeaponAccuracyMatchRow.
+	LoadWeaponHeadTotals(ctx context.Context, slug string) ([]weaponprecision.WeaponHeadTotal, error)
+
+	// LoadMatchShotCounters charge le compteur du jeu (tirs et touches de la feuille du match) par
+	// (match, joueur) : la source unique de « Toutes armes ». Mêmes filtres que ci-dessus.
+	LoadMatchShotCounters(
+		ctx context.Context,
+		slug string,
+		filters WeaponAccuracyFilters,
+	) ([]domain.MatchShotCounter, error)
+
 	// LoadWeaponAccuracyAggregated charge la précision agrégée par (xuid,
 	// weapon_id) du titre indiqué, filtrée par WeaponAccuracyFilters. Le service
 	// appelant doit appeler filters.Validate() avant.
