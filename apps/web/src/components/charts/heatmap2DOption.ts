@@ -62,7 +62,12 @@ export interface HeatmapCellPoint {
    */
   value: number | null
   detail?: Record<string, unknown>
+  /** Case d'ESPACEMENT : émise (les axes se déduisent des points) mais ni peinte, ni étiquetée, ni commentée. */
+  spacer?: boolean
 }
+
+/** Marque posée dans le `detail` du tuple d'une case d'espacement. */
+const SPACER_MARK = '__spacer'
 
 /**
  * Modes de rampe acceptes par ce wrapper — sous-ensemble de HeatmapRampMode.
@@ -112,6 +117,11 @@ export interface HeatmapAxisTuning {
    * dont les étiquettes sont des gamertags, `'middle'` tombe hors du canvas.
    */
   yNameLocation?: 'start' | 'middle'
+  /**
+   * Catégories de l'axe Y écrites en GRAS (la ligne de total d'un tableau d'armes, par exemple).
+   * Absent ou vide = étiquettes de l'axe inchangées, octet pour octet.
+   */
+  yLabelBold?: readonly string[]
 }
 
 /**
@@ -254,12 +264,25 @@ function buildCellData(
   emptyCells: 'hatched' | 'hidden' | 'blank',
 ): HeatCellDatum[] {
   return dps.map((d) => {
+    if (d.spacer) {
+      return { value: [xs.indexOf(d.x), ys.indexOf(d.y), '-', { [SPACER_MARK]: true }], itemStyle: { color: 'transparent' } }
+    }
     const tuple: HeatCellTuple = [xs.indexOf(d.x), ys.indexOf(d.y), d.value ?? '-', d.detail]
     // Seul `hatched` donne une FORME a la case vide ; `hidden` et `blank` la laissent au
     // tuple nu, donc sans peinture propre.
     if (d.value != null || emptyCells !== 'hatched') return tuple
     return { value: tuple, itemStyle: emptyCellItemStyle(tc) }
   })
+}
+
+/** Axe Y dont certaines lignes sont en gras : `rich` reprend couleur et taille de l'axe, seule la graisse change. */
+function boldRowLabels(base: { color: string; fontSize: number }, bold: readonly string[]) {
+  const gras = new Set(bold)
+  return {
+    ...base,
+    formatter: (categorie: string) => (gras.has(categorie) ? `{gras|${categorie}}` : categorie),
+    rich: { gras: { color: base.color, fontSize: base.fontSize, fontWeight: 'bold' } },
+  }
 }
 
 /** Ce que le visualMap doit savoir pour se construire, continu comme discret. */
@@ -368,8 +391,13 @@ export function buildHeatmap2DOption(
       ...getTooltipBase(tc),
       formatter: (params: { data: HeatCellDatum }) => {
         const [xi, yi, brut, detail] = heatCellTuple(params.data)
-        // Case vide : rien à dire, pas même « 0 ».
-        if (typeof brut !== 'number') return ''
+        if (detail?.[SPACER_MARK]) return ''
+        if (typeof brut !== 'number') {
+          // Case vide : rien à dire, pas même « 0 » — sauf quand l'appelant lui a posé un
+          // `detail` ET un formateur : lui seul sait dire POURQUOI la case est vide.
+          if (!formatTooltip || !detail) return ''
+          return formatTooltip({ x: xs[xi], y: ys[yi], value: null, detail })
+        }
         const v = brut
         if (formatTooltip) {
           return formatTooltip({ x: xs[xi], y: ys[yi], value: v, detail })
@@ -399,6 +427,9 @@ export function buildHeatmap2DOption(
       data: ys,
       splitArea: { show: emptyCells === 'hatched' },
       ...axisNameOpts(axisNames?.y, 76, axisTuning?.yNameLocation),
+      ...(axisTuning?.yLabelBold && axisTuning.yLabelBold.length > 0
+        ? { axisLabel: boldRowLabels(axis.axisLabel, axisTuning.yLabelBold) }
+        : {}),
       inverse: yAxisInverse,
     },
     visualMap: heatVisualMap({
@@ -437,6 +468,7 @@ export function buildHeatmap2DOption(
           show: showCellLabel,
           formatter: (params: { data: HeatCellDatum }) => {
             const [, , brut, detail] = heatCellTuple(params.data)
+            if (detail?.[SPACER_MARK]) return ''
             // Case vide : un tiret (décision D3) — un « 0 » se lirait comme une mesure. En
             // mode `hidden`, rien : la case n'a pas de forme, elle n'a pas d'étiquette.
             if (typeof brut !== 'number') return emptyCells === 'hatched' ? EMPTY_CELL_LABEL : ''

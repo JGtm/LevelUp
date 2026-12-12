@@ -574,8 +574,8 @@ seulement, jamais de navigateur.
 
 ### F5 — Tendances (Sonnet ; worktree `prec-tendances` ; après B5)
 
-- [ ] F5.1 `TendancesWeaponPrecision.tsx` + logique (réutiliser `tendancesMatrix.logic.ts`, ne pas le recopier) ;
-  4.7 ; masquée en vue Escouade.
+- [x] F5.1 `TendancesWeaponPrecision.tsx` + logique (réutiliser `tendancesMatrix.logic.ts`, ne pas le recopier) ;
+  4.7 ; masquée en vue Escouade. Fait avec E-10 (infobulle de case vide, graisse par ligne, case d'espacement ; le mode `hatched` existait déjà, c'est le défaut du wrapper).
 
 ### F6 — retraits (Haiku ; worktree d'intégration ; après F2 à F5)
 
@@ -721,3 +721,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
   vitest des dossiers touchés et de `src/lib`.
 - 2026-12-12 — F4 close (branche `feat/precision-affichage-escouade`) : bloc par joueur dans `SquadFragSection`, liste « Arme », lignes grisées ; gates : vitest `src/features/squad` + `src/components/precision` (117 fichiers, 1 129 tests), `tsc -b`, eslint, imports entre features ; C17, C20, C22 prouvés par `SquadPrecisionBlock.test.tsx` et `squadPrecision.logic.test.ts`.
 - 2026-12-12 — F3 close (branche `feat/precision-affichage-series`) : `components/charts/precisionSeriesOption.ts` et `PrecisionSeriesChart.tsx`, carte `TimeseriesPrecisionCard.tsx` et `precisionSeries.logic.ts` (E-8), clé `timeseriesPrecision`, disposition [Précision | FDA] gardée (E-15) ; gates : vitest `features/timeseries`, `components/charts`, `components/precision`, `lib/query`, `lib/accessibility`, `tsc -b`, eslint des fichiers touchés, imports entre features et couleurs propres ; C10, C18, C20 et C22 prouvés par tests.
+- 2026-12-12 — F5 close (branche `feat/precision-affichage-tendances`) : carte « Précision par arme » de Tendances, `Heatmap2DChart` étendu (E-10) ; C10 (Tendances), C19, C20 et C22 prouvés par tests ; gates : vitest `src/lib`, `src/components`, `src/features/tendances`, `tsc -b`, eslint, imports entre features.
