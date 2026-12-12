@@ -24,6 +24,8 @@ export interface ChartLegendItem {
   color: string
   /** Clé stable (React key + argument des callbacks de survol). Défaut = label. */
   key?: string
+  /** Pastille hachurée (diagonales de `color` sur fond transparent) : une absence de mesure, jamais une valeur. */
+  hatched?: boolean
   /** Estompe l'entrée (survol lié : entrée hors de la classe survolée). */
   dimmed?: boolean
 }
@@ -68,7 +70,11 @@ export function ChartLegend({
           <li key={key} className="inline-flex cursor-default items-center gap-1.5" style={style} {...hoverProps}>
             <span
               className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm border border-border"
-              style={{ backgroundColor: it.color }}
+              style={
+                it.hatched
+                  ? { backgroundImage: `repeating-linear-gradient(-45deg, ${it.color} 0 1px, transparent 1px 3px)` }
+                  : { backgroundColor: it.color }
+              }
               aria-hidden
             />
             <span>{it.label}</span>

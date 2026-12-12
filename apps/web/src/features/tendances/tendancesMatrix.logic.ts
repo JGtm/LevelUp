@@ -30,7 +30,7 @@ import {
 } from './tendances.logic'
 
 /** Horizons de la matrice, dans l'ordre des colonnes. */
-const MATRIX_HORIZONS = [365, 90, 30, 7] as const
+export const MATRIX_HORIZONS = [365, 90, 30, 7] as const
 
 /** Hauteur d'une ligne de la grille, en pixels. */
 const ROW_HEIGHT_PX = 34
@@ -71,7 +71,7 @@ export function monthShortLabel(monthKey: string, locale: Locale): string {
   return monthFormat(monthKey, locale, { month: 'short' })
 }
 
-function monthFormat(
+export function monthFormat(
   monthKey: string,
   locale: Locale,
   options: Intl.DateTimeFormatOptions,
@@ -178,7 +178,7 @@ export function matrixGridHeight(rows: number): number {
 }
 
 /** Marge gauche COMMUNE à toutes les grilles : la plus longue étiquette de lignes, bornée. */
-export function matrixLeftMargin(grids: readonly MatrixGrid[]): number {
+export function matrixLeftMargin(grids: readonly Pick<MatrixGrid, 'series'>[]): number {
   let plusLongue = 0
   for (const g of grids) {
     for (const p of g.series[0]?.datapoints ?? []) plusLongue = Math.max(plusLongue, p.y.length)

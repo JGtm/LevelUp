@@ -574,8 +574,8 @@ seulement, jamais de navigateur.
 
 ### F5 — Tendances (Sonnet ; worktree `prec-tendances` ; après B5)
 
-- [ ] F5.1 `TendancesWeaponPrecision.tsx` + logique (réutiliser `tendancesMatrix.logic.ts`, ne pas le recopier) ;
-  4.7 ; masquée en vue Escouade.
+- [x] F5.1 `TendancesWeaponPrecision.tsx` + logique (réutiliser `tendancesMatrix.logic.ts`, ne pas le recopier) ;
+  4.7 ; masquée en vue Escouade. Fait avec E-10 (infobulle de case vide, graisse par ligne, case d'espacement ; le mode `hatched` existait déjà, c'est le défaut du wrapper).
 
 ### F6 — retraits (Haiku ; worktree d'intégration ; après F2 à F5)
 
@@ -719,3 +719,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
   garde-rail, anciens champs retirés, `openapi.yaml` et `generated.ts` régénérés ; gates : tests unitaires et `-tags=integration`
   de `domain`, `port`, `analysis`, `service`, `api`, `games`, `platform/duckdb`, `contracttest`, `archlint` seul, lint, `tsc`,
   vitest des dossiers touchés et de `src/lib`.
+- 2026-12-12 — F5 close (branche `feat/precision-affichage-tendances`) : carte « Précision par arme » de Tendances, `Heatmap2DChart` étendu (E-10) ; C10 (Tendances), C19, C20 et C22 prouvés par tests ; gates : vitest `src/lib`, `src/components`, `src/features/tendances`, `tsc -b`, eslint, imports entre features.

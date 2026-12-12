@@ -15,6 +15,7 @@ import { TendancesCalendar } from './TendancesCalendar'
 import { TendancesEvolution } from './TendancesEvolution'
 import { TendancesHorizonBar } from './TendancesHorizonBar'
 import { TendancesMatrix } from './TendancesMatrix'
+import { TendancesWeaponPrecision } from './TendancesWeaponPrecision'
 import { TendancesMix } from './TendancesMix'
 import { TendancesMedals, TendancesWinLoss } from './TendancesOutcomes'
 
@@ -45,6 +46,7 @@ function TendancesContent({
   return (
     <>
       <TendancesMatrix locale={locale} data={data} />
+      <TendancesWeaponPrecision locale={locale} data={data} view={view} />
       <TendancesHorizonBar locale={locale} horizon={horizon} onChange={onHorizonChange} />
       <TendancesEvolution
         locale={locale}
