@@ -637,8 +637,9 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   nouvelle `ProjectionRev` (le rattrapage B2 relit alors le parc seul). Silhouette par zones sur Synthèse : backlog.
 
 - 2026-12-12 — Décision du user pour la suite (après publication des zones par le décodeur) : les graphes de précision
-  gardent la tête et montrent aussi les autres zones du corps quand elles existent. Ce plan livre tête / corps / manqué ;
-  le découpage du corps par zones vient avec le passage aux zones.
+  décomposent autant que possible : chaque zone publiée par le décodeur a sa part (tête, torse, bassin, bras gauche,
+  bras droit, jambe gauche, jambe droite, plus « sans zone »). Ce plan livre tête / corps / manqué ; le découpage vient
+  avec le passage aux zones.
 
 ## 12. Reprise de session
 
