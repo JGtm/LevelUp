@@ -405,16 +405,26 @@ que persist, sync, migration ou `platform/duckdb` sont touchés ; `go test ./int
 
 ### B1 — migration, projection, persistance (Sonnet ; worktree `prec-donnees`)
 
-- [ ] B1.1 Migration (variante de 0.1), nom `shared_match_weapon_accuracy_head_hits_v1`, ordre après
+- [x] B1.1 Migration (variante de 0.1), nom `shared_match_weapon_accuracy_head_hits_v1`, ordre après
   `shared_match_weapon_accuracy_v1`, idempotente ; instantané de schéma à jour (`schema_snapshot_test.go`).
-- [ ] B1.2 `persist.WeaponAccuracyWeapon.HeadHits *int64` ; validation (≥ 0, ≤ arrondi supérieur des touches) ;
+  Faite : `head_hits INTEGER` ET `projection_rev VARCHAR` (E-11), vue recréée ; preuve `internal/migration/steps_shared_weapon_accuracy_head_hits_test.go`
+  (colonnes, vue, anciennes lignes NULL, idempotence). Aucun instantané de schéma versionné : `schema_snapshot_test.go` est un test de
+  l'outil, le plancher `canonicalOrderFloor` passe à 254. Le nom de la migration est `shared_match_weapon_accuracy_head_hits_v1`.
+- [x] B1.2 `persist.WeaponAccuracyWeapon.HeadHits *int64` ; validation (≥ 0, ≤ arrondi supérieur des touches) ;
   INSERT de la colonne ; tests unitaires et d'intégration du persister (NULL et valeur).
-- [ ] B1.3 `ProjeterPrecisionParArme` compte les têtes depuis `doc.Hits` (auteur = joueur, catégorie `Headshot`,
+  Faite, avec `WeaponAccuracyBatch.ProjectionRev` ; preuve `weapon_accuracy_persister_test.go` (`EcritLesTetesEtLaRevision`,
+  `SansRevisionLaColonneResteNull`, `RefuseDesTetesIncoherentes`).
+- [x] B1.3 `ProjeterPrecisionParArme` compte les têtes depuis `doc.Hits` (auteur = joueur, catégorie `Headshot`,
   arme par `identifiantDArme`), règle D-10, bornage de 0.2 ; bots exclus comme aujourd'hui. Tests sur document
   construit : têtes connues, inconnues, arme sans tête, touche sans arme, touche d'un bot.
-- [ ] B1.4 `analysis/weaponprecision.ProjectionRev` déclarée (valeur datée) ; aucun lecteur avant B2.
-- [ ] B1.5 Commande `backfill-weapon-accuracy` : aide mise à jour (têtes), comportement inchangé sinon.
-- [ ] B1.6 Skill `db-schema` : colonne (ou table) documentée.
+  Faite dans `sync/replayartifacts/weaponaccuracy.go` (`ProjeterPrecision` sur trois champs, `ProjeterPrecisionParArme` en enveloppe) ; bornage = arrondi
+  supérieur des touches du bilan et tirs (E-5) ; preuve `weaponaccuracy_test.go` (têtes par arme, inconnues, une catégorie suffit, bornage).
+- [x] B1.4 `analysis/weaponprecision.ProjectionRev` déclarée (valeur datée) ; aucun lecteur avant B2.
+  Faite (`revision.go`, `2026-12-12.1`, plus la clé `SyncMetaKey`) ; lue par la projection, qui la range sur chaque passe.
+- [x] B1.5 Commande `backfill-weapon-accuracy` : aide mise à jour (têtes), comportement inchangé sinon.
+  Faite : texte d'aide de `cmd/levelup/main.go` (`TestAideBackfillChaqueEntreePorteSonTexte` passe).
+- [x] B1.6 Skill `db-schema` : colonne (ou table) documentée.
+  Faite : section `match_weapon_accuracy` de `.claude/skills/db-schema/SKILL.md`.
 
 Gate B1 : gates communs ; puis, sur le poste, serveur arrêté, `go run ./cmd/levelup backfill-weapon-accuracy --force`
 (lit les artefacts un par un, ne cuit rien) ; requête DuckDB (CLI 1.5.6, lecture seule) : part des lignes à têtes
@@ -425,15 +435,26 @@ retouche du seuil sans le pilote.
 
 ### B2 — rattrapage au démarrage (Sonnet ; même worktree, après B1)
 
-- [ ] B2.1 `sync/weaponprecision.Backfill` (ou nom relevé en 0.12) : une fonction, appelée au démarrage quand
+- [x] B2.1 `sync/weaponprecision.Backfill` (ou nom relevé en 0.12) : une fonction, appelée au démarrage quand
   `weapon_accuracy_revision` du `sync_meta` partagé diffère de `ProjectionRev`, et par la commande. Artefact par
   artefact, écritures par rafales courtes sous l'écrivain partagé, jamais de cuisson ; révision rangée seulement si
   toute la passe a réussi ; un échec se journalise (`slog.ErrorContext`) et laisse la révision.
-- [ ] B2.2 Câblage dans `api/wire` à côté de la révision du coup d'envoi ; ordre au démarrage relevé en 0.12.
-- [ ] B2.3 Profils : actif sur `hosted`, `desktop` et `dev` ; capacité du titre (`CapFilmWeaponAccuracy`) ; jamais en
+  Fait, version E-11 : `internal/sync/weaponprecision` (`Backfill`, `ApplyRevision`), lecture réduite `replayartifacts.LireDocumentPrecision`
+  (trois champs), reprise par `projection_rev`, rafales de 100 sous l'écrivain partagé, attente de la fin d'une partie (`HeavyAllowed`), révision rangée
+  seulement sans échec d'écriture ni segment refusé ; un artefact illisible est traité comme absent et ne retient pas la révision (comme le coup d'envoi).
+  La commande `backfill-weapon-accuracy` appelle `Backfill` (reprise par révision au lieu de la présence dans la vue ; options inchangées).
+  Preuves : `sync/weaponprecision/backfill_integration_test.go`, `cmd/levelup/cmd_backfill_weapon_accuracy_integration_test.go`.
+- [x] B2.2 Câblage dans `api/wire` à côté de la révision du coup d'envoi ; ordre au démarrage relevé en 0.12.
+  Fait (E-11) : tâche `taskWeaponPrecision` (`exceptDemo`, suivie), lancée après `scoringRevisionTask` dans `cmd/server/boot_crons.go`, câblage
+  `api/wire/registry_weapon_precision.go` ; pas d'étape de `scoringrevision`.
+- [x] B2.3 Profils : actif sur `hosted`, `desktop` et `dev` ; capacité du titre (`CapFilmWeaponAccuracy`) ; jamais en
   `demo`.
-- [ ] B2.4 Tests : révision égale = rien ; différente = passe puis révision rangée ; échec partiel = révision non
+  Fait (E-12) : titres filtrés par `CapFilmWeaponAccuracy` (`weaponPrecisionSlugs`, test `TestWeaponPrecisionSlugs_SeulsLesTitresAvecLaCapacite`) ;
+  profils par `taskPolicies` (`TestBackgroundTasks_DeclarationParProfil` et le test de démo).
+- [x] B2.4 Tests : révision égale = rien ; différente = passe puis révision rangée ; échec partiel = révision non
   rangée ; titre sans capacité = rien. Test d'intégration DuckDB.
+  Faits : `TestApplyRevision_RevisionEgale_NeFaitRien`, `..._RevisionDifferente_PasseEnsuiteRevisionRangee`, `TestBackfill_ReprendSansRefaire...`,
+  `..._EchecPartiel_LaRevisionNEstPasRangee`, `..._ArtefactIllisible...`, `TestBackfill_AttendLaFinDeLaPartie` (DuckDB sur fichier temporaire).
 
 Revue adversariale B1 + B2 (Sonnet, une ronde, skill `adversarial-review` + `levelup-revue`, lentilles anti-ART et
 écrivain unique) ; P0 et P1 corrigés avant B4.
@@ -604,6 +625,12 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   mois de match (E-13).
 - 2026-12-12 — B3 : le libellé de « Toutes armes » (`Total.Label`, `TrendsWeaponRow.Label` vide) est laissé à B5 (message i18n) ; `HeadCapableWeapons` somme les identifiants d une même arme par `Key` (clé de registre) mais B4 doit déjà réunir les lignes par match (E-3). Décision du pilote : aucune.
 
+- 2026-12-12 — Revue B1+B2, P2-1 : un échec d’acquisition de l’écrivain arrête la passe du rattrapage jusqu’au
+  prochain démarrage (révision non rangée, conforme à B2.1). Pas de nouvel essai dans la passe : à reprendre hors de ce plan.
+- 2026-12-12 — Revue B1+B2, P3-1 : les matchs sans bilan par arme sont relus à chaque passe reprise (aucune ligne, donc
+  jamais « à jour »). Coût borné à un démarrage par révision ; accepté.
+- 2026-12-12 — Gate de B1 : le MA40 passe le seuil D-11 de justesse (0,059 %, 242 têtes, lignes suffisantes). Seuil inchangé.
+
 ## 12. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-affichage` et de chaque branche de piste,
@@ -621,3 +648,8 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
   `src/components/precision` + `src/lib` (263 fichiers, 2 907 tests), gardes de `components/` et des grilles, `tsc -b`,
   imports entre features et couleurs propres ; C1 à C12 prouvés par tests.
 - 2026-12-12 — B3 close (branche `feat/precision-affichage-calcul`) : paquet `analysis/weaponprecision`, types dans `domain/weapon_precision.go`, cadre de `analysis/trends` exporté (`trends.Frame`, seuils `MinMatchesMonth` et `MinMatchesCompare`) ; gates : tests `analysis` et `domain`, `archlint`, lint.
+- 2026-12-12 — B1 close en code (migration, persister, projection, aide, skill), gates Go lus ; reste le gate sur les données du poste, fait par le pilote (`backfill-weapon-accuracy --force`, requêtes de contrôle, liste D-11).
+- 2026-12-12 — B2 close en code (rattrapage en tâche de fond, commande sur la même fonction), gates Go lus ; durée sur disque froid à mesurer par le pilote au gate de B2.
+- 2026-12-12 — Gate de B1 sur les données du poste (pilote) : 1 457 matchs écrits, 0 échec, 3 min 18 s ; contrôles propres
+  (annexe, « Gate de B1 sur les données du poste »). Revue adversariale B1+B2 : aucun P0 ni P1 ; P2-2 et P3-2 corrigés
+  dans la piste, P2-1 et P3-1 notés en section 11.

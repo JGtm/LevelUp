@@ -1,0 +1,273 @@
+//go:build integration
+
+package weaponprecision
+
+// backfill_integration_test.go — le rattrapage sur une base partagée migrée par le chemin réel (DuckDB) et des
+// artefacts de rejeu rangés dans un dossier temporaire : révision égale = rien ; révision différente = passe puis
+// révision rangée ; reprise par révision de projection ; échec partiel = révision non rangée ; artefact illisible =
+// traité comme absent ; attente d'une partie en cours.
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	_ "github.com/duckdb/duckdb-go/v2"
+
+	"levelup/go-api/internal/analysis/weaponprecision"
+	"levelup/go-api/internal/domain/killscope"
+	titlePkg "levelup/go-api/internal/domain/title"
+	halomigrations "levelup/go-api/internal/games/halo_infinite/migrations"
+	"levelup/go-api/internal/migration"
+	"levelup/go-api/internal/persist"
+	"levelup/go-api/internal/replayartifact"
+
+	"github.com/JGtm/halo-infinite-film-decoder/replay"
+)
+
+const (
+	matchA    = "e1e1e1e1-0000-4000-8000-000000000001"
+	matchB    = "e2e2e2e2-0000-4000-8000-000000000002"
+	matchC    = "e3e3e3e3-0000-4000-8000-000000000003"
+	matchSans = "e4e4e4e4-0000-4000-8000-000000000004"
+	armeBR    = "0x9D6AAED242C9679F"
+)
+
+// fixture : la base, l'accès (compte les ouvertures d'écriture) et la racine des artefacts.
+type fixture struct {
+	db      *sql.DB
+	pr      *titlePkg.PathResolver
+	writes  atomic.Int32
+	acc     Access
+	options Options
+}
+
+func nouvelleFixture(t *testing.T) *fixture {
+	t.Helper()
+	db, err := sql.Open("duckdb", filepath.Join(t.TempDir(), "shared.duckdb"))
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	migration.SetTitleStepsProvider(halomigrations.StepsFor)
+	if err := migration.RunForDB(db, migration.TargetShared); err != nil {
+		t.Fatalf("migrations: %v", err)
+	}
+	f := &fixture{db: db, pr: titlePkg.NewPathResolver(t.TempDir())}
+	f.acc = Access{
+		Read: func(context.Context) (*sql.DB, func(), error) { return db, func() {}, nil },
+		Write: func(context.Context) (*sql.DB, func(), error) {
+			f.writes.Add(1)
+			return db, func() {}, nil
+		},
+	}
+	f.options = Options{
+		TitleSlug:    titlePkg.DefaultSlug,
+		ArtifactPath: func(id string) string { return f.pr.ReplayArtifactPath(titlePkg.DefaultSlug, id) },
+	}
+	return f
+}
+
+func (f *fixture) registre(t *testing.T, ids ...string) {
+	t.Helper()
+	for _, id := range ids {
+		if _, err := f.db.Exec(`INSERT INTO match_registry
+			(match_id, start_time, start_time_utc, backfill_completed, map_name, pair_name, duration_seconds)
+			VALUES (?, TIMESTAMP '2026-01-01 10:00:00', TIMESTAMP '2026-01-01 10:00:00', 0, 'Recharge', 'Team Slayer:Arena on Recharge', 600)`, id); err != nil {
+			t.Fatalf("registre: %v", err)
+		}
+	}
+}
+
+// artefact range un document avec un bilan de 30 tirs et 12,5 touches au BR et deux touches a la tete.
+func (f *fixture) artefact(t *testing.T, id string, doc replay.ReplayDocument) {
+	t.Helper()
+	f.ecrire(t, id, doc)
+}
+
+func (f *fixture) ecrire(t *testing.T, id string, doc any) {
+	t.Helper()
+	path := f.options.ArtifactPath(id)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	blob, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := replayartifact.Write(context.Background(), path, blob); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func docAvecTetes(id string) replay.ReplayDocument {
+	return replay.ReplayDocument{
+		SchemaVersion: 153, MatchID: id, FrameIntervalMS: 100, FrameCount: 100,
+		Hits: []replay.Hit{
+			{Shooter: "111", Victim: "9", Weapon: armeBR, Category: "Headshot"},
+			{Shooter: "111", Victim: "9", Weapon: armeBR, Category: "Headshot"},
+			{Shooter: "111", Victim: "9", Weapon: armeBR, Category: killscope.CategoryHeadshot + "Multiplier"},
+		},
+		ShotStats: []replay.ShotStat{{XUID: "111", Sufficient: true, Weapons: []replay.WeaponStat{
+			{Weapon: armeBR, Shots: 30, Hits: 12.5},
+		}}},
+	}
+}
+
+func (f *fixture) passes(t *testing.T, id string) int {
+	t.Helper()
+	var n int
+	if err := f.db.QueryRow(`SELECT COUNT(DISTINCT decode_pass) FROM match_weapon_accuracy WHERE match_id = ?`, id).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func (f *fixture) revisionRangee(t *testing.T) string {
+	t.Helper()
+	var v sql.NullString
+	err := f.db.QueryRow(`SELECT value FROM sync_meta WHERE key = ?`, weaponprecision.SyncMetaKey).Scan(&v)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal(err)
+	}
+	return v.String
+}
+
+func TestApplyRevision_RevisionEgale_NeFaitRien(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA)
+	f.artefact(t, matchA, docAvecTetes(matchA))
+	if err := persist.NewKickoffPersister(f.db).StoreRevision(context.Background(), weaponprecision.SyncMetaKey, weaponprecision.ProjectionRev); err != nil {
+		t.Fatal(err)
+	}
+	applied, rep, err := ApplyRevision(context.Background(), f.acc, f.options)
+	if err != nil || applied || rep.Matches != 0 {
+		t.Fatalf("applied=%v rep=%+v err=%v, attendu rien", applied, rep, err)
+	}
+	if f.writes.Load() != 0 || f.passes(t, matchA) != 0 {
+		t.Errorf("écritures=%d passes=%d : rien ne devait être écrit", f.writes.Load(), f.passes(t, matchA))
+	}
+}
+
+func TestApplyRevision_RevisionDifferente_PasseEnsuiteRevisionRangee(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA, matchB, matchSans)
+	f.artefact(t, matchA, docAvecTetes(matchA))
+	f.artefact(t, matchB, docAvecTetes(matchB))
+	ctx := context.Background()
+
+	applied, rep, err := ApplyRevision(ctx, f.acc, f.options)
+	if err != nil || !applied || rep.Written != 2 || rep.NoArtifact != 1 {
+		t.Fatalf("applied=%v rep=%+v err=%v", applied, rep, err)
+	}
+	if got := f.revisionRangee(t); got != weaponprecision.ProjectionRev {
+		t.Errorf("révision rangée %q, attendu %q", got, weaponprecision.ProjectionRev)
+	}
+	var tetes sql.NullInt64
+	var rev string
+	if err := f.db.QueryRow(`SELECT head_hits, projection_rev FROM match_weapon_accuracy_latest WHERE match_id = ?`, matchA).Scan(&tetes, &rev); err != nil {
+		t.Fatal(err)
+	}
+	if !tetes.Valid || tetes.Int64 != 2 || rev != weaponprecision.ProjectionRev {
+		t.Errorf("têtes=%v rev=%q, attendu 2 (Headshot seule) et la révision courante", tetes, rev)
+	}
+
+	// Une seconde passe est à jour : ni appliquée, ni nouvelle passe.
+	if applied, _, err := ApplyRevision(ctx, f.acc, f.options); err != nil || applied {
+		t.Fatalf("seconde application : applied=%v err=%v", applied, err)
+	}
+	if f.passes(t, matchA) != 1 {
+		t.Errorf("%d passes, attendu 1", f.passes(t, matchA))
+	}
+}
+
+func TestBackfill_ReprendSansRefaireLesMatchsDejaALaRevision(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA, matchB, matchC)
+	for _, id := range []string{matchA, matchB, matchC} {
+		f.artefact(t, id, docAvecTetes(id))
+	}
+	ctx := context.Background()
+	o := f.options
+	o.Limit = 1 // une passe interrompue : un seul match traité
+	if rep, err := Backfill(ctx, f.acc, o); err != nil || rep.Written != 1 {
+		t.Fatalf("passe interrompue : %+v err=%v", rep, err)
+	}
+	rep, err := Backfill(ctx, f.acc, f.options)
+	if err != nil || rep.Current != 1 || rep.Written != 2 {
+		t.Fatalf("reprise : %+v err=%v, attendu 1 saute et 2 écrits", rep, err)
+	}
+	for _, id := range []string{matchA, matchB, matchC} {
+		if f.passes(t, id) != 1 {
+			t.Errorf("%s : %d passes, attendu 1 (aucune passe empilée)", id, f.passes(t, id))
+		}
+	}
+}
+
+func TestApplyRevision_EchecPartiel_LaRevisionNEstPasRangee(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA, matchB)
+	f.artefact(t, matchA, docAvecTetes(matchA))
+	mauvais := docAvecTetes(matchB)
+	mauvais.ShotStats[0].Weapons[0].Shots = -5 // refusé par le persister (compte négatif)
+	f.artefact(t, matchB, mauvais)
+
+	applied, rep, err := ApplyRevision(context.Background(), f.acc, f.options)
+	if !errors.Is(err, ErrPartial) || applied || rep.Failed != 1 || rep.Written != 1 || rep.FailedExample != matchB {
+		t.Fatalf("applied=%v rep=%+v err=%v", applied, rep, err)
+	}
+	if got := f.revisionRangee(t); got != "" {
+		t.Errorf("révision rangée %q malgré l'échec partiel", got)
+	}
+	if f.passes(t, matchA) != 1 {
+		t.Error("le match sain doit être écrit malgré l'échec d'un autre")
+	}
+}
+
+func TestApplyRevision_ArtefactIllisible_TraiteCommeAbsentEtNeRetientPas(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA, matchB)
+	f.artefact(t, matchA, docAvecTetes(matchA))
+	f.ecrire(t, matchB, "pas un document") // JSON valide, forme illisible pour le document
+	applied, rep, err := ApplyRevision(context.Background(), f.acc, f.options)
+	if err != nil || !applied || rep.Unreadable != 1 || rep.Written != 1 {
+		t.Fatalf("applied=%v rep=%+v err=%v", applied, rep, err)
+	}
+	if got := f.revisionRangee(t); got != weaponprecision.ProjectionRev {
+		t.Errorf("un artefact illisible ne doit pas retenir la révision : %q", got)
+	}
+}
+
+func TestBackfill_AttendLaFinDeLaPartie(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA)
+	f.artefact(t, matchA, docAvecTetes(matchA))
+	var sondages atomic.Int32
+	o := f.options
+	o.PollEvery = 5 * time.Millisecond
+	o.HeavyAllowed = func() bool { return sondages.Add(1) > 3 } // partie en cours aux trois premiers sondages
+
+	// Annulé pendant la partie : rien de lu ni d'écrit.
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Millisecond)
+	defer cancel()
+	stop := o
+	stop.HeavyAllowed = func() bool { return false }
+	if rep, err := Backfill(ctx, f.acc, stop); !errors.Is(err, context.DeadlineExceeded) || rep.Written != 0 {
+		t.Fatalf("pendant la partie : %+v err=%v", rep, err)
+	}
+	if f.passes(t, matchA) != 0 {
+		t.Fatal("une passe a été écrite pendant la partie")
+	}
+
+	// La partie finit : la passe se fait.
+	rep, err := Backfill(context.Background(), f.acc, o)
+	if err != nil || rep.Written != 1 || sondages.Load() < 4 {
+		t.Fatalf("après la partie : %+v err=%v sondages=%d", rep, err, sondages.Load())
+	}
+}

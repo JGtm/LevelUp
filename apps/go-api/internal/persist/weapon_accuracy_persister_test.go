@@ -127,3 +127,70 @@ func TestWeaponAccuracyPersister_CheminBatchBuilder(t *testing.T) {
 		t.Errorf("%d lignes servies, attendu 3", vue)
 	}
 }
+
+func ptrInt64(n int64) *int64 { return &n }
+
+func TestWeaponAccuracyPersister_EcritLesTetesEtLaRevision(t *testing.T) {
+	db := openPadTiersTestDB(t)
+	in := passePrecision()
+	in.ProjectionRev = "rev-test"
+	in.Players[0].Weapons[0].HeadHits = ptrInt64(5) // touches 14,25 : 5 tetes
+	in.Players[0].Weapons[1].HeadHits = ptrInt64(0) // zero mesure, distinct de NULL
+	// le joueur 222 garde HeadHits nil : tetes inconnues
+	if err := NewWeaponAccuracyPersister(db).PersistPass(context.Background(), in); err != nil {
+		t.Fatalf("PersistPass: %v", err)
+	}
+	lire := func(xuid, arme string) (sql.NullInt64, sql.NullString) {
+		var tetes sql.NullInt64
+		var rev sql.NullString
+		if err := db.QueryRow(`SELECT head_hits, projection_rev FROM match_weapon_accuracy_latest
+			WHERE xuid = ? AND weapon_id = CAST(? AS UBIGINT)`, xuid, arme).Scan(&tetes, &rev); err != nil {
+			t.Fatalf("lecture %s/%s: %v", xuid, arme, err)
+		}
+		return tetes, rev
+	}
+	if tetes, rev := lire("111", strconv.FormatUint(armeBitFort, 10)); !tetes.Valid || tetes.Int64 != 5 || rev.String != "rev-test" {
+		t.Errorf("tetes=%v rev=%v, attendu 5 et rev-test", tetes, rev)
+	}
+	if tetes, _ := lire("111", "42"); !tetes.Valid || tetes.Int64 != 0 {
+		t.Errorf("zero tete mesure : %v, attendu 0 non NULL", tetes)
+	}
+	if tetes, rev := lire("222", "42"); tetes.Valid || rev.String != "rev-test" {
+		t.Errorf("tetes inconnues : %v (attendu NULL), rev=%v", tetes, rev)
+	}
+}
+
+func TestWeaponAccuracyPersister_SansRevisionLaColonneResteNull(t *testing.T) {
+	db := openPadTiersTestDB(t)
+	if err := NewWeaponAccuracyPersister(db).PersistPass(context.Background(), passePrecision()); err != nil {
+		t.Fatalf("PersistPass: %v", err)
+	}
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM match_weapon_accuracy_latest WHERE projection_rev IS NOT NULL`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("%d lignes avec revision (err=%v), attendu 0", n, err)
+	}
+}
+
+func TestWeaponAccuracyPersister_RefuseDesTetesIncoherentes(t *testing.T) {
+	cas := map[string]int64{"negatives": -1, "plus que les touches": 16} // touches 14,25 -> plafond 15
+	for nom, tetes := range cas {
+		t.Run(nom, func(t *testing.T) {
+			db := openPadTiersTestDB(t)
+			in := passePrecision()
+			in.Players[0].Weapons[0].HeadHits = ptrInt64(tetes)
+			if err := NewWeaponAccuracyPersister(db).PersistPass(context.Background(), in); err == nil {
+				t.Fatal("la passe a ete acceptee")
+			}
+			if _, brut := comptesPrecision(t, db, "m1"); brut != 0 {
+				t.Errorf("%d lignes ecrites malgre le refus", brut)
+			}
+		})
+	}
+	// 15 = arrondi superieur de 14,25 : accepte.
+	db := openPadTiersTestDB(t)
+	in := passePrecision()
+	in.Players[0].Weapons[0].HeadHits = ptrInt64(15)
+	if err := NewWeaponAccuracyPersister(db).PersistPass(context.Background(), in); err != nil {
+		t.Fatalf("tetes = arrondi superieur des touches refuse : %v", err)
+	}
+}

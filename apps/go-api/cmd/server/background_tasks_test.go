@@ -120,7 +120,7 @@ func tachesDeTest(ctx context.Context, cfg *config.AppConfig, doublures map[stri
 		}),
 	}
 	for _, nom := range []string{taskAutoSync, taskDetectionFlush, taskDiskWatch, taskReplayNotify, taskCitationsRelance,
-		taskMediaReconcile, taskScoringRevision, taskCatalogCron, taskAssetNameSweep, taskSpartanCron, taskWorldLeaderbd,
+		taskMediaReconcile, taskScoringRevision, taskWeaponPrecision, taskCatalogCron, taskAssetNameSweep, taskSpartanCron, taskWorldLeaderbd,
 		taskAppRelease} {
 		d := &doublure{}
 		doublures[nom] = d
@@ -250,7 +250,7 @@ func TestBackgroundTasks_HostedEtDev_ToutLance(t *testing.T) {
 // absent de taskPolicies l'est).
 var nomsDeclares = []string{
 	taskJanitor, taskWALRecovery, taskSocialCkpt, taskPeriodicCkpt, taskPoolRescan, taskAutoSync, taskDataHealth,
-	taskDetectionFlush, taskDiskWatch, taskReplayNotify, taskCitationsRelance, taskMediaReconcile, taskScoringRevision, taskHighlights,
+	taskDetectionFlush, taskDiskWatch, taskReplayNotify, taskCitationsRelance, taskMediaReconcile, taskScoringRevision, taskWeaponPrecision, taskHighlights,
 	taskClipRender, taskGameLiveCheck,
 	taskCatalogCron, taskAssetNameSweep, taskSpartanCron, taskWorldLeaderbd, taskReplayPurge, taskAppRelease, taskHeartbeat,
 	taskSessionPurge,

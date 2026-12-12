@@ -1006,3 +1006,18 @@ comparée au décodeur de Jordan (`installation-08`, `origin/main` 8e9c2289, cop
   le bouclier percé ; contredit la lecture « pas une tête » de `concordance_categorie.md`, non tranché (hors de ce
   chantier).
 - Conclusion : une touche à la tête sur bouclier plein n'est portée par aucun champ du film. Recherche close.
+## Gate de B1 sur les données du poste (2026-12-12, pilote)
+
+- Base sauvegardée avant (copie dans le scratchpad). CLI construite depuis `feat/precision-affichage-donnees` (e471ed9064),
+  lancée depuis le clone principal, serveur de dev arrêté (le serveur du bureau tourne sur ses propres données).
+- `backfill-weapon-accuracy --force` : 1 457 matchs écrits, 587 sans artefact, 6 sans bilan, 0 illisible, 0 échec, 3 min 18 s
+  (vérifié). Migration 254 appliquée.
+- Contrôles (vérifié, CLI 1.5.6 en lecture seule) : 84 269 lignes, 83 213 à têtes connues ; 0 ligne où les têtes dépassent
+  les touches ; 0 doublon dans la vue `_latest` ; une seule révision `2026-12-12.1`.
+- Têtes connues par mois de match : aucune avant novembre 2024 (2023-09, 2023-12, 2024-10 : 0) ; 2 sur 4 en 2024-11 ;
+  toutes à partir de 2025-01 (D-10 tenue).
+- Seuil D-11 corrigé (E-2 : au moins 0,05 % des touches et au moins 50 têtes), lignes suffisantes :
+  à tête : BR75 (4,63 %), Sidekick (5,13 %), S7 (21,1 %), MA40 (0,059 %, 242 têtes, de justesse), et les armes à balle
+  3,3 à 7,9 % (Bandit, Commando, Vestige, Déchiqueteur, Fusil traqueur, Empaleur, Fusil électrique) ;
+  sans tête : Disrupteur (5 têtes, sous 50), et toutes les armes à 0 tête (Needler, Bulldog, Rayon de Sentinelle, M41,
+  Ravageur, Hydra, Marteau, etc.). Conforme aux listes attendues (noms déduits : identifiants seuls en base, rapprochés de la table de l étape 0 par tirs et têtes). MA40 au ras du seuil : découverte, seuil inchangé.
