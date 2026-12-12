@@ -27,6 +27,7 @@ import {
   TimeseriesKdaValueTrend,
 } from './TimeseriesFormCharts'
 import { TimeseriesFdaGapTrend } from './TimeseriesFdaGapTrend'
+import { TimeseriesPrecisionCard } from './TimeseriesPrecisionCard'
 import {
   TimeseriesNetLivesTrend,
   type TimeseriesNetLivesLabels,
@@ -42,7 +43,7 @@ import { formatMessage } from '@/lib/i18n/format'
 import { fragsManifest } from '@/lib/i18n/generated/frags'
 import { useAppShellStore } from '@/stores/appShellStore'
 import type { FieldMappingsResponse } from '@/lib/i18n/fieldMappings'
-import type { TimeseriesPageResponse } from '@/lib/api/types'
+import type { FilterContextInput, TimeseriesPageResponse } from '@/lib/api/types'
 import { CUMULATIVE_GAP_CHARTS_SHOWN } from '@/lib/charts/cumulativeGapChartsVisibility'
 import type { TimeseriesManifestKey } from '@/lib/i18n/generated/timeseries'
 
@@ -60,6 +61,8 @@ export interface TimeseriesSummaryTabProps {
   fieldMappings: FieldMappingsResponse | undefined
   outcomeLabels: OutcomeLabels
   mapLabelOf: (mapUI: string) => string
+  /** Requête de la page : la carte « Précision » en tire la série d'une arme choisie. */
+  precisionSource: { playerSlug: string; filters: FilterContextInput; filterHash: string }
 }
 
 export function TimeseriesSummaryTab({
@@ -68,6 +71,7 @@ export function TimeseriesSummaryTab({
   fieldMappings,
   outcomeLabels,
   mapLabelOf,
+  precisionSource,
 }: TimeseriesSummaryTabProps) {
   const emptyMsg = t('timeseries.empty.no_data_description')
   // MMR par match indisponible (titre sans `team_mmr`, ex. Halo 5) → la série MMR
@@ -274,7 +278,13 @@ export function TimeseriesSummaryTab({
         />
       </div>
 
-      {hasExpectedStats ? (
+      {data.precision_series ? (
+        // Précision | FDA : quand la précision existe, l'écart au FDA attendu n'est pas monté (disposition historique).
+        <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
+          <TimeseriesPrecisionCard series={data.precision_series} {...precisionSource} />
+          {fdaTrend}
+        </div>
+      ) : hasExpectedStats ? (
         // FDA | Écart au FDA attendu, côte à côte (D1 : l'Écart à droite du FDA).
         <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
           {fdaTrend}

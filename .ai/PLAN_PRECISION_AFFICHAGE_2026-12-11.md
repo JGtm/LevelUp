@@ -563,8 +563,8 @@ seulement, jamais de navigateur.
 
 ### F3 — Séries temporelles (Sonnet ; worktree `prec-series` ; après B5 et F1)
 
-- [ ] F3.1 Wrapper ECharts sous `components/charts/` (ou extension de l'existant relevé en 0.7) ; 4.6.
-- [ ] F3.2 Carte dans `TimeseriesPage.summary.tsx` à la place de l'ancien graphe ; disposition relevée en 0.8 tenue
+- [x] F3.1 Wrapper ECharts sous `components/charts/` (ou extension de l'existant relevé en 0.7) ; 4.6.
+- [x] F3.2 Carte dans `TimeseriesPage.summary.tsx` à la place de l'ancien graphe ; disposition relevée en 0.8 tenue
   (appariement avec la tendance FDA).
 
 ### F4 — Escouade (Sonnet ; worktree `prec-escouade` ; après B5 et F1)
@@ -719,3 +719,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
   garde-rail, anciens champs retirés, `openapi.yaml` et `generated.ts` régénérés ; gates : tests unitaires et `-tags=integration`
   de `domain`, `port`, `analysis`, `service`, `api`, `games`, `platform/duckdb`, `contracttest`, `archlint` seul, lint, `tsc`,
   vitest des dossiers touchés et de `src/lib`.
+- 2026-12-12 — F3 close (branche `feat/precision-affichage-series`) : `components/charts/precisionSeriesOption.ts` et `PrecisionSeriesChart.tsx`, carte `TimeseriesPrecisionCard.tsx` et `precisionSeries.logic.ts` (E-8), clé `timeseriesPrecision`, disposition [Précision | FDA] gardée (E-15) ; gates : vitest `features/timeseries`, `components/charts`, `components/precision`, `lib/query`, `lib/accessibility`, `tsc -b`, eslint des fichiers touchés, imports entre features et couleurs propres ; C10, C18, C20 et C22 prouvés par tests.
