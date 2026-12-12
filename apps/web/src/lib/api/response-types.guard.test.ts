@@ -222,17 +222,6 @@ const KEPT_MANUAL_HOMONYMS_OUTSIDE_TYPES: Readonly<Record<string, string>> = {
     "porte Proposal, view-model à genre et origine en unions de littéraux",
   'features/media/queries.ts:PlayerMediaAudioConfig':
     "corps du PUT : le front n'envoie ni updated_at (fixé par le serveur) ni les rôles hors mode manuel, le contrat les exige",
-  // 2026-12-12 : interfaces provisoires du composant partagé « Précision » (état de la tête et détail en unions de
-  // littéraux que le contrat sert en chaînes). Le remplacement par les réexports de lib/api/types.ts supprime le
-  // fichier et ces quatre lignes ensemble ; une entrée périmée fait rougir le test suivant.
-  'components/precision/precision.types.ts:PrecisionBlock':
-    'provisoire : detail en union de littéraux (available, incomplete, unread) que le contrat sert en chaîne',
-  'components/precision/precision.types.ts:PrecisionHead':
-    'provisoire : state en union de littéraux (known, unknown, no_head, unavailable) que le contrat sert en chaîne',
-  'components/precision/precision.types.ts:PrecisionLine':
-    'provisoire : porte PrecisionHead, view-model à état en union de littéraux',
-  'components/precision/precision.types.ts:PrecisionMatchRef':
-    'provisoire : même forme que le contrat, retirée avec le fichier des interfaces provisoires',
 }
 
 // Types NON *Response de `lib/api/types.ts` laissés à la main (étape 7.4, 2026-11-13). Liste décroissante :

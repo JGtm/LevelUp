@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { useAppShellStore } from '@/stores/appShellStore'
 
-import type { PrecisionBlock as PrecisionBlockData, PrecisionLine } from './precision.types'
+import type { PrecisionBlock as PrecisionBlockData, PrecisionLine } from '@/lib/api/types'
 import { PrecisionBlock } from './PrecisionBlock'
 import { DEFAULT_PRECISION_SORT, precisionRowsFromBlock, type PrecisionSort } from './precisionBlock.logic'
 import { PrecisionSortControl } from './PrecisionSortControl'

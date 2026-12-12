@@ -8,10 +8,10 @@
  * largeur de la précision. Arme sans tête et titre sans tête : un seul segment bleu.
  */
 import type { SemanticToken } from '@/lib/accessibility'
+import type { PrecisionBlock, PrecisionLine } from '@/lib/api/types'
 import { intlLocale } from '@/lib/formatters/intlLocale'
 import type { Locale } from '@/lib/i18n/locale'
 
-import type { PrecisionDetail, PrecisionBlock, PrecisionLine } from './precision.types'
 import { PRECISION_TEXT } from './precisionBlock.text'
 
 // ── Tri ─────────────────────────────────────────────────────────────────────
@@ -126,7 +126,7 @@ export function precisionRowsFromBlock(
     : shotsLabel(block.total.shots, locale)
   return {
     total: precisionLineRow(block.total, locale, { key: 'total', label: PRECISION_TEXT[locale].allWeapons, sub: totalSub }),
-    rows: sortPrecisionLines(block.weapons, sort).map((w) => precisionLineRow(w, locale)),
+    rows: sortPrecisionLines(block.weapons ?? [], sort).map((w) => precisionLineRow(w, locale)),
   }
 }
 
@@ -300,9 +300,15 @@ export function precisionOffText(reason: PrecisionOffReason, locale: Locale): st
   return texts[reason]
 }
 
+/**
+ * Lecture du détail par arme, telle que le serveur la sert (`PrecisionBlock.detail`) : `available`,
+ * `incomplete` (film insuffisant) ou `unread` (film non lu).
+ */
+export const PRECISION_DETAIL = { available: 'available', incomplete: 'incomplete', unread: 'unread' } as const
+
 /** Texte du cadre pointillé d'un match sans détail par arme ; `null` quand le détail est lu. */
-export function precisionNoticeText(detail: PrecisionDetail, locale: Locale): string | null {
-  if (detail === 'incomplete') return PRECISION_TEXT[locale].noticeIncomplete
-  if (detail === 'unread') return PRECISION_TEXT[locale].noticeUnread
+export function precisionNoticeText(detail: string, locale: Locale): string | null {
+  if (detail === PRECISION_DETAIL.incomplete) return PRECISION_TEXT[locale].noticeIncomplete
+  if (detail === PRECISION_DETAIL.unread) return PRECISION_TEXT[locale].noticeUnread
   return null
 }
