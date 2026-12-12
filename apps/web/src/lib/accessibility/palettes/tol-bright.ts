@@ -134,6 +134,11 @@ export const tolBrightPalette: Palette = {
   'assist-received': '#A75324', // Tol Vibrant Orange #EE7733 × 0.70
   'assist-given': '#AA4499',    // Tol Muted Purple
 
+  // ── Précision — barre des tirs (precisionTokens.test.ts) ──
+  'precision-head':    '#D63C17', // Tol Vibrant Red éclairci — tête (3:1 sur la piste sombre)
+  'precision-body':    '#0077BB', // Tol Vibrant Blue — corps
+  'precision-unknown': '#888888', // gris neutre — zone inconnue
+
   // ── Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) ──────
   // Le plus proche d'un "or" dans le set catégoriel à 7 teintes — déjà réutilisé
   // (outcome-draw, chart-series-4, warning) : même pattern de partage que le

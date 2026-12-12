@@ -488,14 +488,19 @@ seulement, jamais de navigateur.
 
 ### F1 — composant partagé (Opus ; worktree `prec-bloc` ; démarre après l'étape 0)
 
-- [ ] F1.1 `components/precision/PrecisionBlock.tsx` (+ sous-fichiers sous 500 lignes) : section 4.1, états C1 à C12.
-- [ ] F1.2 `precisionBlock.logic.ts` : largeurs, formats, tri, choix de légende, textes d'infobulle (4.8) ; tests.
-- [ ] F1.3 `PrecisionSortControl` (liste + bouton) contrôlé de l'extérieur (pour la comparaison).
-- [ ] F1.4 Jetons `--ac-precision-head`, `--ac-precision-body`, `--ac-precision-unknown` (valeurs clair et sombre de
+- [x] F1.1 `components/precision/PrecisionBlock.tsx` (+ sous-fichiers sous 500 lignes) : section 4.1, états C1 à C12.
+  Sous-fichier `PrecisionRow.tsx` (ligne à barre, ligne grisée) ; variante étroite sur la largeur du bloc (conteneur
+  `precision`, 35rem), pas de la fenêtre (garde `grillesSurConteneur`).
+- [x] F1.2 `precisionBlock.logic.ts` : largeurs, formats, tri, choix de légende, textes d'infobulle (4.8) ; tests.
+- [x] F1.3 `PrecisionSortControl` (liste + bouton) contrôlé de l'extérieur (pour la comparaison).
+- [x] F1.4 Jetons `--ac-precision-head`, `--ac-precision-body`, `--ac-precision-unknown` (valeurs clair et sombre de
   la maquette : `#c0267e` / `#f472b6`, `#2f6fe0` / `#5b9cff`, `#9aa3b5` / `#6b7280`), déclarés selon le skill
   `color-tokens` ; fond de piste = jeton de piste existant.
-- [ ] F1.5 Dictionnaire typé `Record<Locale, T>` du composant, fr et en complets.
-- [ ] F1.6 Page de démonstration absente : les états sont prouvés par les tests (C1 à C12).
+  Fait selon E-9, sur les QUATRE palettes de jetons (`spartan` n'en est pas une) ; valeurs ajustées par le test
+  `precisionTokens.test.ts` (3:1 sur carte et piste des deux thèmes, séparation sous daltonisme) : défaut `#EA299B`,
+  `#2F6FE0`, `#6E7069` ; Okabe-Ito tête vermillon, Cividis tête ocre, Tol Bright tête rouge vif.
+- [x] F1.5 Dictionnaire typé `Record<Locale, T>` du composant, fr et en complets.
+- [x] F1.6 Page de démonstration absente : les états sont prouvés par les tests (C1 à C12).
 
 ### F2 — Match, Sessions, Synthèse (Sonnet ; worktree `prec-pages` ; après B5 et F1)
 
@@ -589,6 +594,11 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 - 2026-12-12 — `HeadshotMultiplier` tombe sur des touches qui atteignent la vie une fois le bouclier percé (étude du
   décodeur, 36 films ; déduit : tête non mortelle), contre la lecture « pas une tête » de la mesure de concordance.
   Non tranché ; D-9 inchangée (`Headshot` seule). Pour les chantiers de la tête sur bouclier actif.
+- 2026-12-12 — F1 : E-9 cite cinq palettes ; `palettes/spartan.ts` est la palette de personnalisation Halo 5, pas une
+  palette de jetons (`pickPalette` en sert quatre). Jetons posés sur les quatre. Pas de correctif.
+- 2026-12-12 — F1 : `components/charts/ApproximateLegend.tsx` n'a que deux lecteurs, `WeaponAccuracyChart` et
+  `SquadWeaponAccuracyBarsChart`, tous deux retirés en F6 ; il deviendra du code mort (règle 7) et n'est pas dans la
+  liste fermée de F6. À ajouter à F6 par le pilote.
 - 2026-12-12 — Le build du jeu n'est rangé nulle part (ni document, ni manifeste, ni base) ; les contrôles se font par
   mois de match (E-13).
 
@@ -602,3 +612,6 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 (Une ligne par étape close : date, étape, commit, gate.)
 
 - 2026-12-12 — étape 0 close (annexe `etape0.md`) ; E-1 tranché par le user (plan tel qu'écrit) ; corrections E-2 à E-19 retenues.
+- 2026-12-12 — F1 close (composant partagé « Précision », branche `feat/precision-affichage-bloc`) ; gates : vitest
+  `src/components/precision` + `src/lib` (263 fichiers, 2 907 tests), gardes de `components/` et des grilles, `tsc -b`,
+  imports entre features et couleurs propres ; C1 à C12 prouvés par tests.
