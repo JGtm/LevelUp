@@ -130,14 +130,15 @@ export function SquadContributionsPage() {
 
       {/* FRAGS ET ARMES — arrivés d'Usages (lot L2 du plan
           PLAN_EMPRISE_ET_CARTES_DEPLACEES_2026-09-26) : qui apporte quoi à l'escouade.
-          « Répartition des frags » pleine largeur, « Outils de destruction » juste en dessous,
-          pleine largeur. Toujours
+          « Répartition des frags » à côté de « Précision » (pleine largeur sans précision), « Outils de
+          destruction » juste en dessous, pleine largeur. Toujours
           montés, comme les autres graphes de la page : chaque carte gère son état vide. */}
       <section className="space-y-3">
         <SectionTitle>{t.sections.fragsArmes}</SectionTitle>
         <SquadFragSection
           fragClassesByPlayer={fragClassesByPlayer}
           weaponTools={pageData?.weapon_tools}
+          precision={pageData?.precision}
           playerColors={playerColors}
           playerOrder={fragPlayerOrder}
           locale={locale}

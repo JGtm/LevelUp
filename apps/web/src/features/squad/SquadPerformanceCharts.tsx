@@ -44,7 +44,6 @@ interface I18nLabels {
   bonusInfo: string
   assistsTitle: string
   kdaTitle: string
-  accuracyTitle: string
   avgLifeTitle: string
   performanceTitle: string
   maxSpreeTitle: string

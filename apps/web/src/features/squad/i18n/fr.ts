@@ -288,7 +288,6 @@ export const FR_TEXT = {
       'Bonus = assistances ÷ 3 : dans le FDA, 3 assistances valent 1 frag (FDA = (frags + assistances/3) − morts). La série empile ce bonus au-dessus des frags du match ; elle est masquée par défaut.',
     assistsTitle: 'Assistances',
     kdaTitle: 'FDA',
-    accuracyTitle: 'Précision',
     avgLifeTitle: 'Durée de vie moyenne',
     performanceTitle: 'Performance',
     maxSpreeTitle: 'Folie meurtrière max',
@@ -327,9 +326,12 @@ export const FR_TEXT = {
     environment: 'Chute, environnement',
     killsShare: (kills, sharePct) => `${kills} frag${kills > 1 ? 's' : ''} (${sharePct} % des siens)`,
   },
-  weaponAccuracy: {
-    title: 'Précision par rôle',
-    shotsLabel: 'Tirs',
+  precision: {
+    weaponListLabel: 'Arme',
+    contextAllTime: 'Toutes les périodes',
+    contextSession: (label) => `Session : ${label}`,
+    contextSessions: (count) => `${count} sessions`,
+    contextRange: (start, end) => `Du ${start} au ${end}`,
   },
   killMechanics: {
     title: 'Mécaniques de frag',

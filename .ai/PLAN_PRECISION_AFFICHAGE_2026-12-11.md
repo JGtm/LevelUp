@@ -569,8 +569,8 @@ seulement, jamais de navigateur.
 
 ### F4 — Escouade (Sonnet ; worktree `prec-escouade` ; après B5 et F1)
 
-- [ ] F4.1 Bloc par joueur à la place de « Précision par rôle » dans `SquadFragSection` ; liste « Arme » ; 4.5.
-- [ ] F4.2 Carte « Précision » retirée de `SquadPerformanceCharts` (et libellés).
+- [x] F4.1 Bloc par joueur à la place de « Précision par rôle » dans `SquadFragSection` ; liste « Arme » ; 4.5. Disposition d'avant rétablie : [Répartition | Précision] en deux colonnes quand la réponse porte des joueurs, Répartition seule sinon. Contexte de la période composé dans `squadPrecision.logic.ts` (pas de helper commun avant F2).
+- [x] F4.2 Carte « Précision » retirée de `SquadPerformanceCharts` (et libellés) : carte déjà absente (B5) ; `accuracyTitle` et `weaponAccuracy` retirés du dictionnaire fr et en.
 
 ### F5 — Tendances (Sonnet ; worktree `prec-tendances` ; après B5)
 
@@ -719,3 +719,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
   garde-rail, anciens champs retirés, `openapi.yaml` et `generated.ts` régénérés ; gates : tests unitaires et `-tags=integration`
   de `domain`, `port`, `analysis`, `service`, `api`, `games`, `platform/duckdb`, `contracttest`, `archlint` seul, lint, `tsc`,
   vitest des dossiers touchés et de `src/lib`.
+- 2026-12-12 — F4 close (branche `feat/precision-affichage-escouade`) : bloc par joueur dans `SquadFragSection`, liste « Arme », lignes grisées ; gates : vitest `src/features/squad` + `src/components/precision` (117 fichiers, 1 129 tests), `tsc -b`, eslint, imports entre features ; C17, C20, C22 prouvés par `SquadPrecisionBlock.test.tsx` et `squadPrecision.logic.test.ts`.
