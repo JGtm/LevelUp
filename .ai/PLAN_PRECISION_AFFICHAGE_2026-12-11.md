@@ -644,7 +644,8 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 - 2026-12-12 — Décision du user pour la suite (zones) : silhouette « Zones touchées » sur Synthèse à côté du bloc
   Précision (liée au choix de l’arme, « Toutes armes » par défaut) et en petit dans l’onglet Arsenal du match ; barres
   décomposées par zone sur toutes les pages du bloc ; pas de silhouette sur Sessions, Escouade, Séries ni Tendances ;
-  matchs sans zone = silhouette grise en pointillé ; Halo 5 sans silhouette. Maquette :
+  matchs sans zone = silhouette grise en pointillé ; Halo 5 sans silhouette ; Tendances : grille « Zones touchées »
+  (zones × 12 mois puis horizons, liste « Arme ») sous la carte « Précision par arme » (accord du user). Maquette :
   `.ai/annexes_precision_affichage/maquette_zones/index.html` (en cours).
 
 ## 12. Reprise de session
