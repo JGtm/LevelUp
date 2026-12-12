@@ -688,7 +688,7 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   décomposées par zone sur toutes les pages du bloc ; pas de silhouette sur Sessions, Escouade, Séries ni Tendances ;
   matchs sans zone = silhouette grise en pointillé ; Halo 5 sans silhouette ; Tendances : grille « Zones touchées »
   (zones × 12 mois puis horizons, liste « Arme ») sous la carte « Précision par arme » (accord du user). Maquette :
-  `.ai/annexes_precision_affichage/maquette_zones/index.html` (artefact publié le 2026-12-12, validation du user attendue).
+  `.ai/annexes_precision_affichage/maquette_zones/index.html` (artefact publié le 2026-12-12, VALIDÉE par le user le 2026-12-12 : silhouette tirée du contour du rendu Mark VII de face, bras rapprochés, teintes par palette, taille fixe).
 
 ## 12. Reprise de session
 
@@ -722,3 +722,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 - 2026-12-12 — F4 close (branche `feat/precision-affichage-escouade`) : bloc par joueur dans `SquadFragSection`, liste « Arme », lignes grisées ; gates : vitest `src/features/squad` + `src/components/precision` (117 fichiers, 1 129 tests), `tsc -b`, eslint, imports entre features ; C17, C20, C22 prouvés par `SquadPrecisionBlock.test.tsx` et `squadPrecision.logic.test.ts`.
 - 2026-12-12 — F3 close (branche `feat/precision-affichage-series`) : `components/charts/precisionSeriesOption.ts` et `PrecisionSeriesChart.tsx`, carte `TimeseriesPrecisionCard.tsx` et `precisionSeries.logic.ts` (E-8), clé `timeseriesPrecision`, disposition [Précision | FDA] gardée (E-15) ; gates : vitest `features/timeseries`, `components/charts`, `components/precision`, `lib/query`, `lib/accessibility`, `tsc -b`, eslint des fichiers touchés, imports entre features et couleurs propres ; C10, C18, C20 et C22 prouvés par tests.
 - 2026-12-12 — F5 close (branche `feat/precision-affichage-tendances`) : carte « Précision par arme » de Tendances, `Heatmap2DChart` étendu (E-10) ; C10 (Tendances), C19, C20 et C22 prouvés par tests ; gates : vitest `src/lib`, `src/components`, `src/features/tendances`, `tsc -b`, eslint, imports entre features.
+- 2026-12-12 — Maquette des zones touchées validée par le user (silhouette Mark VII, quatre palettes, taille fixe) ; elle servira au chantier des zones, hors de ce plan.
