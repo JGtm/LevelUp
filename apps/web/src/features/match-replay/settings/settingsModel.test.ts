@@ -45,10 +45,10 @@ describe('la table des réglages', () => {
 
   it('les interrupteurs hors préréglage, hors maître ou hors accès rapide sont ceux que la maquette désigne', () => {
     const off = (key: 'preset' | 'master' | 'pinnable') => SETTING_DEFS.filter((d) => d.control === 'toggle' && !d[key]).map((d) => d.id)
-    expect(off('preset')).toEqual(['floorFollow', 'sound'])
-    expect(off('master')).toEqual(['floorFollow', ...FEED_CASES])
+    expect(off('preset')).toEqual(['floorFollow', 'scoreBar', 'sound'])
+    expect(off('master')).toEqual(['floorFollow', 'scoreBar', ...FEED_CASES])
     expect(off('pinnable')).toEqual([
-      'floorFollow', 'groundSpecial', 'groundStarting', 'placeDropped', 'vip', 'skull', 'bomb',
+      'floorFollow', 'scoreBar', 'groundSpecial', 'groundStarting', 'placeDropped', 'vip', 'skull', 'bomb',
       'catWeapon', 'catGrenade', 'catMelee', 'catEquip', ...FEED_CASES,
     ])
   })
@@ -65,9 +65,9 @@ describe('la table des réglages', () => {
     expect(changedFrom(presetValues('complet'), FACTORY, makeSettingsContext())).toEqual([])
   })
 
-  it('le panneau compte quarante-deux réglages, onze d’entre eux enfants', () => {
+  it('le panneau compte quarante-trois réglages, onze d’entre eux enfants', () => {
     const shown = SETTING_DEFS.filter((d) => d.rubric !== null)
-    expect(shown).toHaveLength(42)
+    expect(shown).toHaveLength(43)
     expect(shown.filter((d) => d.parent !== undefined)).toHaveLength(11)
   })
 
@@ -91,6 +91,9 @@ describe('ce que le match propose', () => {
   it('le fil posé sur le plan n’est proposé que là où le cadre le pose', () => {
     expect(isProposed('planFeed', makeSettingsContext({ planFeedAvailable: false }))).toBe(false)
     expect(isProposed('planFeed', makeSettingsContext({ planFeedAvailable: true }))).toBe(true)
+    // La barre de score n'existe que dans la scène 3D : grisée en 2D, avec sa phrase.
+    expect(isProposed('scoreBar', makeSettingsContext({ scene3dShown: true }))).toBe(true)
+    expect(availability('scoreBar', makeSettingsContext({ scene3dShown: false }), factoryValues())).toEqual({ active: false, reason: { code: 'scene3d' } })
   })
 
   it('le fond ne se propose que s’il y a un choix, l’étage que sur une carte à maillage, le son que si la piste en porte', () => {
@@ -159,7 +162,7 @@ describe('ce que le panneau grise, sans rien masquer', () => {
       'aim', 'trail', 'colors', 'shotFx', 'killFx', 'spawns', 'deaths', 'killers', 'livesWho', 'livesWhen', 'forecast', 'forecastDraw',
     ])
     expect(defsOfRubric('carte').map((d) => d.id)).toEqual([
-      'bg', 'floor', 'floorFollow', 'orientation', 'zones', 'planFeed', 'heatmap', 'heatMode', 'heatSpan',
+      'bg', 'floor', 'floorFollow', 'orientation', 'zones', 'planFeed', 'scoreBar', 'heatmap', 'heatMode', 'heatSpan',
     ])
     expect(defsOfRubric('objets')).toHaveLength(12)
     expect(defsOfRubric('repliques')).toHaveLength(4)

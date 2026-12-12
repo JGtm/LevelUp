@@ -55,6 +55,8 @@ export interface Replay3dLayerInput {
   cameraFollow: CameraFollow
   playerFocus: PlayerFocus | null
   hiddenPlayers: HiddenPlayers | null
+  /** La barre de score de la scène (réglage « Barre de score » du panneau Vue). */
+  scoreBar: boolean
 }
 
 /** Ce que le composant de la couche reçoit. */
@@ -135,7 +137,7 @@ function useMapKeyOf(matchId: string, served: string | undefined, open: boolean)
 }
 
 export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
-  const { playerSlug = '', matchId = '', frameRef, locale, action, playWindow, players, viewpoint, cameraFollow, playerFocus, hiddenPlayers } = input
+  const { playerSlug = '', matchId = '', frameRef, locale, action, playWindow, players, viewpoint, cameraFollow, playerFocus, hiddenPlayers, scoreBar } = input
   const chosen = useReplayDimension()
   const prefers3d = chosen.available && chosen.value === '3d'
   const prep = useReplay3dPreparation(playerSlug, matchId, prefers3d)
@@ -182,10 +184,10 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
         ? {
             serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
             cameraMode: mode, view, quality, locale, action: sceneAction, playWindow, mapKey,
-            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: clip, killFeed: clip, onLoadState,
+            solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: clip, killFeed: clip, scoreBar: clip || scoreBar, onLoadState,
           }
         : null,
-    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, mapKey, lists, clip, onLoadState],
+    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, mapKey, lists, clip, scoreBar, onLoadState],
   )
 
   const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view

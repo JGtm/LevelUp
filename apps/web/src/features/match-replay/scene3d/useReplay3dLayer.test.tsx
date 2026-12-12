@@ -41,7 +41,7 @@ function input(over: Partial<Replay3dLayerInput> = {}): Replay3dLayerInput {
   return {
     playerSlug: 'jg', matchId: 'm-1', frameRef: { current: 12 }, locale: 'fr', action: ACTION, playWindow: null,
     players: [A, B, C], viewpoint: 'x-a', cameraFollow: { player: null, onFollow: vi.fn() }, playerFocus: null,
-    hiddenPlayers: null, ...over,
+    hiddenPlayers: null, scoreBar: true, ...over,
   }
 }
 
@@ -73,10 +73,15 @@ describe('useReplay3dLayer', () => {
     expect(result.current.minimap).toBe(true)
   })
 
-  it('en rendu de clip : la scène garde son radar et son fil, LevelUp n’affiche pas sa mini-carte', () => {
+  it('passe à la scène le réglage « Barre de score »', () => {
+    expect(renderHook(() => useReplay3dLayer(input({ scoreBar: true }))).result.current.stage?.host?.scoreBar).toBe(true)
+    expect(renderHook(() => useReplay3dLayer(input({ scoreBar: false }))).result.current.stage?.host?.scoreBar).toBe(false)
+  })
+
+  it('en rendu de clip : la scène garde son radar, son fil et sa barre de score, LevelUp n’affiche pas sa mini-carte', () => {
     act(() => setClipRenderMode(true))
-    const { result } = renderHook(() => useReplay3dLayer(input()))
-    expect(result.current.stage?.host).toMatchObject({ minimap: true, killFeed: true })
+    const { result } = renderHook(() => useReplay3dLayer(input({ scoreBar: false })))
+    expect(result.current.stage?.host).toMatchObject({ minimap: true, killFeed: true, scoreBar: true })
     expect(result.current.minimap).toBe(false)
     act(() => setClipRenderMode(false))
   })
