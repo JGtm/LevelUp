@@ -230,17 +230,45 @@ func TestApplyRevision_EchecPartiel_LaRevisionNEstPasRangee(t *testing.T) {
 	}
 }
 
-func TestApplyRevision_ArtefactIllisible_TraiteCommeAbsentEtNeRetientPas(t *testing.T) {
+func TestApplyRevision_ArtefactIllisible_RetientLaRevisionEtSeuleLaReprendreLeRetard(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA, matchB)
 	f.artefact(t, matchA, docAvecTetes(matchA))
 	f.ecrire(t, matchB, "pas un document") // JSON valide, forme illisible pour le document
+	ctx := context.Background()
+
+	applied, rep, err := ApplyRevision(ctx, f.acc, f.options)
+	if !errors.Is(err, ErrUnreadable) || applied || rep.Unreadable != 1 || rep.Written != 1 {
+		t.Fatalf("applied=%v rep=%+v err=%v, attendu ErrUnreadable, un illisible et un écrit", applied, rep, err)
+	}
+	if got := f.revisionRangee(t); got != "" {
+		t.Errorf("révision rangée %q malgré un artefact illisible : ses têtes resteraient NULL pour toujours", got)
+	}
+
+	// L'artefact est réparé : le passage suivant ne relit que le match en retard, puis range la révision.
+	f.artefact(t, matchB, docAvecTetes(matchB))
+	applied, rep, err = ApplyRevision(ctx, f.acc, f.options)
+	if err != nil || !applied || rep.Current != 1 || rep.Written != 1 || rep.Unreadable != 0 {
+		t.Fatalf("passage suivant : applied=%v rep=%+v err=%v, attendu 1 à jour et 1 écrit", applied, rep, err)
+	}
+	if got := f.revisionRangee(t); got != weaponprecision.ProjectionRev {
+		t.Errorf("révision rangée %q, attendu %q", got, weaponprecision.ProjectionRev)
+	}
+	if f.passes(t, matchA) != 1 {
+		t.Errorf("%d passes du match déjà traité, attendu 1", f.passes(t, matchA))
+	}
+}
+
+func TestApplyRevision_ArtefactAbsent_NeRetientPasLaRevision(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA, matchSans)
+	f.artefact(t, matchA, docAvecTetes(matchA))
 	applied, rep, err := ApplyRevision(context.Background(), f.acc, f.options)
-	if err != nil || !applied || rep.Unreadable != 1 || rep.Written != 1 {
+	if err != nil || !applied || rep.NoArtifact != 1 {
 		t.Fatalf("applied=%v rep=%+v err=%v", applied, rep, err)
 	}
 	if got := f.revisionRangee(t); got != weaponprecision.ProjectionRev {
-		t.Errorf("un artefact illisible ne doit pas retenir la révision : %q", got)
+		t.Errorf("un match sans artefact ne doit pas retenir la révision : %q", got)
 	}
 }
 
@@ -269,5 +297,24 @@ func TestBackfill_AttendLaFinDeLaPartie(t *testing.T) {
 	rep, err := Backfill(context.Background(), f.acc, o)
 	if err != nil || rep.Written != 1 || sondages.Load() < 4 {
 		t.Fatalf("après la partie : %+v err=%v sondages=%d", rep, err, sondages.Load())
+	}
+}
+
+func TestBackfill_AttendLaFinDeLaPartieAvantDEcrire(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA)
+	f.artefact(t, matchA, docAvecTetes(matchA))
+	var sondages atomic.Int32
+	o := f.options
+	o.PollEvery = 5 * time.Millisecond
+	// Permis pour la lecture de l'artefact (premier sondage), puis une partie commence : l'écriture doit attendre.
+	o.HeavyAllowed = func() bool { return sondages.Add(1) == 1 }
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Millisecond)
+	defer cancel()
+	if rep, err := Backfill(ctx, f.acc, o); !errors.Is(err, context.DeadlineExceeded) || rep.Written != 0 {
+		t.Fatalf("partie en cours avant l'écriture : %+v err=%v", rep, err)
+	}
+	if f.writes.Load() != 0 || f.passes(t, matchA) != 0 {
+		t.Errorf("écritures=%d passes=%d : le segment d'écriture ne doit pas s'ouvrir pendant une partie", f.writes.Load(), f.passes(t, matchA))
 	}
 }

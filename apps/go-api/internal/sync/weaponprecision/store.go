@@ -73,7 +73,7 @@ func lastRevisions(ctx context.Context, db *sql.DB) (map[string]string, error) {
 
 // ApplyRevision rattrape la base quand la révision rangée diffère de weaponprecision.ProjectionRev, puis range la
 // nouvelle révision. Rend applied=false sans rien écrire quand elle est à jour. Échec partiel, passe interrompue
-// ou artefact non écrit : la révision n'est pas rangée, le rattrapage reprend au prochain démarrage (les matchs
+// ou artefact illisible ([ErrUnreadable]) : la révision n'est pas rangée, le rattrapage reprend au prochain démarrage (les matchs
 // déjà à la révision courante sont sautés).
 func ApplyRevision(ctx context.Context, acc Access, o Options) (bool, Report, error) {
 	stored, err := storedRevision(ctx, acc)
@@ -87,6 +87,9 @@ func ApplyRevision(ctx context.Context, acc Access, o Options) (bool, Report, er
 	rep, err := Backfill(ctx, acc, o)
 	if err != nil {
 		return false, rep, err
+	}
+	if rep.Unreadable > 0 {
+		return false, rep, fmt.Errorf("%w : %d match(s), la révision n'est pas rangée", ErrUnreadable, rep.Unreadable)
 	}
 	if err := storeRevision(ctx, acc); err != nil {
 		return false, rep, err
