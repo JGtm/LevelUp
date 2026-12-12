@@ -631,6 +631,11 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   jamais « à jour »). Coût borné à un démarrage par révision ; accepté.
 - 2026-12-12 — Gate de B1 : le MA40 passe le seuil D-11 de justesse (0,059 %, 242 têtes, lignes suffisantes). Seuil inchangé.
 
+- 2026-12-12 — Zone du corps dans le film (session du décodeur, non revérifié par le pilote) : la tête sur bouclier
+  actif est lisible (zone 3) ; le décodeur publiera `zone` par touche et `zones` par arme. Décision du user (relayée) : ce
+  plan ne se rouvre pas ; après publication, la source de `head_hits` passe aux zones dans un chantier suivant, par une
+  nouvelle `ProjectionRev` (le rattrapage B2 relit alors le parc seul). Silhouette par zones sur Synthèse : backlog.
+
 ## 12. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-affichage` et de chaque branche de piste,

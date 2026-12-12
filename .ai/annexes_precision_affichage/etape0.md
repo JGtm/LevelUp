@@ -1021,3 +1021,8 @@ comparée au décodeur de Jordan (`installation-08`, `origin/main` 8e9c2289, cop
   3,3 à 7,9 % (Bandit, Commando, Vestige, Déchiqueteur, Fusil traqueur, Empaleur, Fusil électrique) ;
   sans tête : Disrupteur (5 têtes, sous 50), et toutes les armes à 0 tête (Needler, Bulldog, Rayon de Sentinelle, M41,
   Ravageur, Hydra, Marteau, etc.). Conforme aux listes attendues (noms déduits : identifiants seuls en base, rapprochés de la table de l étape 0 par tirs et têtes). MA40 au ras du seuil : découverte, seuil inchangé.
+
+> **Dépassé le 2026-12-12 (session « Headshot sur bouclier intact », non revérifié par le pilote)** : le message de dégât
+> porte une zone du corps sur 4 bits que le décodeur v1.11.2 saute ; zone 3 = tête, concordante avec les frags à la tête
+> (4 528 sur 4 529) et lisible sur bouclier actif (BR75 : 33 % des touches à la tête). La conclusion « recherche close »
+> ci-dessus est caduque. Le décodeur publiera `hits[].zone`, `damage[].zone` et `shotStats[].weapons[].zones`.
