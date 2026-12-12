@@ -3,9 +3,9 @@
  * n'est pas voulue ; l'état se relit pendant l'attente ; la scène attend son document ; générer, annuler et « Libérer
  * l'espace » parlent aux bonnes routes ; un ancien format se refait une fois.
  */
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { renderHook, waitFor, act } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -86,8 +86,9 @@ describe('useReplay3dPreparation', () => {
   it('prêt : le document se charge, puis la scène et la barre de la haute définition', async () => {
     const fake = serve(state({ state: 'ready' }))
     const { result } = mount(true)
-    await waitFor(() => expect(result.current.view.kind).toBe('scene'))
-    expect(result.current.document).toBeDefined()
+    await waitFor(() => expect(result.current.document).toBeDefined())
+    expect(result.current.view.kind).toBe('scene')
+    expect(result.current.documentPending).toBe(false)
     expect(result.current.high).toEqual({ kind: 'offer' })
     expect(fake.requests).toContain('document')
   })
@@ -133,5 +134,50 @@ describe('useReplay3dPreparation', () => {
     server.use(http.get(`${PATH}/state`, () => HttpResponse.json({ code: 'replay_3d_unavailable_scene', message: 'x' }, { status: 503 })))
     const { result } = mount(true)
     await waitFor(() => expect(result.current.view).toEqual({ kind: 'band', band: { kind: 'unavailable' } }))
+  })
+
+  describe('la scène n’attend pas le document', () => {
+    const OTHER = '99999999-2222-4333-8444-555555555555'
+    const OTHER_PATH = `${API}/players/jg/matches/${OTHER}/replay/3d`
+
+    it('état prêt, document encore en route : la vue est la scène, le document manque et se dit en attente', async () => {
+      serve(state({ state: 'ready' }))
+      server.use(http.get(`${PATH}/document`, async () => {
+        await delay('infinite')
+        return HttpResponse.json({})
+      }))
+      const { result } = mount(true)
+      await waitFor(() => expect(result.current.view).toEqual({ kind: 'scene', quality: 'standard' }))
+      expect(result.current.document).toBeUndefined()
+      expect(result.current.documentPending).toBe(true)
+    })
+
+    it('document illisible : le bandeau d’erreur du document', async () => {
+      serve(state({ state: 'ready' }))
+      server.use(http.get(`${PATH}/document`, () => new HttpResponse(null, { status: 500 })))
+      const { result } = mount(true)
+      await waitFor(() => expect(result.current.view).toEqual({ kind: 'band', band: { kind: 'documentError' } }), { timeout: 5000 })
+      expect(result.current.documentPending).toBe(false)
+    })
+
+    it('changement de match : le document du premier n’est jamais rendu pour le second', async () => {
+      serve(state({ state: 'ready' }))
+      server.use(
+        http.get(`${OTHER_PATH}/state`, () => HttpResponse.json(state({ state: 'ready' }))),
+        http.get(`${OTHER_PATH}/document`, async () => {
+          await delay('infinite')
+          return HttpResponse.json({})
+        }),
+      )
+      const client: QueryClient = createTestQueryClient()
+      const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      const { result, rerender } = renderHook(({ id }: { id: string }) => useReplay3dPreparation('jg', id, true), { wrapper, initialProps: { id: MATCH } })
+      await waitFor(() => expect(result.current.document).toBeDefined())
+      rerender({ id: OTHER })
+      expect(result.current.document).toBeUndefined()
+      await waitFor(() => expect(result.current.view.kind).toBe('scene'))
+      expect(result.current.document).toBeUndefined()
+      expect(result.current.documentPending).toBe(true)
+    })
   })
 })

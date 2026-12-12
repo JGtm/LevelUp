@@ -152,11 +152,12 @@ export function pageAction3dOf(input: Inputs): PageAction {
  * sceneActionOf date chaque tir à l'image fractionnaire : l'image du tir, plus son décalage dans l'image (`o`, en
  * millisecondes) ramené au pas de la grille. Le tir se retrouve par son rang dans `shots` ; un rang absent, ou dont
  * l'image ou le tireur diffèrent (les deux documents ne se recouvrent pas), et un coup de rafale (sans rang), restent
- * à l'image entière.
+ * à l'image entière. Sans document (la scène est montée avant son arrivée), aucun tir n'est daté : chacun reste à son image
+ * entière, valeur de remplissage que la scène ne lit pas avant d'avoir le document.
  */
-export function sceneActionOf(action: PageAction, document: ServedReplayDocument): PageAction3dInputs {
-  const step = document.frameIntervalMs ?? 0
-  const shots = document.shots ?? []
+export function sceneActionOf(action: PageAction, document: ServedReplayDocument | undefined): PageAction3dInputs {
+  const step = document?.frameIntervalMs ?? 0
+  const shots = document?.shots ?? []
   const timed = action.shotFx.map((fx) => {
     const raw = fx.index === undefined ? undefined : shots[fx.index]
     const offset = raw && raw.t === fx.frame && raw.slot === fx.slot ? (raw.o ?? 0) : 0

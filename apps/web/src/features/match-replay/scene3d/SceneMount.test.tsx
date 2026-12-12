@@ -63,6 +63,18 @@ describe('SceneMount', () => {
     expect(mountScene).toHaveBeenCalledTimes(1)
   })
 
+  it('un hôte sans document se monte une fois ; le document arrivé passe par update sur la même scène', async () => {
+    const early = { ...hostOf('m1', 'carte-a'), document: undefined }
+    const { rerender } = render(<SceneMount host={early} onError={vi.fn()} />)
+    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
+    expect(mountScene).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ matchId: 'm1', mapKey: 'carte-a', document: undefined }))
+    const withDocument = { ...early, document: {} as SceneHost['document'] }
+    rerender(<SceneMount host={withDocument} onError={vi.fn()} />)
+    expect(update).toHaveBeenLastCalledWith(withDocument)
+    expect(mountScene).toHaveBeenCalledTimes(1)
+    expect(unmount).not.toHaveBeenCalled()
+  })
+
   it('ne libère pas la session de la scène à son démontage (bascule 2D / 3D dans le même rejeu)', async () => {
     const { unmount: leave } = render(<SceneMount host={hostOf('m1')} onError={vi.fn()} />)
     await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))

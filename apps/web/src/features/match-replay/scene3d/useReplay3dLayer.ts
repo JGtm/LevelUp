@@ -71,6 +71,8 @@ export interface Replay3dStageProps {
   camera: { mode: CameraMode3d; active: CameraMode3d | null; setMode: (mode: CameraMode3d) => void; top: boolean; toggleTop: () => void }
   /** Le choix SD / HD : une HD prête s'affiche tant que l'utilisateur ne choisit pas SD. */
   quality: { chosen: SceneQuality; choose: (quality: SceneQuality) => void; standardReady: boolean }
+  /** La scène est montée mais son document n'est pas arrivé : le chargement reste affiché par-dessus, la scène ne dessine rien. */
+  documentPending: boolean
   /** Le paquet de la scène n'a pas pu se charger : le bandeau le dit. */
   loadFailed: boolean
   onError: (error: unknown) => void
@@ -122,9 +124,9 @@ function useEffectiveDimension(dimension: ReplayDimensionState, matchId: string,
 
 /**
  * La clé de carte que l'hôte donne à la scène pour ce match. Tant que la scène n'est pas ouverte (`open` faux), c'est la
- * dernière clé rendue par le serveur. Une fois ouverte, la clé est figée pour cette ouverture : une clé qui apparaît
- * (ou change) pendant que la scène est montée ne change pas l'identité de sa carte, que la scène rechargerait ; elle
- * sert à l'ouverture suivante.
+ * dernière clé rendue par le serveur. Une fois ouverte (montée, document ou non), la clé est figée pour cette ouverture :
+ * elle nomme le travail que la scène a lancé, et une clé qui apparaît (ou change) pendant que la scène est montée ne
+ * change pas l'identité de sa carte, que la scène rechargerait ; elle sert à l'ouverture suivante.
  */
 function useMapKeyOf(matchId: string, served: string | undefined, open: boolean): string | undefined {
   const [kept, setKept] = useState<{ matchId: string; key: string | undefined; frozen: boolean } | null>(null)
@@ -174,24 +176,26 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const served = prep.document
   // La carte du match : la scène garde la carte chargée sous cette clé, un autre match de la carte la retrouve.
   // Figée tant que la scène est ouverte (`useMapKeyOf`).
-  const mapKey = useMapKeyOf(matchId, prep.state?.map_key || undefined, served !== undefined)
+  const mapKey = useMapKeyOf(matchId, prep.state?.map_key || undefined, prep.view.kind === 'scene')
   // UN CLIP RESSEMBLE AU JEU : la scène garde son radar et son fil, LevelUp n'en ajoute aucun (`ClipRenderHost`).
   const clip = useClipRenderMode()
-  const sceneAction = useMemo(() => (served ? sceneActionOf(action, served) : null), [action, served])
+  const sceneAction = useMemo(() => sceneActionOf(action, served), [action, served])
+  // L'hôte existe dès que la vue est la scène : sans document tant qu'il n'est pas arrivé, puis avec, par la même scène.
   const host = useMemo<PageSceneHost | null>(
     () =>
-      served && sceneAction
+      prep.view.kind === 'scene'
         ? {
             serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
             cameraMode: mode, view, quality, locale, action: sceneAction, playWindow, mapKey,
             solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: clip, killFeed: clip, scoreBar: clip || scoreBar, onLoadState,
           }
         : null,
-    [served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, mapKey, lists, clip, scoreBar, onLoadState],
+    [prep.view.kind, served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, mapKey, lists, clip, scoreBar, onLoadState],
   )
 
   const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view
-  const onScreen = want3d && stageView.kind === 'scene' && host !== null
+  // À L'ÉCRAN : la scène dessine, donc son document est là ; avant, la toile 2D garde sa place.
+  const onScreen = want3d && stageView.kind === 'scene' && host !== null && served !== undefined
   const exportTarget = useMemo<Scene3dExportTarget | null>(
     () => (onScreen ? { source: exportSource, camera: mode, pov: followedXuid } : null),
     [onScreen, exportSource, mode, followedXuid],
@@ -210,7 +214,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
       view: stageView, matchId, host, high: prep.high, commands: prep.commands,
       camera: { mode, active: activeCameraOf(cameraState), setMode, top, toggleTop },
       quality: { chosen: chosenQuality, choose: setChosenQuality, standardReady },
-      loadFailed, onError, onHandle,
+      documentPending: prep.documentPending, loadFailed, onError, onHandle,
     },
     minimap: onScreen && !clip,
     followedXuid,

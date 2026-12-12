@@ -4,7 +4,8 @@
  *
  * LA SCÈNE EST MONTÉE PAR `SceneMount`, l'unique point d'entrée du paquet ; elle se démonte au retour en 2D et à la
  * sortie de la page (ce composant n'est rendu qu'en 3D). Le conteneur de la toile reste le même dans les deux cadres :
- * basculer de cadre ne démonte pas la scène.
+ * basculer de cadre ne démonte pas la scène. Tant que le document du match n'est pas là, la scène est montée mais cachée
+ * (elle prépare déjà sa carte) et le bandeau de chargement reste affiché par-dessus, comme avant son montage.
  */
 import { useState } from 'react'
 
@@ -20,7 +21,7 @@ import { useBandReduction } from './useBandReduction'
 import type { Replay3dStageProps } from './useReplay3dLayer'
 
 export function Replay3dStage({
-  view, matchId, host, high, quality, commands, camera, onError, onHandle, locale,
+  view, matchId, host, high, quality, commands, camera, documentPending, onError, onHandle, locale,
 }: Replay3dStageProps & { locale: ReplayLocale }) {
   // « Libérer l'espace » retire des cartes construites : le bandeau et le segment haute définition demandent d'abord
   // la confirmation, puis l'action (et son message quand la place n'est pas rendue) passe par ici.
@@ -66,8 +67,14 @@ export function Replay3dStage({
   }
   return (
     <>
-      {host && <SceneMount host={host} onError={onError} onHandle={onHandle} className="absolute inset-0 z-0" />}
-      <Replay3dToolbar camera={camera} high={high} quality={quality} commands={asked} locale={locale} />
+      {host && (
+        <SceneMount host={host} onError={onError} onHandle={onHandle} className={`absolute inset-0 z-0${documentPending ? ' opacity-0' : ''}`} />
+      )}
+      {documentPending ? (
+        <Replay3dBand band={{ kind: 'loading' }} commands={asked} locale={locale} />
+      ) : (
+        <Replay3dToolbar camera={camera} high={high} quality={quality} commands={asked} locale={locale} />
+      )}
       {reduction.ready && <Replay3dReadyPill label={t.readyShort} />}
       {confirm}
     </>
