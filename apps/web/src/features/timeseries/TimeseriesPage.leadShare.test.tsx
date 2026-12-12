@@ -59,6 +59,7 @@ function renderSummary(data: TimeseriesPageResponse) {
       fieldMappings={undefined}
       outcomeLabels={{ win: 'V', loss: 'D', tie: 'N', dnf: 'X', unknown: '?' }}
       mapLabelOf={(m) => m}
+      precisionSource={{ playerSlug: 'test-player', filters: { filter_mode: 'period' }, filterHash: 'h' }}
     />,
   )
 }

@@ -131,6 +131,7 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   medals: () => queryKeys.medals(P, T, 'fr'),
   commendationTotals: () => queryKeys.commendationTotals(P, T, 'fr'),
   timeseries: () => queryKeys.timeseries(P, T, 'h', 'fr'),
+  timeseriesPrecision: () => queryKeys.timeseriesPrecision(P, T, 'h', 'br75', 'fr'),
   trends: () => queryKeys.trends(P, T, 'solo', 'ranked_slayer', 'fr', '', false),
   // Classement.
   leaderboard: () => queryKeys.leaderboard(P, T),

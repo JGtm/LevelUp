@@ -190,6 +190,7 @@ export function TimeseriesPage() {
             fieldMappings={fieldMappings}
             outcomeLabels={outcomeLabels}
             mapLabelOf={mapLabelOf}
+            precisionSource={{ playerSlug, filters: soloFilterContext, filterHash: filterContextHash }}
           />
         )}
 
