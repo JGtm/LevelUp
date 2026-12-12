@@ -343,40 +343,58 @@ jsdom). Aucune ligne cochée sans preuve.
 Résultats dans `.ai/annexes_precision_affichage/etape0.md`, un paragraphe par point, chacun marqué vérifié ou déduit.
 Si un résultat contredit une décision ou un contrat, le pilote corrige le plan avant de lancer les pistes.
 
-- [ ] **0.1** DuckDB 1.5.6 : l'ajout de colonne sur `match_weapon_accuracy` (avec son index) passe-t-il ? Essai sur
+- [x] **0.1** DuckDB 1.5.6 : l'ajout de colonne sur `match_weapon_accuracy` (avec son index) passe-t-il ? Essai sur
   une base `:memory:` par un test Go jetable non versionné, ou sur une copie, jamais sur la base vivante. Verdict :
   variante A ou B (3.1).
-- [ ] **0.2** Sur 20 artefacts du parc (`couches-629f91be4244`) : même forme d'identifiant d'arme dans `hits[].w` et
+- [x] **0.2** Sur 20 artefacts du parc (`couches-629f91be4244`) : même forme d'identifiant d'arme dans `hits[].w` et
   `shotStats[].weapons[].w` ; par (joueur, arme), têtes comptées contre touches du bilan (cas où têtes > touches :
   nombre ; règle : borner à la valeur des touches) ; présence d'un indicateur de lecture des catégories (D-10).
-- [ ] **0.3** Surface de la façade du décodeur : lire `doc.Hits` et `Category` dans `sync/replayartifacts`
+- [x] **0.3** Surface de la façade du décodeur : lire `doc.Hits` et `Category` dans `sync/replayartifacts`
   ajoute-t-il un identifiant compté par `archlint/film_facade_surface_test.go` ? Si oui, plafond à monter avec motif
   ou lecture par `decfilm`.
-- [ ] **0.4** Compteur du jeu : champs de tirs et touches par joueur et par match (canonique, `match_participants`)
+- [x] **0.4** Compteur du jeu : champs de tirs et touches par joueur et par match (canonique, `match_participants`)
   pour Infinite et Halo 5 ; repli D-12.
-- [ ] **0.5** Endpoints : réponse de l'onglet Arsenal du match (`match_emprise` ?), entrée de session, Synthèse,
+- [x] **0.5** Endpoints : réponse de l'onglet Arsenal du match (`match_emprise` ?), entrée de session, Synthèse,
   Séries, Escouade, Tendances ; où vivent `weapon_accuracy` et la série `accuracy` d'Escouade, et leurs lecteurs.
   Taille estimée de `precision_series` sur le plus gros profil du poste (requête SQL : matchs × armes). Au-delà de
   300 ko, le pilote décide avant B5 (Découverte).
-- [ ] **0.6** Les quatre chargements de la précision par arme des services (`synthesis_service.go`,
+- [x] **0.6** Les quatre chargements de la précision par arme des services (`synthesis_service.go`,
   `timeseries_service.go`, `session_page_frag_distribution.go`, `teammates_squad_charts_weapons_accuracy.go`) : même
   forme, prêts pour le helper unique de B5 (règle 6).
-- [ ] **0.7** Front : carte et en-tête (titre, (i), outils, contexte), primitive d'infobulle HTML, liste déroulante,
+- [x] **0.7** Front : carte et en-tête (titre, (i), outils, contexte), primitive d'infobulle HTML, liste déroulante,
   icônes de tri, jetons de couleur existants proches (skill `color-tokens`), API de `Heatmap2DChart` (formateur
   d'infobulle, ligne en gras, case vide), wrapper ECharts à deux axes pour Séries.
-- [ ] **0.8** Témoins : hash de `openapi.yaml` et de `generated.ts` ; liste des fichiers des blocs gardés (D-4) et de
+- [x] **0.8** Témoins : hash de `openapi.yaml` et de `generated.ts` ; liste des fichiers des blocs gardés (D-4) et de
   leurs tests ; disposition actuelle du résumé de Séries (l'ancien graphe est apparié à la tendance FDA) et de la
   section des frags d'Escouade.
-- [ ] **0.9** Escouade : le service sert-il déjà la précision du film pour Infinite ? La série `accuracy` des points
+- [x] **0.9** Escouade : le service sert-il déjà la précision du film pour Infinite ? La série `accuracy` des points
   de performance a-t-elle un autre lecteur (règle 18) ?
-- [ ] **0.10** Libellés de contexte existants : période de Synthèse, période des filtres d'Escouade, date de session.
-- [ ] **0.11** Libellés d'armes : résolus dans la langue de la requête (ADR 0040) par `attachWeaponLabels` ?
-- [ ] **0.12** Modèle du rattrapage au démarrage : `sync/kickoff/backfill.go`, `api/wire/registry_kickoff_revision.go`
+- [x] **0.10** Libellés de contexte existants : période de Synthèse, période des filtres d'Escouade, date de session.
+- [x] **0.11** Libellés d'armes : résolus dans la langue de la requête (ADR 0040) par `attachWeaponLabels` ?
+- [x] **0.12** Modèle du rattrapage au démarrage : `sync/kickoff/backfill.go`, `api/wire/registry_kickoff_revision.go`
   (écrivain partagé par rafales, révision rangée seulement après succès complet). Coût de lecture d'un artefact
   (temps et mémoire pour un artefact, extrapolé au parc).
 
 Gate de 0 : l'annexe existe, chaque point a un verdict, le plan est corrigé (section « Résultats de l'étape 0 »
 ajoutée ici).
+
+### Résultats de l'étape 0 (2026-12-12, close)
+
+Annexe : `.ai/annexes_precision_affichage/etape0.md`, un paragraphe par point (0.1 à 0.12, vérifié ou déduit), puis
+« Écarts avec le plan » (E-1 à E-19). Les sections « Étape 0 ter » et « Corrections du plan après la décision E-1 » de
+l'annexe sont **obsolètes** (piste abandonnée) : ne pas les appliquer.
+
+- Stockage : **variante A** (ajout de colonne accepté par DuckDB 1.5.6, vérifié).
+- E-1 : tranché par le user, plan inchangé (section 10).
+- **Corrections retenues par le pilote, qui font foi sur le texte du plan** (texte exact dans l'annexe, « Écarts avec le
+  plan ») : E-2 (seuil D-11 : au moins 0,05 % des touches et au moins 50 têtes ; MA40 « à tête »), E-3, E-4, E-5, E-6,
+  E-7, E-8 (Séries : « Toutes armes » et liste des armes dans la réponse, série d'une arme chargée à la sélection, points
+  compacts), E-9, E-10, E-11 (rattrapage = tâche de fond à part, reprenable par `projection_rev`, lecture réduite,
+  lancée après la tâche des révisions de notes ; la migration ajoute `head_hits` et `projection_rev`), E-12, E-13
+  (contrôles par mois de match), E-14, E-16, E-17, E-18, E-19.
+- E-15 : découverte (section 11), F3.2 garde la disposition actuelle.
+- Coût du rattrapage (0.12) : 7 min 49 s pour 1 463 rejeux en lecture complète, tas maximal 294 Mo ; lecture réduite
+  environ trois fois plus rapide (vérifié sur disque déjà lu).
 
 ## 6. Piste B — données et API (Go)
 
@@ -552,6 +570,12 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 
 ## 10. Blocages connus
 
+- **2026-12-12, E-1 tranché par le user : le plan s'applique tel qu'écrit.** Constat de l'étape 0 (annexe, 0.2,
+  « Étape 0 bis » et « Étude du décodeur ») : aujourd'hui le film ne marque à la tête que la touche mortelle ; une
+  touche à la tête sur bouclier actif n'est portée par aucun champ. Décision du user : la part des têtes compte toutes
+  les touches marquées tête, frag ou non (D-9 inchangée) ; d'autres chantiers, hors de ce plan, comblent les touches à
+  la tête sur bouclier actif. Rien ne change dans les sections 1, 3 et 4 à ce titre.
+
 - Variante de stockage tranchée par 0.1 seulement.
 - Taille de `precision_series` (0.5) : si elle dépasse 300 ko, décision du pilote avant B5.
 - Le rattrapage relit tout le parc au premier démarrage : durée et mémoire mesurées en 0.12 avant B2.
@@ -559,6 +583,14 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 ## 11. Découvertes
 
 (Une ligne par découverte : date, constat, preuve, décision. Aucun correctif hors périmètre.)
+
+- 2026-12-12 — Séries temporelles : quand la précision existe, le graphe « Écart au FDA attendu » n'est déjà plus monté
+  sur Infinite (annexe, E-15). Décision du pilote : F3.2 garde la disposition actuelle ; pas de correctif.
+- 2026-12-12 — `HeadshotMultiplier` tombe sur des touches qui atteignent la vie une fois le bouclier percé (étude du
+  décodeur, 36 films ; déduit : tête non mortelle), contre la lecture « pas une tête » de la mesure de concordance.
+  Non tranché ; D-9 inchangée (`Headshot` seule). Pour les chantiers de la tête sur bouclier actif.
+- 2026-12-12 — Le build du jeu n'est rangé nulle part (ni document, ni manifeste, ni base) ; les contrôles se font par
+  mois de match (E-13).
 
 ## 12. Reprise de session
 
@@ -568,3 +600,5 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 ## 13. Journal d'exécution
 
 (Une ligne par étape close : date, étape, commit, gate.)
+
+- 2026-12-12 — étape 0 close (annexe `etape0.md`) ; E-1 tranché par le user (plan tel qu'écrit) ; corrections E-2 à E-19 retenues.

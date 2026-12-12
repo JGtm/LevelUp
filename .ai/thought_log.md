@@ -1,3 +1,10 @@
+## [2026-12-12] Affichage de la précision : étape 0 du plan close - En cours
+
+- **Décision technique** : stockage des touches à la tête par ajout de colonne sur `match_weapon_accuracy` (variante A, acceptée par DuckDB 1.5.6). Rattrapage en tâche de fond reprenable plutôt qu'en étape du démarrage (E-11). Corrections E-2 à E-19 de l'annexe retenues.
+- **Résultats observés** : la catégorie `Headshot` des touches ne marque aujourd'hui que la touche mortelle à la tête (égale aux frags à la tête de l'API à 98,9 % à un près depuis octobre 2025). Une touche à la tête sur bouclier actif n'est portée par aucun champ du film, ni chez nous ni dans le décodeur de Jordan (36 films, champs sautés exposés). Relire le parc : 7 min 49 s.
+- **Décision du user (12/12)** : le plan s'applique tel qu'écrit ; la part des têtes compte toutes les touches marquées tête ; d'autres chantiers combleront les touches à la tête sur bouclier actif.
+- **Prochaine étape** : pistes B1 (données), B3 (calcul) et F1 (composant) en parallèle.
+
 ## [2026-12-11] Accès à l'administration dans la barre latérale de l'application de bureau - Complété
 
 - **Constat** : la barre latérale du bureau (dépliée et repliée) n'avait aucun lien vers `/admin` ; le lien « Administration » ne vivait que dans le menu des paramètres de la barre haute du site. L'utilisateur du bureau, administrateur d'office depuis le 03/12, n'atteignait l'onglet Tâches que par les liens contextuels (rejeu 3D, clips), affichés seulement pendant une tâche.
