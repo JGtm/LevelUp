@@ -1,0 +1,7 @@
+/* La feuille de style de la scène 3D, rangée dans la couche `scene3d`, que globals.css place entre la base
+   de l'application et ses utilitaires. La scène apporte sa propre construction Tailwind : hors couche, ses
+   utilitaires et ses règles libres, chargés après ceux de l'application, l'emportaient sur eux dans toute
+   la page (une colonne `relative` qui devait passer `absolute` au seuil de la grille, `.text-3xs` réduit
+   à 10 px). Dans sa couche, elle garde ses propres classes, qu'aucun utilitaire de l'application ne
+   redéfinit autrement. SceneMount.tsx est le seul à charger ce fichier. */
+@import '@jgtm/infinite-theater-3d-scene/scene3d.css' layer(scene3d);

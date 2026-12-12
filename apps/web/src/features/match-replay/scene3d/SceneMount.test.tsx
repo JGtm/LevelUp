@@ -13,7 +13,7 @@ const mountScene = vi.fn(() => ({ update, unmount, exportSource: () => null }))
 const releaseSceneSession = vi.fn()
 
 vi.mock('@jgtm/infinite-theater-3d-scene', () => ({ mountScene, releaseSceneSession }))
-vi.mock('@jgtm/infinite-theater-3d-scene/scene3d.css', () => ({}))
+vi.mock('./scene3dLayer.css', () => ({}))
 
 import { releaseScene3dSession, SceneMount, type PageSceneHost } from './SceneMount'
 

@@ -2,7 +2,7 @@
  * SceneMount - L'UNIQUE POINT D'ENTREE DE LA SCENE 3D dans la page de rejeu (L4.1, D-29).
  *
  * Le paquet web de la scene (`@jgtm/infinite-theater-3d-scene`, module bati du fork) et sa feuille de style
- * ne se chargent qu'ici, par import dynamique : le chargement de la 2D n'embarque rien de la scene
+ * (par `scene3dLayer.css`, qui la range dans la couche `scene3d`) ne se chargent qu'ici, par import dynamique : le chargement de la 2D n'embarque rien de la scene
  * (`vite build` la range dans un morceau a part). Aucun autre fichier n'importe le paquet
  * (`sceneImportBoundary.guard.test.ts`).
  *
@@ -40,7 +40,9 @@ function loadScene(): Promise<SceneModule> {
   if (!__SCENE3D_BUNDLED__) return Promise.reject(new Error('scene3d: scène absente de ce build'))
   sceneModule ??= Promise.all([
     import('@jgtm/infinite-theater-3d-scene'),
-    import('@jgtm/infinite-theater-3d-scene/scene3d.css'),
+    // La feuille du paquet, rangée dans sa couche (`scene3dLayer.css`) : chargée telle quelle, elle l'emportait sur les
+    // utilitaires de toute la page.
+    import('./scene3dLayer.css'),
   ]).then(([scene]) => {
     loadedScene = scene
     return scene
