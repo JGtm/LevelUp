@@ -7,15 +7,12 @@
 <meta name="claude:search" content="Maquette interactive d une silhouette de Spartan découpée en sept zones du corps, colorées selon la part des touches d un joueur. On choisit une arme pour voir où ses tirs atterrissent, on compare une barre de précision décomposée par zone et une grille mensuelle d évolution des zones. Page claire ou sombre, sections numérotées qui défilent, façon tableau de statistiques de jeu vidéo.">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f5f6f9,#0b0b0c);--card:light-dark(#ffffff,#171717);--line:light-dark(#e2e5ec,#2a2a2a);
---track:light-dark(#eceef3,#262626);--ink:light-dark(#222632,#f4f4f5);--mute:light-dark(#667085,#a1a1aa);
---head:light-dark(#c0267e,#f472b6);--body:light-dark(#2f6fe0,#5b9cff);--unk:light-dark(#9aa3b5,#6b7280);
+--bg:light-dark(#f5f6f9,#0b0b0c);--card:light-dark(#FCFDFF,#171717);--line:light-dark(#e2e5ec,#2a2a2a);
+--track:light-dark(#EEF2F7,#262626);--ink:light-dark(#222632,#f4f4f5);--mute:light-dark(#667085,#a1a1aa);
 --on:light-dark(#e8efff,#26324d);
---zlo:light-dark(#e4ebf8,#1d2433);--zhi:light-dark(#173f9e,#8fbaff);
---z1:light-dark(#173e9c,#3466cc);--z2:light-dark(#2559d1,#4a80e8);--z3:light-dark(#3f7ae6,#6599f5);
---z4:light-dark(#6797ee,#86b1fb);--z5:light-dark(#93b5f4,#a9c9ff);--z6:light-dark(#bcd1f8,#cbdeff);
---above:light-dark(#2f6fe0,#5b9cff);--below:light-dark(#d9730d,#f59e0b);
---deco:light-dark(rgb(15 23 42/.22),rgb(0 0 0/.42));--visor:light-dark(rgb(15 23 42/.6),rgb(0 0 0/.62));--glint:rgb(255 255 255/.5)}
+/* teintes par palette (--head, --body, --unk, --above, --below, paliers --r0 à --r4 et texte --t0 à --t4) : feuille #palcss, écrite par le script */
+--head:#EA299B;--body:#2F6FE0;--unk:#6E7069;--above:#2F6FE0;--below:#D9730D;
+--deco:light-dark(rgb(15 23 42/.28),rgb(0 0 0/.45));--glint:rgb(255 255 255/.55)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -50,7 +47,7 @@ body.narrow .demo{max-width:520px;margin-inline:auto;outline:1px dashed var(--mu
 .ch{display:flex;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}
 .ch h3{margin:0;font-size:16px;font-weight:600}
 .ch .i{width:20px;height:20px;border:1px solid var(--mute);border-radius:50%;font-size:12px;display:grid;place-items:center;color:var(--mute);cursor:help}
-.ch .ctx{margin-inline-start:auto;font-size:13px;color:var(--mute)}
+.ch .ctx{margin-inline-start:auto;font-size:13px;color:var(--mute);white-space:nowrap}
 .ch select{font-size:14px;min-height:36px;padding:5px 10px}
 .ch .tool{display:flex;gap:6px;flex-wrap:wrap}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
@@ -69,8 +66,12 @@ body.narrow .demo{max-width:520px;margin-inline:auto;outline:1px dashed var(--mu
 .bar{animation:reveal .7s ease-out both}
 .still .bar{animation:none}
 .bar .h{background:var(--head)}.bar .c{background:var(--body)}.bar .u{background:var(--unk)}
-.bar .z1{background:var(--z1)}.bar .z2{background:var(--z2)}.bar .z3{background:var(--z3)}.bar .z4{background:var(--z4)}.bar .z5{background:var(--z5)}.bar .z6{background:var(--z6)}
-.bar.dz i+i{box-shadow:inset 1px 0 0 var(--card)}
+/* barre décomposée : quatre paliers de la rampe ; le côté droit d'un membre est hachuré (45 % de fond) ; séparateurs nets de 2 px */
+.s-torso{background:var(--r4)}.s-pelvis{background:var(--r2)}.s-armL{background:var(--r0)}.s-legL{background:var(--r3)}
+.s-armR{background:repeating-linear-gradient(135deg,var(--r0) 0 3.3px,var(--card) 3.3px 6px)}
+.s-legR{background:repeating-linear-gradient(135deg,var(--r3) 0 3.3px,var(--card) 3.3px 6px)}
+.bar.dz{height:16px}
+.bar.dz i+i{box-shadow:inset 2px 0 0 var(--card)}
 .val b{font-size:16px;font-weight:600}
 .row.big .val b{font-size:20px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--head);margin-inline-end:5px}
@@ -78,7 +79,7 @@ body.narrow .demo{max-width:520px;margin-inline:auto;outline:1px dashed var(--mu
 .leg span{display:inline-flex;align-items:center;gap:6px}
 .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
 .sw.h{background:var(--head)}.sw.c{background:var(--body)}.sw.m{background:var(--track);border:1px solid var(--line)}.sw.u{background:var(--unk)}
-.sw.z1{background:var(--z1)}.sw.z2{background:var(--z2)}.sw.z3{background:var(--z3)}.sw.z4{background:var(--z4)}.sw.z5{background:var(--z5)}.sw.z6{background:var(--z6)}
+.sw.s{width:16px;height:12px}
 .sw.hatch{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--mute) 3px 4px);border:1px dashed var(--line)}
 #tip{position:fixed;pointer-events:none;z-index:9;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:pre-line;box-shadow:0 6px 20px rgb(0 0 0/.25);opacity:0;transition:opacity .1s;max-width:280px}
 [data-tip]{cursor:default}
@@ -86,39 +87,39 @@ body.narrow .demo{max-width:520px;margin-inline:auto;outline:1px dashed var(--mu
 /* silhouette */
 .card.zones{display:flex;flex-direction:column}
 .card.zones .leg{margin-top:auto}
-.fig{display:block;width:100%;max-width:400px;margin:0 auto;overflow:visible}
-.fig.compact{max-width:128px;margin-block:4px}
+/* cadre fixe : la figure garde la même taille quel que soit le contenu de la carte (jamais réduite par le flex) */
+.figbox{flex:none;align-self:center;width:min(100%,400px);aspect-ratio:420/402;margin:0 auto}
+.figbox.compact{width:120px;aspect-ratio:216/402;margin-block:4px}
+.figbox>svg{display:block;width:100%;height:100%;overflow:visible}
 .fig text{font:12px Inter,system-ui,"Segoe UI",sans-serif;fill:var(--mute)}
 .zone{stroke:var(--card);stroke-width:2;stroke-linejoin:round;cursor:pointer;transition:fill .3s}
-.zone:hover,.zone.pin,.zone:focus-visible{stroke:var(--ink);stroke-width:2.2;outline:none}
-.fig .visor{fill:var(--visor);pointer-events:none}
-.fig .glint{fill:none;stroke:var(--glint);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.zone:hover,.zone.pin,.zone:focus-visible{stroke:var(--ink);stroke-width:2.4;outline:none}
+.fig .visor{pointer-events:none;opacity:.86}
+.fig .glint{fill:var(--glint);pointer-events:none}
 .fig .deco{fill:none;stroke:var(--deco);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .fig .lead{fill:none;stroke:var(--mute);stroke-width:1}
 .fig .zlab circle{fill:var(--ink)}
-.fig .zlab{cursor:pointer}
+.fig .zlab,.fig .onz{cursor:pointer}
 .fig .zn{font-size:11.5px}
 .fig .zp{font-size:16px;font-weight:700;fill:var(--ink)}
-.fig .pill{cursor:pointer}
-.fig .pill rect{fill:var(--card);fill-opacity:.93;stroke:var(--line)}
-.fig .pill text{font-size:10.5px}
-.fig .pill .pp{fill:var(--ink);font-weight:700}
-.fig.unk .zone{fill:var(--card);stroke:var(--unk);stroke-width:1.5;stroke-dasharray:5 4}
+.fig .onz text{font-size:10px;font-weight:500}
+.fig .onz .op{font-size:14px;font-weight:700}
+.fig.unk .zone{fill:var(--card)!important;stroke:var(--unk);stroke-width:1.5;stroke-dasharray:5 4}
 .fig.unk .zone:hover,.fig.unk .zone.pin{stroke:var(--ink)}
-.fig.unk .visor{fill:none;stroke:var(--unk);stroke-dasharray:3 3}
+.fig.unk .visor{fill:none;stroke:var(--unk);stroke-dasharray:3 3;opacity:1}
 .fig.unk .glint,.fig.unk .deco{display:none}
 .fig.unk .zlab circle{fill:var(--unk)}
-.fig.unk .zp,.fig.unk .pill .pp{fill:var(--mute)}
+.fig.unk .zp,.fig.unk .onz text{fill:var(--mute)!important}
 .fig.anim .zone{animation:zin .55s var(--d) ease-out both;transform-box:fill-box;transform-origin:50% 50%}
-.fig.anim .zlab,.fig.anim .pill{animation:fade .5s .4s both}
+.fig.anim .zlab,.fig.anim .onz{animation:fade .5s .4s both}
 .fig.sw .zone{animation:zsw .3s ease-out}
+.steps{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:center}
+.steps span{display:inline-flex;align-items:center;gap:4px}
 .nz{margin:6px 0 0;text-align:center;font-size:13px;color:var(--mute)}
 .nz b{color:var(--ink);font-weight:600}
 .cap{margin:2px 0 0;text-align:center;font-size:12px;color:var(--mute)}
 .pinned{margin:6px 0 0;text-align:center;font-size:13px;white-space:pre-line;min-height:1.5em}
 .unkmsg{margin:8px auto 0;text-align:center;font-size:14px;color:var(--mute);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;max-width:34ch}
-.ramp{display:flex;align-items:center;gap:8px}
-.ramp i{display:block;width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--zlo),var(--zhi));border:1px solid var(--line)}
 .zl{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:13px}
 .zl li{display:flex;justify-content:space-between;gap:6px;color:var(--mute)}
 .zl li b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
@@ -157,7 +158,7 @@ body.narrow .demo{max-width:520px;margin-inline:auto;outline:1px dashed var(--mu
 @keyframes fade{from{opacity:0}}
 @keyframes zin{from{opacity:0;transform:scale(.94)}}
 @keyframes zsw{from{opacity:.5}}
-@media(prefers-reduced-motion:reduce){.bar,.fig .zone,.fig .zlab,.fig .pill,.fig.sw .zone{animation:none!important}.zone{transition:none}#tip{transition:none}}
+@media(prefers-reduced-motion:reduce){.bar,.fig .zone,.fig .zlab,.fig .onz,.fig.sw .zone{animation:none!important}.zone{transition:none}#tip{transition:none}}
 @container (max-width:560px){
  .row{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 8.6em;gap:8px}
  .gridB{grid-template-columns:1fr}
@@ -178,6 +179,9 @@ body.narrow .demo{max-width:520px;margin-inline:auto;outline:1px dashed var(--mu
  </div></div>
  <div class="grp"><span data-t="tbTheme"></span><div class="seg" role="group">
   <button data-theme-set="auto" data-t="thAuto"></button><button data-theme-set="light" data-t="thLight"></button><button data-theme-set="dark" data-t="thDark"></button>
+ </div></div>
+ <div class="grp"><span data-t="tbPal"></span><div class="seg" role="group">
+  <button data-palette-set="default" data-t="palDefault"></button><button data-palette-set="okabe-ito">Okabe-Ito</button><button data-palette-set="cividis">Cividis</button><button data-palette-set="tol-bright">Tol Bright</button>
  </div></div>
  <div class="grp"><span data-t="tbLang"></span><div class="seg" role="group">
   <button data-lang-set="fr">FR</button><button data-lang-set="en">EN</button>
@@ -251,7 +255,7 @@ const T={
 docTitle:{fr:"Maquette zones touchées",en:"Hit zones mockup"},
 title:{fr:"Zones touchées, par arme",en:"Hit zones, by weapon"},
 sub:{fr:"Maquette · Halo Infinite · chiffres d’exemple, pas de vraies parties",en:"Mockup · Halo Infinite · sample figures, not real matches"},
-tbEx:{fr:"Synthèse (1)",en:"Overview (1)"},tbTheme:{fr:"Thème",en:"Theme"},tbLang:{fr:"Langue",en:"Language"},tbWidth:{fr:"Largeur",en:"Width"},
+tbEx:{fr:"Synthèse (1)",en:"Overview (1)"},tbTheme:{fr:"Thème",en:"Theme"},tbPal:{fr:"Palette",en:"Palette"},palDefault:{fr:"Défaut",en:"Default"},tbLang:{fr:"Langue",en:"Language"},tbWidth:{fr:"Largeur",en:"Width"},
 stAll:{fr:"Toutes armes",en:"All weapons"},stBR:{fr:"BR75",en:"BR75"},stNeedler:{fr:"Needler",en:"Needler"},stUnk:{fr:"Zones inconnues",en:"Zones unknown"},stH5:{fr:"Halo 5",en:"Halo 5"},
 thAuto:{fr:"Auto",en:"Auto"},thLight:{fr:"Clair",en:"Light"},thDark:{fr:"Sombre",en:"Dark"},
 wNormal:{fr:"Normale",en:"Normal"},wNarrow:{fr:"Étroite (520 px)",en:"Narrow (520 px)"},
@@ -262,7 +266,7 @@ s1d:{fr:"À côté du bloc Précision, une silhouette dit où arrivent les touch
 s2:{fr:"2. Vue du match, onglet Arsenal",en:"2. Match view, Arsenal tab"},
 s2d:{fr:"Le bloc Précision du match et, à sa droite, une petite silhouette pour le joueur de la page. Trop petite pour porter les chiffres : ils sont listés dessous. Cliquer une arme fonctionne comme en 1.",en:"The match’s Accuracy block and, on its right, a small silhouette for the page’s player. Too small to carry the figures, so they are listed below it. Clicking a weapon works as in 1."},
 s3:{fr:"3. Barre décomposée",en:"3. Split bar"},
-s3d:{fr:"Sans silhouette : la barre du bloc Précision découpe la part « corps » en six zones. La tête reste en tête de la barre ; suivent les touches sans zone, puis les tirs manqués. Trois armes.",en:"No silhouette: the Accuracy bar splits the “body” part into six zones. The head stays first; hits with no zone and missed shots follow. Three weapons."},
+s3d:{fr:"Sans silhouette : la barre du bloc Précision découpe la part « corps » en six zones. La tête reste en tête de la barre ; suivent les touches sans zone, puis les tirs manqués. Les zones prennent quatre paliers bien séparés de la rampe ; le côté droit d’un membre est hachuré, et un trait net sépare deux segments. Trois armes.",en:"No silhouette: the Accuracy bar splits the “body” part into six zones. The head stays first; hits with no zone and missed shots follow. Zones take four well-separated steps of the ramp; the right side of a limb is hatched, and a sharp line separates two segments. Three weapons."},
 s4:{fr:"4. Tendances : les zones dans le temps",en:"4. Trends: zones over time"},
 s4d:{fr:"En haut, le modèle : la carte « Précision par arme » prévue sur Tendances. Dessous, la variante : la grille « Zones touchées », une ligne par zone et les mêmes colonnes. Au BR75, la tête passe de 24 % à 33 % dans l’année : sa ligne va de l’orangé au bleu. Cliquer une arme dans la première carte, ou la choisir dans la liste de la seconde, change la grille.",en:"At the top, the model: the “Accuracy by weapon” card planned for Trends. Below, the variant: the “Hit zones” grid, one row per zone and the same columns. With the BR75, the head goes from 24% to 33% over the year: its row runs from orange to blue. Click a weapon in the first card, or pick it in the second card’s list, to change the grid."},
 s5:{fr:"5. États à vérifier",en:"5. States to check"},
@@ -294,7 +298,7 @@ unkMsg:{fr:"Zones inconnues pour ces matchs : film sans zone",en:"Zones unknown 
 noneL:{fr:"Sans zone",en:"No zone"},
 noneTip:{fr:"Sans zone · {p} des touches ({n})\nLe film ne dit pas quelle zone a été touchée",en:"No zone · {p} of hits ({n})\nThe film does not say which zone was hit"},
 frontCap:{fr:"Vue de face : la droite de la cible est à gauche de l’écran.",en:"Front view: the target’s right is on the left of the screen."},
-rampL:{fr:"Part des touches",en:"Share of hits"},rampMax:{fr:"{p} et plus",en:"{p} and more"},
+rampL:{fr:"Part des touches",en:"Share of hits"},
 zoneTip:{fr:"{z} · {p} des touches ({n})",en:"{z} · {p} of hits ({n})"},
 zoneTipUnk:{fr:"{z} · zone inconnue, film sans zone",en:"{z} · zone unknown, film without zone data"},
 z_head:{fr:"Tête",en:"Head"},z_torso:{fr:"Torse",en:"Torso"},z_pelvis:{fr:"Bassin",en:"Pelvis"},
@@ -326,18 +330,22 @@ see_dbr:{fr:"Tendances : grille sur le BR75, la ligne Tête va de 24 % en janvie
 see_dneedler:{fr:"Tendances : grille sur le Needler, ligne Tête vide et hachurée, « Pas de tir à la tête avec cette arme ».",en:"Trends: grid on the Needler, Head row empty and hatched, “No headshots with this weapon”."},
 see_dlow:{fr:"Tendances : août vide et hachuré dans les deux cartes ; infobulle « Pas assez de matchs (3 sur 5) ».",en:"Trends: August empty and hatched in both cards; tooltip “Not enough matches (3 of 5)”."},
 see_dunk:{fr:"Tendances : toutes les cases de la grille vides, et « Zones inconnues pour ces matchs : film sans zone ».",en:"Trends: every grid cell empty, and “Zones unknown for these matches: film without zone data”."},
-see_light:{fr:"Fond clair : plus la zone est touchée, plus son bleu est foncé.",en:"Light background: the more hits, the darker the blue."},
-see_dark:{fr:"Fond sombre : plus la zone est touchée, plus son bleu est vif.",en:"Dark background: the more hits, the brighter the blue."},
+see_light:{fr:"Fond clair : plus la zone est touchée, plus sa teinte est foncée.",en:"Light background: the more hits, the darker the shade."},
+see_dark:{fr:"Fond sombre : plus la zone est touchée, plus sa teinte est claire et vive.",en:"Dark background: the more hits, the brighter the shade."},
 see_narrow:{fr:"Démos simulées à 520 px : les cartes passent l’une sous l’autre, la silhouette garde ses étiquettes, les grilles de Tendances défilent de côté avec la colonne des noms fixe.",en:"Demos simulated at 520 px: cards stack, the silhouette keeps its labels, the Trends grids scroll sideways with the name column pinned."},
 see_lang:{fr:"Passe la page en anglais, nombres au format américain : « Head · 33% of hits (1,240) ».",en:"Switches the page to French: “Tête · 33 % des touches (1 240)”."},
 langBtn:{fr:"English",en:"Français"},
-dec1:{fr:"Teinte de la silhouette : une seule rampe de bleu, tête comprise, pour que la tête se lise comme les autres zones. La barre décomposée (3) garde le rose de la tête.",en:"Silhouette shade: a single blue ramp, head included, so the head reads like the other zones. The split bar (3) keeps the pink head."},
+see_okabe:{fr:"Palette Okabe-Ito : tête vermillon, corps et silhouette en bleus, lisibles en protanopie et deutéranopie.",en:"Okabe-Ito palette: vermilion head, blue body and silhouette, readable under protanopia and deuteranopia."},
+see_cividis:{fr:"Palette Cividis : silhouette sur la rampe Cividis (gris-olive vers bleu nuit en clair, gris vers jaune en sombre), tête ocre.",en:"Cividis palette: silhouette on the Cividis ramp (olive grey to navy in light, grey to yellow in dark), ochre head."},
+see_tol:{fr:"Palette Tol Bright : tête vermillon foncé, corps et silhouette en bleus, écarts à l’habitude en bleu et orange.",en:"Tol Bright palette: dark vermilion head, blue body and silhouette, gaps to usual in blue and orange."},
+palOkabe:{fr:"Okabe-Ito",en:"Okabe-Ito"},palCividis:{fr:"Cividis",en:"Cividis"},palTol:{fr:"Tol Bright",en:"Tol Bright"},
+dec1:{fr:"Teinte de la silhouette : une seule rampe par palette, tête comprise, pour que la tête se lise comme les autres zones (bleu pour Défaut, Okabe-Ito et Tol Bright, rampe Cividis pour Cividis). La barre décomposée (3) garde la couleur de tête de la palette.",en:"Silhouette shade: a single ramp per palette, head included, so the head reads like the other zones (blue for Default, Okabe-Ito and Tol Bright, the Cividis ramp for Cividis). The split bar (3) keeps the palette’s head color."},
 dec2:{fr:"Toutes armes : la tête de la silhouette compte aussi les touches du Needler, qui n’a pas de tir à la tête ; le bloc Précision les écarte. La silhouette affiche donc {a} quand le bloc affiche {b}.",en:"All weapons: the silhouette’s head also counts Needler hits, a weapon without headshots; the Accuracy block leaves them out. The silhouette thus shows {a} where the block shows {b}."},
-dec3:{fr:"Échelle des teintes fixe, de 0 à 50 % des touches, pour comparer deux armes d’un coup d’œil. Une échelle propre à chaque arme ferait mieux ressortir sa zone la plus touchée, mais tromperait d’une arme à l’autre.",en:"Fixed shade scale, from 0 to 50% of hits, to compare two weapons at a glance. A per-weapon scale would bring out its most-hit zone better, but would mislead from one weapon to the next."},
+dec3:{fr:"Cinq paliers fixes de 10 points (moins de 10 %, puis jusqu’à 40 % et plus), pour comparer deux armes d’un coup d’œil et garder des teintes bien distinctes. Une échelle propre à chaque arme ferait mieux ressortir sa zone la plus touchée, mais tromperait d’une arme à l’autre.",en:"Five fixed 10-point steps (under 10%, then up to 40% and more), to compare two weapons at a glance and keep shades clearly distinct. A per-weapon scale would bring out its most-hit zone better, but would mislead from one weapon to the next."},
 dec4:{fr:"Needler : tête à 0 %. Si le décodeur publie la zone touchée même pour une arme sans tir à la tête, la tête y aura une petite part ; la maquette suppose que non.",en:"Needler: head at 0%. If the decoder publishes the zone hit even for a weapon without headshots, the head will get a small share; the mockup assumes it does not."},
 dec5:{fr:"Tendances : la couleur compare chaque case à la moyenne des mois de sa ligne. Une hausse régulière se lit donc orangé à gauche, bleu à droite. Pour le torse ou les jambes, « au-dessus de l’habitude » n’est ni bien ni mal.",en:"Trends: the color compares each cell with its row’s monthly average. A steady rise thus reads orange on the left, blue on the right. For the torso or legs, “above usual” is neither good nor bad."}
 };
-const st={lang:'fr',theme:'auto',width:'normal',w:'all',ex:'normal',pin:null,bw:'all',bpin:null,dw:'all',dlow:false,dunk:false,seen:{},swA:false,swB:false};
+const st={lang:'fr',theme:'auto',palette:'default',width:'normal',w:'all',ex:'normal',pin:null,bw:'all',bpin:null,dw:'all',dlow:false,dunk:false,seen:{},swA:false,swB:false};
 const t=(k,v={})=>{const e=T[k];if(!e)throw new Error('texte manquant : '+k);return e[st.lang].replace(/\{(\w+)\}/g,(_,n)=>v[n]??'')};
 const loc=()=>st.lang==='en'?'en-US':'fr-FR';
 const p0=v=>new Intl.NumberFormat(loc(),{style:'percent',maximumFractionDigits:0}).format(v);
@@ -382,7 +390,35 @@ function precCard(list,all,o){
   :`<span><i class="sw h"></i>${esc(t('lHead'))}</span><span><i class="sw c"></i>${esc(t('lBody'))}</span><span><i class="sw m"></i>${esc(t('lMiss'))}</span>`;
  return `<div class="card prec" data-card="prec">${head(t('precT'),t('precInfo'),o.ctx)}${rows}<div class="leg">${leg}</div></div>`}
 
-/* ---------- silhouette (dessin) ---------- */
+/* ---------- palettes d'accessibilité ---------- */
+// tête, corps, inconnu : valeurs des jetons de précision de l'application (une valeur par palette, deux thèmes).
+// light / dark : rampe à cinq paliers de la silhouette, du moins touché au plus touché ; en clair elle fonce, en sombre elle s'éclaircit.
+// Chaque palier tient 3:1 contre la carte et la piste du thème ; deux paliers voisins sont à ΔE OKLab ≥ 8,5, aussi sous protanopie et deutéranopie.
+const PAL={
+ default:{head:'#EA299B',body:'#2F6FE0',unk:'#6E7069',above:'#2F6FE0',below:'#D9730D',
+  light:['#4485f8','#2464d4','#0144af','#002b77','#001543'],dark:['#3074ed','#5c97ff','#91bafe','#c5dafe','#f7faff']},
+ 'okabe-ito':{head:'#D55E00',body:'#0B7AC0',unk:'#888888',above:'#0072B2',below:'#D55E00',
+  light:['#3592d4','#0571b0','#035382','#023657','#001b30'],dark:['#1382c7','#53a1dd','#82c0f3','#b8defe','#f6fbfe']},
+ cividis:{head:'#BE7C1C',body:'#0B7AC0',unk:'#7D6D6E',above:'#0B7AC0',below:'#BE7C1C',
+  light:['#8f8b6d','#6d6e74','#4c546c','#293b5f','#00224e'],dark:['#747476','#979069','#bcac55','#e1c752','#fee839']},
+ 'tol-bright':{head:'#D63C17',body:'#0077BB',unk:'#888888',above:'#0077BB',below:'#EE7733',
+  light:['#3091d7','#0471b2','#025283','#013658','#001b30'],dark:['#0582cb','#50a1e0','#80c0f5','#b9defe','#f6fbff']}};
+const SURF={light:{card:'#FCFDFF',track:'#EEF2F7'},dark:{card:'#171717',track:'#262626'}};
+// barre décomposée : segment -> palier de la rampe (ou jeton) ; « stripe » = hachures du fond de carte, 45 % de la surface
+const BARMAP=[['head','head'],['torso',4],['pelvis',2],['armL',0],['armR',0,1],['legL',3],['legR',3,1],['none','unk'],['miss','track']];
+const STRIPE=.45;
+const STEP_EDGES=[.1,.2,.3,.4];
+const stepOf=s=>STEP_EDGES.filter(e=>s>=e).length;
+const lumH=h=>{const f=c=>{c/=255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)};const [r,g,b]=[1,3,5].map(i=>f(parseInt(h.slice(i,i+2),16)));return .2126*r+.7152*g+.0722*b};
+const ctr=(a,b)=>{const x=lumH(a),y=lumH(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const textOn=h=>ctr(h,'#000000')>=ctr(h,'#ffffff')?'#000000':'#ffffff';
+{let css='';for(const [k,p] of Object.entries(PAL)){
+  css+=`:root[data-palette="${k}"]{--head:${p.head};--body:${p.body};--unk:${p.unk};--above:${p.above};--below:${p.below};`+
+   p.light.map((c,i)=>`--r${i}:light-dark(${c},${p.dark[i]});--t${i}:light-dark(${textOn(c)},${textOn(p.dark[i])});`).join('')+'}\n'}
+ const el=document.createElement('style');el.id='palcss';el.textContent=css;document.head.appendChild(el)}
+window.ZONES_A11Y={PAL,SURF,BARMAP,STRIPE,stepOf,textOn};
+
+/* ---------- silhouette : Spartan en armure, vue de face ---------- */
 const MX=x=>320-x,pt=p=>p[0]+','+p[1],mp=p=>[MX(p[0]),p[1]];
 // forme symétrique : moitié gauche de l'écran, du haut au bas de l'axe, puis miroir
 function sym(start,segs){let d='M'+pt(start),cur=start;const h=[];
@@ -391,46 +427,56 @@ function sym(start,segs){let d='M'+pt(start),cur=start;const h=[];
  return d+'Z'}
 function limb(start,segs,mir){const m=mir?mp:p=>p;return 'M'+pt(m(start))+segs.map(s=>(s.length===1?'L':'C')+s.map(p=>pt(m(p))).join(' ')).join('')+'Z'}
 const mirD=d=>d.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,x,y)=>MX(+x)+','+y);
-const ARM=[[118,96],[[[104,90],[86,94],[80,106]],[[75,116],[76,128],[82,136]],[[80,150]],[[78,166],[76,180],[74,194]],[[70,226]],[[68,236],[70,246],[78,250]],[[86,254],[94,248],[94,238]],[[98,206]],[[99,196],[101,186],[103,176]],[[106,148]],[[110,142],[114,134],[114,124]],[[114,112],[118,104],[118,96]]]];
-const LEG=[[130,234],[[[156,244]],[[157,262]],[[155,300]],[[155,306],[157,312],[157,318]],[[155,356]],[[159,374]],[[160,384],[154,388],[146,388]],[[124,388]],[[116,388],[114,382],[119,374]],[[124,356]],[[121,318]],[[120,310],[121,303],[123,296]],[[121,262]],[[120,248],[123,238],[130,234]]]];
+// bras : épaulière qui déborde, bras, avant-bras et gantelet plus larges
+const ARM=[[126,100],[[[110,88],[76,90],[64,108]],[[56,120],[58,142],[70,152]],[[86,154]],[[82,162]],[[80,196]],[[70,200]],[[63,214],[61,236],[65,252]],[[67,262]],[[60,272],[62,290],[76,294]],[[89,298],[101,291],[100,278]],[[102,262]],[[109,248],[109,220],[105,200]],[[103,196]],[[104,162]],[[112,155]],[[122,148],[128,132],[128,116]],[[128,108],[127,103],[126,100]]]];
+// jambe : cuissard, genouillère, botte massive, pied légèrement écarté
+const LEG=[[156,244],[[[157,268]],[[152,304]],[[158,308],[158,330],[151,336]],[[148,366]],[[151,372]],[[154,384],[155,396],[150,402]],[[104,402]],[[96,402],[93,394],[100,386]],[[106,372]],[[110,338]],[[102,334],[102,310],[112,305]],[[117,270]],[[117,254],[122,244],[130,238]]]];
 // vue de face : le côté droit de la cible est à gauche de l'écran
 const SHAPE={legR:limb(...LEG,false),legL:limb(...LEG,true),
- torso:sym([160,86],[[[148,86]],[[145,94]],[[122,98]],[[112,100],[108,106],[109,116]],[[114,150]],[[116,170],[120,186],[126,202]],[[160,202]]]),
- pelvis:sym([160,199],[[[127,199]],[[122,222]],[[122,232],[128,238],[138,240]],[[150,242]],[[160,254]]]),
+ torso:sym([160,95],[[[144,95]],[[141,106]],[[124,108]],[[112,110],[107,118],[107,130]],[[110,152]],[[112,172],[117,188],[124,200]],[[160,200]]]),
+ pelvis:sym([160,198],[[[124,198]],[[122,214]],[[128,216]],[[133,238]],[[135,246],[141,250],[148,250]],[[154,250]],[[160,262]]]),
  armR:limb(...ARM,false),armL:limb(...ARM,true),
- head:sym([160,16],[[[144,16],[131,28],[131,44]],[[126,48]],[[126,64]],[[131,67]],[[132,76],[138,81],[146,83]],[[160,84]]])};
+ head:sym([160,12],[[[140,12],[125,22],[123,40]],[[121,50]],[[115,52],[115,70],[121,72]],[[125,80]],[[129,88],[140,92],[150,93]],[[160,95]]])};
 const ORDER=['legR','legL','torso','pelvis','armR','armL','head'];
-const VISOR=sym([160,38],[[[150,38],[139,39],[137,46]],[[138,56]],[[139,63],[149,67],[160,68]]]);
-const DL=['M82,124 Q96,116 113,120','M72,212 L97,216','M128,304 Q139,299 150,304 L150,318 Q139,323 128,318 Z','M121,364 L156,366'];
-const DECO=['M126,122 Q160,138 194,122','M160,140 L160,196','M139,168 L181,168','M141,184 L179,184','M126,207 L194,207','M151,77 L169,77',...DL,...DL.map(mirD)].join(' ');
-const LB={head:{a:[180,28],s:'R',y:34},armR:{a:[84,204],s:'L',y:204},armL:{a:[236,204],s:'R',y:204},legR:{a:[139,336],s:'L',y:336},legL:{a:[181,336],s:'R',y:336}};
-const PILL={torso:[160,152],pelvis:[160,222]};
+// visière d'une pièce : bandeau large et bas, légèrement trapézoïdal
+const VISOR=sym([160,42],[[[131,43]],[[127,43],[126,46],[127,49]],[[133,63]],[[134,66],[137,67],[140,67]],[[160,68]]]);
+const GLINT='M134,47 L153,46 L147,54 L136,55 Z';
+const DL=['M118,56 L122,56 L122,68 L118,68','M125,76 L137,70','M76,108 Q98,98 122,104','M68,142 Q92,134 116,146','M66,214 L106,214','M67,262 L102,262','M68,282 L98,284',
+ 'M115,118 L155,115 L155,146 Q134,152 117,146 Z','M119,278 L154,282','M110,312 Q130,304 154,312 L151,330 Q130,337 112,330 Z','M107,368 L149,369','M98,394 L152,395'];
+const DECO=['M126,38 Q160,27 194,38','M149,72 L171,72 L168,86 L152,86 Z','M146,100 L174,100','M141,106 L179,106','M160,114 L160,148','M126,188 L194,188',
+ 'M122,214 L198,214','M150,200 L170,200 L170,213 L150,213 Z','M155,206.5 L165,206.5',...DL,...DL.map(mirD)].join(' ');
+const LB={head:{a:[186,26],s:'R',y:30},armR:{a:[84,234],s:'L',y:234},armL:{a:[236,234],s:'R',y:234},legR:{a:[130,320],s:'L',y:320},legL:{a:[190,320],s:'R',y:320}};
+const ONZ={torso:[163,179],pelvis:[229,243]};
+const VB={full:'0 6 420 402',compact:'52 6 216 402'},VBWH={full:[420,402],compact:[216,402]};
 const ZN=k=>t('z_'+k);
 function zoneTip(k,d){if(!d)return t('zoneTipUnk',{z:ZN(k)});const c=d.z[k];let s=t('zoneTip',{z:ZN(k),p:p0(c/d.touches),n:n0(c)});
  if(k==='head'&&d.x)s+='\n'+t('tipNoHead');return s}
 function figure(d,o){const X=o.compact?0:50,sc=k=>d?d.z[k]/d.touches:0;let g='';
- ORDER.forEach((k,i)=>{const s=sc(k),ti=Math.round(Math.min(s/.5,1)*100),tip=esc(zoneTip(k,d));
-  g+=`<path class="zone${o.pin===k?' pin':''}" data-zone="${k}" data-share="${d?s.toFixed(4):''}" tabindex="0" role="button" aria-label="${tip}" data-tip="${tip}" d="${SHAPE[k]}" style="--d:${i*45}ms${d?`;fill:color-mix(in oklab,var(--zhi) ${ti}%,var(--zlo))`:''}"/>`});
- g+=`<path class="visor" d="${VISOR}"/><path class="glint" d="M142,46 Q149,42 157,42"/><path class="deco" d="${DECO}"/>`;
+ ORDER.forEach((k,i)=>{const s=sc(k),tip=esc(zoneTip(k,d));
+  g+=`<path class="zone${o.pin===k?' pin':''}" data-zone="${k}" data-share="${d?s.toFixed(4):''}" data-step="${d?stepOf(s):''}" tabindex="0" role="button" aria-label="${tip}" data-tip="${tip}" d="${SHAPE[k]}" style="--d:${i*45}ms${d?`;fill:var(--r${stepOf(s)})`:''}"/>`});
+ g+=`<path class="visor" d="${VISOR}" fill="url(#vg-${o.key})"/><path class="glint" d="${GLINT}"/><path class="deco" d="${DECO}"/>`;
  let lab='';
  if(!o.compact){
-  for(const [k,L] of Object.entries(LB)){const ax=L.a[0]+X,ay=L.a[1],R=L.s==='R',lx=R?310:110,tx=R?314:106,anc=R?'start':'end';
+  for(const [k,L] of Object.entries(LB)){const ax=L.a[0]+X,ay=L.a[1],R=L.s==='R',lx=R?316:104,tx=R?320:100,anc=R?'start':'end';
    lab+=`<g class="zlab" data-zone-label="${k}" data-tip="${esc(zoneTip(k,d))}"><path class="lead" d="M${lx},${L.y+1} L${ax},${ay}"/><circle cx="${ax}" cy="${ay}" r="2.6"/><text class="zn" x="${tx}" y="${L.y-4}" text-anchor="${anc}">${esc(ZN(k))}</text><text class="zp" x="${tx}" y="${L.y+13}" text-anchor="${anc}">${d?esc(p0(sc(k))):'—'}</text></g>`}
-  for(const [k,[cx,cy]] of Object.entries(PILL)){const v=d?p0(sc(k)):'—',w=Math.round((ZN(k).length+v.length+1)*5.7+14);
-   lab+=`<g class="pill" data-zone-label="${k}" data-tip="${esc(zoneTip(k,d))}"><rect x="${cx+X-w/2}" y="${cy-10}" width="${w}" height="19" rx="9.5"/><text x="${cx+X}" y="${cy+3.5}" text-anchor="middle"><tspan class="pn">${esc(ZN(k))}</tspan> <tspan class="pp">${esc(v)}</tspan></text></g>`}}
- const vb=o.compact?'62 10 196 384':'0 8 420 388';
- return `<svg class="fig${d?'':' unk'}${o.anim?' anim':o.sw?' sw':''}${o.compact?' compact':''}" viewBox="${vb}" role="img" aria-label="${esc(o.aria)}"><g transform="translate(${X},0)">${g}</g>${lab}</svg>`}
+  // libellés posés sur le torse et le bassin : noir ou blanc selon le palier (contraste ≥ 4,5:1)
+  for(const [k,[y1,y2]] of Object.entries(ONZ)){const f=d?` style="fill:var(--t${stepOf(sc(k))})"`:'';
+   lab+=`<g class="onz" data-zone-label="${k}" data-tip="${esc(zoneTip(k,d))}"><text x="${160+X}" y="${y1}" text-anchor="middle"${f}>${esc(ZN(k))}</text><text class="op" x="${160+X}" y="${y2}" text-anchor="middle"${f}>${d?esc(p0(sc(k))):'—'}</text></g>`}}
+ const v=o.compact?'compact':'full',[w,h]=VBWH[v];
+ const defs=`<defs><linearGradient id="vg-${o.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".45" stop-color="#e0a628"/><stop offset="1" stop-color="#94600e"/></linearGradient></defs>`;
+ return `<div class="figbox${o.compact?' compact':''}" data-figbox="${o.key}"><svg class="fig${d?'':' unk'}${o.anim?' anim':o.sw?' sw':''}" viewBox="${VB[v]}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(o.aria)}">${defs}<g transform="translate(${X},0)">${g}</g>${lab}</svg></div>`}
+const stepLabel=i=>i===0?'< '+p0(STEP_EDGES[0]):i===4?'≥ '+p0(STEP_EDGES[3]):n0(STEP_EDGES[i-1]*100)+'–'+p0(STEP_EDGES[i]);
 function zonesCard(list,all,o){const d=getW(list,all,o.sel),unk=o.ex==='unknown';
  const opts=[all,...list].map(w=>`<option value="${esc(w.id)}"${w.id===o.sel?' selected':''}>${esc(nm(w.n))}</option>`).join('');
  const tool=o.compact?'':`<label class="vh" for="${o.selId}">${esc(t('weapon'))}</label><select id="${o.selId}" data-sel="${o.key}">${opts}</select>`;
  const ctx=o.compact?o.who+' · '+nm(d.n):(unk?'—':t('hitsN',{n:n0(d.touches)}));
- const fig=figure(unk?null:d,{compact:o.compact,pin:o.pin,anim:o.anim,sw:o.sw,aria:t('figAria',{w:nm(d.n)})});
+ const fig=figure(unk?null:d,{key:o.key,compact:o.compact,pin:o.pin,anim:o.anim,sw:o.sw,aria:t('figAria',{w:nm(d.n)})});
  let foot='';
  if(unk)foot=`<p class="unkmsg">${esc(t('unkMsg'))}</p>`;
  else{foot=`<p class="nz" data-none data-tip="${esc(t('noneTip',{n:n0(d.none),p:p0(d.none/d.touches)}))}">${esc(t('noneL'))} <b>${esc(p0(d.none/d.touches))}</b> (${esc(n0(d.none))})</p>`;
   if(o.compact)foot+=`<ul class="zl">${ZK.map(k=>`<li data-zone-li="${k}" data-tip="${esc(zoneTip(k,d))}"><span>${esc(ZN(k))}</span><b>${esc(p0(d.z[k]/d.touches))}</b></li>`).join('')}</ul>`}
  if(!o.compact)foot+=`<p class="cap">${esc(t('frontCap'))}</p><p class="pinned" aria-live="polite">${o.pin?esc(zoneTip(o.pin,unk?null:d)):''}</p>`;
- const leg=o.compact||unk?'':`<div class="leg"><span class="ramp">${esc(t('rampL'))} ${esc(p0(0))}<i></i>${esc(t('rampMax',{p:p0(.5)}))}</span></div>`;
+ const leg=o.compact||unk?'':`<div class="leg"><span>${esc(t('rampL'))}</span><span class="steps">${[0,1,2,3,4].map(i=>`<span><i class="sw" style="background:var(--r${i})"></i>${esc(stepLabel(i))}</span>`).join('')}</span></div>`;
  return `<div class="card zones${unk?' is-unk':''}" data-card="zones" data-zcard="${o.key}">${head(t('zonesT'),t('zonesInfo'),ctx,tool)}${fig}${foot}${leg}</div>`}
 
 /* ---------- 1. synthèse ---------- */
@@ -446,13 +492,13 @@ function renderB(){const el=$('#pageB'),anim=!st.seen.b;
  <div class="gridB">${precCard(MATCH,MATCH_ALL,{ctx:t('ctxMatch'),pick:1,sel:st.bw})}${zonesCard(MATCH,MATCH_ALL,{key:'b',sel:st.bw,ex:'normal',pin:st.bpin,anim,sw:st.swB,compact:1,who:'Spartan A'})}</div>`;
  el.classList.toggle('still',!anim);st.seen.b=true;st.swB=false}
 /* ---------- 3. barre décomposée ---------- */
-const CZ=[['head','h'],['torso','z1'],['pelvis','z2'],['armL','z3'],['armR','z4'],['legL','z5'],['legR','z6']];
+const CZ=[['head','h'],['torso','s-torso'],['pelvis','s-pelvis'],['armL','s-armL'],['armR','s-armR'],['legL','s-legL'],['legR','s-legR']];
 function rowC(d){const T0=d.tirs,w=nm(d.n),seg=(k,c,n)=>`<i class="${c}" data-seg="${k}" style="width:${n/T0*100}%" data-tip="${esc(t('segTip',{w,z:ZN(k),n:n0(n),p:p0(n/d.touches),q:p1(n/T0)}))}"></i>`;
  const segs=CZ.map(([k,c])=>seg(k,c,d.z[k])).join('')+seg('none','u',d.none),miss=T0-d.touches;
  const small=d.x?esc(t('noHead')):`<span class="dot"></span>${esc(t('headsOfHits',{p:p0(d.tete/d.touches)}))}`;
  return `<div class="row" data-rowc="${esc(d.id)}" data-tip="${esc(t('missTip',{w,n:n0(miss),p:p1(miss/T0)}))}"><div class="lab"><b>${esc(w)}</b><small>${esc(t('shots',{n:n0(T0)}))}</small></div><div class="bar dz">${segs}</div><div class="val"><b>${p1(d.touches/T0)}</b><small>${small}</small></div></div>`}
 function renderC(){const el=$('#cardC'),anim=!st.seen.c,list=['BR75','MA40 AR','Needler'].map(id=>SYN.find(d=>d.id===id));
- const leg=CZ.map(([k,c])=>`<span><i class="sw ${c}"></i>${esc(ZN(k))}</span>`).join('')+`<span><i class="sw u"></i>${esc(t('noneL'))}</span><span><i class="sw m"></i>${esc(t('lMiss'))}</span>`;
+ const leg=CZ.map(([k,c])=>`<span><i class="sw s ${c}"></i>${esc(ZN(k))}</span>`).join('')+`<span><i class="sw u"></i>${esc(t('noneL'))}</span><span><i class="sw m"></i>${esc(t('lMiss'))}</span>`;
  el.innerHTML=`<div class="card" data-card="split">${head(t('precT'),t('precInfo'),t('ctx90'))}${list.map(rowC).join('')}<div class="leg">${leg}</div></div>`;
  el.classList.toggle('still',!anim);st.seen.c=true}
 
@@ -524,7 +570,7 @@ function renderStates(){const L=[
  ['data-state="all"','stAll','see_all'],['data-state="br"','stBR','see_br'],['data-state="needler"','stNeedler','see_needler'],
  ['data-state="unk"','stUnk','see_unk'],['data-state="h5"','stH5','see_h5'],
  ['data-dstate="br"','dBR','see_dbr'],['data-dstate="needler"','dNeedler','see_dneedler'],['data-dstate="low"','dLow','see_dlow'],['data-dstate="unk"','dUnk','see_dunk'],
- ['data-theme-set="light"','thLight','see_light'],['data-theme-set="dark"','thDark','see_dark'],['data-width-set="narrow"','wNarrow','see_narrow'],
+ ['data-palette-set="okabe-ito"','palOkabe','see_okabe'],['data-palette-set="cividis"','palCividis','see_cividis'],['data-palette-set="tol-bright"','palTol','see_tol'],['data-theme-set="light"','thLight','see_light'],['data-theme-set="dark"','thDark','see_dark'],['data-width-set="narrow"','wNarrow','see_narrow'],
  [`data-lang-set="${st.lang==='fr'?'en':'fr'}"`,'langBtn','see_lang']];
  $('#stateList').innerHTML=`<div class="str hd"><span>${esc(t('colState'))}</span><span>${esc(t('colSee'))}</span></div>`+
   L.map(([a,l,s])=>`<div class="str"><button class="btn" ${a} data-go="1">${esc(t(l))}</button><p>${esc(t(s))}</p></div>`).join('')}
@@ -541,22 +587,25 @@ const statePressed=s=>s==='unk'?st.ex==='unknown':s==='h5'?st.ex==='h5':st.ex===
 const dPressed=s=>s==='low'?st.dlow:s==='unk'?st.dunk:!st.dlow&&!st.dunk&&st.dw===SMAP[s];
 function render(){const R=document.documentElement;
  if(st.theme==='auto')R.removeAttribute('data-theme');else R.setAttribute('data-theme',st.theme);
+ R.setAttribute('data-palette',st.palette);
  R.lang=st.lang;document.title=t('docTitle');document.body.classList.toggle('narrow',st.width==='narrow');
  $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
  renderA();renderB();renderC();renderD();renderStates();renderTips();
  $$('[data-state]').forEach(b=>b.setAttribute('aria-pressed',statePressed(b.dataset.state)));
  $$('[data-dstate]').forEach(b=>b.setAttribute('aria-pressed',dPressed(b.dataset.dstate)));
  $$('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===st.theme));
+ $$('[data-palette-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paletteSet===st.palette));
  $$('[data-lang-set]').forEach(b=>{if(!b.dataset.go)b.setAttribute('aria-pressed',b.dataset.langSet===st.lang)});
  $$('[data-width-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.widthSet===st.width))}
 const goTo=id=>{const s=$(id);if(s&&typeof s.scrollIntoView==='function'){const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;s.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})}};
 const refocus=(sel,pred)=>{const n=$$(sel).find(pred);if(n)n.focus()};
 document.addEventListener('click',e=>{
- const b=e.target.closest('[data-state],[data-dstate],[data-theme-set],[data-lang-set],[data-width-set],[data-w],[data-dw],[data-zone],[data-zone-label]');
+ const b=e.target.closest('[data-state],[data-dstate],[data-theme-set],[data-palette-set],[data-lang-set],[data-width-set],[data-w],[data-dw],[data-zone],[data-zone-label]');
  if(!b)return;const D=b.dataset;
  if(D.state){const s=D.state;if(s==='unk')st.ex='unknown';else if(s==='h5')st.ex='h5';else{st.ex='normal';st.w=SMAP[s]}st.pin=null;st.swA=true;render();if(D.go)goTo('#secA');return}
  if(D.dstate){const s=D.dstate;if(s==='low'){st.dlow=true;st.dunk=false}else if(s==='unk'){st.dunk=true;st.dlow=false}else{st.dlow=false;st.dunk=false;st.dw=SMAP[s]}render();if(D.go)goTo('#secD');return}
  if(D.themeSet){st.theme=D.themeSet;render();return}
+ if(D.paletteSet){st.palette=D.paletteSet;render();return}
  if(D.langSet){st.lang=D.langSet;render();return}
  if(D.widthSet){st.width=D.widthSet;render();return}
  const sec=b.closest('[data-sec]')?.dataset.sec;
