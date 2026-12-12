@@ -1,9 +1,9 @@
-## [2026-12-12] Rejeu 3D : barre de score aux couleurs d'équipe de LevelUp, réglage « Barre de score » - En cours
+## [2026-12-12] Rejeu 3D : barre de score aux couleurs d'équipe de LevelUp, réglage « Barre de score » - Complété
 
 - **Constat** : dans la vue 3D de LevelUp, les joueurs prenaient les couleurs d'équipe de LevelUp mais la barre de score gardait le bleu et le rouge par défaut de Hindsight. Cause : l'entrée de la scène pour une page hôte (écrite dans notre fork) passait les couleurs au monde 3D, pas à l'affichage par-dessus, qui lit les réglages de Hindsight. Hindsight seul est correct (confirmé par le user) ; l'issue n°17 ouverte par erreur chez le contributeur a été fermée avec un mot d'excuse.
 - **Décision** : fork, commit `1c1ff11d` sur `fix/host-team-colors` (pas poussé) : les couleurs de la page hôte passent à la barre de score, au réticule sur un ennemi, aux repères d'objectif et à l'export ; option `SceneHost.scoreBar`. LevelUp, choix du user : interrupteur « Barre de score » dans le panneau Vue, rubrique Carte, actif par défaut, proposé dans la vue 3D seulement (grisé en 2D avec sa phrase), hors préréglages, accès rapide et interrupteur maître. Un clip garde la barre, comme son radar et son fil.
 - **Résultats** : fork : tests ciblés de la scène verts (125), `tsc` propre. LevelUp : vitest `match-replay` (settings, scene3d, i18n, ui) vert sauf un garde de la frise qui dépasse son délai sous charge et passe seul ; `tsc` attend la montée du paquet (le type `SceneHost` sans `scoreBar`).
-- **Conclusion** : la session du rejeu 3D embarque le commit du fork dans `v0.2.10-levelup.3` et monte le paquet ; puis rebase de cette branche, `tsc`, fusion dans la release. Vérification à l'écran par le user.
+- **Conclusion** : commit du fork publié dans `v0.2.10-levelup.3` (CI du fork verte), paquet monté dans la release ; branche rebasée, `tsc` propre, vitest `match-replay` (settings, scene3d, i18n, ui : 1843) vert, fusionnée dans la release. Vérification à l écran par le user.
 
 ## [2026-12-12] Rejeu 3D : versions 0.2.9 et 0.2.10 du contributeur, ouverture plus rapide d'un match sur la même carte - Complété
 
