@@ -419,34 +419,22 @@ const textOn=h=>ctr(h,'#000000')>=ctr(h,'#ffffff')?'#000000':'#ffffff';
 window.ZONES_A11Y={PAL,SURF,BARMAP,STRIPE,stepOf,textOn};
 
 /* ---------- silhouette : Spartan en armure, vue de face ---------- */
-const MX=x=>320-x,pt=p=>p[0]+','+p[1],mp=p=>[MX(p[0]),p[1]];
-// forme symétrique : moitié gauche de l'écran, du haut au bas de l'axe, puis miroir
-function sym(start,segs){let d='M'+pt(start),cur=start;const h=[];
- for(const s of segs){h.push([s,cur]);d+=(s.length===1?'L':'C')+s.map(pt).join(' ');cur=s[s.length-1]}
- for(let i=h.length-1;i>=0;i--){const [s,from]=h[i];d+=s.length===1?'L'+pt(mp(from)):'C'+[s[1],s[0],from].map(p=>pt(mp(p))).join(' ')}
- return d+'Z'}
-function limb(start,segs,mir){const m=mir?mp:p=>p;return 'M'+pt(m(start))+segs.map(s=>(s.length===1?'L':'C')+s.map(p=>pt(m(p))).join(' ')).join('')+'Z'}
-const mirD=d=>d.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,x,y)=>MX(+x)+','+y);
-// bras : épaulière qui déborde, bras, avant-bras et gantelet plus larges
-const ARM=[[126,100],[[[110,88],[76,90],[64,108]],[[56,120],[58,142],[70,152]],[[86,154]],[[82,162]],[[80,196]],[[70,200]],[[63,214],[61,236],[65,252]],[[67,262]],[[60,272],[62,290],[76,294]],[[89,298],[101,291],[100,278]],[[102,262]],[[109,248],[109,220],[105,200]],[[103,196]],[[104,162]],[[112,155]],[[122,148],[128,132],[128,116]],[[128,108],[127,103],[126,100]]]];
-// jambe : cuissard, genouillère, botte massive, pied légèrement écarté
-const LEG=[[156,244],[[[157,268]],[[152,304]],[[158,308],[158,330],[151,336]],[[148,366]],[[151,372]],[[154,384],[155,396],[150,402]],[[104,402]],[[96,402],[93,394],[100,386]],[[106,372]],[[110,338]],[[102,334],[102,310],[112,305]],[[117,270]],[[117,254],[122,244],[130,238]]]];
+// tracés tirés du canal alpha d'un rendu de face de l'armure (pose en A, bras rabattus de 30° vers le corps), simplifiés puis mis à l'échelle ; aucune image dans la page
 // vue de face : le côté droit de la cible est à gauche de l'écran
-const SHAPE={legR:limb(...LEG,false),legL:limb(...LEG,true),
- torso:sym([160,95],[[[144,95]],[[141,106]],[[124,108]],[[112,110],[107,118],[107,130]],[[110,152]],[[112,172],[117,188],[124,200]],[[160,200]]]),
- pelvis:sym([160,198],[[[124,198]],[[122,214]],[[128,216]],[[133,238]],[[135,246],[141,250],[148,250]],[[154,250]],[[160,262]]]),
- armR:limb(...ARM,false),armL:limb(...ARM,true),
- head:sym([160,12],[[[140,12],[125,22],[123,40]],[[121,50]],[[115,52],[115,70],[121,72]],[[125,80]],[[129,88],[140,92],[150,93]],[[160,95]]])};
+const SHAPE={"legR":"M121.6,180.9 L143.9,180.9 L146.7,195 L152.6,211.1 L153.1,211.9 L159.7,211.9 L159.7,213.9 L156.4,215 L154.6,216.7 L151.8,222.9 L151.5,224.7 L152.8,227 L149.8,236.7 L146.7,252.4 L147.4,259.5 L139.8,279.5 L135.2,295.9 L138,303.8 L138.2,318.7 L135.7,328.9 L129,341.8 L126.7,357.4 L128.5,366.9 L124.1,377.4 L124.1,378.6 L127.7,384.5 L128.2,396.3 L126.4,403.2 L117,403.7 L84.7,404 L83.2,402.5 L85.2,396.6 L90.6,390.7 L98.3,372.7 L97.2,370.7 L94.9,369.9 L94.2,361 L98,354.8 L100.1,341 L100.3,335.3 L98.3,323.8 L98.8,311.3 L102.4,300.5 L105.2,294.9 L108,292.6 L110,276.4 L109.8,269.5 L107.7,261.1 L109,259.5 L107.7,258.2 L110,210.1 L113.4,189.1 L115.2,188.8 L117.2,184.7 L120.3,183.7 Z",
+ "legL":"M176.4,180.9 L198.7,180.9 L200.2,183.7 L202.3,183.4 L203.5,187.5 L204.8,188.8 L206.9,189.1 L207.1,190.1 L210.2,208.8 L211.5,223.2 L212.3,261.8 L211,275.7 L211.7,291 L212,292.3 L215.8,296.2 L219.7,303.8 L222,312.6 L222.8,321.3 L219.7,338.4 L222,353.8 L226.6,362.2 L225.6,370.4 L223.8,371.5 L222.8,373.5 L226.1,383.5 L231.2,392.7 L234.8,396.3 L236.6,402.2 L236.6,403 L233.5,404 L223,404 L194.1,404 L192.3,398.1 L192.5,386.1 L193.6,383.3 L196.4,380.2 L196.9,376.3 L192,367.6 L192,364.8 L193.8,361.2 L193.8,359.2 L191.8,343.3 L185.6,331.3 L182.5,320.5 L182,311.5 L183.3,300.8 L184.8,298 L184.3,292.1 L180.7,277.7 L177.4,272.1 L172.6,259 L173.6,256.2 L173.6,251.3 L170.2,240.6 L171.3,238.5 L167.4,227.5 L168.2,225.7 L167.7,221.4 L164.9,216 L160,213.9 L160,211.9 L167.4,211.9 L167.9,211.1 L173.8,194.7 Z",
+ "torso":"M129.5,55.6 L129.8,57.7 L135.9,67.4 L146.4,76.9 L151.8,80.2 L168.2,80.2 L173.8,76.6 L184.3,66.9 L189.7,58.4 L190,55.6 L198.4,56.9 L200,57.9 L201,61.8 L200.2,74.8 L202.3,75.9 L202.3,122 L200.7,124.3 L202.3,127.6 L202.3,135.8 L198.7,142.5 L195.1,144 L192.8,147.1 L195.1,155.3 L195.1,156.8 L124.9,156.8 L125.2,153.5 L127.2,147.8 L127,145.8 L125.2,143.7 L123.6,144 L122.3,142.7 L117.7,135.5 L117.7,76.4 L119.3,75.1 L120.3,57.9 Z",
+ "pelvis":"M124.9,157.1 L195.3,157.1 L201.8,158.6 L202.3,174.2 L198.4,178.1 L198.7,180.6 L176.4,180.6 L175.6,183.7 L173.6,194.7 L167.4,211.6 L153.1,211.6 L146.9,195 L144.4,181.1 L121.6,180.6 L122.3,178.1 L118,174.5 L117.7,160.1 L119.8,157.8 L123.4,158.1 Z",
+ "armR":"M117,76.4 L117.5,110.4 L122.1,118.6 L118,124.8 L115.4,123.8 L113.1,132.7 L108,143.7 L107,145.5 L102.6,148.1 L101.9,159.4 L96.7,170.4 L93.9,173.7 L88,177.3 L82.9,183.7 L82.6,187.5 L79.6,193.2 L81.6,200.4 L78.3,201.9 L75,199.1 L72.9,200.6 L68,208 L68.3,211.6 L71.1,217.3 L70.9,219.6 L69.1,221.6 L69.1,226 L67.5,226.7 L66.2,225.7 L64.2,226.5 L62.1,224.7 L61.6,222.9 L60.6,221.4 L60.9,220.1 L59.1,217.8 L59.3,210.3 L58.3,208.3 L59.3,202.7 L58.8,201.9 L57.8,202.9 L56.3,202.9 L59.3,191.1 L63.2,184.7 L63.4,180.6 L67.5,164.2 L71.4,157.6 L74.4,149.9 L82.1,142.2 L84.2,143.2 L86,140.2 L84.7,138.6 L84.7,135.8 L80.1,130.2 L77,123.8 L76.5,120.9 L77.3,119.7 L75.7,112.2 L77.5,108.4 L77,106.9 L83.7,98.9 L83.2,96.6 L84.7,94.6 L83.7,92.5 L90.1,86.4 L95.2,83 L101.6,80.5 L106.7,86.6 L115.9,82.5 Z",
+ "armL":"M202.5,76.1 L204.1,78.2 L203.8,81.5 L213.3,86.9 L218.9,80 L229.9,86.1 L237.1,93 L236.1,94 L236.8,98.7 L243,105.8 L244.5,110.7 L243.3,123 L239.9,130.2 L235.6,135.5 L236.1,136.8 L234.3,140.2 L235.8,143.2 L237.6,142.7 L245.8,149.1 L253.2,165.5 L254.5,174.7 L257.1,180.9 L257.1,183.7 L259.6,187.5 L261.7,192.9 L264,201.6 L261.4,206 L261.2,218.8 L257.3,225.5 L253.8,229 L250.9,226 L251.2,221.1 L249.4,220.1 L249.1,217.5 L252,213.2 L252.7,209.6 L248.6,202.1 L246.1,199.6 L244.3,199.3 L241.5,202.4 L239.2,201.4 L240.4,192.7 L238.4,189.1 L237.1,184.2 L232,177.3 L226.9,174.5 L221.2,166.8 L218.4,159.9 L217.6,155.3 L218.9,150.1 L216.6,146.6 L214.3,146.6 L213,145.5 L207.6,134 L204.3,123 L203,120.9 L202.5,121.7 L201.8,120.9 L200,117.6 L199.7,115.1 L202.5,110.4 Z",
+ "head":"M159.7,13.9 L166.9,14.4 L171.3,15.7 L174.6,17.5 L178.4,21.3 L181.3,27.4 L182.3,33.6 L186.4,41.5 L187.4,54.1 L188.7,55.6 L189.7,55.6 L189.7,57.9 L184.1,66.9 L173.8,76.4 L168.2,80 L160,80 L151.8,80 L146.4,76.6 L136.2,67.4 L130,57.7 L130.3,55.6 L132.8,54.1 L134.4,40.3 L138,35.4 L139,27.4 L142.3,21 L148.5,15.9 Z"};
 const ORDER=['legR','legL','torso','pelvis','armR','armL','head'];
-// visière d'une pièce : bandeau large et bas, légèrement trapézoïdal
-const VISOR=sym([160,42],[[[131,43]],[[127,43],[126,46],[127,49]],[[133,63]],[[134,66],[137,67],[140,67]],[[160,68]]]);
-const GLINT='M134,47 L153,46 L147,54 L136,55 Z';
-const DL=['M118,56 L122,56 L122,68 L118,68','M125,76 L137,70','M76,108 Q98,98 122,104','M68,142 Q92,134 116,146','M66,214 L106,214','M67,262 L102,262','M68,282 L98,284',
- 'M115,118 L155,115 L155,146 Q134,152 117,146 Z','M119,278 L154,282','M110,312 Q130,304 154,312 L151,330 Q130,337 112,330 Z','M107,368 L149,369','M98,394 L152,395'];
-const DECO=['M126,38 Q160,27 194,38','M149,72 L171,72 L168,86 L152,86 Z','M146,100 L174,100','M141,106 L179,106','M160,114 L160,148','M126,188 L194,188',
- 'M122,214 L198,214','M150,200 L170,200 L170,213 L150,213 Z','M155,206.5 L165,206.5',...DL,...DL.map(mirD)].join(' ');
-const LB={head:{a:[186,26],s:'R',y:30},armR:{a:[84,234],s:'L',y:234},armL:{a:[236,234],s:'R',y:234},legR:{a:[130,320],s:'L',y:320},legL:{a:[190,320],s:'R',y:320}};
-const ONZ={torso:[163,179],pelvis:[229,243]};
+// visière d'une pièce (enveloppe de la visière du rendu), détail non cliquable de la tête
+const VISOR='M143.1,38.2 L148.7,38 L171.5,37.7 L172.6,38 L174.3,38.5 L177.7,40.3 L177.9,41.8 L172.6,50 L171,51.3 L170,52 L165.6,54.3 L165.1,54.6 L156.4,54.9 L156.2,54.9 L154.6,54.3 L151.5,52.8 L147.2,50 L143.3,41.3 L143.1,40.3 Z';
+const GLINT='M148,41.5 L157.7,40.8 L154.9,46.6 L148.7,47.3 Z';
+const DECO='M160,16.2 L160,33.1 M156.9,55.1 L163.6,55.1 L162.6,76.6 L158,76.6 Z M125.2,106.6 L194.8,106.6 M77.3,116.1 L113.6,113 M122.9,191.1 L124.4,256.5 M125.2,200.1 L145.7,205.2 L145.7,247.5 L125.9,250 Z M111.6,257.7 L145.7,257.7 M113.1,277.5 L142.3,277.5 M103.9,309 L136.7,309 M97.2,373 L126.4,373 M88.5,392.2 L127.7,392.2 M129,64.3 L141.8,77.1 L144.4,84.8 M121.3,133.5 L135.4,139.9 L146.9,150.1 L160,154 M242.7,116.1 L206.4,113 M197.1,191.1 L195.6,256.5 M194.8,200.1 L174.3,205.2 L174.3,247.5 L194.1,250 Z M208.4,257.7 L174.3,257.7 M206.9,277.5 L177.7,277.5 M216.1,309 L183.3,309 M222.8,373 L193.6,373 M231.5,392.2 L192.3,392.2 M191,64.3 L178.2,77.1 L175.6,84.8 M198.7,133.5 L184.6,139.9 L173.1,150.1 L160,154';
+const LB={"head":{"a":[174.6,29],"s":"R","y":30},"armR":{"a":[78,181.6],"s":"L","y":181.6},"armL":{"a":[244.3,183.1],"s":"R","y":183.1},"legR":{"a":[131.6,230.8],"s":"L","y":230.8},"legL":{"a":[188.4,230.8],"s":"R","y":230.8}};
+const ONZ={"torso":[119.4,135.5],"pelvis":[172.4]};
 const VB={full:'0 6 420 402',compact:'52 6 216 402'},VBWH={full:[420,402],compact:[216,402]};
 const ZN=k=>t('z_'+k);
 function zoneTip(k,d){if(!d)return t('zoneTipUnk',{z:ZN(k)});const c=d.z[k];let s=t('zoneTip',{z:ZN(k),p:p0(c/d.touches),n:n0(c)});
@@ -454,16 +442,17 @@ function zoneTip(k,d){if(!d)return t('zoneTipUnk',{z:ZN(k)});const c=d.z[k];let 
 function figure(d,o){const X=o.compact?0:50,sc=k=>d?d.z[k]/d.touches:0;let g='';
  ORDER.forEach((k,i)=>{const s=sc(k),tip=esc(zoneTip(k,d));
   g+=`<path class="zone${o.pin===k?' pin':''}" data-zone="${k}" data-share="${d?s.toFixed(4):''}" data-step="${d?stepOf(s):''}" tabindex="0" role="button" aria-label="${tip}" data-tip="${tip}" d="${SHAPE[k]}" style="--d:${i*45}ms${d?`;fill:var(--r${stepOf(s)})`:''}"/>`});
- g+=`<path class="visor" d="${VISOR}" fill="url(#vg-${o.key})"/><path class="glint" d="${GLINT}"/><path class="deco" d="${DECO}"/>`;
+ g+=`<path class="visor" d="${VISOR}" fill="url(#vg-${o.key})"/><path class="glint" d="${GLINT}"/><path class="deco" d="${DECO}" clip-path="url(#fc-${o.key})"/>`;
  let lab='';
  if(!o.compact){
   for(const [k,L] of Object.entries(LB)){const ax=L.a[0]+X,ay=L.a[1],R=L.s==='R',lx=R?316:104,tx=R?320:100,anc=R?'start':'end';
    lab+=`<g class="zlab" data-zone-label="${k}" data-tip="${esc(zoneTip(k,d))}"><path class="lead" d="M${lx},${L.y+1} L${ax},${ay}"/><circle cx="${ax}" cy="${ay}" r="2.6"/><text class="zn" x="${tx}" y="${L.y-4}" text-anchor="${anc}">${esc(ZN(k))}</text><text class="zp" x="${tx}" y="${L.y+13}" text-anchor="${anc}">${d?esc(p0(sc(k))):'—'}</text></g>`}
   // libellés posés sur le torse et le bassin : noir ou blanc selon le palier (contraste ≥ 4,5:1)
-  for(const [k,[y1,y2]] of Object.entries(ONZ)){const f=d?` style="fill:var(--t${stepOf(sc(k))})"`:'';
-   lab+=`<g class="onz" data-zone-label="${k}" data-tip="${esc(zoneTip(k,d))}"><text x="${160+X}" y="${y1}" text-anchor="middle"${f}>${esc(ZN(k))}</text><text class="op" x="${160+X}" y="${y2}" text-anchor="middle"${f}>${d?esc(p0(sc(k))):'—'}</text></g>`}}
+  for(const [k,[y1,y2]] of Object.entries(ONZ)){const f=d?` style="fill:var(--t${stepOf(sc(k))})"`:'',v=d?esc(p0(sc(k))):'—';
+   lab+=`<g class="onz" data-zone-label="${k}" data-tip="${esc(zoneTip(k,d))}">`+(y2==null?`<text x="${160+X}" y="${y1}" text-anchor="middle"${f}>${esc(ZN(k))} <tspan class="op">${v}</tspan></text>`
+    :`<text x="${160+X}" y="${y1}" text-anchor="middle"${f}>${esc(ZN(k))}</text><text class="op" x="${160+X}" y="${y2}" text-anchor="middle"${f}>${v}</text>`)+'</g>'}}
  const v=o.compact?'compact':'full',[w,h]=VBWH[v];
- const defs=`<defs><linearGradient id="vg-${o.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".45" stop-color="#e0a628"/><stop offset="1" stop-color="#94600e"/></linearGradient></defs>`;
+ const defs=`<defs><linearGradient id="vg-${o.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".45" stop-color="#e0a628"/><stop offset="1" stop-color="#94600e"/></linearGradient><clipPath id="fc-${o.key}"><path d="${ORDER.map(k=>SHAPE[k]).join(' ')}"/></clipPath></defs>`;
  return `<div class="figbox${o.compact?' compact':''}" data-figbox="${o.key}"><svg class="fig${d?'':' unk'}${o.anim?' anim':o.sw?' sw':''}" viewBox="${VB[v]}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(o.aria)}">${defs}<g transform="translate(${X},0)">${g}</g>${lab}</svg></div>`}
 const stepLabel=i=>i===0?'< '+p0(STEP_EDGES[0]):i===4?'≥ '+p0(STEP_EDGES[3]):n0(STEP_EDGES[i-1]*100)+'–'+p0(STEP_EDGES[i]);
 function zonesCard(list,all,o){const d=getW(list,all,o.sel),unk=o.ex==='unknown';
