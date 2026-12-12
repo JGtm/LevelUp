@@ -21,6 +21,9 @@ import "time"
 // TimeseriesQueryRequest est le corps de POST /pages/timeseries.
 type TimeseriesQueryRequest struct {
 	Filters FilterContextInput `json:"filters"`
+	// PrecisionWeapon : clé de l'arme dont la série de précision est servie (champ weapon_id de
+	// PrecisionSeries.Weapons). Vide ou inconnue = « Toutes armes ».
+	PrecisionWeapon string `json:"precision_weapon,omitempty"`
 }
 
 // ---------------------------------------------------------------------------
@@ -366,11 +369,11 @@ type TimeseriesPageResponse struct {
 	// melee/grenade/spartan + total, classes gun depuis le registre). Nil si aucun
 	// frag. Title-agnostic (spartan_ability capability-gated native_kill_mechanics).
 	FragDistribution *FragDistribution `json:"frag_distribution,omitempty"`
-	// WeaponAccuracy : précision par arme (tirs au but / tirs tirés, 0..1) sur le
-	// scope filtré — native Halo 5 ou lue du film pour Halo Infinite (`approximate`),
-	// omise sur les titres sans la donnée (nil → le front retombe sur « Outils de destruction »). MÊME builder
-	// partagé que Synthesis/Sessions (buildWeaponAccuracy). Nil si aucune arme valide.
-	WeaponAccuracy []SynthesisWeaponAccuracyEntry `json:"weapon_accuracy,omitempty"`
+	// PrecisionSeries : précision par match sur le périmètre filtré (une ligne de points par arme tirée,
+	// « Toutes armes » comprise). Les points portent la ligne de l'arme choisie par
+	// TimeseriesQueryRequest.PrecisionWeapon ; la liste des armes porte tous les choix. Nil pour un titre
+	// sans précision par arme.
+	PrecisionSeries *PrecisionSeries `json:"precision_series,omitempty"`
 	// WeaponRange : portée et dénivelé des engagements (mes frags ET mes morts, par arme),
 	// sur le MÊME scope filtré que le reste de la page. Section déplacée de la Synthèse vers
 	// l'onglet Résumé le 2026-09-13 ; même producteur, même contrat de dégradation :

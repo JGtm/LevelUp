@@ -92,12 +92,9 @@ type SessionCompareEntry struct {
 	// TopWeaponKills : frags par arme (top N) de la session, enrichis class/role — pour
 	// le breakdown recoloré par classe accolé au sunburst. Nil/vide si indisponible.
 	TopWeaponKills []SynthesisWeaponKillEntry `json:"top_weapon_kills,omitempty"`
-	// WeaponAccuracy : précision par arme de la session (Halo 5 natif ;
-	// Halo Infinite lu du film, `approximate` marqué). Omis pour les titres qui ne
-	// peuplent pas cette donnée. MÊME source/format que Synthesis (builder partagé
-	// buildWeaponAccuracy) : accuracy = tirs au but / tirs tirés (0..1), tri
-	// précision décroissante, cap top N (synthesisWeaponChartTopN).
-	WeaponAccuracy []SynthesisWeaponAccuracyEntry `json:"weapon_accuracy,omitempty"`
+	// Precision : bloc « Précision » de la session (toutes armes, par arme, part des têtes), sur les
+	// matchs de la session. Omis pour un titre sans précision par arme.
+	Precision *PrecisionBlock `json:"precision,omitempty"`
 	// WeaponTools : « Outils de destruction » du joueur sur la session — chaque frag nommé, un
 	// seul joueur (même builder que l'Escouade, squadagg.BuildWeaponTools). Nil sans frag.
 	WeaponTools *SquadWeaponTools `json:"weapon_tools,omitempty"`

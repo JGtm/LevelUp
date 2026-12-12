@@ -493,17 +493,36 @@ sufficient) et compteur du jeu par match ; ensemble des armes à tête.
 
 ### B5 — services et contrats des pages (Sonnet ; worktree `prec-api` ; après B3 et B4)
 
-- [ ] B5.1 Helper unique de chargement (best-effort, journalisation actuelle conservée) appelé par les quatre services ;
+- [x] B5.1 Helper unique de chargement (best-effort, journalisation actuelle conservée) appelé par les quatre services ;
   garde-rail : test qui refuse tout autre appel à `LoadWeaponAccuracyAggregated` ou `LoadWeaponAccuracyByMatch` hors
   du helper (règle 6).
-- [ ] B5.2 Match (endpoint de 0.5), Sessions, Synthèse, Escouade, Séries, Tendances : champs de 3.2 ; anciens champs
+  Fait : `service/weaponprecisionload` (`Load`, `LoadBlock`, `Data.Block/Series/TrendsRows`) appelé par les six pages ;
+  garde-rail `archlint/weapon_precision_chargement_unique_test.go` (quatre méthodes de lecture, AST, avec preuve que le garde mord).
+- [x] B5.2 Match (endpoint de 0.5), Sessions, Synthèse, Escouade, Séries, Tendances : champs de 3.2 ; anciens champs
   retirés (`weapon_accuracy` partout, `SynthesisWeaponAccuracyEntry`, `SquadWeaponAccuracy`, série `accuracy`
   d'Escouade selon 0.9).
-- [ ] B5.3 Locale de la requête dans les clés de cache serveur touchées (ADR 0040).
-- [ ] B5.4 Tests de service (ports simulés) par page, dont Halo 5 et capacité absente ; tests `httptest` des handlers
+  Fait : `combat_tab.precision` (Match), `precision` des deux entrées de session, `precision` (Synthèse), `precision`
+  `{weapons, players}` (Escouade), `precision_series` (Séries, paramètre de requête `precision_weapon`), `weapon_precision`
+  (Tendances). Libellés de contexte 4.2 à 4.7 : composés par le front, pas par le serveur. « Toutes armes » et les noms d'armes
+  suivent la langue de la requête (catalogue `i18n/messages/precision.toml`). Escouade des Tendances : `weapon_precision` absent
+  (service d'équipe non touché, D-16).
+- [x] B5.3 Locale de la requête dans les clés de cache serveur touchées (ADR 0040).
+  Sans objet pour le cache : aucune de ces pages n'a de cache serveur de réponse. Preuve de la langue : test de service
+  `TestWeaponPrecisionPages_LibellesDeLaLangueDeLaRequete` sur toutes les langues de `i18n.Locales()`.
+- [x] B5.4 Tests de service (ports simulés) par page, dont Halo 5 et capacité absente ; tests `httptest` des handlers
   touchés.
-- [ ] B5.5 `openapi.yaml` régénéré, `make generate-types`, `lib/api/types.ts` réexporte les nouveaux types et retire
+  Faits : `service/weapon_precision_pages_test.go`, `service/teammates/teammates_weapon_accuracy_test.go`,
+  `service/weaponprecisionload/load_test.go`, `api/handlers/weapon_precision_contract_test.go`.
+- [x] B5.5 `openapi.yaml` régénéré, `make generate-types`, `lib/api/types.ts` réexporte les nouveaux types et retire
   les anciens.
+  Fait ; diff de `openapi.yaml` : aucun chemin ne change ; schémas ajoutés `PrecisionBlock`, `PrecisionHead`, `PrecisionLine`,
+  `PrecisionMatchRef`, `PrecisionSeries`, `PrecisionSeriesPoint`, `PrecisionSeriesWeapon`, `SquadPrecision`, `SquadPrecisionPlayer`,
+  `SquadPrecisionWeapon`, `TrendsWeaponCells`, `TrendsWeaponHorizonCell`, `TrendsWeaponMonthCell`, `TrendsWeaponPrecision`,
+  `TrendsWeaponRow` ; retirés `SquadWeaponAccuracy`, `SquadWeaponAccuracyBar`, `SynthesisWeaponAccuracyEntry` ; modifiés
+  `MatchCombatTab`, `SessionCompareEntry`, `SquadPerformanceSeriesPoint`, `SynthesisPageV2Response`, `TeammatesPageResponse`,
+  `TimeseriesPageResponse`, `TrendsPageResponse`. Avant : openapi sha256 `d8dc028a...3ca07`, generated.ts sha256 `02315871...3142a7e`
+  (égaux à l'annexe 0.8). Retraits côté web : lectures des anciens champs et fichiers devenus sans lecteur (voir le journal) ; aucun
+  bloc neuf branché (F2 à F5).
 
 Gate B5 : gates communs + test de contrat ; témoin : le diff de `openapi.yaml` ne contient que les ajouts et retraits
 listés en B5.2 (comparé au hash de 0.8).
@@ -637,6 +656,18 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   prochain démarrage (révision non rangée, conforme à B2.1). Pas de nouvel essai dans la passe : à reprendre hors de ce plan.
 - 2026-12-12 — Revue B1+B2, P3-1 : les matchs sans bilan par arme sont relus à chaque passe reprise (aucune ligne, donc
   jamais « à jour »). Coût borné à un démarrage par révision ; accepté.
+- 2026-12-12 — B5 : `LoadWeaponAccuracyAggregated` n'a plus d'appelant de production (les quatre services passent par
+  `LoadWeaponAccuracyByMatch`) ; gardé par B4.1, à retirer (code mort, règle 7) avec `port.WeaponAccuracyRow` si plus lu. Non traité.
+- 2026-12-12 — B5 : `precision_weapon` (Séries) ne figure pas dans le schéma de requête de `openapi.yaml` : le corps est lu en
+  `RawBody`. Le type écrit à la main `TimeseriesQueryRequest` de `lib/api/types.ts` porte le champ. Pas de correctif.
+- 2026-12-12 — B4 avait omis `weapon_head_hits` dans `FEATURE_LABEL` (`lib/capabilities/FeatureUnavailable.tsx`, erreur `tsc`) ;
+  corrigé dans le commit de B5.
+- 2026-12-12 — B5 a déjà retiré `WeaponAccuracyChart`, `ApproximateLegend`, `SquadWeaponAccuracyBarsChart`,
+  `squadWeaponAccuracyBarsChart` et leurs tests (sans lecteur après le retrait des anciens champs) : la liste de F6 rétrécit
+  d'autant. Restent pour F2 à F6 : clés de traduction sans lecteur, clé `weapon_accuracy` de `capabilities.ts` et de `_sections.ts`,
+  libellé `accuracyTitle` de `SquadPerformanceCharts`. La capacité `weapon_accuracy` n'a plus de lecteur web : exception datée
+  dans `orphanCapabilityAllowlist` (test de parité des capacités), à retirer dès que F2 à F5 la relisent.
+- 2026-12-12 — Tendances : les libellés d'armes suivent la langue de l'en-tête de la requête (contexte), pas le champ `locale` du corps.
 - 2026-12-12 — Gate de B1 : le MA40 passe le seuil D-11 de justesse (0,059 %, 242 têtes, lignes suffisantes). Seuil inchangé.
 
 ## 12. Reprise de session
@@ -663,3 +694,7 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
   dans la piste, P2-1 et P3-1 notés en section 11.
 - 2026-12-12 — B4 close (branche `feat/precision-affichage-api`) : port, dépôt par match, totaux de têtes, compteur du jeu,
   capacité `film.weapon_head_hits` ; gates : tests `platform/duckdb`, `port`, `games`, `domain`, `service` (unitaires et `-tags=integration`), `archlint`, lint.
+- 2026-12-12 — B5 close (branche `feat/precision-affichage-api`) : services des six pages, helper unique de chargement et son
+  garde-rail, anciens champs retirés, `openapi.yaml` et `generated.ts` régénérés ; gates : tests unitaires et `-tags=integration`
+  de `domain`, `port`, `analysis`, `service`, `api`, `games`, `platform/duckdb`, `contracttest`, `archlint` seul, lint, `tsc`,
+  vitest des dossiers touchés et de `src/lib`.

@@ -127,17 +127,6 @@ export function SquadPerformanceCharts({
     [playerOrder, rowsByPlayer],
   )
 
-  // DATA-GATE accuracy : pas de capability dédiée → on regarde la donnée. Si
-  // aucun point n'a d'accuracy (tout null, cas Halo 5), on NE MONTE PAS la carte
-  // « Précision » (pas de carte titrée vide). Reste affichée pour Infinite.
-  const hasAccuracy = useMemo(
-    () =>
-      Object.values(rowsByPlayer).some((pts) =>
-        pts.some((p) => p.accuracy != null),
-      ),
-    [rowsByPlayer],
-  )
-
   const stacked = isMobile || xMatchLabels.length >= PAIR_LAYOUT_THRESHOLD
   const pairClass = stacked ? 'space-y-4' : 'grid grid-cols-1 @grille-md/page:grid-cols-2 gap-4'
 
@@ -162,21 +151,6 @@ export function SquadPerformanceCharts({
         ...commonOpts,
         metric: 'assists',
         decimals: 0,
-        chartType: 'bar',
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rowsByPlayer, colorByPlayer, playerOrder, xMatchLabels],
-  )
-
-  const buildAccuracy = useCallback(
-    () =>
-      buildPerformanceLineOption(rowsByPlayer, {
-        ...commonOpts,
-        metric: 'accuracy',
-        decimals: 1,
-        unitSuffix: ' %',
-        // accuracy déjà en 0..100 (match_participants) — pas de scale.
-        scale: 1,
         chartType: 'bar',
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -319,18 +293,6 @@ export function SquadPerformanceCharts({
           emptyMessage={emptyMessage}
         />
       </div>
-      {/* Précision : carte pleine largeur (DATA-GATE hasAccuracy). Son ancien
-          binôme « Répartition des frags » a migré vers l'onglet Synergies
-          (SquadFragSection) → on ne rend rien quand l'accuracy est absente. */}
-      {hasAccuracy && (
-        <ChartCard
-          title={labels.accuracyTitle}
-          series={series}
-          buildOption={buildAccuracy}
-          height={SUBCHART_HEIGHT}
-          emptyMessage={emptyMessage}
-        />
-      )}
       <div className={pairClass}>
         <ChartCard
           title={labels.kdaTitle}

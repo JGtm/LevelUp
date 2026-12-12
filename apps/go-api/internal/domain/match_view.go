@@ -485,6 +485,9 @@ type MatchCombatTab struct {
 	FragDistribution *FragDistribution `json:"frag_distribution,omitempty"`
 	// WeaponTools : « Outils de destruction » du joueur de la page (squadagg.BuildWeaponTools).
 	WeaponTools *SquadWeaponTools `json:"weapon_tools,omitempty"`
+	// Precision : bloc « Précision » du joueur de la page sur ce match (toutes armes, par arme, part des
+	// têtes). Nil pour un titre sans précision par arme.
+	Precision *PrecisionBlock `json:"precision,omitempty"`
 
 	// KillDistanceByWeapon : POC (LOT G.3, 2026-08-30, plan retours-utilisateur
 	// §3bis DEC-8) — kills mesurés et distance tueur-victime moyenne par arme,

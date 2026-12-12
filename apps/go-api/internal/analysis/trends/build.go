@@ -59,6 +59,13 @@ func BuildSolo(matches []Match, opts Options) domain.TrendsPageResponse {
 	}
 }
 
+// Scope retourne les matchs que BuildSolo lit pour la chaîne gameType (tous si vide) à l'instant now : ceux
+// qui ne commencent pas après now, de la chaîne demandée. Les autres blocs de la page (précision par arme)
+// se calculent sur ce même périmètre.
+func Scope(matches []Match, now time.Time, gameType string) []Match {
+	return filterChain(upTo(matches, now), gameType)
+}
+
 // upTo retourne les matchs qui ne commencent pas après now.
 func upTo(ms []Match, now time.Time) []Match {
 	out := make([]Match, 0, len(ms))

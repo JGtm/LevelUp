@@ -21,11 +21,6 @@ import { TimeseriesKdaDensity } from './TimeseriesKdaDensity'
 import { FragSunburst } from '@/components/charts/FragSunburst'
 import { FragWeaponBreakdown } from '@/components/charts/FragWeaponBreakdown'
 import { buildFragDetailBreakdown } from '@/components/charts/fragDetailBreakdown'
-// Précision par arme : réutilise le graphe Synthesis (recoloré par classe + survol lié)
-// — même choix que la page Sessions. Import cross-feature durable déclaré
-// (timeseries=>synthesis, cf. tools/lint-cross-feature-imports.mjs), analogue à
-// session-detail=>synthesis.
-import { WeaponAccuracyChart } from '@/components/charts/WeaponAccuracyChart'
 import {
   TimeseriesAssistsTrend,
   TimeseriesAvgLifeTrend,
@@ -120,12 +115,9 @@ export function TimeseriesSummaryTab({
   const roleLabel = (r: string) => formatMessage(fragsManifest, `frags.role.${r}` as never, appLocale)
   const detailTitle = formatMessage(fragsManifest, 'frags.charts.detail_title', appLocale)
   // Armes du registre normalisées (label/kills/classe) : alimentent « Outils de
-  // destruction » (buildFragDetailBreakdown) ET la recoloration par classe du graphe
-  // précision (l'entrée précision de l'API ne porte pas la classe).
+  // destruction » (buildFragDetailBreakdown).
   const topWeaponsMapped = (data.top_weapons ?? []).map((w) => ({ label: w.label, kills: w.kills, class: w.class }))
   const breakdown = buildFragDetailBreakdown(data.frag_distribution ?? null, topWeaponsMapped, { roleLabel, classLabel })
-  // Précision par arme native (Halo 5) ; vide sur Infinite → 2e rangée = tendance FDA seule.
-  const accuracy = data.weapon_accuracy ?? []
   const fdaTrend = (
     <TimeseriesKdaValueTrend
       title={fieldMappings?.fields['kda']?.label ?? 'FDA'}
@@ -282,30 +274,14 @@ export function TimeseriesSummaryTab({
         />
       </div>
 
-      {/* Précision par arme (Halo 5 natif, survol lié au sunburst) | Tendance FDA. Titre
-          sans précision native (Infinite → weapon_accuracy vide) : la tendance FDA occupe
-          seule la largeur (pas de colonne vide). */}
-      {/* Précision par arme (Halo 5 natif) | FDA : la précision native est Halo-5-only
-          et exclut `expected_stats` → le chart Écart (masqué sur H5) ne s'insère pas ici. */}
-      {accuracy.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
-          <WeaponAccuracyChart
-            weapons={accuracy}
-            weaponKills={topWeaponsMapped}
-            hoveredClass={hoveredClass}
-            onClassHover={setHoveredClass}
-            fillHeight
-          />
-          {fdaTrend}
-        </div>
-      ) : hasExpectedStats ? (
+      {hasExpectedStats ? (
         // FDA | Écart au FDA attendu, côte à côte (D1 : l'Écart à droite du FDA).
         <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
           {fdaTrend}
           {fdaGapTrend}
         </div>
       ) : (
-        // Ni précision native ni FDA attendu → FDA seul, pleine largeur.
+        // Sans FDA attendu → FDA seul, pleine largeur.
         <div className="grid grid-cols-1 gap-6">{fdaTrend}</div>
       )}
 

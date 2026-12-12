@@ -10,14 +10,18 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"levelup/go-api/internal/analysis/sessionusage"
 	"levelup/go-api/internal/analysis/trends"
+	"levelup/go-api/internal/analysis/weaponprecision"
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/observability/timing"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/roletimeload"
+	"levelup/go-api/internal/service/weaponprecisionload"
 )
 
 // trendsSampleDays : profondeur des lectures d'objectif, d'équipement et de
@@ -72,6 +76,13 @@ func (s *TrendsService) WithEquipmentUsage(repo port.SessionUsageRepository) *Tr
 func (s *TrendsService) WithMedals(medals port.MedalsByXUIDRepository, defs port.MedalDefinitionsRepository) *TrendsService {
 	s.medals = medals
 	s.medalDefs = defs
+	return s
+}
+
+// WithWeaponAccuracy branche la lecture de la précision par match et par arme (carte « Précision par
+// arme »). Nil, ou titre sans source : la carte est absente.
+func (s *TrendsService) WithWeaponAccuracy(repo port.WeaponAccuracyRepository) *TrendsService {
+	s.weaponAccuracy = repo
 	return s
 }
 
@@ -249,4 +260,42 @@ func (s *TrendsService) readMedals(ctx context.Context, ids []string, locale str
 // défaut).
 func trendsLocale(locale string) string {
 	return string(i18n.Parse(locale))
+}
+
+// trendsBlockWeaponPrecision nomme la carte de précision dans les journaux.
+const trendsBlockWeaponPrecision = "weapon_precision"
+
+// weaponPrecision calcule la carte « Précision par arme » sur le périmètre de la matrice (scope : mêmes
+// matchs que BuildSolo), pour les matchs des trendsSampleDays derniers jours. Nil (carte absente) si la
+// source n'est pas câblée, le xuid du joueur est inconnu, le périmètre est vide ou le titre n'a aucune
+// source de précision par arme.
+func (s *TrendsService) weaponPrecision(
+	ctx context.Context, scope []trends.Match, now time.Time,
+) *domain.TrendsWeaponPrecision {
+	if s.weaponAccuracy == nil || s.playerXUID == "" {
+		return nil
+	}
+	defer timing.FromContext(ctx).Section("trends_weapon_precision")()
+	since := now.Add(-trendsSampleDays * 24 * time.Hour)
+	matches := make([]weaponprecision.ScopeMatch, 0, len(scope))
+	for i := range scope {
+		if scope[i].ID != "" && !scope[i].Start.Before(since) {
+			matches = append(matches, weaponprecision.ScopeMatch{ID: scope[i].ID, Start: scope[i].Start})
+		}
+	}
+	if len(matches) == 0 {
+		return nil
+	}
+	d := weaponprecisionload.Load(ctx, s.weaponAccuracy, weaponprecisionload.Scope{
+		Slug:   s.titleSlug,
+		Filter: port.WeaponAccuracyFilters{MatchIDs: weaponprecisionload.MatchIDs(matches), XUIDs: []string{s.playerXUID}},
+		Caller: "trends " + trendsBlockWeaponPrecision,
+	})
+	if d == nil {
+		return nil
+	}
+	rows := d.TrendsRows(ctx, s.playerXUID, matches, weaponprecision.TrendsOptions{
+		Now: now, Loc: s.loc, MaxWeapons: weaponprecision.TrendsMaxWeapons,
+	})
+	return &domain.TrendsWeaponPrecision{Rows: rows}
 }

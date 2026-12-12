@@ -1074,14 +1074,11 @@ export type SquadWeaponToolLine = components['schemas']['SquadWeaponToolLine']
  *  triées par total décroissant, « Non attribué » en dernier. Aucun plafond. */
 export type SquadWeaponTools = components['schemas']['SquadWeaponTools']
 
-/** Une ligne du comparatif « Précision par rôle » (Escouade) : précision + tirs par joueur,
- *  agrégés PAR RÔLE d'arme (precision/automatic/sniper/…). Shim du schéma OpenAPI (contrat
- *  fidèle : role + accuracy_by_player + shots_fired_by_player + total_shots_squad). */
-export type SquadWeaponAccuracyBar = components['schemas']['SquadWeaponAccuracyBar']
-
-/** Données du comparatif « Précision par rôle » multi-joueurs (barres groupées horizontales).
- *  Précision NATIVE Halo 5 ; absent sur Infinite (capability weapon_accuracy). */
-export type SquadWeaponAccuracy = components['schemas']['SquadWeaponAccuracy']
+/** Bloc « Précision » multi-joueurs de l'Escouade : une liste d'armes (« Toutes armes » d'abord) et un
+ *  bloc par joueur sur les matchs partagés. Absent pour un titre sans précision par arme. */
+export type SquadPrecision = components['schemas']['SquadPrecision']
+export type SquadPrecisionPlayer = components['schemas']['SquadPrecisionPlayer']
+export type SquadPrecisionWeapon = components['schemas']['SquadPrecisionWeapon']
 
 /** Breakdown mécaniques natives Halo 5 par coéquipier (barres empilées, Escouade). */
 export type SquadKillMechanics = components['schemas']['SquadKillMechanics']
@@ -1260,9 +1257,8 @@ export interface SynthesisPageResponse {
   // Répartition hiérarchique des frags v2 (sunburst classe→rôle) — title-agnostic.
   frag_distribution?: FragDistribution
 
-  // Précision par arme (Halo 5 natif) — toutes les armes tirées, accuracy 0..1.
-  // Omis pour les titres qui ne peuplent pas weapon_accuracy (Infinite).
-  weapon_accuracy?: SynthesisWeaponAccuracyEntry[]
+  // Bloc « Précision » : toutes armes, par arme, part des têtes. Omis pour un titre sans précision par arme.
+  precision?: PrecisionBlock
   // PLAN_COMBAT_PROFILE_WIRING Phase 1
   combat_profile?: CombatProfileBlock | null
   // KPI objectifs (cumul CTF/Zones/Oddball sur le scope) — omis pour un titre sans
@@ -1294,8 +1290,22 @@ export type ObjectiveKillsPeriodPoint = components['schemas']['ObjectiveKillsPer
 
 export type SynthesisWeaponKillEntry = components['schemas']['SynthesisWeaponKillEntry']
 
-// Précision par arme — accuracy en unité 0..1 (le composant multiplie par 100).
-export type SynthesisWeaponAccuracyEntry = components['schemas']['SynthesisWeaponAccuracyEntry']
+// Bloc « Précision » (toutes armes, par arme, part des têtes) servi par les pages Match, Sessions, Synthèse
+// et Escouade ; accuracy en unité 0..1 (le composant multiplie par 100).
+export type PrecisionBlock = components['schemas']['PrecisionBlock']
+export type PrecisionLine = components['schemas']['PrecisionLine']
+export type PrecisionHead = components['schemas']['PrecisionHead']
+export type PrecisionMatchRef = components['schemas']['PrecisionMatchRef']
+// Série de précision par match des Séries temporelles (liste d'armes + points de l'arme choisie).
+export type PrecisionSeries = components['schemas']['PrecisionSeries']
+export type PrecisionSeriesPoint = components['schemas']['PrecisionSeriesPoint']
+export type PrecisionSeriesWeapon = components['schemas']['PrecisionSeriesWeapon']
+// Carte « Précision par arme » de Tendances (vue Solo).
+export type TrendsWeaponPrecision = components['schemas']['TrendsWeaponPrecision']
+export type TrendsWeaponRow = components['schemas']['TrendsWeaponRow']
+export type TrendsWeaponCells = components['schemas']['TrendsWeaponCells']
+export type TrendsWeaponMonthCell = components['schemas']['TrendsWeaponMonthCell']
+export type TrendsWeaponHorizonCell = components['schemas']['TrendsWeaponHorizonCell']
 
 // Portée par arme (frags ET morts) — le bloc entier, ses lignes, un côté, une arme sous
 // le seuil de publication, et le proxy d'entame. Re-exports du contrat OpenAPI : la forme
@@ -1631,6 +1641,9 @@ export type TimeseriesDistributionsTab = components['schemas']['TimeseriesDistri
 
 export interface TimeseriesQueryRequest {
   filters: FilterContextInput
+  /** Clé de l'arme dont la série de précision est servie (`weapon_id` de `precision_series.weapons`) ;
+   *  absente ou vide = « Toutes armes ». */
+  precision_weapon?: string
 }
 
 /** RankDelta — delta de skill rating sur le scope. Miroir Go domain.RankDelta.

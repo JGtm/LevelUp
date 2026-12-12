@@ -125,7 +125,10 @@ func (r *ServiceRegistry) MatchView(ctx context.Context, slug string) (port.Matc
 		WithReplay3D(r.replay3DSourceFor(pdb.TitleSlug)).
 		// Indicateur « analyse du film en cours » de l'en-tête (porte de titre :
 		// registry_analysis_pending.go).
-		WithAnalysisPending(r.analysisPendingFor(pdb))
+		WithAnalysisPending(r.analysisPendingFor(pdb)).
+		// Précision par arme du joueur de la page sur ce match (onglet Arsenal) ; le dépôt se
+		// dégrade seul sur un titre sans source.
+		WithWeaponAccuracyRepo(duckdb.NewWeaponAccuracyRepo(pdb))
 	// Timeline objectif v3 + positions joueurs keyframe v3 : les DEUX PROJECTIONS DE
 	// L'ARTEFACT DE REJEU servies à la Match View. Câblées SOUS CONDITION : un titre qui
 	// ne déclare pas `film.replay_artifact` n'obtient AUCUN des deux loaders, et ses deux

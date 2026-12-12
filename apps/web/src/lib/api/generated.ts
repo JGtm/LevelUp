@@ -9651,6 +9651,7 @@ export interface components {
             kd_timeline: components["schemas"]["MatchKDTimelinePoint"][] | null;
             kill_distance_by_weapon?: components["schemas"]["MatchKillDistancePlayer"][] | null;
             killer_victim?: components["schemas"]["MatchKillerVictimPair"][] | null;
+            precision?: components["schemas"]["PrecisionBlock"];
             tug_of_war: components["schemas"]["MatchTugOfWarBin"][] | null;
             weapon_tools?: components["schemas"]["SquadWeaponTools"];
         };
@@ -12016,6 +12017,66 @@ export interface components {
             items: number;
             step: string;
         };
+        PrecisionBlock: {
+            detail: string;
+            head_capable: boolean;
+            incomplete_matches?: components["schemas"]["PrecisionMatchRef"][] | null;
+            /** Format: int64 */
+            match_count: number;
+            total: components["schemas"]["PrecisionLine"];
+            weapons: components["schemas"]["PrecisionLine"][] | null;
+        };
+        PrecisionHead: {
+            /** Format: double */
+            bar_share?: number;
+            /** Format: double */
+            base_hits?: number;
+            /** Format: int64 */
+            head_hits?: number;
+            /** Format: double */
+            share?: number;
+            state: string;
+        };
+        PrecisionLine: {
+            /** Format: double */
+            accuracy: number;
+            approximate?: boolean;
+            head: components["schemas"]["PrecisionHead"];
+            /** Format: double */
+            hits: number;
+            label: string;
+            /** Format: int64 */
+            shots: number;
+            weapon_id?: string;
+        };
+        PrecisionMatchRef: {
+            map_label: string;
+            match_id: string;
+        };
+        PrecisionSeries: {
+            points: components["schemas"]["PrecisionSeriesPoint"][] | null;
+            selected_weapon_id: string;
+            weapons: components["schemas"]["PrecisionSeriesWeapon"][] | null;
+        };
+        PrecisionSeriesPoint: {
+            /** Format: double */
+            base_hits?: number;
+            /** Format: int64 */
+            head_hits?: number;
+            /** Format: double */
+            hits: number;
+            map_label: string;
+            match_id: string;
+            /** Format: int64 */
+            shots: number;
+            /** Format: date-time */
+            start_time: string;
+        };
+        PrecisionSeriesWeapon: {
+            head_state: string;
+            label: string;
+            weapon_id: string;
+        };
         Preference: {
             category: string;
             delivery: string;
@@ -13029,6 +13090,7 @@ export interface components {
             participation: components["schemas"]["SessionParticipationAxis"][] | null;
             /** Format: double */
             performance_score: number | null;
+            precision?: components["schemas"]["PrecisionBlock"];
             role_time?: components["schemas"]["RoleTime"];
             /**
              * @description no_film : rien de rangé ; unmeasured : film non mesurable ; player_absent : joueur absent des mesures.
@@ -13047,7 +13109,6 @@ export interface components {
             total_matches: number;
             /** Format: int64 */
             total_perfect_kills?: number;
-            weapon_accuracy?: components["schemas"]["SynthesisWeaponAccuracyEntry"][] | null;
             weapon_tools?: components["schemas"]["SquadWeaponTools"];
             /** Format: double */
             win_rate: number;
@@ -14202,8 +14263,6 @@ export interface components {
             score: number | null;
         };
         SquadPerformanceSeriesPoint: {
-            /** Format: double */
-            accuracy?: number;
             /** Format: int64 */
             assists: number;
             /** Format: double */
@@ -14265,6 +14324,20 @@ export interface components {
             gamertag: string;
             pace_observed: number[] | null;
             xuid: string;
+        };
+        SquadPrecision: {
+            players: components["schemas"]["SquadPrecisionPlayer"][] | null;
+            weapons: components["schemas"]["SquadPrecisionWeapon"][] | null;
+        };
+        SquadPrecisionPlayer: {
+            block: components["schemas"]["PrecisionBlock"];
+            gamertag: string;
+            /** Format: int64 */
+            match_count: number;
+        };
+        SquadPrecisionWeapon: {
+            label: string;
+            weapon_id?: string;
         };
         SquadRecord: {
             /** Format: double */
@@ -14345,24 +14418,6 @@ export interface components {
             team_mmr_avg?: number;
             /** Format: double */
             win_rate?: number;
-        };
-        SquadWeaponAccuracy: {
-            bars: components["schemas"]["SquadWeaponAccuracyBar"][] | null;
-            players: string[] | null;
-        };
-        SquadWeaponAccuracyBar: {
-            accuracy_by_player: {
-                [key: string]: number;
-            };
-            approximate_by_player?: {
-                [key: string]: boolean;
-            };
-            role: string;
-            shots_fired_by_player: {
-                [key: string]: number;
-            };
-            /** Format: int64 */
-            total_shots_squad: number;
         };
         SquadWeaponToolLine: {
             class: string;
@@ -14746,12 +14801,12 @@ export interface components {
             highlights_preview: components["schemas"]["SynthesisHighlightsPreview"];
             objective_stats?: components["schemas"]["ObjectiveAggregate"];
             overview: components["schemas"]["SynthesisOverview"];
+            precision?: components["schemas"]["PrecisionBlock"];
             scope: components["schemas"]["SynthesisScope"];
             solo_kpis: components["schemas"]["SynthesisKPIs"];
             squad_kpis: components["schemas"]["SynthesisKPIs"];
             top_weapon_kills?: components["schemas"]["SynthesisWeaponKillEntry"][] | null;
             top_weeks: components["schemas"]["TopWeekEntry"][] | null;
-            weapon_accuracy?: components["schemas"]["SynthesisWeaponAccuracyEntry"][] | null;
             weapon_records?: components["schemas"]["SynthesisWeaponRecords"];
             /** @enum {string} */
             weapon_records_gap?: "pending" | "missing";
@@ -14765,16 +14820,6 @@ export interface components {
             /** Format: int64 */
             match_count: number;
             period: string;
-        };
-        SynthesisWeaponAccuracyEntry: {
-            /** Format: double */
-            accuracy: number;
-            approximate?: boolean;
-            label: string;
-            /** Format: int64 */
-            shots_fired: number;
-            /** Format: int64 */
-            shots_landed: number;
         };
         SynthesisWeaponKillEntry: {
             class?: string;
@@ -15274,6 +15319,7 @@ export interface components {
             performance_series?: {
                 [key: string]: components["schemas"]["SquadPerformanceSeriesPoint"][] | null;
             };
+            precision?: components["schemas"]["SquadPrecision"];
             range_profiles?: components["schemas"]["MatchRangeBlock"];
             role_time_by_member?: components["schemas"]["SquadMemberRoleTime"][] | null;
             session_labels: components["schemas"]["SessionLabelsList"];
@@ -15286,7 +15332,6 @@ export interface components {
             timeseries?: components["schemas"]["SquadTimeseriesPoint"][] | null;
             /** Format: int64 */
             total_matches: number;
-            weapon_accuracy?: components["schemas"]["SquadWeaponAccuracy"];
             weapon_tools?: components["schemas"]["SquadWeaponTools"];
         };
         /** @description Corps de POST /pages/teammates (handler RawBody : le schéma est documenté ici, cf. domain.TeammatesQueryRequest). */
@@ -15500,6 +15545,7 @@ export interface components {
             objective_stats?: components["schemas"]["ObjectiveAggregate"];
             outcomes_over_time: components["schemas"]["OutcomesPeriodPoint"][] | null;
             player_emblem_url?: string;
+            precision_series?: components["schemas"]["PrecisionSeries"];
             range_profiles?: components["schemas"]["MatchRangeBlock"];
             roles_over_time?: components["schemas"]["RolesOverTime"];
             solo_session_perf?: components["schemas"]["SoloSessionPerfBlock"];
@@ -15507,7 +15553,6 @@ export interface components {
             top_weapons: components["schemas"]["TimeseriesWeaponKill"][] | null;
             /** Format: int64 */
             total_matches: number;
-            weapon_accuracy?: components["schemas"]["SynthesisWeaponAccuracyEntry"][] | null;
             weapon_range?: components["schemas"]["SynthesisWeaponRange"];
         };
         TimeseriesSummaryTab: Record<string, never>;
@@ -15845,6 +15890,7 @@ export interface components {
             months: string[] | null;
             timezone: string;
             view: string;
+            weapon_precision?: components["schemas"]["TrendsWeaponPrecision"];
             win_loss: components["schemas"]["TrendsWinLossBlock"][] | null;
         };
         TrendsPoint: {
@@ -15860,6 +15906,50 @@ export interface components {
             match: components["schemas"]["TrendsPoint"][] | null;
             month: components["schemas"]["TrendsPoint"][] | null;
             week: components["schemas"]["TrendsPoint"][] | null;
+        };
+        TrendsWeaponCells: {
+            horizons: components["schemas"]["TrendsWeaponHorizonCell"][] | null;
+            months: components["schemas"]["TrendsWeaponMonthCell"][] | null;
+        };
+        TrendsWeaponHorizonCell: {
+            /** Format: int64 */
+            days: number;
+            /** Format: double */
+            hits: number;
+            /** Format: int64 */
+            matches: number;
+            /** Format: int64 */
+            prev_matches: number;
+            /** Format: double */
+            prev_value?: number;
+            /** Format: int64 */
+            shots: number;
+            /** Format: double */
+            value?: number;
+            /** Format: double */
+            z?: number;
+        };
+        TrendsWeaponMonthCell: {
+            /** Format: double */
+            hits: number;
+            /** Format: int64 */
+            matches: number;
+            /** Format: int64 */
+            shots: number;
+            /** Format: double */
+            value?: number;
+            /** Format: double */
+            z?: number;
+        };
+        TrendsWeaponPrecision: {
+            rows: components["schemas"]["TrendsWeaponRow"][] | null;
+        };
+        TrendsWeaponRow: {
+            accuracy: components["schemas"]["TrendsWeaponCells"];
+            head_state: string;
+            heads?: components["schemas"]["TrendsWeaponCells"];
+            label: string;
+            weapon_id?: string;
         };
         TrendsWinLossBlock: {
             /** Format: int64 */

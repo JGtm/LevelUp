@@ -286,7 +286,8 @@ export function drawnCards(col: SessionColumnBlocks, m: SessionEmpriseModels): S
   return {
     frag_donut: (entry?.frag_distribution?.total_kills ?? 0) > 0 && classes.some((c) => c.kills > 0),
     tools: hasAttributedTools(entry?.weapon_tools),
-    weapon_accuracy: (entry?.weapon_accuracy ?? []).length > 0,
+    // Le bloc « Précision » du serveur (`entry.precision`) n'est pas encore dessiné dans cette colonne.
+    weapon_accuracy: false,
     control: m.controlRows.length > 0,
     fil: m.fil != null && m.controlRows.length > 0,
     grid: gridHasFilmRows(m.grid),

@@ -134,12 +134,18 @@ func TestCapabilityLiteralsInFrontAreDeclaredInGo(t *testing.T) {
 
 // orphanCapabilityAllowlist — capabilities Go volontairement NON déclarées par un
 // titre public, ou NON consommées. Chaque entrée est datée + justifiée (règle
-// CLAUDE.md n°11). VIDE (au 2026-09-06, puis au 2026-11-10 après le retrait de la
+// CLAUDE.md n°11). Vide (au 2026-09-06, puis au 2026-11-10 après le retrait de la
 // capability de probabilité de victoire) : les capabilities déclarées sont toutes
-// accordées par Halo Infinite ou Halo 5, et toutes lues par au moins un consommateur.
+// accordées par Halo Infinite ou Halo 5 ; toutes lues par au moins un consommateur, sauf l'entrée
+// ci-dessous (exception datée du 2026-12-12).
 // L'allowlist est DÉCROISSANTE : `TestOrphanCapabilityAllowlistIsCurrent` fait échouer
 // la suite dès qu'une entrée n'a plus lieu d'être.
-var orphanCapabilityAllowlist = map[string]string{}
+var orphanCapabilityAllowlist = map[string]string{
+	// 2026-12-12 : la lecture du front (les anciens blocs « Précision par arme » des six pages) est retirée à
+	// l'étape B5 du chantier précision ; les étapes F2 à F5 rebranchent le bloc de précision sur cette capacité.
+	// Date cible de retrait de cette exception : la fin de F5, dès qu'un littéral de gating la relit.
+	"weapon_accuracy": "lecteurs web retirés en B5, bloc de précision rebranché en F2-F5",
+}
 
 // TestCapabilitiesGrantedByAPublicTitle — toute capability déclarée côté Go doit
 // être accordée par AU MOINS UN titre public (built-in Infinite ou config/titles/

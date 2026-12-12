@@ -9,7 +9,7 @@
  *      de la maquette, sans mention de couverture.
  *   2. Les cartes A à L dans l'ordre de la maquette, chacune se retirant seule sans donnée ; un
  *      sous-groupe sans carte n'a pas d'intertitre ; sans aucune carte, « Frags et usages » disparaît.
- *   3. Halo 5 (sans film) : A, B, B' et G seulement, aucun intertitre de ressources.
+ *   3. Halo 5 (sans film) : A, B et G seulement, aucun intertitre de ressources.
  *   4. IDENTITÉ compact / non compact des titres de groupe (le tiroir monte le MÊME composant).
  *   5. L'anglais.
  */
@@ -172,15 +172,15 @@ describe('SessionColumnBody — chaque carte se retire seule', () => {
     expect(titresRendus()).toEqual(['Bilan', 'Match par match', 'Détail des matchs'])
   })
 
-  it('Halo 5 (sans film) : A, B, B’ et G seulement, sans intertitre de ressources', () => {
+  it('Halo 5 (sans film) : A, B et G seulement, sans intertitre de ressources', () => {
     const base = session2209()
     const { container } = monter({
-      entry: { ...base.entry, weapon_accuracy: [{ weapon_name: 'BR', shots_fired: 10, shots_hit: 5, accuracy: 50 }] } as unknown as SessionCompareEntry,
+      entry: base.entry,
       matches: base.matches,
       emprise: soloEmpriseSansFilm(),
     })
     expect(cartes(container)).toEqual(['frag_donut', 'tools', 'production'])
-    expect(screen.getByText('Précision par arme')).toBeInTheDocument()
+    expect(screen.queryByText('Précision par arme')).not.toBeInTheDocument()
     expect(intertitres(container)).toEqual(['Rendement des ressources'])
   })
 })
