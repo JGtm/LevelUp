@@ -636,6 +636,10 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   plan ne se rouvre pas ; après publication, la source de `head_hits` passe aux zones dans un chantier suivant, par une
   nouvelle `ProjectionRev` (le rattrapage B2 relit alors le parc seul). Silhouette par zones sur Synthèse : backlog.
 
+- 2026-12-12 — Décision du user pour la suite (après publication des zones par le décodeur) : les graphes de précision
+  gardent la tête et montrent aussi les autres zones du corps quand elles existent. Ce plan livre tête / corps / manqué ;
+  le découpage du corps par zones vient avec le passage aux zones.
+
 ## 12. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-affichage` et de chaque branche de piste,
