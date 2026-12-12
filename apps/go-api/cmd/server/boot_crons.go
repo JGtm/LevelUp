@@ -77,6 +77,9 @@ func launchMonitoring(st *bootState) {
 	// rangée d'une étape est celle du binaire. Un joueur dont un cycle de synchronisation est en vol garde
 	// ses notes pour le post-sync de ce cycle, que ce cycle vienne du watcher, du HTTP ou de l'auto-sync.
 	boot.launch(scoringRevisionTask(schedulerCtx, reg.NewScoringRevision(st.syncCycleSources())))
+	// Précision par arme et têtes : une passe au démarrage sur les artefacts de rejeu quand la révision rangée diffère
+	// de celle du binaire, lancée après la révision des notes (qui ne l'attend pas, qu'elle ne retient pas).
+	boot.launch(weaponPrecisionTask(schedulerCtx, reg.RunWeaponPrecision))
 	// Temps forts des matchs : calcul à chaque rejeu rangé, rattrapage du dossier des rejeux au départ.
 	boot.launch(highlightsTask(schedulerCtx, reg.NewHighlights()))
 }

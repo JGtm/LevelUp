@@ -435,15 +435,26 @@ retouche du seuil sans le pilote.
 
 ### B2 — rattrapage au démarrage (Sonnet ; même worktree, après B1)
 
-- [ ] B2.1 `sync/weaponprecision.Backfill` (ou nom relevé en 0.12) : une fonction, appelée au démarrage quand
+- [x] B2.1 `sync/weaponprecision.Backfill` (ou nom relevé en 0.12) : une fonction, appelée au démarrage quand
   `weapon_accuracy_revision` du `sync_meta` partagé diffère de `ProjectionRev`, et par la commande. Artefact par
   artefact, écritures par rafales courtes sous l'écrivain partagé, jamais de cuisson ; révision rangée seulement si
   toute la passe a réussi ; un échec se journalise (`slog.ErrorContext`) et laisse la révision.
-- [ ] B2.2 Câblage dans `api/wire` à côté de la révision du coup d'envoi ; ordre au démarrage relevé en 0.12.
-- [ ] B2.3 Profils : actif sur `hosted`, `desktop` et `dev` ; capacité du titre (`CapFilmWeaponAccuracy`) ; jamais en
+  Fait, version E-11 : `internal/sync/weaponprecision` (`Backfill`, `ApplyRevision`), lecture réduite `replayartifacts.LireDocumentPrecision`
+  (trois champs), reprise par `projection_rev`, rafales de 100 sous l'écrivain partagé, attente de la fin d'une partie (`HeavyAllowed`), révision rangée
+  seulement sans échec d'écriture ni segment refusé ; un artefact illisible est traité comme absent et ne retient pas la révision (comme le coup d'envoi).
+  La commande `backfill-weapon-accuracy` appelle `Backfill` (reprise par révision au lieu de la présence dans la vue ; options inchangées).
+  Preuves : `sync/weaponprecision/backfill_integration_test.go`, `cmd/levelup/cmd_backfill_weapon_accuracy_integration_test.go`.
+- [x] B2.2 Câblage dans `api/wire` à côté de la révision du coup d'envoi ; ordre au démarrage relevé en 0.12.
+  Fait (E-11) : tâche `taskWeaponPrecision` (`exceptDemo`, suivie), lancée après `scoringRevisionTask` dans `cmd/server/boot_crons.go`, câblage
+  `api/wire/registry_weapon_precision.go` ; pas d'étape de `scoringrevision`.
+- [x] B2.3 Profils : actif sur `hosted`, `desktop` et `dev` ; capacité du titre (`CapFilmWeaponAccuracy`) ; jamais en
   `demo`.
-- [ ] B2.4 Tests : révision égale = rien ; différente = passe puis révision rangée ; échec partiel = révision non
+  Fait (E-12) : titres filtrés par `CapFilmWeaponAccuracy` (`weaponPrecisionSlugs`, test `TestWeaponPrecisionSlugs_SeulsLesTitresAvecLaCapacite`) ;
+  profils par `taskPolicies` (`TestBackgroundTasks_DeclarationParProfil` et le test de démo).
+- [x] B2.4 Tests : révision égale = rien ; différente = passe puis révision rangée ; échec partiel = révision non
   rangée ; titre sans capacité = rien. Test d'intégration DuckDB.
+  Faits : `TestApplyRevision_RevisionEgale_NeFaitRien`, `..._RevisionDifferente_PasseEnsuiteRevisionRangee`, `TestBackfill_ReprendSansRefaire...`,
+  `..._EchecPartiel_LaRevisionNEstPasRangee`, `..._ArtefactIllisible...`, `TestBackfill_AttendLaFinDeLaPartie` (DuckDB sur fichier temporaire).
 
 Revue adversariale B1 + B2 (Sonnet, une ronde, skill `adversarial-review` + `levelup-revue`, lentilles anti-ART et
 écrivain unique) ; P0 et P1 corrigés avant B4.
@@ -613,3 +624,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 
 - 2026-12-12 — étape 0 close (annexe `etape0.md`) ; E-1 tranché par le user (plan tel qu'écrit) ; corrections E-2 à E-19 retenues.
 - 2026-12-12 — B1 close en code (migration, persister, projection, aide, skill), gates Go lus ; reste le gate sur les données du poste, fait par le pilote (`backfill-weapon-accuracy --force`, requêtes de contrôle, liste D-11).
+- 2026-12-12 — B2 close en code (rattrapage en tâche de fond, commande sur la même fonction), gates Go lus ; durée sur disque froid à mesurer par le pilote au gate de B2.

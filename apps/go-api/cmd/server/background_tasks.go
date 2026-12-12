@@ -66,6 +66,7 @@ const (
 	taskCitationsRelance = "relance des citations du film"
 	taskMediaReconcile   = "alignement des médias sur le disque"
 	taskScoringRevision  = "recalcul des KPI après changement de formule"
+	taskWeaponPrecision  = "rattrapage de la précision par arme et des têtes"
 	taskHighlights       = "temps forts des matchs (calcul et rattrapage)"
 	taskClipRender       = "file des clips des temps forts (rendu depuis le rejeu 3D)"
 	taskGameLiveCheck    = "vérification rapide des nouveaux matchs (jeu lancé)"
@@ -138,6 +139,7 @@ var taskPolicies = map[string]profilePolicies{
 	taskCitationsRelance: exceptDemo,
 	taskMediaReconcile:   exceptDemo,
 	taskScoringRevision:  exceptDemo,
+	taskWeaponPrecision:  exceptDemo,
 	taskHighlights:       exceptDemo,
 	taskClipRender:       desktopOnly,
 	taskGameLiveCheck:    desktopOnly,
@@ -275,6 +277,15 @@ func highlightsTask(ctx context.Context, set *highlights.Set) backgroundTask {
 // partagée, le scheduler l'attend avant de les fermer. Coupée en démo : elle écrit les bases joueurs.
 func scoringRevisionTask(ctx context.Context, rejeu *scoringrevision.Service) backgroundTask {
 	return backgroundTask{name: taskScoringRevision, tracked: true, run: func() { rejeu.Run(ctx) }}
+}
+
+// weaponPrecisionTask : le rattrapage de la précision par arme et des têtes (`match_weapon_accuracy`) quand la
+// révision rangée diffère de celle du binaire, un passage unique au démarrage, lancé après la révision des notes. Il
+// relit les artefacts de rejeu un par un et écrit par rafales courtes sous l'écrivain partagé, en attendant la fin
+// d'une partie en cours. Suivie : elle écrit la base partagée, le scheduler l'attend avant de la fermer. Coupée en
+// démo : les rejeux y sont ceux du dépôt figé.
+func weaponPrecisionTask(ctx context.Context, run func(context.Context)) backgroundTask {
+	return backgroundTask{name: taskWeaponPrecision, tracked: true, run: func() { run(ctx) }}
 }
 
 // janitorTask : purge 1× / 24 h `data/sync_cache` > 7 jours et les WAL ACKés > 7 jours,
