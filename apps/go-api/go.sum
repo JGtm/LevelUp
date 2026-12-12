@@ -8,8 +8,8 @@ github.com/JGtm/halo-infinite-film-decoder v1.11.2 h1:crQJO3Kvcs/LPqUQ+WigBFmw51
 github.com/JGtm/halo-infinite-film-decoder v1.11.2/go.mod h1:M47X35BE5JP4Ohj078RjVItNSWKYqlImop+bJYp2dAc=
 github.com/JGtm/halo-infinite-map-images v1.6.0 h1:f2rVk7IE2D0dS2ysSKTUaGCj2pbnaah0E7HQduGvsGg=
 github.com/JGtm/halo-infinite-map-images v1.6.0/go.mod h1:fKR1vyz6xMWs6GgzIJ1V5rsJmErcGhqP70IPXIAs6wY=
-github.com/JGtm/installation-08 v0.2.10-levelup.2 h1:qfXySwvPmQ07uZUTzrdMLb6o9hSIZS0i10WVXuVW/d8=
-github.com/JGtm/installation-08 v0.2.10-levelup.2/go.mod h1:yoPHBhu44e5vVLMCuPyS77MFzMxTe9hdw6ajE+gAsR8=
+github.com/JGtm/installation-08 v0.2.10-levelup.3 h1:NwpS0Nzt9jk26AO6rA7nEMQNoIG1lyf1sul2CrM3SaI=
+github.com/JGtm/installation-08 v0.2.10-levelup.3/go.mod h1:yoPHBhu44e5vVLMCuPyS77MFzMxTe9hdw6ajE+gAsR8=
 github.com/andybalholm/brotli v1.2.2 h1:HzTuoo2ErYQqf5qvcJInB8uvqSVxRttzkFexPWtnceM=
 github.com/andybalholm/brotli v1.2.2/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
 github.com/apache/arrow-go/v18 v18.5.1 h1:yaQ6zxMGgf9YCYw4/oaeOU3AULySDlAYDOcnr4LdHdI=
