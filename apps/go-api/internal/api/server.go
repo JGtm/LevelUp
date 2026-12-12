@@ -620,7 +620,10 @@ func applyTransverseMiddlewares(
 	// avant d'atteindre un handler (identité hors démo). Le protocole ouvrier, authentifié
 	// par jeton et sans cookie, en est exempté comme du CSRF. Cf. middleware/demo_read_only.go.
 	r.Use(middleware.DemoReadOnly(cfg.DemoMode, apiV1InternalBasePath))
-	r.Use(chimiddleware.Compress(5))
+	// Compression gzip selon la capacité du profil (inutile sur le bureau, dont le client est local).
+	if cfg.Capabilities.CompressResponses {
+		r.Use(chimiddleware.Compress(5))
+	}
 	r.Use(middleware.WithSession(sessionStore, cookiePolicy))
 	// Sprint 44 : TitleExtractor — injecte title_slug dans le contexte (registre
 	// PARTAGÉ piloté par config, MT-16 / day-one 2e titre).

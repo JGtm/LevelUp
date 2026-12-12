@@ -253,6 +253,12 @@ type DeploymentCapabilities struct {
 	// Fausse sur un serveur hébergé, dont le disque ne garde pas les films : il ne les cuit pas lui-même (ouvrier)
 	// et le serveur de frags les lit en mémoire. Une valeur écrite gagne toujours.
 	ArchiveFilmsByDefault bool
+	// CompressResponses : le serveur compresse (gzip) ses réponses HTTP. Faux sur le bureau : le client est la
+	// fenêtre de la même machine, sur la boucle locale, et la compression ne coûte que du temps processeur
+	// (côté serveur puis côté navigateur) sans rien gagner en débit. Vrai ailleurs : un visiteur distant paie
+	// le débit. Décidée par le profil, jamais par l'adresse du client : derrière un proxy local, tous les
+	// visiteurs d'un serveur hébergé arrivent d'une adresse de boucle locale.
+	CompressResponses bool
 }
 
 // DeploymentProfile est embarqué dans AppConfig : le profil résolu et ses capacités.
@@ -375,6 +381,7 @@ func capabilitiesOf(cfg *AppConfig) DeploymentCapabilities {
 		DecoderThreads:         decoderThreadsOf(cfg.Deployment),
 		FilmCatchUp:            desktop,
 		ArchiveFilmsByDefault:  cfg.Deployment != DeploymentHosted,
+		CompressResponses:      !desktop,
 	}
 }
 
