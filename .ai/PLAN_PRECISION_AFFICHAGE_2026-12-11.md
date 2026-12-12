@@ -641,6 +641,12 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   bras droit, jambe gauche, jambe droite, plus « sans zone »). Ce plan livre tête / corps / manqué ; le découpage vient
   avec le passage aux zones.
 
+- 2026-12-12 — Décision du user pour la suite (zones) : silhouette « Zones touchées » sur Synthèse à côté du bloc
+  Précision (liée au choix de l’arme, « Toutes armes » par défaut) et en petit dans l’onglet Arsenal du match ; barres
+  décomposées par zone sur toutes les pages du bloc ; pas de silhouette sur Sessions, Escouade, Séries ni Tendances ;
+  matchs sans zone = silhouette grise en pointillé ; Halo 5 sans silhouette. Maquette :
+  `.ai/annexes_precision_affichage/maquette_zones/index.html` (en cours).
+
 ## 12. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-affichage` et de chaque branche de piste,
