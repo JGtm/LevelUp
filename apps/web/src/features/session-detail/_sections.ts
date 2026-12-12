@@ -73,7 +73,7 @@ export const SESSION_SECTION_ORDER: readonly SessionSectionKey[] = [
   'career_xp',
   'frag_donut',
   'tools',
-  'weapon_accuracy',
+  'precision',
   'control',
   'fil',
   'grid',
@@ -110,7 +110,7 @@ export const SESSION_GROUP_TITLE_KEY: Record<SessionSectionGroup, SessionManifes
 const KILLS_USAGE_KEYS: readonly SessionCardKey[] = [
   'frag_donut',
   'tools',
-  'weapon_accuracy',
+  'precision',
   'control',
   'fil',
   'grid',

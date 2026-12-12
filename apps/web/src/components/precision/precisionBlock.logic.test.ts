@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import type { PrecisionBlock, PrecisionLine } from './precision.types'
+import type { PrecisionBlock, PrecisionLine } from '@/lib/api/types'
 import {
   DEFAULT_PRECISION_SORT,
   formatPrecisionValue,

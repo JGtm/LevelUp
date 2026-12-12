@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { useAppShellStore } from '@/stores/appShellStore'
 
-import type { PrecisionLine } from './precision.types'
+import type { PrecisionLine } from '@/lib/api/types'
 import { PrecisionBlock } from './PrecisionBlock'
 import { precisionLineRow, precisionOffRow, type PrecisionRow } from './precisionBlock.logic'
 

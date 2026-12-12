@@ -74,11 +74,11 @@ describe('sessionColumnBlocks — la colonne affichée et la colonne comparée',
 })
 
 describe('sessionCardsPresence — une carte n’existe que si elle dessine quelque chose', () => {
-  it('soirée d’escouade du 22/09 : tout sauf la précision (Halo 5) et l’équipement (non servi)', () => {
+  it('soirée d’escouade du 22/09 : tout sauf le bloc « Précision » (non servi dans ce témoin) et l’équipement (non servi)', () => {
     expect(sessionColumnPresence(session2209())).toEqual({
       frag_donut: true,
       tools: true,
-      weapon_accuracy: false,
+      precision: false,
       control: true,
       fil: true,
       grid: true,
@@ -91,6 +91,26 @@ describe('sessionCardsPresence — une carte n’existe que si elle dessine quel
       objective_kills: true,
       equipment: false,
     })
+  })
+
+  it('le bloc « Précision » existe dès que le serveur le sert avec un tir ou une arme ; un bloc vide ne fait pas la carte', () => {
+    const col = session2209()
+    const withBlock = (shots: number) => ({
+      ...col,
+      entry: {
+        ...col.entry!,
+        precision: {
+          total: { label: 'Toutes armes', shots, hits: 0, accuracy: 0, head: { state: 'unknown' } },
+          weapons: [],
+          head_capable: true,
+          detail: 'incomplete',
+          match_count: 1,
+        },
+      },
+    })
+    expect(sessionColumnPresence(withBlock(120)).precision).toBe(true)
+    expect(sessionColumnPresence(withBlock(0)).precision).toBe(false)
+    expect(sessionColumnPresence(col).precision).toBe(false)
   })
 
   it('session solo sans match à objectif : la carte d’objectif reste (constat), sans fiche ; aucune prise : ni C, ni D, ni F', () => {
@@ -209,7 +229,7 @@ describe('sessionRowKeys — les rangées partagées de la comparaison', () => {
     expect(keys).toContain('objective_balance')
     expect(keys).toContain('objective_sheet')
     expect(keys).toContain('control')
-    expect(keys).not.toContain('weapon_accuracy')
+    expect(keys).not.toContain('precision')
     expect(keys).not.toContain('coordination')
     // Sans décodeur de film, pas de Mainmise ; avec, une rangée partagée des deux côtés.
     expect(keys).not.toContain('lead_share')

@@ -552,14 +552,26 @@ seulement, jamais de navigateur.
 
 ### F2 — Match, Sessions, Synthèse (Sonnet ; worktree `prec-pages` ; après B5 et F1)
 
-- [ ] F2.1 Arsenal du match (D-19, 4.2).
-- [ ] F2.2 Sessions pleine page : la clé `weapon_accuracy` de `_sections.ts` rend le bloc (renommer la clé si son nom
+- [x] F2.1 Arsenal du match (D-19, 4.2).
+  Fait : `MatchPrecisionCard` après `MatchFragCard` dans « Frags et armes » (contexte « carte · mode », armes par tirs, cadres
+  « film incomplet » et « film absent ») ; preuves `match-view/matchPrecision.logic.test.ts`, `MatchViewTabArsenal.precision.test.tsx` (C13, C20, C22).
+- [x] F2.2 Sessions pleine page : la clé `weapon_accuracy` de `_sections.ts` rend le bloc (renommer la clé si son nom
   ne dit plus vrai, dans les deux tables) ; note des films incomplets.
-- [ ] F2.3 Comparaison : `precisionCompare.logic.ts` (union, ordre commun, lignes grisées), état de tri au niveau de
+  Fait : clé renommée `precision` (ordre et groupe de `_sections.ts`, présence `hasPrecisionBlock`), carte `SessionPrecisionCard`, note C14
+  (`sessionPrecision.logic.ts`) ; preuves `sessionPrecision.logic.test.ts`, `SessionPrecisionCard.test.tsx`, `SessionPrecisionPage.test.tsx`.
+- [x] F2.3 Comparaison : `precisionCompare.logic.ts` (union, ordre commun, lignes grisées), état de tri au niveau de
   `SessionDetailPage`, transmis aux deux colonnes ; tri dans la colonne principale seulement.
-- [ ] F2.4 Synthèse (4.4).
-- [ ] F2.5 Remplacement des interfaces provisoires de F1 par les réexports de `lib/api/types.ts`.
-- [ ] F2.6 Query keys : aucune neuve si les données arrivent par les réponses existantes ; sinon `lib/query/keys.ts`.
+  Fait : état tenu par `useSessionPrecisionBindings` (appelé par la page), commande dans la colonne principale seulement ; preuves
+  `precisionCompare.logic.test.ts` (C12, C15), `SessionPrecisionCard.test.tsx`, `SessionPrecisionPage.test.tsx` (page, deux colonnes).
+- [x] F2.4 Synthèse (4.4).
+  Fait : `SynthesisPrecisionCard` en rangée 3 de la vue d'ensemble, vingt armes au plus (`synthesisPrecision.logic.ts`), contexte par
+  `periodContextLabel` (`components/shell/_filter_pills/periodLabel.ts`, clés `common.period.*`) ; porte rebranchée sur la capacité web
+  `weapon_accuracy` ; preuves `synthesisPrecision.logic.test.ts`, `SynthesisPage.precision.test.tsx`, `periodLabel.test.ts` (C16, C20, C22).
+- [x] F2.5 Remplacement des interfaces provisoires de F1 par les réexports de `lib/api/types.ts`.
+  Fait : `precision.types.ts` supprimé, le composant lit `PrecisionBlock` / `PrecisionLine` de `lib/api/types.ts` ; les quatre entrées datées de
+  `response-types.guard.test.ts` retirées.
+- [x] F2.6 Query keys : aucune neuve si les données arrivent par les réponses existantes ; sinon `lib/query/keys.ts`.
+  Aucune clé neuve : les blocs arrivent par les réponses du match, des Sessions et de la Synthèse.
 
 ### F3 — Séries temporelles (Sonnet ; worktree `prec-series` ; après B5 et F1)
 
@@ -689,6 +701,13 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   matchs sans zone = silhouette grise en pointillé ; Halo 5 sans silhouette ; Tendances : grille « Zones touchées »
   (zones × 12 mois puis horizons, liste « Arme ») sous la carte « Précision par arme » (accord du user). Maquette :
   `.ai/annexes_precision_affichage/maquette_zones/index.html` (artefact publié le 2026-12-12, VALIDÉE par le user le 2026-12-12 : silhouette tirée du contour du rendu Mark VII de face, bras rapprochés, teintes par palette, taille fixe).
+- 2026-12-12 — F2 : la Synthèse relit la capacité web `weapon_accuracy` (`SynthesisPage.tsx`) : l'exception datée de
+  `orphanCapabilityAllowlist` (`capabilities_parity_test.go`) devient périmée pour `TestOrphanCapabilityAllowlistIsCurrent`
+  (capacité accordée ET lue). Non retirée par F2 (fichier Go, hors périmètre) : F6 la retire, le test Go reste rouge d'ici là.
+- 2026-12-12 — F2 : ordre commun de la comparaison de sessions, précision « additionnée » lue comme touches réunies sur tirs
+  réunis (et non somme des deux pourcentages, qui classerait une arme utilisée deux fois au-dessus d'une meilleure).
+- 2026-12-12 — F2 : le contexte « Période : 30 jours » de la Synthèse vient de `periodContextLabel` (`components/shell/_filter_pills/periodLabel.ts`),
+  que F4 (Escouade, même libellé de période) doit réutiliser au lieu d'en écrire une seconde copie (règle 6).
 
 ## 12. Reprise de session
 
@@ -723,3 +742,5 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 - 2026-12-12 — F3 close (branche `feat/precision-affichage-series`) : `components/charts/precisionSeriesOption.ts` et `PrecisionSeriesChart.tsx`, carte `TimeseriesPrecisionCard.tsx` et `precisionSeries.logic.ts` (E-8), clé `timeseriesPrecision`, disposition [Précision | FDA] gardée (E-15) ; gates : vitest `features/timeseries`, `components/charts`, `components/precision`, `lib/query`, `lib/accessibility`, `tsc -b`, eslint des fichiers touchés, imports entre features et couleurs propres ; C10, C18, C20 et C22 prouvés par tests.
 - 2026-12-12 — F5 close (branche `feat/precision-affichage-tendances`) : carte « Précision par arme » de Tendances, `Heatmap2DChart` étendu (E-10) ; C10 (Tendances), C19, C20 et C22 prouvés par tests ; gates : vitest `src/lib`, `src/components`, `src/features/tendances`, `tsc -b`, eslint, imports entre features.
 - 2026-12-12 — Maquette des zones touchées validée par le user (silhouette Mark VII, quatre palettes, taille fixe) ; elle servira au chantier des zones, hors de ce plan.
+- 2026-12-12 — F2 close (branche `feat/precision-affichage-pages`) : bloc « Précision » branché sur l'onglet Arsenal du match, Sessions
+  (pleine page et comparaison) et Synthèse ; types provisoires remplacés par les réexports ; C12 à C16, C20, C22 prouvés par tests.

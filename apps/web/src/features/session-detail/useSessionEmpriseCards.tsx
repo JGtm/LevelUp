@@ -48,6 +48,8 @@ import {
 } from './sessionEmprise.logic'
 import { SESSION_CARD_TEXT, type SessionCardTexts } from './sessionEmpriseText'
 import { SessionFragDonutCard } from './SessionFragDonutCard'
+import { SessionPrecisionCard } from './SessionPrecisionCard'
+import { DEFAULT_SESSION_PRECISION_BINDING, type SessionPrecisionBinding } from './sessionPrecision.logic'
 import { SessionToolsCard } from './SessionToolsCard'
 
 /** Les cartes présentes de la colonne, par clé de section. */
@@ -57,6 +59,8 @@ export function useSessionEmpriseCards(
   col: SessionColumnBlocks,
   fallbackName: string,
   locale: Locale,
+  precision: SessionPrecisionBinding = DEFAULT_SESSION_PRECISION_BINDING,
+  compact = false,
 ): SessionEmpriseCards {
   const texts = SESSION_CARD_TEXT[locale]
   const usageText = USAGE_TEXT[locale]
@@ -103,7 +107,7 @@ export function useSessionEmpriseCards(
 
   const ctx: CardsContext = {
     col, m: models, t: texts, locale, player, sheetName, objectName, playerName, familyLabel, columns, equipmentLabel,
-    dominance, outcomeLabels,
+    dominance, outcomeLabels, precision, compact,
   }
   const render = cardRenderers(ctx)
   const cards: SessionEmpriseCards = {}
@@ -133,6 +137,9 @@ interface CardsContext {
   equipmentLabel: (family: string) => string
   dominance: Record<DominanceValue, string>
   outcomeLabels: Record<OutcomeValue, string>
+  precision: SessionPrecisionBinding
+  /** Colonne de la comparaison (vue compacte). */
+  compact: boolean
 }
 
 /** Le rendu de chaque carte, dans l'ordre de la page ; appelé seulement pour une carte présente. */
@@ -144,7 +151,10 @@ function cardRenderers(x: CardsContext): Record<keyof SessionCardsPresence, () =
       <SessionFragDonutCard entry={entry} title={t.squad.performanceCharts.fragBreakdownTitle} info={t.squad.performanceCharts.fragBreakdownInfo} />
     ),
     tools: () => <SessionToolsCard tools={entry?.weapon_tools} player={x.player} locale={locale} texts={t} />,
-    weapon_accuracy: () => null,
+    precision: () =>
+      entry?.precision && (
+        <SessionPrecisionCard block={entry.precision} binding={x.precision} startTime={entry.start_time} compact={x.compact} locale={locale} />
+      ),
     control: () => <ResourceControlCard rows={m.controlRows} t={t.emprise} />,
     fil: () =>
       m.fil && (

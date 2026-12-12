@@ -47,6 +47,7 @@ import {
 import { PAIR_GRID_CLASS, useSessionChartSections } from './_chartSections'
 import { SessionCoordinationSection } from './SessionCoordinationSection'
 import { sessionFilmGap, type SessionColumnBlocks } from './sessionEmprise.logic'
+import type { SessionPrecisionBinding } from './sessionPrecision.logic'
 import { SessionMatchesTable } from './SessionMatchesTable'
 import { SessionRangeCard } from './SessionRangeCard'
 import { SessionSummaryCard } from './SessionSummaryCard'
@@ -77,6 +78,11 @@ interface Props {
    * (vue pleine page).
    */
   rowKeys?: readonly SessionSectionKey[]
+  /**
+   * Tri du bloc « Précision » et bloc de l'autre session en comparaison (`SessionDetailPage` tient l'état du tri
+   * pour les deux colonnes). Absent : tri par défaut, sans commande.
+   */
+  precision?: SessionPrecisionBinding
 }
 
 /** Sections de la colonne, indexées par clé stable (`_sections.ts`). */
@@ -100,7 +106,7 @@ function useSessionColumnSections(props: Props): Partial<Record<SessionSectionKe
   })
   // SECTION « Frags et usages » — les cartes A à L, chacune sa clé, les mêmes dans la pleine page et dans
   // chaque moitié de la comparaison.
-  const empriseCards = useSessionEmpriseCards(blocks, playerSlug, locale)
+  const empriseCards = useSessionEmpriseCards(blocks, playerSlug, locale, props.precision, compact)
 
   const sections: Partial<Record<SessionSectionKey, ReactNode>> = {
     summary: <SessionSummaryCard entry={entry} />,

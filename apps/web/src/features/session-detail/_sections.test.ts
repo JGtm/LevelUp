@@ -20,7 +20,7 @@ const TOUT: SessionSectionPresence = {
   range: true,
   frag_donut: true,
   tools: true,
-  weapon_accuracy: true,
+  precision: true,
   control: true,
   fil: true,
   grid: true,
@@ -37,7 +37,7 @@ const TOUT: SessionSectionPresence = {
 const CARTES = [
   'frag_donut',
   'tools',
-  'weapon_accuracy',
+  'precision',
   'control',
   'fil',
   'grid',
@@ -103,7 +103,7 @@ describe('groupSessionSections — groupes et sous-groupes', () => {
     const ku = runs.find((r) => r.group === 'kills_usage')
     expect(ku?.keys).toEqual(CARTES)
     expect(ku?.subruns.map((s) => [s.subgroup, s.keys])).toEqual([
-      [null, ['frag_donut', 'tools', 'weapon_accuracy']],
+      [null, ['frag_donut', 'tools', 'precision']],
       ['resources', ['control', 'fil', 'grid', 'mine']],
       ['prendre', ['production', 'yield']],
       ['lives', ['lives']],
@@ -123,7 +123,7 @@ describe('groupSessionSections — groupes et sous-groupes', () => {
 
 describe('sessionRowOpenings — l’intertitre se pose sur la première clé PRÉSENTE', () => {
   it('groupe et sous-groupe dans la rangée de leur première clé', () => {
-    const open = sessionRowOpenings(sessionSectionKeys({ ...TOUT, frag_donut: false, tools: false, weapon_accuracy: false, control: false }))
+    const open = sessionRowOpenings(sessionSectionKeys({ ...TOUT, frag_donut: false, tools: false, precision: false, control: false }))
     // « Frags et usages » s'ouvre sur `fil` : A, B, B' et C manquent ; le sous-groupe aussi.
     expect(open.get('fil')).toEqual({ group: 'kills_usage', subgroup: 'resources' })
     expect(open.get('grid')).toBeUndefined()
@@ -156,7 +156,7 @@ describe('pairSessionKeys — les paires de la pleine page', () => {
     const rows = pairSessionKeys(CARTES as never)
     expect(rows).toEqual([
       ['frag_donut', 'tools'],
-      ['weapon_accuracy'],
+      ['precision'],
       ['control', 'fil'],
       ['grid'],
       ['mine'],

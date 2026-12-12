@@ -41,6 +41,7 @@ import { useSessionDetailPage } from './queries'
 import { useSessionT } from './_shared'
 import { SessionParamPills } from './SessionParamPills'
 import { SessionColumnBody } from './SessionColumnBody'
+import { useSessionPrecisionBindings } from './useSessionPrecisionBindings'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { sessionRowKeys } from './_sections'
 import { sessionColumnBlocks } from './sessionEmprise.logic'
@@ -164,6 +165,8 @@ export function SessionDetailPage() {
   // Les blocs de chaque colonne, stables tant que la réponse ne change pas (modèles mémoïsés des cartes).
   const currentBlocks = useMemo(() => (data ? sessionColumnBlocks(data, 'current') : null), [data])
   const compareBlocks = useMemo(() => (data ? sessionColumnBlocks(data, 'compare') : null), [data])
+  // Tri du bloc « Précision » : un état pour les deux colonnes (la commande est dans la principale).
+  const precision = useSessionPrecisionBindings(currentBlocks, compareBlocks, enableCompare && compareBlocks?.entry != null)
 
   // Bouton « Voir les synergies » (V72-09) — deep-link vers /squad scopé sur la
   // session, MÊME pattern que la card session escouade de l'accueil
@@ -404,6 +407,7 @@ export function SessionDetailPage() {
               playerSlug={playerSlug}
               compact={drawerOpen}
               rowKeys={rowKeys ?? undefined}
+              precision={precision.main}
               scale={compareScale}
               intensityRows={data.intensity_rows ?? []}
               firstBlood={data.first_blood ?? []}
@@ -498,6 +502,7 @@ export function SessionDetailPage() {
                   playerSlug={playerSlug}
                   compact
                   rowKeys={rowKeys ?? undefined}
+                  precision={precision.compare}
                   participationSide="left"
                   scale={compareScale}
                   intensityRows={data.compare_intensity_rows ?? []}
