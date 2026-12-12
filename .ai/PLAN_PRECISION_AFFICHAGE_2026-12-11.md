@@ -441,7 +441,7 @@ retouche du seuil sans le pilote.
   toute la passe a réussi ; un échec se journalise (`slog.ErrorContext`) et laisse la révision.
   Fait, version E-11 : `internal/sync/weaponprecision` (`Backfill`, `ApplyRevision`), lecture réduite `replayartifacts.LireDocumentPrecision`
   (trois champs), reprise par `projection_rev`, rafales de 100 sous l'écrivain partagé, attente de la fin d'une partie (`HeavyAllowed`), révision rangée
-  seulement sans échec d'écriture ni segment refusé ; un artefact illisible est traité comme absent et ne retient pas la révision (comme le coup d'envoi).
+  seulement sans échec d'écriture, segment refusé ni artefact illisible (relu une fois, puis `ErrUnreadable` : le passage suivant ne relit que les matchs en retard) ; un artefact absent ne retient pas la révision ; la passe attend aussi la fin d'une partie avant chaque rafale d'écriture.
   La commande `backfill-weapon-accuracy` appelle `Backfill` (reprise par révision au lieu de la présence dans la vue ; options inchangées).
   Preuves : `sync/weaponprecision/backfill_integration_test.go`, `cmd/levelup/cmd_backfill_weapon_accuracy_integration_test.go`.
 - [x] B2.2 Câblage dans `api/wire` à côté de la révision du coup d'envoi ; ordre au démarrage relevé en 0.12.
@@ -454,7 +454,7 @@ retouche du seuil sans le pilote.
 - [x] B2.4 Tests : révision égale = rien ; différente = passe puis révision rangée ; échec partiel = révision non
   rangée ; titre sans capacité = rien. Test d'intégration DuckDB.
   Faits : `TestApplyRevision_RevisionEgale_NeFaitRien`, `..._RevisionDifferente_PasseEnsuiteRevisionRangee`, `TestBackfill_ReprendSansRefaire...`,
-  `..._EchecPartiel_LaRevisionNEstPasRangee`, `..._ArtefactIllisible...`, `TestBackfill_AttendLaFinDeLaPartie` (DuckDB sur fichier temporaire).
+  `..._EchecPartiel_LaRevisionNEstPasRangee`, `..._ArtefactIllisible_RetientLaRevisionEtSeuleLaReprendreLeRetard`, `..._ArtefactAbsent_NeRetientPasLaRevision`, `TestBackfill_AttendLaFinDeLaPartie` et `...AvantDEcrire` (DuckDB sur fichier temporaire).
 
 Revue adversariale B1 + B2 (Sonnet, une ronde, skill `adversarial-review` + `levelup-revue`, lentilles anti-ART et
 écrivain unique) ; P0 et P1 corrigés avant B4.
@@ -625,3 +625,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 - 2026-12-12 — étape 0 close (annexe `etape0.md`) ; E-1 tranché par le user (plan tel qu'écrit) ; corrections E-2 à E-19 retenues.
 - 2026-12-12 — B1 close en code (migration, persister, projection, aide, skill), gates Go lus ; reste le gate sur les données du poste, fait par le pilote (`backfill-weapon-accuracy --force`, requêtes de contrôle, liste D-11).
 - 2026-12-12 — B2 close en code (rattrapage en tâche de fond, commande sur la même fonction), gates Go lus ; durée sur disque froid à mesurer par le pilote au gate de B2.
+- 2026-12-12 — correctifs de la revue de B1+B2 : révision retenue par un artefact illisible (relu une fois), attente d'une partie avant chaque rafale d'écriture.

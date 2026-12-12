@@ -13,7 +13,8 @@
 //
 // REPRISE : la dernière passe d'un match porte `projection_rev` ; un match déjà à la révision courante est sauté,
 // donc un arrêt en cours de route (application fermée) ne refait rien et n'empile aucune passe. La révision du
-// `sync_meta` partagé ne se range qu'une fois toute la passe réussie. Un artefact sans bilan par arme (schéma
+// `sync_meta` partagé ne se range qu'une fois toute la passe réussie : sans échec d'écriture ni artefact illisible
+// (un match sans artefact n'a rien à rattraper et ne la retient pas). Un artefact sans bilan par arme (schéma
 // ancien) n'écrit aucune ligne : il se relit à un redémarrage qui reprendrait une passe interrompue, jamais
 // après une passe complète.
 package weaponprecision
@@ -40,6 +41,10 @@ const DefaultPollEvery = 30 * time.Second
 
 // ErrPartial : l'écriture d'au moins un match a échoué ; la révision n'est pas rangée.
 var ErrPartial = errors.New("weaponprecision: rattrapage partiel")
+
+// ErrUnreadable : au moins un artefact présent est resté illisible après une nouvelle lecture ; la révision n'est
+// pas rangée (le match garderait ses têtes inconnues pour toujours), le prochain passage ne relit que les matchs en retard.
+var ErrUnreadable = errors.New("weaponprecision: artefact illisible")
 
 // Access ouvre les segments de la base partagée : Read pour lire (liste, reprise, révision), Write pour une
 // rafale d'écriture. Chaque fonction rend le handle et sa libération.
@@ -81,7 +86,8 @@ type Report struct {
 	NoArtifact int
 	// NoBreakdown : artefact lu, sans bilan par arme (schéma antérieur à 130, film sans tir lu) : rien d'écrit.
 	NoBreakdown int
-	// Unreadable : artefact présent mais illisible ; traité comme absent, il ne retient pas la révision.
+	// Unreadable : artefact présent mais illisible après une seconde lecture ; il est compté et journalisé, et
+	// retient la révision ([ErrUnreadable]) : le prochain passage ne relit que les matchs en retard.
 	Unreadable int
 	// Written : matchs dont la passe est écrite ; Projected : matchs projetés (égal à Written hors simulation).
 	Written, Projected int
@@ -147,15 +153,19 @@ func Backfill(ctx context.Context, acc Access, o Options) (Report, error) {
 }
 
 // projectMatch lit l'artefact d'un match et le projette. Faux quand il n'y a rien à écrire (le bilan en dit la
-// raison). Un artefact illisible est journalisé et compté, jamais une cause de retenue de la révision.
+// raison). Un artefact absent n'est pas un défaut (il ne retient pas la révision) ; un artefact illisible pour une
+// autre raison est relu une fois (lecture concurrente d'une réécriture), puis compté et journalisé en erreur.
 func projectMatch(ctx context.Context, o Options, id string, rep *Report) (persist.WeaponAccuracyBatch, bool) {
 	doc, err := replayartifacts.LireDocumentPrecision(o.ArtifactPath(id))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		doc, err = replayartifacts.LireDocumentPrecision(o.ArtifactPath(id))
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		rep.NoArtifact++
 		return persist.WeaponAccuracyBatch{}, false
 	}
 	if err != nil {
-		slog.WarnContext(ctx, "précision par arme : artefact illisible, traité comme absent",
+		slog.ErrorContext(ctx, "précision par arme : artefact illisible, la révision ne sera pas rangée",
 			"title_slug", o.TitleSlug, "match_id", id, "err", err)
 		rep.Unreadable++
 		return persist.WeaponAccuracyBatch{}, false
@@ -168,10 +178,13 @@ func projectMatch(ctx context.Context, o Options, id string, rep *Report) (persi
 	return batch, true
 }
 
-// flush écrit les passes d'une rafale sous UN segment d'écriture. Un match en échec est compté et journalisé ;
+// flush écrit les passes d'une rafale sous UN segment d'écriture, après avoir attendu la fin d'une partie en cours. Un match en échec est compté et journalisé ;
 // l'impossibilité d'ouvrir le segment est rendue telle quelle (les passes de la rafale ne sont pas écrites,
 // elles se refont au prochain passage).
 func flush(ctx context.Context, acc Access, o Options, batches []persist.WeaponAccuracyBatch, rep *Report) error {
+	if err := waitTurn(ctx, o); err != nil {
+		return err
+	}
 	db, release, err := acc.Write(ctx)
 	if err != nil {
 		return fmt.Errorf("weaponprecision: segment d'écriture: %w", err)
