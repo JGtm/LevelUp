@@ -408,3 +408,32 @@ Ce rattrapage se fait par rafales de 100 matchs, s'arrête pendant une partie en
 s'il est interrompu. Sur le poste de développement : 2 050 matchs examinés au démarrage ; le remplissage initial de
 1 457 matchs avait pris 3 min 18 s. Surveiller dans le journal la ligne « précision par arme : rattrapage de révision
 terminé » (`illisibles` doit valoir 0). Rien ne s'affiche pour les têtes d'un match tant que le rattrapage ne l'a pas lu.
+
+## Zones touchées (plan du 13 décembre)
+
+Ce que fait le premier démarrage, sans geste : la migration au schéma 256 ajoute les huit colonnes des zones à la table
+de précision par arme, puis le rattrapage de révision (`weaponprecision.ProjectionRev` = `2026-12-13.1`) relit les
+rejeux rangés. Un rejeu d'un schéma antérieur à 156 n'a aucune zone : il est compté `schema_ancien` et n'écrit rien.
+Tant que le parc n'est pas régénéré, tous les matchs affichent « zones inconnues » et « têtes — », y compris ceux qui
+montraient une part des têtes avant la 8.3.0 (plus aucun repli sur l'ancienne colonne des têtes, qui sous-comptait
+d'environ 8 fois).
+
+### Z1. Sur le POSTE
+
+1. Régénérer le parc avec le décodeur de la release (une seule fois, règle de la régénération du parc), avec l'accord
+   de l'utilisateur. Chaque rejeu régénéré écrit ses zones par la chaîne de dérivation : aucun rattrapage en plus.
+2. Contrôle après : `levelup backfill-weapon-accuracy --dry-run` (serveur arrêté) ; `schema_ancien` ne doit plus
+   compter que les matchs sans film.
+
+### Z2. En PRODUCTION (prévenir l'utilisateur avant)
+
+Les rejeux copiés depuis le poste ne passent pas par la chaîne de dérivation du serveur.
+
+- Si les rejeux régénérés sont copiés AVANT le premier démarrage de la 8.3.0 : le rattrapage du démarrage écrit les
+  zones, sans geste. Journal : ligne « précision par arme : rattrapage de révision terminé », `illisibles` = 0.
+- Si la copie a lieu APRÈS le premier démarrage (révision déjà rangée) : serveur arrêté, dans la même fenêtre que
+  les passes de D3, `levelup backfill-weapon-accuracy --force`.
+
+Contrôle après, en lecture seule : parmi les matchs dont une passe ANTÉRIEURE porte des touches à la tête dans l'ancienne
+colonne `head_hits` (table brute, la vue `_latest` ne montre que la dernière passe), compter ceux dont la dernière passe
+a des zones NULL ; attendu : 0, ou seulement des films sans touche lue.
