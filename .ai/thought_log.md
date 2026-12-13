@@ -1,3 +1,9 @@
+## [2026-12-13] Zones touchées : plan clos, fusion dans la release - Complété
+
+- **Décision technique** : zones du corps lues dans le bilan par arme du film, stockées dans huit colonnes nullables de `match_weapon_accuracy` (recette ADR 0026) ; tête = zone tête, sans repli sur l'ancienne colonne `head_hits` ni liste d'armes « sans tête » (décision du user) ; capacité `film.weapon_hit_zones`. Aide ajoutée sur demande du user ; Comparer et coach sur les zones écartés par le user.
+- **Résultats observés** : `go test ./...` vert (257 paquets), intégration des paquets touchés verte, golangci-lint 0, vitest complet vert (1 703 fichiers) ; témoins avant / après identiques hors bloc précision ; contrôle sur la copie bon (match, session, Synthèse, Escouade, Halo 5) ; revue finale Fable : aucun P0, 13 constats corrigés dans le chantier.
+- **Conclusion / prochaine étape** : fusion dans `release/v8.3.0`, puis régénération unique du parc sur le poste (accord du user du 13/12) et contrôles reportés au registre.
+
 ## [2026-12-13] Zones touchées : correctifs de la revue finale - Complété
 
 - **Décision technique** : treize constats de la revue finale traités dans un seul commit sur `feat/precision-zones-revue` (infobulle de segment alignée sur la largeur, rattrapage des rejeux anciens sans ligne, tête sans zone nommée = pas de valeur, raison des cases vides, champs sans lecteur et code mort retirés, accessibilité de la barre, épingle de la carte compacte, cohérence liste/grille pendant le rechargement, libellés uniques par arme, arrondis des entrées sommées, aide sans couleur).
