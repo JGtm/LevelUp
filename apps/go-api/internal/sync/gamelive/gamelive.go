@@ -92,8 +92,20 @@ type Gate interface {
 	TryClaimT(titleSlug, gamertag string) (release func(), ok bool)
 }
 
-// Targets rend les couples à vérifier pour une session de jeu : le joueur du poste.
-type Targets func(ctx context.Context) ([]Target, error)
+// Selection est le choix du joueur du poste : les couples à vérifier, et si ce choix est encore provisoire.
+type Selection struct {
+	// Targets : les couples (joueur, titre) à vérifier.
+	Targets []Target
+	// Provisional : vrai quand plusieurs comptes étaient possibles et que rien ne dit encore lequel joue (le
+	// choix est tombé sur le repli). La boucle résout alors de nouveau à chaque tour de la session, jusqu'à ce
+	// que le choix cesse d'être provisoire.
+	Provisional bool
+	// Reason : pourquoi ce choix, pour le journal.
+	Reason string
+}
+
+// Targets rend le choix du joueur du poste pour une session de jeu.
+type Targets func(ctx context.Context) (Selection, error)
 
 // Loop est la boucle de vérification rapide. Tous les champs sauf Ticks et Now sont obligatoires.
 type Loop struct {
@@ -113,6 +125,8 @@ type Loop struct {
 	afterTurn func()
 
 	active bool
+	// provisional : le choix du joueur de la session n'est pas confirmé ; il est résolu de nouveau à chaque tour.
+	provisional bool
 	// per : l'état de session de chaque couple ; nil hors session.
 	per map[Target]*pairState
 }
@@ -159,8 +173,12 @@ func (l *Loop) Turn(ctx context.Context) {
 		l.endSession(ctx)
 		return
 	}
-	if !l.active && !l.startSession(ctx) {
-		return
+	if !l.active {
+		if !l.startSession(ctx) {
+			return
+		}
+	} else if l.provisional {
+		l.reselect(ctx)
 	}
 	observability.IncCounter(MetricTurns)
 	for target, st := range l.per {
@@ -174,18 +192,58 @@ func (l *Loop) Turn(ctx context.Context) {
 // startSession résout les joueurs visés ; rend faux (session non ouverte, nouvel essai au tour suivant)
 // si la résolution échoue.
 func (l *Loop) startSession(ctx context.Context) bool {
-	targets, err := l.Targets(ctx)
+	sel, err := l.Targets(ctx)
 	if err != nil {
 		observability.IncCounter(MetricErrors)
 		slog.WarnContext(ctx, "game_live: joueur du poste introuvable, nouvel essai au prochain tour", "err", err)
 		return false
 	}
-	l.per = make(map[Target]*pairState, len(targets))
-	for _, t := range targets {
+	l.adopt(sel)
+	l.active = true
+	slog.InfoContext(ctx, "game_live: jeu lancé, vérification des nouveaux matchs",
+		"couples", len(sel.Targets), "raison", sel.Reason)
+	return true
+}
+
+// reselect résout de nouveau le joueur d'une session au choix provisoire : la présence du compte qui joue
+// peut n'avoir basculé « en jeu » qu'après l'ouverture de la session. Un choix inchangé garde l'état de la
+// session ; un choix différent la repart de zéro (base de l'historique relevée de nouveau pour le nouveau
+// compte). Une résolution en échec garde le choix courant.
+func (l *Loop) reselect(ctx context.Context) {
+	sel, err := l.Targets(ctx)
+	if err != nil {
+		observability.IncCounter(MetricErrors)
+		slog.WarnContext(ctx, "game_live: nouvelle résolution du joueur du poste échouée, choix courant gardé", "err", err)
+		return
+	}
+	if sameTargets(l.per, sel.Targets) {
+		l.provisional = sel.Provisional
+		return
+	}
+	l.adopt(sel)
+	slog.InfoContext(ctx, "game_live: joueur du poste changé, la présence a désigné un autre compte",
+		"couples", len(sel.Targets), "raison", sel.Reason)
+}
+
+// adopt pose le choix : un état neuf pour chaque couple.
+func (l *Loop) adopt(sel Selection) {
+	l.per = make(map[Target]*pairState, len(sel.Targets))
+	for _, t := range sel.Targets {
 		l.per[t] = &pairState{known: make(map[string]bool)}
 	}
-	l.active = true
-	slog.InfoContext(ctx, "game_live: jeu lancé, vérification des nouveaux matchs", "couples", len(targets))
+	l.provisional = sel.Provisional
+}
+
+// sameTargets dit si les couples visés sont ceux de la session.
+func sameTargets(per map[Target]*pairState, targets []Target) bool {
+	if len(per) != len(targets) {
+		return false
+	}
+	for _, t := range targets {
+		if _, ok := per[t]; !ok {
+			return false
+		}
+	}
 	return true
 }
 
@@ -195,6 +253,7 @@ func (l *Loop) endSession(ctx context.Context) {
 		return
 	}
 	l.active = false
+	l.provisional = false
 	l.per = nil
 	slog.InfoContext(ctx, "game_live: jeu fermé, vérification des nouveaux matchs en pause")
 }

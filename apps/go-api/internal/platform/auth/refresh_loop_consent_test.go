@@ -138,3 +138,27 @@ func TestRefreshLoop_AccordIllisible_PasDArretMaisPasDeJeton(t *testing.T) {
 		t.Fatalf("journal sans la cause de lecture :\n%s", logs.String())
 	}
 }
+
+// Un retrait efface tout de suite l'état du tracker rangé sur disque (XSTS, access_token, identité) :
+// le jeton ne reste pas lisible jusqu'au démarrage suivant. Les jetons du compte lui-même, dans le
+// magasin multi-utilisateur, restent intacts.
+func TestRefreshLoop_AccordRetire_EffaceLEtatDuTrackerSurDisque(t *testing.T) {
+	rl, multi, _ := boucleConsentement(t)
+	if err := multi.SetPoolSharing("111", false, PoolSharingBasisUserChoice); err != nil {
+		t.Fatal(err)
+	}
+	if rl.check(context.Background()) {
+		t.Fatal("accord retiré : check devait demander l'arrêt")
+	}
+	etat, err := rl.store.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if etat.AccessToken != "" || etat.XSTSToken != "" || etat.XSTSXUID != "" {
+		t.Fatalf("état du tracker encore sur disque après le retrait : %+v", etat)
+	}
+	ut, err := multi.Load("111")
+	if err != nil || ut.OAuthRefreshToken != "rt-1" {
+		t.Fatalf("les jetons du compte ne doivent pas être touchés : %v %+v", err, ut)
+	}
+}
