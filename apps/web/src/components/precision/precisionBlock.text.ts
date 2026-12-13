@@ -7,34 +7,37 @@
  * ou le pluriel, sur la valeur brute `n`.
  */
 import type { Locale } from '@/lib/i18n/locale'
+import type { PrecisionZoneKey } from './precisionZones.types'
 import { EN_PRECISION_TEXT } from './i18n/en'
 import { FR_PRECISION_TEXT } from './i18n/fr'
 
 export interface PrecisionText {
   title: string
-  /** Aide (i) : titre qui fournit la tête (Halo Infinite), titre qui ne la fournit pas (Halo 5). */
-  infoHeadCapable: string
-  infoNoHead: string
+  /** Aide (i) : titre qui fournit les zones (Halo Infinite), titre qui ne les fournit pas (Halo 5). */
+  infoZones: string
+  infoNoZones: string
   shots: (count: string, n: number) => string
   hits: (count: string, n: number) => string
   matches: (count: string, n: number) => string
-  /** Légende. */
-  legendHead: string
-  legendBody: string
+  /** Nom de chaque zone (légende, infobulle de segment) ; `none` est « Sans zone ». */
+  zones: Record<PrecisionZoneKey, string>
+  /** Légende : « Manqué », « ≈ estimé » et « Touché » (titre sans zones) ; les zones ont `zones`. */
   legendMiss: string
-  legendUnknown: string
   legendApprox: string
   legendHit: string
   /** Petit texte sous la valeur. */
   captionHeadShare: (pct: string) => string
-  captionNoHead: string
   captionHeadUnknown: string
+  captionNoZone: string
   /** Infobulle d'une ligne. */
   tipAccuracy: (pct: string, hits: string, approximate: boolean) => string
-  tipHeadWeapon: (pct: string, headHits: string) => string
-  tipHeadTotal: (pct: string, headHits: string) => string
-  tipNoHead: string
+  tipHead: (pct: string, headHits: string) => string
   tipHeadUnknown: string
+  /** Infobulle d'un segment de la barre : titre « BR75 · Tête », puis le détail. */
+  tipSegmentTitle: (label: string, zone: string) => string
+  tipSegmentBody: (hits: string, pctOfHits: string, pctOfShots: string) => string
+  /** Infobulle de la piste (manqué) : titre = libellé de la ligne. */
+  tipMiss: (count: string, n: number, pctOfShots: string) => string
   /** Ligne grisée : à la place de la barre. */
   offNotInSession: string
   offWeaponUnused: string

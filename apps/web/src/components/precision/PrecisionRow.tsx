@@ -1,19 +1,30 @@
 /**
- * Une ligne du bloc « Précision » : libellé, barre des tirs, valeur. Rendu seul ; largeurs, textes et
- * infobulle viennent de `precisionBlock.logic.ts`.
+ * Une ligne du bloc « Précision » : libellé, barre des tirs décomposée par zone, valeur. Rendu seul ;
+ * largeurs, textes et infobulles viennent de `precisionBlock.logic.ts` et `precisionBar.logic.ts`.
  *
  * La barre n'a pas le rôle `progressbar` (réservé à `ProgressBar`) : c'est une image nommée par les
- * lignes de son infobulle. La ligne grisée n'a ni barre, ni valeur, ni infobulle.
+ * lignes de l'infobulle de ligne. Trois infobulles : le libellé et la valeur disent la ligne, un segment
+ * dit sa zone, la piste dit le manqué. La ligne grisée n'a ni barre, ni valeur, ni infobulle. Avec
+ * `onSelect`, la ligne est un bouton (`aria-pressed`) qui choisit l'arme de la silhouette.
  */
+import { useState, type ReactNode } from 'react'
+
+import { useZonePaint } from '@/components/hitzones/useZonePaint'
 import { Tooltip } from '@/components/ui/tooltip'
 import { tokenCssVar } from '@/lib/accessibility'
 import type { Locale } from '@/lib/i18n/locale'
 
 import {
-  PRECISION_SEGMENT_TOKEN,
-  formatPrecisionValue,
+  PRECISION_SEPARATOR_SHADOW,
   precisionBarSegments,
   precisionCaption,
+  precisionFillStyle,
+  precisionMissTip,
+  precisionSegmentTip,
+  type PrecisionBarSegment,
+} from './precisionBar.logic'
+import {
+  formatPrecisionValue,
   precisionGridClass,
   precisionOffText,
   precisionTooltipLines,
@@ -24,14 +35,113 @@ import {
 
 const SUB_CLASS = 'block whitespace-nowrap text-[13px] text-muted-foreground'
 
-function RowLabel({ label, sub, total }: { label: string; sub: string; total: boolean }) {
+function TipLines({ lines }: { lines: readonly string[] }) {
+  return (
+    <span className="block">
+      {lines.map((text) => (
+        <span key={text} className="block" data-precision-tip-line="">
+          {text}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function RowLabel({ label, sub, bold }: { label: string; sub: string; bold: boolean }) {
   return (
     <div className="min-w-0">
-      <span className={`block truncate text-[15px] ${total ? 'font-bold' : 'font-medium'}`} title={label}>
+      <span className={`block truncate text-[15px] ${bold ? 'font-bold' : 'font-medium'}`} title={label}>
         {label}
       </span>
       <span className={SUB_CLASS}>{sub}</span>
     </div>
+  )
+}
+
+/** La barre : les segments de zone, chacun avec son infobulle, et la piste (le manqué) avec la sienne. */
+function PrecisionBar({
+  row,
+  total,
+  rowLines,
+  locale,
+}: {
+  row: PrecisionLineRow
+  total: boolean
+  rowLines: readonly string[]
+  locale: Locale
+}) {
+  const paint = useZonePaint()
+  const [hovered, setHovered] = useState<PrecisionBarSegment | null>(null)
+  const segments = precisionBarSegments(row.line)
+  const tip = hovered
+    ? hovered.hits != null
+      ? precisionSegmentTip(row, hovered, locale)
+      : rowLines
+    : precisionMissTip(row, locale)
+  return (
+    <Tooltip className="w-full min-w-0" content={<TipLines lines={tip} />}>
+      <div
+        role="img"
+        aria-label={rowLines.join('. ')}
+        className={`relative flex w-full overflow-hidden rounded bg-muted animate-precision-reveal motion-reduce:animate-none ${total ? 'h-5' : 'h-4'}`}
+        data-testid={`precision-bar-${row.key}`}
+        onMouseLeave={() => setHovered(null)}
+        onMouseOver={(e) => {
+          if (e.target === e.currentTarget) setHovered(null)
+        }}
+      >
+        {segments.map((seg) => (
+          <span
+            key={seg.kind}
+            className="block h-full shrink-0"
+            data-segment={seg.kind}
+            onMouseEnter={() => setHovered(seg)}
+            style={{
+              width: `${seg.widthPct}%`,
+              ...precisionFillStyle(seg.kind, paint),
+              ...(seg.separator ? { boxShadow: PRECISION_SEPARATOR_SHADOW } : {}),
+            }}
+          />
+        ))}
+      </div>
+    </Tooltip>
+  )
+}
+
+function RowShell({
+  row,
+  layout,
+  spacing,
+  selected,
+  onSelect,
+  children,
+}: {
+  row: PrecisionLineRow
+  layout: PrecisionGridLayout
+  spacing: string
+  selected: boolean
+  onSelect?: () => void
+  children: ReactNode
+}) {
+  const base = `${precisionGridClass(layout)} w-full min-w-0 ${spacing}`
+  if (!onSelect) {
+    return (
+      <div className={base} data-testid={`precision-row-${row.key}`}>
+        {children}
+      </div>
+    )
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`${base} -mx-2 rounded-md px-2 text-start ${selected ? 'bg-accent' : 'hover:bg-muted/50'}`}
+      data-testid={`precision-row-${row.key}`}
+      data-selected={selected ? 'true' : 'false'}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -40,46 +150,30 @@ export function PrecisionBarRow({
   total,
   layout,
   locale,
+  selected = false,
+  onSelect,
 }: {
   row: PrecisionLineRow
   total: boolean
   layout: PrecisionGridLayout
   locale: Locale
+  selected?: boolean
+  onSelect?: () => void
 }) {
   const lines = precisionTooltipLines(row, locale)
   const caption = precisionCaption(row.line, locale)
   const spacing = total ? 'pt-1 pb-3 mb-1.5 border-b border-border' : 'py-1.5'
+  const content = <TipLines lines={lines} />
   return (
-    <Tooltip
-      className="w-full"
-      content={
-        <span className="block">
-          {lines.map((text) => (
-            <span key={text} className="block" data-precision-tip-line="">
-              {text}
-            </span>
-          ))}
-        </span>
-      }
-    >
-      <div className={`${precisionGridClass(layout)} w-full min-w-0 ${spacing}`} data-testid={`precision-row-${row.key}`}>
-        <RowLabel label={row.label} sub={row.sub} total={total} />
-        <div
-          role="img"
-          aria-label={lines.join('. ')}
-          className={`relative flex overflow-hidden rounded bg-muted animate-precision-reveal motion-reduce:animate-none ${total ? 'h-5' : 'h-3.5'}`}
-          data-testid={`precision-bar-${row.key}`}
-        >
-          {precisionBarSegments(row.line).map((seg) => (
-            <span
-              key={seg.kind}
-              className="block h-full"
-              data-segment={seg.kind}
-              style={{ width: `${seg.widthPct}%`, backgroundColor: tokenCssVar(PRECISION_SEGMENT_TOKEN[seg.kind]) }}
-            />
-          ))}
+    <RowShell row={row} layout={layout} spacing={spacing} selected={selected} onSelect={onSelect}>
+      <Tooltip className="w-full min-w-0" content={content}>
+        <div className="w-full min-w-0">
+          <RowLabel label={row.label} sub={row.sub} bold={total || selected} />
         </div>
-        <div className="min-w-0">
+      </Tooltip>
+      <PrecisionBar row={row} total={total} rowLines={lines} locale={locale} />
+      <Tooltip className="w-full min-w-0" content={content}>
+        <div className="w-full min-w-0">
           <span
             className={`block font-semibold tabular-nums ${total ? 'text-xl' : 'text-base'}`}
             data-testid={`precision-value-${row.key}`}
@@ -100,8 +194,8 @@ export function PrecisionBarRow({
             </span>
           )}
         </div>
-      </div>
-    </Tooltip>
+      </Tooltip>
+    </RowShell>
   )
 }
 

@@ -45,7 +45,7 @@ describe('buildPrecisionSeriesView — points', () => {
     expect(v.points[0].tooltip).toEqual([
       '14 oct. · Houseki · 212 tirs',
       `Précision 42,9${PS}% (91 touches)`,
-      `Têtes 29${PS}% des touches d’armes à tête (26)`,
+      `Têtes 29${PS}% des touches (26)`,
     ])
   })
 
@@ -68,12 +68,12 @@ describe('buildPrecisionSeriesView — points', () => {
     expect(v.points[1].tooltip[2]).toBe('Têtes inconnues : film incomplet')
   })
 
-  it('C10 : arme sans tete, troisieme ligne dediee', () => {
+  it('C10 : arme sans tete, pas de troisieme ligne (la liste des armes sans tete est retiree)', () => {
     const v = buildPrecisionSeriesView(
       series({ selected_weapon_id: 'sidekick', points: [point({ head_hits: undefined, base_hits: undefined })] }),
       'fr',
     )
-    expect(v.points[0].tooltip[2]).toBe('Arme sans tir à la tête')
+    expect(v.points[0].tooltip).toHaveLength(2)
   })
 })
 
@@ -130,12 +130,12 @@ describe('buildPrecisionSeriesView — absences', () => {
 })
 
 describe('buildPrecisionSeriesView — match sans touche d\u2019arme \u00e0 t\u00eate', () => {
-  it('base_hits = 0 : infobulle \u00ab Arme sans tir \u00e0 la t\u00eate \u00bb, jamais \u00ab film incomplet \u00bb', () => {
+  it('base_hits = 0 : deux lignes d\u2019infobulle, jamais \u00ab film incomplet \u00bb', () => {
     const v = buildPrecisionSeriesView(series({ points: [point({ head_hits: 0, base_hits: 0 })] }), 'fr')
     expect(v.points[0].headShare).toBeNull()
-    expect(v.points[0].tooltip[2]).toBe('Arme sans tir \u00e0 la t\u00eate')
+    expect(v.points[0].tooltip).toHaveLength(2)
     const en = buildPrecisionSeriesView(series({ points: [point({ head_hits: 0, base_hits: 0 })] }), 'en')
-    expect(en.points[0].tooltip[2]).toBe('Weapon cannot headshot')
+    expect(en.points[0].tooltip).toHaveLength(2)
   })
 })
 

@@ -3,16 +3,15 @@
  * de la légende, aide (i) et infobulles (plan de l'affichage de la précision, 4.1 et 4.8). Les
  * composants n'en font que le rendu.
  *
- * La barre se lit sur les TIRS : le fond de la piste est le manqué, puis de gauche à droite la tête
- * (précision × part rose) et le corps (précision − tête). Têtes inconnues : un seul segment gris de la
- * largeur de la précision. Arme sans tête et titre sans tête : un seul segment bleu.
+ * La barre décomposée par zone (segments, couleurs, légende, infobulles de segment) vit dans
+ * `precisionBar.logic.ts`.
  */
-import type { SemanticToken } from '@/lib/accessibility'
 import type { PrecisionBlock, PrecisionLine } from '@/lib/api/types'
 import { intlLocale } from '@/lib/formatters/intlLocale'
 import type { Locale } from '@/lib/i18n/locale'
 
 import { PRECISION_TEXT } from './precisionBlock.text'
+import type { PrecisionZonedLine } from './precisionZones.types'
 
 // ── Tri ─────────────────────────────────────────────────────────────────────
 
@@ -56,7 +55,7 @@ export interface PrecisionLineRow {
   label: string
   /** Petit texte gris sous le nom (« 212 tirs », « 6 matchs · 3 720 tirs », « 14 matchs »). */
   sub: string
-  line: PrecisionLine
+  line: PrecisionZonedLine
   off?: undefined
 }
 
@@ -68,11 +67,11 @@ export interface PrecisionOffRow {
   line?: undefined
 }
 
-function formatCount(n: number, locale: Locale): string {
+export function formatCount(n: number, locale: Locale): string {
   return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(Math.round(n))
 }
 
-function formatPct(ratio: number, decimals: 0 | 1, locale: Locale): string {
+export function formatPct(ratio: number, decimals: 0 | 1, locale: Locale): string {
   return new Intl.NumberFormat(intlLocale(locale), {
     style: 'percent',
     minimumFractionDigits: decimals,
@@ -94,7 +93,7 @@ export function matchesShotsLabel(matches: number, shots: number, locale: Locale
 
 /** Ligne à barre ; défauts : clé = arme, libellé = celui de l'API, petit texte = nombre de tirs. */
 export function precisionLineRow(
-  line: PrecisionLine,
+  line: PrecisionZonedLine,
   locale: Locale,
   opts: { key?: string; label?: string; sub?: string } = {},
 ): PrecisionLineRow {
@@ -151,42 +150,7 @@ export function precisionGridClass(layout: PrecisionGridLayout): string {
   return GRID_CLASS[layout]
 }
 
-export type PrecisionSegmentKind = 'head' | 'body' | 'unknown'
-export interface PrecisionBarSegment {
-  kind: PrecisionSegmentKind
-  /** Largeur en % de la piste (= des tirs). */
-  widthPct: number
-}
-
-/** Jeton de couleur de chaque segment (skill `color-tokens`) ; le manqué est la piste `bg-muted`. */
-export const PRECISION_SEGMENT_TOKEN: Record<PrecisionSegmentKind, SemanticToken> = {
-  head: 'precision-head',
-  body: 'precision-body',
-  unknown: 'precision-unknown',
-}
-
-const clamp01 =(v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0))
-
-/** Segments de la barre, de gauche à droite ; le reste de la piste est le manqué. */
-export function precisionBarSegments(line: PrecisionLine): PrecisionBarSegment[] {
-  const accuracyPct = clamp01(line.accuracy) * 100
-  switch (line.head.state) {
-    case 'known': {
-      const pink = clamp01(line.head.bar_share ?? line.head.share ?? 0)
-      const head = accuracyPct * pink
-      return [
-        { kind: 'head', widthPct: head },
-        { kind: 'body', widthPct: accuracyPct - head },
-      ]
-    }
-    case 'unknown':
-      return [{ kind: 'unknown', widthPct: accuracyPct }]
-    default:
-      return [{ kind: 'body', widthPct: accuracyPct }]
-  }
-}
-
-// ── Valeur ──────────────────────────────────────────────────────────────────
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0))
 
 /** « 42,9 % », précédé de « ≈ » si la valeur est approximative. */
 export function formatPrecisionValue(line: PrecisionLine, locale: Locale): string {
@@ -194,68 +158,19 @@ export function formatPrecisionValue(line: PrecisionLine, locale: Locale): strin
   return line.approximate ? `≈ ${pct}` : pct
 }
 
-/** Petit texte sous la valeur ; `dot` : carré rose devant. Titre sans tête : rien. */
-export function precisionCaption(line: PrecisionLine, locale: Locale): { dot: boolean; text: string } | null {
-  const t = PRECISION_TEXT[locale]
-  switch (line.head.state) {
-    case 'known':
-      return { dot: true, text: t.captionHeadShare(formatPct(clamp01(line.head.share ?? 0), 0, locale)) }
-    case 'no_head':
-      return { dot: false, text: t.captionNoHead }
-    case 'unknown':
-      return { dot: false, text: t.captionHeadUnknown }
-    default:
-      return null
-  }
+// ── Aide ────────────────────────────────────────────────────────────────────
+
+/** Aide (i) du bloc : titre qui fournit les zones (Halo Infinite) ou précision seule (Halo 5). */
+export function precisionInfoText(zonesCapable: boolean, locale: Locale): string {
+  return zonesCapable ? PRECISION_TEXT[locale].infoZones : PRECISION_TEXT[locale].infoNoZones
 }
 
-// ── Légende et aide ─────────────────────────────────────────────────────────
-
-export type PrecisionLegendKey = 'head' | 'body' | 'miss' | 'unknown' | 'approx' | 'hit'
+// ── Infobulle de ligne et textes d'état ─────────────────────────────────────
 
 /**
- * Entrées de la légende : tête, corps, manqué ; plus « inconnu » si une ligne a des têtes inconnues,
- * plus « estimé » si une ligne est approximative. Titre sans tête : touché, manqué.
- */
-export function precisionLegendKeys(rows: readonly PrecisionRow[], headCapable: boolean): PrecisionLegendKey[] {
-  const lines = rows.flatMap((r) => (r.line ? [r.line] : []))
-  const keys: PrecisionLegendKey[] = headCapable ? ['head', 'body', 'miss'] : ['hit', 'miss']
-  if (headCapable && lines.some((l) => l.head.state === 'unknown')) keys.push('unknown')
-  if (lines.some((l) => l.approximate)) keys.push('approx')
-  return keys
-}
-
-/** Pastille de couleur de chaque entrée ; le manqué a la pastille de la piste, « estimé » n'en a pas. */
-export const PRECISION_LEGEND_TOKEN: Partial<Record<PrecisionLegendKey, SemanticToken>> = {
-  head: 'precision-head',
-  body: 'precision-body',
-  hit: 'precision-body',
-  unknown: 'precision-unknown',
-}
-
-export function precisionLegendLabel(key: PrecisionLegendKey, locale: Locale): string {
-  const t = PRECISION_TEXT[locale]
-  const labels: Record<PrecisionLegendKey, string> = {
-    head: t.legendHead,
-    body: t.legendBody,
-    miss: t.legendMiss,
-    unknown: t.legendUnknown,
-    approx: t.legendApprox,
-    hit: t.legendHit,
-  }
-  return labels[key]
-}
-
-export function precisionInfoText(headCapable: boolean, locale: Locale): string {
-  return headCapable ? PRECISION_TEXT[locale].infoHeadCapable : PRECISION_TEXT[locale].infoNoHead
-}
-
-// ── Infobulles et textes d'état ─────────────────────────────────────────────
-
-/**
- * Lignes de l'infobulle d'une ligne à barre : nom et tirs, précision et touches, puis la tête selon son
- * état. Une ligne sans arme (« Toutes armes », ou le total d'un joueur) dit « des touches d'armes à
- * tête ». Titre sans tête : deux lignes.
+ * Lignes de l'infobulle d'une ligne à barre (libellé et valeur) : nom et tirs, précision et touches, puis
+ * les têtes, pour toute arme et pour « Toutes armes ». Têtes inconnues : « Têtes inconnues » ; titre sans
+ * zones : deux lignes.
  */
 export function precisionTooltipLines(row: PrecisionLineRow, locale: Locale): string[] {
   const t = PRECISION_TEXT[locale]
@@ -276,13 +191,8 @@ export function precisionTooltipLines(row: PrecisionLineRow, locale: Locale): st
 function precisionTooltipHeadLine(line: PrecisionLine, locale: Locale): string | null {
   const t = PRECISION_TEXT[locale]
   switch (line.head.state) {
-    case 'known': {
-      const pct = formatPct(clamp01(line.head.share ?? 0), 0, locale)
-      const n = formatCount(line.head.head_hits ?? 0, locale)
-      return line.weapon_id ? t.tipHeadWeapon(pct, n) : t.tipHeadTotal(pct, n)
-    }
-    case 'no_head':
-      return t.tipNoHead
+    case 'known':
+      return t.tipHead(formatPct(clamp01(line.head.share ?? 0), 0, locale), formatCount(line.head.head_hits ?? 0, locale))
     case 'unknown':
       return t.tipHeadUnknown
     default:
