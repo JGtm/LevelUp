@@ -37,18 +37,18 @@ import (
 // résolution de manifeste, pas 50 s de CPU. La file, elle, est faite pour
 // s'allonger — un ouvrier absent ne casse rien.
 //
-// Rend le nombre de matchs du lot que la passe n'a PAS examinés (budget de temps, annulation) : ils
+// Rend les identifiants des matchs du lot que la passe n'a PAS examinés (budget de temps, annulation) : ils
 // restent à rattraper au cycle suivant.
-func enqueueAll(ctx context.Context, d Deps, work []buildWork) (nonExamines int) {
+func enqueueAll(ctx context.Context, d Deps, work []buildWork) (nonExamines []string) {
 	if d.Enqueue == nil {
-		return 0
+		return nil
 	}
 	paths := titlePkg.NewPathResolver(d.RepoRoot)
 	debut, budget := time.Now(), budgetDuCycle(d)
 	queued, skipped, appauvris, refuses := 0, 0, 0, 0
 	for i, w := range work {
 		if ctx.Err() != nil {
-			nonExamines = len(work) - i
+			nonExamines = idsDuLot(work[i:])
 			break
 		}
 		// Enfiler coûte une résolution de manifeste — donc un aller-retour RÉSEAU par match.
@@ -56,7 +56,7 @@ func enqueueAll(ctx context.Context, d Deps, work []buildWork) (nonExamines int)
 		if time.Since(debut) >= budget {
 			slog.InfoContext(ctx, "post-sync: rejeu 2D — budget de cycle épuisé, solde au cycle suivant",
 				"gamertag", d.Gamertag, "budget", budget, "enfiles", queued)
-			nonExamines = len(work) - i
+			nonExamines = idsDuLot(work[i:])
 			break
 		}
 		pourAppauvrissement := false
@@ -135,6 +135,7 @@ func buildAll(ctx context.Context, d Deps, work []buildWork) bilanCuisson {
 	}
 	for i, w := range work {
 		if ctx.Err() != nil {
+			b.stopperAvant(work, i)
 			break
 		}
 		// LE BUDGET S'APPLIQUE ENTRE DEUX MATCHS, jamais au milieu d'un : couper une cuisson
@@ -143,6 +144,7 @@ func buildAll(ctx context.Context, d Deps, work []buildWork) bilanCuisson {
 		// s'arrête ici, sous le plancher on s'arrête juste avant de cuire.)
 		if time.Since(debut) >= budget {
 			b.budgetEpuise = true
+			b.stopperAvant(work, i)
 			slog.InfoContext(ctx, "post-sync: rejeu 2D — budget de cycle épuisé, solde au cycle suivant",
 				"gamertag", d.Gamertag, "budget", budget, "traites", b.traites())
 			break
@@ -156,6 +158,7 @@ func buildAll(ctx context.Context, d Deps, work []buildWork) bilanCuisson {
 		}
 		if film.reporte {
 			b.reportes++
+			b.reprendre(w.matchID)
 			continue // film pas encore finalisé : compté et journalisé par reporterNonFinalise
 		}
 		if !film.dispo {
@@ -180,6 +183,7 @@ func buildAll(ctx context.Context, d Deps, work []buildWork) bilanCuisson {
 		solde := budget - time.Since(debut)
 		if d.BuildOne != nil && solde < PlancherCuisson {
 			b.budgetEpuise = true
+			b.stopperAvant(work, i)
 			slog.InfoContext(ctx, "post-sync: rejeu 2D — solde de budget sous le plancher de cuisson, match reporté au cycle suivant",
 				"gamertag", d.Gamertag, "match_id", w.matchID, "solde", solde,
 				"plancher", PlancherCuisson,
@@ -187,6 +191,7 @@ func buildAll(ctx context.Context, d Deps, work []buildWork) bilanCuisson {
 			break
 		}
 		if reporterEnModeJeu(ctx, d, &b) {
+			b.reprendre(w.matchID)
 			continue
 		}
 		cuireUnMatch(ctx, d, w, &b, solde)
@@ -235,6 +240,7 @@ func cuireUnMatch(ctx context.Context, d Deps, w buildWork, b *bilanCuisson, res
 	out, berr := buildAndStoreOne(cctx, d, w, filmcache.ChunkDir(d.FilmRoot, short))
 	if errors.Is(berr, filmrun.ErrDecodeBusy) {
 		reporterVerrouTenu(ctx, d, b, berr)
+		b.reprendre(w.matchID)
 		return
 	}
 	if berr != nil {

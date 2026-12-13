@@ -346,11 +346,24 @@ func prioriserLeRattrapage(ctx context.Context, sharedDB *sql.DB, rattrapage []b
 	}
 }
 
+// reglesDuLot rend les matchs du lot que le cycle a réglés : tous, sauf ceux qu'il laisse au cycle suivant. Un match
+// réglé n'est pas du retard même sans artefact (mis en file chez l'ouvrier, film absent, refus, carte hors catalogue).
+func reglesDuLot(work []buildWork, reprendre []string) map[string]bool {
+	regles := make(map[string]bool, len(work))
+	for _, w := range work {
+		regles[w.matchID] = true
+	}
+	for _, id := range reprendre {
+		delete(regles, id)
+	}
+	return regles
+}
+
 // retardDuJoueur rend la part du retard `retardDuTitre` qui concerne les matchs du joueur du cycle : ses matchs
-// éligibles à la cuisson qui n'ont pas d'artefact, sans dépasser le retard du titre (qui exclut ce que la passe a
-// essayé sans en venir à bout). Sans joueur au cycle, ou sans retard, le retard du titre. Une lecture en échec rend
-// le retard du titre : le report des traitements du joueur reste prudent, jamais plus court que la réalité.
-func retardDuJoueur(ctx context.Context, d Deps, retardDuTitre int) int {
+// éligibles à la cuisson qui n'ont pas d'artefact et que le cycle n'a pas réglés (`regles`), sans dépasser le retard
+// du titre. Sans joueur au cycle, ou sans retard, le retard du titre. Une lecture en échec rend le retard du titre :
+// le report des traitements du joueur reste prudent, jamais plus court que la réalité.
+func retardDuJoueur(ctx context.Context, d Deps, retardDuTitre int, regles map[string]bool) int {
 	if d.XUID == "" || retardDuTitre <= 0 || d.WithRead == nil {
 		return retardDuTitre
 	}
@@ -378,7 +391,7 @@ func retardDuJoueur(ctx context.Context, d Deps, retardDuTitre int) int {
 				failed = true
 				return
 			}
-			if !artefactPresent(paths.ReplayArtifactPath(d.TitleSlug, id)) {
+			if !regles[id] && !artefactPresent(paths.ReplayArtifactPath(d.TitleSlug, id)) {
 				n++
 			}
 		}
