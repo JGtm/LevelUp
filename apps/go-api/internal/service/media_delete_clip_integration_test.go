@@ -38,7 +38,8 @@ func TestDeleteMedia_UnClipSupprimeEcarteSonMoment(t *testing.T) {
 		CREATE TABLE IF NOT EXISTS media_files (
 			id INTEGER PRIMARY KEY DEFAULT nextval('media_files_id_seq'),
 			player_slug VARCHAR, file_path VARCHAR, file_name VARCHAR, kind VARCHAR, thumbnail_path VARCHAR,
-			status VARCHAR, origin VARCHAR, clip_moment_id VARCHAR, clip_xuid VARCHAR);
+			status VARCHAR, origin VARCHAR, clip_moment_id VARCHAR, clip_xuid VARCHAR,
+			clip_window_start_ms BIGINT, clip_window_end_ms BIGINT);
 		INSERT INTO media_files (id, player_slug, file_path, file_name, kind, origin, clip_moment_id, clip_xuid)
 		VALUES (1, 'Spartan 7', 'Spartan 7/clip.mp4', 'clip.mp4', 'video', 'replay_3d_clip', '` + moment + `', '` + xuid + `');
 		INSERT INTO media_match_associations_history (media_file_id, match_id, delta_seconds, is_manual, is_active)
@@ -110,7 +111,8 @@ func TestRejectedMoments_ClipVivantEmporteSurLaFenetreDUnAutreRejet(t *testing.T
 		CREATE TABLE IF NOT EXISTS media_files (
 			id INTEGER PRIMARY KEY DEFAULT nextval('media_files_id_seq'),
 			player_slug VARCHAR, file_path VARCHAR, file_name VARCHAR, kind VARCHAR, thumbnail_path VARCHAR,
-			status VARCHAR, origin VARCHAR, clip_moment_id VARCHAR, clip_xuid VARCHAR);
+			status VARCHAR, origin VARCHAR, clip_moment_id VARCHAR, clip_xuid VARCHAR,
+			clip_window_start_ms BIGINT, clip_window_end_ms BIGINT);
 		INSERT INTO media_files (id, player_slug, file_path, file_name, kind, origin, clip_moment_id, clip_xuid)
 		VALUES (1, 'Spartan 7', 'Spartan 7/voisin.mp4', 'voisin.mp4', 'video', 'replay_3d_clip', '` + voisin + `', '` + xuid + `');
 		INSERT INTO media_match_associations_history (media_file_id, match_id, delta_seconds, is_manual, is_active)

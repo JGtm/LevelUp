@@ -22,21 +22,25 @@ const momentVoteReadTimeout = 5 * time.Second
 
 // loadClipMoment lit le moment, le joueur et le match d'un média de clip. Un média qui n'est pas un clip, ou une base
 // sans ces colonnes, rend des chaînes vides : la suppression ne rejette alors aucun moment.
-func (r *MediaRepo) loadClipMoment(ctx context.Context, mediaID int64) (momentID, xuid, matchID string) {
+func (r *MediaRepo) loadClipMoment(ctx context.Context, mediaID int64) (momentID, xuid, matchID string, winStart, winEnd *int64) {
 	var mom, xu, match sql.NullString
+	var start, end sql.NullInt64
 	err := r.socialDB().QueryRow(ctx, `
-		SELECT mf.clip_moment_id, mf.clip_xuid, mma.match_id
+		SELECT mf.clip_moment_id, mf.clip_xuid, mma.match_id, mf.clip_window_start_ms, mf.clip_window_end_ms
 		FROM media_files mf
 		LEFT JOIN media_match_associations_latest mma ON mma.media_file_id = mf.id
 		WHERE mf.id = ? AND mf.origin = ? AND `+MediaNotDeletedPredicate("mf")+`
-		LIMIT 1`, mediaID, domain.MediaOriginReplay3DClip).Scan(&mom, &xu, &match)
+		LIMIT 1`, mediaID, domain.MediaOriginReplay3DClip).Scan(&mom, &xu, &match, &start, &end)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			slog.DebugContext(ctx, "media_delete: moment du clip indisponible", "err", err, "media_id", mediaID)
 		}
-		return "", "", ""
+		return "", "", "", nil, nil
 	}
-	return mom.String, xu.String, match.String
+	if start.Valid && end.Valid {
+		winStart, winEnd = &start.Int64, &end.Int64
+	}
+	return mom.String, xu.String, match.String, winStart, winEnd
 }
 
 // RejectClipMoment range le vote d'un joueur qui écarte un moment. Sans SocialPersister (tests), rien n'est écrit et

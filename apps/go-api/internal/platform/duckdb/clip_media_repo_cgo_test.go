@@ -26,6 +26,8 @@ func clipRepoDB(t *testing.T) *DB {
 		`ALTER TABLE media_files ADD COLUMN IF NOT EXISTS clip_moment_id VARCHAR`,
 		`ALTER TABLE media_files ADD COLUMN IF NOT EXISTS clip_xuid VARCHAR`,
 		`ALTER TABLE media_files ADD COLUMN IF NOT EXISTS source_size BIGINT`,
+		`ALTER TABLE media_files ADD COLUMN IF NOT EXISTS clip_window_start_ms BIGINT`,
+		`ALTER TABLE media_files ADD COLUMN IF NOT EXISTS clip_window_end_ms BIGINT`,
 	} {
 		if _, err := db.SQLDb().Exec(stmt); err != nil {
 			t.Fatalf("%s: %v", stmt, err)

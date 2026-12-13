@@ -75,6 +75,7 @@ func (s *Service) Receive(ctx context.Context, jobID, claim string, body io.Read
 	res, err := s.deps.Media.Ingest(ctx, port.ClipMedia{
 		TitleSlug: cj.TitleSlug, PlayerSlug: cj.PlayerSlug, MatchID: cj.MatchID, MomentID: cj.MomentID, XUID: cj.XUID,
 		TempPath: tmp, Stem: clipStem(cj), StartMatchMs: cj.StartMatchMs,
+		StartReplayMs: cj.StartReplayMs, EndReplayMs: cj.EndReplayMs,
 	})
 	if err != nil {
 		removeStaged(ctx, tmp)
