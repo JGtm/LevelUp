@@ -1,85 +1,118 @@
 /**
- * Tests de rendu du bloc « Précision » (jsdom) : chaque ligne C1 à C12 du tableau de conformité (plan de
- * l'affichage de la précision, 4.9) est affirmée ici sur le DOM, en complément des tests de la logique.
+ * Tests de rendu du bloc « Précision » (jsdom) : chaque ligne C1 à C12 du tableau de conformité du plan de
+ * l'affichage de la précision (4.9) et les lignes Z13 à Z19 du plan des zones (4.8) sont affirmées ici sur le
+ * DOM, en complément des tests de la logique.
  */
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { zoneRampColor } from '@/lib/accessibility/zoneRamp'
 import { useAppShellStore } from '@/stores/appShellStore'
+import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
-import type { PrecisionLine } from '@/lib/api/types'
 import { PrecisionBlock } from './PrecisionBlock'
 import { precisionLineRow, precisionOffRow, type PrecisionRow } from './precisionBlock.logic'
+import type { PrecisionZonedLine } from './precisionZones.types'
 
 afterEach(() => useAppShellStore.setState({ locale: 'fr' }))
 
-const PS = ' '
-const NB = ' '
+const PS = '\u00a0'
+const NB = '\u202f'
 
-const BR75: PrecisionLine = {
+/** BR75 du match classique de la maquette : 212 tirs, 91 touches, 26 à la tête, 8 sans zone. */
+const BR75: PrecisionZonedLine = {
   weapon_id: 'br75',
   label: 'BR75',
   shots: 212,
   hits: 91,
   accuracy: 91 / 212,
   head: { state: 'known', head_hits: 26, share: 26 / 91, bar_share: 26 / 91 },
+  zones: { state: 'known', hits: 91, head: 26, chest: 30, pelvis: 5, left_arm: 6, right_arm: 6, left_leg: 5, right_leg: 5, none: 8 },
 }
-const TOTAL: PrecisionLine = {
+const TOTAL: PrecisionZonedLine = {
   label: '',
   shots: 1840,
   hits: 758,
   accuracy: 758 / 1840,
-  head: { state: 'known', head_hits: 98, share: 0.17, bar_share: 98 / 758 },
+  head: { state: 'known', head_hits: 129, share: 129 / 758, bar_share: 129 / 758 },
+  zones: { state: 'known', hits: 758, head: 129, chest: 300, pelvis: 60, left_arm: 50, right_arm: 50, left_leg: 50, right_leg: 50, none: 69 },
 }
-const NEEDLER: PrecisionLine = {
-  weapon_id: 'needler',
-  label: 'Needler',
-  shots: 46,
-  hits: 19,
-  accuracy: 19 / 46,
-  head: { state: 'no_head' },
-}
-const SENTINEL: PrecisionLine = {
-  weapon_id: 'sentinel',
-  label: 'Rayon de Sentinelle',
-  shots: 840,
-  hits: 390,
-  accuracy: 0.464,
+/** Arme dont toutes les touches sont « sans zone » (D-13). */
+const M41: PrecisionZonedLine = {
+  weapon_id: 'm41',
+  label: 'M41',
+  shots: 100,
+  hits: 40,
+  accuracy: 0.4,
   approximate: true,
-  head: { state: 'no_head' },
+  head: { state: 'known', head_hits: 0, share: 0, bar_share: 0 },
+  zones: { state: 'known', hits: 40, none: 40 },
 }
-const UNKNOWN_TOTAL: PrecisionLine = { label: '', shots: 540, hits: 228, accuracy: 228 / 540, head: { state: 'unknown' } }
-const H5_TOTAL: PrecisionLine = { label: '', shots: 1840, hits: 758, accuracy: 758 / 1840, head: { state: 'unavailable' } }
-const H5_BR: PrecisionLine = { ...BR75, weapon_id: 'h5-br', label: 'BR', head: { state: 'unavailable' } }
+const UNKNOWN_TOTAL: PrecisionZonedLine = {
+  label: '',
+  shots: 540,
+  hits: 228,
+  accuracy: 228 / 540,
+  head: { state: 'unknown' },
+  zones: { state: 'unknown' },
+}
+const H5_TOTAL: PrecisionZonedLine = {
+  label: '',
+  shots: 1840,
+  hits: 758,
+  accuracy: 758 / 1840,
+  head: { state: 'unavailable' },
+  zones: { state: 'unavailable' },
+}
+const H5_BR: PrecisionZonedLine = { ...BR75, weapon_id: 'h5-br', label: 'BR', head: { state: 'unavailable' }, zones: { state: 'unavailable' } }
 
-const totalRow = (line: PrecisionLine, locale: 'fr' | 'en' = 'fr') =>
+const totalRow = (line: PrecisionZonedLine, locale: 'fr' | 'en' = 'fr') =>
   precisionLineRow(line, locale, { key: 'total', label: locale === 'fr' ? 'Toutes armes' : 'All weapons' })
-const row = (line: PrecisionLine) => precisionLineRow(line, 'fr')
+const row = (line: PrecisionZonedLine) => precisionLineRow(line, 'fr')
 
 function renderBlock(opts: {
   rows?: PrecisionRow[]
-  total?: PrecisionLine | null
+  total?: PrecisionZonedLine | null
   headCapable?: boolean
   layout?: 'full' | 'compare'
   notice?: string
+  selectedKey?: string
+  onSelect?: (key: string) => void
 }) {
   const total = opts.total === null ? null : totalRow(opts.total ?? TOTAL)
   return render(
     <PrecisionBlock
       headCapable={opts.headCapable ?? true}
       total={total}
-      rows={opts.rows ?? [row(BR75), row(NEEDLER)]}
+      rows={opts.rows ?? [row(BR75), row(M41)]}
       layout={opts.layout}
       context="Houseki · Assassin"
       notice={opts.notice}
+      selectedKey={opts.selectedKey}
+      onSelect={opts.onSelect}
     />,
   )
 }
 
 const segments = (key: string) =>
   Array.from(screen.getByTestId(`precision-bar-${key}`).children) as HTMLElement[]
+
+/** Couleur telle que jsdom la normalise (`rgb(...)`). */
+const asCssColor = (color: string) => {
+  const probe = document.createElement('div')
+  probe.style.backgroundColor = color
+  return probe.style.backgroundColor
+}
+
+/** Teinte d'un palier pour la palette et le thème que les composants lisent dans les réglages. */
+const rampColor = (step: 0 | 1 | 2 | 3 | 4) => {
+  const { colorPalette, theme } = useSettingsDraftStore.getState().localUiPrefs
+  return zoneRampColor(colorPalette, theme, step)
+}
+
+const tipLines = () => Array.from(document.body.querySelectorAll('[data-precision-tip-line]')).map((n) => n.textContent)
 
 describe('C1 — grille de la ligne', () => {
   it('pleine largeur : 10em / 1fr / 9.5em, et 6.5em / 1fr / 8.6em sous 35rem de bloc (conteneur nommé)', () => {
@@ -103,7 +136,7 @@ describe('C1 — grille de la ligne', () => {
 })
 
 describe('C2 — ligne « Toutes armes »', () => {
-  it('en tête, barre de 20 px, valeur en 20 px, libellé gras, filet et 12 px d’air dessous', () => {
+  it('en tête, barre de 20 px (16 px pour une arme), valeur en 20 px, libellé gras, filet et 12 px d’air dessous', () => {
     renderBlock({})
     const rows = screen.getAllByTestId(/^precision-row-/)
     expect(rows[0]).toBe(screen.getByTestId('precision-row-total'))
@@ -111,7 +144,7 @@ describe('C2 — ligne « Toutes armes »', () => {
     expect(total.className).toContain('border-b')
     expect(total.className).toContain('pb-3')
     expect(screen.getByTestId('precision-bar-total').className).toContain('h-5')
-    expect(screen.getByTestId('precision-bar-br75').className).toContain('h-3.5')
+    expect(screen.getByTestId('precision-bar-br75').className).toContain('h-4')
     expect(screen.getByTestId('precision-value-total').className).toContain('text-xl')
     expect(screen.getByTestId('precision-value-br75').className).toContain('text-base')
     expect(within(total).getByText('Toutes armes').className).toContain('font-bold')
@@ -134,25 +167,70 @@ describe('C2 — ligne « Toutes armes »', () => {
   })
 })
 
-describe('C3 — barre tête puis corps, sur les tirs, fond = manqué', () => {
-  it('212 tirs, 91 touches, 26 têtes : tête rose 12,26 %, corps bleu 30,66 %, piste bg-muted', () => {
+describe('Z13 — huit segments dans l’ordre, largeurs sur les tirs', () => {
+  it('212 tirs, 91 touches : tête, torse, bassin, bras, jambes, sans zone ; piste bg-muted', () => {
     renderBlock({})
     const bar = screen.getByTestId('precision-bar-br75')
     expect(bar.className).toContain('bg-muted')
-    expect(bar.className).toContain('h-3.5')
     expect(bar.className).toContain('rounded')
-    const [head, body] = segments('br75')
-    expect(head.dataset.segment).toBe('head')
-    expect(body.dataset.segment).toBe('body')
-    expect(parseFloat(head.style.width)).toBeCloseTo((91 / 212) * (26 / 91) * 100, 4)
-    expect(parseFloat(body.style.width)).toBeCloseTo((91 / 212) * 100 - (26 / 212) * 100, 4)
-    expect(head.style.backgroundColor).toBe('var(--ac-precision-head)')
-    expect(body.style.backgroundColor).toBe('var(--ac-precision-body)')
+    const segs = segments('br75')
+    expect(segs.map((s) => s.dataset.segment)).toEqual([
+      'head',
+      'chest',
+      'pelvis',
+      'left_arm',
+      'right_arm',
+      'left_leg',
+      'right_leg',
+      'none',
+    ])
+    const accuracyPct = (91 / 212) * 100
+    expect(parseFloat(segs[0].style.width)).toBeCloseTo((accuracyPct * 26) / 91, 4)
+    expect(parseFloat(segs[1].style.width)).toBeCloseTo((accuracyPct * 30) / 91, 4)
+    expect(segs.reduce((n, s) => n + parseFloat(s.style.width), 0)).toBeCloseTo(accuracyPct, 4)
   })
 })
 
-describe('C4 — têtes inconnues', () => {
-  it('un seul segment gris, de la largeur de la précision', () => {
+describe('Z14 — couleurs par palier, hachures à droite, trait de 2 px, hauteurs', () => {
+  it('tête au jeton de tête, sans zone au jeton gris, les autres sur la rampe de la palette', () => {
+    renderBlock({})
+    const segs = segments('br75')
+    const by = (kind: string) => segs.find((s) => s.dataset.segment === kind) as HTMLElement
+    expect(by('head').style.backgroundColor).toBe('var(--ac-precision-head)')
+    expect(by('none').style.backgroundColor).toBe('var(--ac-precision-unknown)')
+    expect(by('chest').style.backgroundColor).toBe(asCssColor(rampColor(4)))
+    expect(by('pelvis').style.backgroundColor).toBe(asCssColor(rampColor(2)))
+    expect(by('left_arm').style.backgroundColor).toBe(asCssColor(rampColor(0)))
+    expect(by('left_leg').style.backgroundColor).toBe(asCssColor(rampColor(3)))
+  })
+
+  it('le trait net de 2 px de la couleur de la carte sépare deux segments, pas avant le premier', () => {
+    renderBlock({})
+    const segs = segments('br75')
+    expect(segs[0].style.boxShadow).toBe('')
+    for (const seg of segs.slice(1)) expect(seg.style.boxShadow).toBe('inset 2px 0 0 var(--card)')
+  })
+
+  it('le côté droit d’un membre est hachuré à 135°, le gauche est plein', () => {
+    renderBlock({})
+    const segs = segments('br75')
+    const by = (kind: string) => segs.find((s) => s.dataset.segment === kind) as HTMLElement
+    expect(by('right_arm').style.backgroundColor).toBe('')
+    expect(by('right_arm').getAttribute('style')).toContain('repeating-linear-gradient(135deg')
+    expect(by('right_leg').getAttribute('style')).toContain('repeating-linear-gradient(135deg')
+    expect(by('left_arm').getAttribute('style')).not.toContain('repeating-linear-gradient')
+    expect(by('left_leg').getAttribute('style')).not.toContain('repeating-linear-gradient')
+  })
+
+  it('16 px pour une arme, 20 px pour « Toutes armes »', () => {
+    renderBlock({})
+    expect(screen.getByTestId('precision-bar-br75').className).toContain('h-4')
+    expect(screen.getByTestId('precision-bar-total').className).toContain('h-5')
+  })
+})
+
+describe('Z15 — barre grise (inconnu), bleue (titre sans zones), grise « sans zone »', () => {
+  it('zones inconnues : un seul segment gris, de la largeur de la précision', () => {
     renderBlock({ total: UNKNOWN_TOTAL, rows: [] })
     const segs = segments('total')
     expect(segs).toHaveLength(1)
@@ -160,43 +238,43 @@ describe('C4 — têtes inconnues', () => {
     expect(segs[0].style.backgroundColor).toBe('var(--ac-precision-unknown)')
     expect(parseFloat(segs[0].style.width)).toBeCloseTo((228 / 540) * 100, 4)
   })
-})
 
-describe('C5 — segment bleu unique', () => {
-  it('arme sans tête', () => {
-    renderBlock({})
-    const segs = segments('needler')
-    expect(segs).toHaveLength(1)
-    expect(segs[0].style.backgroundColor).toBe('var(--ac-precision-body)')
-  })
-
-  it('Halo 5', () => {
+  it('titre sans zones (Halo 5) : un seul segment bleu', () => {
     renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], headCapable: false })
     for (const key of ['total', 'h5-br']) {
       const segs = segments(key)
       expect(segs).toHaveLength(1)
+      expect(segs[0].dataset.segment).toBe('hit')
       expect(segs[0].style.backgroundColor).toBe('var(--ac-precision-body)')
     }
   })
+
+  it('arme sans aucune zone : un seul segment gris', () => {
+    renderBlock({})
+    const segs = segments('m41')
+    expect(segs).toHaveLength(1)
+    expect(segs[0].style.backgroundColor).toBe('var(--ac-precision-unknown)')
+    expect(parseFloat(segs[0].style.width)).toBeCloseTo(40, 4)
+  })
 })
 
-describe('C6 — valeur et petit texte', () => {
+describe('Z16 — petit texte sous la valeur', () => {
   it('une décimale en gras 16 px ; « ≈ » si approximative', () => {
-    renderBlock({ rows: [row(BR75), row(SENTINEL)] })
+    renderBlock({})
     expect(screen.getByTestId('precision-value-br75').textContent).toBe(`42,9${PS}%`)
     expect(screen.getByTestId('precision-value-br75').className).toContain('font-semibold')
-    expect(screen.getByTestId('precision-value-sentinel').textContent).toBe(`≈ 46,4${PS}%`)
+    expect(screen.getByTestId('precision-value-m41').textContent).toBe(`≈ 40,0${PS}%`)
   })
 
-  it('têtes connues avec carré rose de 8 px, « sans tête », « têtes — »', () => {
-    renderBlock({ total: UNKNOWN_TOTAL, rows: [row(BR75), row(NEEDLER)] })
+  it('têtes connues avec carré de tête de 8 px, « sans zone », « têtes — »', () => {
+    renderBlock({ total: UNKNOWN_TOTAL })
     const known = screen.getByTestId('precision-caption-br75')
     expect(known.textContent).toBe(`têtes 29${PS}% des touches`)
     const dot = known.querySelector('[data-precision-dot]') as HTMLElement
     expect(dot.className).toContain('size-2')
     expect(dot.style.backgroundColor).toBe('var(--ac-precision-head)')
-    expect(screen.getByTestId('precision-caption-needler').textContent).toBe('sans tête')
-    expect(screen.getByTestId('precision-caption-needler').querySelector('[data-precision-dot]')).toBeNull()
+    expect(screen.getByTestId('precision-caption-m41').textContent).toBe('sans zone')
+    expect(screen.getByTestId('precision-caption-m41').querySelector('[data-precision-dot]')).toBeNull()
     expect(screen.getByTestId('precision-caption-total').textContent).toBe('têtes —')
   })
 
@@ -207,32 +285,63 @@ describe('C6 — valeur et petit texte', () => {
   })
 })
 
-describe('C7 — légende', () => {
+describe('Z17 — légende', () => {
   const legend = () =>
     Array.from(screen.getByTestId('precision-legend').querySelectorAll('[data-legend-key]')).map((n) => n.textContent)
 
-  it('trois entrées, centrée sous un filet', () => {
-    renderBlock({})
-    expect(legend()).toEqual(['Tête', 'Corps', 'Manqué'])
+  it('neuf entrées, centrée sous un filet ; « ≈ estimé » seulement si une ligne est approximative', () => {
+    renderBlock({ rows: [row(BR75)] })
+    expect(legend()).toEqual([
+      'Tête',
+      'Torse',
+      'Bassin',
+      'Bras gauche',
+      'Bras droit',
+      'Jambe gauche',
+      'Jambe droite',
+      'Sans zone',
+      'Manqué',
+    ])
     const el = screen.getByTestId('precision-legend')
     expect(el.className).toContain('justify-center')
     expect(el.className).toContain('border-t')
   })
 
-  it('plus « Tête ou corps inconnu » et « ≈ estimé » seulement si besoin', () => {
-    renderBlock({ total: UNKNOWN_TOTAL, rows: [row(SENTINEL)] })
-    expect(legend()).toEqual(['Tête', 'Corps', 'Manqué', 'Tête ou corps inconnu', '≈ estimé'])
+  it('plus « ≈ estimé » quand une ligne est approximative', () => {
+    renderBlock({})
+    expect(legend()).toHaveLength(10)
+    expect(legend().at(-1)).toBe('≈ estimé')
   })
 
-  it('Halo 5 : « Touché », « Manqué »', () => {
+  it('les pastilles reprennent la couleur du segment, hachures comprises', () => {
+    renderBlock({ rows: [row(BR75)] })
+    const swatch = (key: string) =>
+      screen.getByTestId('precision-legend').querySelector(`[data-legend-key="${key}"] span`) as HTMLElement
+    expect(swatch('head').style.backgroundColor).toBe('var(--ac-precision-head)')
+    expect(swatch('chest').style.backgroundColor).toBe(asCssColor(rampColor(4)))
+    expect(swatch('right_leg').getAttribute('style')).toContain('repeating-linear-gradient(135deg')
+  })
+
+  it('titre sans zones : « Touché », « Manqué »', () => {
     renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], headCapable: false })
     expect(legend()).toEqual(['Touché', 'Manqué'])
   })
 
   it('en anglais', () => {
     act(() => useAppShellStore.setState({ locale: 'en' }))
-    renderBlock({ total: UNKNOWN_TOTAL, rows: [row(SENTINEL)] })
-    expect(legend()).toEqual(['Head', 'Body', 'Missed', 'Head or body unknown', '≈ estimated'])
+    renderBlock({ rows: [row(M41)] })
+    expect(legend()).toEqual([
+      'Head',
+      'Torso',
+      'Pelvis',
+      'Left arm',
+      'Right arm',
+      'Left leg',
+      'Right leg',
+      'No zone',
+      'Missed',
+      '≈ estimated',
+    ])
   })
 })
 
@@ -245,7 +354,7 @@ describe('C8 — aide (i)', () => {
   it('Infinite, texte exact', () => {
     renderBlock({})
     expect(openInfo()).toBe(
-      'Précision : touches sur tirs, toutes armes d’après le compteur du jeu. Part des têtes : touches à la tête sur touches des armes qui peuvent toucher la tête ; un peu sous-estimée (environ 7 % des têtes ne sont pas vues), jamais gonflée.',
+      'Précision : touches sur tirs, toutes armes d’après le compteur du jeu. Zones : part des touches par zone du corps de la cible, d’après le film, sur les matchs dont le film donne les zones.',
     )
   })
 
@@ -263,24 +372,42 @@ describe('C8 — aide (i)', () => {
   })
 })
 
-describe('C10 — infobulle d’une ligne', () => {
-  it('au survol : les trois lignes de 4.8', () => {
+describe('C10 et Z18 — infobulles', () => {
+  it('libellé et valeur : les lignes de la ligne, têtes comprises', () => {
     renderBlock({})
-    fireEvent.mouseEnter(screen.getByTestId('precision-row-br75').parentElement as HTMLElement)
-    const lines = Array.from(document.body.querySelectorAll('[data-precision-tip-line]')).map((n) => n.textContent)
-    expect(lines).toEqual(['BR75 · 212 tirs', `Précision 42,9${PS}% (91 touches)`, `Têtes 29${PS}% des touches (26)`])
+    fireEvent.mouseEnter(within(screen.getByTestId('precision-row-br75')).getByText('BR75'))
+    expect(tipLines()).toEqual(['BR75 · 212 tirs', `Précision 42,9${PS}% (91 touches)`, `Têtes 29${PS}% des touches (26)`])
   })
 
-  it('« Toutes armes » en anglais', () => {
+  it('« Toutes armes » en anglais : la ligne des têtes ne parle plus d’armes à tête', () => {
     act(() => useAppShellStore.setState({ locale: 'en' }))
     render(<PrecisionBlock headCapable total={totalRow(TOTAL, 'en')} rows={[]} />)
-    fireEvent.mouseEnter(screen.getByTestId('precision-row-total').parentElement as HTMLElement)
-    const lines = Array.from(document.body.querySelectorAll('[data-precision-tip-line]')).map((n) => n.textContent)
-    expect(lines).toEqual([
-      'All weapons · 1,840 shots',
-      'Accuracy 41.2% (758 hits)',
-      'Heads 17% of hits from headshot weapons (98)',
-    ])
+    fireEvent.mouseEnter(screen.getByTestId('precision-value-total'))
+    expect(tipLines()).toEqual(['All weapons · 1,840 shots', 'Accuracy 41.2% (758 hits)', 'Heads 17% of hits (129)'])
+  })
+
+  it('un segment : sa zone et son détail', () => {
+    renderBlock({})
+    fireEvent.mouseEnter(screen.getByTestId('precision-bar-br75'))
+    fireEvent.mouseEnter(segments('br75')[0])
+    expect(tipLines()).toEqual(['BR75 · Tête', `26 touches : 29${PS}% des touches, 12,3${PS}% des tirs`])
+  })
+
+  it('la piste : le manqué', () => {
+    renderBlock({})
+    fireEvent.mouseEnter(screen.getByTestId('precision-bar-br75'))
+    expect(tipLines()).toEqual(['BR75', `121 tirs manqués : 57,1${PS}% des tirs`])
+    fireEvent.mouseEnter(segments('br75')[1])
+    expect(tipLines()[0]).toBe('BR75 · Torse')
+    fireEvent.mouseOver(screen.getByTestId('precision-bar-br75'))
+    expect(tipLines()[0]).toBe('BR75')
+  })
+
+  it('un segment gris unique dit la ligne', () => {
+    renderBlock({})
+    fireEvent.mouseEnter(screen.getByTestId('precision-bar-m41'))
+    fireEvent.mouseEnter(segments('m41')[0])
+    expect(tipLines()[0]).toBe('M41 · 100 tirs')
   })
 
   it('la barre porte les mêmes lignes en nom accessible', () => {
@@ -295,6 +422,48 @@ describe('C10 — infobulle d’une ligne', () => {
     // `getByText` ramène toute espace à une espace simple : le texte brut se lit sur le nœud.
     const sub = within(screen.getByTestId('precision-row-total')).getByText(/840 tirs$/)
     expect(sub.textContent).toBe(`1${NB}840 tirs`)
+  })
+})
+
+describe('Z19 — sélection de ligne', () => {
+  it('sans onSelect : des lignes, pas des boutons', () => {
+    renderBlock({})
+    expect(screen.queryAllByRole('button', { pressed: false })).toHaveLength(0)
+    expect(screen.getByTestId('precision-row-br75').tagName).toBe('DIV')
+  })
+
+  it('chaque ligne est un bouton ; « Toutes armes » est choisie par défaut, fond teinté et libellé en gras', () => {
+    renderBlock({ onSelect: vi.fn() })
+    const total = screen.getByTestId('precision-row-total')
+    const br75 = screen.getByTestId('precision-row-br75')
+    expect(total.tagName).toBe('BUTTON')
+    expect(total.getAttribute('aria-pressed')).toBe('true')
+    expect(total.className).toContain('bg-accent')
+    expect(br75.getAttribute('aria-pressed')).toBe('false')
+    expect(br75.className).not.toContain('bg-accent')
+    expect(within(br75).getByText('BR75').className).toContain('font-medium')
+  })
+
+  it('la ligne choisie par la page est teintée et en gras', () => {
+    renderBlock({ onSelect: vi.fn(), selectedKey: 'br75' })
+    const br75 = screen.getByTestId('precision-row-br75')
+    expect(br75.getAttribute('aria-pressed')).toBe('true')
+    expect(br75.className).toContain('bg-accent')
+    expect(within(br75).getByText('BR75').className).toContain('font-bold')
+    expect(screen.getByTestId('precision-row-total').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('un clic donne la clé de la ligne', () => {
+    const onSelect = vi.fn()
+    renderBlock({ onSelect })
+    fireEvent.click(screen.getByTestId('precision-row-br75'))
+    fireEvent.click(screen.getByTestId('precision-row-total'))
+    expect(onSelect.mock.calls).toEqual([['br75'], ['total']])
+  })
+
+  it('une ligne grisée n’est jamais un bouton', () => {
+    renderBlock({ onSelect: vi.fn(), rows: [row(BR75), precisionOffRow('needler', 'Needler', 'weapon_unused')] })
+    expect(screen.getByTestId('precision-row-needler').tagName).toBe('DIV')
   })
 })
 

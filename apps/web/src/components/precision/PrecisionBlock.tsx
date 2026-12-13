@@ -1,6 +1,6 @@
 /**
  * PrecisionBlock — le bloc « Précision » commun aux pages (vue du match, Sessions et leur comparaison,
- * Synthèse, Escouade) : la barre des tirs par ligne (tête, corps, manqué), la valeur, la légende.
+ * Synthèse, Escouade) : la barre des tirs par ligne, découpée par zone du corps de la cible, la valeur, la légende.
  *
  * Le bloc ne trie ni ne charge rien : la page lui passe des lignes déjà rangées (`precisionRowsFromBlock`
  * pour le cas courant, un ordre commun pour la comparaison), ses outils (tri, liste « Arme ») et son
@@ -10,17 +10,20 @@ import type { ReactNode } from 'react'
 
 import { SectionCard } from '@/components/ui/section-card'
 import { titleWithInfo } from '@/components/ui/title-with-info'
-import { tokenCssVar } from '@/lib/accessibility'
+import { useZonePaint } from '@/components/hitzones/useZonePaint'
 import type { Locale } from '@/lib/i18n/locale'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import {
-  PRECISION_LEGEND_TOKEN,
-  precisionInfoText,
+  precisionFillStyle,
   precisionLegendKeys,
   precisionLegendLabel,
-  type PrecisionGridLayout,
+  precisionLegendSwatch,
   type PrecisionLegendKey,
+} from './precisionBar.logic'
+import {
+  precisionInfoText,
+  type PrecisionGridLayout,
   type PrecisionLineRow,
   type PrecisionRow,
 } from './precisionBlock.logic'
@@ -28,7 +31,7 @@ import { PRECISION_TEXT } from './precisionBlock.text'
 import { PrecisionBarRow, PrecisionOffRowView } from './PrecisionRow'
 
 export interface PrecisionBlockProps {
-  /** Capacité du titre : la part des têtes existe (Halo Infinite). Faux : précision seule (Halo 5). */
+  /** Capacité du titre : les zones touchées existent (Halo Infinite ; `zones_capable` de l'API). Faux : précision seule (Halo 5). */
   headCapable: boolean
   /** Ligne « Toutes armes » posée en tête ; absente (Escouade) : `null` ou omise. */
   total?: PrecisionLineRow | null
@@ -44,7 +47,16 @@ export interface PrecisionBlockProps {
   notice?: string | null
   /** Petit texte gris sous les lignes (note des films incomplets d'une session). */
   footnote?: ReactNode
+  /**
+   * Sélection de ligne (pages à silhouette) : clé de la ligne choisie (« total » par défaut) et rappel au clic.
+   * Sans `onSelect`, les lignes ne sont pas cliquables.
+   */
+  selectedKey?: string
+  onSelect?: (key: string) => void
 }
+
+/** Clé de la ligne « Toutes armes », choisie tant que la page n'a pas désigné d'arme. */
+export const PRECISION_TOTAL_KEY = 'total'
 
 export function PrecisionBlock({
   headCapable,
@@ -55,6 +67,8 @@ export function PrecisionBlock({
   layout = 'full',
   notice,
   footnote,
+  selectedKey = PRECISION_TOTAL_KEY,
+  onSelect,
 }: PrecisionBlockProps) {
   const locale = useAppShellStore((s) => s.locale)
   const t = PRECISION_TEXT[locale]
@@ -73,12 +87,29 @@ export function PrecisionBlock({
       titleAdornment={titleWithInfo(precisionInfoText(headCapable, locale), { trailing })}
     >
       <div className="@container/precision px-4 pb-3 pt-3">
-        {total && <PrecisionBarRow row={total} total layout={layout} locale={locale} />}
+        {total && (
+          <PrecisionBarRow
+            row={total}
+            total
+            layout={layout}
+            locale={locale}
+            selected={selectedKey === total.key}
+            onSelect={onSelect && (() => onSelect(total.key))}
+          />
+        )}
         {rows.map((row) =>
           row.off ? (
             <PrecisionOffRowView key={row.key} row={row} layout={layout} locale={locale} />
           ) : (
-            <PrecisionBarRow key={row.key} row={row} total={false} layout={layout} locale={locale} />
+            <PrecisionBarRow
+              key={row.key}
+              row={row}
+              total={false}
+              layout={layout}
+              locale={locale}
+              selected={selectedKey === row.key}
+              onSelect={onSelect && (() => onSelect(row.key))}
+            />
           ),
         )}
         {notice && (
@@ -101,20 +132,21 @@ export function PrecisionBlock({
 }
 
 function PrecisionLegend({ keys, locale }: { keys: PrecisionLegendKey[]; locale: Locale }) {
+  const paint = useZonePaint()
   return (
     <div
       className="mt-3 flex flex-wrap justify-center gap-x-[18px] gap-y-1.5 border-t border-border pt-2.5 text-[13px] text-muted-foreground"
       data-testid="precision-legend"
     >
       {keys.map((key) => {
-        const token = PRECISION_LEGEND_TOKEN[key]
+        const swatch = precisionLegendSwatch(key)
         return (
           <span key={key} className="inline-flex items-center gap-1.5" data-legend-key={key}>
-            {token && (
+            {swatch && (
               <span
                 aria-hidden="true"
                 className="inline-block size-3 rounded-[3px]"
-                style={{ backgroundColor: tokenCssVar(token) }}
+                style={precisionFillStyle(swatch, paint)}
               />
             )}
             {key === 'miss' && (

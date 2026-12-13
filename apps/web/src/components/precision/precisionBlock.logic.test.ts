@@ -13,12 +13,8 @@ import {
   formatPrecisionValue,
   matchesLabel,
   matchesShotsLabel,
-  precisionBarSegments,
-  precisionCaption,
   precisionGridClass,
   precisionInfoText,
-  precisionLegendKeys,
-  precisionLegendLabel,
   precisionLineRow,
   precisionNoticeText,
   precisionOffRow,
@@ -109,52 +105,6 @@ describe('C1 — largeurs de la grille', () => {
   })
 })
 
-describe('C3 — barre tête puis corps, largeurs rapportées aux tirs', () => {
-  it('212 tirs, 91 touches, 26 têtes : tête = 42,92 % × (26 / 91, affiché 29 %), corps = le reste de la précision', () => {
-    const segs = precisionBarSegments(BR75)
-    expect(segs.map((s) => s.kind)).toEqual(['head', 'body'])
-    const accuracyPct = (91 / 212) * 100
-    expect(accuracyPct).toBeCloseTo(42.92, 2)
-    expect(segs[0].widthPct).toBeCloseTo(accuracyPct * (26 / 91), 6)
-    expect(segs[0].widthPct).toBeCloseTo(12.264, 3)
-    expect(segs[1].widthPct).toBeCloseTo(accuracyPct - segs[0].widthPct, 6)
-    expect(segs[1].widthPct).toBeCloseTo(30.66, 2)
-    // Le manqué est le fond de la piste : rien n'est dessiné au-delà de la précision.
-    expect(segs[0].widthPct + segs[1].widthPct).toBeCloseTo(accuracyPct, 6)
-  })
-
-  it('« Toutes armes » : la part rose vient de bar_share (têtes / touches de toutes les armes), pas de share', () => {
-    const segs = precisionBarSegments(TOTAL)
-    expect(segs[0].widthPct).toBeCloseTo((758 / 1840) * (98 / 758) * 100, 6)
-  })
-
-  it('bornée : une précision hors de 0..1 ne déborde pas de la piste', () => {
-    const segs = precisionBarSegments({ ...NEEDLER, accuracy: 1.4 })
-    expect(segs[0].widthPct).toBe(100)
-  })
-})
-
-describe('C4 — têtes inconnues : un seul segment gris', () => {
-  it('largeur = précision', () => {
-    const segs = precisionBarSegments(UNKNOWN_TOTAL)
-    expect(segs).toHaveLength(1)
-    expect(segs[0].kind).toBe('unknown')
-    expect(segs[0].widthPct).toBeCloseTo((228 / 540) * 100, 6)
-  })
-})
-
-describe('C5 — arme sans tête et Halo 5 : un seul segment bleu', () => {
-  it.each([
-    ['arme sans tête', NEEDLER],
-    ['Halo 5', H5_LINE],
-  ])('%s', (_cas, line) => {
-    const segs = precisionBarSegments(line)
-    expect(segs).toHaveLength(1)
-    expect(segs[0].kind).toBe('body')
-    expect(segs[0].widthPct).toBeCloseTo(line.accuracy * 100, 6)
-  })
-})
-
 describe('C6 — valeur et petit texte', () => {
   it('une décimale, « ≈ » si approximative', () => {
     expect(formatPrecisionValue(BR75, 'fr')).toBe(`42,9${PS}%`)
@@ -162,77 +112,15 @@ describe('C6 — valeur et petit texte', () => {
     expect(formatPrecisionValue(BR75, 'en')).toBe('42.9%')
     expect(formatPrecisionValue(SENTINEL, 'en')).toBe('≈ 46.4%')
   })
-
-  it('têtes connues : « têtes 29 % des touches » (entier), avec le carré rose', () => {
-    expect(precisionCaption(BR75, 'fr')).toEqual({ dot: true, text: `têtes 29${PS}% des touches` })
-    expect(precisionCaption(BR75, 'en')).toEqual({ dot: true, text: 'heads 29% of hits' })
-  })
-
-  it('arme sans tête : « sans tête » ; inconnues : « têtes — » ; Halo 5 : rien', () => {
-    expect(precisionCaption(NEEDLER, 'fr')).toEqual({ dot: false, text: 'sans tête' })
-    expect(precisionCaption(UNKNOWN_TOTAL, 'fr')).toEqual({ dot: false, text: 'têtes —' })
-    expect(precisionCaption(H5_LINE, 'fr')).toBeNull()
-    expect(precisionCaption(NEEDLER, 'en')).toEqual({ dot: false, text: 'no headshots' })
-    expect(precisionCaption(UNKNOWN_TOTAL, 'en')).toEqual({ dot: false, text: 'heads —' })
-  })
-})
-
-describe('C7 — choix de la légende', () => {
-  const r = (line: PrecisionLine) => precisionLineRow(line, 'fr')
-
-  it('Infinite : trois entrées quand rien n’est inconnu ni estimé', () => {
-    expect(precisionLegendKeys([r(TOTAL), r(BR75), r(NEEDLER)], true)).toEqual(['head', 'body', 'miss'])
-  })
-
-  it('« Tête ou corps inconnu » seulement si une ligne a des têtes inconnues', () => {
-    expect(precisionLegendKeys([r(UNKNOWN_TOTAL)], true)).toEqual(['head', 'body', 'miss', 'unknown'])
-  })
-
-  it('« ≈ estimé » seulement si une ligne est approximative', () => {
-    expect(precisionLegendKeys([r(TOTAL), r(SENTINEL)], true)).toEqual(['head', 'body', 'miss', 'approx'])
-  })
-
-  it('une ligne grisée ne compte pas', () => {
-    expect(precisionLegendKeys([r(BR75), precisionOffRow('x', 'X', 'film_incomplete')], true)).toEqual([
-      'head',
-      'body',
-      'miss',
-    ])
-  })
-
-  it('Halo 5 : deux entrées, « Touché » et « Manqué »', () => {
-    const keys = precisionLegendKeys([r(H5_LINE)], false)
-    expect(keys).toEqual(['hit', 'miss'])
-    expect(keys.map((k) => precisionLegendLabel(k, 'fr'))).toEqual(['Touché', 'Manqué'])
-    expect(keys.map((k) => precisionLegendLabel(k, 'en'))).toEqual(['Hit', 'Missed'])
-  })
-
-  it('libellés des entrées Infinite, en français et en anglais', () => {
-    const keys = ['head', 'body', 'miss', 'unknown', 'approx'] as const
-    expect(keys.map((k) => precisionLegendLabel(k, 'fr'))).toEqual([
-      'Tête',
-      'Corps',
-      'Manqué',
-      'Tête ou corps inconnu',
-      '≈ estimé',
-    ])
-    expect(keys.map((k) => precisionLegendLabel(k, 'en'))).toEqual([
-      'Head',
-      'Body',
-      'Missed',
-      'Head or body unknown',
-      '≈ estimated',
-    ])
-  })
 })
 
 describe('C8 — aide (i)', () => {
   it('Infinite, texte exact', () => {
     expect(precisionInfoText(true, 'fr')).toBe(
-      'Précision : touches sur tirs, toutes armes d’après le compteur du jeu. Part des têtes : touches à la tête sur touches des armes qui peuvent toucher la tête ; un peu sous-estimée (environ 7 % des têtes ne sont pas vues), jamais gonflée.',
+      'Précision : touches sur tirs, toutes armes d’après le compteur du jeu. Zones : part des touches par zone du corps de la cible, d’après le film, sur les matchs dont le film donne les zones.',
     )
     expect(precisionInfoText(true, 'en')).toBe(
-      'Accuracy: hits over shots, all weapons from the game’s counter. Head share: headshot hits over hits from weapons that can headshot; slightly underestimated (about 7% of headshots are not seen), never inflated.',
+      'Accuracy: hits over shots, all weapons from the game’s counter. Zones: share of hits per body zone of the target, from the film, over the matches whose film gives the zones.',
     )
   })
 
@@ -310,27 +198,19 @@ describe('C10 — infobulles exactes (4.8)', () => {
     expect(fr).toEqual([
       `Toutes armes · 1${NB}840 tirs`,
       `Précision 41,2${PS}% (758 touches)`,
-      `Têtes 17${PS}% des touches d’armes à tête (98)`,
+      `Têtes 17${PS}% des touches (98)`,
     ])
     const en = precisionTooltipLines(precisionRowsFromBlock({ ...block([]), total: { ...TOTAL, label: 'All weapons' } }, DEFAULT_PRECISION_SORT, 'en').total, 'en')
     expect(en).toEqual([
       'All weapons · 1,840 shots',
       'Accuracy 41.2% (758 hits)',
-      'Heads 17% of hits from headshot weapons (98)',
+      'Heads 17% of hits (98)',
     ])
   })
 
-  it('approximative : deuxième ligne avec « ≈ » ; arme sans tête : troisième ligne', () => {
-    expect(tip(SENTINEL, 'fr')).toEqual([
-      'Rayon de Sentinelle · 840 tirs',
-      `Précision ≈ 46,4${PS}% (390 touches)`,
-      'Arme sans tir à la tête',
-    ])
-    expect(tip(SENTINEL, 'en')).toEqual([
-      'Rayon de Sentinelle · 840 shots',
-      'Accuracy ≈ 46.4% (390 hits)',
-      'Weapon cannot headshot',
-    ])
+  it('approximative : deuxième ligne avec « ≈ »', () => {
+    expect(tip(SENTINEL, 'fr')).toEqual(['Rayon de Sentinelle · 840 tirs', `Précision ≈ 46,4${PS}% (390 touches)`])
+    expect(tip(SENTINEL, 'en')).toEqual(['Rayon de Sentinelle · 840 shots', 'Accuracy ≈ 46.4% (390 hits)'])
   })
 
   it('têtes inconnues', () => {
