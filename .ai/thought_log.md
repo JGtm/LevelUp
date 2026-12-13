@@ -123199,3 +123199,10 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 - **Décision** : la feuille de la scène entre par `scene3d/scene3dLayer.css` (`@import ... layer(scene3d)`), et `globals.css` déclare l'ordre `properties, theme, base, scene3d, components, utilities` avant Tailwind. La scène ne perd rien : sur ses 37 utilitaires, 9 sont identiques à ceux de l'application, 27 lui sont propres, un seul est équivalent, et son JS n'emploie pas `.text-3xs`. Le garde-rail `sceneImportBoundary.guard.test.ts` tient la seule entrée et l'ordre des couches.
 - **Résultats** : mesuré dans l'application de bureau relancée en mode inspection (fenêtre 1 657 x 958, Takamanohara en 3D). Avant : colonne `relative`, 5 647 px pour 182 lignes, page de 5 725 px. Après : colonne `absolute` de 801 px, fil de 250 px qui défile, page de 958 px. Retour en 2D sans recharger : colonne bornée, `.text-3xs` à 11 px. HUD de la scène affiché. vitest de match-replay, coquille, accessibilité et grilles : 7 845 verts ; tsc vert ; build bureau et build hébergé passent (le build hébergé n'embarque pas la feuille).
 - **Suite** : vérification à l'écran par le user.
+
+## [2026-12-13] Éliminations parfaites : médailles de l'API officielle seules (A1, A2) - Complété
+
+- **Décision** : D-1 du plan du 13/12, annule D-19 du 8/12. Badge MVP / LVP, colonne du tableau final, dernière tranche des rôles lisent `medals_earned` (helper titre-aware), plus le film. Code du film retiré (`perfect_film.go`, CTE `perfectKillsFilmFirst*`, écriture de `perfect_kills` / `perfect_read`).
+- **Colonnes** : gardées en base sans écrivain ni lecteur. DuckDB 1.5.6 refuse `DROP COLUMN` (Dependency Error) sur une table à clé primaire et index, ce que sont `match_usage_players` et `match_usage_films`.
+- **Révisions** : `UsageLevelUpRev` lu4, `roletimeline.Rev` 3 ; les valeurs lu3 et 2 ont été rangées en base, donc ne sont pas réutilisées. Rattrapage : `levelup backfill-usage-summary` et `backfill-role-timeline`.
+- **A2** : le constat (film illisible après recuisson, retombée sur l'ancien compte) ne concernait que les éliminations parfaites du film ; éteint par A1.
