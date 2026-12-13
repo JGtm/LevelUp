@@ -292,7 +292,6 @@ func applyMatchUsageLevelUp(db *sql.DB) error {
 func EnsureMatchUsageSummary(db *sql.DB) error {
 	for _, step := range []func(*sql.DB) error{
 		applyMatchUsageSummary, applyMatchUsageOutcomes, applyMatchUsageShieldless, applyMatchUsageLevelUp,
-		applyMatchUsagePerfect,
 	} {
 		if err := step(db); err != nil {
 			return err

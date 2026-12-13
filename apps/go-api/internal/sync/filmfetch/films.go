@@ -116,6 +116,7 @@ func (f *Films) fetchFilmChunks(
 func (f *Films) telecharger(ctx context.Context, prefixe string, chunks []infinite.FilmChunkMetaDTO, caller, matchID string) ([]FilmChunk, error) {
 	bruts, err := f.blobs.DownloadChunks(ctx, prefixe, chunks, caller, matchID)
 	if err != nil {
+		noterBlobTropGros(ctx, err, matchID)
 		return nil, err
 	}
 	// Chaque blob est décompressé (une reprise ne compte que sur un blob lisible), puis la première

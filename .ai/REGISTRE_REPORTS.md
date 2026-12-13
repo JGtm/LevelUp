@@ -522,3 +522,10 @@ Un seul item `[!]` (B.5, retrait des types du décodeur de `internal/port`, lign
 | **Rattrapages des rôles MVP / LVP** (`levelup backfill-usage-summary` puis `levelup backfill-role-timeline`, serveur arrêté) et versement au calibrage (`levelup calibrate-highlights`) | M.1, T.3 (2026-12-08) | Gestes du user sur le poste ; documentés dans `docs/COMMANDS.md` | À la publication de la 8.3.0, avant les vérifications 1410 et 1412 de l'artefact |
 | **Contrôles à l'écran du user pour ce plan** : lignes 1401 à 1414 de l'artefact des vérifications (clignotement en foule, lenteur des fonds, répliques à l'oreille, plaque sans image, antagonistes avec bots, état vide des rôles, erreur passagère, taille du lobby, carte 3D par carte, badge lu dans le film, retrait d'accord, calibrage, compte du poste, notes après un match ancien) | P.2, V.2 (2026-12-08) | Vérifications d'écran faites par le user en dernier, groupées | Les vérifications de la 8.3.0 |
 | **`.gitattributes` des briques des lecteurs de fichiers et de l'API Halo** | D.3, D-16 (2026-12-08) ; entrée du backlog `[outillage/poste]`, réduite | Aucun autre changement sur ces deux dépôts dans le plan | Prochain passage sur l'un de ces dépôts |
+
+## Reports du plan du backlog du 2026-12-13 (2026-12-13, `.ai/PLAN_BACKLOG_2026-12-13.md`, clôture F2)
+
+| Report | Origine | Raison | Condition de reprise |
+|---|---|---|---|
+| **Plage de pose d'un projectile collé** (demi-plage appliquée par le code du jeu, pas par la définition du projectile) | C6 (2026-12-13) | Ni la définition ni les films n'en portent la valeur ; Ghidra indisponible pendant le plan | Ghidra disponible sur le poste, ou un film à cible immobile |
+| **Rattrapages des rôles et régénération du parc** (`levelup backfill-usage-summary` puis `levelup backfill-role-timeline`, serveur arrêté ; rejeux au schéma 157 du décodeur v1.12.2) | A1, C1 à C7 (2026-12-13) | Décision du user : avec la release, pas avant (règle 19) | Publication de la 8.3.0 |

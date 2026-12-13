@@ -56,10 +56,11 @@ func TestHostPlayerTargets_JoueurConnecteSurTitreAClientPC(t *testing.T) {
 		enPause,
 		summary("4000", "Console", "titre_console"),
 	}}
-	got, err := hostPlayerTargets(dir, players, pcOnly, nil)(context.Background())
+	sel, err := hostPlayerTargets(dir, players, pcOnly, nil)(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
+	got := sel.Targets
 	if len(got) != 1 || got[0].XUID != "3000" || got[0].Gamertag != "Poste" || got[0].TitleSlug != "titre_pc" {
 		t.Fatalf("cibles = %+v, attendu le seul couple du joueur du poste", got)
 	}
@@ -71,7 +72,8 @@ func TestHostPlayerTargets_PlusieursComptesPremierParXuid(t *testing.T) {
 	players := fakePlayers{players: []domain.PlayerSummary{
 		summary("9000", "Neuf", "titre_pc"), summary("5000", "Cinq", "titre_pc"),
 	}}
-	got, err := hostPlayerTargets(dir, players, pcOnly, nil)(context.Background())
+	sel, err := hostPlayerTargets(dir, players, pcOnly, nil)(context.Background())
+	got := sel.Targets
 	if err != nil || len(got) != 1 || got[0].XUID != "5000" {
 		t.Fatalf("cibles = %+v err = %v, attendu le xuid 5000", got, err)
 	}
@@ -82,7 +84,8 @@ func TestHostPlayerTargets_AucunJoueurOuLectureEnEchec(t *testing.T) {
 	mort := signedIn("1000")
 	mort.Token.ReauthRequired = true
 	players := fakePlayers{players: []domain.PlayerSummary{summary("1000", "A", "titre_pc")}}
-	got, err := hostPlayerTargets(fakeDirectory{ids: []domain.IdentityRecord{mort}}, players, pcOnly, nil)(context.Background())
+	sel, err := hostPlayerTargets(fakeDirectory{ids: []domain.IdentityRecord{mort}}, players, pcOnly, nil)(context.Background())
+	got := sel.Targets
 	if err != nil || len(got) != 0 {
 		t.Fatalf("jeton à reconnecter : cibles = %+v err = %v, aucune attendue", got, err)
 	}
@@ -142,8 +145,10 @@ func TestGameLiveGate_CycleAutoSyncEnVolSauteLeTour(t *testing.T) {
 	hist := &recordingHistory{}
 	target := gamelive.Target{XUID: "3000", Gamertag: "Poste", TitleSlug: "titre_pc"}
 	loop := &gamelive.Loop{
-		Game:    jeuLance{},
-		Targets: func(context.Context) ([]gamelive.Target, error) { return []gamelive.Target{target}, nil },
+		Game: jeuLance{},
+		Targets: func(context.Context) (gamelive.Selection, error) {
+			return gamelive.Selection{Targets: []gamelive.Target{target}}, nil
+		},
 		History: hist,
 		Syncer:  noSync{},
 		Gate:    newGameLiveGate(syncpkg.NopSyncGate{}, cycles),
@@ -181,10 +186,29 @@ func TestHostPlayerTargets_PresenceDitQuiJoue(t *testing.T) {
 	} {
 		t.Run(tc.nom, func(t *testing.T) {
 			presence := func(xuid string) bool { return tc.enJeu[xuid] }
-			got, err := hostPlayerTargets(dir, players, pcOnly, presence)(context.Background())
+			sel, err := hostPlayerTargets(dir, players, pcOnly, presence)(context.Background())
+			got := sel.Targets
 			if err != nil || len(got) != 1 || got[0].XUID != tc.attend {
 				t.Fatalf("cibles = %+v err = %v, attendu le xuid %s", got, err, tc.attend)
 			}
+			if sel.Provisional != (len(tc.enJeu) == 0) {
+				t.Fatalf("provisoire = %v : seul le repli sans compte en jeu l'est", sel.Provisional)
+			}
 		})
+	}
+}
+
+// Sans suivi de présence, ou avec un seul compte, le repli n'a rien à attendre : le choix n'est pas provisoire.
+func TestHostPlayerTargets_RepliNonProvisoireSansRienAAttendre(t *testing.T) {
+	dir := fakeDirectory{ids: []domain.IdentityRecord{signedIn("9000"), signedIn("5000")}}
+	players := fakePlayers{players: []domain.PlayerSummary{summary("9000", "Neuf", "titre_pc"), summary("5000", "Cinq", "titre_pc")}}
+	sel, err := hostPlayerTargets(dir, players, pcOnly, nil)(context.Background())
+	if err != nil || sel.Provisional {
+		t.Fatalf("sans suivi de présence : provisoire = %v err = %v", sel.Provisional, err)
+	}
+	seul := fakePlayers{players: []domain.PlayerSummary{summary("5000", "Cinq", "titre_pc")}}
+	sel, err = hostPlayerTargets(dir, seul, pcOnly, func(string) bool { return false })(context.Background())
+	if err != nil || sel.Provisional {
+		t.Fatalf("un seul compte suivi : provisoire = %v err = %v", sel.Provisional, err)
 	}
 }

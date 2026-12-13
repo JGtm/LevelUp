@@ -25,19 +25,24 @@ var key keyType
 //   - une lecture qui n'attend pas (base en lecture) ne consomme rien : la borne n'est posée qu'à la
 //     première attente ;
 //   - le budget d'une requête ne se repose ni ne s'allonge : With sur un contexte qui en porte déjà un le
-//     laisse tel quel. Un travail qui survit à la requête en reçoit un neuf par Detach.
+//     laisse tel quel. Un travail qui survit à la requête en reçoit un neuf par Detach ;
+//   - le budget d'un travail détaché se réarme : une borne échue (la bascule précédente a épuisé la
+//     fenêtre) est reposée à la bascule suivante, car un travail de fond traverse plusieurs bascules
+//     au long de sa vie et chacune mérite sa fenêtre ; la borne d'une requête, elle, ne se réarme pas.
 type Budget struct {
 	budget time.Duration
+	rearm  bool
 
 	mu       sync.Mutex
 	deadline time.Time
 }
 
-// DeadlineFrom rend la borne de la requête ; la première attente la pose à now + budget.
+// DeadlineFrom rend la borne du budget ; la première attente la pose à now + budget. Un budget détaché
+// dont la borne est échue la repose à now + budget.
 func (b *Budget) DeadlineFrom(now time.Time) time.Time {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.deadline.IsZero() {
+	if b.deadline.IsZero() || (b.rearm && !now.Before(b.deadline)) {
 		b.deadline = now.Add(b.budget)
 	}
 	return b.deadline
@@ -68,7 +73,7 @@ func From(ctx context.Context) (*Budget, bool) {
 func Detach(ctx context.Context) context.Context {
 	d := context.WithoutCancel(ctx)
 	if b, ok := From(d); ok {
-		return context.WithValue(d, key, &Budget{budget: b.budget})
+		return context.WithValue(d, key, &Budget{budget: b.budget, rearm: true})
 	}
 	return d
 }

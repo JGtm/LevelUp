@@ -37,10 +37,12 @@ type RejectedWindow struct {
 }
 
 // RejectedMoments est ce qu'un joueur a écarté. Exact : les moments écartés par leur identité, sous la clé de
-// [MomentVoteKey] (tous les rejets, avec ou sans fenêtre). Windows : les fenêtres des rejets qui en portent une.
+// [MomentVoteKey] (tous les rejets, avec ou sans fenêtre). Windows : les fenêtres des rejets qui en portent une. Alive : les
+// moments que porte un clip vivant du joueur, sous la même clé ; aucun rejet, exact ou par fenêtre, ne les écarte.
 type RejectedMoments struct {
 	Exact   map[string]struct{}
 	Windows []RejectedWindow
+	Alive   map[string]struct{}
 }
 
 // Len rend le nombre de moments écartés.
@@ -49,8 +51,12 @@ func (r RejectedMoments) Len() int { return len(r.Exact) }
 // Rejects dit si le moment (match en forme courte, identité, joueur) est écarté : par son identité, ou parce que son acte
 // d'ancrage (`anchorMs`, sur l'axe du rejeu ; nil quand le fichier ne le donne pas) tombe dans la fenêtre d'un rejet du même
 // match et du même joueur, bornes comprises. Une révision du détecteur qui déplace l'acte d'ancrage change l'identité mais pas
-// la fenêtre. Un rejet sans fenêtre ne vaut que par l'identité exacte.
+// la fenêtre. Un rejet sans fenêtre ne vaut que par l'identité exacte. Un moment que porte un clip vivant ([RejectedMoments].Alive)
+// n'est jamais écarté.
 func (r RejectedMoments) Rejects(shortMatchID, momentID, xuid string, anchorMs *int64) bool {
+	if _, ok := r.Alive[MomentVoteKey(shortMatchID, momentID, xuid)]; ok {
+		return false
+	}
 	if _, ok := r.Exact[MomentVoteKey(shortMatchID, momentID, xuid)]; ok {
 		return true
 	}

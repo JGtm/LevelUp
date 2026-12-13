@@ -66,6 +66,10 @@ var mediaFilesAddedColumns = []mediaFilesColumn{
 	{"origin", colTypeVarchar},
 	{"clip_moment_id", colTypeVarchar},
 	{"clip_xuid", colTypeVarchar},
+	// clip_window_start_ms / clip_window_end_ms : les bornes du moment sur l'axe du rejeu, posées avec le clip ; lues à la
+	// suppression du clip pour ranger la fenêtre de son rejet. La migration add_clip_window_to_media_files_v1 les ajoute.
+	{"clip_window_start_ms", "BIGINT"},
+	{"clip_window_end_ms", "BIGINT"},
 }
 
 // ensureMediaTables assure le schéma médias de shared_social (tables, colonnes, vue _latest des

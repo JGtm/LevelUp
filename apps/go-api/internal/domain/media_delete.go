@@ -104,6 +104,9 @@ type MediaDeletionTarget struct {
 	// ClipMomentID, ClipXUID et ClipMatchID : le moment, le joueur et le match d'un clip généré depuis le rejeu 3D
 	// (vides pour tout autre média). Supprimer ce média écarte le moment (D-12).
 	ClipMomentID, ClipXUID, ClipMatchID string
+	// ClipWindowStartMs et ClipWindowEndMs : les bornes du moment sur l'axe du rejeu, rangées avec le clip au rendu ; nil pour un
+	// clip d'avant ce rangement. Servent au rejet quand les temps forts ne connaissent plus le moment.
+	ClipWindowStartMs, ClipWindowEndMs *int64
 }
 
 // dedupPaths rend les chemins non vides dans l'ordre reçu, sans doublon.

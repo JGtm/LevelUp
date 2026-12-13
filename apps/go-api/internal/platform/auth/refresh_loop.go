@@ -214,6 +214,7 @@ func (r *RefreshLoop) trackerConsent(ctx context.Context, tokens *StoredTokens) 
 	case err == nil || errors.Is(err, ErrUserTokensNotFound):
 		slog.WarnContext(ctx, "refresh_loop: accord de mise en commun retiré ou absent, le jeton du suivi de présence ne sert plus, suivi arrêté",
 			"xuid", tokens.XSTSXUID, "hint", "un accord redonné dans les réglages (onglet Synchronisation) ne reprend le suivi qu'au prochain démarrage du serveur")
+		r.eraseTrackerState(ctx, tokens.XSTSXUID)
 		if r.onConsentLost != nil {
 			r.onConsentLost(tokens.XSTSXUID)
 		}
@@ -222,6 +223,16 @@ func (r *RefreshLoop) trackerConsent(ctx context.Context, tokens *StoredTokens) 
 		slog.ErrorContext(ctx, "refresh_loop: lecture de l'accord de mise en commun échouée, jeton non utilisé ce tour-ci",
 			"xuid", tokens.XSTSXUID, "err", err)
 		return consentUnknown
+	}
+}
+
+// eraseTrackerState efface l'état du tracker rangé sur disque (XSTS, access_token, identité) quand son
+// accord est prouvé retiré : le jeton ne reste pas lisible jusqu au démarrage suivant. Les jetons du
+// compte, dans le magasin multi-utilisateur, ne sont pas touchés. Un échec d effacement est journalisé ;
+// le démarrage suivant efface de toute façon l'état d'un compte sans accord.
+func (r *RefreshLoop) eraseTrackerState(ctx context.Context, xuid string) {
+	if err := r.store.Save(&StoredTokens{}); err != nil {
+		slog.ErrorContext(ctx, "refresh_loop: effacement de l'état du tracker après retrait d'accord échoué", "xuid", xuid, "err", err)
 	}
 }
 

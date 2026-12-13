@@ -329,7 +329,8 @@ func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 	// c'est précisément l'ambiguïté que ce lot ferme. Elle est publiée à la SORTIE, sur toutes
 	// les sorties : `retard` est ce que la sélection a laissé de côté, et chaque chemin y ajoute ce
 	// que la passe n'a pas atteint (budget de temps, report à la fin d'une partie).
-	defer func() { publierRetard(ctx, d, titre, retard) }()
+	var reprendre []string // les matchs du lot que la passe laisse au cycle suivant
+	defer func() { publierRetard(ctx, d, titre, retard, work, reprendre) }()
 	if len(work) == 0 {
 		// SÉLECTION VIDE ≠ ÉTAPE MUETTE. Sans cette ligne, « la fenêtre de rétention a tout
 		// écarté » et « l'étape n'a jamais tourné » s'écrivent pareil dans le journal : rien.
@@ -353,7 +354,8 @@ func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 		// EN PLACEMENT « OUVRIER » CE PROCESS NE CUIT RIEN, mais les artefacts que l'ouvrier a
 		// déposés sont bien sur le disque : leur rattrapage est posé en `defer` par [Run], et
 		// il vaut donc pour cette sortie-ci comme pour toutes les autres.
-		retard += enqueueAll(ctx, d, work)
+		reprendre = enqueueAll(ctx, d, work)
+		retard += len(reprendre)
 		return
 	}
 	if plafond := perCycle(d); len(work) > plafond {
@@ -378,6 +380,7 @@ func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 		// Sans construction câblée (dégradation voulue, déjà journalisée), aucun passage suivant ne
 		// ferait avancer un match : il n'est pas un retard qu'une cadence courte résorbe.
 		retard += b.aReprendre(len(work))
+		reprendre = b.aReprendreIDs()
 	}
 	// LES DÉRIVATIONS VIENNENT APRÈS TOUTE CUISSON, jamais entre deux : c'est ce qui garantit
 	// que les bursts writer ne recouvrent aucun décodage. UN SEUL POINT D'ENTRÉE, le même que
@@ -390,12 +393,14 @@ func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 
 // publierRetard publie le retard qui reste APRÈS le cycle : la jauge expvar, et l'arriéré de rejeux
 // que lisent l'ordonnanceur et l'écran d'état de l'historique (`filmbacklog`).
-// Le retard du joueur du cycle est publié à part ([retardDuJoueur]) : le report des notes ne lit que lui.
-func publierRetard(ctx context.Context, d Deps, titre string, retard int) {
+// Le retard du joueur du cycle est publié à part ([retardDuJoueur]) : le report des notes ne lit que lui. `work` est
+// le lot du cycle, `reprendre` ce que la passe en laisse au cycle suivant : le reste du lot est réglé (construit, à
+// jour, mis en file, sans film, refusé) et ne compte pas dans le retard du joueur.
+func publierRetard(ctx context.Context, d Deps, titre string, retard int, work []buildWork, reprendre []string) {
 	observability.SetIntT(titre, CompteurRetard, int64(retard))
 	filmbacklog.Publier(d.TitleSlug, filmbacklog.Rejeux, retard)
 	if d.XUID != "" {
-		filmbacklog.PublierJoueur(d.TitleSlug, d.XUID, filmbacklog.Rejeux, retardDuJoueur(ctx, d, retard))
+		filmbacklog.PublierJoueur(d.TitleSlug, d.XUID, filmbacklog.Rejeux, retardDuJoueur(ctx, d, retard, reglesDuLot(work, reprendre)))
 	}
 }
 

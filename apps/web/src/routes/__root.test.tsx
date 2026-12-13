@@ -15,6 +15,7 @@ import { log } from '@/components/shell/_logger'
 import type { BootstrapResponse } from '@/lib/api/types'
 import { AUTH_RELOAD_STORAGE_KEY } from '@/components/shell/authRequiredGuard'
 import { useSetupFlowStore } from '@/stores/setupFlowStore'
+import { NetworkFailure } from '@/lib/api/client'
 
 const navigateMock = vi.fn()
 // /bootstrap relu par le garde du 401 (authRequiredGuard) : piloté par test.
@@ -366,7 +367,7 @@ describe('RootLayout — attente du serveur qui démarre', () => {
   })
 
   it('erreur réseau (serveur pas encore à l’écoute) → « Démarrage du serveur… » sans étape', () => {
-    queryFailureReason = new TypeError('Failed to fetch')
+    queryFailureReason = new NetworkFailure('Failed to fetch')
     const { container } = render(<RootLayout />)
     expect(container.textContent).toBe('Démarrage du serveur…')
   })

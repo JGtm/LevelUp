@@ -209,11 +209,11 @@ Trois colonnes NULLABLES de `match_usage_players` (NULL = non mesuré, distinct 
 (`replayartifacts.UsageLevelUpRev`, comparée par `levelup backfill-usage-summary` en plus de `summary_rev`).
 Un calcul unique, `replayartifacts.AttacherMesuresLevelUp`, sert le fil de l'eau et le rattrapage ; le persister
 les range avec la passe (`persist.UsageLevelUp`). Lecture : `match_usage_players_latest` / `match_usage_films_latest`.
-Deux colonnes NULLABLES de plus (D-19, `shared_match_usage_perfect_v1`) : `match_usage_players.perfect_kills` (éliminations
-parfaites lues dans le film) et `match_usage_films.perfect_read` (le film a livré toutes ses médailles ; sans lui, le compte
-est absent). Elles ne s'affichent pas : les lectures du tableau final (Q12 et `qTableauxFinaux`, CTE unique
-`perfectKillsFilmFirstCTE`) préfèrent `perfect_kills` à `medals_earned` quand `perfect_read` est vrai (joueur sans ligne = zéro),
-ce qui donne au badge MVP / LVP et à la dernière tranche des rôles la même source.
+Deux colonnes NULLABLES SANS ÉCRIVAIN NI LECTEUR (`shared_match_usage_perfect_v1`) : `match_usage_players.perfect_kills` et
+`match_usage_films.perfect_read`. Elles ont porté des éliminations parfaites tirées du film ; la règle est désormais que les
+éliminations parfaites viennent de `medals_earned` seul (badge MVP / LVP, tableau final, dernière tranche des rôles : tout lit la
+même source, `perfectKillMedalInClause`). Les colonnes restent en base (DuckDB refuse `DROP COLUMN` avec clé primaire et index) :
+ne pas les lire, ne pas les écrire (précédent : `t0_quality`, `film_match_start_ms`, ADR 0050).
 
 Les médailles custom dérivées du film (Vengeur `9000000001`, Cible difficile `9000000002`) ne s'écrivent PAS dans
 `medals_earned`. **Les lecteurs d'affichage des médailles lisent la vue `v_medals_earned`** (match_id, xuid,
@@ -293,6 +293,7 @@ perdu). Une ligne par table :
 - `source_path VARCHAR`, `source_size BIGINT`, `source_mtime_ns BIGINT` : chemin stocké de l'original, taille et date de modification au dernier relevé. `source_path` NULL = aucun original attendu. Colonnes non indexées.
 - `status` : NULL = présent ; `'missing'` = fichier absent du disque à la dernière passe (réversible, retour du fichier = NULL) ; `'deleted'` = masqué par l'app (retiré de la galerie). Lire uniquement via `MediaVisiblePredicate` ou `MediaNotDeletedPredicate`.
 - `origin VARCHAR`, `clip_moment_id VARCHAR`, `clip_xuid VARCHAR` : NULL = fichier déposé par l'utilisateur ; `origin = 'replay_3d_clip'` = clip rendu depuis le rejeu 3D (moment des temps forts, joueur dont il montre la vue). Colonnes non indexées, posées à l'insertion par `ops.IngestRenderedClip` (rattachement MANUEL au match dans la même transaction), jamais mises à jour. Migration `add_origin_to_media_files_v1`.
+- `clip_window_start_ms BIGINT`, `clip_window_end_ms BIGINT` : fenêtre du moment d un clip rendu (axe du rejeu), posée à l insertion avec les colonnes d origine, jamais mise à jour ; NULL pour un fichier déposé et pour les clips rendus avant la migration `add_clip_window_to_media_files_v1`. Lue au rejet d un moment quand le fichier des temps forts ne porte plus ce moment (ADR 0052 D-10).
 - `file_stem` est figé à l'insertion : jamais d'`UPDATE`, ni sur `file_stem`, `player_slug`, `created_at`. Aucune suppression physique de ligne ; `media_likes_history` en INSERT seul.
 
 ## stats.duckdb (par joueur — data/titles/{slug}/players/{gamertag}/)

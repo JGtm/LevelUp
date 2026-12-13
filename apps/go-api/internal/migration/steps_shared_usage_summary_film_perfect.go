@@ -1,18 +1,17 @@
 package migration
 
-// steps_shared_usage_summary_film_perfect.go — LES ÉLIMINATIONS PARFAITES LUES DANS LE FILM, rangées
-// à côté du résumé d'usage (décision D-19 : le badge de fin de match lit les éliminations parfaites
-// dans les faits du film quand ils sont lisibles, dans `medals_earned` sinon).
+// steps_shared_usage_summary_film_perfect.go — DEUX COLONNES SANS ÉCRIVAIN NI LECTEUR.
 //
-//   - match_usage_films.perfect_read : le film a livré toutes ses médailles (le calque est lu et
-//     aucune n'a été écartée). Vrai = les comptes de ce match sont une mesure, zéro compris. NULL ou
-//     faux = pas de lecture : le lecteur retombe sur `medals_earned`.
-//   - match_usage_players.perfect_kills : éliminations parfaites du joueur dans le film. Une ligne
-//     de joueur absente d'un match lu se lit zéro.
+// Cette étape a ajouté `match_usage_players.perfect_kills` et `match_usage_films.perfect_read`
+// (éliminations parfaites tirées du film). La règle retenue depuis : les éliminations parfaites sont
+// celles de l'API officielle (`medals_earned`), rien ne se déduit du film. Plus aucun code ne les
+// écrit ni ne les lit ; les passes écrites avant la règle gardent leurs valeurs, les nouvelles les
+// laissent NULL.
 //
-// NULLABLES et sans défaut, comme les autres mesures de LevelUp sur le film. Aucun backfill SQL : les
-// passes déjà écrites se rattrapent par une re-projection en INSERT purs
-// (`levelup backfill-usage-summary`, la révision `UsageLevelUpRev` ayant changé).
+// L'étape reste enregistrée (elle est appliquée sur des bases existantes et figure dans l'ordre
+// canonique) et les colonnes restent en base : DuckDB refuse `ALTER TABLE ... DROP COLUMN` sur une
+// table qui porte une clé primaire et un index, et reconstruire ces tables append-only à chaud
+// exposerait l'ART (ADR 0019). Même précédent que `t0_quality` et `film_match_start_ms` (ADR 0050).
 
 import "database/sql"
 
@@ -20,7 +19,7 @@ func init() {
 	Register(Migration{
 		Name:        "shared_match_usage_perfect_v1",
 		TargetDB:    TargetShared,
-		Description: "Colonnes perfect_kills sur match_usage_players et perfect_read sur match_usage_films (éliminations parfaites lues dans le film, source du badge de fin de match, D-19) + recréation des vues _latest",
+		Description: "Colonnes perfect_kills sur match_usage_players et perfect_read sur match_usage_films (sans écrivain ni lecteur) + recréation des vues _latest",
 		ApplySchema: applyMatchUsagePerfect,
 	})
 }

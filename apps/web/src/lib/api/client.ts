@@ -63,9 +63,10 @@ export class NetworkFailure extends TypeError {
 
 /**
  * `fetch` du client : un rejet `TypeError` (la seule forme que `fetch` donne à un échec réseau) devient une
- * `NetworkFailure`. L'annulation (`AbortError`) et le délai (`TimeoutError`) sont des `DOMException` : ils passent tels quels.
+ * `NetworkFailure`. Exporté pour les appels hors API LevelUp (fichiers statiques, tiers) qui n'ont pas besoin du reste du client : sans lui, leur
+ * échec réseau ne serait pas classé passager. L'annulation (`AbortError`) et le délai (`TimeoutError`) sont des `DOMException` : ils passent tels quels.
  */
-async function fetchOrNetworkFailure(url: string, init: RequestInit): Promise<Response> {
+export async function fetchOrNetworkFailure(url: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init)
   } catch (err) {

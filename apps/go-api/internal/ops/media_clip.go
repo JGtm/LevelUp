@@ -68,6 +68,9 @@ type ClipIngestOptions struct {
 	// CapturedAt : la date du clip dans la bibliothèque : l'instant du moment dans le match (ou, à défaut, la date du match).
 	// Nil : le match n'a pas pu être daté, la date du rendu (celle du fichier) reste la date du clip.
 	CapturedAt *time.Time
+	// StartReplayMs et EndReplayMs : les bornes du moment sur l'axe du rejeu, rangées avec le clip (colonnes
+	// clip_window_start_ms et clip_window_end_ms).
+	StartReplayMs, EndReplayMs int64
 }
 
 // ClipIngestResult : le média qui porte le clip.
@@ -233,13 +236,14 @@ func insertClipRow(ctx context.Context, db *sql.DB, opts ClipIngestOptions, hash
 		INSERT INTO media_files (
 			player_slug, file_path, file_name, file_stem, file_ext, file_hash, kind,
 			capture_start_utc, capture_end_utc, duration_seconds, capture_time_source,
-			source_path, source_size, source_mtime_ns, origin, clip_moment_id, clip_xuid
+			source_path, source_size, source_mtime_ns, origin, clip_moment_id, clip_xuid,
+			clip_window_start_ms, clip_window_end_ms
 		)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		RETURNING id`,
 		opts.Gamertag, stored, base, stem, clipExt, hash, mediaKindVideo,
 		win.Start, win.End, win.DurationSec, sourceKey,
-		stored, srcSize, srcMtime, domain.MediaOriginReplay3DClip, opts.MomentID, opts.XUID,
+		stored, srcSize, srcMtime, domain.MediaOriginReplay3DClip, opts.MomentID, opts.XUID, opts.StartReplayMs, opts.EndReplayMs,
 	).Scan(&id)
 	if err != nil {
 		return ClipIngestResult{}, fmt.Errorf("insertion du média du clip: %w", err)

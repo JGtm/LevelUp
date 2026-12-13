@@ -158,6 +158,12 @@ func (p *failingProvider) AcquireWriter(context.Context) (*sharedprovider.Writer
 	return nil, errWriterRefused
 }
 
+// Get refuse aussi la lecture : les étapes qui ne font que lire la base partagée passent par lui.
+func (p *failingProvider) Get(context.Context) (*sql.DB, func(), error) {
+	p.tries.Add(1)
+	return nil, nil, errWriterRefused
+}
+
 func TestSharedAcquirer_RendLErreurDeLaPriseDuWriter(t *testing.T) {
 	p := &failingProvider{}
 	store, release, err := NewSharedAcquirer(p, "").AcquireShared(context.Background())

@@ -104,3 +104,33 @@ func TestRejectClipMoment_SansFenetreQuandLeMomentEstIntrouvable(t *testing.T) {
 		}
 	}
 }
+
+// Une révision du détecteur a retiré l'identité du moment du fichier : le rejet reprend alors la fenêtre rangée avec le clip
+// lui-même (posée au rendu), au lieu d'être rangé sans fenêtre. Sans lecteur de temps forts, de même.
+func TestRejectClipMoment_FenetreRangeeAvecLeClipQuandLeMomentEstIntrouvable(t *testing.T) {
+	start, end := int64(6_000), int64(8_000)
+	target := domain.MediaDeletionTarget{OwnerSlug: "JGtm", ClipMomentID: "aa", ClipXUID: "1", ClipMatchID: "m",
+		ClipWindowStartMs: &start, ClipWindowEndMs: &end}
+	for name, s := range map[string]*MediaService{
+		"moment retiré par une révision": {momentWindows: &fakeMomentWindows{found: false}},
+		"lecteur absent":                 {},
+	} {
+		rej := &recordingRejecter{}
+		s.rejectClipMoment(context.Background(), rej, target)
+		if len(rej.votes) != 1 || !rej.votes[0].HasWindow || rej.votes[0].WindowStartMs != 6_000 || rej.votes[0].WindowEndMs != 8_000 {
+			t.Errorf("%s : votes = %+v, attendu la fenêtre rangée avec le clip", name, rej.votes)
+		}
+	}
+}
+
+// Quand le fichier connaît le moment, sa fenêtre courante prime sur celle du clip.
+func TestRejectClipMoment_FenetreDuFichierPrimeSurCelleDuClip(t *testing.T) {
+	start, end := int64(1_000), int64(2_000)
+	rej := &recordingRejecter{}
+	s := &MediaService{momentWindows: &fakeMomentWindows{start: 6_000, end: 8_000, found: true}}
+	s.rejectClipMoment(context.Background(), rej, domain.MediaDeletionTarget{OwnerSlug: "JGtm", ClipMomentID: "aa", ClipXUID: "1",
+		ClipMatchID: "m", ClipWindowStartMs: &start, ClipWindowEndMs: &end})
+	if v := rej.votes[0]; v.WindowStartMs != 6_000 || v.WindowEndMs != 8_000 {
+		t.Errorf("fenêtre du vote = %+v, attendu celle du fichier", v)
+	}
+}

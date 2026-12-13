@@ -9,7 +9,6 @@ package main
 
 import (
 	"context"
-	"log/slog"
 	"sort"
 
 	"levelup/go-api/internal/config"
@@ -89,18 +88,19 @@ type playersLoader interface {
 // sur ce poste, c'est-à-dire qui porte un jeton de rafraîchissement vivant, et qui a un profil suivi sur un
 // titre dont le jeu tourne sur PC. Plusieurs comptes possibles : quand le suivi de présence est actif
 // (`inGame` non nil), celui dont la présence dit que Halo tourne, le premier par xuid s'il y en a plusieurs ;
-// sinon le premier par xuid. Le compte pris est journalisé. Aucune identité : liste vide, la boucle n'a rien
-// à vérifier.
+// sinon le premier par xuid. Ce repli, quand il y a plusieurs comptes et un suivi de présence, est rendu
+// PROVISOIRE : la boucle résout de nouveau tant que la présence ne désigne personne. La boucle journalise le
+// compte pris et sa raison. Aucune identité : aucun couple, la boucle n'a rien à vérifier.
 func hostPlayerTargets(dir identityLister, players playersLoader, hasPCClient func(slug string) bool,
 	inGame func(xuid string) bool) gamelive.Targets {
-	return func(ctx context.Context) ([]gamelive.Target, error) {
+	return func(ctx context.Context) (gamelive.Selection, error) {
 		ids, err := dir.List(ctx)
 		if err != nil {
-			return nil, err
+			return gamelive.Selection{}, err
 		}
 		all, err := players.LoadPlayers()
 		if err != nil {
-			return nil, err
+			return gamelive.Selection{}, err
 		}
 		syncable := domain.SyncablePlayers(all)
 		var candidates []string // xuid triés, chacun avec au moins un couple suivi
@@ -110,7 +110,7 @@ func hostPlayerTargets(dir identityLister, players playersLoader, hasPCClient fu
 			}
 		}
 		if len(candidates) == 0 {
-			return nil, nil
+			return gamelive.Selection{}, nil
 		}
 		chosen, why := candidates[0], "premier_par_xuid"
 		if inGame != nil {
@@ -121,9 +121,14 @@ func hostPlayerTargets(dir identityLister, players playersLoader, hasPCClient fu
 				}
 			}
 		}
-		slog.InfoContext(ctx, "game_live: compte du poste retenu pour la vérification",
-			"comptes", len(candidates), "xuid", chosen, "raison", why)
-		return targetsOf(chosen, syncable, hasPCClient), nil
+		// Provisoire : plusieurs comptes possibles, un suivi de présence qui peut encore basculer, et le repli
+		// retenu faute de compte en jeu. Le jeu se lance avant que la présence Xbox le dise : le choix se refait.
+		provisional := inGame != nil && len(candidates) > 1 && why == "premier_par_xuid"
+		return gamelive.Selection{
+			Targets:     targetsOf(chosen, syncable, hasPCClient),
+			Provisional: provisional,
+			Reason:      why,
+		}, nil
 	}
 }
 

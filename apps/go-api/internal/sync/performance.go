@@ -15,7 +15,6 @@ import (
 	"math"
 
 	"levelup/go-api/internal/analysis"
-	"levelup/go-api/internal/persist"
 	"levelup/go-api/internal/sync/objectiveblend"
 	"levelup/go-api/internal/sync/skill"
 )
@@ -296,11 +295,6 @@ func profileWeight(weights map[string]float64, key string) (float64, bool) {
 	return w, inProfile && w != 0
 }
 
-// computeRankPerformance calcule le percentile de rank_perf_diff.
-func BatchComputePerformanceScores(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string, force bool) (int, error) {
-	return batchComputePerformanceScores(ctx, playerDB, sharedDB, xuid, nil, force)
-}
-
 // RecomputePerformanceScoresWithMedals recalcule les notes en incluant le bonus
 // médailles — la variante que RunBackfillPerf (engine_backfills.go:352) applique
 // au backfill, exposée SANS SyncEngine pour les binaires de recompute hors
@@ -324,12 +318,22 @@ func RecomputePerformanceScoresWithMedals(ctx context.Context, playerDB, sharedD
 // nombre de matchs mis à jour. Chaque match est rattaché à une chaîne (GetPerformanceChain, 7 possibles) et son
 // percentile pondéré se calcule sur les 50 derniers matchs de la MÊME chaîne, dès le MinMatchesPerChainForRelative-ième.
 func batchComputePerformanceScores(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string, medalExploitByMatch map[string]float64, force bool) (int, error) {
+	return runPerfBatch(ctx, playerDB, sharedDB, perfRun{xuid: xuid, medal: medalExploitByMatch, force: force})
+}
+
+// runPerfBatch est le corps de batchComputePerformanceScores : lectures et calcul d'abord, écritures de la base du
+// joueur ensuite, chacune précédée de run.avantEcriture. Après cet appel, le corps ne lit plus sharedDB.
+func runPerfBatch(ctx context.Context, playerDB, sharedDB *sql.DB, run perfRun) (int, error) {
+	xuid, medalExploitByMatch, force := run.xuid, run.medal, run.force
 	allMatches, err := loadHistoryForPerf(ctx, sharedDB, xuid)
 	if err != nil {
 		return 0, err
 	}
 	if len(allMatches) == 0 {
 		// Univers vide : toute note stockée est orpheline par construction (D-E).
+		if err := run.ecrire(ctx); err != nil {
+			return 0, err
+		}
 		cleanupAllScoredAsOrphans(ctx, playerDB, xuid, nil)
 		return 0, nil
 	}
@@ -354,6 +358,9 @@ func batchComputePerformanceScores(ctx context.Context, playerDB, sharedDB *sql.
 			"xuid", xuid, "filtered", before-len(allMatches), "remaining", len(allMatches))
 		if len(allMatches) == 0 {
 			// Tous les matchs exclus : idem, plus rien ne qualifie (D-E).
+			if err := run.ecrire(ctx); err != nil {
+				return 0, err
+			}
 			cleanupAllScoredAsOrphans(ctx, playerDB, xuid, excluded)
 			return 0, nil
 		}
@@ -377,11 +384,6 @@ func batchComputePerformanceScores(ctx context.Context, playerDB, sharedDB *sql.
 	chainHistory := make(map[string][]historyRow)
 
 	// Accumulation en RAM, flush batch en fin de boucle (PostSyncEnrichmentPersister, ADR 0019).
-	type perfUpdate struct {
-		MatchID string
-		Score   float64
-		Chain   string
-	}
 	var pendingUpdates []perfUpdate
 
 	// Stats par chaîne pour observabilité (utile pour diagnostiquer "pourquoi si peu
@@ -455,24 +457,22 @@ func batchComputePerformanceScores(ctx context.Context, playerDB, sharedDB *sql.
 		chainHistory[chain] = append(history, match)
 	}
 
-	// Flush des updates accumulés en 1 single SQL.
-	if len(pendingUpdates) > 0 {
-		rows := make([]persist.EnrichmentMultiColumnUpdate, 0, len(pendingUpdates))
-		for _, u := range pendingUpdates {
-			rows = append(rows, persist.EnrichmentMultiColumnUpdate{
-				MatchID: u.MatchID,
-				Fields: map[string]any{
-					"performance_score": u.Score,
-					"performance_chain": u.Chain,
-				},
-			})
+	if err := run.ecrire(ctx); err != nil { // tout ce qui suit écrit : une rafale sous le verrou repris
+		return 0, err
+	}
+	if run.avantEcriture != nil { // verrou cédé pendant le calcul : relire ce qui décide, sous le verrou
+		var dropped int
+		if pendingUpdates, excluded, existingChain, dropped, err = relireSousVerrou(ctx, playerDB, xuid, pendingUpdates, qualified); err != nil {
+			return 0, fmt.Errorf("batchComputePerformanceScores: %w", err)
 		}
-		p := persist.NewPostSyncEnrichmentPersister(playerDB)
-		if _, err := p.BatchUpdateMulti(ctx, rows); err != nil {
-			slog.ErrorContext(ctx, "batchComputePerformanceScores: BatchUpdateMulti échoué", "batch_size", len(rows), "err", err)
-			execErrors += len(rows)
+		updated -= dropped
+	}
+
+	if len(pendingUpdates) > 0 {
+		if err := flushPerfUpdates(ctx, playerDB, pendingUpdates); err != nil {
+			execErrors += len(pendingUpdates)
 			updated = 0
-			flushErr = fmt.Errorf("batchComputePerformanceScores: écriture des notes: %w", err)
+			flushErr = err
 		}
 	}
 

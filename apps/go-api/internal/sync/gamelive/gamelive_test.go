@@ -131,7 +131,7 @@ func newRig(targets ...Target) *rig {
 	r.game.running.Store(true)
 	r.loop = &Loop{
 		Game:    r.game,
-		Targets: func(context.Context) ([]Target, error) { return targets, nil },
+		Targets: func(context.Context) (Selection, error) { return Selection{Targets: targets}, nil },
 		History: r.hist,
 		Syncer:  r.sync,
 		Gate:    r.gate,
@@ -270,12 +270,12 @@ func TestTour_SansJoueurDuPosteRienNeSeLit(t *testing.T) {
 func TestTour_ResolutionEnEchecReessayeAuTourSuivant(t *testing.T) {
 	r := newRig(poste())
 	essais := 0
-	r.loop.Targets = func(context.Context) ([]Target, error) {
+	r.loop.Targets = func(context.Context) (Selection, error) {
 		essais++
 		if essais == 1 {
-			return nil, errors.New("annuaire illisible")
+			return Selection{}, errors.New("annuaire illisible")
 		}
-		return []Target{poste()}, nil
+		return Selection{Targets: []Target{poste()}}, nil
 	}
 	erreurs := counter(MetricErrors)
 	r.loop.Turn(context.Background())
@@ -422,5 +422,67 @@ func TestTour_ProfilNonSuiviRefuse(t *testing.T) {
 	r.loop.Turn(context.Background())
 	if r.hist.callCount() != 0 || r.sync.count() != 0 || refuses() != 1 {
 		t.Fatalf("lectures=%d synchronisations=%d refus=%d", r.hist.callCount(), r.sync.count(), refuses())
+	}
+}
+
+func autre() Target { return Target{XUID: xuidAutre, Gamertag: "AutreGT", TitleSlug: "titre_pc"} }
+
+// Deux comptes, le jeu se lance AVANT que la présence bascule « en jeu » : la session s'ouvre sur le repli
+// (premier par xuid, choix provisoire). Quand la présence désigne l'autre compte, la boucle le suit au tour
+// suivant et relève la base de SON historique : le mauvais compte ne tient pas toute la session.
+func TestTour_ChoixProvisoire_SuitLaPresenceQuandElleBascule(t *testing.T) {
+	r := newRig()
+	presenceSurAutre := false
+	r.loop.Targets = func(context.Context) (Selection, error) {
+		if presenceSurAutre {
+			return Selection{Targets: []Target{autre()}, Reason: "presence_en_jeu"}, nil
+		}
+		return Selection{Targets: []Target{poste()}, Provisional: true, Reason: "premier_par_xuid"}, nil
+	}
+	r.hist.set(xuidPoste, "p1")
+	r.hist.set(xuidAutre, "a1")
+
+	r.loop.Turn(context.Background()) // session ouverte sur le repli, base du premier compte
+	presenceSurAutre = true           // la présence bascule : c'est l'autre compte qui joue
+	r.loop.Turn(context.Background()) // choix changé, base du second compte
+	r.hist.set(xuidAutre, "a2", "a1")
+	r.loop.Turn(context.Background()) // match neuf du compte qui joue
+
+	if r.sync.count() != 1 || r.sync.calls[0].xuid != xuidAutre {
+		t.Fatalf("synchronisations = %+v : le match neuf du compte qui joue devait être synchronisé", r.sync.calls)
+	}
+	if r.loop.provisional {
+		t.Fatal("le choix confirmé par la présence ne doit plus être provisoire")
+	}
+}
+
+// Un choix confirmé n'est plus résolu de nouveau : un seul appel de résolution pour toute la session.
+func TestTour_ChoixConfirme_NeResoutQuUneFois(t *testing.T) {
+	r := newRig()
+	appels := 0
+	r.loop.Targets = func(context.Context) (Selection, error) {
+		appels++
+		return Selection{Targets: []Target{poste()}}, nil
+	}
+	for range 3 {
+		r.loop.Turn(context.Background())
+	}
+	if appels != 1 {
+		t.Fatalf("résolutions = %d, attendu 1", appels)
+	}
+}
+
+// Choix provisoire inchangé : l'état de la session (base de l'historique) est gardé, pas de nouvelle base.
+func TestTour_ChoixProvisoireInchange_GardeLEtat(t *testing.T) {
+	r := newRig()
+	r.loop.Targets = func(context.Context) (Selection, error) {
+		return Selection{Targets: []Target{poste()}, Provisional: true}, nil
+	}
+	r.hist.set(xuidPoste, "p1")
+	r.loop.Turn(context.Background())
+	r.hist.set(xuidPoste, "p2", "p1")
+	r.loop.Turn(context.Background())
+	if r.sync.count() != 1 {
+		t.Fatalf("synchronisations = %d : la base ne doit pas être relevée de nouveau, le match neuf doit partir", r.sync.count())
 	}
 }

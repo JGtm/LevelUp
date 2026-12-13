@@ -56,6 +56,9 @@ type ClipMedia struct {
 	// StartMatchMs : le début du moment sur l'horloge du match (le coup d'envoi se lit 0) ; nil quand il n'est pas lu. Avec
 	// le début du match au registre, il donne la date du clip dans la bibliothèque.
 	StartMatchMs *int64
+	// StartReplayMs et EndReplayMs : les bornes du moment sur l'axe du rejeu au moment du rendu, rangées avec le clip : elles
+	// retrouvent le moment si une révision du détecteur change son identité avant qu'on écarte le clip.
+	StartReplayMs, EndReplayMs int64
 }
 
 // ClipMediaResult : le média qui porte le clip.

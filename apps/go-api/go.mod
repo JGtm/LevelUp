@@ -9,9 +9,9 @@ go 1.26.12
 
 require (
 	github.com/HugoSmits86/nativewebp v1.3.0
-	github.com/JGtm/halo-api v1.3.0
-	github.com/JGtm/halo-infinite-files-reader v1.5.1
-	github.com/JGtm/halo-infinite-film-decoder v1.12.0
+	github.com/JGtm/halo-api v1.3.1
+	github.com/JGtm/halo-infinite-files-reader v1.5.2
+	github.com/JGtm/halo-infinite-film-decoder v1.12.2
 	github.com/JGtm/halo-infinite-map-images v1.6.0
 	github.com/danielgtaylor/huma/v2 v2.39.1
 	github.com/duckdb/duckdb-go/v2 v2.10506.0
@@ -20,7 +20,7 @@ require (
 	github.com/go-chi/cors v1.2.2
 	github.com/go-chi/httprate v0.16.1
 	github.com/google/uuid v1.6.0
-	github.com/llampwall/infinite-theater-3d v0.2.8-levelup.2
+	github.com/llampwall/infinite-theater-3d v0.2.10-levelup.5
 	github.com/pelletier/go-toml/v2 v2.4.3
 	golang.org/x/crypto v0.58.0
 	golang.org/x/image v0.47.0
@@ -70,4 +70,4 @@ require (
 
 // La scène 3D (ADR 0051) : le module du contributeur, exigé au tag du fork public permanent
 // (branche d'intégration `integration/hindsight`, D-22 ; ses versions y sont fusionnées une fois par version de LevelUp).
-replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.2.10-levelup.4 // commit b6296275 ; web b6296275 (module et paquet web au même tag)
+replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.2.10-levelup.5 // commit acb62008 ; web acb62008 (module et paquet web au même tag)

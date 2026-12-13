@@ -147,3 +147,47 @@ func baseRegistreDe(d Deps) *sql.DB {
 	d.WithRead(context.Background(), "test", func(r *sql.DB) { db = r })
 	return db
 }
+
+// L'arriéré du joueur ne compte pas ce que la passe a déjà mis en file : un match enfilé n'a pas encore son artefact
+// (l'ouvrier le dépose plus tard), mais il n'est plus à rattraper. Compté, l'arriéré du joueur dépassait la réalité
+// et retenait le rejeu de ses notes.
+func TestRun_ArriereDuJoueur_NeComptePasCeQuiEstDejaEnFile(t *testing.T) {
+	const (
+		joueurA = "2000000000000001"
+		joueurB = "2000000000000002"
+	)
+	d, enfiles := retardEnFile(t, 40*time.Millisecond)
+	d.Budget = 100 * time.Millisecond
+	d.XUID = joueurA
+	d.Enqueue = func(_ context.Context, _, matchID string, _ int) error {
+		time.Sleep(40 * time.Millisecond)
+		*enfiles = append(*enfiles, matchID) // l'ouvrier n'a pas encore déposé l'artefact
+		return nil
+	}
+	db := baseRegistreDe(d)
+	for i := 0; i < 20; i++ {
+		xuid := joueurB
+		if i%2 == 0 {
+			xuid = joueurA
+		}
+		if _, err := db.Exec(`INSERT INTO match_participants (match_id, xuid) VALUES (?, ?)`,
+			fmt.Sprintf("%08d-1111-4000-8000-000000000000", i), xuid); err != nil {
+			t.Fatalf("participant: %v", err)
+		}
+	}
+
+	Run(context.Background(), d, nil)
+
+	if len(*enfiles) < 1 || len(*enfiles) >= 20 {
+		t.Fatalf("matchs mis en file = %d, attendu entre 1 et 19", len(*enfiles))
+	}
+	restantsA := 0
+	for i := 0; i < 20; i += 2 {
+		if !slices.Contains(*enfiles, fmt.Sprintf("%08d-1111-4000-8000-000000000000", i)) {
+			restantsA++
+		}
+	}
+	if got := filmbacklog.LireJoueur(titlePkg.DefaultSlug, joueurA).Rejeux; got != restantsA {
+		t.Errorf("arriéré du joueur = %d, attendu %d (ses seuls matchs ni mis en file ni cuits)", got, restantsA)
+	}
+}
