@@ -24,7 +24,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (6)
+## 1. À faire dans LevelUp (5)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -57,20 +57,12 @@ tournée ; sinon fermer l'entrée. Pièce : `.ai/annexes_backlog_1206/etape0_mes
 
 ---
 
-### [bureau/auth] Connexion Microsoft dans le navigateur : « redirect_uri » refusé par Azure
-
-**Constaté le 2026-11-11** (poste de l'utilisateur, v8.1.1). Le serveur construit `http://localhost:<port lié>/auth/xbox/callback` (`handlers/auth_browser_login.go`, port mémorisé dans `desktop/port`, 53891 sur ce poste). Microsoft répond `invalid_request … redirect_uri … not valid` : l'enregistrement Azure du client `e1cb35ab` ne porte pas `http://localhost/auth/xbox/callback` sous la plateforme « Applications mobiles et de bureau » (seule plateforme où le port est libre ; sous « Web » le port doit correspondre exactement). Rien dans le code ni dans les bases copiées ne change cette adresse. **Réglé côté Azure le 2026-11-11 par l'utilisateur** (adresse ajoutée à l'inscription) ; reste à vérifier depuis l'application une fois les services Halo revenus. Le code d'appareil avait échoué le même jour pour une autre raison : `settings.svc.halowaypoint.com/spartan-token` en dépassement de délai (service de jetons Halo injoignable ce jour-là, voir l'entrée du journal). **Mis à jour le 2026-11-30** (plan du 29 novembre, D.2) : la vérification est une ligne de l'artefact des vérifications (ordre 1011) ; l'entrée se ferme sur le constat du user.
-
----
-
 ### [découvertes] Constats du plan du 8 décembre
 
 Versés le 2026-12-08 à la clôture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` (section 9, détail et contexte). Aucun ne bloque
 la 8.3.0. **Pour reprendre :** un item par ligne, mesurer d'abord quand la ligne le dit.
 
-- **Accueil de Halo 5, thème clair :** le nom et le tag restent en texte clair sur un voile qui suit le thème ; peut-être illisible (ligne 1404 de l'artefact des vérifications).
 - **Tests :** `TestDifficile_Interruption_ArretPendantPersistance` (`cmd/server`, intégration) ramené de 259 s à 66 s seul le 2026-12-13 (plan du 13 décembre, A11), pas aux quelques secondes visées : six démarrages avec migrations (5 à 7 s chacun) et 10 s d'attente fixe à l'arrêt. Profil : environ 98 % du temps dans DuckDB, dont l'ouverture et la fermeture de la base à chaque lot dans `CombinedPersister.Persist` (21,6 s et 15,8 s sur 65 s de CPU, environ 0,27 s par match). **Pour reprendre :** mesurer ce coût sur un sync réel avant de garder la base ouverte entre deux lots.
-- **Web, erreurs réseau dans les tests** (plan du 13 décembre, B) : `src/app/queryClient.test.ts` (l. 56 et 84) prend encore `new TypeError(...)` pour un échec réseau ; la politique de relance accepte donc toute `TypeError`, comme le faisait le démarrage du serveur avant le correctif. Resserrer sur `NetworkFailure`.
 
 ---
 
@@ -110,22 +102,11 @@ Noté le 2026-12-10 (plan du rejeu 3D, B.2 bis point 3). `projectiles[].attach.p
 
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (7)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (4)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
 ---
-
-### [rejeu 3D] Mouvements moins fluides que dans l application du contributeur
-
-Noté le 2026-12-11 (remarque du user, mise de côté par lui le même jour). Sur le même match, les mouvements des joueurs
-paraissent plus fluides dans l application du contributeur que dans le rejeu 3D de LevelUp. Piste (déduite) : dans
-LevelUp, l instant affiché vient de la boucle de lecture de la page, alors que l application du contributeur avance avec
-sa propre horloge. À mesurer d abord : pas entre deux images et instant transmis à la scène, dans les deux applications.
-
-### [rejeu 3D] Ouverture d un match : le coût propre au match domine
-
-Noté le 2026-12-12 (plan du rejeu 3D, C.5 quinquies). Mesuré dans l application de développement sur Bazaar : quand la carte et les bibliothèques sont déjà en mémoire, l ouverture d un autre match coûte encore environ 30 s : téléchargement et décodage de la couche du match (joueurs, armures, armes, environ 18 s pour près de 470 textures) et mise en chauffe (5 à 10 s). Mesures prises pendant qu un autre programme lourd occupait le poste : à refaire sur un poste au repos avant de chiffrer un gain. **Pour reprendre :** mesurer au repos, puis regarder ce qui, dans la couche du match, est commun d un match à l autre (armures et armes déjà vues) et pourrait se garder comme les bibliothèques.
 
 ### [replay/sons] Fins de partie multi-équipes par couleur — écran + annonceur — BLOQUÉS faute de donnée
 
@@ -181,18 +162,6 @@ manque de donnée, établi sur payloads réels (P0, 10 matchs interrogés) :
 **Déblocage** : jouer une partie matchmaking de chacun de ces modes, puis la synchroniser. **Constat du user le 2026-10-09 : ni Élimination ni Infection ne sont disponibles en jeu actuellement.**
 Le patron existe alors en triple exemplaire — **effort : S par bloc**. Interdiction
 explicite d'inventer le schéma par analogie.
-
----
-
-### [fonds de carte] Security Zone : plan « autres modes » refusé par le garde-fou, comprendre l'écart
-
-Noté le 2026-12-07 (demande du user).
-
-**Constat :** à l'ajout du plan par mode sans recuisson (commande `mapfond-build --plan-seul`), la famille « autres modes » de Security Zone a été refusée par le garde-fou de surface : elle diffère de 36,5 % du plan de base, pour un seuil de 25 %. La carte garde son plan habituel dans tous les modes.
-
-**À faire :** comprendre d'où vient l'écart (objets propres à un mode qui changent vraiment la surface praticable, ou défaut de lecture de la variante), puis décider : accepter ce plan par une exception datée, corriger la lecture, ou laisser la carte au plan de base.
-
-Origine : demande du user du 2026-12-07.
 
 ---
 

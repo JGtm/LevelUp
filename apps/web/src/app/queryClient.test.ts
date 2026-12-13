@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryObserver } from '@tanstack/react-query'
 import { queryClient } from './queryClient'
+import { NetworkFailure } from '@/lib/api/client'
 
 type RetryDecision = (failureCount: number, error: unknown) => boolean
 
@@ -51,9 +52,14 @@ describe('queryClient — rejeu des requêtes', () => {
     }
   })
 
+  it('ne rejoue pas une erreur de programmation (TypeError nue)', () => {
+    const retry = retryPolicy()
+    expect(retry(0, new TypeError("Cannot read properties of undefined (reading 'x')"))).toBe(false)
+  })
+
   it('rejoue une erreur réseau sans statut (deux fois)', () => {
     const retry = retryPolicy()
-    const network = new TypeError('Failed to fetch')
+    const network = new NetworkFailure('Failed to fetch')
     expect(retry(0, network)).toBe(true)
     expect(retry(1, network)).toBe(true)
     expect(retry(2, network)).toBe(false)
@@ -81,7 +87,7 @@ describe('queryClient — nouvel essai quand la base est occupée (db_busy)', ()
     expect(interval({ state: { error: BASE_OCCUPEE } })).toBe(5_000)
     expect(interval({ state: { error: { ...BASE_OCCUPEE, code: 'capability_not_supported' } } })).toBe(false)
     expect(interval({ state: { error: { status: 500, code: 'internal_error' } } })).toBe(false)
-    expect(interval({ state: { error: new TypeError('Failed to fetch') } })).toBe(false)
+    expect(interval({ state: { error: new NetworkFailure('Failed to fetch') } })).toBe(false)
     expect(interval({ state: { error: null } })).toBe(false)
   })
 

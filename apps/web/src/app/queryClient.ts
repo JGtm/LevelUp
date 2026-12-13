@@ -8,24 +8,23 @@
  *   - lib/query/prefetch : utilisé via useQueryClient() (hooks React)
  */
 import { MutationCache, QueryClient, type DefaultError } from '@tanstack/react-query'
-import { GATEWAY_STATUSES_NOT_RETRIED, dbBusyRefetchInterval, isDbBusyError } from '@/lib/api/dbBusy'
+import { GATEWAY_STATUSES_NOT_RETRIED, classifyApiError, dbBusyRefetchInterval } from '@/lib/api/dbBusy'
 import { handleDemoRefusal } from '@/lib/api/demoReadOnly'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 type RetryPolicy = (failureCount: number, error: DefaultError) => boolean
 
-/** Rejeu d'une requête sans donnée : jamais sur 4xx, 502, 504 ni base occupée ; deux fois sur le reste. */
+/**
+ * Rejeu d'une requête sans donnée : deux fois sur une erreur passagère selon `classifyApiError` (500, autres 503,
+ * échec de `fetch` marqué `NetworkFailure`, délai dépassé), jamais sur 502 ni 504. Une erreur permanente (4xx,
+ * erreur de programmation, dont une `TypeError` nue) ne se rejoue pas. La base occupée (503 `db_busy`) non plus :
+ * le serveur a déjà attendu et répond `Retry-After: 5` ; le sondage de 5 s du `refetchInterval` ci-dessous relance,
+ * et `useDbBusy` tient le message entre deux essais.
+ */
 const retryPolicy: RetryPolicy = (failureCount, error) => {
   const status = (error as { status?: number } | null)?.status
-  // 4xx : la requête elle-même est en cause, la rejouer ne changerait rien.
-  if (status != null && status < 500) return false
   if (status != null && GATEWAY_STATUSES_NOT_RETRIED.has(status)) return false
-  // Base occupée (503 `db_busy`) : le serveur a déjà attendu et répond `Retry-After: 5`. Rejouer
-  // aussitôt (1 s, 2 s) rallongerait l'attente sans rien y changer ; le sondage de 5 s du
-  // `refetchInterval` ci-dessous relance, et `useDbBusy` tient le message entre deux essais.
-  if (isDbBusyError(error)) return false
-  // 500, autres 503 et erreurs réseau sans statut : deux nouvelles tentatives.
-  return failureCount < 2
+  return classifyApiError(error) === 'transient' && failureCount < 2
 }
 
 const client = new QueryClient({

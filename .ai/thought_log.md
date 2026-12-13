@@ -3,6 +3,12 @@
 - **Décision technique** (user, 13/12 : « c'est une SMG donc des têtes sont possibles ») : le MA5K Avenger quitte la liste figée des armes sans tête, sous ses deux clés (registre et identifiant de film). Le Mutilateur reste sans tête (arme explosive, comme le M41, le Crémateur et l'Hydra).
 - **Résultats observés** : données compatibles (au taux du MA40, 0,059 %, 1,8 tête attendue sur 3 095 touches ; 0 vue, probabilité environ 16 %). Tests verts : `games/mappings` (liste attendue mise à jour, Avenger dans les armes à tête), `api/wire`, `analysis/weaponprecision`, `service/weaponprecisionload`, `archlint` ciblé. Annexe `etape0.md` complétée.
 - **Conclusion / prochaine étape** : question de l'Avenger close. Aucun geste en prod : la liste est lue au démarrage.
+## [2026-12-13] Deux petits constats web traités, entrées du backlog retirées sur décision du user - Complété
+
+- **Décision technique** : la relance automatique d'une requête sans donnée suit le classement unique des erreurs (`classifyApiError`) : une `TypeError` nue est une erreur de programmation, plus rejouée ; seul l'échec de `fetch` marqué par le client l'est. Accueil Halo 5 : le nom et le tag suivent le thème, comme le voile qui les porte sur le nameplate (texte clair seulement sur une image de plaque).
+- **Résultats observés** : les deux tests neufs échouent sur l'ancien code et passent sur le nouveau ; vitest de `home`, `app`, `lib/api`, `routes` vert (422 tests), tsc 0, eslint 0.
+- **Conclusion / prochaine étape** : retirés du backlog sur décision du user (13/12) : les deux entrées de mesure du rejeu 3D, Security Zone ; l'entrée Azure, déjà réglée côté Azure le 11/11, ne vit plus que comme vérification à l'écran (ligne 1011 de l'artefact).
+
 ## [2026-12-13] Backlog du 13 décembre : plan exécuté, fusionné dans la release - Complété
 
 - **Décision technique** (user, 13/12) : la médaille Perfect se lit dans les médailles de l API officielle seules, plus dans le film (retour en arrière des deux commits qui la déduisaient ; colonnes `perfect_kills` / `perfect_read` laissées en base sans écrivain ni lecteur) ; la courbe des rôles garde les instants du film dans ses tranches, le total final reste celui de l API. Le pilote pose les tags des briques et du fork et fusionne dans la release ; ni `main` ni prod.
