@@ -15,32 +15,84 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"levelup/go-api/internal/analysis/replay3dcache"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
 )
 
 // usageCache garde la dernière mesure du dossier : elle parcourt tous les fichiers construits.
+//
+// Le verrou mu ne protège que les champs : il n'est JAMAIS tenu pendant le parcours du dossier, qui peut
+// durer, sinon une lecture de l'état ou une re-mesure forcée attendrait la fin d'un parcours en cours.
 type usageCache struct {
-	mu sync.Mutex
-	at time.Time
-	u  domain.Replay3DUsage
+	mu  sync.Mutex
+	at  time.Time
+	u   domain.Replay3DUsage
+	gen uint64 // invalidations vues : un parcours commencé avant la dernière ne se publie pas
+	seq uint64 // parcours commencés
+	pub uint64 // rang du parcours dont la mesure est publiée : un parcours plus ancien ne la remplace pas
+
+	walks singleflight.Group // les lectures non forcées simultanées partagent un seul parcours
 }
 
 // measure mesure le dossier par la scène, ou rend la mesure encore fraîche. force : mesurer maintenant (après une
-// construction ou un retrait).
+// construction ou un retrait), sans attendre un parcours déjà en cours.
+//
+// Le parcours se fait hors verrou ; le verrou ne sert qu'à lire la mesure en cache et à publier le résultat.
+// Un parcours que l'invalidation a dépassé (construction ou retrait pendant sa marche) rend sa mesure à son
+// appelant sans la publier : elle précède le changement.
 func (s *Service) measure(ctx context.Context, h *hosted, force bool) (domain.Replay3DUsage, bool) {
-	h.usage.mu.Lock()
-	defer h.usage.mu.Unlock()
-	if !force && !h.usage.at.IsZero() && time.Since(h.usage.at) < s.cfg.Prep.usageTTL() {
-		return h.usage.u, true
+	c := &h.usage
+	if force {
+		return s.walkUsage(ctx, h)
 	}
+	if u, fresh := c.fresh(s.cfg.Prep.usageTTL()); fresh {
+		return u, true
+	}
+	type issue struct {
+		u  domain.Replay3DUsage
+		ok bool
+	}
+	v, _, _ := c.walks.Do("usage", func() (any, error) {
+		u, ok := s.walkUsage(ctx, h)
+		return issue{u, ok}, nil
+	})
+	r := v.(issue)
+	return r.u, r.ok
+}
+
+// fresh rend la mesure en cache quand elle a moins de ttl.
+func (c *usageCache) fresh(ttl time.Duration) (domain.Replay3DUsage, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.at.IsZero() && time.Since(c.at) < ttl {
+		return c.u, true
+	}
+	return domain.Replay3DUsage{}, false
+}
+
+// walkUsage parcourt le dossier hors verrou puis publie la mesure. Un échec rend la dernière mesure connue.
+func (s *Service) walkUsage(ctx context.Context, h *hosted) (domain.Replay3DUsage, bool) {
+	c := &h.usage
+	c.mu.Lock()
+	gen := c.gen
+	c.seq++
+	rank := c.seq
+	c.mu.Unlock()
+
 	u, err := h.scene.Usage()
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	if err != nil {
 		slog.WarnContext(ctx, "replay3d: place occupée illisible", "data_dir", h.at.DataDir, "err", err)
-		return h.usage.u, false
+		return c.u, false
 	}
-	h.usage.u, h.usage.at = u, time.Now()
+	if c.gen == gen && rank > c.pub {
+		c.u, c.at, c.pub = u, time.Now(), rank
+	}
 	return u, true
 }
 
@@ -56,6 +108,7 @@ func cappedBytes(u domain.Replay3DUsage) int64 {
 func (h *hosted) invalidateUsage() {
 	h.usage.mu.Lock()
 	h.usage.at = time.Time{}
+	h.usage.gen++
 	h.usage.mu.Unlock()
 }
 
