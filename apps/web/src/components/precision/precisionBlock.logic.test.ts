@@ -38,14 +38,14 @@ const BR75: PrecisionLine = {
   shots: 212,
   hits: 91,
   accuracy: 91 / 212,
-  head: { state: 'known', head_hits: 26, share: 26 / 91, bar_share: 26 / 91 },
+  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 26, share: 26 / 91, bar_share: 26 / 91 },
 }
 const TOTAL: PrecisionLine = {
   label: 'Toutes armes',
   shots: 1840,
   hits: 758,
   accuracy: 758 / 1840,
-  head: { state: 'known', head_hits: 98, share: 0.17, bar_share: 98 / 758 },
+  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 98, share: 0.17, bar_share: 98 / 758 },
 }
 const SENTINEL: PrecisionLine = {
   weapon_id: 'sentinel',
@@ -54,7 +54,7 @@ const SENTINEL: PrecisionLine = {
   hits: 390,
   accuracy: 0.464,
   approximate: true,
-  head: { state: 'no_head' },
+  zones: { state: 'unknown' }, head: { state: 'no_head' },
 }
 const NEEDLER: PrecisionLine = {
   weapon_id: 'needler',
@@ -62,14 +62,14 @@ const NEEDLER: PrecisionLine = {
   shots: 46,
   hits: 19,
   accuracy: 19 / 46,
-  head: { state: 'no_head' },
+  zones: { state: 'unknown' }, head: { state: 'no_head' },
 }
 const UNKNOWN_TOTAL: PrecisionLine = {
   label: '',
   shots: 540,
   hits: 228,
   accuracy: 228 / 540,
-  head: { state: 'unknown' },
+  zones: { state: 'unknown' }, head: { state: 'unknown' },
 }
 const H5_LINE: PrecisionLine = {
   weapon_id: 'h5-br',
@@ -77,13 +77,13 @@ const H5_LINE: PrecisionLine = {
   shots: 212,
   hits: 91,
   accuracy: 91 / 212,
-  head: { state: 'unavailable' },
+  zones: { state: 'unavailable' }, head: { state: 'unavailable' },
 }
 
 const block = (weapons: PrecisionLine[], total = TOTAL): PrecisionBlock => ({
   total,
   weapons,
-  head_capable: true,
+  zones_capable: true,
   detail: 'available',
   match_count: 6,
 })

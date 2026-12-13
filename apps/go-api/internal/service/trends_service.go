@@ -110,7 +110,7 @@ func (s *TrendsService) GetPage(ctx context.Context, req domain.TrendsQueryReque
 
 	resp.View = domain.TrendsViewSolo
 	resp.Capabilities = s.caps
-	resp.WeaponPrecision = s.weaponPrecision(ctx, trends.Scope(solo, now, req.GameType), now)
+	resp.WeaponPrecision, resp.WeaponZones = s.weaponPrecision(ctx, trends.Scope(solo, now, req.GameType), now, req.ZonesWeapon)
 	if resp.Medals == nil {
 		resp.Medals = []domain.TrendsMedalsBlock{}
 	}

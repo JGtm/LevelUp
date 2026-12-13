@@ -5,9 +5,9 @@ import type { PrecisionBlock } from '@/lib/api/types'
 import { hasPrecisionBlock } from './precisionPresence'
 
 const block = (shots: number, weapons: PrecisionBlock['weapons']): PrecisionBlock => ({
-  total: { label: 'Toutes armes', shots, hits: 0, accuracy: 0, head: { state: 'unknown' } },
+  total: { label: 'Toutes armes', shots, hits: 0, accuracy: 0, zones: { state: 'unknown' }, head: { state: 'unknown' } },
   weapons,
-  head_capable: true,
+  zones_capable: true,
   detail: 'available',
   match_count: 1,
 })
@@ -22,7 +22,7 @@ describe('hasPrecisionBlock', () => {
 
   it('un total avec des tirs suffit (film incomplet ou non lu) ; une arme suffit aussi', () => {
     expect(hasPrecisionBlock(block(12, null))).toBe(true)
-    const weapon = { label: 'BR75', shots: 5, hits: 2, accuracy: 0.4, head: { state: 'known' } }
+    const weapon = { label: 'BR75', shots: 5, hits: 2, accuracy: 0.4, zones: { state: 'unknown' }, head: { state: 'known' } }
     expect(hasPrecisionBlock(block(0, [weapon]))).toBe(true)
   })
 })

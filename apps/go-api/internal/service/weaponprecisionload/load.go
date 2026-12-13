@@ -1,6 +1,6 @@
 // Package weaponprecisionload charge, pour un périmètre de matchs, ce que le calcul de
-// analysis/weaponprecision lit : les lignes par (match, joueur, arme), le compteur du jeu et l'ensemble des
-// armes sans tête du titre. C'est l'unique appelant des lectures LoadWeaponAccuracy* du port : les six pages qui servent
+// analysis/weaponprecision lit : les lignes par (match, joueur, arme), le compteur du jeu et la capacité du titre à
+// servir les zones touchées. C'est l'unique appelant des lectures LoadWeaponAccuracy* du port : les six pages qui servent
 // le bloc « Précision » (match, Sessions, Synthèse, Escouade, Séries, Tendances) passent toutes par ici.
 //
 // Le paquet est importé par `service` et par `service/teammates`, qui ne peut pas importer son parent.
@@ -34,14 +34,14 @@ type Scope struct {
 type Data struct {
 	rows           []domain.WeaponPrecisionRow
 	counters       []domain.MatchShotCounter
-	headless       map[string]bool
-	headsAvailable bool
+	zonesAvailable bool
 	labels         map[string]string
 	filterXUIDs    []string
 }
 
-// HeadsAvailable dit si le titre sert la part des têtes (capacité de titre `weapon_hit_zones`, la tête étant une zone).
-func HeadsAvailable(slug string) bool {
+// ZonesAvailable dit si le titre sert les zones touchées (capacité de titre `weapon_hit_zones`, la tête étant
+// une zone).
+func ZonesAvailable(slug string) bool {
 	d := titlePkg.DefaultRegistry().Get(slug)
 	return d != nil && d.HasCapability(titlePkg.CapWeaponHitZones)
 }
@@ -66,10 +66,7 @@ func Load(ctx context.Context, repo port.WeaponAccuracyRepository, sc Scope) *Da
 		logLoadFailure(ctx, sc, "shot counters", err)
 	}
 	d.counters = counters
-	d.headsAvailable = HeadsAvailable(sc.Slug)
-	if d.headsAvailable {
-		d.headless = repo.WeaponsWithoutHead(sc.Slug)
-	}
+	d.zonesAvailable = ZonesAvailable(sc.Slug)
 	return d
 }
 
@@ -106,7 +103,7 @@ func (d *Data) Input(xuid string, matches []weaponprecision.ScopeMatch) weaponpr
 		Matches:        matches,
 		Rows:           d.rows,
 		Counters:       d.counters,
-		ZonesAvailable: d.headsAvailable,
+		ZonesAvailable: d.zonesAvailable,
 		Label: func(id string) (string, bool) {
 			l, ok := d.labels[id]
 			return l, ok

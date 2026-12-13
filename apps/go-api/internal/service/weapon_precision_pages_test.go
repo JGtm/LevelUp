@@ -19,12 +19,11 @@ import (
 	"levelup/go-api/internal/port"
 )
 
-// fakePrecisionRepo simule port.WeaponAccuracyRepository : les lignes par match, le compteur du jeu et les
-// armes sans tête se règlent par champ ; err remplace la lecture par match.
+// fakePrecisionRepo simule port.WeaponAccuracyRepository : les lignes par match et le compteur du jeu se règlent
+// par champ ; err remplace la lecture par match.
 type fakePrecisionRepo struct {
 	rows     []port.WeaponAccuracyMatchRow
 	counters []domain.MatchShotCounter
-	headless map[string]bool
 	err      error
 	calls    int
 	filters  port.WeaponAccuracyFilters
@@ -37,8 +36,6 @@ func (f *fakePrecisionRepo) LoadWeaponAccuracyByMatch(
 	f.filters = filters
 	return f.rows, f.err
 }
-
-func (f *fakePrecisionRepo) WeaponsWithoutHead(string) map[string]bool { return f.headless }
 
 func (f *fakePrecisionRepo) LoadMatchShotCounters(
 	context.Context, string, port.WeaponAccuracyFilters,
@@ -87,9 +84,6 @@ func precRepo(heads bool) *fakePrecisionRepo {
 			precRow("m2", precBR75, "BR75", 100, 50, h2),
 		},
 		counters: []domain.MatchShotCounter{precCounter("m1", 160, 90), precCounter("m2", 110, 55)},
-	}
-	if heads {
-		r.headless = map[string]bool{precMagnum: true}
 	}
 	return r
 }
@@ -196,7 +190,7 @@ func TestPrecision_SansSource(t *testing.T) {
 		t.Error("Séries, capacité absente : nil attendu")
 	}
 	tr := &TrendsService{titleSlug: "halo_infinite", playerXUID: precXUID, loc: time.UTC, weaponAccuracy: absent}
-	if tr.weaponPrecision(ctx, []trends.Match{{ID: "m1", Start: time.Now()}}, time.Now()) != nil {
+	if p, z := tr.weaponPrecision(ctx, []trends.Match{{ID: "m1", Start: time.Now()}}, time.Now(), ""); p != nil || z != nil {
 		t.Error("Tendances, capacité absente : nil attendu")
 	}
 }
@@ -263,7 +257,10 @@ func TestTrendsPrecision_PerimetreDeLaMatrice(t *testing.T) {
 		repo.counters = append(repo.counters, precCounter(id, 120, 50))
 	}
 	svc := &TrendsService{titleSlug: "halo_5", playerXUID: precXUID, loc: time.UTC, weaponAccuracy: repo}
-	p := svc.weaponPrecision(context.Background(), scope, now)
+	p, zones := svc.weaponPrecision(context.Background(), scope, now, "")
+	if zones != nil {
+		t.Errorf("titre sans zones : carte des zones absente attendue, got %+v", zones)
+	}
 	if p == nil || len(p.Rows) == 0 {
 		t.Fatalf("carte attendue : %+v", p)
 	}
@@ -273,8 +270,41 @@ func TestTrendsPrecision_PerimetreDeLaMatrice(t *testing.T) {
 	if len(repo.filters.MatchIDs) != 12 || len(repo.filters.XUIDs) != 1 {
 		t.Errorf("le dépôt lit exactement le périmètre : %+v", repo.filters)
 	}
-	if svc.weaponPrecision(context.Background(), nil, now) != nil {
+	if p, z := svc.weaponPrecision(context.Background(), nil, now, ""); p != nil || z != nil {
 		t.Error("périmètre vide : nil attendu")
+	}
+}
+
+// B3.3 : la carte « Zones touchées » se sert avec la carte de précision, d'UN seul chargement, pour l'arme
+// demandée ; la liste « Arme » commence par « Toutes armes » ; sans la capacité des zones, la carte est absente.
+func TestTrendsZones_ArmeDemandeeEtListe(t *testing.T) {
+	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+	repo := &fakePrecisionRepo{}
+	var scope []trends.Match
+	head := int64(30)
+	for i := 0; i < 12; i++ {
+		id := "m" + string(rune('a'+i))
+		scope = append(scope, trends.Match{ID: id, Start: now.Add(-time.Duration(i+1) * 24 * time.Hour)})
+		repo.rows = append(repo.rows, precRow(id, precBR75, "BR75", 100, 40, &head), precRow(id, precMagnum, "Magnum", 100, 40, nil))
+		repo.counters = append(repo.counters, precCounter(id, 200, 80))
+	}
+	svc := &TrendsService{titleSlug: "halo_infinite", playerXUID: precXUID, loc: time.UTC, weaponAccuracy: repo}
+	_, z := svc.weaponPrecision(context.Background(), scope, now, precBR75)
+	if repo.calls != 1 {
+		t.Errorf("un seul chargement attendu, got %d", repo.calls)
+	}
+	if z == nil || z.SelectedWeaponID != precBR75 || z.State != domain.PrecisionZonesKnown || len(z.Rows) != len(domain.PrecisionZoneKeys) {
+		t.Fatalf("zones du BR75 : %+v", z)
+	}
+	if len(z.Weapons) < 2 || z.Weapons[0].WeaponID != "" || z.Weapons[0].Label != allWeaponsLabel(i18n.Default) {
+		t.Errorf("« Toutes armes » d'abord : %+v", z.Weapons)
+	}
+	if z.Rows[0].Zone != domain.PrecisionZoneHead || z.Rows[0].Cells.Horizons[0].Value == nil {
+		t.Errorf("tête en première ligne, valeur d'horizon attendue : %+v", z.Rows[0])
+	}
+	_, zAll := svc.weaponPrecision(context.Background(), scope, now, "")
+	if zAll == nil || zAll.SelectedWeaponID != "" {
+		t.Errorf("« Toutes armes » par défaut : %+v", zAll)
 	}
 }
 
@@ -304,7 +334,7 @@ func TestPrecision_LibellesDeLaLangueDeLaRequete(t *testing.T) {
 			repo.counters = append(repo.counters, precCounter(id, 120, 50))
 		}
 		tr := &TrendsService{titleSlug: "halo_5", playerXUID: precXUID, loc: time.UTC, weaponAccuracy: repo}
-		if p := tr.weaponPrecision(ctx, scope, now); p == nil || p.Rows[0].Label != want {
+		if p, _ := tr.weaponPrecision(ctx, scope, now, ""); p == nil || p.Rows[0].Label != want {
 			t.Errorf("%s : Tendances, libellé %+v, attendu %q", loc, p, want)
 		}
 	}

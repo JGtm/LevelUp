@@ -111,9 +111,9 @@ describe('Z15 — barres grise, bleue et grise « sans zone »', () => {
     expect(segs).toEqual([{ kind: 'unknown', widthPct: ACCURACY_PCT, separator: false }])
   })
 
-  it('zones absentes de la réponse : gris, sauf titre sans zones', () => {
-    expect(precisionBarSegments({ ...LINE, zones: undefined }).map((s) => s.kind)).toEqual(['unknown'])
-    expect(precisionBarSegments({ ...LINE, zones: undefined, head: { state: 'unavailable' } }).map((s) => s.kind)).toEqual(['hit'])
+  it('zones inconnues ou titre sans zones : gris, sauf titre sans zones', () => {
+    expect(precisionBarSegments({ ...LINE, zones: { state: 'unknown' } }).map((s) => s.kind)).toEqual(['unknown'])
+    expect(precisionBarSegments({ ...LINE, zones: { state: 'unavailable' }, head: { state: 'unavailable' } }).map((s) => s.kind)).toEqual(['hit'])
   })
 
   it('titre sans zones : un segment bleu', () => {

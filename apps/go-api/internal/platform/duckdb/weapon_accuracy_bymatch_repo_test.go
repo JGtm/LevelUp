@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"levelup/go-api/internal/ctxkeys"
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/port"
 )
@@ -21,8 +22,8 @@ const (
 	bmInconnu = uint64(0x1234567890ABCDEF) // absente du registre
 )
 
-// ecrirePasseAvecTetes insère une ligne de la vue du film avec ses têtes (nil = inconnues).
-func ecrirePasseAvecTetes(t *testing.T, pdb *PlayerDB, match, pass, xuid string, weapon uint64, shots int, hits float64, head *int, suffisant bool) {
+// ecrirePasseAvecZones insère une ligne de la vue du film avec ses zones (nil = inconnues, huit NULL).
+func ecrirePasseAvecZones(t *testing.T, pdb *PlayerDB, match, pass, xuid string, weapon uint64, shots int, hits float64, z *domain.WeaponZoneHits, suffisant bool) {
 	t.Helper()
 	ctx := context.Background()
 	db, release, err := pdb.SharedReadDB().Get(ctx)
@@ -30,10 +31,16 @@ func ecrirePasseAvecTetes(t *testing.T, pdb *PlayerDB, match, pass, xuid string,
 		t.Fatalf("shared reader: %v", err)
 	}
 	defer release()
+	var zv [8]any
+	if z != nil {
+		zv = [8]any{z.Head, z.Chest, z.Pelvis, z.LeftArm, z.RightArm, z.LeftLeg, z.RightLeg, z.Unknown}
+	}
 	if _, err := db.ExecContext(ctx, `INSERT INTO match_weapon_accuracy
-		(match_id, decode_pass, xuid, weapon_id, shots, hits, shots_approx, hits_approx, sufficient, doc_schema, head_hits)
-		VALUES (?, ?, ?, CAST(? AS UBIGINT), ?, ?, 0, 0, ?, 130, ?)`,
-		match, pass, xuid, strconv.FormatUint(weapon, 10), shots, hits, suffisant, head); err != nil {
+		(match_id, decode_pass, xuid, weapon_id, shots, hits, shots_approx, hits_approx, sufficient, doc_schema,
+		 zone_head, zone_chest, zone_pelvis, zone_left_arm, zone_right_arm, zone_left_leg, zone_right_leg, zone_unknown)
+		VALUES (?, ?, ?, CAST(? AS UBIGINT), ?, ?, 0, 0, ?, 156, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		match, pass, xuid, strconv.FormatUint(weapon, 10), shots, hits, suffisant,
+		zv[0], zv[1], zv[2], zv[3], zv[4], zv[5], zv[6], zv[7]); err != nil {
 		t.Fatalf("insert: %v", err)
 	}
 }
@@ -48,17 +55,17 @@ func bmRepoFilm(t *testing.T) (*WeaponAccuracyRepo, *PlayerDB) {
 	return NewWeaponAccuracyRepo(pdb), pdb
 }
 
-// TestWeaponAccuracyRepo_ByMatch_ReunitLesIdentifiantsEtGardeLesTetes : une ligne par (match, joueur, arme) ;
-// les deux identifiants du Bandit se somment, têtes comprises ; une arme sans clé de registre est servie sous
-// son identifiant en 0x ; les têtes inconnues restent nil.
-func TestWeaponAccuracyRepo_ByMatch_ReunitLesIdentifiantsEtGardeLesTetes(t *testing.T) {
+// TestWeaponAccuracyRepo_ByMatch_ReunitLesIdentifiantsEtSommeLesZones : une ligne par (match, joueur, arme) ;
+// les deux identifiants du Bandit se somment, zones comprises ; une arme sans clé de registre est servie sous
+// son identifiant en 0x ; les zones inconnues restent nil.
+func TestWeaponAccuracyRepo_ByMatch_ReunitLesIdentifiantsEtSommeLesZones(t *testing.T) {
 	repo, pdb := bmRepoFilm(t)
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p0", pTestXUID, bmBR75, 999, 999, intPtr(9), true) // passe périmée
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", pTestXUID, bmBanditA, 10, 5.25, intPtr(2), true)
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", pTestXUID, bmBanditB, 30, 15, intPtr(3), true)
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", pTestXUID, bmInconnu, 20, 10, nil, true)
-	ecrirePasseAvecTetes(t, pdb, "mf2", "p1", pTestXUID, bmInconnu, 12, 6, nil, false) // lecture insuffisante
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", waTestXUIDOther, bmBR75, 99, 9, intPtr(1), true)
+	ecrirePasseAvecZones(t, pdb, "mf1", "p0", pTestXUID, bmBR75, 999, 999, &domain.WeaponZoneHits{Head: 9, Chest: 990}, true) // passe périmée
+	ecrirePasseAvecZones(t, pdb, "mf1", "p1", pTestXUID, bmBanditA, 10, 5.25, &domain.WeaponZoneHits{Head: 2, Chest: 3, Unknown: 0.25}, true)
+	ecrirePasseAvecZones(t, pdb, "mf1", "p1", pTestXUID, bmBanditB, 30, 15, &domain.WeaponZoneHits{Head: 3, LeftArm: 12}, true)
+	ecrirePasseAvecZones(t, pdb, "mf1", "p1", pTestXUID, bmInconnu, 20, 10, nil, true)
+	ecrirePasseAvecZones(t, pdb, "mf2", "p1", pTestXUID, bmInconnu, 12, 6, nil, false) // lecture insuffisante
+	ecrirePasseAvecZones(t, pdb, "mf1", "p1", waTestXUIDOther, bmBR75, 99, 9, &domain.WeaponZoneHits{Head: 1, Chest: 8}, true)
 
 	ctx := ctxkeys.WithLocale(context.Background(), "en")
 	rows, err := repo.LoadWeaponAccuracyByMatch(ctx, "halo_infinite",
@@ -78,18 +85,21 @@ func TestWeaponAccuracyRepo_ByMatch_ReunitLesIdentifiantsEtGardeLesTetes(t *test
 	if b.Shots != 40 || b.Hits != 20.25 || !b.Sufficient || b.Label != "Bandit EVO" {
 		t.Errorf("Bandit mf1 = %+v, attendu 40 tirs, 20,25 touches, suffisant, libellé résolu", b)
 	}
+	if z := b.Zones; z == nil || z.Head != 5 || z.Chest != 3 || z.LeftArm != 12 || z.Unknown != 0.25 {
+		t.Errorf("zones du Bandit mf1 = %+v, attendu tête 5, torse 3, bras gauche 12, sans zone 0,25", z)
+	}
 	br := by[k{"mf1", "0x1234567890ABCDEF"}]
-	if br.Shots != 20 || br.Label != "" {
+	if br.Shots != 20 || br.Label != "" || br.Zones != nil {
 		t.Errorf("Arme hors registre mf1 = %+v, attendu 20 tirs, sans libellé (hors registre)", br)
 	}
-	if ins := by[k{"mf2", "0x1234567890ABCDEF"}]; ins.Sufficient || ins.Shots != 12 {
+	if ins := by[k{"mf2", "0x1234567890ABCDEF"}]; ins.Sufficient || ins.Shots != 12 || ins.Zones != nil {
 		t.Errorf("Arme hors registre mf2 = %+v, attendu transmise et insuffisante", ins)
 	}
 }
 
-// TestWeaponAccuracyRepo_ByMatch_LigneNativeSansTetes : une ligne native (Halo 5) est suffisante, sans têtes ni
+// TestWeaponAccuracyRepo_ByMatch_LigneNativeSansZones : une ligne native (Halo 5) est suffisante, sans zones ni
 // approximation.
-func TestWeaponAccuracyRepo_ByMatch_LigneNativeSansTetes(t *testing.T) {
+func TestWeaponAccuracyRepo_ByMatch_LigneNativeSansZones(t *testing.T) {
 	pdb := newTestPlayerDB(t)
 	seedWeaponAccuracy(t, pdb)
 	rows, err := NewWeaponAccuracyRepo(pdb).LoadWeaponAccuracyByMatch(context.Background(), "halo_5",
@@ -101,8 +111,8 @@ func TestWeaponAccuracyRepo_ByMatch_LigneNativeSansTetes(t *testing.T) {
 		t.Fatalf("%d lignes, attendu 2 (armes 42 et 100 de m1) : %+v", len(rows), rows)
 	}
 	for _, r := range rows {
-		if !r.Sufficient || r.Approx || r.XUID != pTestXUID || r.MatchID != "m1" {
-			t.Errorf("ligne native = %+v, attendu sans têtes, suffisante, exacte", r)
+		if !r.Sufficient || r.Approx || r.Zones != nil || r.XUID != pTestXUID || r.MatchID != "m1" {
+			t.Errorf("ligne native = %+v, attendu sans zones, suffisante, exacte", r)
 		}
 	}
 }

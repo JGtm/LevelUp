@@ -16,15 +16,15 @@ const weapon = (i: number, shots: number, hits: number): PrecisionLine => ({
   shots,
   hits,
   accuracy: hits / shots,
-  head: { state: 'no_head' },
+  zones: { state: 'unknown' }, head: { state: 'no_head' },
 })
 
 /** 25 armes : `w1` en a le plus (1 000 tirs), `w25` le moins (760). La précision monte avec le numéro. */
 const weapons = Array.from({ length: 25 }, (_, k) => weapon(k + 1, 1_000 - k * 10, Math.round((1_000 - k * 10) * (0.2 + k * 0.01))))
 const block = (ws: PrecisionLine[]): PrecisionBlock => ({
-  total: { label: 'Toutes armes', shots: 20_000, hits: 8_000, accuracy: 0.4, head: { state: 'no_head' } },
+  total: { label: 'Toutes armes', shots: 20_000, hits: 8_000, accuracy: 0.4, zones: { state: 'unknown' }, head: { state: 'no_head' } },
   weapons: ws,
-  head_capable: true,
+  zones_capable: true,
   detail: 'available',
   match_count: 40,
 })

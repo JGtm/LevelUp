@@ -56,6 +56,22 @@ func (d *Data) TrendsRows(
 	return rows
 }
 
+// TrendsZones calcule la carte « Zones touchées » de Tendances pour une arme (weaponID vide = « Toutes armes »).
+// La liste « Arme » commence par « Toutes armes » (identifiant vide, libellé de la langue de la requête). Nil
+// quand le titre ne sert pas les zones : la carte est alors absente de la réponse.
+func (d *Data) TrendsZones(
+	ctx context.Context, xuid string, matches []weaponprecision.ScopeMatch, weaponID string,
+	opts weaponprecision.TrendsOptions,
+) *domain.TrendsWeaponZones {
+	if !d.zonesAvailable {
+		return nil
+	}
+	z := weaponprecision.BuildTrendsZones(d.Input(xuid, matches), weaponID, opts)
+	all := domain.TrendsZonesWeapon{Label: AllWeaponsLabel(ctx)}
+	z.Weapons = append([]domain.TrendsZonesWeapon{all}, z.Weapons...)
+	return &z
+}
+
 // LoadBlock charge le périmètre et calcule le bloc « Précision » du joueur du filtre. Retourne nil quand le
 // chargement est nul (voir Load) ou que le périmètre ne compte aucun match : la page sert alors « pas de
 // bloc ».

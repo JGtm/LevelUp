@@ -58,15 +58,6 @@ type WeaponAccuracyMatchRow struct {
 	Class string
 }
 
-// WeaponHeadPolicy porte la liste des armes SANS TÊTE d'un titre, figée dans son manifeste
-// (config/titles/{slug}/mappings/weapon_names.toml). Elle ne dépend d'aucune base : une arme absente de la
-// liste est à tête, une arme neuve montre donc la part des têtes dès son premier match.
-type WeaponHeadPolicy interface {
-	// WeaponsWithoutHead retourne les clés des armes sans tête du titre, mêmes clés que
-	// WeaponAccuracyMatchRow.WeaponID. nil = aucune arme sans tête déclarée. L'appelant ne la modifie pas.
-	WeaponsWithoutHead(slug string) map[string]bool
-}
-
 // WeaponAccuracyRepository expose les loaders de la précision par arme.
 //
 // Deux sources, une par famille de titre, jamais mélangées pour un même titre : la table native
@@ -83,9 +74,6 @@ type WeaponAccuracyRepository interface {
 		slug string,
 		filters WeaponAccuracyFilters,
 	) ([]WeaponAccuracyMatchRow, error)
-
-	// WeaponHeadPolicy donne la liste figée des armes sans tête du titre.
-	WeaponHeadPolicy
 
 	// LoadMatchShotCounters charge le compteur du jeu (tirs et touches de la feuille du match) par
 	// (match, joueur) : la source unique de « Toutes armes ». Mêmes filtres que ci-dessus.

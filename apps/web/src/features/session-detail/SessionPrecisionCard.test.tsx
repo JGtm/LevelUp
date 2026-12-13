@@ -28,12 +28,12 @@ const w = (id: string, label: string, shots: number, hits: number, heads = 1): P
   shots,
   hits,
   accuracy: hits / shots,
-  head: known(hits, heads),
+  zones: { state: 'unknown' }, head: known(hits, heads),
 })
 const block = (weapons: PrecisionLine[], over: Partial<PrecisionBlock> = {}): PrecisionBlock => ({
-  total: { label: 'Toutes armes', shots: 600, hits: 240, accuracy: 0.4, head: known(240, 30) },
+  total: { label: 'Toutes armes', shots: 600, hits: 240, accuracy: 0.4, zones: { state: 'unknown' }, head: known(240, 30) },
   weapons,
-  head_capable: true,
+  zones_capable: true,
   detail: 'available',
   match_count: 6,
   ...over,
@@ -150,8 +150,8 @@ describe('comparaison', () => {
 
 describe('C20 — Halo 5', () => {
   it('même bloc, sans tête : légende Touché / Manqué, aucune part des têtes', () => {
-    const h5 = (l: PrecisionLine): PrecisionLine => ({ ...l, head: { state: 'unavailable' } })
-    const b = block([h5(w('br', 'BR', 200, 90))], { head_capable: false, total: h5(block([]).total) })
+    const h5 = (l: PrecisionLine): PrecisionLine => ({ ...l, zones: { state: 'unavailable' }, head: { state: 'unavailable' } })
+    const b = block([h5(w('br', 'BR', 200, 90))], { zones_capable: false, total: h5(block([]).total) })
     render(<Column block={b} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: true }} />)
     const card = screen.getByTestId('session-precision')
     expect(card.querySelector('[data-segment="head"]')).toBeNull()

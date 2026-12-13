@@ -198,7 +198,7 @@ func (r *Registry) LoadFromConfigDir(repoRoot string, slugs []string, logger *sl
 			)
 		}
 
-		// weapon_names.toml — optionnel : noms d'armes et liste figée des armes sans tête.
+		// weapon_names.toml — optionnel : noms d'armes.
 		if err := r.loadWeaponNames(slug, mappingsDir, logger); err != nil {
 			errs = append(errs, err)
 		}
@@ -242,7 +242,6 @@ func (r *Registry) loadWeaponNames(slug, mappingsDir string, logger *slog.Logger
 		"title_slug", slug,
 		"kind", "weapon_names",
 		"weapons_count", len(set.names),
-		"without_head_declared", set.WithoutHeadDeclared(),
 		"schema_version", set.SchemaVersion(),
 	)
 	return nil
@@ -362,8 +361,7 @@ func (r *Registry) GetPlaylistLabels(slug string) (*PlaylistLabelSet, bool) {
 	return v, ok
 }
 
-// GetWeaponNames retourne le WeaponNameSet d'un titre s'il a été chargé (noms d'armes et liste figée des
-// armes sans tête).
+// GetWeaponNames retourne le WeaponNameSet d'un titre s'il a été chargé (noms d'armes).
 func (r *Registry) GetWeaponNames(slug string) (*WeaponNameSet, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()

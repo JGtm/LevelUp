@@ -26,7 +26,7 @@ export function SynthesisPrecisionCard({ block, period, locale }: Props) {
   return (
     <div data-testid="synthesis-precision">
       <PrecisionBlock
-        headCapable={block.head_capable}
+        headCapable={block.zones_capable}
         total={view.total}
         rows={view.rows}
         context={synthesisPrecisionContext(period, locale)}

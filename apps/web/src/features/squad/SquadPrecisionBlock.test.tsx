@@ -17,12 +17,13 @@ const line = (id: string | undefined, label: string, shots: number, hits: number
   shots,
   hits,
   accuracy: hits / shots,
+  zones: { state: state === 'unavailable' ? 'unavailable' : 'unknown' },
   head: state === 'known' ? head : { state },
 })
 const block = (detail: string, weapons: ReturnType<typeof line>[], state = 'known') => ({
   total: line(undefined, '', 400, 160, state),
   weapons,
-  head_capable: state !== 'unavailable',
+  zones_capable: state !== 'unavailable',
   detail,
   match_count: 14,
 })
