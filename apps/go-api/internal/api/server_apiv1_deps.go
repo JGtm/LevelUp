@@ -290,8 +290,8 @@ func newAPIV1ServiceRegistry(in apiV1Inputs, tr titleRuntime, fieldMappingsRegis
 		WithRegulationSeconds(tables.regulationSeconds).
 		WithRoundsDecide(tables.roundsDecide).
 		WithRadarRange(tables.radarRange).
-		WithScoreTimelineKind(tables.scoreTimelineKind).
-		WithReplay3D(wire.NewReplay3DService(cfg, in.settingsStore, in.groupStore))
+		WithScoreTimelineKind(tables.scoreTimelineKind)
+	reg.WithReplay3D(wire.NewReplay3DService(cfg, in.settingsStore, in.groupStore, reg.XUIDsByGamertags))
 	// La préparation du rejeu 3D (file, index, garde d'espace) lit le registre des matchs et l'archive des films.
 	reg.ConfigureReplay3D(titleSupportsReplay3D(fieldMappingsRegistry))
 	// Le rejeu 3D est offert à l'interface (commutateur, repère et filtre des listes) quand le réglage est actif

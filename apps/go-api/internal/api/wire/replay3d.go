@@ -12,6 +12,7 @@ import (
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/platform/friendstore"
 	"levelup/go-api/internal/platform/groupstore"
 	settings_platform "levelup/go-api/internal/platform/settings"
 	"levelup/go-api/internal/port"
@@ -38,10 +39,18 @@ var (
 var _ port.Scene3DShared = scene3d.Shared{}
 
 // NewReplay3DService assemble le service de la scène 3D. Sous un profil sans la capacité
-// `UseGameInstall` (tout sauf le bureau), il n'ouvre jamais rien.
-func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store, groups *groupstore.GroupStore) *replay3d.Service {
+// `UseGameInstall` (tout sauf le bureau), il n'ouvre jamais rien. La scène habille de leur vraie armure les profils
+// déclarés, leurs amis (liste d'amis, convertie en xuid par `alias`, lecture locale) et les membres d'escouade ;
+// les autres reçoivent une armure basique.
+func NewReplay3DService(
+	cfg *config.AppConfig, store *settings_platform.Store, groups *groupstore.GroupStore,
+	alias func(ctx context.Context, titleSlug string, gamertags []string) (map[string]string, error),
+) *replay3d.Service {
+	amis := newCercleAmis(cfg.DBProfilesPath, cfg.RuntimePaths().PlayerFriendsPath(),
+		func() ([]domain.PlayerSummary, error) { return cfg.LoadPlayers() },
+		friendstore.NewFriendStore(cfg.RuntimePaths().PlayerFriendsPath()), alias)
 	return replay3d.New(replay3d.Config{
-		Open:    sceneOpener(middleware.OriginAllowed(cfg.CORSOrigins), habilleVraiment(cfg.HasDeclaredProfile, groupsOf(groups))),
+		Open:    sceneOpener(middleware.OriginAllowed(cfg.CORSOrigins), habilleVraiment(cfg.HasDeclaredProfile, groupsOf(groups), amis.estAmi)),
 		Capable: cfg.Capabilities.UseGameInstall,
 		Settings: func() (domain.Replay3DSettings, error) {
 			s, err := store.Load()
