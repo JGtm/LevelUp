@@ -12,8 +12,6 @@ export interface PrecisionSeriesText {
   legendHeadShare: string
   /** Arme jamais utilisée sur la période : pas de courbe. */
   weaponUnused: string
-  /** Arme sans tir à la tête : texte sous le graphique. */
-  noHeadShare: string
   /** La série de l'arme choisie n'a pas pu être chargée. */
   loadError: string
 }
@@ -23,14 +21,12 @@ export const PRECISION_SERIES_TEXT: Record<Locale, PrecisionSeriesText> = {
     weaponList: 'Arme',
     legendHeadShare: 'Part des têtes',
     weaponUnused: 'Arme non utilisée sur la période.',
-    noHeadShare: 'Pas de part des têtes avec cette arme.',
     loadError: 'La précision de cette arme n’a pas pu être chargée.',
   },
   en: {
     weaponList: 'Weapon',
     legendHeadShare: 'Head share',
     weaponUnused: 'Weapon not used in this period.',
-    noHeadShare: 'No head share with this weapon.',
     loadError: 'Accuracy for this weapon could not be loaded.',
   },
 }

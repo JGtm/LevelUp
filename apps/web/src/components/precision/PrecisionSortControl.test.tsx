@@ -21,11 +21,11 @@ const line = (id: string, shots: number, accuracy: number): PrecisionLine => ({
   shots,
   hits: shots * accuracy,
   accuracy,
-  zones: { state: 'unknown' }, head: { state: 'no_head' },
+  zones: { state: 'unknown' }, head: { state: 'unavailable' },
 })
 
 const DATA: PrecisionBlockData = {
-  total: { label: '', shots: 600, hits: 240, accuracy: 0.4, zones: { state: 'unknown' }, head: { state: 'no_head' } },
+  total: { label: '', shots: 600, hits: 240, accuracy: 0.4, zones: { state: 'unknown' }, head: { state: 'unavailable' } },
   weapons: [line('A', 100, 0.6), line('B', 300, 0.3), line('C', 200, 0.45)],
   zones_capable: true,
   detail: 'available',

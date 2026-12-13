@@ -106,7 +106,7 @@ export type SemanticToken =
 
   // ── Précision (3) — barre des tirs du bloc « Précision » ──────────────────
   // `precision-head` : touches à la tête (rose) ; `precision-body` : touches au corps, ou toutes les
-  // touches d'une arme sans tête et d'un titre sans tête (bleu) ; `precision-unknown` : touches dont la
+  // touches d'un titre sans zones (bleu) ; `precision-unknown` : touches dont la
   // zone est inconnue (gris). Le manqué est la piste (`bg-muted`), pas un jeton. Garde-fou :
   // precisionTokens.test.ts (3:1 sur la carte et la piste des deux thèmes, séparation sous daltonisme).
   | 'precision-head'

@@ -47,7 +47,7 @@ const detailed = {
   total_hijacks: 0,
 }
 
-const weapon = (i: number, head: PrecisionLine['head'] = { state: 'no_head' }): PrecisionLine => ({
+const weapon = (i: number, head: PrecisionLine['head'] = { state: 'unavailable' }): PrecisionLine => ({
   weapon_id: `w${i}`,
   label: `Arme ${i}`,
   shots: 1_000 - i * 10,
@@ -57,7 +57,7 @@ const weapon = (i: number, head: PrecisionLine['head'] = { state: 'no_head' }): 
   head,
 })
 const block = (weapons: PrecisionLine[], over: Partial<PrecisionBlock> = {}): PrecisionBlock => ({
-  total: { label: 'Toutes armes', shots: 20_000, hits: 8_000, accuracy: 0.4, zones: { state: 'unknown' }, head: { state: 'no_head' } },
+  total: { label: 'Toutes armes', shots: 20_000, hits: 8_000, accuracy: 0.4, zones: { state: 'unknown' }, head: { state: 'unavailable' } },
   weapons,
   zones_capable: true,
   detail: 'available',

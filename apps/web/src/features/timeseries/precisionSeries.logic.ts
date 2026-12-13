@@ -1,6 +1,6 @@
 /**
  * Logique de la carte « Précision » des Séries temporelles (plan de l'affichage de la précision, 4.6 et
- * 4.8) : l'API sert des points compacts (tirs, touches, têtes, touches d'armes à tête), la précision et la
+ * 4.8) : l'API sert des points compacts (tirs, touches, têtes, touches aux zones connues), la précision et la
  * part des têtes se calculent ici. Les composants n'en font que le rendu.
  */
 import type { PrecisionSeriesChartPoint } from '@/components/charts/precisionSeriesOption'
@@ -21,8 +21,6 @@ export interface PrecisionSeriesView {
   headAxis: boolean
   /** Texte à la place du graphique (`unused`). */
   message: string | null
-  /** Texte sous le graphique (arme sans tête) ; jamais pour Halo 5. */
-  note: string | null
   /** Contexte de l'en-tête : « 40 matchs ». */
   context: string
 }
@@ -45,22 +43,23 @@ export function buildPrecisionSeriesView(series: PrecisionSeries | undefined, lo
     (series?.weapons ?? []).find((w) => w.weapon_id === weaponId)?.head_state ?? 'unknown'
   const points = raw.map((p) => chartPoint(p, weaponId, headState, locale))
   const context = matchesLabel(raw.length, locale)
-  if (!series) return { kind: 'none', points: [], headAxis: false, message: null, note: null, context }
+  if (!series) return { kind: 'none', points: [], headAxis: false, message: null, context }
   if (points.length === 0) {
-    return { kind: 'unused', points: [], headAxis: false, message: text.weaponUnused, note: null, context }
+    return { kind: 'unused', points: [], headAxis: false, message: text.weaponUnused, context }
   }
-  const noHead = headState === 'no_head'
   return {
     kind: 'chart',
     points,
-    headAxis: !noHead && headState !== 'unavailable' && points.some((p) => p.headShare != null),
+    headAxis: headState !== 'unavailable' && points.some((p) => p.headShare != null),
     message: null,
-    note: noHead ? text.noHeadShare : null,
     context,
   }
 }
 
-/** État de la tête d'un point : base nulle = rien à mesurer (comme une arme sans tête), tête absente = film incomplet. */
+/**
+ * État de la tête d'un point. Base nulle = rien à mesurer : `unavailable` ne rend aucune ligne de tête dans
+ * l'infobulle ; tête absente = film incomplet.
+ */
 function headOf(
   p: PrecisionSeriesPoint,
   headState: HeadState,
@@ -68,8 +67,7 @@ function headOf(
   known: boolean,
   headShare: number | null,
 ): PrecisionLine['head'] {
-  if (headState === 'unavailable' || headState === 'no_head') return { state: headState }
-  if (noBaseWeapon) return { state: 'no_head' }
+  if (headState === 'unavailable' || noBaseWeapon) return { state: 'unavailable' }
   if (!known) return { state: 'unknown' }
   return { state: 'known', head_hits: p.head_hits ?? 0, share: headShare ?? undefined }
 }

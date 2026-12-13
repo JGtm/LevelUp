@@ -1,6 +1,6 @@
 /**
- * Carte « Précision » des Séries : C22 (contexte « N matchs »), C18 (textes d'absence), C20 (Halo 5 :
- * pas d'axe droit, pas de texte), liste « Arme » et chargement de la série d'une arme.
+ * Carte « Précision » des Séries : C22 (contexte « N matchs »), C20 (Halo 5 :
+ * pas d'axe droit), liste « Arme » et chargement de la série d'une arme.
  */
 import { fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -101,36 +101,7 @@ describe('TimeseriesPrecisionCard', () => {
     expect(screen.getByTestId('precision-series-unused')).toHaveTextContent('Arme non utilisée sur la période.')
   })
 
-  it('C18 : arme sans tête, pas d’axe droit et le texte sous le graphique', () => {
-    renderCard(
-      series({
-        weapons: [
-          { weapon_id: '', label: 'Toutes armes', head_state: 'known' },
-          { weapon_id: 'sk', label: 'Sidekick', head_state: 'no_head' },
-        ],
-        selected_weapon_id: 'sk',
-        points: [PT],
-      }),
-    )
-    // Série de base (identifiant vide) : l'arme sans tête arrive par la requête de l'arme.
-    weaponQuery.mockReturnValue({
-      data: series({
-        weapons: [
-          { weapon_id: '', label: 'Toutes armes', head_state: 'known' },
-          { weapon_id: 'sk', label: 'Sidekick', head_state: 'no_head' },
-        ],
-        selected_weapon_id: 'sk',
-        points: [PT],
-      }),
-      isError: false,
-      isPlaceholderData: false,
-    })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Arme' }), { target: { value: 'sk' } })
-    expect(chartProps.mock.calls.at(-1)?.[0]).toMatchObject({ headAxis: false })
-    expect(screen.getByTestId('precision-series-note')).toHaveTextContent('Pas de part des têtes avec cette arme.')
-  })
-
-  it('C20 Halo 5 : pas d’axe droit, pas de texte', () => {
+  it('C20 Halo 5 : pas d’axe droit', () => {
     renderCard(
       series({
         weapons: [{ weapon_id: '', label: 'Toutes armes', head_state: 'unavailable' }],
@@ -138,7 +109,6 @@ describe('TimeseriesPrecisionCard', () => {
       }),
     )
     expect(chartProps.mock.calls.at(-1)?.[0]).toMatchObject({ headAxis: false })
-    expect(screen.queryByTestId('precision-series-note')).toBeNull()
     expect(screen.queryByTestId('precision-series-unused')).toBeNull()
   })
 

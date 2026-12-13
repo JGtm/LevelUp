@@ -41,10 +41,10 @@ const w = (id: string, label: string, shots: number, hits: number): PrecisionLin
   shots,
   hits,
   accuracy: hits / shots,
-  zones: { state: 'unknown' }, head: { state: 'no_head' },
+  zones: { state: 'unknown' }, head: { state: 'unavailable' },
 })
 const block = (weapons: PrecisionLine[]): PrecisionBlock => ({
-  total: { label: 'Toutes armes', shots: 500, hits: 200, accuracy: 0.4, zones: { state: 'unknown' }, head: { state: 'no_head' } },
+  total: { label: 'Toutes armes', shots: 500, hits: 200, accuracy: 0.4, zones: { state: 'unknown' }, head: { state: 'unavailable' } },
   weapons,
   zones_capable: true,
   detail: 'available',

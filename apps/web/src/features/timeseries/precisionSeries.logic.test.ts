@@ -1,7 +1,6 @@
 /**
  * Logique de la carte « Précision » des Séries : points du graphique, état d'absence, contexte, choix de
- * l'arme. C10 (infobulle d'un point, fr et en), C20 (Halo 5), C22 (contexte « N matchs »), C18 (textes
- * d'absence).
+ * l'arme. C10 (infobulle d'un point, fr et en), C20 (Halo 5), C22 (contexte « N matchs »).
  */
 import { describe, expect, it } from 'vitest'
 
@@ -22,7 +21,7 @@ function series(o: Partial<PrecisionSeries> = {}): PrecisionSeries {
     weapons: [
       { weapon_id: '', label: 'Toutes armes', head_state: 'known' },
       { weapon_id: 'br75', label: 'BR75', head_state: 'known' },
-      { weapon_id: 'sidekick', label: 'Sidekick', head_state: 'no_head' },
+      { weapon_id: 'sidekick', label: 'Sidekick', head_state: 'known' },
     ],
     selected_weapon_id: '',
     points: [point(), point({ match_id: 'm2', shots: 100, hits: 40, head_hits: undefined, base_hits: undefined })],
@@ -68,13 +67,6 @@ describe('buildPrecisionSeriesView — points', () => {
     expect(v.points[1].tooltip[2]).toBe('Têtes inconnues : film incomplet')
   })
 
-  it('C10 : arme sans tete, pas de troisieme ligne (la liste des armes sans tete est retiree)', () => {
-    const v = buildPrecisionSeriesView(
-      series({ selected_weapon_id: 'sidekick', points: [point({ head_hits: undefined, base_hits: undefined })] }),
-      'fr',
-    )
-    expect(v.points[0].tooltip).toHaveLength(2)
-  })
 })
 
 describe('buildPrecisionSeriesView — absences', () => {
@@ -85,17 +77,7 @@ describe('buildPrecisionSeriesView — absences', () => {
     expect(v.points).toEqual([])
   })
 
-  it('arme sans tete : pas d axe droit, texte sous le graphique', () => {
-    const v = buildPrecisionSeriesView(
-      series({ selected_weapon_id: 'sidekick', points: [point({ head_hits: undefined, base_hits: undefined })] }),
-      'fr',
-    )
-    expect(v.kind).toBe('chart')
-    expect(v.headAxis).toBe(false)
-    expect(v.note).toBe('Pas de part des têtes avec cette arme.')
-  })
-
-  it('C20 Halo 5 : pas d axe droit et pas de texte', () => {
+  it('C20 Halo 5 : pas d axe droit', () => {
     const v = buildPrecisionSeriesView(
       series({
         weapons: [{ weapon_id: '', label: 'Toutes armes', head_state: 'unavailable' }],
@@ -104,23 +86,20 @@ describe('buildPrecisionSeriesView — absences', () => {
       'fr',
     )
     expect(v.headAxis).toBe(false)
-    expect(v.note).toBeNull()
     expect(v.points[0].tooltip).toHaveLength(2)
   })
 
-  it('tetes connues : axe droit, aucun texte', () => {
+  it('tetes connues : axe droit', () => {
     const v = buildPrecisionSeriesView(series(), 'fr')
     expect(v.headAxis).toBe(true)
-    expect(v.note).toBeNull()
   })
 
-  it('tetes toutes inconnues : pas d axe droit, pas de texte', () => {
+  it('tetes toutes inconnues : pas d axe droit', () => {
     const v = buildPrecisionSeriesView(
       series({ points: [point({ head_hits: undefined, base_hits: undefined })] }),
       'fr',
     )
     expect(v.headAxis).toBe(false)
-    expect(v.note).toBeNull()
   })
 
   it('serie absente : etat vide sans message', () => {
@@ -129,7 +108,7 @@ describe('buildPrecisionSeriesView — absences', () => {
   })
 })
 
-describe('buildPrecisionSeriesView — match sans touche d\u2019arme \u00e0 t\u00eate', () => {
+describe('buildPrecisionSeriesView — match sans touche aux zones connues', () => {
   it('base_hits = 0 : deux lignes d\u2019infobulle, jamais \u00ab film incomplet \u00bb', () => {
     const v = buildPrecisionSeriesView(series({ points: [point({ head_hits: 0, base_hits: 0 })] }), 'fr')
     expect(v.points[0].headShare).toBeNull()

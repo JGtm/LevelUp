@@ -3,7 +3,7 @@
  * à gauche (bleu), la part des têtes à droite sur l'axe secondaire (rose), les deux sur le même nombre
  * de graduations. Une valeur absente laisse un trou dans la ligne, jamais un zéro.
  *
- * Les valeurs arrivent déjà calculées (touches sur tirs, têtes sur touches d'armes à tête) : le module
+ * Les valeurs arrivent déjà calculées (touches sur tirs, têtes sur touches aux zones connues) : le module
  * ne décide que de la mise en page.
  */
 import type { ChartOption } from './chartOption'
@@ -39,7 +39,7 @@ export interface PrecisionSeriesChartLabels {
 }
 
 export interface PrecisionSeriesOptionConfig {
-  /** Axe et courbe de la part des têtes : faux pour une arme sans tête et pour Halo 5. */
+  /** Axe et courbe de la part des têtes : faux pour Halo 5 et quand aucune part n'est mesurable. */
   headAxis: boolean
   locale: Locale
   labels: PrecisionSeriesChartLabels

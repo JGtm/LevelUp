@@ -54,7 +54,7 @@ const SENTINEL: PrecisionLine = {
   hits: 390,
   accuracy: 0.464,
   approximate: true,
-  zones: { state: 'unknown' }, head: { state: 'no_head' },
+  zones: { state: 'unknown' }, head: { state: 'unavailable' },
 }
 const NEEDLER: PrecisionLine = {
   weapon_id: 'needler',
@@ -62,7 +62,7 @@ const NEEDLER: PrecisionLine = {
   shots: 46,
   hits: 19,
   accuracy: 19 / 46,
-  zones: { state: 'unknown' }, head: { state: 'no_head' },
+  zones: { state: 'unknown' }, head: { state: 'unavailable' },
 }
 const UNKNOWN_TOTAL: PrecisionLine = {
   label: '',

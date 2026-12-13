@@ -38,7 +38,7 @@ export function TimeseriesPrecisionCard({ series, playerSlug, filters, filterHas
   const weaponQuery = useTimeseriesPrecisionSeries(playerSlug, filters, filterHash, weaponId)
   const shown = weaponId === '' ? series : weaponQuery.data
   const view = buildPrecisionSeriesView(shown, locale)
-  const headCapable = weapons.length === 0 || weapons[0].head_state !== 'unavailable'
+  const zonesCapable = weapons.length === 0 || weapons[0].head_state !== 'unavailable'
   const failed = weaponId !== '' && weaponQuery.isError
 
   const tools = weapons.length > 1 && (
@@ -68,7 +68,7 @@ export function TimeseriesPrecisionCard({ series, playerSlug, filters, filterHas
     <SectionCard
       title={t.title}
       label={t.title}
-      titleAdornment={titleWithInfo(precisionInfoText(headCapable, locale), { trailing })}
+      titleAdornment={titleWithInfo(precisionInfoText(zonesCapable, locale), { trailing })}
     >
       <div className={`px-4 pb-3 pt-3 ${weaponId !== '' && weaponQuery.isPlaceholderData ? 'opacity-60' : ''}`}>
         {failed ? (
@@ -87,11 +87,6 @@ export function TimeseriesPrecisionCard({ series, playerSlug, filters, filterHas
             {view.message}
           </p>
         ) : null}
-        {view.note && (
-          <p className="mt-2 text-center text-[13px] text-muted-foreground" data-testid="precision-series-note">
-            {view.note}
-          </p>
-        )}
       </div>
     </SectionCard>
   )
