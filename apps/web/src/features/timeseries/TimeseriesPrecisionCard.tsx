@@ -70,7 +70,7 @@ export function TimeseriesPrecisionCard({ series, playerSlug, filters, filterHas
       label={t.title}
       titleAdornment={titleWithInfo(precisionInfoText(headCapable, locale), { trailing })}
     >
-      <div className={`px-4 pb-3 pt-3 ${weaponQuery.isPlaceholderData ? 'opacity-60' : ''}`}>
+      <div className={`px-4 pb-3 pt-3 ${weaponId !== '' && weaponQuery.isPlaceholderData ? 'opacity-60' : ''}`}>
         {failed ? (
           <p className="text-sm text-muted-foreground" data-testid="precision-series-error">
             {text.loadError}

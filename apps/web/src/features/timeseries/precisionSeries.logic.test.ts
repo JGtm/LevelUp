@@ -129,6 +129,16 @@ describe('buildPrecisionSeriesView — absences', () => {
   })
 })
 
+describe('buildPrecisionSeriesView — match sans touche d\u2019arme \u00e0 t\u00eate', () => {
+  it('base_hits = 0 : infobulle \u00ab Arme sans tir \u00e0 la t\u00eate \u00bb, jamais \u00ab film incomplet \u00bb', () => {
+    const v = buildPrecisionSeriesView(series({ points: [point({ head_hits: 0, base_hits: 0 })] }), 'fr')
+    expect(v.points[0].headShare).toBeNull()
+    expect(v.points[0].tooltip[2]).toBe('Arme sans tir \u00e0 la t\u00eate')
+    const en = buildPrecisionSeriesView(series({ points: [point({ head_hits: 0, base_hits: 0 })] }), 'en')
+    expect(en.points[0].tooltip[2]).toBe('Weapon cannot headshot')
+  })
+})
+
 describe('buildPrecisionSeriesView — contexte (C22)', () => {
   it('« N matchs », au singulier et au pluriel, en francais et en anglais', () => {
     expect(buildPrecisionSeriesView(series(), 'fr').context).toBe('2 matchs')

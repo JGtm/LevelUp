@@ -7,9 +7,11 @@
  * deux armes à égalité se rangent alors pareil dans les deux colonnes.
  */
 import {
+  PRECISION_DETAIL,
   precisionComparator,
   precisionLineRow,
   precisionOffRow,
+  type PrecisionOffReason,
   type PrecisionRow,
   type PrecisionSort,
 } from '@/components/precision/precisionBlock.logic'
@@ -67,8 +69,10 @@ export function precisionRowsInOrder(
   locale: Locale,
 ): PrecisionRow[] {
   const own = new Map((block.weapons ?? []).map((line) => [weaponKey(line), line]))
+  // Sans détail par arme (film incomplet ou non lu), la session n'a pas « non utilisé » les armes : on ne sait pas.
+  const absent: PrecisionOffReason = block.detail === PRECISION_DETAIL.available ? 'not_in_session' : 'film_incomplete'
   return order.map(({ key, label }) => {
     const line = own.get(key)
-    return line ? precisionLineRow(line, locale, { key }) : precisionOffRow(key, label, 'not_in_session')
+    return line ? precisionLineRow(line, locale, { key }) : precisionOffRow(key, label, absent)
   })
 }

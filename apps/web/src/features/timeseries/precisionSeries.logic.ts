@@ -5,7 +5,7 @@
  */
 import type { PrecisionSeriesChartPoint } from '@/components/charts/precisionSeriesOption'
 import { matchesLabel, precisionTooltipLines } from '@/components/precision/precisionBlock.logic'
-import type { PrecisionSeries, PrecisionSeriesPoint, PrecisionSeriesWeapon } from '@/lib/api/types'
+import type { PrecisionLine, PrecisionSeries, PrecisionSeriesPoint, PrecisionSeriesWeapon } from '@/lib/api/types'
 import { intlLocale } from '@/lib/formatters/intlLocale'
 import type { Locale } from '@/lib/i18n/locale'
 
@@ -60,6 +60,20 @@ export function buildPrecisionSeriesView(series: PrecisionSeries | undefined, lo
   }
 }
 
+/** État de la tête d'un point : base nulle = rien à mesurer (comme une arme sans tête), tête absente = film incomplet. */
+function headOf(
+  p: PrecisionSeriesPoint,
+  headState: HeadState,
+  noBaseWeapon: boolean,
+  known: boolean,
+  headShare: number | null,
+): PrecisionLine['head'] {
+  if (headState === 'unavailable' || headState === 'no_head') return { state: headState }
+  if (noBaseWeapon) return { state: 'no_head' }
+  if (!known) return { state: 'unknown' }
+  return { state: 'known', head_hits: p.head_hits ?? 0, base_hits: p.base_hits ?? 0, share: headShare ?? undefined }
+}
+
 function chartPoint(
   p: PrecisionSeriesPoint,
   weaponId: string,
@@ -67,6 +81,7 @@ function chartPoint(
   locale: Locale,
 ): PrecisionSeriesChartPoint {
   const accuracy = p.shots > 0 ? p.hits / p.shots : null
+  const noBaseWeapon = p.base_hits === 0
   const known = p.head_hits != null && p.base_hits != null && p.base_hits > 0
   const headShare = known ? (p.head_hits as number) / (p.base_hits as number) : null
   const date = new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'short' }).format(
@@ -84,12 +99,7 @@ function chartPoint(
         shots: p.shots,
         hits: p.hits,
         accuracy: accuracy ?? 0,
-        head:
-          headState === 'unavailable' || headState === 'no_head'
-            ? { state: headState }
-            : known
-              ? { state: 'known', head_hits: p.head_hits ?? 0, base_hits: p.base_hits ?? 0, share: headShare ?? undefined }
-              : { state: 'unknown' },
+        head: headOf(p, headState, noBaseWeapon, known, headShare),
       },
     },
     locale,

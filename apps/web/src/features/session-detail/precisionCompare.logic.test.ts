@@ -91,3 +91,13 @@ describe('C12 — la ligne grisée d’une arme absente d’une session', () => 
     expect(left.find((r) => r.key === 'br75')?.sub).toBe('200 tirs')
   })
 })
+
+describe('C12 — l\u2019autre session a un film incomplet', () => {
+  it('une session sans d\u00e9tail par arme grise les armes de l\u2019autre en \u00ab film incomplet \u00bb', () => {
+    const full = block([w('br75', 'BR75', 200, 100)])
+    const partial: PrecisionBlock = { ...block([]), detail: 'incomplete' }
+    const order = commonWeaponOrder(full, partial, DEFAULT_PRECISION_SORT)
+    expect(precisionRowsInOrder(partial, order, 'fr')[0]).toMatchObject({ key: 'br75', off: 'film_incomplete' })
+    expect(precisionRowsInOrder(full, order, 'fr')[0].off).toBeUndefined()
+  })
+})

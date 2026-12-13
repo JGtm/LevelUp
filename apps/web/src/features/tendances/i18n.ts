@@ -219,7 +219,7 @@ function weaponTexts(m: Message) {
   return {
     weaponsTitle: m('tendances.weapons.title'),
     weaponsContext: m('tendances.weapons.context'),
-    weaponsInfo: m('tendances.weapons.info'),
+    weaponsInfo: (days: number, min: number) => m('tendances.weapons.info', { days, min }),
     weaponsGroupAccuracy: m('tendances.weapons.group_accuracy'),
     weaponsGroupHeads: m('tendances.weapons.group_heads'),
     weaponsLegendAbove: m('tendances.weapons.legend_above'),

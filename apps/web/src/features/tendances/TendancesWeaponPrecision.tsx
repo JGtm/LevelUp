@@ -22,8 +22,8 @@ import type { Locale } from '@/lib/i18n/locale'
 
 import { getTendancesText } from './i18n'
 import { Z_LIMIT } from './tendances.logic'
-import { matrixGridHeight, matrixLeftMargin } from './tendancesMatrix.logic'
-import { buildWeaponGrids, formatWeaponTooltip } from './tendancesWeaponPrecision.logic'
+import { MATRIX_HORIZONS, matrixGridHeight, matrixLeftMargin } from './tendancesMatrix.logic'
+import { buildWeaponGrids, formatWeaponTooltip, MIN_WEAPON_MONTH_MATCHES } from './tendancesWeaponPrecision.logic'
 
 const VALUE_RANGE: [number, number] = [-Z_LIMIT, Z_LIMIT]
 /** Marges de trace communes (hors marge gauche) : haut, bas (axe des colonnes), droite. */
@@ -67,7 +67,7 @@ export function TendancesWeaponPrecision({ locale, data, view }: TendancesWeapon
   return (
     <SectionCard
       title={t.weaponsTitle}
-      titleAdornment={titleWithInfo(t.weaponsInfo, {
+      titleAdornment={titleWithInfo(t.weaponsInfo(MATRIX_HORIZONS[0], MIN_WEAPON_MONTH_MATCHES), {
         trailing: (
           <span className="text-xs font-normal text-muted-foreground">{t.weaponsContext}</span>
         ),
