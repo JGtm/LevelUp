@@ -191,6 +191,7 @@ type titleMappingTables struct {
 	roundsDecide           map[string]map[string]bool
 	radarRange             map[string]map[string]int
 	scoreTimelineKind      map[string]func(string) string
+	weaponsWithoutHead     map[string]map[string]bool
 }
 
 // loadTitleMappingTables lit, pour chaque titre chargé, ses tables de libellés de playlist, de variantes
@@ -216,7 +217,16 @@ func loadTitleMappingTables(fieldMappingsRegistry *mappings.Registry, multiTitle
 			mapVariantSuffixes[slug] = mvset.Suffixes()
 		}
 	}
-	t := titleMappingTables{playlistLabelOverrides: playlistLabelOverrides, mapVariantSuffixes: mapVariantSuffixes}
+	// Armes SANS TÊTE par titre (weapon_names.toml, liste figée) : une arme absente est à tête. Titre sans
+	// liste déclarée -> absent -> toute arme est à tête.
+	weaponsWithoutHead := make(map[string]map[string]bool)
+	for _, slug := range multiTitleSlugs {
+		if wset, ok := fieldMappingsRegistry.GetWeaponNames(slug); ok && wset.WithoutHeadDeclared() {
+			weaponsWithoutHead[slug] = wset.WithoutHead()
+		}
+	}
+	t := titleMappingTables{playlistLabelOverrides: playlistLabelOverrides, mapVariantSuffixes: mapVariantSuffixes,
+		weaponsWithoutHead: weaponsWithoutHead}
 	loadRegulationTables(fieldMappingsRegistry, multiTitleSlugs, &t)
 	return t
 }
@@ -290,7 +300,8 @@ func newAPIV1ServiceRegistry(in apiV1Inputs, tr titleRuntime, fieldMappingsRegis
 		WithRegulationSeconds(tables.regulationSeconds).
 		WithRoundsDecide(tables.roundsDecide).
 		WithRadarRange(tables.radarRange).
-		WithScoreTimelineKind(tables.scoreTimelineKind)
+		WithScoreTimelineKind(tables.scoreTimelineKind).
+		WithWeaponsWithoutHead(tables.weaponsWithoutHead)
 	reg.WithReplay3D(wire.NewReplay3DService(cfg, in.settingsStore, in.groupStore, reg.XUIDsByGamertags))
 	// La préparation du rejeu 3D (file, index, garde d'espace) lit le registre des matchs et l'archive des films.
 	reg.ConfigureReplay3D(titleSupportsReplay3D(fieldMappingsRegistry))

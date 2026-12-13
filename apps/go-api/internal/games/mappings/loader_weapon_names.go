@@ -26,6 +26,9 @@ type WeaponNameSet struct {
 	titleSlug     string
 	schemaVersion int
 	names         map[string]i18n.Text // weapon_key -> nom par langue
+	// withoutHead : armes SANS tête (clé de l'arme -> vrai). nil = le fichier ne déclare pas la liste ;
+	// une arme absente d'une liste déclarée est À TÊTE.
+	withoutHead map[string]bool
 }
 
 // weaponNamesTOML — projection brute de weapon_names.toml.
@@ -36,6 +39,14 @@ type weaponNamesTOML struct {
 	// n'existe dans une langue, le fichier y met le nom EN (jamais de traduction inventee,
 	// decision V72-06).
 	Weapons map[string]i18n.Text `toml:"weapons"`
+	// WithoutHead : la liste figée des armes sans tête (table [weapons_without_head]). Pointeur : une table
+	// absente se distingue d'une table à liste vide.
+	WithoutHead *weaponsWithoutHeadTOML `toml:"weapons_without_head"`
+}
+
+// weaponsWithoutHeadTOML : projection brute de la table [weapons_without_head].
+type weaponsWithoutHeadTOML struct {
+	Keys []string `toml:"keys"`
 }
 
 // Names retourne une copie de la table weapon_key -> nom par langue. nil-safe (map vide).
@@ -46,6 +57,23 @@ func (s *WeaponNameSet) Names() map[string]i18n.Text {
 	}
 	for k, v := range s.names {
 		out[k] = v.Clone()
+	}
+	return out
+}
+
+// WithoutHeadDeclared dit si le fichier déclare la liste des armes sans tête (table [weapons_without_head]).
+// Un titre qui sert la part des têtes la déclare ; une liste déclarée vide veut dire « toutes à tête ».
+func (s *WeaponNameSet) WithoutHeadDeclared() bool { return s != nil && s.withoutHead != nil }
+
+// WithoutHead retourne une copie de la liste figée des armes sans tête (clé de l'arme -> vrai). Toute arme
+// absente est à tête. nil-safe : nil si la liste n'est pas déclarée.
+func (s *WeaponNameSet) WithoutHead() map[string]bool {
+	if s == nil || s.withoutHead == nil {
+		return nil
+	}
+	out := make(map[string]bool, len(s.withoutHead))
+	for k := range s.withoutHead {
+		out[k] = true
 	}
 	return out
 }
@@ -121,9 +149,52 @@ func LoadWeaponNamesFromBytes(path string, raw []byte) (*WeaponNameSet, error) {
 	if len(names) == 0 {
 		return nil, fmt.Errorf("%s: aucune arme dans [weapons]", path)
 	}
+	withoutHead, err := validateWithoutHead(path, doc.WithoutHead, names)
+	if err != nil {
+		return nil, err
+	}
 	return &WeaponNameSet{
 		titleSlug:     doc.Meta.TitleSlug,
 		schemaVersion: doc.Meta.SchemaVersion,
 		names:         names,
+		withoutHead:   withoutHead,
 	}, nil
+}
+
+// validateWithoutHead valide la liste des armes sans tête : une clé par arme, sans doublon, qui est une clé de
+// [weapons] ou, pour une arme que le registre ne résout pas, l'identifiant du film en 0x + 16 chiffres
+// hexadécimaux majuscules (la clé que le calcul de précision donne à une telle arme).
+func validateWithoutHead(path string, raw *weaponsWithoutHeadTOML, names map[string]i18n.Text) (map[string]bool, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	out := make(map[string]bool, len(raw.Keys))
+	for _, k := range raw.Keys {
+		switch {
+		case strings.TrimSpace(k) != k || k == "":
+			return nil, fmt.Errorf("%s: [weapons_without_head] clé %q vide ou avec des espaces", path, k)
+		case out[k]:
+			return nil, fmt.Errorf("%s: [weapons_without_head] clé %q déclarée deux fois", path, k)
+		case !isFilmWeaponKey(k):
+			if _, ok := names[k]; !ok {
+				return nil, fmt.Errorf("%s: [weapons_without_head] clé %q absente de [weapons]", path, k)
+			}
+		}
+		out[k] = true
+	}
+	return out, nil
+}
+
+// isFilmWeaponKey : l'écriture 0x + 16 chiffres hexadécimaux majuscules d'un identifiant de film.
+func isFilmWeaponKey(k string) bool {
+	const hexDigits = 16
+	if len(k) != 2+hexDigits || !strings.HasPrefix(k, "0x") {
+		return false
+	}
+	for _, c := range k[2:] {
+		if (c < '0' || c > '9') && (c < 'A' || c > 'F') {
+			return false
+		}
+	}
+	return true
 }

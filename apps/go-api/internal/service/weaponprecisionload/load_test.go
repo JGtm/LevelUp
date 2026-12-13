@@ -16,10 +16,9 @@ import (
 type fakeRepo struct {
 	rows        []port.WeaponAccuracyMatchRow
 	counters    []domain.MatchShotCounter
-	totals      []weaponprecision.WeaponHeadTotal
+	headless    map[string]bool
 	rowsErr     error
 	countersErr error
-	totalsErr   error
 }
 
 func (f *fakeRepo) LoadWeaponAccuracyByMatch(
@@ -28,9 +27,7 @@ func (f *fakeRepo) LoadWeaponAccuracyByMatch(
 	return f.rows, f.rowsErr
 }
 
-func (f *fakeRepo) LoadWeaponHeadTotals(context.Context, string) ([]weaponprecision.WeaponHeadTotal, error) {
-	return f.totals, f.totalsErr
-}
+func (f *fakeRepo) WeaponsWithoutHead(string) map[string]bool { return f.headless }
 
 func (f *fakeRepo) LoadMatchShotCounters(
 	context.Context, string, port.WeaponAccuracyFilters,
@@ -76,22 +73,21 @@ func TestLoad_GardesEtErreurs(t *testing.T) {
 	}
 }
 
-// Une panne du compteur du jeu ou des totaux de têtes dégrade sans perdre le bloc.
+// Une panne du compteur du jeu dégrade sans perdre le bloc.
 func TestLoad_DegradeSansPerdreLeBloc(t *testing.T) {
 	ctx := context.Background()
 	head := int64(10)
 	repo := &fakeRepo{
 		rows:        []port.WeaponAccuracyMatchRow{row("m1", "x1", "0xBR75", "BR75", domain.FragClassShoulder, 100, 40, &head)},
 		countersErr: errors.New("compteur illisible"),
-		totalsErr:   errors.New("totaux illisibles"),
 	}
 	d := Load(ctx, repo, scope())
 	if d == nil {
-		t.Fatal("le bloc doit survivre aux pannes du compteur et des totaux")
+		t.Fatal("le bloc doit survivre à la panne du compteur")
 	}
 	b := d.Block(ctx, "", matches(), BlockOptions{})
-	if b.HeadCapable || b.Total.Head.State != domain.PrecisionHeadUnavailable {
-		t.Errorf("totaux illisibles : têtes indisponibles attendues, got %+v", b.Total.Head)
+	if !b.HeadCapable || b.Total.Head.State != domain.PrecisionHeadKnown {
+		t.Errorf("la panne du compteur ne touche pas les têtes : têtes connues attendues, got %+v", b.Total.Head)
 	}
 	if b.Total.Shots != 100 {
 		t.Errorf("sans compteur : somme des armes ; got %+v", b.Total)
@@ -133,5 +129,34 @@ func TestPrimaryXUID(t *testing.T) {
 func TestLoadBlock_PerimetreVide(t *testing.T) {
 	if LoadBlock(context.Background(), &fakeRepo{}, scope(), nil, BlockOptions{}) != nil {
 		t.Error("périmètre vide : nil attendu")
+	}
+}
+
+// Sur une base presque vide (un match, une tête), une arme de la liste « à tête » s'affiche à tête : la liste
+// est figée dans le manifeste du titre, elle ne se déduit plus des totaux de la base de la machine. Une arme
+// de la liste des armes sans tête reste « sans tête ».
+func TestLoad_BasePresqueVide_ArmePeuJoueeATete(t *testing.T) {
+	ctx := context.Background()
+	head, none := int64(1), int64(0)
+	repo := &fakeRepo{
+		rows: []port.WeaponAccuracyMatchRow{
+			row("m1", "x1", "hinf_vestige_carbine", "Vestige", domain.FragClassShoulder, 10, 5, &head),
+			row("m1", "x1", "hinf_needler", "Needler", domain.FragClassShoulder, 10, 5, &none),
+		},
+		headless: map[string]bool{"hinf_needler": true},
+	}
+	b := Load(ctx, repo, scope()).Block(ctx, "x1", matches(), BlockOptions{})
+	got := map[string]domain.PrecisionHeadState{}
+	for _, w := range b.Weapons {
+		got[w.WeaponID] = w.Head.State
+	}
+	if got["hinf_vestige_carbine"] != domain.PrecisionHeadKnown {
+		t.Errorf("arme peu jouée, absente de la liste sans tête : %v, attendu known", got["hinf_vestige_carbine"])
+	}
+	if got["hinf_needler"] != domain.PrecisionHeadNone {
+		t.Errorf("arme de la liste sans tête : %v, attendu none", got["hinf_needler"])
+	}
+	if b.Total.Head.State != domain.PrecisionHeadKnown {
+		t.Errorf("total : %+v, attendu known", b.Total.Head)
 	}
 }

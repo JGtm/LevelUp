@@ -46,14 +46,14 @@ func seriesPoint(md *matchData, in Input, weaponID string) (domain.PrecisionSeri
 			return p, false
 		}
 		p.Shots, p.Hits = t.shots, t.hits
-		head, base, _ = md.headBase(in.HeadCapable)
+		head, base, _ = md.headBase(in.Headless)
 	} else {
 		c := md.weapons[weaponID]
 		if c == nil {
 			return p, false
 		}
 		p.Shots, p.Hits = c.shots, c.hits
-		if in.HeadCapable[weaponID] {
+		if !in.Headless[weaponID] {
 			head, base = c.head, c.hits
 		}
 	}

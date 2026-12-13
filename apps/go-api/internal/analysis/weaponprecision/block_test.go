@@ -178,26 +178,6 @@ func TestBuildBlock_LibelleEtJoueurs(t *testing.T) {
 	}
 }
 
-func TestHeadCapableWeapons(t *testing.T) {
-	got := HeadCapableWeapons([]WeaponHeadTotal{
-		{WeaponID: "ma40", Hits: 498030, HeadHits: 328},
-		{WeaponID: "disrupteur", Hits: 30852, HeadHits: 7},
-		{WeaponID: "plasma", Hits: 15720, HeadHits: 1},
-		{WeaponID: "gros", Hits: 1e9, HeadHits: 1000}, // 50+ têtes mais sous 0,05 %
-		{WeaponID: "bandit1", Key: "bandit", Hits: 20000, HeadHits: 30},
-		{WeaponID: "bandit2", Key: "bandit", Hits: 16000, HeadHits: 30},
-		{WeaponID: "needler"},
-	})
-	for id, want := range map[string]bool{
-		"ma40": true, "disrupteur": false, "plasma": false, "gros": false,
-		"bandit1": true, "bandit2": true, "needler": false,
-	} {
-		if got[id] != want {
-			t.Errorf("%s : %v, attendu %v", id, got[id], want)
-		}
-	}
-}
-
 // Règle 18 : un champ servi a un lecteur. Le web ne lit ni le dénominateur des têtes d'une ligne (il lit la part),
 // ni l'identifiant d'un match incomplet (il en lit le nom de carte), ni le compte du match d'avant d'un horizon.
 func TestBuildBlock_ChampsSansLecteurNonServis(t *testing.T) {

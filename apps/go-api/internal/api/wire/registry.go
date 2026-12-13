@@ -97,6 +97,9 @@ type ServiceRegistry struct {
 	// « 2 - 1 manches » plutôt que le cumul de points. Titre sans fichier → absent de la
 	// map → tout reste en points (dégradation sûre).
 	roundsDecide map[string]map[string]bool
+	// weaponsWithoutHead : PAR TITRE (slug -> clé de l'arme -> vrai), liste figée de weapon_names.toml
+	// (registry_weapon_heads.go). Titre sans liste -> absent -> toute arme est à tête.
+	weaponsWithoutHead map[string]map[string]bool
 	// radarRange : PAR TITRE (slug → game_variant_name → portee du radar en metres), chargee
 	// depuis la meme regulation.toml au boot. Elle borne la lecture « ou je meurs isole » de
 	// l'onglet Tactique (lot 7C). Titre ou variante absents → PAS DE LECTURE pour ces matchs,

@@ -1,6 +1,6 @@
 // Package weaponprecisionload charge, pour un périmètre de matchs, ce que le calcul de
 // analysis/weaponprecision lit : les lignes par (match, joueur, arme), le compteur du jeu et l'ensemble des
-// armes à tête. C'est l'unique appelant des lectures LoadWeaponAccuracy* du port : les six pages qui servent
+// armes sans tête du titre. C'est l'unique appelant des lectures LoadWeaponAccuracy* du port : les six pages qui servent
 // le bloc « Précision » (match, Sessions, Synthèse, Escouade, Séries, Tendances) passent toutes par ici.
 //
 // Le paquet est importé par `service` et par `service/teammates`, qui ne peut pas importer son parent.
@@ -34,7 +34,7 @@ type Scope struct {
 type Data struct {
 	rows           []domain.WeaponPrecisionRow
 	counters       []domain.MatchShotCounter
-	capable        map[string]bool
+	headless       map[string]bool
 	headsAvailable bool
 	labels         map[string]string
 	filterXUIDs    []string
@@ -48,8 +48,8 @@ func HeadsAvailable(slug string) bool {
 
 // Load charge le périmètre. Retourne nil, sans erreur, quand le dépôt manque, que le périmètre est vide, que
 // le titre n'a aucune source de précision par arme (capability absente, Debug) ou que la lecture échoue
-// (anomalie, Warn). Une panne du compteur du jeu ou des totaux de têtes se journalise et dégrade : sans
-// compteur, « Toutes armes » est la somme des armes de chaque match ; sans totaux, la tête est indisponible.
+// (anomalie, Warn). Une panne du compteur du jeu se journalise et dégrade : sans compteur, « Toutes armes »
+// est la somme des armes de chaque match.
 func Load(ctx context.Context, repo port.WeaponAccuracyRepository, sc Scope) *Data {
 	if repo == nil || sc.Filter.Validate() != nil {
 		return nil
@@ -68,12 +68,7 @@ func Load(ctx context.Context, repo port.WeaponAccuracyRepository, sc Scope) *Da
 	d.counters = counters
 	d.headsAvailable = HeadsAvailable(sc.Slug)
 	if d.headsAvailable {
-		totals, err := repo.LoadWeaponHeadTotals(ctx, sc.Slug)
-		if err != nil {
-			logLoadFailure(ctx, sc, "weapon head totals", err)
-			d.headsAvailable = false
-		}
-		d.capable = weaponprecision.HeadCapableWeapons(totals)
+		d.headless = repo.WeaponsWithoutHead(sc.Slug)
 	}
 	return d
 }
@@ -111,7 +106,7 @@ func (d *Data) Input(xuid string, matches []weaponprecision.ScopeMatch) weaponpr
 		Matches:        matches,
 		Rows:           d.rows,
 		Counters:       d.counters,
-		HeadCapable:    d.capable,
+		Headless:       d.headless,
 		HeadsAvailable: d.headsAvailable,
 		Label: func(id string) (string, bool) {
 			l, ok := d.labels[id]

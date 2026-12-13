@@ -60,7 +60,7 @@ func (r *ServiceRegistry) Trends(ctx context.Context, slug string) (port.TrendsS
 		WithPlayerXUID(pdb.XUID).
 		WithMedals(duckdb.NewMedalsByXUIDRepo(pdb), duckdb.NewMedalDefinitionsRepo(pdb)).
 		WithCapabilities(r.trendsCapabilities(pdb, caps)).
-		WithWeaponAccuracy(duckdb.NewWeaponAccuracyRepo(pdb))
+		WithWeaponAccuracy(r.weaponAccuracyFor(pdb))
 	if caps.Has(games.CapMatchObjectiveStats) {
 		svc.WithObjectives(duckdb.NewObjectiveStatsRepo(pdb), duckdb.NewSessionUsageRepo(pdb))
 	}

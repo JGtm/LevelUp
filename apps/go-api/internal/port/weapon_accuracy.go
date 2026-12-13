@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/domain"
 )
 
@@ -59,6 +58,15 @@ type WeaponAccuracyMatchRow struct {
 	Class string
 }
 
+// WeaponHeadPolicy porte la liste des armes SANS TÊTE d'un titre, figée dans son manifeste
+// (config/titles/{slug}/mappings/weapon_names.toml). Elle ne dépend d'aucune base : une arme absente de la
+// liste est à tête, une arme neuve montre donc la part des têtes dès son premier match.
+type WeaponHeadPolicy interface {
+	// WeaponsWithoutHead retourne les clés des armes sans tête du titre, mêmes clés que
+	// WeaponAccuracyMatchRow.WeaponID. nil = aucune arme sans tête déclarée. L'appelant ne la modifie pas.
+	WeaponsWithoutHead(slug string) map[string]bool
+}
+
 // WeaponAccuracyRepository expose les loaders de la précision par arme.
 //
 // Deux sources, une par famille de titre, jamais mélangées pour un même titre : la table native
@@ -76,10 +84,8 @@ type WeaponAccuracyRepository interface {
 		filters WeaponAccuracyFilters,
 	) ([]WeaponAccuracyMatchRow, error)
 
-	// LoadWeaponHeadTotals charge, sur TOUTE la base du titre (aucun filtre), les totaux de touches et de
-	// têtes par arme (identifiants réunis, lignes suffisantes aux têtes connues seulement) : l'entrée de
-	// weaponprecision.HeadCapableWeapons. WeaponID = clé de l'arme, comme WeaponAccuracyMatchRow.
-	LoadWeaponHeadTotals(ctx context.Context, slug string) ([]weaponprecision.WeaponHeadTotal, error)
+	// WeaponHeadPolicy donne la liste figée des armes sans tête du titre.
+	WeaponHeadPolicy
 
 	// LoadMatchShotCounters charge le compteur du jeu (tirs et touches de la feuille du match) par
 	// (match, joueur) : la source unique de « Toutes armes ». Mêmes filtres que ci-dessus.

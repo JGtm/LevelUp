@@ -92,3 +92,45 @@ hinf_falcon_gl          = { en = "Falcon grenade launcher", fr = "Lance-grenades
 hinf_turret_machinegun  = { en = "Machine gun turret", fr = "Tourelle mitrailleuse" }
 hinf_turret_plasma      = { en = "Plasma cannon", fr = "Canon à plasma" }
 hinf_turret_shade       = { en = "Shade turret", fr = "Tourelle Shade" }
+
+# ARMES SANS TETE, LISTE FIGEE (2026-12-13, decision de l utilisateur : « on a assez de donnees pour la
+# figer a ce stade »). Une arme absente de cette liste est A TETE : une arme neuve montre la part des
+# tetes (rose) des son premier match, sans attendre que la base grossisse.
+#
+# Origine : mesure sur le parc du poste de dev (1 457 matchs, 83 213 lignes aux tetes connues), vue
+# `match_weapon_accuracy_latest`, lignes suffisantes aux tetes connues, touches du bilan plafonnees aux
+# tirs, identifiants d une meme arme reunis par cle de registre. Regle appliquee a la mesure : une arme
+# est A TETE si elle a au moins 50 touches a la tete ET au moins 0,05 % de ses touches a la tete ; la
+# liste ci-dessous est le complement, sur les armes que la mesure a vues. Resultat : 11 armes a tete
+# (BR75, Sidekick, S7, Bandit, Vestige, Commando, Fusil electrique, Mangler, MA40 de justesse a 0,059 %,
+# Fusil traqueur, Empaleur) ; les armes ci-dessous n ont aucune tete, sauf le Disrupteur (5 tetes sur
+# 16 642 touches). Elles sont 14 a la mesure ; s y ajoutent l Avenger, vu sous deux identifiants (la cle
+# du registre, sans ligne suffisante, et un identifiant de film non rattache, 3 095 touches), pour que sa
+# part reste « sans tete » comme avant. La mesure est consignee dans l annexe etape0.md du plan
+# d affichage de la precision.
+#
+# Cles : cle du registre (`weapon_key`), ou, pour une arme que le registre ne rattache pas a une cle, l
+# identifiant du film en 0x + 16 chiffres hexadecimaux majuscules (la cle que le calcul lui donne).
+# Chaque cle du registre doit figurer dans [weapons] ci-dessus (garde-rail de chargement).
+#
+# Pour changer la liste : remesurer sur un parc plus grand, puis editer ici ; aucun calcul ne la deduit
+# plus de la base de la machine.
+[weapons_without_head]
+keys = [
+  "hinf_cindershot",
+  "hinf_cqs48_bulldog",
+  "hinf_disruptor",
+  "hinf_fuel_rod_spnkr",
+  "hinf_gravity_hammer",
+  "hinf_heatwave",
+  "hinf_hydra",
+  "hinf_m41_spnkr",
+  "hinf_ma5k_avenger",
+  "0xF5C335DFE7232C0B", # MA5K Avenger : identifiant du film non rattache au registre (3 095 touches, 0 tete)
+  "hinf_mutilator",
+  "hinf_needler",
+  "hinf_plasma_pistol",
+  "hinf_pulse_carbine",
+  "hinf_ravager",
+  "hinf_sentinel_beam",
+]

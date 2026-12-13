@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"levelup/go-api/internal/analysis/trends"
-	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
@@ -21,11 +20,11 @@ import (
 )
 
 // fakePrecisionRepo simule port.WeaponAccuracyRepository : les lignes par match, le compteur du jeu et les
-// totaux de têtes se règlent par champ ; err remplace la lecture par match.
+// armes sans tête se règlent par champ ; err remplace la lecture par match.
 type fakePrecisionRepo struct {
 	rows     []port.WeaponAccuracyMatchRow
 	counters []domain.MatchShotCounter
-	totals   []weaponprecision.WeaponHeadTotal
+	headless map[string]bool
 	err      error
 	calls    int
 	filters  port.WeaponAccuracyFilters
@@ -39,9 +38,7 @@ func (f *fakePrecisionRepo) LoadWeaponAccuracyByMatch(
 	return f.rows, f.err
 }
 
-func (f *fakePrecisionRepo) LoadWeaponHeadTotals(context.Context, string) ([]weaponprecision.WeaponHeadTotal, error) {
-	return f.totals, nil
-}
+func (f *fakePrecisionRepo) WeaponsWithoutHead(string) map[string]bool { return f.headless }
 
 func (f *fakePrecisionRepo) LoadMatchShotCounters(
 	context.Context, string, port.WeaponAccuracyFilters,
@@ -84,7 +81,7 @@ func precRepo(heads bool) *fakePrecisionRepo {
 		counters: []domain.MatchShotCounter{precCounter("m1", 160, 90), precCounter("m2", 110, 55)},
 	}
 	if heads {
-		r.totals = []weaponprecision.WeaponHeadTotal{{WeaponID: precBR75, Hits: 1000, HeadHits: 400}}
+		r.headless = map[string]bool{precMagnum: true}
 	}
 	return r
 }

@@ -106,7 +106,7 @@ func resolveWeaponMeta(ctx context.Context, meta *DB, titleSlug string, weaponID
 		// fallback weapon_label_names seul (parité nom) reste servi pour ne pas casser l'UI.
 		slog.Log(ctx, degradedLookupLevel(ctx, err), "weapon resolver: unified registry query failed, falling back to labels-only",
 			"title", titleSlug, "weapon_ids", len(unique), "err", err)
-		noteDegraded(ctx, "weapon_registry") // un chargement mis en cache (totaux de têtes) ne garde pas des clés partielles
+		noteDegraded(ctx, "weapon_registry") // un chargement mis en cache ne garde pas des clés partielles
 		return resolveWeaponLabelsOnly(ctx, meta, unique)
 	}
 	defer rows.Close()
