@@ -70,7 +70,8 @@
  * (demande utilisateur du 2026-08-29, point 22). C'est désormais une préférence persistée
  * (`AUTOPLAY_KEY`), ÉTEINTE par défaut à la demande de l'utilisateur : le rejeu s'ouvre en
  * PAUSE, cadré au coup d'envoi, et attend « Lecture ». Elle se lit dans l'INITIALISEUR de
- * l'état : une seule fois, au montage.
+ * l'état : une seule fois, au montage. Allumée, elle attend la vue 3D retenue tant que celle-ci
+ * charge (`holdAutoplay`) : la lecture part quand la scène est prête, pas pendant son chargement.
  *
  * LE CADRAGE, LUI, S'APPLIQUE QUAND MÊME (effet de bord qu'il faut nommer) : l'effet qui pose
  * le curseur au coup d'envoi ne regarde pas `playing`. Sans cela, un rejeu ouvert en pause
@@ -98,7 +99,7 @@ import { readStoredFlag } from '../settings/replayPreferences'
 import { AUTOPLAY_DEFAULT, AUTOPLAY_KEY } from '../settings/useReplaySettings'
 import type { ReplayWindowBounds } from '../model/replayWindow'
 import { usePlaybackCommands } from './useReplayPlaybackCommands'
-import { useInitialCursor, useLatestSeek, useOpenAtFrame, usePlaybackLoop, useSeekRequests } from './useReplayPlaybackEffects'
+import { useHeldAutoplay, useInitialCursor, useLatestSeek, useOpenAtFrame, usePlaybackLoop, useSeekRequests } from './useReplayPlaybackEffects'
 
 /**
  * LA PART PARCOURUE, EN POURCENTAGE — le remplissage du dégradé de la piste, tel qu'il existe
@@ -221,6 +222,11 @@ export interface ReplayPlaybackOptions {
    * pas un. Les pulsations d'écran s'y accrochent (`useReplayAntagonistMarks`).
    */
   onAdvance?: (from: number, to: number) => void
+  /**
+   * LA LECTURE AUTOMATIQUE ATTEND : vrai tant que la vue 3D retenue charge (`autoplayHeldBy3d`). Une lecture automatique
+   * part quand il retombe, pas avant ; « Lecture » reste permis pendant l'attente (`useHeldAutoplay`). Absent = faux.
+   */
+  holdAutoplay?: boolean
 }
 
 /** Ce que la barre de lecture reçoit — l'état à afficher et les commandes. */
@@ -327,15 +333,17 @@ function placeCursor(el: HTMLInputElement | null, frame: number, startFrame: num
 export function useReplayPlayback(o: ReplayPlaybackOptions): ReplayPlayback {
   const { doc, playWindow, baseFps, speed, renderWidth, frameRef, draw, openAtFrame } = o
   const { soundTick, soundSeek, onEnded, onTransportGesture, onPlayingChange, onStarted } = o
-  const { onSeekRequest, onUserMove, onAdvance } = o
+  const { onSeekRequest, onUserMove, onAdvance, holdAutoplay = false } = o
   // POSÉ VRAI DÈS QUE `openAtFrame` A ÉTÉ APPLIQUÉ (voir `useOpenAtFrame`) : empêche le
   // cadrage au coup d'envoi (`useInitialCursor`) d'écraser un lien tactique déjà positionné si
   // la fenêtre de gameplay arrive PLUS TARD (Match View asynchrone) sur un instant antérieur
   // au coup d'envoi.
   const appliedOpenAtFrameRef = useRef(false)
   const sliderRef = useRef<HTMLInputElement>(null)
-  // LA LECTURE AUTOMATIQUE EST UN RÉGLAGE, LU UNE FOIS (cf. l'en-tête, § du même nom).
-  const [playing, setPlaying] = useState(() => readStoredFlag(AUTOPLAY_KEY, AUTOPLAY_DEFAULT))
+  // LA LECTURE AUTOMATIQUE EST UN RÉGLAGE, LU UNE FOIS (cf. l'en-tête, § du même nom), et elle attend la scène 3D qui charge.
+  const [autoplay] = useState(() => readStoredFlag(AUTOPLAY_KEY, AUTOPLAY_DEFAULT))
+  const [playing, setPlayingState] = useState(() => autoplay && !holdAutoplay)
+  const setPlaying = useHeldAutoplay(autoplay, holdAutoplay, setPlayingState)
   // Le changement d'état lu/pause se PUBLIE (moteurs de véhicules, cf. ReplayPlaybackOptions).
   useEffect(() => {
     onPlayingChange?.(playing)

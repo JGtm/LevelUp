@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { matchInFlight, type Replay3DMatchState, type Replay3DQualityState } from './replay3dQueries'
-import { bandOf, highBarOf, percentOf, qualitySegmentOf, stageViewOf, activeCameraOf, cameraAfterPick, cameraAfterTopToggle } from './scene3dStageLogic'
+import { autoplayHeldBy3d, bandOf, highBarOf, percentOf, qualitySegmentOf, stageViewOf, activeCameraOf, cameraAfterPick, cameraAfterTopToggle } from './scene3dStageLogic'
 
 const q = (over: Partial<Replay3DQualityState> = {}): Replay3DQualityState => ({
   state: 'absent', position: 0, progress: 0, waiting_for_game: false, retryable: false, message: '', ...over,
@@ -141,5 +141,35 @@ describe('caméra et vue de dessus', () => {
       expect(activeCameraOf({ mode, top: true })).toBeNull()
       expect(activeCameraOf({ mode, top: false })).toBe(mode)
     }
+  })
+})
+
+describe('autoplayHeldBy3d', () => {
+  const scene = { kind: 'scene', quality: 'standard' } as const
+  const base = { prefers3d: true, want3d: true, view: scene, documentArrived: true, load: 'ready' } as const
+
+  it('2D retenue : jamais d attente', () => {
+    expect(autoplayHeldBy3d({ ...base, prefers3d: false, want3d: false, load: null })).toBe(false)
+  })
+
+  it('l état du match se lit encore : attente', () => {
+    expect(autoplayHeldBy3d({ ...base, want3d: false, view: { kind: 'band', band: { kind: 'loading' } }, load: null })).toBe(true)
+  })
+
+  it('un bandeau prend la place de la scène : la lecture part en 2D', () => {
+    expect(autoplayHeldBy3d({ ...base, view: { kind: 'band', band: { kind: 'absent' } }, load: null })).toBe(false)
+    expect(autoplayHeldBy3d({ ...base, view: { kind: 'band', band: { kind: 'loadError' } }, load: null })).toBe(false)
+  })
+
+  it('la 3D ne s ouvre pas sur ce match : pas d attente', () => {
+    expect(autoplayHeldBy3d({ ...base, want3d: false })).toBe(false)
+  })
+
+  it('scène qui charge, ou document absent : attente ; scène prête ou en échec : la lecture part', () => {
+    expect(autoplayHeldBy3d({ ...base, load: null })).toBe(true)
+    expect(autoplayHeldBy3d({ ...base, load: 'loading' })).toBe(true)
+    expect(autoplayHeldBy3d({ ...base, documentArrived: false })).toBe(true)
+    expect(autoplayHeldBy3d(base)).toBe(false)
+    expect(autoplayHeldBy3d({ ...base, load: 'error', documentArrived: false })).toBe(false)
   })
 })

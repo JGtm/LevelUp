@@ -7,7 +7,7 @@
  * aucun ne dessine ni ne décide rien de plus qu'avant. Le temps de la lecture, ses commandes et leurs
  * contrats restent dans `useReplayPlayback.ts`.
  */
-import { useEffect, useEffectEvent, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
@@ -147,6 +147,32 @@ export function useOpenAtFrame(
     appliedOpenAtFrameRef.current = true
     seekToRef.current(openAtFrame)
   }, [openAtFrame, appliedOpenAtFrameRef, seekToRef])
+}
+
+/**
+ * LA LECTURE AUTOMATIQUE RETENUE (`ReplayPlaybackOptions.holdAutoplay`) : une lecture automatique demandée pendant que
+ * `hold` est vrai au montage attend, puis part quand `hold` retombe, une seule fois. Rend le `setPlaying` que tous les
+ * autres chemins utilisent : tout geste (lecture, pause, saut demandé) annule l'attente, et un rejeu mis en pause
+ * pendant le chargement ne repart pas tout seul. Un `hold` qui se lève après le départ n'arrête rien.
+ */
+export function useHeldAutoplay(
+  wanted: boolean,
+  hold: boolean,
+  setPlaying: Dispatch<SetStateAction<boolean>>,
+): Dispatch<SetStateAction<boolean>> {
+  const pendingRef = useRef(wanted && hold)
+  useEffect(() => {
+    if (hold || !pendingRef.current) return
+    pendingRef.current = false
+    setPlaying(true)
+  }, [hold, setPlaying])
+  return useCallback(
+    (next: SetStateAction<boolean>) => {
+      pendingRef.current = false
+      setPlaying(next)
+    },
+    [setPlaying],
+  )
 }
 
 /**

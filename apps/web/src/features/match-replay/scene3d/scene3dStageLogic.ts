@@ -42,6 +42,36 @@ export type StageView = { kind: 'scene'; quality: Replay3DQuality } | { kind: 'b
 /** L'état de lecture du document complet que la scène lit. */
 export type DocumentStatus = 'loading' | 'ready' | 'error'
 
+/** Où en est le chargement de la scène montée (`LoadState` du paquet) ; `null` : la scène n'a encore rien annoncé. */
+export type SceneLoadKind = 'loading' | 'ready' | 'error'
+
+/** Ce que la lecture automatique regarde de la vue 3D (`autoplayHeldBy3d`). */
+export interface AutoplayHoldInput {
+  /** La vue 3D est offerte et retenue par le réglage. */
+  prefers3d: boolean
+  /** La vue 3D s'ouvre sur ce match (`useEffectiveDimension`). */
+  want3d: boolean
+  /** Ce que la vue 3D montre, échec de chargement du paquet compris. */
+  view: StageView
+  /** Le document de la scène est arrivé. */
+  documentArrived: boolean
+  load: SceneLoadKind | null
+}
+
+/**
+ * autoplayHeldBy3d : la lecture automatique attend-elle la scène ? Vrai tant que la vue 3D retenue se décide encore
+ * (l'état du match se lit) ou que la scène charge (paquet, carte, document). Faux dès que la 3D ne s'ouvre pas, qu'un
+ * bandeau prend sa place (la toile 2D reste à l'écran et la lecture y part) ou que la scène a fini, prête ou en échec :
+ * un échec ne retient jamais la lecture.
+ */
+export function autoplayHeldBy3d(i: AutoplayHoldInput): boolean {
+  if (!i.prefers3d) return false
+  if (i.view.kind === 'band') return i.view.band.kind === 'loading'
+  if (!i.want3d) return false
+  if (i.load === 'error') return false
+  return !i.documentArrived || i.load !== 'ready'
+}
+
 /** bandOf : le bandeau d'une qualité qui n'est pas prête. */
 export function bandOf(q: Replay3DQualityState): BandView {
   switch (q.state) {

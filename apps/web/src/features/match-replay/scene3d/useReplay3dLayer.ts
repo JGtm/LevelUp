@@ -36,7 +36,9 @@ import { cameraAfterHighlight } from './highlightCamera'
 import type { PageSceneHost } from './SceneMount'
 import { sceneActionOf, type PageAction } from './scene3dAction'
 import { followedXuidOf, sceneListsOf } from './scene3dHostLogic'
-import { activeCameraOf, cameraAfterPick, cameraAfterTopToggle, type CameraState, type SceneQuality, type StageView } from './scene3dStageLogic'
+import {
+  activeCameraOf, autoplayHeldBy3d, cameraAfterPick, cameraAfterTopToggle, type CameraState, type SceneLoadKind, type SceneQuality, type StageView,
+} from './scene3dStageLogic'
 import { useReplay3dPreparation, type Replay3dCommands } from './useReplay3dPreparation'
 import type { Vue3dScene } from './useVue3dBackground'
 import type { HighBar } from './scene3dStageLogic'
@@ -97,6 +99,8 @@ export interface Replay3dLayer {
   settleCamera: () => void
   /** La scène : a-t-elle chargé sa carte, et sa poignée (`useVue3dBackground` lui demande l'image de la carte vue de dessus). */
   scene: Vue3dScene
+  /** La lecture automatique attend la scène : la vue 3D retenue se décide encore ou charge (`autoplayHeldBy3d`). */
+  holdsAutoplay: boolean
 }
 
 /**
@@ -150,12 +154,13 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const [chosenQuality, setChosenQuality] = useState<SceneQuality>('high')
   const [loadFailed, setLoadFailed] = useState(false)
   const handleRef = useRef<SceneHandle | null>(null)
-  // LA SCÈNE A CHARGÉ SA CARTE : l'état de chargement que la scène annonce (`onLoadState`) ; il retombe quand la scène se démonte.
-  const [sceneReady, setSceneReady] = useState(false)
-  const onLoadState = useCallback((state: LoadState) => setSceneReady(state.kind === 'ready'), [])
+  // OÙ EN EST LE CHARGEMENT DE LA SCÈNE : l'état qu'elle annonce (`onLoadState`) ; il retombe quand la scène se démonte.
+  const [loadKind, setLoadKind] = useState<SceneLoadKind | null>(null)
+  const sceneReady = loadKind === 'ready'
+  const onLoadState = useCallback((state: LoadState) => setLoadKind(state.kind), [])
   const onHandle = useCallback((handle: SceneHandle | null) => {
     handleRef.current = handle
-    if (!handle) setSceneReady(false)
+    if (!handle) setLoadKind(null)
   }, [])
   const sceneHandle = useCallback(() => handleRef.current, [])
   const sceneState = useMemo<Vue3dScene>(() => ({ ready: sceneReady, handle: sceneHandle }), [sceneReady, sceneHandle])
@@ -196,6 +201,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view
   // À L'ÉCRAN : la scène dessine, donc son document est là ; avant, la toile 2D garde sa place.
   const onScreen = want3d && stageView.kind === 'scene' && host !== null && served !== undefined
+  const holdsAutoplay = autoplayHeldBy3d({ prefers3d, want3d, view: stageView, documentArrived: served !== undefined, load: loadKind })
   const exportTarget = useMemo<Scene3dExportTarget | null>(
     () => (onScreen ? { source: exportSource, camera: mode, pov: followedXuid } : null),
     [onScreen, exportSource, mode, followedXuid],
@@ -207,7 +213,7 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
       return next.mode === s.mode && next.top === s.top ? s : { ...s, mode: next.mode, top: next.top }
     })
   }
-  if (!want3d) return { dimension, stage: null, minimap: false, followedXuid, exportTarget, settleCamera, scene: sceneState }
+  if (!want3d) return { dimension, stage: null, minimap: false, followedXuid, exportTarget, settleCamera, scene: sceneState, holdsAutoplay }
   return {
     dimension,
     stage: {
@@ -221,5 +227,6 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
     exportTarget,
     settleCamera,
     scene: sceneState,
+    holdsAutoplay,
   }
 }

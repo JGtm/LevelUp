@@ -473,6 +473,7 @@ export function ReplayCanvas({
     // LE CANAL DE SAUT DE LA PAGE et l'effacement de la mise en valeur à tout geste manuel (cf. le hook).
     onSeekRequest: playbackStore.onSeekRequest, onUserMove: playbackStore.clearFocus,
     onAdvance: antagonistMarks?.advance, // les pas de lecture lancent la pulsation d'un changement de titre
+    holdAutoplay: layer3d.holdsAutoplay, // la lecture automatique attend la scène 3D qui charge
   })
   // LES TEMPS FORTS SUR LA FRISE ET LE GESTE D'UN CLIC (saut, caméra sur le joueur) : le saut est celui de la lecture, la
   // caméra celle de la page (2D) et de la scène (3D).

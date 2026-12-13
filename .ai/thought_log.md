@@ -123275,3 +123275,10 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 
 - **Décision** : le user délègue le jugement (« tu peux juger toi-même ? »). Mesure sur 52 rejeux de Forest (6 947 vies, les deux versions jouées de la carte) : 5 % des vies naissent à moins de 2 m d'un des 12 points publiés, distance médiane au plus proche 6 m, cap écarté de 64° en médiane. Les vraies apparitions forment 111 points (5 vies ou plus chacun), le cap lu et la direction du premier déplacement concordent à 0,7° près. La variante publiée ne porte pas les apparitions jouées : retour au refus (annulation du commit de la veille au soir).
 - **Suite** : aucune. Piste possible, non engagée : tirer les points de Forest des rejeux eux-mêmes.
+
+## [2026-12-13] Rejeu 3D : la lecture automatique attend que la scène soit prête - Complété
+
+- **Demande du user** : la lecture automatique partait pendant le chargement de la scène 3D ; elle doit attendre que tout soit chargé (option préférée à « désactivée par défaut »).
+- **Décision** : règle pure `autoplayHeldBy3d` (`scene3d/scene3dStageLogic.ts`) : attente tant que la 3D retenue se décide (état du match en lecture) ou que la scène charge (paquet, carte, document). Pas d'attente en 2D, quand un bandeau remplace la scène (la 2D reste à l'écran et la lecture y part), ni sur un échec de la scène. `useReplay3dLayer` suit désormais l'état de chargement complet (prête, en cours, échec) et publie `holdsAutoplay` ; `useReplayPlayback` reçoit `holdAutoplay` et `useHeldAutoplay` lance la lecture une seule fois quand l'attente retombe. Tout geste pendant l'attente (lecture, pause, saut demandé) l'annule : un rejeu mis en pause pendant le chargement ne repart pas seul.
+- **Résultats** : tests neufs (`useReplayPlayback.hold.test.tsx`, `autoplayHeldBy3d` dans `scene3dStageLogic.test.ts`) ; vitest de match-replay : un seul échec au premier passage, le test de délai de `temoinsAntagonistes` sous charge, vert relancé seul ; tsc et eslint verts.
+- **Suite** : vérification à l'écran par le user (rejeu 3D ouvert avec la lecture automatique allumée).
