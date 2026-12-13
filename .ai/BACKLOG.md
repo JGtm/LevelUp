@@ -24,7 +24,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (5)
+## 1. À faire dans LevelUp (4)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -54,15 +54,6 @@ Deux candidats restent, non corrigés faute de mesure : la clé des tranches du 
 étage choisi sur une carte tournée recalculerait un ombrage inutile) ; le repli sur le fil principal après 5 s si le worker
 n'annonce pas son démarrage. **Pour reprendre :** un constat de lenteur du user aux vérifications à l'écran, sur une carte
 tournée ; sinon fermer l'entrée. Pièce : `.ai/annexes_backlog_1206/etape0_mesures_navigateur.md`.
-
----
-
-### [découvertes] Constats du plan du 8 décembre
-
-Versés le 2026-12-08 à la clôture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` (section 9, détail et contexte). Aucun ne bloque
-la 8.3.0. **Pour reprendre :** un item par ligne, mesurer d'abord quand la ligne le dit.
-
-- **Tests :** `TestDifficile_Interruption_ArretPendantPersistance` (`cmd/server`, intégration) ramené de 259 s à 66 s seul le 2026-12-13 (plan du 13 décembre, A11), pas aux quelques secondes visées : six démarrages avec migrations (5 à 7 s chacun) et 10 s d'attente fixe à l'arrêt. Profil : environ 98 % du temps dans DuckDB, dont l'ouverture et la fermeture de la base à chaque lot dans `CombinedPersister.Persist` (21,6 s et 15,8 s sur 65 s de CPU, environ 0,27 s par match). **Pour reprendre :** mesurer ce coût sur un sync réel avant de garder la base ouverte entre deux lots.
 
 ---
 
