@@ -104,10 +104,11 @@ hinf_turret_shade       = { en = "Shade turret", fr = "Tourelle Shade" }
 # liste ci-dessous est le complement, sur les armes que la mesure a vues. Resultat : 11 armes a tete
 # (BR75, Sidekick, S7, Bandit, Vestige, Commando, Fusil electrique, Mangler, MA40 de justesse a 0,059 %,
 # Fusil traqueur, Empaleur) ; les armes ci-dessous n ont aucune tete, sauf le Disrupteur (5 tetes sur
-# 16 642 touches). Elles sont 14 a la mesure ; s y ajoutent l Avenger, vu sous deux identifiants (la cle
-# du registre, sans ligne suffisante, et un identifiant de film non rattache, 3 095 touches), pour que sa
-# part reste « sans tete » comme avant. La mesure est consignee dans l annexe etape0.md du plan
-# d affichage de la precision.
+# 16 642 touches). Exception a la regle : le MA5K Avenger (0 tete sur 3 095 touches) est A TETE, et
+# absent de la liste. C est une mitraillette comme le MA40, qui compte la tete rarement (0,059 %) : a
+# ce taux, 0 tete sur 3 095 touches est attendu, et le jeu compte la tete pour cette arme (mecanique de
+# jeu confirmee par l utilisateur). La mesure est consignee dans l annexe etape0.md du plan d affichage
+# de la precision.
 #
 # Cles : cle du registre (`weapon_key`), ou, pour une arme que le registre ne rattache pas a une cle, l
 # identifiant du film en 0x + 16 chiffres hexadecimaux majuscules (la cle que le calcul lui donne).
@@ -125,8 +126,6 @@ keys = [
   "hinf_heatwave",
   "hinf_hydra",
   "hinf_m41_spnkr",
-  "hinf_ma5k_avenger",
-  "0xF5C335DFE7232C0B", # MA5K Avenger : identifiant du film non rattache au registre (3 095 touches, 0 tete)
   "hinf_mutilator",
   "hinf_needler",
   "hinf_plasma_pistol",

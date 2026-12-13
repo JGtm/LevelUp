@@ -97,14 +97,15 @@ func TestWeaponHeads_HaloInfiniteListeFigee(t *testing.T) {
 	for _, k := range []string{
 		"hinf_br75", "hinf_sidekick", "hinf_s7_sniper", "hinf_bandit", "hinf_vestige_carbine", "hinf_vk78_commando",
 		"hinf_shock_rifle", "hinf_mangler", "hinf_ma40_ar", "hinf_stalker_rifle", "hinf_skewer",
+		"hinf_ma5k_avenger", "0xF5C335DFE7232C0B",
 	} {
 		if got[k] {
 			t.Errorf("%s est à tête : il ne figure pas dans la liste des armes sans tête", k)
 		}
 	}
 	want := []string{
-		"0xF5C335DFE7232C0B", "hinf_cindershot", "hinf_cqs48_bulldog", "hinf_disruptor", "hinf_fuel_rod_spnkr",
-		"hinf_gravity_hammer", "hinf_heatwave", "hinf_hydra", "hinf_m41_spnkr", "hinf_ma5k_avenger", "hinf_mutilator",
+		"hinf_cindershot", "hinf_cqs48_bulldog", "hinf_disruptor", "hinf_fuel_rod_spnkr",
+		"hinf_gravity_hammer", "hinf_heatwave", "hinf_hydra", "hinf_m41_spnkr", "hinf_mutilator",
 		"hinf_needler", "hinf_plasma_pistol", "hinf_pulse_carbine", "hinf_ravager", "hinf_sentinel_beam",
 	}
 	var have []string

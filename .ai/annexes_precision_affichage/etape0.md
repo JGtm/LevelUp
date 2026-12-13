@@ -1062,7 +1062,7 @@ Règle appliquée : à tête si au moins 50 têtes ET au moins 0,05 % de têtes 
 | 19 | M41 SPNKr (`hinf_m41_spnkr`) | 7 913,7 | 0 | 0 % | sans tête |
 | 20 | Carabine à impulsion (`hinf_pulse_carbine`) | 6 746,7 | 0 | 0 % | sans tête |
 | 21 | Marteau antigravité (`hinf_gravity_hammer`) | 6 448,6 | 0 | 0 % | sans tête |
-| 22 | MA5K Avenger (identifiant de film `0xF5C335DFE7232C0B`, non rattaché au registre) | 3 095,3 | 0 | 0 % | sans tête |
+| 22 | MA5K Avenger (identifiant de film `0xF5C335DFE7232C0B`, non rattaché au registre) | 3 095,3 | 0 | 0 % | à tête par décision du 2026-12-13 (voir plus bas) |
 | 23 | CQS48 Bulldog (`hinf_cqs48_bulldog`) | 2 513,0 | 0 | 0 % | sans tête |
 | 24 | Hydra (`hinf_hydra`) | 2 277,9 | 0 | 0 % | sans tête |
 | 25 | SPNKr à combustible (`hinf_fuel_rod_spnkr`) | 1 947,9 | 0 | 0 % | sans tête |
@@ -1086,3 +1086,9 @@ désormais dans la base du total des armes à tête (369 touches sur 910 000 env
 **Faiblesse de la mesure, à rouvrir avec un parc plus grand** : l'Avenger (3 095 touches, 0 tête) et le Mutilateur (753 touches) sont
 sans tête faute de têtes vues, non par preuve ; le MA40, du même type que l'Avenger, a 242 têtes sur 407 000 touches. Si l'Avenger prend
 des têtes sur un parc plus grand, le retirer de la liste.
+
+**Avenger retiré de la liste (2026-12-13)** : l'utilisateur confirme que c'est une mitraillette, donc que des têtes sont possibles
+(mécanique de jeu). Les données sont compatibles : au taux du MA40 (0,059 %), 1,8 tête est attendue sur 3 095 touches, et en voir 0 est
+banal (probabilité environ 16 %). Ses deux clés (`hinf_ma5k_avenger` et `0xF5C335DFE7232C0B`) quittent `[weapons_without_head]` : sa
+part de tête s'affiche (0 % aujourd'hui) et ses touches entrent dans la base du total des armes à tête. Le Mutilateur reste sans tête :
+arme à projectiles explosifs, comme le M41, le Crémateur et l'Hydra, tous à 0 tête sur des milliers de touches.

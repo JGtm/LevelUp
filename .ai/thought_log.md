@@ -1,3 +1,9 @@
+## [2026-12-13] Précision : l'Avenger compte la tête - Complété
+
+- **Décision technique** (user, 13/12 : « c'est une SMG donc des têtes sont possibles ») : le MA5K Avenger quitte la liste figée des armes sans tête, sous ses deux clés (registre et identifiant de film). Le Mutilateur reste sans tête (arme explosive, comme le M41, le Crémateur et l'Hydra).
+- **Résultats observés** : données compatibles (au taux du MA40, 0,059 %, 1,8 tête attendue sur 3 095 touches ; 0 vue, probabilité environ 16 %). Tests verts : `games/mappings` (liste attendue mise à jour, Avenger dans les armes à tête), `api/wire`, `analysis/weaponprecision`, `service/weaponprecisionload`, `archlint` ciblé. Annexe `etape0.md` complétée.
+- **Conclusion / prochaine étape** : question de l'Avenger close. Aucun geste en prod : la liste est lue au démarrage.
+
 ## [2026-12-13] Précision : liste figée des armes sans tête, plus de déduction par la base - Complété
 
 - **Décision technique** (user, 13/12 : « on a assez de données pour la figer à ce stade ») : la liste des armes sans tête est écrite dans `config/titles/halo_infinite/mappings/weapon_names.toml` (table `[weapons_without_head]`), chargée par le registre des mappings, injectée par `api/wire` (port `port.WeaponHeadPolicy`). Une arme absente est à tête. Halo 5 n'a pas de liste. Retirés : `HeadCapableWeapons` et ses seuils, `LoadWeaponHeadTotals`, son cache, son invalidation par `PersistPass`, le garde-rail d'invalidation, le paragraphe correspondant de l'ADR 0036.
