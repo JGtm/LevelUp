@@ -56,3 +56,27 @@ func TestWithNeRepartPasUnBudgetExistant(t *testing.T) {
 		t.Fatal("With a remplacé le budget de la requête")
 	}
 }
+
+func TestDetachReArmeLaBorneALaBasculeSuivante(t *testing.T) {
+	t0 := time.Now()
+	nb, _ := From(Detach(With(context.Background(), 3*time.Second)))
+
+	first := nb.DeadlineFrom(t0)
+	if got := nb.DeadlineFrom(t0.Add(time.Second)); !got.Equal(first) {
+		t.Fatalf("une attente dans la fenêtre doit partager la borne : %v, attendu %v", got, first)
+	}
+	// Seconde bascule, bien après l'échéance de la première.
+	later := t0.Add(time.Minute)
+	if got := nb.DeadlineFrom(later); !got.After(later) {
+		t.Fatalf("seconde bascule : borne %v déjà échue à %v", got, later)
+	}
+}
+
+func TestBudgetDeRequeteNeSeReArmePas(t *testing.T) {
+	t0 := time.Now()
+	b, _ := From(With(context.Background(), 3*time.Second))
+	first := b.DeadlineFrom(t0)
+	if got := b.DeadlineFrom(t0.Add(time.Minute)); !got.Equal(first) {
+		t.Fatal("la borne d'une requête ne doit pas être reposée")
+	}
+}
