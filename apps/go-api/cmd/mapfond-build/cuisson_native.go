@@ -67,6 +67,7 @@ func (e *environnement) renduNatif(ctx context.Context, c cible, echelle float64
 	}
 	c.maillage, c.sourcePlan = maillage, sourcePlanNatif
 	c.variante = e.varianteDeNative(ctx, c)
+	c.apparitions = e.apparitionsDeCuisson(ctx, c)
 	return carteCuite{c: c, rendu: rendu, bilan: bilan}, nil
 }
 

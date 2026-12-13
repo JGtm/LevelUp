@@ -60,7 +60,7 @@ type cible struct {
 	maillage   *hinavmesh.Maillage
 	sourcePlan string
 	// apparitions : les points d'apparition de joueur de la variante de la carte (nil sans variante
-	// lisible : cartes natives), écrits au sidecar par la cuisson comme par `-apparitions-seul`.
+	// lisible), écrits au sidecar par la cuisson comme par `-apparitions-seul`.
 	apparitions []mapfondsidecar.MapBackgroundSpawn
 	// idsCatalogue : les assets du catalogue d'objectifs que cette carte native regroupe (les variantes classée et non
 	// classée d'une même carte) ; vide pour une carte Forge.
