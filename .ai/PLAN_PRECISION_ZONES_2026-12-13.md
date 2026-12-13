@@ -511,7 +511,7 @@ de navigateur. Skills à invoquer : `frontend-patterns`, `color-tokens`, `founda
 
 ### F1 — rampe et silhouette (Sonnet ; piste silhouette ; démarre tout de suite)
 
-- [ ] F1.1 `lib/accessibility/zoneRamp.ts` (contrat 3.5), valeurs de la maquette, garde-fou 4.7. **Livré et intégré en
+- [x] F1.1 `lib/accessibility/zoneRamp.ts` (contrat 3.5), valeurs de la maquette, garde-fou 4.7. **Livré et intégré en
   premier** (F2 et F4 en dépendent).
 - [ ] F1.2 `components/hitzones/spartanShape.ts` : tracés, visière, ancres des libellés (`LB`, `ONZ`), boîtes de vue,
   recopiés de la maquette.
