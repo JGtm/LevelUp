@@ -26,7 +26,7 @@
 
 - **Décision** : tout le calcul des zones vit dans le décodeur (décision du user du 12/12), LevelUp ne traitera que la morphologie. Zones et os ajoutés à la PR #52 (v1.12.0, schéma 156) au lieu d une version à part, pour une seule montée et une seule régénération du parc (règle 19).
 - **Résultats** : 6 commits sur `fix/chute-drapeau-crane` (894555e -> 24827c8, avance rapide poussée), CI verte. Sur 119 films réels : touches `Headshot` 3 993/3 993 en zone tête, somme des zones + `zoneUnknown` = `hits` sur 12 167 bilans d arme, Fusil électrique bouclier tenant 57,3 points à la tête contre 23,3 au corps. Revue Fable : 3 constats, P1 (fixtures figées avant le reclassement) corrigé, P2 tranchés (zone gardée sur les bots, partage d un même instant annoncé). L agent avait annoncé une suite verte sans l avoir jouée en entier : 2 échecs trouvés par la suite du pilote, corrigés.
-- **Suite** : fusion et tag v1.12.0 par la session du rejeu 3D, puis montée du require dans LevelUp ; morphologie et silhouette dans un chantier de la session de la précision. Plan : `.ai/PLAN_DECODEUR_ZONES_2026-12-12.md`.
+- **Suite** : fusion et tag v1.12.0 par la session du rejeu 3D, puis montée du require dans LevelUp ; morphologie et silhouette dans un chantier de la session de la précision. Plan : `.ai/V8.3/PLAN_DECODEUR_ZONES_2026-12-12.md`.
 
 ## [2026-12-12] Zone du corps et os de chaque touche dans le film brut - Complété
 
