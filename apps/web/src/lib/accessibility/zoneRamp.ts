@@ -44,6 +44,13 @@ const ZONE_RAMP: Record<ZonePaletteKey, Record<ZoneTheme, Ramp>> = {
   },
 }
 
+/** Dégradé de la visière de la silhouette (détail décoratif, doré, identique dans toutes les palettes et les deux thèmes). */
+export const ZONE_VISOR_STOPS = [
+  { offset: 0, color: '#ffe08a' },
+  { offset: 0.45, color: '#e0a628' },
+  { offset: 1, color: '#94600e' },
+] as const
+
 export const ZONE_PALETTE_KEYS = Object.keys(ZONE_RAMP) as ZonePaletteKey[]
 
 const INK_DARK = '#000000'

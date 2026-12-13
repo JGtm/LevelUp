@@ -375,18 +375,18 @@ cochée sans preuve.
 
 | # | Élément | Où | Preuve attendue |
 |---|---|---|---|
-| Z1 | Sept tracés et visière identiques à la maquette, ordre de dessin | F1 | test d'égalité des chaînes de tracé |
-| Z2 | Cadre fixe 476 px / 500:402 ; compact 170 px / 308:402 | F1 | test de classes et d'attributs |
-| Z3 | Cinq paliers fixes, bornes à 10, 20, 30, 40 % | F1 | test de `zoneStepOf` (9,9 / 10 / 39,9 / 40 %) |
-| Z4 | Rampe : 40 valeurs, contraste et séparation | F1 | garde-fou 4.7 |
-| Z5 | Libellés à filet (5) et posés (2), encre selon le palier | F1 | test |
-| Z6 | « Sans zone » sous la figure, infobulle exacte | F1 | test |
-| Z7 | Épingle : clic, clavier, second clic, focus gardé, annonce | F1 | test |
-| Z8 | Légende des paliers ; absente en compact et en inconnu | F1 | test |
-| Z9 | Zones inconnues : pointillé gris, « — », message, pas de légende | F1 | test |
-| Z10 | Compact : pas de libellés, liste des sept zones, contexte « joueur · arme » | F1 | test |
-| Z11 | Animations et `prefers-reduced-motion` | F1 | test de classe |
-| Z12 | Aide (i) et infobulles de zone, fr et en | F1 | tests de chaînes |
+| Z1 | Sept tracés et visière identiques à la maquette, ordre de dessin | F1 | test d'égalité des chaînes de tracé **[x] fait (F1, spartanShape.test.ts)** |
+| Z2 | Cadre fixe 476 px / 500:402 ; compact 170 px / 308:402 | F1 | test de classes et d'attributs **[x] fait (F1, HitZonesCard.test.tsx)** |
+| Z3 | Cinq paliers fixes, bornes à 10, 20, 30, 40 % | F1 | test de `zoneStepOf` (9,9 / 10 / 39,9 / 40 %) **[x] fait (F1, zoneRamp.test.ts + data-step de HitZonesCard.test.tsx)** |
+| Z4 | Rampe : 40 valeurs, contraste et séparation | F1 | garde-fou 4.7 **[x] fait (F1, zoneRamp.test.ts)** |
+| Z5 | Libellés à filet (5) et posés (2), encre selon le palier | F1 | test **[x] fait (F1, HitZonesCard.test.tsx)** |
+| Z6 | « Sans zone » sous la figure, infobulle exacte | F1 | test **[x] fait (F1, HitZonesCard.test.tsx + hitZones.logic.test.ts)** |
+| Z7 | Épingle : clic, clavier, second clic, focus gardé, annonce | F1 | test **[x] fait (F1, HitZonesCard.test.tsx)** |
+| Z8 | Légende des paliers ; absente en compact et en inconnu | F1 | test **[x] fait (F1, HitZonesCard.test.tsx)** |
+| Z9 | Zones inconnues : pointillé gris, « — », message, pas de légende | F1 | test **[x] fait (F1, HitZonesCard.test.tsx)** |
+| Z10 | Compact : pas de libellés, liste des sept zones, contexte « joueur · arme » | F1 | test **[x] fait (F1, HitZonesCard.test.tsx)** |
+| Z11 | Animations et `prefers-reduced-motion` | F1 | test de classe **[x] fait (F1, HitZonesCard.test.tsx)** |
+| Z12 | Aide (i) et infobulles de zone, fr et en | F1 | tests de chaînes **[x] fait (F1, HitZonesCard.test.tsx + hitZones.logic.test.ts)** |
 | Z13 | Barre : huit segments dans l'ordre, largeurs sur les tirs | F2 | test des largeurs (BR75 de l'annexe : 4 824 tirs) |
 | Z14 | Barre : couleurs par palier, hachures à droite, trait de 2 px, 16 px et 20 px | F2 | test |
 | Z15 | Barre grise (inconnu), bleue (titre sans zones), grise « sans zone » (D-13) | F2 | test |
@@ -513,12 +513,12 @@ de navigateur. Skills à invoquer : `frontend-patterns`, `color-tokens`, `founda
 
 - [x] F1.1 `lib/accessibility/zoneRamp.ts` (contrat 3.5), valeurs de la maquette, garde-fou 4.7. **Livré et intégré en
   premier** (F2 et F4 en dépendent).
-- [ ] F1.2 `components/hitzones/spartanShape.ts` : tracés, visière, ancres des libellés (`LB`, `ONZ`), boîtes de vue,
+- [x] F1.2 `components/hitzones/spartanShape.ts` : tracés, visière, ancres des libellés (`LB`, `ONZ`), boîtes de vue,
   recopiés de la maquette.
-- [ ] F1.3 `components/hitzones/SpartanFigure.tsx` et `HitZonesCard.tsx` (pleine et compacte), `hitZones.logic.ts`
+- [x] F1.3 `components/hitzones/SpartanFigure.tsx` et `HitZonesCard.tsx` (pleine et compacte), `hitZones.logic.ts`
   (parts, paliers, textes d'infobulle, contexte) ; 4.1, lignes Z1 à Z12.
-- [ ] F1.4 Dictionnaires `components/hitzones/i18n/{fr,en}.ts`.
-- [ ] F1.5 Aucune page de démonstration : les états sont prouvés par les tests.
+- [x] F1.4 Dictionnaires `components/hitzones/i18n/{fr,en}.ts`.
+- [x] F1.5 Aucune page de démonstration : les états sont prouvés par les tests.
 
 ### F2 — barre décomposée et sélection (Sonnet ; piste barre ; après F1.1)
 
@@ -620,6 +620,11 @@ Capturés avant B1 sur la copie (D-18), comparés en 8.3 :
 
 (Une ligne par découverte : date, constat, preuve, décision. Aucun correctif hors périmètre.)
 
+- 2026-12-13 (F1) Valeurs de la maquette : les 40 valeurs de la rampe passent le garde-fou 4.7 sans ajustement. Dégradé de la visière (3 hex dorés) déplacé dans `lib/accessibility/zoneRamp.ts` (`ZONE_VISOR_STOPS`), pour ne pas mettre de hex dans `components/`. Décision : gardé.
+- 2026-12-13 (F1) La liste de sept zones de la carte compacte passe à quatre colonnes par la classe `@max-[35rem]/page:grid-cols-4` : elle exige que la page de jonction (F3) soit dans le conteneur nommé `page` de la coquille. À vérifier en F3 (ligne Z28).
+- 2026-12-13 (F1) La carte lit le palier et le thème dans `useSettingsDraftStore` (`localUiPrefs.colorPalette`, `.theme`), comme `Heatmap2DChart`. Les tests de gardes qui parcourent `src/` (`colorDistance.guard`, `fragClass.colorSource.guard`) dépassent 5 s quand la machine est chargée par les autres pistes ; verts seuls et avec `--testTimeout=60000`. Aucune correction.
+- 2026-12-13 (F1) Z3 : la preuve est dans `zoneRamp.test.ts` (9,9 / 10 / 39,9 / 40 %). Z27 : `lint:colors` propre pour F1 ; ligne laissée ouverte (F2 à F4).
+
 ## 13. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones` et de chaque branche de piste, puis
@@ -628,3 +633,5 @@ Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones
 ## 14. Journal d'exécution
 
 (Une ligne par étape close : date, étape, commit, gate.)
+
+- 2026-12-13 F1 (silhouette) : F1.1 `4dbd7fb260` (rampe), F1.2 à F1.5 dans le commit suivant de `feat/precision-zones-silhouette` ; gates : vitest hitzones + lib/accessibility (664 tests des dossiers touchés et des gardes liés, verts), `npx tsc -b`, eslint, `lint:colors`, `lint:fields`, `lint-cross-feature-imports` verts.
