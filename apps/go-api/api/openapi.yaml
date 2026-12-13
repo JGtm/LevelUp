@@ -20090,6 +20090,8 @@ components:
           type:
             - array
             - "null"
+        precision:
+          $ref: '#/components/schemas/PrecisionBlock'
         tug_of_war:
           items:
             $ref: '#/components/schemas/MatchTugOfWarBin'
@@ -25536,6 +25538,154 @@ components:
         - duration_ms
         - items
       type: object
+    PrecisionBlock:
+      additionalProperties: false
+      properties:
+        detail:
+          type: string
+        head_capable:
+          type: boolean
+        incomplete_matches:
+          items:
+            $ref: '#/components/schemas/PrecisionMatchRef'
+          type:
+            - array
+            - "null"
+        match_count:
+          format: int64
+          type: integer
+        total:
+          $ref: '#/components/schemas/PrecisionLine'
+        weapons:
+          items:
+            $ref: '#/components/schemas/PrecisionLine'
+          type:
+            - array
+            - "null"
+      required:
+        - total
+        - weapons
+        - head_capable
+        - detail
+        - match_count
+      type: object
+    PrecisionHead:
+      additionalProperties: false
+      properties:
+        bar_share:
+          format: double
+          type: number
+        head_hits:
+          format: int64
+          type: integer
+        share:
+          format: double
+          type: number
+        state:
+          type: string
+      required:
+        - state
+      type: object
+    PrecisionLine:
+      additionalProperties: false
+      properties:
+        accuracy:
+          format: double
+          type: number
+        approximate:
+          type: boolean
+        head:
+          $ref: '#/components/schemas/PrecisionHead'
+        hits:
+          format: double
+          type: number
+        label:
+          type: string
+        shots:
+          format: int64
+          type: integer
+        weapon_id:
+          type: string
+      required:
+        - label
+        - shots
+        - hits
+        - accuracy
+        - head
+      type: object
+    PrecisionMatchRef:
+      additionalProperties: false
+      properties:
+        map_label:
+          type: string
+      required:
+        - map_label
+      type: object
+    PrecisionSeries:
+      additionalProperties: false
+      properties:
+        points:
+          items:
+            $ref: '#/components/schemas/PrecisionSeriesPoint'
+          type:
+            - array
+            - "null"
+        selected_weapon_id:
+          type: string
+        weapons:
+          items:
+            $ref: '#/components/schemas/PrecisionSeriesWeapon'
+          type:
+            - array
+            - "null"
+      required:
+        - weapons
+        - selected_weapon_id
+        - points
+      type: object
+    PrecisionSeriesPoint:
+      additionalProperties: false
+      properties:
+        base_hits:
+          format: double
+          type: number
+        head_hits:
+          format: int64
+          type: integer
+        hits:
+          format: double
+          type: number
+        map_label:
+          type: string
+        match_id:
+          type: string
+        shots:
+          format: int64
+          type: integer
+        start_time:
+          format: date-time
+          type: string
+      required:
+        - match_id
+        - start_time
+        - map_label
+        - shots
+        - hits
+      type: object
+    PrecisionSeriesWeapon:
+      additionalProperties: false
+      properties:
+        head_state:
+          type: string
+        label:
+          type: string
+        weapon_id:
+          type: string
+      required:
+        - weapon_id
+        - label
+        - head_state
+      type: object
     Preference:
       additionalProperties: false
       properties:
@@ -28070,6 +28220,8 @@ components:
           type:
             - number
             - "null"
+        precision:
+          $ref: '#/components/schemas/PrecisionBlock'
         role_time:
           $ref: '#/components/schemas/RoleTime'
         role_time_status:
@@ -28106,12 +28258,6 @@ components:
         total_perfect_kills:
           format: int64
           type: integer
-        weapon_accuracy:
-          items:
-            $ref: '#/components/schemas/SynthesisWeaponAccuracyEntry'
-          type:
-            - array
-            - "null"
         weapon_tools:
           $ref: '#/components/schemas/SquadWeaponTools'
         win_rate:
@@ -31123,9 +31269,6 @@ components:
     SquadPerformanceSeriesPoint:
       additionalProperties: false
       properties:
-        accuracy:
-          format: double
-          type: number
         assists:
           format: int64
           type: integer
@@ -31239,6 +31382,50 @@ components:
         - xuid
         - gamertag
         - pace_observed
+      type: object
+    SquadPrecision:
+      additionalProperties: false
+      properties:
+        players:
+          items:
+            $ref: '#/components/schemas/SquadPrecisionPlayer'
+          type:
+            - array
+            - "null"
+        weapons:
+          items:
+            $ref: '#/components/schemas/SquadPrecisionWeapon'
+          type:
+            - array
+            - "null"
+      required:
+        - weapons
+        - players
+      type: object
+    SquadPrecisionPlayer:
+      additionalProperties: false
+      properties:
+        block:
+          $ref: '#/components/schemas/PrecisionBlock'
+        gamertag:
+          type: string
+        match_count:
+          format: int64
+          type: integer
+      required:
+        - gamertag
+        - match_count
+        - block
+      type: object
+    SquadPrecisionWeapon:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        weapon_id:
+          type: string
+      required:
+        - label
       type: object
     SquadRecord:
       additionalProperties: false
@@ -31427,53 +31614,6 @@ components:
         - bucket_label
         - squad_perf
         - match_count
-      type: object
-    SquadWeaponAccuracy:
-      additionalProperties: false
-      properties:
-        bars:
-          items:
-            $ref: '#/components/schemas/SquadWeaponAccuracyBar'
-          type:
-            - array
-            - "null"
-        players:
-          items:
-            type: string
-          type:
-            - array
-            - "null"
-      required:
-        - players
-        - bars
-      type: object
-    SquadWeaponAccuracyBar:
-      additionalProperties: false
-      properties:
-        accuracy_by_player:
-          additionalProperties:
-            format: double
-            type: number
-          type: object
-        approximate_by_player:
-          additionalProperties:
-            type: boolean
-          type: object
-        role:
-          type: string
-        shots_fired_by_player:
-          additionalProperties:
-            format: int64
-            type: integer
-          type: object
-        total_shots_squad:
-          format: int64
-          type: integer
-      required:
-        - role
-        - accuracy_by_player
-        - shots_fired_by_player
-        - total_shots_squad
       type: object
     SquadWeaponToolLine:
       additionalProperties: false
@@ -32315,6 +32455,8 @@ components:
           $ref: '#/components/schemas/ObjectiveAggregate'
         overview:
           $ref: '#/components/schemas/SynthesisOverview'
+        precision:
+          $ref: '#/components/schemas/PrecisionBlock'
         scope:
           $ref: '#/components/schemas/SynthesisScope'
         solo_kpis:
@@ -32330,12 +32472,6 @@ components:
         top_weeks:
           items:
             $ref: '#/components/schemas/TopWeekEntry'
-          type:
-            - array
-            - "null"
-        weapon_accuracy:
-          items:
-            $ref: '#/components/schemas/SynthesisWeaponAccuracyEntry'
           type:
             - array
             - "null"
@@ -32388,28 +32524,6 @@ components:
         - match_count
         - description
         - computed_at
-      type: object
-    SynthesisWeaponAccuracyEntry:
-      additionalProperties: false
-      properties:
-        accuracy:
-          format: double
-          type: number
-        approximate:
-          type: boolean
-        label:
-          type: string
-        shots_fired:
-          format: int64
-          type: integer
-        shots_landed:
-          format: int64
-          type: integer
-      required:
-        - label
-        - shots_fired
-        - shots_landed
-        - accuracy
       type: object
     SynthesisWeaponKillEntry:
       additionalProperties: false
@@ -33561,6 +33675,8 @@ components:
               - array
               - "null"
           type: object
+        precision:
+          $ref: '#/components/schemas/SquadPrecision'
         range_profiles:
           $ref: '#/components/schemas/MatchRangeBlock'
         role_time_by_member:
@@ -33604,8 +33720,6 @@ components:
         total_matches:
           format: int64
           type: integer
-        weapon_accuracy:
-          $ref: '#/components/schemas/SquadWeaponAccuracy'
         weapon_tools:
           $ref: '#/components/schemas/SquadWeaponTools'
       required:
@@ -34185,6 +34299,8 @@ components:
             - "null"
         player_emblem_url:
           type: string
+        precision_series:
+          $ref: '#/components/schemas/PrecisionSeries'
         range_profiles:
           $ref: '#/components/schemas/MatchRangeBlock'
         roles_over_time:
@@ -34202,12 +34318,6 @@ components:
         total_matches:
           format: int64
           type: integer
-        weapon_accuracy:
-          items:
-            $ref: '#/components/schemas/SynthesisWeaponAccuracyEntry'
-          type:
-            - array
-            - "null"
         weapon_range:
           $ref: '#/components/schemas/SynthesisWeaponRange'
       required:
@@ -35032,6 +35142,8 @@ components:
           type: string
         view:
           type: string
+        weapon_precision:
+          $ref: '#/components/schemas/TrendsWeaponPrecision'
         win_loss:
           items:
             $ref: '#/components/schemas/TrendsWinLossBlock'
@@ -35102,6 +35214,108 @@ components:
         - day
         - week
         - month
+      type: object
+    TrendsWeaponCells:
+      additionalProperties: false
+      properties:
+        horizons:
+          items:
+            $ref: '#/components/schemas/TrendsWeaponHorizonCell'
+          type:
+            - array
+            - "null"
+        months:
+          items:
+            $ref: '#/components/schemas/TrendsWeaponMonthCell'
+          type:
+            - array
+            - "null"
+      required:
+        - months
+        - horizons
+      type: object
+    TrendsWeaponHorizonCell:
+      additionalProperties: false
+      properties:
+        days:
+          format: int64
+          type: integer
+        hits:
+          format: double
+          type: number
+        matches:
+          format: int64
+          type: integer
+        prev_value:
+          format: double
+          type: number
+        shots:
+          format: int64
+          type: integer
+        value:
+          format: double
+          type: number
+        z:
+          format: double
+          type: number
+      required:
+        - days
+        - matches
+        - shots
+        - hits
+      type: object
+    TrendsWeaponMonthCell:
+      additionalProperties: false
+      properties:
+        hits:
+          format: double
+          type: number
+        matches:
+          format: int64
+          type: integer
+        shots:
+          format: int64
+          type: integer
+        value:
+          format: double
+          type: number
+        z:
+          format: double
+          type: number
+      required:
+        - matches
+        - shots
+        - hits
+      type: object
+    TrendsWeaponPrecision:
+      additionalProperties: false
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/TrendsWeaponRow'
+          type:
+            - array
+            - "null"
+      required:
+        - rows
+      type: object
+    TrendsWeaponRow:
+      additionalProperties: false
+      properties:
+        accuracy:
+          $ref: '#/components/schemas/TrendsWeaponCells'
+        head_state:
+          type: string
+        heads:
+          $ref: '#/components/schemas/TrendsWeaponCells'
+        label:
+          type: string
+        weapon_id:
+          type: string
+      required:
+        - label
+        - head_state
+        - accuracy
       type: object
     TrendsWinLossBlock:
       additionalProperties: false

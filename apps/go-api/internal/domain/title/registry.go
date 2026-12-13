@@ -204,6 +204,15 @@ const (
 	// Pendant title-level de la capability de donnée `highlights` (capabilities.toml), qui est la même
 	// question : leur égalité est verrouillée par TestHighlightsCoarseFineMirror (internal/games).
 	CapHighlights Capability = "highlights"
+
+	// CapWeaponHeadHits — le titre sert la part des touches à la tête dans le bloc « Précision » (colonne
+	// `head_hits` de la précision par arme lue du film). Sans elle, le bloc est servi sans tête (état
+	// `unavailable`) et le web n'offre aucune lecture de la tête. Halo 5 ne la déclare pas : ses touches
+	// n'ont aucune catégorie.
+	//
+	// Pendant title-level de la capability de donnée `film.weapon_head_hits` (capabilities.toml), qui est la
+	// même question : leur égalité est verrouillée par TestWeaponHeadHitsCoarseFineMirror (internal/games).
+	CapWeaponHeadHits Capability = "weapon_head_hits"
 )
 
 // TitleDescriptor décrit un titre supporté avec ses métadonnées.
@@ -420,6 +429,8 @@ func NewRegistry() *Registry {
 			// 3 points ou moins (écart médian 1,78 point), d'où l'indication « approximatif » servie par
 			// arme. Les données viennent de shared.match_weapon_accuracy, joueurs suffisants seulement.
 			CapWeaponAccuracy,
+			// Part des touches à la tête de cette précision par arme (colonne head_hits).
+			CapWeaponHeadHits,
 		},
 		IsDefault:        true,
 		XboxTitleID:      "2043073184",

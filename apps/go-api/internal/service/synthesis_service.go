@@ -41,6 +41,7 @@ import (
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/fragdist"
 	"levelup/go-api/internal/service/mapgroups"
+	"levelup/go-api/internal/service/weaponprecisionload"
 )
 
 // SynthesisService orchestre les données de la page Synthèse.
@@ -62,10 +63,9 @@ type SynthesisService struct {
 	// weaponKillsRepo : charge les kills agrégés par arme depuis shared.weapon_kills.
 	// Quand nil, le champ TopWeaponKills est omis de la réponse.
 	weaponKillsRepo port.WeaponKillsRepository
-	// weaponAccuracyRepo : charge la précision agrégée par arme depuis la table
-	// weapon_accuracy (Halo 5 natif) et la vue du bilan de tir du film
-	// (Halo Infinite, part approximative marquée). Quand nil OU titre sans source, le champ
-	// WeaponAccuracy est omis de la réponse.
+	// weaponAccuracyRepo : charge la précision par match et par arme depuis la table
+	// weapon_accuracy (Halo 5 natif) et la vue du bilan de tir du film (Halo Infinite). Quand nil OU
+	// titre sans source, le champ Precision est omis de la réponse.
 	weaponAccuracyRepo port.WeaponAccuracyRepository
 	// vehicleDestructionRepo : source ALTERNATIVE (par titre) des compteurs
 	// « véhicules détruits » / « vol à la tire ». Câblé UNIQUEMENT pour les titres à
@@ -251,7 +251,7 @@ func (s *SynthesisService) GetSynthesisPage(
 
 	// Précision par arme (Halo 5 natif, Halo Infinite lu du film) : best-effort, nil si repo
 	// absent ou titre sans source → champ omis.
-	weaponAccuracy := s.loadWeaponAccuracy(ctx, filteredCanon)
+	precision := s.loadPrecision(ctx, filteredCanon)
 
 	// KPI objectifs (cumul CTF/Zones/Oddball sur le scope) : best-effort, nil si repo
 	// absent (capability match.objective.stats non déclarée — Halo 5) ou scope sans
@@ -299,7 +299,7 @@ func (s *SynthesisService) GetSynthesisPage(
 		DetailedStats:     detailedStats,
 		TopWeaponKills:    topWeaponKills,
 		FragDistribution:  fragDistribution,
-		WeaponAccuracy:    weaponAccuracy,
+		Precision:         precision,
 		CombatProfile:     combatProfile,
 		ObjectiveStats:    objectiveStats,
 		WeaponRecords:     weaponRecords,
@@ -452,36 +452,22 @@ func titleHasNativeKillMechanics(slug string) bool {
 	return d != nil && d.HasCapability(titlePkg.CapNativeKillMechanics)
 }
 
-// loadWeaponAccuracy agrège, sur le scope filtré, la précision par arme (top N
-// armes, même cap que « Frags par arme »). Calqué sur loadTopWeaponKills.
-// Best-effort : nil si repo
-// absent, gamertag/scope vide, ou capability manquante (titre sans source de
-// précision par arme).
-func (s *SynthesisService) loadWeaponAccuracy(
+// loadPrecision calcule le bloc « Précision » du joueur sur le scope filtré (au plus
+// synthesisWeaponChartTopN armes, comme « Frags par arme »). Best-effort : nil si le dépôt manque, le
+// gamertag ou le scope est vide, ou le titre n'a aucune source de précision par arme.
+func (s *SynthesisService) loadPrecision(
 	ctx context.Context, filteredCanon []canonical.PlayerMatchRow,
-) []domain.SynthesisWeaponAccuracyEntry {
+) *domain.PrecisionBlock {
 	defer timing.FromContext(ctx).Section("weapon_accuracy")()
-	if s.weaponAccuracyRepo == nil || s.gamertag == "" || len(filteredCanon) == 0 {
+	if s.weaponAccuracyRepo == nil || s.gamertag == "" {
 		return nil
 	}
-	matchIDs := synthesisMatchIDs(filteredCanon)
-	wf := port.WeaponAccuracyFilters{MatchIDs: matchIDs, Gamertag: s.gamertag}
-	rows, err := s.weaponAccuracyRepo.LoadWeaponAccuracyAggregated(ctx, s.titleSlug, wf)
-	if err != nil {
-		// ErrCapabilityNotSupported = légitime (titre sans table weapon_accuracy,
-		// ex. Infinite) → Debug. Toute autre erreur = anomalie → Warn (parité avec
-		// loadTopWeaponKills, pour ne pas masquer un futur bug SQL/conn).
-		if errors.Is(err, games.ErrCapabilityNotSupported) {
-			slog.DebugContext(ctx, "synthesis: weapon accuracy capability absente",
-				"title", s.titleSlug, "gamertag", s.gamertag)
-		} else {
-			slog.WarnContext(ctx, "synthesis: weapon accuracy query failed (best-effort, fallback nil)",
-				"title", s.titleSlug, "gamertag", s.gamertag,
-				"match_count", len(matchIDs), "err", err)
-		}
-		return nil
-	}
-	return buildWeaponAccuracy(rows, synthesisWeaponChartTopN)
+	scope := weaponprecisionload.ScopeFromCanonical(ctx, filteredCanon)
+	return weaponprecisionload.LoadBlock(ctx, s.weaponAccuracyRepo, weaponprecisionload.Scope{
+		Slug:   s.titleSlug,
+		Filter: port.WeaponAccuracyFilters{MatchIDs: weaponprecisionload.MatchIDs(scope), Gamertag: s.gamertag},
+		Caller: "synthesis",
+	}, scope, weaponprecisionload.BlockOptions{MaxWeapons: synthesisWeaponChartTopN})
 }
 
 // =============================================================================

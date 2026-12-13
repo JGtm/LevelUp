@@ -303,8 +303,17 @@ go run ./cmd/levelup backfill-flag-grabs-net [--force] [--match ID] [--limit N] 
 #    (append-only, lue par match_weapon_accuracy_latest). Même motif que (4) : elle lit les
 #    artefacts TELS QU'ILS SONT (le schéma 130 et suivants porte shotStats[].weapons[]), aucun
 #    décodage, AUCUNE RECUISSON. Un artefact plus ancien est compté « sans bilan par arme »,
-#    jamais écrit à zéro. Conditionnée par la capability film.weapon_accuracy. Après une
-#    régénération du parc de rejeux, utiliser --force.
+#    jamais écrit à zéro. Conditionnée par la capability film.weapon_accuracy ; les TÊTES (colonne
+#    head_hits) ne sont comptées que si le titre porte aussi film.weapon_head_hits, sinon elles restent
+#    NULL (« inconnues », jamais 0).
+#    La reprise se fait par RÉVISION DE PROJECTION : chaque ligne porte la révision qui l'a écrite
+#    (projection_rev), un match dont la dernière passe porte déjà la révision courante est sauté, et une
+#    passe complète range la révision dans le sync_meta partagé (clé weapon_accuracy_revision). Le même
+#    rattrapage se lance tout seul au démarrage du serveur quand la révision rangée diffère de celle du
+#    binaire (tâche de fond, coupée en démo, qui attend la fin d'une partie en cours) : la commande sert
+#    serveur arrêté, ou pour forcer une passe.
+#    --force réécrit aussi les matchs déjà à la révision courante (après une régénération du parc de
+#    rejeux, ou pour refaire les têtes).
 go run ./cmd/levelup backfill-weapon-accuracy --dry-run
 go run ./cmd/levelup backfill-weapon-accuracy [--force] [--match ID] [--limit N] [--title S]
 

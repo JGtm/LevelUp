@@ -279,44 +279,6 @@ func topWeaponKillRows(loc i18n.Locale, rows []port.WeaponKillRow, n int) []port
 	return resolved
 }
 
-// buildWeaponAccuracy construit le classement précision par arme : armes
-// effectivement tirées (Label résolu, ShotsFired > 0, ET classe à précision
-// pertinente via domain.WeaponClassHasAccuracy — grenades/mêlée/capacités exclues :
-// pas de « tir au but »). AUCUN seuil de volume (demande utilisateur). Accuracy =
-// landed / fired en unité 0..1. Tri par précision décroissante (tie-break Label
-// alpha pour un ordre stable), PUIS cap top N (n = synthesisWeaponChartTopN) —
-// même limitation que « Frags par arme » (buildTopWeaponKills), demande B1. Le cap
-// est un plafond de COMPTE après tri, pas un filtre de volume. nil si aucune arme
-// valide (→ champ omis de la réponse).
-func buildWeaponAccuracy(rows []port.WeaponAccuracyRow, n int) []domain.SynthesisWeaponAccuracyEntry {
-	out := make([]domain.SynthesisWeaponAccuracyEntry, 0, len(rows))
-	for _, r := range rows {
-		if r.Label == "" || r.ShotsFired <= 0 || !domain.WeaponClassHasAccuracy(r.Class) {
-			continue
-		}
-		out = append(out, domain.SynthesisWeaponAccuracyEntry{
-			Label:       r.Label,
-			ShotsFired:  r.ShotsFired,
-			ShotsLanded: r.ShotsLanded,
-			Accuracy:    float64(r.ShotsLanded) / float64(r.ShotsFired),
-			Approximate: r.Approximate,
-		})
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Accuracy != out[j].Accuracy {
-			return out[i].Accuracy > out[j].Accuracy
-		}
-		return out[i].Label < out[j].Label
-	})
-	if len(out) > n {
-		out = out[:n]
-	}
-	return out
-}
-
 // buildCombatProfileFromCanonical agrège OC + DR depuis les rows canoniques filtrés
 // et construit le CombatProfileBlock (descripteurs gérés par ClassifyCombatProfile).
 // Retourne nil si aucun row valide (matchCount == 0).

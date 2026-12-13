@@ -108,6 +108,11 @@ export const okabePalette: Palette = {
   'assist-received': '#E69F00', // Orange
   'assist-given': '#CC79A7',    // Reddish Purple
 
+  // ── Précision — barre des tirs (precisionTokens.test.ts) ──
+  'precision-head':    '#D55E00', // Vermillion — tête (le Reddish Purple se confondait avec le bleu en protanopie)
+  'precision-body':    '#0B7AC0', // Blue éclairci — corps (3:1 sur la piste sombre)
+  'precision-unknown': '#888888', // gris neutre — zone inconnue
+
   // ── Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) ──────
   // Yellow : le plus "or" du set CVD-safe, et DISTINCT de `warning` (Orange) —
   // contrairement au défaut (où warning et perf-tier-3 partagent déjà l'ambre),

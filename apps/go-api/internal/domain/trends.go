@@ -135,6 +135,15 @@ type TrendsPageResponse struct {
 	Mix          TrendsMix            `json:"mix"`
 	// Members : membres de l'escouade (joueur principal d'abord) ; vide en vue Solo.
 	Members []TrendsMember `json:"members"`
+	// WeaponPrecision : carte « Précision par arme » du joueur (vue Solo seulement). Nil en vue Escouade
+	// et pour un titre sans précision par arme.
+	WeaponPrecision *TrendsWeaponPrecision `json:"weapon_precision,omitempty"`
+}
+
+// TrendsWeaponPrecision regroupe les lignes de la carte « Précision par arme » : « Toutes armes » d'abord,
+// puis les armes par volume de tirs décroissant.
+type TrendsWeaponPrecision struct {
+	Rows []TrendsWeaponRow `json:"rows"`
 }
 
 // TrendsGameType est une chaîne de performance jouée sur 365 jours.

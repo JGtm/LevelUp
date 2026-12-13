@@ -201,6 +201,8 @@ type MatchViewService struct {
 	leadShareRepo   port.LeadShareRepository // Mainmise de l'en-tête (match_view_lead_share.go) ; nil = non mesurée
 	// roleTimelineRepo : rôles MVP et LVP dans le temps (match_view_role_timeline.go) ; nil = titre sans la mesure.
 	roleTimelineRepo port.RoleTimelineRepository
+	// weaponAccuracyRepo : précision par arme du joueur de la page sur ce match (match_view_precision.go) ; nil = bloc absent.
+	weaponAccuracyRepo port.WeaponAccuracyRepository
 }
 
 // NewMatchViewService crée un MatchViewService.

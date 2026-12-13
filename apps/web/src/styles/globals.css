@@ -226,6 +226,7 @@
   --radius-xl: calc(var(--radius) + 4px);
   --animate-session-slide-down: session-slide-down 0.18s ease-out;
   --animate-session-slide-up: session-slide-up 0.18s ease-out;
+  --animate-precision-reveal: precision-reveal 0.7s ease-out both;
 }
 
 /* Seuils de colonnes des grilles de page : une grille lit la largeur de son conteneur, pas celle de
@@ -342,6 +343,10 @@
   --ac-range-role-front:       #D9480F;
   --ac-range-role-mid:         #868E96;
   --ac-range-role-far:         #1C7ED6;
+  /* Précision — barre des tirs : tête / corps / zone inconnue */
+  --ac-precision-head:         #EA299B;
+  --ac-precision-body:         #2F6FE0;
+  --ac-precision-unknown:      #6E7069;
 }
 
 /* ─── Teintes d'EFFET DE TIR du rejeu 2D (--replay-fx-*) ────────────────────── */
@@ -543,6 +548,13 @@
 @keyframes session-slide-up {
   from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* Barre des tirs du bloc « Précision » : apparition de gauche à droite (aucune sous
+   prefers-reduced-motion, classe motion-reduce:animate-none posée par le composant). */
+@keyframes precision-reveal {
+  from { clip-path: inset(-12px 100% -12px -12px); }
+  to   { clip-path: inset(-12px -12px -12px -12px); }
 }
 
 /*

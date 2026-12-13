@@ -68,10 +68,9 @@ type TeammatesService struct {
 	// depuis metadata.medal_definitions. Si nil, le digest est retourné sans
 	// labels (medal_id et count seulement).
 	medalDefs port.MedalDefinitionsRepository
-	// weaponAccuracyRepo (optionnel) : loader agrégé weapon_accuracy (précision native
-	// par arme). Table SHARED par titre → un repo lié à la player DB du main charge la
-	// précision de tous les xuids de l'escouade en 1 appel (filtre MatchIDs + XUIDs).
-	// Nil ou capability absente (Halo Infinite) → comparaison précision omise (best-effort).
+	// weaponAccuracyRepo (optionnel) : loader de la précision par match et par arme. Sources SHARED par
+	// titre → un repo lié à la player DB du main charge tous les xuids de l'escouade en un appel
+	// (filtre MatchIDs + XUIDs). Nil ou titre sans source → bloc Precision omis (best-effort).
 	weaponAccuracyRepo port.WeaponAccuracyRepository
 	// objectiveTeam (optionnel) : lignes d'objectif des deux camps des matchs
 	// (match_objective_stats_latest, SHARED → couvre aussi les coéquipiers non suivis)
@@ -162,9 +161,8 @@ func (s *TeammatesService) WithMedalDefs(repo port.MedalDefinitionsRepository) *
 	return s
 }
 
-// WithWeaponAccuracyRepo injecte le loader agrégé weapon_accuracy (précision native par
-// arme). Miroir de WithWeaponKillsRepo côté Synthesis/Sessions. Si non câblé (ou capability
-// absente sur le titre), la comparaison « Précision par arme » est omise (best-effort nil).
+// WithWeaponAccuracyRepo injecte le loader de la précision par match et par arme. Si non câblé (ou titre
+// sans source), le bloc Precision est omis (best-effort nil).
 func (s *TeammatesService) WithWeaponAccuracyRepo(repo port.WeaponAccuracyRepository) *TeammatesService {
 	s.weaponAccuracyRepo = repo
 	return s
@@ -484,7 +482,7 @@ func (s *TeammatesService) GetPage(
 		RoleTimeByMember:    sec.roleTimeByMember,
 		FragClasses:         sec.fragClasses,
 		WeaponTools:         sec.weaponTools,
-		WeaponAccuracy:      sec.weaponAccuracy,
+		Precision:           sec.precision,
 		NativeKillMechanics: sec.nativeKillMechanics,
 		FirstBlood:          sec.firstBlood,
 		AssistPairs:         sec.assistPairs,

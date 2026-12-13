@@ -6,6 +6,18 @@
 - Limites : un ami jamais croisé reçoit une basique ; le bureau n'a pas encore de liste d'amis (à saisir dans la section « Amis »). Lisibilité des 5 basiques à juger à l'écran.
 - Suite : revue complète par Fable de tout le chantier, installation sur le poste, mesure finale au repos.
 - Revue du chantier : la règle des armures et le cercle d'amis passent de `api/wire` au service du rejeu 3D (fonctions injectées) ; un ami sans alias local est cherché de nouveau au plus une fois par minute ; la lecture des alias n'ouvre que la base partagée, en lecture ; la fenêtre de bureau reprend l'argument de lecture automatique de wry. Corrigé.
+## [2026-12-13] Affichage de la précision : plan exécuté, fusionné dans la release - Complété
+
+- **Décision technique** : un seul bloc « Précision » (barre tête / corps / manqué) partagé par six pages ; touches à la tête par arme rangées dans `match_weapon_accuracy.head_hits` (révision de projection `2026-12-12.1`, rattrapage du parc au démarrage, porte des parties en cours) ; total « Toutes armes » tiré du compteur du jeu, lignes d'armes estimées depuis le film (D-12) ; liste des armes à tête gardée en mémoire par titre, invalidée à l'écriture d'une passe (ADR 0036).
+- **Résultats observés** : gates verts sur la branche intégrée (`go test ./...` 257 paquets, `-tags=integration` des paquets touchés, vitest complet 18 389 tests, lints) ; sur le parc du poste, révision rangée au démarrage (2 050 matchs, 1 457 à jour, 593 sans artefact, 0 illisible) et nombres recoupés d'une page à l'autre (têtes de la Synthèse = somme des 1 229 vues de match). Revues Sonnet du back et du front, revue finale Fable : aucun P0, P1 corrigés, le reste noté (section 11 du plan, registre). Maquette des zones touchées validée par le user (silhouette tirée de son dessin) pour le chantier suivant.
+- **Conclusion / prochaine étape** : vérifications à l'écran du user (`prec-*`, ordre 1460 à 1467) ; décision du user attendue sur le seuil des armes « à tête » pour les petites bases ; chantier suivant : morphologie des touches (zones du décodeur v1.12.0, silhouette).
+
+## [2026-12-12] Affichage de la précision : étape 0 du plan close - En cours
+
+- **Décision technique** : stockage des touches à la tête par ajout de colonne sur `match_weapon_accuracy` (variante A, acceptée par DuckDB 1.5.6). Rattrapage en tâche de fond reprenable plutôt qu'en étape du démarrage (E-11). Corrections E-2 à E-19 de l'annexe retenues.
+- **Résultats observés** : la catégorie `Headshot` des touches ne marque aujourd'hui que la touche mortelle à la tête (égale aux frags à la tête de l'API à 98,9 % à un près depuis octobre 2025). Une touche à la tête sur bouclier actif n'est portée par aucun champ du film, ni chez nous ni dans le décodeur de Jordan (36 films, champs sautés exposés). Relire le parc : 7 min 49 s.
+- **Décision du user (12/12)** : le plan s'applique tel qu'écrit ; la part des têtes compte toutes les touches marquées tête ; d'autres chantiers combleront les touches à la tête sur bouclier actif.
+- **Prochaine étape** : pistes B1 (données), B3 (calcul) et F1 (composant) en parallèle.
 
 ## [2026-12-12] Rejeu 3D : couche gardée par carte et mode, scène montée avant le document, bureau sans compression - Complété
 

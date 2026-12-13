@@ -419,6 +419,9 @@ function MatchViewContent({
             roster={roster}
             fragDistribution={combat_tab.frag_distribution}
             weaponTools={combat_tab.weapon_tools}
+            precision={combat_tab.precision}
+            mapUI={header.map_ui}
+            modeUI={header.mode_ui}
             killDistance={combat_tab.kill_distance_by_weapon}
             emprise={data.emprise}
             livesNearTeammate={data.lives_near_teammate}

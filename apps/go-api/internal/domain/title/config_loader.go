@@ -55,6 +55,7 @@ var knownCapabilities = map[Capability]struct{}{
 	CapCitations:           {},
 	CapSpawnForecast:       {},
 	CapHighlights:          {},
+	CapWeaponHeadHits:      {},
 }
 
 func knownStatus(s Status) bool {

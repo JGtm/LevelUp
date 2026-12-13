@@ -20,9 +20,10 @@ import { ScopeEmptyCard } from '@/components/ui/scope-empty'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { FragSunburst } from '@/components/charts/FragSunburst'
 import { FragWeaponBreakdown } from '@/components/charts/FragWeaponBreakdown'
-import { WeaponAccuracyChart } from '@/components/charts/WeaponAccuracyChart'
 import { AccentCard, SectionSubtitle } from '@/components/ui/section-primitives'
 import { useSynthesisFragCharts } from './useSynthesisFragCharts'
+import { SynthesisPrecisionCard } from './SynthesisPrecisionCard'
+import { hasPrecisionBlock } from '@/components/precision/precisionPresence'
 import { WeaponRecordsRuler } from './WeaponRecordsRuler'
 import { WeaponRecordsGapCard } from './WeaponRecordsGapCard'
 import type { FilmGap } from '@/features/_shared/filmGap/filmGap.logic'
@@ -48,11 +49,11 @@ import type {
   FilterContextInput,
   FragDistribution,
   PeriodInput,
+  PrecisionBlock,
   SynthesisDetailedStats,
   SynthesisOverview,
   SynthesisQueryRequest,
   SynthesisWeaponKillEntry,
-  SynthesisWeaponAccuracyEntry,
   SynthesisWeaponRecords,
   ObjectiveAggregate,
 } from '@/lib/api/types'
@@ -123,7 +124,10 @@ interface SynthesisOverviewSectionProps {
   detailedStats?: SynthesisDetailedStats
   topWeaponKills?: SynthesisWeaponKillEntry[]
   fragDistribution?: FragDistribution | null
-  weaponAccuracy?: SynthesisWeaponAccuracyEntry[]
+  /** Bloc « Précision » (toutes armes, par arme, part des têtes) — omis pour un titre sans précision par arme. */
+  precision?: PrecisionBlock
+  /** Période validée par « Analyser » : le contexte d'en-tête du bloc « Précision ». */
+  period: PeriodInput
   combatProfile?: CombatProfileBlock | null
   objectiveStats?: ObjectiveAggregate | null
   weaponRecords?: SynthesisWeaponRecords | null
@@ -135,7 +139,7 @@ interface SynthesisOverviewSectionProps {
 function hasObjectiveKpis(stats: ObjectiveAggregate | null | undefined): stats is ObjectiveAggregate {
   return stats != null && ((stats.flag_captures ?? 0) > 0 || (stats.zone_captures ?? 0) > 0 || (stats.skull_grabs ?? 0) > 0)
 }
-function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fragDistribution, weaponAccuracy, combatProfile, objectiveStats, weaponRecords, weaponRecordsGap, playerSlug }: SynthesisOverviewSectionProps) {
+function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fragDistribution, precision, period, combatProfile, objectiveStats, weaponRecords, weaponRecordsGap, playerSlug }: SynthesisOverviewSectionProps) {
   const { data: fieldMappings } = useFieldMappings()
   const labelOf = (key: string): string =>
     fieldMappings?.fields[key]?.label ?? key
@@ -168,8 +172,7 @@ function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fra
   // carte quand le titre ne fournit pas la donnée.
   const hasDamageTaken = useCapability('damage_taken')
 
-  // Précision par arme : Halo 5 natif (table weapon_accuracy). Capability-gated →
-  // le graphe est masqué pour les titres qui ne fournissent pas la donnée (Infinite).
+  // Précision par arme : capability du titre (Infinite par le film, Halo 5 par la feuille de match) ET bloc servi.
   const hasWeaponAccuracy = useCapability('weapon_accuracy')
   // KPI objectifs (CTF/Zones/Oddball) : gated capability + data-driven (KPI > 0 seulement).
   const hasObjectiveStats = useCapability('objective_stats')
@@ -366,7 +369,7 @@ function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fra
               </div>
 
               {/* Rangée 2 : colonne KPI Tir / Dégâts + « Détails des frags » (breakdown, survol
-                  lié au sunburst de la rangée 1) + « Précision par arme » (H5, gaté weapon_accuracy). */}
+                  lié au sunburst de la rangée 1). */}
               <div className="flex gap-4 mt-4 items-stretch">
                 <div className="flex flex-col justify-between gap-4 w-[21rem] shrink-0">
                   {(overview.longest_win_streak ?? 0) > 1 && (
@@ -473,21 +476,17 @@ function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fra
                     fluid
                   />
                 </div>
-                {hasWeaponAccuracy && (
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <WeaponAccuracyChart
-                      weapons={weaponAccuracy ?? []}
-                      weaponKills={topWeaponKills}
-                      hoveredClass={frags.hovered}
-                      onClassHover={frags.setHovered}
-                      fillHeight
-                    />
-                  </div>
-                )}
 
               </div>
 
-              {/* Rangée 3 — la règle des records de distance, pleine largeur sous les frags
+              {/* Rangée 3 — « Précision » : toutes armes, vingt armes au plus, tri dans l'en-tête. */}
+              {hasWeaponAccuracy && hasPrecisionBlock(precision) && (
+                <div className="mt-4">
+                  <SynthesisPrecisionCard block={precision} period={period} locale={locale} />
+                </div>
+              )}
+
+              {/* Rangée 4 — la règle des records de distance, pleine largeur sous les frags
                   (rendu A, PLAN_RECORDS_DISTANCE_2026-09-20.md). */}
               {hasWeaponRange && weaponRecords && (
                 <div className="mt-4">
@@ -793,7 +792,8 @@ export function SynthesisPage() {
           detailedStats={data.detailed_stats}
           topWeaponKills={data.top_weapon_kills}
           fragDistribution={data.frag_distribution}
-          weaponAccuracy={data.weapon_accuracy}
+          precision={data.precision}
+          period={committedPeriod}
           combatProfile={data.combat_profile}
           objectiveStats={data.objective_stats}
           weaponRecords={data.weapon_records}

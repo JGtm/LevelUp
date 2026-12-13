@@ -104,6 +104,15 @@ export type SemanticToken =
   | 'assist-received'
   | 'assist-given'
 
+  // ── Précision (3) — barre des tirs du bloc « Précision » ──────────────────
+  // `precision-head` : touches à la tête (rose) ; `precision-body` : touches au corps, ou toutes les
+  // touches d'une arme sans tête et d'un titre sans tête (bleu) ; `precision-unknown` : touches dont la
+  // zone est inconnue (gris). Le manqué est la piste (`bg-muted`), pas un jeton. Garde-fou :
+  // precisionTokens.test.ts (3:1 sur la carte et la piste des deux thèmes, séparation sous daltonisme).
+  | 'precision-head'
+  | 'precision-body'
+  | 'precision-unknown'
+
   // ── Rareté (1) — accent "légendaire", réutilisable hors Battlepass ─────────
   // PAS un doublon de `rarity.ts` (qui reste la SEULE source des 5 teintes de
   // rareté GameCMS, exception tolérée règle couleurs) : `legendary` est un accent
@@ -259,6 +268,7 @@ export const ALL_TOKENS: readonly SemanticToken[] = [
   'chart-series-5', 'chart-series-6', 'chart-series-7', 'chart-series-8',
   'bonus',
   'stat-kills', 'stat-deaths', 'stat-assists', 'assist-received', 'assist-given',
+  'precision-head', 'precision-body', 'precision-unknown',
   'legendary',
   'replay-3d', 'replay-3d-text',
   'extreme',

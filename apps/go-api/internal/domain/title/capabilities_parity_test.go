@@ -134,9 +134,10 @@ func TestCapabilityLiteralsInFrontAreDeclaredInGo(t *testing.T) {
 
 // orphanCapabilityAllowlist — capabilities Go volontairement NON déclarées par un
 // titre public, ou NON consommées. Chaque entrée est datée + justifiée (règle
-// CLAUDE.md n°11). VIDE (au 2026-09-06, puis au 2026-11-10 après le retrait de la
-// capability de probabilité de victoire) : les capabilities déclarées sont toutes
-// accordées par Halo Infinite ou Halo 5, et toutes lues par au moins un consommateur.
+// CLAUDE.md n°11). Vide (au 2026-09-06, puis au 2026-11-10 après le retrait de la
+// capability de probabilité de victoire, puis au 2026-12-13 après le rebranchement du bloc de précision) :
+// les capabilities déclarées sont toutes accordées par Halo Infinite ou Halo 5 ; toutes lues par au moins
+// un consommateur.
 // L'allowlist est DÉCROISSANTE : `TestOrphanCapabilityAllowlistIsCurrent` fait échouer
 // la suite dès qu'une entrée n'a plus lieu d'être.
 var orphanCapabilityAllowlist = map[string]string{}

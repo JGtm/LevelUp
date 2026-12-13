@@ -287,7 +287,6 @@ export const EN_TEXT = {
       'Bonus = assists ÷ 3: in KDA, 3 assists count as 1 kill (KDA = (kills + assists/3) − deaths). The series stacks that bonus on top of the match kills; it is hidden by default.',
     assistsTitle: 'Assists',
     kdaTitle: 'KDA',
-    accuracyTitle: 'Accuracy',
     avgLifeTitle: 'Avg lifespan',
     performanceTitle: 'Performance',
     maxSpreeTitle: 'Max killing spree',
@@ -326,9 +325,8 @@ export const EN_TEXT = {
     environment: 'Fall, environment',
     killsShare: (kills, sharePct) => `${kills} kill${kills > 1 ? 's' : ''} (${sharePct}% of theirs)`,
   },
-  weaponAccuracy: {
-    title: 'Accuracy by role',
-    shotsLabel: 'Shots',
+  precision: {
+    weaponListLabel: 'Weapon',
   },
   killMechanics: {
     title: 'Kill mechanics',

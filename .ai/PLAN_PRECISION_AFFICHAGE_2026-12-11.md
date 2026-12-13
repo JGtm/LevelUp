@@ -343,40 +343,58 @@ jsdom). Aucune ligne cochée sans preuve.
 Résultats dans `.ai/annexes_precision_affichage/etape0.md`, un paragraphe par point, chacun marqué vérifié ou déduit.
 Si un résultat contredit une décision ou un contrat, le pilote corrige le plan avant de lancer les pistes.
 
-- [ ] **0.1** DuckDB 1.5.6 : l'ajout de colonne sur `match_weapon_accuracy` (avec son index) passe-t-il ? Essai sur
+- [x] **0.1** DuckDB 1.5.6 : l'ajout de colonne sur `match_weapon_accuracy` (avec son index) passe-t-il ? Essai sur
   une base `:memory:` par un test Go jetable non versionné, ou sur une copie, jamais sur la base vivante. Verdict :
   variante A ou B (3.1).
-- [ ] **0.2** Sur 20 artefacts du parc (`couches-629f91be4244`) : même forme d'identifiant d'arme dans `hits[].w` et
+- [x] **0.2** Sur 20 artefacts du parc (`couches-629f91be4244`) : même forme d'identifiant d'arme dans `hits[].w` et
   `shotStats[].weapons[].w` ; par (joueur, arme), têtes comptées contre touches du bilan (cas où têtes > touches :
   nombre ; règle : borner à la valeur des touches) ; présence d'un indicateur de lecture des catégories (D-10).
-- [ ] **0.3** Surface de la façade du décodeur : lire `doc.Hits` et `Category` dans `sync/replayartifacts`
+- [x] **0.3** Surface de la façade du décodeur : lire `doc.Hits` et `Category` dans `sync/replayartifacts`
   ajoute-t-il un identifiant compté par `archlint/film_facade_surface_test.go` ? Si oui, plafond à monter avec motif
   ou lecture par `decfilm`.
-- [ ] **0.4** Compteur du jeu : champs de tirs et touches par joueur et par match (canonique, `match_participants`)
+- [x] **0.4** Compteur du jeu : champs de tirs et touches par joueur et par match (canonique, `match_participants`)
   pour Infinite et Halo 5 ; repli D-12.
-- [ ] **0.5** Endpoints : réponse de l'onglet Arsenal du match (`match_emprise` ?), entrée de session, Synthèse,
+- [x] **0.5** Endpoints : réponse de l'onglet Arsenal du match (`match_emprise` ?), entrée de session, Synthèse,
   Séries, Escouade, Tendances ; où vivent `weapon_accuracy` et la série `accuracy` d'Escouade, et leurs lecteurs.
   Taille estimée de `precision_series` sur le plus gros profil du poste (requête SQL : matchs × armes). Au-delà de
   300 ko, le pilote décide avant B5 (Découverte).
-- [ ] **0.6** Les quatre chargements de la précision par arme des services (`synthesis_service.go`,
+- [x] **0.6** Les quatre chargements de la précision par arme des services (`synthesis_service.go`,
   `timeseries_service.go`, `session_page_frag_distribution.go`, `teammates_squad_charts_weapons_accuracy.go`) : même
   forme, prêts pour le helper unique de B5 (règle 6).
-- [ ] **0.7** Front : carte et en-tête (titre, (i), outils, contexte), primitive d'infobulle HTML, liste déroulante,
+- [x] **0.7** Front : carte et en-tête (titre, (i), outils, contexte), primitive d'infobulle HTML, liste déroulante,
   icônes de tri, jetons de couleur existants proches (skill `color-tokens`), API de `Heatmap2DChart` (formateur
   d'infobulle, ligne en gras, case vide), wrapper ECharts à deux axes pour Séries.
-- [ ] **0.8** Témoins : hash de `openapi.yaml` et de `generated.ts` ; liste des fichiers des blocs gardés (D-4) et de
+- [x] **0.8** Témoins : hash de `openapi.yaml` et de `generated.ts` ; liste des fichiers des blocs gardés (D-4) et de
   leurs tests ; disposition actuelle du résumé de Séries (l'ancien graphe est apparié à la tendance FDA) et de la
   section des frags d'Escouade.
-- [ ] **0.9** Escouade : le service sert-il déjà la précision du film pour Infinite ? La série `accuracy` des points
+- [x] **0.9** Escouade : le service sert-il déjà la précision du film pour Infinite ? La série `accuracy` des points
   de performance a-t-elle un autre lecteur (règle 18) ?
-- [ ] **0.10** Libellés de contexte existants : période de Synthèse, période des filtres d'Escouade, date de session.
-- [ ] **0.11** Libellés d'armes : résolus dans la langue de la requête (ADR 0040) par `attachWeaponLabels` ?
-- [ ] **0.12** Modèle du rattrapage au démarrage : `sync/kickoff/backfill.go`, `api/wire/registry_kickoff_revision.go`
+- [x] **0.10** Libellés de contexte existants : période de Synthèse, période des filtres d'Escouade, date de session.
+- [x] **0.11** Libellés d'armes : résolus dans la langue de la requête (ADR 0040) par `attachWeaponLabels` ?
+- [x] **0.12** Modèle du rattrapage au démarrage : `sync/kickoff/backfill.go`, `api/wire/registry_kickoff_revision.go`
   (écrivain partagé par rafales, révision rangée seulement après succès complet). Coût de lecture d'un artefact
   (temps et mémoire pour un artefact, extrapolé au parc).
 
 Gate de 0 : l'annexe existe, chaque point a un verdict, le plan est corrigé (section « Résultats de l'étape 0 »
 ajoutée ici).
+
+### Résultats de l'étape 0 (2026-12-12, close)
+
+Annexe : `.ai/annexes_precision_affichage/etape0.md`, un paragraphe par point (0.1 à 0.12, vérifié ou déduit), puis
+« Écarts avec le plan » (E-1 à E-19). Les sections « Étape 0 ter » et « Corrections du plan après la décision E-1 » de
+l'annexe sont **obsolètes** (piste abandonnée) : ne pas les appliquer.
+
+- Stockage : **variante A** (ajout de colonne accepté par DuckDB 1.5.6, vérifié).
+- E-1 : tranché par le user, plan inchangé (section 10).
+- **Corrections retenues par le pilote, qui font foi sur le texte du plan** (texte exact dans l'annexe, « Écarts avec le
+  plan ») : E-2 (seuil D-11 : au moins 0,05 % des touches et au moins 50 têtes ; MA40 « à tête »), E-3, E-4, E-5, E-6,
+  E-7, E-8 (Séries : « Toutes armes » et liste des armes dans la réponse, série d'une arme chargée à la sélection, points
+  compacts), E-9, E-10, E-11 (rattrapage = tâche de fond à part, reprenable par `projection_rev`, lecture réduite,
+  lancée après la tâche des révisions de notes ; la migration ajoute `head_hits` et `projection_rev`), E-12, E-13
+  (contrôles par mois de match), E-14, E-16, E-17, E-18, E-19.
+- E-15 : découverte (section 11), F3.2 garde la disposition actuelle.
+- Coût du rattrapage (0.12) : 7 min 49 s pour 1 463 rejeux en lecture complète, tas maximal 294 Mo ; lecture réduite
+  environ trois fois plus rapide (vérifié sur disque déjà lu).
 
 ## 6. Piste B — données et API (Go)
 
@@ -387,16 +405,26 @@ que persist, sync, migration ou `platform/duckdb` sont touchés ; `go test ./int
 
 ### B1 — migration, projection, persistance (Sonnet ; worktree `prec-donnees`)
 
-- [ ] B1.1 Migration (variante de 0.1), nom `shared_match_weapon_accuracy_head_hits_v1`, ordre après
+- [x] B1.1 Migration (variante de 0.1), nom `shared_match_weapon_accuracy_head_hits_v1`, ordre après
   `shared_match_weapon_accuracy_v1`, idempotente ; instantané de schéma à jour (`schema_snapshot_test.go`).
-- [ ] B1.2 `persist.WeaponAccuracyWeapon.HeadHits *int64` ; validation (≥ 0, ≤ arrondi supérieur des touches) ;
+  Faite : `head_hits INTEGER` ET `projection_rev VARCHAR` (E-11), vue recréée ; preuve `internal/migration/steps_shared_weapon_accuracy_head_hits_test.go`
+  (colonnes, vue, anciennes lignes NULL, idempotence). Aucun instantané de schéma versionné : `schema_snapshot_test.go` est un test de
+  l'outil, le plancher `canonicalOrderFloor` passe à 254. Le nom de la migration est `shared_match_weapon_accuracy_head_hits_v1`.
+- [x] B1.2 `persist.WeaponAccuracyWeapon.HeadHits *int64` ; validation (≥ 0, ≤ arrondi supérieur des touches) ;
   INSERT de la colonne ; tests unitaires et d'intégration du persister (NULL et valeur).
-- [ ] B1.3 `ProjeterPrecisionParArme` compte les têtes depuis `doc.Hits` (auteur = joueur, catégorie `Headshot`,
+  Faite, avec `WeaponAccuracyBatch.ProjectionRev` ; preuve `weapon_accuracy_persister_test.go` (`EcritLesTetesEtLaRevision`,
+  `SansRevisionLaColonneResteNull`, `RefuseDesTetesIncoherentes`).
+- [x] B1.3 `ProjeterPrecisionParArme` compte les têtes depuis `doc.Hits` (auteur = joueur, catégorie `Headshot`,
   arme par `identifiantDArme`), règle D-10, bornage de 0.2 ; bots exclus comme aujourd'hui. Tests sur document
   construit : têtes connues, inconnues, arme sans tête, touche sans arme, touche d'un bot.
-- [ ] B1.4 `analysis/weaponprecision.ProjectionRev` déclarée (valeur datée) ; aucun lecteur avant B2.
-- [ ] B1.5 Commande `backfill-weapon-accuracy` : aide mise à jour (têtes), comportement inchangé sinon.
-- [ ] B1.6 Skill `db-schema` : colonne (ou table) documentée.
+  Faite dans `sync/replayartifacts/weaponaccuracy.go` (`ProjeterPrecision` sur trois champs, `ProjeterPrecisionParArme` en enveloppe) ; bornage = arrondi
+  supérieur des touches du bilan et tirs (E-5) ; preuve `weaponaccuracy_test.go` (têtes par arme, inconnues, une catégorie suffit, bornage).
+- [x] B1.4 `analysis/weaponprecision.ProjectionRev` déclarée (valeur datée) ; aucun lecteur avant B2.
+  Faite (`revision.go`, `2026-12-12.1`, plus la clé `SyncMetaKey`) ; lue par la projection, qui la range sur chaque passe.
+- [x] B1.5 Commande `backfill-weapon-accuracy` : aide mise à jour (têtes), comportement inchangé sinon.
+  Faite : texte d'aide de `cmd/levelup/main.go` (`TestAideBackfillChaqueEntreePorteSonTexte` passe).
+- [x] B1.6 Skill `db-schema` : colonne (ou table) documentée.
+  Faite : section `match_weapon_accuracy` de `.claude/skills/db-schema/SKILL.md`.
 
 Gate B1 : gates communs ; puis, sur le poste, serveur arrêté, `go run ./cmd/levelup backfill-weapon-accuracy --force`
 (lit les artefacts un par un, ne cuit rien) ; requête DuckDB (CLI 1.5.6, lecture seule) : part des lignes à têtes
@@ -407,15 +435,26 @@ retouche du seuil sans le pilote.
 
 ### B2 — rattrapage au démarrage (Sonnet ; même worktree, après B1)
 
-- [ ] B2.1 `sync/weaponprecision.Backfill` (ou nom relevé en 0.12) : une fonction, appelée au démarrage quand
+- [x] B2.1 `sync/weaponprecision.Backfill` (ou nom relevé en 0.12) : une fonction, appelée au démarrage quand
   `weapon_accuracy_revision` du `sync_meta` partagé diffère de `ProjectionRev`, et par la commande. Artefact par
   artefact, écritures par rafales courtes sous l'écrivain partagé, jamais de cuisson ; révision rangée seulement si
   toute la passe a réussi ; un échec se journalise (`slog.ErrorContext`) et laisse la révision.
-- [ ] B2.2 Câblage dans `api/wire` à côté de la révision du coup d'envoi ; ordre au démarrage relevé en 0.12.
-- [ ] B2.3 Profils : actif sur `hosted`, `desktop` et `dev` ; capacité du titre (`CapFilmWeaponAccuracy`) ; jamais en
+  Fait, version E-11 : `internal/sync/weaponprecision` (`Backfill`, `ApplyRevision`), lecture réduite `replayartifacts.LireDocumentPrecision`
+  (trois champs), reprise par `projection_rev`, rafales de 100 sous l'écrivain partagé, attente de la fin d'une partie (`HeavyAllowed`), révision rangée
+  seulement sans échec d'écriture, segment refusé ni artefact illisible (relu une fois, puis `ErrUnreadable` : le passage suivant ne relit que les matchs en retard) ; un artefact absent ne retient pas la révision ; la passe attend aussi la fin d'une partie avant chaque rafale d'écriture.
+  La commande `backfill-weapon-accuracy` appelle `Backfill` (reprise par révision au lieu de la présence dans la vue ; options inchangées).
+  Preuves : `sync/weaponprecision/backfill_integration_test.go`, `cmd/levelup/cmd_backfill_weapon_accuracy_integration_test.go`.
+- [x] B2.2 Câblage dans `api/wire` à côté de la révision du coup d'envoi ; ordre au démarrage relevé en 0.12.
+  Fait (E-11) : tâche `taskWeaponPrecision` (`exceptDemo`, suivie), lancée après `scoringRevisionTask` dans `cmd/server/boot_crons.go`, câblage
+  `api/wire/registry_weapon_precision.go` ; pas d'étape de `scoringrevision`.
+- [x] B2.3 Profils : actif sur `hosted`, `desktop` et `dev` ; capacité du titre (`CapFilmWeaponAccuracy`) ; jamais en
   `demo`.
-- [ ] B2.4 Tests : révision égale = rien ; différente = passe puis révision rangée ; échec partiel = révision non
+  Fait (E-12) : titres filtrés par `CapFilmWeaponAccuracy` (`weaponPrecisionSlugs`, test `TestWeaponPrecisionSlugs_SeulsLesTitresAvecLaCapacite`) ;
+  profils par `taskPolicies` (`TestBackgroundTasks_DeclarationParProfil` et le test de démo).
+- [x] B2.4 Tests : révision égale = rien ; différente = passe puis révision rangée ; échec partiel = révision non
   rangée ; titre sans capacité = rien. Test d'intégration DuckDB.
+  Faits : `TestApplyRevision_RevisionEgale_NeFaitRien`, `..._RevisionDifferente_PasseEnsuiteRevisionRangee`, `TestBackfill_ReprendSansRefaire...`,
+  `..._EchecPartiel_LaRevisionNEstPasRangee`, `..._ArtefactIllisible_RetientLaRevisionEtSeuleLaReprendreLeRetard`, `..._ArtefactAbsent_NeRetientPasLaRevision`, `TestBackfill_AttendLaFinDeLaPartie` et `...AvantDEcrire` (DuckDB sur fichier temporaire).
 
 Revue adversariale B1 + B2 (Sonnet, une ronde, skill `adversarial-review` + `levelup-revue`, lentilles anti-ART et
 écrivain unique) ; P0 et P1 corrigés avant B4.
@@ -426,37 +465,64 @@ Revue adversariale B1 + B2 (Sonnet, une ronde, skill `adversarial-review` + `lev
 joueur et arme (`port` de B4, forme fixée ici : match_id, xuid, weapon_id, shots, hits, approx, head_hits *int64,
 sufficient) et compteur du jeu par match ; ensemble des armes à tête.
 
-- [ ] B3.1 `BuildBlock` : bloc d'un périmètre (D-12, D-13), états de tête, `BarShare`, matchs incomplets, `Detail`.
-- [ ] B3.2 `HeadCapableWeapons` : seuil D-11 sur des totaux par arme.
-- [ ] B3.3 `BuildSeries` : points par match pour Séries (3.2).
-- [ ] B3.4 `BuildTrendsRows` : lignes de Tendances (D-13, D-16) en réutilisant le cadre de `analysis/trends`
+- [x] B3.1 `BuildBlock` : bloc d'un périmètre (D-12, D-13), états de tête, `BarShare`, matchs incomplets, `Detail`.
+- [x] B3.2 `HeadCapableWeapons` : seuil D-11 sur des totaux par arme.
+- [x] B3.3 `BuildSeries` : points par match pour Séries (3.2).
+- [x] B3.4 `BuildTrendsRows` : lignes de Tendances (D-13, D-16) en réutilisant le cadre de `analysis/trends`
   (mois, horizons, z) sans le dupliquer : exposer ce qui manque dans `analysis/trends` plutôt que recopier.
-- [ ] B3.5 Tests de table : cas de la maquette (BR75 212 / 91 / 26 ; Fiesta ; film incomplet ; arme sans tête ; Halo 5) ;
+- [x] B3.5 Tests de table : cas de la maquette (BR75 212 / 91 / 26 ; Fiesta ; film incomplet ; arme sans tête ; Halo 5) ;
   sommes de touches fractionnaires ; mois sous 5 matchs ; horizon sous 10 matchs.
 
 ### B4 — port et dépôt (Sonnet ; worktree `prec-api` ; après B1)
 
-- [ ] B4.1 `port.WeaponAccuracyRow` gagne `HeadHits *int64` et `HeadKnownHits float64` ; nouvelle méthode
+- [x] B4.1 `port.WeaponAccuracyRow` gagne `HeadHits *int64` et `HeadKnownHits float64` ; nouvelle méthode
   `LoadWeaponAccuracyByMatch` (lignes par match, même filtre) ; `LoadWeaponHeadTotals` (totaux par arme sur la base,
   pour D-11).
-- [ ] B4.2 Dépôt `platform/duckdb` : lecture par `match_weapon_accuracy_latest` seule ; Halo 5 rend `HeadHits` nul ;
+  Fait, avec `LoadMatchShotCounters` (E-7) et la réunion des identifiants (E-3). `LoadWeaponAccuracyByMatch` rend des
+  `port.WeaponAccuracyMatchRow` (la `domain.WeaponPrecisionRow` de B3, plus libellé et classe), clé d'arme en chaîne
+  (E-4), lignes insuffisantes transmises, touches au centième non plafonnées ; `LoadWeaponHeadTotals` rend des
+  `weaponprecision.WeaponHeadTotal` (lignes suffisantes aux têtes connues seulement). Code : `platform/duckdb/weapon_accuracy_bymatch_repo.go`.
+- [x] B4.2 Dépôt `platform/duckdb` : lecture par `match_weapon_accuracy_latest` seule ; Halo 5 rend `HeadHits` nul ;
   `ErrCapabilityNotSupported` inchangé. Tests sur DuckDB `:memory:`.
-- [ ] B4.3 Capacité fine `film.weapon_head_hits` dans `config/titles/halo_infinite/mappings/capabilities.toml` et
+  Fait ; preuves `weapon_accuracy_bymatch_repo_test.go` (réunion Bandit, têtes nil, ligne native, aucune source, totaux, compteur,
+  agrégé avec têtes).
+- [x] B4.3 Capacité fine `film.weapon_head_hits` dans `config/titles/halo_infinite/mappings/capabilities.toml` et
   `games/capabilities.go` ; servie au front par le bootstrap.
+  Faite : clé fine `film.weapon_head_hits` et pendant de titre `weapon_head_hits` (`title.CapWeaponHeadHits`, déclaré pour Halo
+  Infinite, listé par le bootstrap dans `available_titles[].capabilities`), égalité tenue par `TestWeaponHeadHitsCoarseFineMirror`.
 
 ### B5 — services et contrats des pages (Sonnet ; worktree `prec-api` ; après B3 et B4)
 
-- [ ] B5.1 Helper unique de chargement (best-effort, journalisation actuelle conservée) appelé par les quatre services ;
+- [x] B5.1 Helper unique de chargement (best-effort, journalisation actuelle conservée) appelé par les quatre services ;
   garde-rail : test qui refuse tout autre appel à `LoadWeaponAccuracyAggregated` ou `LoadWeaponAccuracyByMatch` hors
   du helper (règle 6).
-- [ ] B5.2 Match (endpoint de 0.5), Sessions, Synthèse, Escouade, Séries, Tendances : champs de 3.2 ; anciens champs
+  Fait : `service/weaponprecisionload` (`Load`, `LoadBlock`, `Data.Block/Series/TrendsRows`) appelé par les six pages ;
+  garde-rail `archlint/weapon_precision_chargement_unique_test.go` (quatre méthodes de lecture, AST, avec preuve que le garde mord).
+- [x] B5.2 Match (endpoint de 0.5), Sessions, Synthèse, Escouade, Séries, Tendances : champs de 3.2 ; anciens champs
   retirés (`weapon_accuracy` partout, `SynthesisWeaponAccuracyEntry`, `SquadWeaponAccuracy`, série `accuracy`
   d'Escouade selon 0.9).
-- [ ] B5.3 Locale de la requête dans les clés de cache serveur touchées (ADR 0040).
-- [ ] B5.4 Tests de service (ports simulés) par page, dont Halo 5 et capacité absente ; tests `httptest` des handlers
+  Fait : `combat_tab.precision` (Match), `precision` des deux entrées de session, `precision` (Synthèse), `precision`
+  `{weapons, players}` (Escouade), `precision_series` (Séries, paramètre de requête `precision_weapon`), `weapon_precision`
+  (Tendances). Libellés de contexte 4.2 à 4.7 : composés par le front, pas par le serveur. « Toutes armes » et les noms d'armes
+  suivent la langue de la requête (catalogue `i18n/messages/precision.toml`). Escouade des Tendances : `weapon_precision` absent
+  (service d'équipe non touché, D-16).
+- [x] B5.3 Locale de la requête dans les clés de cache serveur touchées (ADR 0040).
+  Sans objet pour le cache : aucune de ces pages n'a de cache serveur de réponse. Preuve de la langue : test de service
+  `TestWeaponPrecisionPages_LibellesDeLaLangueDeLaRequete` sur toutes les langues de `i18n.Locales()`.
+- [x] B5.4 Tests de service (ports simulés) par page, dont Halo 5 et capacité absente ; tests `httptest` des handlers
   touchés.
-- [ ] B5.5 `openapi.yaml` régénéré, `make generate-types`, `lib/api/types.ts` réexporte les nouveaux types et retire
+  Faits : `service/weapon_precision_pages_test.go`, `service/teammates/teammates_weapon_accuracy_test.go`,
+  `service/weaponprecisionload/load_test.go`, `api/handlers/weapon_precision_contract_test.go`.
+- [x] B5.5 `openapi.yaml` régénéré, `make generate-types`, `lib/api/types.ts` réexporte les nouveaux types et retire
   les anciens.
+  Fait ; diff de `openapi.yaml` : aucun chemin ne change ; schémas ajoutés `PrecisionBlock`, `PrecisionHead`, `PrecisionLine`,
+  `PrecisionMatchRef`, `PrecisionSeries`, `PrecisionSeriesPoint`, `PrecisionSeriesWeapon`, `SquadPrecision`, `SquadPrecisionPlayer`,
+  `SquadPrecisionWeapon`, `TrendsWeaponCells`, `TrendsWeaponHorizonCell`, `TrendsWeaponMonthCell`, `TrendsWeaponPrecision`,
+  `TrendsWeaponRow` ; retirés `SquadWeaponAccuracy`, `SquadWeaponAccuracyBar`, `SynthesisWeaponAccuracyEntry` ; modifiés
+  `MatchCombatTab`, `SessionCompareEntry`, `SquadPerformanceSeriesPoint`, `SynthesisPageV2Response`, `TeammatesPageResponse`,
+  `TimeseriesPageResponse`, `TrendsPageResponse`. Avant : openapi sha256 `d8dc028a...3ca07`, generated.ts sha256 `02315871...3142a7e`
+  (égaux à l'annexe 0.8). Retraits côté web : lectures des anciens champs et fichiers devenus sans lecteur (voir le journal) ; aucun
+  bloc neuf branché (F2 à F5).
 
 Gate B5 : gates communs + test de contrat ; témoin : le diff de `openapi.yaml` ne contient que les ajouts et retraits
 listés en B5.2 (comparé au hash de 0.8).
@@ -470,73 +536,113 @@ seulement, jamais de navigateur.
 
 ### F1 — composant partagé (Opus ; worktree `prec-bloc` ; démarre après l'étape 0)
 
-- [ ] F1.1 `components/precision/PrecisionBlock.tsx` (+ sous-fichiers sous 500 lignes) : section 4.1, états C1 à C12.
-- [ ] F1.2 `precisionBlock.logic.ts` : largeurs, formats, tri, choix de légende, textes d'infobulle (4.8) ; tests.
-- [ ] F1.3 `PrecisionSortControl` (liste + bouton) contrôlé de l'extérieur (pour la comparaison).
-- [ ] F1.4 Jetons `--ac-precision-head`, `--ac-precision-body`, `--ac-precision-unknown` (valeurs clair et sombre de
+- [x] F1.1 `components/precision/PrecisionBlock.tsx` (+ sous-fichiers sous 500 lignes) : section 4.1, états C1 à C12.
+  Sous-fichier `PrecisionRow.tsx` (ligne à barre, ligne grisée) ; variante étroite sur la largeur du bloc (conteneur
+  `precision`, 35rem), pas de la fenêtre (garde `grillesSurConteneur`).
+- [x] F1.2 `precisionBlock.logic.ts` : largeurs, formats, tri, choix de légende, textes d'infobulle (4.8) ; tests.
+- [x] F1.3 `PrecisionSortControl` (liste + bouton) contrôlé de l'extérieur (pour la comparaison).
+- [x] F1.4 Jetons `--ac-precision-head`, `--ac-precision-body`, `--ac-precision-unknown` (valeurs clair et sombre de
   la maquette : `#c0267e` / `#f472b6`, `#2f6fe0` / `#5b9cff`, `#9aa3b5` / `#6b7280`), déclarés selon le skill
   `color-tokens` ; fond de piste = jeton de piste existant.
-- [ ] F1.5 Dictionnaire typé `Record<Locale, T>` du composant, fr et en complets.
-- [ ] F1.6 Page de démonstration absente : les états sont prouvés par les tests (C1 à C12).
+  Fait selon E-9, sur les QUATRE palettes de jetons (`spartan` n'en est pas une) ; valeurs ajustées par le test
+  `precisionTokens.test.ts` (3:1 sur carte et piste des deux thèmes, séparation sous daltonisme) : défaut `#EA299B`,
+  `#2F6FE0`, `#6E7069` ; Okabe-Ito tête vermillon, Cividis tête ocre, Tol Bright tête rouge vif.
+- [x] F1.5 Dictionnaire typé `Record<Locale, T>` du composant, fr et en complets.
+- [x] F1.6 Page de démonstration absente : les états sont prouvés par les tests (C1 à C12).
 
 ### F2 — Match, Sessions, Synthèse (Sonnet ; worktree `prec-pages` ; après B5 et F1)
 
-- [ ] F2.1 Arsenal du match (D-19, 4.2).
-- [ ] F2.2 Sessions pleine page : la clé `weapon_accuracy` de `_sections.ts` rend le bloc (renommer la clé si son nom
+- [x] F2.1 Arsenal du match (D-19, 4.2).
+  Fait : `MatchPrecisionCard` après `MatchFragCard` dans « Frags et armes » (contexte « carte · mode », armes par tirs, cadres
+  « film incomplet » et « film absent ») ; preuves `match-view/matchPrecision.logic.test.ts`, `MatchViewTabArsenal.precision.test.tsx` (C13, C20, C22).
+- [x] F2.2 Sessions pleine page : la clé `weapon_accuracy` de `_sections.ts` rend le bloc (renommer la clé si son nom
   ne dit plus vrai, dans les deux tables) ; note des films incomplets.
-- [ ] F2.3 Comparaison : `precisionCompare.logic.ts` (union, ordre commun, lignes grisées), état de tri au niveau de
+  Fait : clé renommée `precision` (ordre et groupe de `_sections.ts`, présence `hasPrecisionBlock`), carte `SessionPrecisionCard`, note C14
+  (`sessionPrecision.logic.ts`) ; preuves `sessionPrecision.logic.test.ts`, `SessionPrecisionCard.test.tsx`, `SessionPrecisionPage.test.tsx`.
+- [x] F2.3 Comparaison : `precisionCompare.logic.ts` (union, ordre commun, lignes grisées), état de tri au niveau de
   `SessionDetailPage`, transmis aux deux colonnes ; tri dans la colonne principale seulement.
-- [ ] F2.4 Synthèse (4.4).
-- [ ] F2.5 Remplacement des interfaces provisoires de F1 par les réexports de `lib/api/types.ts`.
-- [ ] F2.6 Query keys : aucune neuve si les données arrivent par les réponses existantes ; sinon `lib/query/keys.ts`.
+  Fait : état tenu par `useSessionPrecisionBindings` (appelé par la page), commande dans la colonne principale seulement ; preuves
+  `precisionCompare.logic.test.ts` (C12, C15), `SessionPrecisionCard.test.tsx`, `SessionPrecisionPage.test.tsx` (page, deux colonnes).
+- [x] F2.4 Synthèse (4.4).
+  Fait : `SynthesisPrecisionCard` en rangée 3 de la vue d'ensemble, vingt armes au plus (`synthesisPrecision.logic.ts`), contexte par
+  `periodContextLabel` (`components/shell/_filter_pills/periodLabel.ts`, clés `common.period.*`) ; porte rebranchée sur la capacité web
+  `weapon_accuracy` ; preuves `synthesisPrecision.logic.test.ts`, `SynthesisPage.precision.test.tsx`, `periodLabel.test.ts` (C16, C20, C22).
+- [x] F2.5 Remplacement des interfaces provisoires de F1 par les réexports de `lib/api/types.ts`.
+  Fait : `precision.types.ts` supprimé, le composant lit `PrecisionBlock` / `PrecisionLine` de `lib/api/types.ts` ; les quatre entrées datées de
+  `response-types.guard.test.ts` retirées.
+- [x] F2.6 Query keys : aucune neuve si les données arrivent par les réponses existantes ; sinon `lib/query/keys.ts`.
+  Aucune clé neuve : les blocs arrivent par les réponses du match, des Sessions et de la Synthèse.
 
 ### F3 — Séries temporelles (Sonnet ; worktree `prec-series` ; après B5 et F1)
 
-- [ ] F3.1 Wrapper ECharts sous `components/charts/` (ou extension de l'existant relevé en 0.7) ; 4.6.
-- [ ] F3.2 Carte dans `TimeseriesPage.summary.tsx` à la place de l'ancien graphe ; disposition relevée en 0.8 tenue
+- [x] F3.1 Wrapper ECharts sous `components/charts/` (ou extension de l'existant relevé en 0.7) ; 4.6.
+- [x] F3.2 Carte dans `TimeseriesPage.summary.tsx` à la place de l'ancien graphe ; disposition relevée en 0.8 tenue
   (appariement avec la tendance FDA).
 
 ### F4 — Escouade (Sonnet ; worktree `prec-escouade` ; après B5 et F1)
 
-- [ ] F4.1 Bloc par joueur à la place de « Précision par rôle » dans `SquadFragSection` ; liste « Arme » ; 4.5.
-- [ ] F4.2 Carte « Précision » retirée de `SquadPerformanceCharts` (et libellés).
+- [x] F4.1 Bloc par joueur à la place de « Précision par rôle » dans `SquadFragSection` ; liste « Arme » ; 4.5. Disposition d'avant rétablie : [Répartition | Précision] en deux colonnes quand la réponse porte des joueurs, Répartition seule sinon. Contexte de la période composé dans `squadPrecision.logic.ts` (pas de helper commun avant F2).
+- [x] F4.2 Carte « Précision » retirée de `SquadPerformanceCharts` (et libellés) : carte déjà absente (B5) ; `accuracyTitle` et `weaponAccuracy` retirés du dictionnaire fr et en.
 
 ### F5 — Tendances (Sonnet ; worktree `prec-tendances` ; après B5)
 
-- [ ] F5.1 `TendancesWeaponPrecision.tsx` + logique (réutiliser `tendancesMatrix.logic.ts`, ne pas le recopier) ;
-  4.7 ; masquée en vue Escouade.
+- [x] F5.1 `TendancesWeaponPrecision.tsx` + logique (réutiliser `tendancesMatrix.logic.ts`, ne pas le recopier) ;
+  4.7 ; masquée en vue Escouade. Fait avec E-10 (infobulle de case vide, graisse par ligne, case d'espacement ; le mode `hatched` existait déjà, c'est le défaut du wrapper).
 
 ### F6 — retraits (Haiku ; worktree d'intégration ; après F2 à F5)
 
 Liste fermée : `components/charts/WeaponAccuracyChart.tsx` et son test ; `features/squad/SquadWeaponAccuracyBarsChart.tsx`,
 `features/squad/charts/squadWeaponAccuracyBarsChart.ts` et leurs tests ; clés de traduction devenues sans lecteur
 (squad, synthesis, session, timeseries) ; `weapon_accuracy` de `lib/capabilities/capabilities.ts` si plus lu ;
-prédicats `weapon_accuracy` de `sessionEmprise.logic.ts` remplacés. Gate : recherche des anciens noms = 0 résultat
+prédicats `weapon_accuracy` de `sessionEmprise.logic.ts` remplacés ; `components/charts/ApproximateLegend.tsx` et son
+test s'il n'a plus de lecteur (ajout du pilote, 2026-12-12, découverte de F1). Ajouts du pilote (2026-12-12, retour de B5) :
+`port.WeaponAccuracyRow` et `LoadWeaponAccuracyAggregated` s’ils n’ont plus d’appelant de production (règle 7) ; retrait
+de l’exception datée `weapon_accuracy` de `orphanCapabilityAllowlist` et des quatre entrées datées de
+`response-types.guard.test.ts` (types provisoires de F1, retirés en F2.5). Gate : recherche des anciens noms = 0 résultat
 hors `.ai/` ; vitest des dossiers touchés ; `make check-types`.
+
+Ajouts du pilote (2026-12-12, après l'intégration de F2 à F5) :
+- `features/squad/squadPrecision.logic.ts` importe encore `components/precision/precision.types`, que F2 a supprimé :
+  passer aux types de `@/lib/api/types` et retirer le cast ; vérifier de même l'appel de `precisionTooltipLines` de F3 ;
+- libellé de période : F4 a écrit le sien dans `squadPrecision.logic.ts`, F2 a posé `periodContextLabel`
+  (`components/shell/_filter_pills/periodLabel.ts`) : une seule fonction (règle 6), étendue aux sessions si Escouade l'exige ;
+- `lint:fields` (gate de la CI) signale quatre littéraux « Précision » / « Accuracy » dans
+  `components/precision/precisionBlock.text.ts` : les faire porter par la source de libellés attendue par ce linter ;
+- `TestOrphanCapabilityAllowlistIsCurrent` est rouge depuis F2 (la capacité est relue) : l'exception datée se retire ici.
+Modèle : Sonnet au lieu de Haiku (motif : corrections d'intégration Go et front, pas seulement des retraits).
+Gate ajouté : `go test ./internal/domain/title/... ./internal/archlint/...`, `go build ./...`, `npm run lint:fields`,
+`npm run lint:colors`, imports entre features.
+
+
+- [x] F6.1 Retraits : `WeaponAccuracyChart`, `ApproximateLegend`, `SquadWeaponAccuracyBars*` déjà retirés par B5 ; la ligne 12 du catalogue des graphes (README) est retirée ; clés `synthesis.charts.weapon_accuracy_title` et `weapon_accuracy_shots_unit` retirées (sans lecteur). `weapon_accuracy` de `capabilities.ts` gardée (lue par la Synthèse). Anciens noms : 0 résultat hors `.ai/`.
+- [x] F6.2 Import cassé de `squadPrecision.logic.ts` : types de `@/lib/api/types`, casts retirés ; l'appel de `precisionTooltipLines` de Séries corrigé (`share` non nul).
+- [x] F6.3 Un seul libellé de période : `periodContextLabel` étendu (sessions, dates d'une période bornée) ; `squadPrecisionContext` s'y appuie ; trois clés `common.period.context_*` ; textes rendus inchangés.
+- [x] F6.4 `lint:fields` : textes du bloc Précision en un fichier par langue (`components/precision/i18n/{fr,en}.ts`, forme admise par le linter) ; aucune exception ajoutée.
+- [x] F6.5 Exception `weapon_accuracy` de `orphanCapabilityAllowlist` retirée ; `port.WeaponAccuracyRow`, `LoadWeaponAccuracyAggregated`, leurs requêtes et le fichier `weapon_accuracy_film_repo.go` retirés avec leurs tests (aucun appelant de production, vérifié par grep).
 
 Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau 4.9 en contrat.
 
 ## 8. Clôture (pilote)
 
-- [ ] 8.1 Intégration des pistes dans `feat/precision-affichage` (avant chaque fusion : tête du worktree = la branche ;
+- [x] 8.1 Intégration des pistes dans `feat/precision-affichage` (avant chaque fusion : tête du worktree = la branche ;
   tous les gardes du front, contrat Go, tests supprimés comparés à la référence).
-- [ ] 8.2 Gates du pilote, en série, journaux lus en entier : `go test ./...` ; `-tags=integration` des paquets
+- [x] 8.2 Gates du pilote, en série, journaux lus en entier : `go test ./...` ; `-tags=integration` des paquets
   touchés ; `make go-api-lint` ; `npx vitest run` complet une fois ; `make check-types` ; imports entre features.
   `make gate-push` n'est pas lancé ici (seulement avant `main`).
-- [ ] 8.3 Témoins : diff d'`openapi.yaml` conforme à B5 ; fichiers des blocs gardés (D-4) et leurs tests sans diff
+- [x] 8.3 Témoins : diff d'`openapi.yaml` conforme à B5 ; fichiers des blocs gardés (D-4) et leurs tests sans diff
   (`git diff --stat` vide sur la liste de 0.8).
-- [ ] 8.4 Données du poste : démarrage du serveur de dev, rattrapage au démarrage observé dans le journal, révision
+- [x] 8.4 Données du poste : démarrage du serveur de dev, rattrapage au démarrage observé dans le journal, révision
   rangée ; requêtes de contrôle de B1 rejouées ; un profil Halo 5 contrôlé par l'API (pas de tête, précision servie).
-- [ ] 8.5 Contrôle des états par le pilote sur les réponses réelles (match classique, Fiesta, film incomplet, session
+- [x] 8.5 Contrôle des états par le pilote sur les réponses réelles (match classique, Fiesta, film incomplet, session
   avec film incomplet, comparaison, Escouade, Séries, Tendances) : « bon » seulement sur preuve complète, sinon
   laissé au user.
-- [ ] 8.6 Lignes de vérification à l'écran ajoutées à l'artefact des vérifications du user (collection `verifs`), une
+- [x] 8.6 Lignes de vérification à l'écran ajoutées à l'artefact des vérifications du user (collection `verifs`), une
   par page et par état de 4.2 à 4.7.
-- [ ] 8.7 Revue finale (Fable) sur le diff cumulé contre `release/v8.3.0`.
+- [x] 8.7 Revue finale (Fable) sur le diff cumulé contre `release/v8.3.0`.
 - [ ] 8.8 Fusion dans `release/v8.3.0` (D-14), branches des pistes supprimées, caches dédiés nettoyés.
-- [ ] 8.9 `.ai/thought_log.md` (entrée de clôture), `.ai/BACKLOG.md` (entrée retirée, ligne dans « Récemment
+- [x] 8.9 `.ai/thought_log.md` (entrée de clôture), `.ai/BACKLOG.md` (entrée retirée, ligne dans « Récemment
   complété »), `.ai/REGISTRE_REPORTS.md` (reports éventuels), `.ai/project_map.md` si un paquet neuf.
-- [ ] 8.10 Gestes de production : aucun propre à ce chantier (rattrapage automatique au démarrage) ; à noter dans
+- [x] 8.10 Gestes de production : aucun propre à ce chantier (rattrapage automatique au démarrage) ; à noter dans
   `.ai/gestes_prod_8_3_0.md` que le premier démarrage en production relit les artefacts de rejeu (durée mesurée en
   0.12).
 
@@ -552,6 +658,12 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 
 ## 10. Blocages connus
 
+- **2026-12-12, E-1 tranché par le user : le plan s'applique tel qu'écrit.** Constat de l'étape 0 (annexe, 0.2,
+  « Étape 0 bis » et « Étude du décodeur ») : aujourd'hui le film ne marque à la tête que la touche mortelle ; une
+  touche à la tête sur bouclier actif n'est portée par aucun champ. Décision du user : la part des têtes compte toutes
+  les touches marquées tête, frag ou non (D-9 inchangée) ; d'autres chantiers, hors de ce plan, comblent les touches à
+  la tête sur bouclier actif. Rien ne change dans les sections 1, 3 et 4 à ce titre.
+
 - Variante de stockage tranchée par 0.1 seulement.
 - Taille de `precision_series` (0.5) : si elle dépasse 300 ko, décision du pilote avant B5.
 - Le rattrapage relit tout le parc au premier démarrage : durée et mémoire mesurées en 0.12 avant B2.
@@ -560,6 +672,66 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 
 (Une ligne par découverte : date, constat, preuve, décision. Aucun correctif hors périmètre.)
 
+- 2026-12-12 — Séries temporelles : quand la précision existe, le graphe « Écart au FDA attendu » n'est déjà plus monté
+  sur Infinite (annexe, E-15). Décision du pilote : F3.2 garde la disposition actuelle ; pas de correctif.
+- 2026-12-12 — `HeadshotMultiplier` tombe sur des touches qui atteignent la vie une fois le bouclier percé (étude du
+  décodeur, 36 films ; déduit : tête non mortelle), contre la lecture « pas une tête » de la mesure de concordance.
+  Non tranché ; D-9 inchangée (`Headshot` seule). Pour les chantiers de la tête sur bouclier actif.
+- 2026-12-12 — F1 : E-9 cite cinq palettes ; `palettes/spartan.ts` est la palette de personnalisation Halo 5, pas une
+  palette de jetons (`pickPalette` en sert quatre). Jetons posés sur les quatre. Pas de correctif.
+- 2026-12-12 — F1 : `components/charts/ApproximateLegend.tsx` n'a que deux lecteurs, `WeaponAccuracyChart` et
+  `SquadWeaponAccuracyBarsChart`, tous deux retirés en F6 ; il deviendra du code mort (règle 7) et n'est pas dans la
+  liste fermée de F6. À ajouter à F6 par le pilote.
+- 2026-12-12 — Le build du jeu n'est rangé nulle part (ni document, ni manifeste, ni base) ; les contrôles se font par
+  mois de match (E-13).
+- 2026-12-12 — B3 : le libellé de « Toutes armes » (`Total.Label`, `TrendsWeaponRow.Label` vide) est laissé à B5 (message i18n) ; `HeadCapableWeapons` somme les identifiants d une même arme par `Key` (clé de registre) mais B4 doit déjà réunir les lignes par match (E-3). Décision du pilote : aucune.
+
+- 2026-12-12 — Revue B1+B2, P2-1 : un échec d’acquisition de l’écrivain arrête la passe du rattrapage jusqu’au
+  prochain démarrage (révision non rangée, conforme à B2.1). Pas de nouvel essai dans la passe : à reprendre hors de ce plan.
+- 2026-12-12 — Revue B1+B2, P3-1 : les matchs sans bilan par arme sont relus à chaque passe reprise (aucune ligne, donc
+  jamais « à jour »). Coût borné à un démarrage par révision ; accepté.
+- 2026-12-12 — B5 : `LoadWeaponAccuracyAggregated` n'a plus d'appelant de production (les quatre services passent par
+  `LoadWeaponAccuracyByMatch`) ; gardé par B4.1, à retirer (code mort, règle 7) avec `port.WeaponAccuracyRow` si plus lu. Non traité.
+- 2026-12-12 — B5 : `precision_weapon` (Séries) ne figure pas dans le schéma de requête de `openapi.yaml` : le corps est lu en
+  `RawBody`. Le type écrit à la main `TimeseriesQueryRequest` de `lib/api/types.ts` porte le champ. Pas de correctif.
+- 2026-12-12 — B4 avait omis `weapon_head_hits` dans `FEATURE_LABEL` (`lib/capabilities/FeatureUnavailable.tsx`, erreur `tsc`) ;
+  corrigé dans le commit de B5.
+- 2026-12-12 — B5 a déjà retiré `WeaponAccuracyChart`, `ApproximateLegend`, `SquadWeaponAccuracyBarsChart`,
+  `squadWeaponAccuracyBarsChart` et leurs tests (sans lecteur après le retrait des anciens champs) : la liste de F6 rétrécit
+  d'autant. Restent pour F2 à F6 : clés de traduction sans lecteur, clé `weapon_accuracy` de `capabilities.ts` et de `_sections.ts`,
+  libellé `accuracyTitle` de `SquadPerformanceCharts`. La capacité `weapon_accuracy` n'a plus de lecteur web : exception datée
+  dans `orphanCapabilityAllowlist` (test de parité des capacités), à retirer dès que F2 à F5 la relisent.
+- 2026-12-12 — Tendances : les libellés d'armes suivent la langue de l'en-tête de la requête (contexte), pas le champ `locale` du corps.
+- 2026-12-12 — Gate de B1 : le MA40 passe le seuil D-11 de justesse (0,059 %, 242 têtes, lignes suffisantes). Seuil inchangé.
+- 2026-12-13 — F6 : clés de manifeste sans lecteur littéral, hors précision par arme, laissées (hors périmètre) : `squad.kpi.avg_accuracy`, `squad.contrib.accuracy_title`, `session.compare.radar_axis_accuracy`, `timeseries.distributions.accuracy_title`, `match_view.team.scoreboard_col_accuracy`, `synthesis.kpi.raw_accuracy`, `synthesis.kpi.top_accuracy` (lecteur dynamique possible, non vérifié). Les tests des fakes de `LoadWeaponAccuracyAggregated` ont été retirés avec la méthode.
+
+- 2026-12-12 — Zone du corps dans le film (session du décodeur, non revérifié par le pilote) : la tête sur bouclier
+  actif est lisible (zone 3) ; le décodeur publiera `zone` par touche et `zones` par arme. Décision du user (relayée) : ce
+  plan ne se rouvre pas ; après publication, la source de `head_hits` passe aux zones dans un chantier suivant, par une
+  nouvelle `ProjectionRev` (le rattrapage B2 relit alors le parc seul). Silhouette par zones sur Synthèse : backlog.
+
+- 2026-12-12 — Décision du user pour la suite (après publication des zones par le décodeur) : les graphes de précision
+  décomposent autant que possible : chaque zone publiée par le décodeur a sa part (tête, torse, bassin, bras gauche,
+  bras droit, jambe gauche, jambe droite, plus « sans zone »). Ce plan livre tête / corps / manqué ; le découpage vient
+  avec le passage aux zones.
+
+- 2026-12-12 — Décision du user pour la suite (zones) : silhouette « Zones touchées » sur Synthèse à côté du bloc
+  Précision (liée au choix de l’arme, « Toutes armes » par défaut) et en petit dans l’onglet Arsenal du match ; barres
+  décomposées par zone sur toutes les pages du bloc ; pas de silhouette sur Sessions, Escouade, Séries ni Tendances ;
+  matchs sans zone = silhouette grise en pointillé ; Halo 5 sans silhouette ; Tendances : grille « Zones touchées »
+  (zones × 12 mois puis horizons, liste « Arme ») sous la carte « Précision par arme » (accord du user). Maquette :
+  `.ai/annexes_precision_affichage/maquette_zones/index.html` (artefact publié le 2026-12-12, VALIDÉE par le user le 2026-12-12 : silhouette tirée du dessin du user (Mark VII de face, bras en A, visière à encoche), teintes par palette, taille fixe ; version finale validée le 2026-12-13).
+- 2026-12-12 — F2 : la Synthèse relit la capacité web `weapon_accuracy` (`SynthesisPage.tsx`) : l'exception datée de
+  `orphanCapabilityAllowlist` (`capabilities_parity_test.go`) devient périmée pour `TestOrphanCapabilityAllowlistIsCurrent`
+  (capacité accordée ET lue). Non retirée par F2 (fichier Go, hors périmètre) : F6 la retire, le test Go reste rouge d'ici là.
+- 2026-12-12 — F2 : ordre commun de la comparaison de sessions, précision « additionnée » lue comme touches réunies sur tirs
+  réunis (et non somme des deux pourcentages, qui classerait une arme utilisée deux fois au-dessus d'une meilleure).
+- 2026-12-12 — F2 : le contexte « Période : 30 jours » de la Synthèse vient de `periodContextLabel` (`components/shell/_filter_pills/periodLabel.ts`),
+  que F4 (Escouade, même libellé de période) doit réutiliser au lieu d'en écrire une seconde copie (règle 6).
+
+- 2026-12-13 — Revue adversariale du front (une ronde, Sonnet) : aucun P0 ; 20 lignes sur 22 tenues, C10 et C18 partielles. Corrigés (41146fed8e) : carte des Séries grisée après retour sur « Toutes armes », ligne grisée « film incomplet » dans la comparaison, infobulle des Séries quand `base_hits` vaut 0, nombres de l aide de Tendances, clé `approximate_hint` sans lecteur. Notés sans traitement (cas que le serveur ne sert pas, ou sans effet visible) : `RangeError` sur une date de match invalide (`precisionSeries.logic.ts`), carte des Séries vide pendant le premier chargement d une arme, capacité web `weapon_head_hits` sans `useCapability` (le bloc lit `head_capable`), « têtes 0 % » si `known` arrive sans `share`.
+- 2026-12-13 — Contrôle 8.5 sur les réponses réelles : les tirs par arme (film) additionnés dépassent le compteur du jeu sur 349 matchs « détail disponible » sur 944 (médiane 1 %, pire 14 %, ex. CTF `8b512df2`), et `base_hits` peut dépasser les touches du compteur. Conforme à D-12 (total = compteur, lignes d armes = film estimé, part et barre en rapports du film), aucune somme affichée : pas de correctif dans ce plan ; écart du décodeur à étudier hors plan. Vu aussi : `incomplete_matches[].map_label` vide dans la vue du match (non exigé) ; 29 sessions de la liste rendent 404 au détail (hors précision, non étudié).
+- 2026-12-13 — Revue finale (Fable) : aucun P0 ; P1-1 (lecture de toute la table à chaque page) et P1-2 (plafond de 20 armes en Sessions) corrigés avec P2-3, P2-4 et P2-5 (8c9f0482e9). Notés sans traitement : P2-1 seuil de 50 têtes, une arme peu jouée d'une petite base (bureau neuf, démo) s'affiche « sans tête » puis bascule quand la base grossit (décision du user demandée le 13/12 : liste figée dans la configuration ou calcul gardé) ; P2-2 les Séries recalculent toute la page au choix d'une arme (perf non mesurée) ; P2-6 seule la Synthèse lit `useCapability('weapon_accuracy')`, `MIN_WEAPON_MONTH_MATCHES` recopie le seuil Go ; P3 passe ancienne écrite après une neuve si un rejeu est régénéré pendant une rafale du rattrapage, Halo 5 sans ligne d'arme dirait « film non lu », case de Tendances identifiée par le libellé, films incomplets décidés par la capacité des têtes.
 ## 12. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-affichage` et de chaque branche de piste,
@@ -568,3 +740,34 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 ## 13. Journal d'exécution
 
 (Une ligne par étape close : date, étape, commit, gate.)
+
+- 2026-12-12 — F1 intégrée dans `feat/precision-affichage` (67321e83d2) ; gate relu par le pilote (vitest du composant
+  71/71). Couleurs : valeurs de départ refusées par le test de contraste (E-9 l'autorise) ; retenues par palette, tête
+  `#EA299B` dans la palette par défaut ; quatre palettes d'interface (`spartan` n'en est pas une).
+- 2026-12-12 — étape 0 close (annexe `etape0.md`) ; E-1 tranché par le user (plan tel qu'écrit) ; corrections E-2 à E-19 retenues.
+- 2026-12-12 — F1 close (composant partagé « Précision », branche `feat/precision-affichage-bloc`) ; gates : vitest
+  `src/components/precision` + `src/lib` (263 fichiers, 2 907 tests), gardes de `components/` et des grilles, `tsc -b`,
+  imports entre features et couleurs propres ; C1 à C12 prouvés par tests.
+- 2026-12-12 — B3 close (branche `feat/precision-affichage-calcul`) : paquet `analysis/weaponprecision`, types dans `domain/weapon_precision.go`, cadre de `analysis/trends` exporté (`trends.Frame`, seuils `MinMatchesMonth` et `MinMatchesCompare`) ; gates : tests `analysis` et `domain`, `archlint`, lint.
+- 2026-12-12 — B1 close en code (migration, persister, projection, aide, skill), gates Go lus ; reste le gate sur les données du poste, fait par le pilote (`backfill-weapon-accuracy --force`, requêtes de contrôle, liste D-11).
+- 2026-12-12 — B2 close en code (rattrapage en tâche de fond, commande sur la même fonction), gates Go lus ; durée sur disque froid à mesurer par le pilote au gate de B2.
+- 2026-12-12 — Gate de B1 sur les données du poste (pilote) : 1 457 matchs écrits, 0 échec, 3 min 18 s ; contrôles propres
+  (annexe, « Gate de B1 sur les données du poste »). Revue adversariale B1+B2 : aucun P0 ni P1 ; P2-2 et P3-2 corrigés
+  dans la piste, P2-1 et P3-1 notés en section 11.
+- 2026-12-12 — correctifs de la revue de B1+B2 : révision retenue par un artefact illisible (relu une fois), attente d'une partie avant chaque rafale d'écriture.
+- 2026-12-12 — B4 close (branche `feat/precision-affichage-api`) : port, dépôt par match, totaux de têtes, compteur du jeu,
+  capacité `film.weapon_head_hits` ; gates : tests `platform/duckdb`, `port`, `games`, `domain`, `service` (unitaires et `-tags=integration`), `archlint`, lint.
+- 2026-12-12 — B5 close (branche `feat/precision-affichage-api`) : services des six pages, helper unique de chargement et son
+  garde-rail, anciens champs retirés, `openapi.yaml` et `generated.ts` régénérés ; gates : tests unitaires et `-tags=integration`
+  de `domain`, `port`, `analysis`, `service`, `api`, `games`, `platform/duckdb`, `contracttest`, `archlint` seul, lint, `tsc`,
+  vitest des dossiers touchés et de `src/lib`.
+- 2026-12-12 — F4 close (branche `feat/precision-affichage-escouade`) : bloc par joueur dans `SquadFragSection`, liste « Arme », lignes grisées ; gates : vitest `src/features/squad` + `src/components/precision` (117 fichiers, 1 129 tests), `tsc -b`, eslint, imports entre features ; C17, C20, C22 prouvés par `SquadPrecisionBlock.test.tsx` et `squadPrecision.logic.test.ts`.
+- 2026-12-12 — F3 close (branche `feat/precision-affichage-series`) : `components/charts/precisionSeriesOption.ts` et `PrecisionSeriesChart.tsx`, carte `TimeseriesPrecisionCard.tsx` et `precisionSeries.logic.ts` (E-8), clé `timeseriesPrecision`, disposition [Précision | FDA] gardée (E-15) ; gates : vitest `features/timeseries`, `components/charts`, `components/precision`, `lib/query`, `lib/accessibility`, `tsc -b`, eslint des fichiers touchés, imports entre features et couleurs propres ; C10, C18, C20 et C22 prouvés par tests.
+- 2026-12-12 — F5 close (branche `feat/precision-affichage-tendances`) : carte « Précision par arme » de Tendances, `Heatmap2DChart` étendu (E-10) ; C10 (Tendances), C19, C20 et C22 prouvés par tests ; gates : vitest `src/lib`, `src/components`, `src/features/tendances`, `tsc -b`, eslint, imports entre features.
+- 2026-12-12 — Maquette des zones touchées validée par le user (silhouette Mark VII, quatre palettes, taille fixe) ; elle servira au chantier des zones, hors de ce plan.
+- 2026-12-12 — F2 close (branche `feat/precision-affichage-pages`) : bloc « Précision » branché sur l'onglet Arsenal du match, Sessions
+  (pleine page et comparaison) et Synthèse ; types provisoires remplacés par les réexports ; C12 à C16, C20, C22 prouvés par tests.
+- 2026-12-13 — F6 close (worktree d'intégration) : retraits, import de l'Escouade, libellé de période unique, textes par langue, exception de capacité et code mort Go retirés ; gates : vitest (598 fichiers, 6 012 tests), `tsc -b`, `lint:fields`, `lint:colors`, imports entre features, Go `domain`/`port`/`service`/`platform/duckdb` (unitaires et `-tags=integration`), `archlint`, `make go-api-lint` (0 issue).
+- 2026-12-13 — correctifs de la revue du front (5 constats retenus) : carte des Séries plus grisée au retour sur « Toutes armes », comparaison de sessions « film incomplet » quand l'autre session n'a pas de détail, clé `synthesis.charts.approximate_hint` retirée, infobulle des Séries « Arme sans tir à la tête » quand la base de touches est nulle, nombres de l'aide Tendances tirés des constantes ; chacun avec un test écrit d'abord en échec.
+- 2026-12-13 — Clôture 8.1 à 8.6 (pilote) : release/v8.3.0 intégrée (8d435c6b66, sans conflit) ; `go test ./...` (257 paquets), `-tags=integration` des 20 paquets touchés, vitest complet (1 692 fichiers, 18 389 tests), `tsc -b`, imports entre features : verts ; témoins conformes (schémas d'`openapi.yaml` de B5, blocs gardés sans diff hors trois `export` de `tendancesMatrix.logic.ts`) ; serveur de dev sur le parc : révision `2026-12-12.1` rangée au démarrage (2 050 matchs, 1 457 à jour, 593 sans artefact, 0 illisible) ; états de 8.5 bons sauf rendu de la comparaison et Tendances Halo 5 (aucune donnée dans l'année), laissés au user ; 8 lignes `prec-*` dans l'artefact des vérifications.
+- 2026-12-13 — correctifs de la revue finale (5 constats retenus) : totaux de têtes par arme gardés en mémoire par base partagée, vidés à l'écriture d'une passe (`PersistPass`, ADR 0036 I3, garde `TestWeaponHeadTotalsInvalidatedByPersistPass`) ; Sessions sans plafond d'armes (D-5) ; champs sans lecteur retirés ou réduits (`total.label` lu par le web, `head.base_hits` du bloc, `incomplete_matches[].match_id` et `prev_matches` des horizons retirés, `incomplete_matches` servi en Sessions seulement par `BlockOptions`), `openapi.yaml` et `generated.ts` régénérés ; capacité fine `film.weapon_head_hits` lue par la projection (`ProjeterPrecision(..., tetes)`, `Options.Heads` du rattrapage, de la commande et du démarrage) ; `docs/COMMANDS.md`, `docs/FR/COMMANDS.md` et skill `db-schema` à jour. Hors mission, inchangés : seuil de 50 têtes, Séries qui recalculent la page, `useCapability` de la Synthèse, recopie de `MIN_WEAPON_MONTH_MATCHES`, quatre P3.

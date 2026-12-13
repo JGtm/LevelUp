@@ -88,6 +88,7 @@ function renderSummary(data: TimeseriesPageResponse) {
       fieldMappings={undefined}
       outcomeLabels={{ win: 'V', loss: 'D', tie: 'N', dnf: 'X', unknown: '?' }}
       mapLabelOf={(m) => m}
+      precisionSource={{ playerSlug: 'test-player', filters: { filter_mode: 'period' }, filterHash: 'h' }}
     />,
   )
 }
@@ -282,5 +283,26 @@ describe('Onglets d’origine — les sections du film n’y sont plus', () => {
     const perf = titres.findIndex((x) => x.includes('timeseries.summary.perf_label'))
     expect(intensite).toBeGreaterThanOrEqual(0)
     expect(perf).toBeGreaterThan(intensite)
+  })
+})
+
+describe('Séries temporelles — carte « Précision » du résumé', () => {
+  const precision = {
+    weapons: [{ weapon_id: '', label: 'Toutes armes', head_state: 'known' }],
+    selected_weapon_id: '',
+    points: [
+      { match_id: 'm1', start_time: '2026-10-14T12:00:00Z', map_label: 'Houseki', shots: 100, hits: 40, head_hits: 10, base_hits: 40 },
+    ],
+  }
+
+  it('la série servie monte la carte, avec son contexte « N matchs »', () => {
+    renderSummary(page({ precision_series: precision }))
+    expect(screen.getByRole('region', { name: 'Précision' })).toBeInTheDocument()
+    expect(screen.getByTestId('precision-series-context')).toHaveTextContent('1 match')
+  })
+
+  it('sans série servie, aucune carte « Précision »', () => {
+    renderSummary(page())
+    expect(screen.queryByRole('region', { name: 'Précision' })).toBeNull()
   })
 })

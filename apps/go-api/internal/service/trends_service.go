@@ -36,6 +36,7 @@ type TrendsService struct {
 	medals         port.MedalsByXUIDRepository
 	medalDefs      port.MedalDefinitionsRepository
 	roleTimeline   port.RoleTimelineRepository
+	weaponAccuracy port.WeaponAccuracyRepository
 }
 
 // NewTrendsService crée un TrendsService (fuseau UTC, horloge système, aucune capacité).
@@ -109,6 +110,7 @@ func (s *TrendsService) GetPage(ctx context.Context, req domain.TrendsQueryReque
 
 	resp.View = domain.TrendsViewSolo
 	resp.Capabilities = s.caps
+	resp.WeaponPrecision = s.weaponPrecision(ctx, trends.Scope(solo, now, req.GameType), now)
 	if resp.Medals == nil {
 		resp.Medals = []domain.TrendsMedalsBlock{}
 	}

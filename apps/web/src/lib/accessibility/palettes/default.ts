@@ -88,6 +88,11 @@ export const defaultPalette: Palette = {
   'assist-received': '#A16207', // yellow-700 — « il te sert »
   'assist-given': '#7C3AED',    // violet-600 — « tu le sers »
 
+  // ── Précision — barre des tirs (precisionTokens.test.ts) ──
+  'precision-head':    '#EA299B', // rose vif — tête (3:1 sur la piste sombre, la valeur #C0267E de la maquette y tombe à 2,75:1)
+  'precision-body':    '#2F6FE0', // bleu — corps
+  'precision-unknown': '#6E7069', // gris neutre — zone inconnue (le gris ardoise se confondait avec le rose en deutéranopie)
+
   // ── Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) ──────
   // Aligné sur le "Légendaire" du Battlepass (rarity.ts : bg/glow amber-400,
   // rgba(251,191,36)) pour que "légendaire" désigne la MÊME teinte partout dans

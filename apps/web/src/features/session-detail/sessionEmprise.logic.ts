@@ -46,6 +46,7 @@ import {
   type LivesModel,
   type MinePickups,
 } from '@/features/timeseries/usages/usages.logic'
+import { hasPrecisionBlock } from '@/components/precision/precisionPresence'
 import { asDominance } from '@/components/charts/outcomeSequence'
 import type {
   CoordinationBlock,
@@ -174,7 +175,7 @@ export function buildSessionEmpriseModels(
 export interface SessionCardsPresence {
   frag_donut: boolean
   tools: boolean
-  weapon_accuracy: boolean
+  precision: boolean
   control: boolean
   fil: boolean
   grid: boolean
@@ -240,7 +241,7 @@ export function sessionPlayerName(col: SessionColumnBlocks, fallback: string): s
  * sessionCardsPresence — LA présence de chaque carte d'une colonne. Une carte n'existe que si elle
  * dessine quelque chose (S10) — ou porte l'état « film non lu » de sa famille (`sessionFilmGaps`) :
  *   - A : des frags par classe ; B : au moins un outil attribué (« Non attribué » seul ne fait pas la
- *     carte) ; B' : la précision par arme native ;
+ *     carte) ; B' : le bloc « Précision » (au moins un tir ou une arme) ;
  *   - C, D : des prises de ressource ; E : au moins une ligne lue au film ; F : au moins une prise de
  *     l’équipe ; G, H : leurs lignes ; I : au moins une vie rangée ; J, K : un match à objectif ;
  *   - L : au moins une famille d'équipement tenue.
@@ -286,7 +287,7 @@ export function drawnCards(col: SessionColumnBlocks, m: SessionEmpriseModels): S
   return {
     frag_donut: (entry?.frag_distribution?.total_kills ?? 0) > 0 && classes.some((c) => c.kills > 0),
     tools: hasAttributedTools(entry?.weapon_tools),
-    weapon_accuracy: (entry?.weapon_accuracy ?? []).length > 0,
+    precision: hasPrecisionBlock(entry?.precision),
     control: m.controlRows.length > 0,
     fil: m.fil != null && m.controlRows.length > 0,
     grid: gridHasFilmRows(m.grid),

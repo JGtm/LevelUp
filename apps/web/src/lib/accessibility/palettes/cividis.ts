@@ -136,6 +136,11 @@ export const cividisPalette: Palette = {
   'assist-received': ASSIST_RECEIVED_OLIVE,
   'assist-given': ASSIST_GIVEN_PURPLE,
 
+  // ── Précision — barre des tirs (precisionTokens.test.ts) ──
+  'precision-head':    '#BE7C1C', // ocre — tête
+  'precision-body':    '#0B7AC0', // bleu sûr éclairci — corps (3:1 sur la piste sombre)
+  'precision-unknown': '#7D6D6E', // gris chaud — zone inconnue
+
   // ── Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) ──────
   // Extrémité chaude de la rampe (t=1.00) : la seule teinte "or" disponible dans
   // une palette séquentielle bleu→jaune. Déjà réutilisée par plusieurs tokens

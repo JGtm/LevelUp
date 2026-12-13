@@ -35,7 +35,6 @@ function pt(order: number, overrides: Partial<SquadPerformanceSeriesPoint> = {})
     deaths: 5,
     assists: 3,
     kda: 2,
-    accuracy: 0.5,
     avg_life_seconds: 30,
     performance_score: 60,
     max_killing_spree: 4,
@@ -90,11 +89,11 @@ describe('buildPerformanceLineOption', () => {
     expect(series[1].data).toEqual([2, 2.5, 1])
   })
 
-  it('scale + decimals appliqués (accuracy 0..1 → %)', () => {
-    const rows = { Me: [pt(0, { accuracy: 0.4567 })] }
+  it('scale + decimals appliqués (valeur 0..1 → %)', () => {
+    const rows = { Me: [pt(0, { kda: 0.4567 })] }
     const opt = buildPerformanceLineOption(rows, {
       colorByPlayer: COLORS,
-      metric: 'accuracy',
+      metric: 'kda',
       decimals: 1,
       unitSuffix: ' %',
       scale: 100,

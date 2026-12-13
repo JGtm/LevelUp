@@ -86,16 +86,19 @@ func TestBackfillWeaponAccuracy_EcritReprendForceEtDryRun(t *testing.T) {
 	waArtefact(t, racine, waMatchA, bilan)
 	waArtefact(t, racine, waMatchB, bilan)
 	waArtefact(t, racine, waSansBilan, []replay.ShotStat{{XUID: "111", Sufficient: true}})
-	cands := []string{waMatchA, waMatchB, waSansBilan, waAucun}
-	o := weaponAccuracyOptions{titleSlug: titlePkg.DefaultSlug}
-	run := func(o weaponAccuracyOptions, deja map[string]bool) bilanWeaponAccuracyBackfill {
-		return projeterCorpusWeaponAccuracy(ctx, db, pr, o, cands, deja)
+	o := weaponAccuracyOptions{titleSlug: titlePkg.DefaultSlug, heads: true}
+	run := func(o weaponAccuracyOptions) bilanWeaponAccuracyBackfill {
+		b, err := executerWeaponAccuracy(ctx, db, pr, o)
+		if err != nil {
+			t.Fatalf("passe : %v", err)
+		}
+		return b
 	}
 
 	// --dry-run : rien n'est ecrit.
 	od := o
 	od.dryRun = true
-	if b := run(od, map[string]bool{}); b.ecrits != 0 || b.sansArtefact != 1 || b.sansBilan != 1 || b.lignes != 4 || b.lignesApprox != 2 {
+	if b := run(od); b.Written != 0 || b.NoArtifact != 1 || b.NoBreakdown != 1 || b.lignes != 4 || b.lignesApprox != 2 {
 		t.Fatalf("dry-run : %+v", b)
 	}
 	if waPasses(t, db, waMatchA)+waPasses(t, db, waMatchB) != 0 {
@@ -103,8 +106,8 @@ func TestBackfillWeaponAccuracy_EcritReprendForceEtDryRun(t *testing.T) {
 	}
 
 	// Premiere passe reelle.
-	b := run(o, map[string]bool{})
-	if b.ecrits != 2 || b.sansArtefact != 1 || b.sansBilan != 1 || b.echecs != 0 {
+	b := run(o)
+	if b.Written != 2 || b.NoArtifact != 1 || b.NoBreakdown != 1 || b.Failed != 0 {
 		t.Fatalf("premiere passe : %+v", b)
 	}
 	var shots int
@@ -114,20 +117,16 @@ func TestBackfillWeaponAccuracy_EcritReprendForceEtDryRun(t *testing.T) {
 		t.Errorf("ligne ecrite : tirs=%d approx=%v (err=%v)", shots, approx, err)
 	}
 
-	// Reprise : les matchs deja en base sont sautes.
-	deja, err := matchsDejaProjetesWeaponAccuracy(ctx, db)
-	if err != nil || !deja[waMatchA] || !deja[waMatchB] || deja[waSansBilan] {
-		t.Fatalf("cle de reprise : %v (err=%v)", deja, err)
-	}
-	if b = run(o, deja); b.ecrits != 0 || b.dejaEnBase != 2 || waPasses(t, db, waMatchA) != 1 {
-		t.Fatalf("reprise : %+v, passes=%d", b, waPasses(t, db, waMatchA))
+	// Reprise : les matchs deja a la revision courante sont sautes.
+	if b = run(o); b.Written != 0 || b.Current != 2 || waPasses(t, db, waMatchA) != 1 {
+		t.Fatalf("reprise : %+v, passes=%d", b.Report, waPasses(t, db, waMatchA))
 	}
 
 	// --force : nouvelle passe, la vue ne retient que la derniere.
 	of := o
 	of.force = true
-	if b = run(of, deja); b.ecrits != 2 || waPasses(t, db, waMatchA) != 2 {
-		t.Fatalf("force : %+v, passes=%d", b, waPasses(t, db, waMatchA))
+	if b = run(of); b.Written != 2 || waPasses(t, db, waMatchA) != 2 {
+		t.Fatalf("force : %+v, passes=%d", b.Report, waPasses(t, db, waMatchA))
 	}
 	var lignes int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM match_weapon_accuracy_latest WHERE match_id = ?`, waMatchA).Scan(&lignes); err != nil || lignes != 2 {
@@ -137,7 +136,7 @@ func TestBackfillWeaponAccuracy_EcritReprendForceEtDryRun(t *testing.T) {
 	// --limit borne les matchs projetes.
 	ol := of
 	ol.limit = 1
-	if b = run(ol, deja); b.ecrits != 1 {
-		t.Fatalf("limit : %+v", b)
+	if b = run(ol); b.Written != 1 {
+		t.Fatalf("limit : %+v", b.Report)
 	}
 }

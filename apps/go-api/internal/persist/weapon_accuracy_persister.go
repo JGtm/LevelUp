@@ -31,6 +31,8 @@ import (
 	"math"
 	"strconv"
 	"time"
+
+	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 )
 
 // WeaponAccuracyWeapon : le bilan d UNE arme d un joueur.
@@ -46,6 +48,9 @@ type WeaponAccuracyWeapon struct {
 	// repli. Zero : le compte de l arme n en depend pas. Chacune est bornee par son compte.
 	ShotsApprox int
 	HitsApprox  float64
+	// HeadHits : touches a la tete de l arme pour ce joueur. Nil = tetes INCONNUES (colonne NULL) ; une valeur,
+	// zero compris, est une mesure. Au plus l arrondi superieur de Hits (le bilan plafonne les tetes).
+	HeadHits *int64
 }
 
 // WeaponAccuracyPlayer : les armes d un joueur humain et le verdict de suffisance de ses donnees.
@@ -64,6 +69,9 @@ type WeaponAccuracyBatch struct {
 	MatchID string `json:"match_id"`
 	// DocSchema : version de schema du document lu. Obligatoire et positive.
 	DocSchema int `json:"doc_schema"`
+	// ProjectionRev : revision de la projection qui a produit la passe (`weaponprecision.ProjectionRev`), rangee
+	// sur chaque ligne ; vide = NULL (passe d un producteur sans revision). Le rattrapage s en sert pour reprendre.
+	ProjectionRev string `json:"projection_rev,omitempty"`
 	// Players : les humains ayant au moins une arme.
 	Players []WeaponAccuracyPlayer `json:"players,omitempty"`
 }
@@ -92,8 +100,9 @@ func (p *WeaponAccuracyPersister) Persist(ctx context.Context, batch *MatchBatch
 const insertWeaponAccuracySQL = `
 	INSERT INTO match_weapon_accuracy (
 		match_id, decode_pass, written_at, xuid, weapon_id,
-		shots, hits, shots_approx, hits_approx, sufficient, doc_schema
-	) VALUES (?, ?, ?, ?, CAST(? AS UBIGINT), CAST(? AS INTEGER), ?, CAST(? AS INTEGER), ?, ?, CAST(? AS INTEGER))`
+		shots, hits, shots_approx, hits_approx, sufficient, doc_schema, head_hits, projection_rev
+	) VALUES (?, ?, ?, ?, CAST(? AS UBIGINT), CAST(? AS INTEGER), ?, CAST(? AS INTEGER), ?, ?, CAST(? AS INTEGER),
+		CAST(? AS INTEGER), ?)`
 
 // PersistPass ecrit UNE passe en 1 transaction, en INSERT purs. Toutes les lignes portent le MEME
 // `decode_pass` et le MEME `written_at`, ce qui rend la vue `_latest` capable de retenir une
@@ -121,6 +130,9 @@ func (p *WeaponAccuracyPersister) PersistPass(ctx context.Context, in WeaponAccu
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("persist: Commit match_weapon_accuracy %s: %w", in.MatchID, err)
 	}
+	// Les totaux de tetes par arme (lus par toutes les pages de precision) sont gardes en memoire : la passe
+	// ecrite les rend perimes (ADR 0036, I3).
+	duckdbpkg.InvalidateWeaponHeadTotals(ctx)
 	return nil
 }
 
@@ -130,14 +142,22 @@ func insertWeaponAccuracyRows(ctx context.Context, tx *sql.Tx, in WeaponAccuracy
 		return fmt.Errorf("persist: prepare match_weapon_accuracy %s: %w", in.MatchID, err)
 	}
 	defer func() { _ = stmt.Close() }()
+	var rev any // NULL sans revision
+	if in.ProjectionRev != "" {
+		rev = in.ProjectionRev
+	}
 	for i := range in.Players {
 		pl := &in.Players[i]
 		for _, w := range pl.Weapons {
+			var tetes any // NULL = tetes inconnues
+			if w.HeadHits != nil {
+				tetes = *w.HeadHits
+			}
 			// L identifiant passe en chaine decimale : plus de la moitie du catalogue a son bit de poids
 			// fort a 1, un int64 le rendrait negatif et le CAST AS UBIGINT echouerait (cf. `ubigintArg`).
 			if _, err := stmt.ExecContext(ctx, in.MatchID, pass, now, pl.XUID,
 				strconv.FormatUint(w.WeaponID, 10), int64(w.Shots), w.Hits, int64(w.ShotsApprox), w.HitsApprox,
-				pl.Sufficient, int64(in.DocSchema)); err != nil {
+				pl.Sufficient, int64(in.DocSchema), tetes, rev); err != nil {
 				return fmt.Errorf("persist: INSERT match_weapon_accuracy %s/%s/%d: %w", in.MatchID, pl.XUID, w.WeaponID, err)
 			}
 		}
@@ -160,7 +180,8 @@ func countWeaponAccuracyRows(in WeaponAccuracyBatch) int {
 //	(3) une arme nulle ou sentinelle (0 grenade, 1 melee, 2 vehicule : pas des identifiants
 //	    filmshell), ou en double pour un joueur (un SUM la compterait deux fois) ;
 //	(4) un compte negatif ou non fini, une arme a zero tir ET zero touche (pas une mesure), ou une
-//	    part approximative superieure a son compte.
+//	    part approximative superieure a son compte ;
+//	(5) des tetes negatives ou superieures a l arrondi superieur des touches.
 func validateWeaponAccuracyBatch(in WeaponAccuracyBatch) error {
 	if in.MatchID == "" {
 		return errors.New("persist: WeaponAccuracyBatch.MatchID vide")
@@ -217,6 +238,9 @@ func validateWeaponAccuracyCounts(w WeaponAccuracyWeapon) error {
 	}
 	if w.ShotsApprox > w.Shots || w.HitsApprox > w.Hits+1e-9 {
 		return fmt.Errorf("part approximative superieure au compte pour l arme %d", w.WeaponID)
+	}
+	if w.HeadHits != nil && (*w.HeadHits < 0 || float64(*w.HeadHits) > math.Ceil(w.Hits-1e-9)) {
+		return fmt.Errorf("tetes incoherentes (%d) pour l arme %d (%.2f touches)", *w.HeadHits, w.WeaponID, w.Hits)
 	}
 	return nil
 }

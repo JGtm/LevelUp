@@ -57,7 +57,7 @@ type sectionsEscouade struct {
 	leadShareSeries     []domain.SquadLeadSharePoint
 	roleTimeByMember    []domain.SquadMemberRoleTime
 	weaponTools         *domain.SquadWeaponTools
-	weaponAccuracy      *domain.SquadWeaponAccuracy
+	precision           *domain.SquadPrecision
 	fragClasses         map[string][]domain.FragClassEntry
 	nativeKillMechanics *domain.SquadKillMechanics
 	firstBlood          []domain.FirstBloodPlayerSeries
@@ -159,7 +159,7 @@ func (s *TeammatesService) graphesDeLaPopulation(
 	siVivante(ctx, func() {
 		out.weaponTools, out.fragClasses = s.buildSquadWeaponKills(ctx, p.rows, gt, px, tm, out.performanceSeries)
 	})
-	siVivante(ctx, func() { out.weaponAccuracy = s.buildSquadWeaponAccuracy(ctx, p.rows, gt, px, tm) })
+	siVivante(ctx, func() { out.precision = s.buildSquadPrecision(ctx, p.rows, gt, px, tm) })
 	siVivante(ctx, func() { out.nativeKillMechanics = s.buildSquadKillMechanics(ctx, p.rows, gt, px, tm) })
 	siVivante(ctx, func() { out.firstBlood = s.buildSquadFirstBlood(ctx, p.rows, gt, px, tm) })
 	siVivante(ctx, func() { out.assistPairs = s.buildSquadAssistPairs(ctx, p.rows, gt, px, tm) })

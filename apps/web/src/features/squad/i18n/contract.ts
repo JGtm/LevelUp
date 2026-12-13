@@ -290,7 +290,6 @@ export interface SquadText {
     bonusInfo: string
     assistsTitle: string
     kdaTitle: string
-    accuracyTitle: string
     avgLifeTitle: string
     performanceTitle: string
     maxSpreeTitle: string
@@ -342,11 +341,10 @@ export interface SquadText {
     /** Infobulle d'une barre : compte de frags et part du total du joueur (en %, déjà arrondie). */
     killsShare: (kills: number, sharePct: number) => string
   }
-  /** Comparatif « Précision par rôle » multi-joueurs (Halo 5) : barres groupées horizontales (1 barre/joueur/rôle, longueur = précision %). */
-  weaponAccuracy: {
-    title: string
-    /** Libellé « Tirs » (contexte tooltip). */
-    shotsLabel: string
+  /** Bloc « Précision » par joueur (contexte et liste « Arme » ; le reste vient du composant partagé). */
+  precision: {
+    /** Libellé accessible de la liste « Arme ». */
+    weaponListLabel: string
   }
   killMechanics: {
     title: string

@@ -319,6 +319,19 @@ const (
 	// gouverne le STOCKAGE des tirs bruts du decodage (autre table, autre producteur, aucune touche).
 	CapFilmWeaponAccuracy CapabilityKey = "film.weapon_accuracy"
 
+	// CapFilmWeaponHeadHits — le titre porte, par ligne de précision par arme, LES TOUCHES A LA TETE (colonne
+	// `head_hits` de `shared.match_weapon_accuracy`, catégorie `Headshot` des touches du rejeu) : elle gouverne
+	// la production de la colonne et l EXPOSITION de la part des têtes (états `known` / `unknown` / `no_head`
+	// du bloc « Précision »). Sans elle, le bloc est servi sans tête (état `unavailable`).
+	//
+	// Halo Infinite : supported. Halo 5 : ABSENTE, ses touches n ont aucune catégorie.
+	//
+	// Pendant title-level : `weapon_head_hits` (title.CapWeaponHeadHits), seul visible du web par le
+	// bootstrap ; leur égalité est verrouillée par TestWeaponHeadHitsCoarseFineMirror.
+	//
+	// ⚠ Clé FINE, même doctrine que `film.weapon_accuracy` dont elle est une colonne : ne pas l élargir.
+	CapFilmWeaponHeadHits CapabilityKey = "film.weapon_head_hits"
+
 	// CapFilmReplayArtifact — le titre produit L'ARTEFACT DE REJEU 2D lui-même
 	// (`data/cache/replays/{slug}/{match}.json`) : trame de positions, kill-feed recalé,
 	// score, roster, calques d'objectif. C'est la SOURCE dont les quatre dérivés du film
