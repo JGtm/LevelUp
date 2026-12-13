@@ -64,10 +64,14 @@ export function ReplayRegenPanel({ status, variant, onLater }: PanelProps) {
       }
       data-testid={`replay-regen-${variant}`}
     >
+      {/* Les boutons se centrent sur tout le bloc de texte (phrase d'état + aide), pas sur la seule première ligne. */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-foreground">
-          {phaseLine(t, phase, status)}
-        </p>
+        <div className="flex min-w-0 flex-col gap-1">
+          <p role="status" className="text-foreground">
+            {phaseLine(t, phase, status)}
+          </p>
+          {phase === 'offer' && <p className="text-xs text-muted-foreground">{t.hint}</p>}
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           {phase === 'offer' && (
             <Button size="sm" loading={command.isPending} onClick={() => command.mutate('start')}>
@@ -91,7 +95,6 @@ export function ReplayRegenPanel({ status, variant, onLater }: PanelProps) {
           )}
         </div>
       </div>
-      {phase === 'offer' && <p className="text-xs text-muted-foreground">{t.hint}</p>}
       {active && status && status.total > 0 && (
         <ProgressBar label={t.progressLabel} value={regenPercent(status)} className="h-1.5 w-full rounded-full" />
       )}

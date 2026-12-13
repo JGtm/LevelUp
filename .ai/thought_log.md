@@ -27,6 +27,12 @@
 - **Décision technique** (user, 13/12 : « vas y go ») : les zones du corps se codent dans la 8.3.0, branche `feat/precision-zones`. Le user ne les avait jamais repoussées ; le report venait d'une session tierce, noté à tort comme sa décision dans le plan précédent. Réponses du user : la tête = là où vont les touches, bonus ou non (liste figée des armes sans tête retirée) ; barre découpée par zone partout.
 - **Résultats observés** : étape 0 par Fable (`.ai/annexes_precision_zones/etape0.md`) : dix rejeux à zones sur le poste ; 91,4 % des touches ont une zone ; zone tête = 8,5 fois la catégorie `Headshot` (BR75 34,0 % contre 4,6 %) ; aucun repli sur `Headshot`.
 - **Conclusion / prochaine étape** : pistes B1 (données), B2 (calcul) et F1 (silhouette) lancées en parallèle.
+## [2026-12-13] Bandeau de régénération des rejeux : boutons centrés en hauteur - Complété
+
+- **Décision technique** (user, 13/12) : la phrase d'état et la ligne d'aide du bandeau forment un seul bloc, sur lequel « Régénérer » et « Plus tard » se centrent ; avant, les boutons s'alignaient sur la seule phrase et remontaient au-dessus du milieu de la barre. Même composant pour la carte des Paramètres.
+- **Résultats observés** : vitest de `components/replay-regen` vert (20 tests).
+- **Conclusion / prochaine étape** : vérification à l'écran par le user.
+
 ## [2026-12-13] Points d'apparition des cartes natives dans les fonds publiés - Complété (branche `feat/apparitions-natives`, non poussée)
 
 - **Décision technique** (user, 13/12) : `mapfond-build --apparitions-seul` lit les points des cartes natives dans les variantes de leurs assets (`<map_id>.mvar` rapatriées par `mapnav-fetch -fichier map.mvar`, désignées par `--variantes-natives`) et n'écrit que le champ `spawns`. Règle pour plusieurs variantes d'une carte : la variante qui a le plus de fermants étiquetés par mode sert de base (celle du plan par mode), complétée des points des autres variantes à 2 m ou plus d'un point déjà gardé. La cuisson complète d'une carte native écrit les mêmes points (une recuisson ne les retire pas). `forest` est refusée (liste datée dans `apparitions_natives.go`).
