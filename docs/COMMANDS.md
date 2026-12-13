@@ -896,8 +896,8 @@ lists them grouped):
    published.
 3. **Add the relief without recooking** (`--relief-seul`) — the relief image and data of backgrounds already
    published, and two sidecar fields. Excludes `--plan-seul`.
-4. **Add the player spawn points without recooking** (`--apparitions-seul`) — the `spawns` field of sidecars already
-   published. Excludes `--plan-seul` and `--relief-seul`.
+4. **Add the player spawn points without recooking** (`--apparitions-seul`, native maps with `--variantes-natives`) —
+   the `spawns` field of sidecars already published. Excludes `--plan-seul` and `--relief-seul`.
 5. **Produce the before / after table** (`--rapport-tsv`, with `--avant-dir`) — one TSV line per map processed, next to
    a cooking or to one of the three "only" gestures.
 6. **Add the published "Satellite" images** (`--vue3d-seul`, with `--vue3d-depuis`) — the top-down 3D images and the
@@ -987,14 +987,23 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint" --
 
 ```bash
 CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>" --out-dir /tmp/spawns   # sidecars to complete
+# native maps: fetch the variants of their assets first (anonymous call), then point the gesture at them
+go run ./cmd/mapnav-fetch -fichier map.mvar -depuis-fichier ids.txt -out-dir /tmp/variantes-natives     # <map_id>.mvar
+CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --forge=false --maps "ctf_bazaar" --variantes-natives /tmp/variantes-natives --out-dir /tmp/spawns
 ```
 
-- Cooks nothing, needs no background image: for each selected Forge map whose sidecar is published in `--out-dir` and
-  whose `.mvar` variant is in the variants depot, it writes the sidecar field `spawns` (the objects of the variant whose
-  type, `Object.Flags`, is 7, as `{x, y, z, h}`: metres in the world frame, `h` the heading of the forward axis in
-  degrees in [0, 360[) through `internal/mapfondsidecar`, and leaves every other field identical to the byte. A complete
-  cooking writes the same field. A map without a sidecar or without a variant is left untouched; a native map is always
-  left without points (its variant file of the depot is empty, 0 bytes). A variant without a spawn point removes the field.
+- Cooks nothing, needs no background image: for each selected map whose sidecar is published in `--out-dir`, it writes
+  the sidecar field `spawns` (the objects of the variant whose type, `Object.Flags`, is 7, as `{x, y, z, h}`: metres in
+  the world frame, with no projection, `h` the heading of the forward axis in degrees in [0, 360[) through
+  `internal/mapfondsidecar`, and leaves every other field identical to the byte. A complete cooking writes the same
+  field. A Forge map reads its `.mvar` variant of the variants depot; a native map reads the variants of its catalog
+  assets in `--variantes-natives` (`<map_id>.mvar`: the depot files of native maps are empty, 0 bytes). Several variants
+  of one native map (ranked, unranked, mode variants): the variant with the most mode-tagged closers is the base (the
+  one of the per-mode plan), completed by the points of the other variants that are not within 2 m of a point already
+  kept (rule measured on the replays, ADR 0048). A map without a sidecar, or whose assets publish no variant, is left
+  untouched and the log names each asset and its reason (7 of the 35 native assets publish no `map.mvar`, so the
+  map `btb_engine` has no point); `forest` is refused (its points were measured wrong). A variant without a spawn
+  point removes the field.
 - Credit: the type and the axis are read as libfilmshell (Den Delimarsky, OpenSpartan, MIT) does (ADR 0048).
 - Run `go run ./cmd/mapfond-webp -convertir` afterwards only if images were cooked; this gesture changes no image.
 

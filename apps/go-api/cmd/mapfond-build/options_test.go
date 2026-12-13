@@ -74,7 +74,7 @@ func TestOptionsValideRefuseLesCombinaisonsSansSens(t *testing.T) {
 		{"plan seul avec variantes natives", []string{"--plan-seul", "--variantes-natives", "d"}, ""},
 		{"cuisson avec variantes natives", []string{"--variantes-natives", "d"}, ""},
 		{"relief seul et variantes natives", []string{"--relief-seul", "--variantes-natives", "d"}, "-variantes-natives"},
-		{"apparitions seules et variantes natives", []string{"--apparitions-seul", "--variantes-natives", "d"}, "-variantes-natives"},
+		{"apparitions seules et variantes natives", []string{"--apparitions-seul", "--variantes-natives", "d"}, ""},
 		{"images vue 3d avec sélection", []string{"--vue3d-seul", "--vue3d-depuis", "d", "--maps", "ctf_bazaar", "--title", "halo_infinite", "--out-dir", "o"}, ""},
 		{"images vue 3d sans dossier source", []string{"--vue3d-seul"}, "-vue3d-depuis"},
 		{"dossier source sans geste", []string{"--vue3d-depuis", "d"}, "-vue3d-seul"},
