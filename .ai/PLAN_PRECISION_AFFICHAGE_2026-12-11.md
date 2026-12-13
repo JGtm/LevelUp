@@ -624,19 +624,19 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 
 ## 8. Clôture (pilote)
 
-- [ ] 8.1 Intégration des pistes dans `feat/precision-affichage` (avant chaque fusion : tête du worktree = la branche ;
+- [x] 8.1 Intégration des pistes dans `feat/precision-affichage` (avant chaque fusion : tête du worktree = la branche ;
   tous les gardes du front, contrat Go, tests supprimés comparés à la référence).
-- [ ] 8.2 Gates du pilote, en série, journaux lus en entier : `go test ./...` ; `-tags=integration` des paquets
+- [x] 8.2 Gates du pilote, en série, journaux lus en entier : `go test ./...` ; `-tags=integration` des paquets
   touchés ; `make go-api-lint` ; `npx vitest run` complet une fois ; `make check-types` ; imports entre features.
   `make gate-push` n'est pas lancé ici (seulement avant `main`).
-- [ ] 8.3 Témoins : diff d'`openapi.yaml` conforme à B5 ; fichiers des blocs gardés (D-4) et leurs tests sans diff
+- [x] 8.3 Témoins : diff d'`openapi.yaml` conforme à B5 ; fichiers des blocs gardés (D-4) et leurs tests sans diff
   (`git diff --stat` vide sur la liste de 0.8).
-- [ ] 8.4 Données du poste : démarrage du serveur de dev, rattrapage au démarrage observé dans le journal, révision
+- [x] 8.4 Données du poste : démarrage du serveur de dev, rattrapage au démarrage observé dans le journal, révision
   rangée ; requêtes de contrôle de B1 rejouées ; un profil Halo 5 contrôlé par l'API (pas de tête, précision servie).
-- [ ] 8.5 Contrôle des états par le pilote sur les réponses réelles (match classique, Fiesta, film incomplet, session
+- [x] 8.5 Contrôle des états par le pilote sur les réponses réelles (match classique, Fiesta, film incomplet, session
   avec film incomplet, comparaison, Escouade, Séries, Tendances) : « bon » seulement sur preuve complète, sinon
   laissé au user.
-- [ ] 8.6 Lignes de vérification à l'écran ajoutées à l'artefact des vérifications du user (collection `verifs`), une
+- [x] 8.6 Lignes de vérification à l'écran ajoutées à l'artefact des vérifications du user (collection `verifs`), une
   par page et par état de 4.2 à 4.7.
 - [ ] 8.7 Revue finale (Fable) sur le diff cumulé contre `release/v8.3.0`.
 - [ ] 8.8 Fusion dans `release/v8.3.0` (D-14), branches des pistes supprimées, caches dédiés nettoyés.
@@ -730,6 +730,7 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   que F4 (Escouade, même libellé de période) doit réutiliser au lieu d'en écrire une seconde copie (règle 6).
 
 - 2026-12-13 — Revue adversariale du front (une ronde, Sonnet) : aucun P0 ; 20 lignes sur 22 tenues, C10 et C18 partielles. Corrigés (41146fed8e) : carte des Séries grisée après retour sur « Toutes armes », ligne grisée « film incomplet » dans la comparaison, infobulle des Séries quand `base_hits` vaut 0, nombres de l aide de Tendances, clé `approximate_hint` sans lecteur. Notés sans traitement (cas que le serveur ne sert pas, ou sans effet visible) : `RangeError` sur une date de match invalide (`precisionSeries.logic.ts`), carte des Séries vide pendant le premier chargement d une arme, capacité web `weapon_head_hits` sans `useCapability` (le bloc lit `head_capable`), « têtes 0 % » si `known` arrive sans `share`.
+- 2026-12-13 — Contrôle 8.5 sur les réponses réelles : les tirs par arme (film) additionnés dépassent le compteur du jeu sur 349 matchs « détail disponible » sur 944 (médiane 1 %, pire 14 %, ex. CTF `8b512df2`), et `base_hits` peut dépasser les touches du compteur. Conforme à D-12 (total = compteur, lignes d armes = film estimé, part et barre en rapports du film), aucune somme affichée : pas de correctif dans ce plan ; écart du décodeur à étudier hors plan. Vu aussi : `incomplete_matches[].map_label` vide dans la vue du match (non exigé) ; 29 sessions de la liste rendent 404 au détail (hors précision, non étudié).
 ## 12. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-affichage` et de chaque branche de piste,
@@ -767,3 +768,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
   (pleine page et comparaison) et Synthèse ; types provisoires remplacés par les réexports ; C12 à C16, C20, C22 prouvés par tests.
 - 2026-12-13 — F6 close (worktree d'intégration) : retraits, import de l'Escouade, libellé de période unique, textes par langue, exception de capacité et code mort Go retirés ; gates : vitest (598 fichiers, 6 012 tests), `tsc -b`, `lint:fields`, `lint:colors`, imports entre features, Go `domain`/`port`/`service`/`platform/duckdb` (unitaires et `-tags=integration`), `archlint`, `make go-api-lint` (0 issue).
 - 2026-12-13 — correctifs de la revue du front (5 constats retenus) : carte des Séries plus grisée au retour sur « Toutes armes », comparaison de sessions « film incomplet » quand l'autre session n'a pas de détail, clé `synthesis.charts.approximate_hint` retirée, infobulle des Séries « Arme sans tir à la tête » quand la base de touches est nulle, nombres de l'aide Tendances tirés des constantes ; chacun avec un test écrit d'abord en échec.
+- 2026-12-13 — Clôture 8.1 à 8.6 (pilote) : release/v8.3.0 intégrée (8d435c6b66, sans conflit) ; `go test ./...` (257 paquets), `-tags=integration` des 20 paquets touchés, vitest complet (1 692 fichiers, 18 389 tests), `tsc -b`, imports entre features : verts ; témoins conformes (schémas d'`openapi.yaml` de B5, blocs gardés sans diff hors trois `export` de `tendancesMatrix.logic.ts`) ; serveur de dev sur le parc : révision `2026-12-12.1` rangée au démarrage (2 050 matchs, 1 457 à jour, 593 sans artefact, 0 illisible) ; états de 8.5 bons sauf rendu de la comparaison et Tendances Halo 5 (aucune donnée dans l'année), laissés au user ; 8 lignes `prec-*` dans l'artefact des vérifications.
