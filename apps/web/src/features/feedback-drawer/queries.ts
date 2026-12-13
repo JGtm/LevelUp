@@ -19,6 +19,7 @@
  * readonly stocké côté Go API.
  */
 import { useQuery } from '@tanstack/react-query'
+import { fetchOrNetworkFailure } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
 import { useDebounced } from '@/lib/hooks/useDebounced'
 import { buildSearchIssuesUrl } from './buildIssueUrl'
@@ -68,7 +69,7 @@ async function fetchSimilarIssues(title: string): Promise<SimilarIssueRef[]> {
   const url = buildSearchIssuesUrl(title)
   let response: Response
   try {
-    response = await fetch(url, {
+    response = await fetchOrNetworkFailure(url, {
       credentials: 'omit',
       headers: { Accept: 'application/vnd.github+json' },
     })

@@ -50,6 +50,7 @@ import {
 } from './vehicleEngineMix'
 import type { EnginePlan } from './vehicleEngineSound'
 import { staticAssetURL } from '@/lib/staticAssets'
+import { fetchOrNetworkFailure } from '@/lib/api/client'
 
 /** Fréquence d'échantillonnage du mixage. 48 kHz : la cadence native des assets livrés. */
 export const MIX_SAMPLE_RATE = 48_000
@@ -298,7 +299,7 @@ export async function decodeMixSources(
       continue
     }
     try {
-      const res = await fetch(url)
+      const res = await fetchOrNetworkFailure(url)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       out.set(stem, await ctx.decodeAudioData(await res.arrayBuffer()))
     } catch (err) {

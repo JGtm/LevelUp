@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 
 import { staticAssetURL } from '@/lib/staticAssets'
+import { fetchOrNetworkFailure } from '@/lib/api/client'
 
 import { withLoadedImage } from './loadedImage'
 import { outlinedSpriteCanvas, tintedIconCanvas } from './replayDraw'
@@ -168,7 +169,7 @@ function useVehicleManifest({ enabled, titleSlug, redraw }: Pick<VehicleSpritesI
     let cancelled = false
     const url = staticAssetURL('vehicle', 'replay/index', '.json', titleSlug)
     if (!url) return
-    fetch(url)
+    fetchOrNetworkFailure(url)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
       .then((raw: unknown) => {
         if (cancelled) return

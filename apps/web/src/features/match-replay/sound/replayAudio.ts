@@ -27,6 +27,7 @@
  * le garde-rail d'assets le rend visible en CI.
  */
 
+import { fetchOrNetworkFailure } from '@/lib/api/client'
 import {
   gainFromDb,
   type DistanceChain,
@@ -337,7 +338,7 @@ export class ReplayAudioPlayer {
 
   private async load(url: string): Promise<void> {
     try {
-      const res = await fetch(url)
+      const res = await fetchOrNetworkFailure(url)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const raw = await res.arrayBuffer()
       this.buffers.set(url, await this.ctx.decodeAudioData(raw))
@@ -412,7 +413,7 @@ export class ReplayAudioPlayer {
    * Rejette à l'annulation ou à l'échec ; ne journalise rien.
    */
   async fetchDecoded(url: string, signal: AbortSignal): Promise<AudioBuffer> {
-    const res = await fetch(url, { signal })
+    const res = await fetchOrNetworkFailure(url, { signal })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const raw = await res.arrayBuffer()
     return this.ctx.decodeAudioData(raw)
