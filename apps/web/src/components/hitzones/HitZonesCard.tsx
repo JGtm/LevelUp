@@ -13,6 +13,7 @@ import { SectionCard } from '@/components/ui/section-card'
 import { Select } from '@/components/ui/select'
 import { titleWithInfo } from '@/components/ui/title-with-info'
 import { zoneRampColor } from '@/lib/accessibility/zoneRamp'
+import type { Locale } from '@/lib/i18n/locale'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import {
@@ -28,11 +29,11 @@ import {
   stepLabels,
   zonesAreKnown,
 } from './hitZones.logic'
-import { HIT_ZONES_TEXT } from './hitZones.text'
+import { HIT_ZONES_TEXT, type HitZonesText } from './hitZones.text'
 import type { PrecisionZones } from './hitZones.types'
 import { SpartanFigure } from './SpartanFigure'
 import { HIT_ZONE_KEYS, type HitZoneKey } from './spartanShape'
-import { useZonePaint } from './useZonePaint'
+import { useZonePaint, type ZonePaint } from './useZonePaint'
 
 /** Clé de « Toutes armes » dans la liste et dans `selectedKey`. */
 export const ALL_WEAPONS_KEY = ''
@@ -65,24 +66,27 @@ export function HitZonesCard(props: HitZonesCardProps) {
   return <HitZonesCardBody {...props} />
 }
 
-function HitZonesCardBody({ zones, weapons, selectedKey, onSelectWeapon, compact = false, playerName }: HitZonesCardProps) {
-  const locale = useAppShellStore((s) => s.locale)
-  const { palette, theme } = useZonePaint()
-  const t = HIT_ZONES_TEXT[locale]
-  // Changer d'arme retire l'épingle et passe du fondu décalé à l'apparition courte (état dérivé pendant le rendu).
+/** Changer d'arme retire l'épingle et passe du fondu décalé à l'apparition courte (état dérivé pendant le rendu). */
+function useCardState(selectedKey: string) {
   const [state, setState] = useState<CardState>({ key: selectedKey, swapped: false, pin: null })
   const current = state.key === selectedKey ? state : { key: selectedKey, swapped: true, pin: null }
   if (current !== state) setState(current)
-
-  const rows = hitZoneRows(zones)
-  const none = hitZoneNone(zones)
-  const known = zonesAreKnown(zones)
-  const options: HitZonesWeaponOption[] = [{ key: ALL_WEAPONS_KEY, label: t.allWeapons }, ...weapons]
-  const weaponLabel = options.find((o) => o.key === selectedKey)?.label ?? t.allWeapons
   const toggle = (key: HitZoneKey) => setState({ ...current, pin: nextPin(current.pin, key) })
+  return { current, toggle }
+}
 
-  const context = compact && playerName ? compactContext(playerName, weaponLabel) : hitZonesContext(zones, locale)
-  const trailing = (
+interface TrailingProps {
+  t: HitZonesText
+  options: readonly HitZonesWeaponOption[]
+  selectedKey: string
+  onSelectWeapon?: (key: string) => void
+  compact: boolean
+  context: string
+}
+
+/** Fin du titre : liste « Arme » (carte pleine) et contexte de la carte. */
+function CardTrailing({ t, options, selectedKey, onSelectWeapon, compact, context }: TrailingProps) {
+  return (
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
       {!compact && onSelectWeapon && (
         <Select
@@ -103,6 +107,104 @@ function HitZonesCardBody({ zones, weapons, selectedKey, onSelectWeapon, compact
       </span>
     </span>
   )
+}
+
+interface ZoneRowsProps {
+  t: HitZonesText
+  locale: Locale
+  rows: ReturnType<typeof hitZoneRows>
+}
+
+/** Variante compacte : les sept zones listées sous la figure. */
+function CompactZoneList({ t, locale, rows }: ZoneRowsProps) {
+  return (
+    <ul className="mt-2 grid grid-cols-2 gap-x-3.5 gap-y-0.5 text-[13px] @max-[35rem]/page:grid-cols-4" data-testid="hit-zones-list">
+      {HIT_ZONE_KEYS.map((key) => {
+        const row = rows?.find((r) => r.key === key)
+        return (
+          <li key={key} className="flex justify-between gap-1.5 text-muted-foreground" data-zone-li={key} title={hitZoneTip(key, rows, locale)}>
+            <span>{t.zones[key]}</span>
+            <b className="font-semibold tabular-nums text-foreground">{row ? formatPct(row.share, locale) : ''}</b>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+interface LegendProps {
+  t: HitZonesText
+  locale: Locale
+  palette: ZonePaint['palette']
+  theme: ZonePaint['theme']
+}
+
+/** Carte pleine : légende des paliers de la rampe. */
+function RampLegend({ t, locale, palette, theme }: LegendProps) {
+  return (
+    <div
+      className="mt-auto flex flex-wrap items-center justify-center gap-x-[18px] gap-y-1.5 border-t border-border pt-2.5 text-[13px] text-muted-foreground"
+      data-testid="hit-zones-legend"
+    >
+      <span>{t.rampLabel}</span>
+      <span className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+        {stepLabels(locale).map((label, step) => (
+          <span key={label} className="inline-flex items-center gap-1" data-step={step}>
+            <i
+              aria-hidden="true"
+              className="inline-block size-3 rounded-[3px]"
+              style={{ backgroundColor: zoneRampColor(palette, theme, step as 0 | 1 | 2 | 3 | 4) }}
+            />
+            {label}
+          </span>
+        ))}
+      </span>
+    </div>
+  )
+}
+
+interface NotesProps {
+  t: HitZonesText
+  locale: Locale
+  known: boolean
+  none: ReturnType<typeof hitZoneNone>
+}
+
+/** Messages sous la figure : zones inconnues, part « sans zone ». */
+function CardNotes({ t, locale, known, none }: NotesProps) {
+  return (
+    <>
+      {!known && (
+        <p
+          className="mx-auto mt-2 max-w-[34ch] rounded-lg border border-dashed border-border px-3 py-2.5 text-center text-sm text-muted-foreground"
+          data-testid="hit-zones-unknown"
+        >
+          {t.unknownMessage}
+        </p>
+      )}
+      {none && (
+        <p className="mt-1.5 text-center text-[13px] text-muted-foreground" title={hitZoneNoneTip(none, locale)} data-testid="hit-zones-none">
+          {t.noneLabel} <b className="font-semibold text-foreground">{formatPct(none.share, locale)}</b> ({formatCount(none.hits, locale)})
+        </p>
+      )}
+    </>
+  )
+}
+
+function HitZonesCardBody({ zones, weapons, selectedKey, onSelectWeapon, compact = false, playerName }: HitZonesCardProps) {
+  const locale = useAppShellStore((s) => s.locale)
+  const { palette, theme } = useZonePaint()
+  const t = HIT_ZONES_TEXT[locale]
+  const { current, toggle } = useCardState(selectedKey)
+
+  const rows = hitZoneRows(zones)
+  const none = hitZoneNone(zones)
+  const known = zonesAreKnown(zones)
+  const options: HitZonesWeaponOption[] = [{ key: ALL_WEAPONS_KEY, label: t.allWeapons }, ...weapons]
+  const weaponLabel = options.find((o) => o.key === selectedKey)?.label ?? t.allWeapons
+
+  const context = compact && playerName ? compactContext(playerName, weaponLabel) : hitZonesContext(zones, locale)
+  const trailing = <CardTrailing t={t} options={options} selectedKey={selectedKey} onSelectWeapon={onSelectWeapon} compact={compact} context={context} />
 
   return (
     <SectionCard title={t.title} label={t.title} titleAdornment={titleWithInfo(t.info, { trailing })}>
@@ -122,32 +224,8 @@ function HitZonesCardBody({ zones, weapons, selectedKey, onSelectWeapon, compact
           contentKey={selectedKey}
           ariaLabel={t.figureAria(weaponLabel)}
         />
-        {!known && (
-          <p
-            className="mx-auto mt-2 max-w-[34ch] rounded-lg border border-dashed border-border px-3 py-2.5 text-center text-sm text-muted-foreground"
-            data-testid="hit-zones-unknown"
-          >
-            {t.unknownMessage}
-          </p>
-        )}
-        {none && (
-          <p className="mt-1.5 text-center text-[13px] text-muted-foreground" title={hitZoneNoneTip(none, locale)} data-testid="hit-zones-none">
-            {t.noneLabel} <b className="font-semibold text-foreground">{formatPct(none.share, locale)}</b> ({formatCount(none.hits, locale)})
-          </p>
-        )}
-        {known && compact && (
-          <ul className="mt-2 grid grid-cols-2 gap-x-3.5 gap-y-0.5 text-[13px] @max-[35rem]/page:grid-cols-4" data-testid="hit-zones-list">
-            {HIT_ZONE_KEYS.map((key) => {
-              const row = rows?.find((r) => r.key === key)
-              return (
-                <li key={key} className="flex justify-between gap-1.5 text-muted-foreground" data-zone-li={key} title={hitZoneTip(key, rows, locale)}>
-                  <span>{t.zones[key]}</span>
-                  <b className="font-semibold tabular-nums text-foreground">{row ? formatPct(row.share, locale) : ''}</b>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        <CardNotes t={t} locale={locale} known={known} none={none} />
+        {known && compact && <CompactZoneList t={t} locale={locale} rows={rows} />}
         {!compact && (
           <>
             <p className="mt-0.5 text-center text-xs text-muted-foreground">{t.frontCaption}</p>
@@ -156,26 +234,7 @@ function HitZonesCardBody({ zones, weapons, selectedKey, onSelectWeapon, compact
             </p>
           </>
         )}
-        {known && !compact && (
-          <div
-            className="mt-auto flex flex-wrap items-center justify-center gap-x-[18px] gap-y-1.5 border-t border-border pt-2.5 text-[13px] text-muted-foreground"
-            data-testid="hit-zones-legend"
-          >
-            <span>{t.rampLabel}</span>
-            <span className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
-              {stepLabels(locale).map((label, step) => (
-                <span key={label} className="inline-flex items-center gap-1" data-step={step}>
-                  <i
-                    aria-hidden="true"
-                    className="inline-block size-3 rounded-[3px]"
-                    style={{ backgroundColor: zoneRampColor(palette, theme, step as 0 | 1 | 2 | 3 | 4) }}
-                  />
-                  {label}
-                </span>
-              ))}
-            </span>
-          </div>
-        )}
+        {known && !compact && <RampLegend t={t} locale={locale} palette={palette} theme={theme} />}
       </div>
     </SectionCard>
   )

@@ -65,21 +65,156 @@ function onActivate(event: KeyboardEvent, action: () => void): void {
   action()
 }
 
+type PathRefs = { current: Partial<Record<HitZoneKey, SVGPathElement | null>> }
+
+interface ZonePathsProps {
+  rows: readonly HitZoneRow[] | null
+  locale: Locale
+  pinned: HitZoneKey | null
+  onToggle: (key: HitZoneKey) => void
+  animation: FigureAnimation
+  paths: PathRefs
+  gradientId: string
+}
+
+/** Les sept zones (boutons) et la visière. */
+function ZonePaths({ rows, locale, pinned, onToggle, animation, paths, gradientId }: ZonePathsProps) {
+  const { palette, theme } = useZonePaint()
+  const unknown = rows === null
+  const zoneAnim = animation === 'enter' ? 'animate-zone-in' : 'animate-zone-swap'
+  return (
+    <>
+      {ORDER.map((key, i) => {
+        const row = rows?.find((r) => r.key === key)
+        const tip = hitZoneTip(key, rows, locale)
+        const active = pinned === key
+        return (
+          <path
+            key={key}
+            ref={(el) => {
+              paths.current[key] = el
+            }}
+            d={SHAPE[key]}
+            role="button"
+            tabIndex={0}
+            aria-label={tip}
+            aria-pressed={active}
+            data-zone={key}
+            data-share={row ? row.share.toFixed(4) : undefined}
+            data-step={row ? row.step : undefined}
+            data-pinned={active ? '' : undefined}
+            className={`cursor-pointer outline-none transition-[fill] duration-300 [stroke-linejoin:round] [transform-box:fill-box] origin-center hover:stroke-foreground hover:[stroke-width:2.4] focus-visible:stroke-foreground focus-visible:[stroke-width:2.4] motion-reduce:animate-none motion-reduce:transition-none ${zoneAnim} ${strokeClass(unknown, active)}`}
+            style={{
+              animationDelay: animation === 'enter' ? `${i * STAGGER_MS}ms` : undefined,
+              fill: row ? zoneRampColor(palette, theme, row.step) : undefined,
+            }}
+            onClick={() => onToggle(key)}
+            onKeyDown={(e) => onActivate(e, () => onToggle(key))}
+          >
+            <title>{tip}</title>
+          </path>
+        )
+      })}
+      <path
+        d={VISOR}
+        data-visor=""
+        className={`pointer-events-none ${unknown ? 'fill-none stroke-[var(--zone-unknown)] [stroke-dasharray:3_3]' : 'opacity-[.86]'}`}
+        style={unknown ? undefined : { fill: `url(#${gradientId})` }}
+      />
+    </>
+  )
+}
+
+interface LabelsProps {
+  rows: readonly HitZoneRow[] | null
+  locale: Locale
+  margin: number
+  pick: (key: HitZoneKey) => void
+}
+
+/** Les cinq libellés à filet, posés hors de la silhouette. */
+function LeaderLabels({ rows, locale, margin, pick }: LabelsProps) {
+  const t = HIT_ZONES_TEXT[locale]
+  const unknown = rows === null
+  return (
+    <>
+      {HIT_ZONE_KEYS.filter((key) => LB[key]).map((key) => {
+        const label = LB[key]!
+        const right = label.s === 'R'
+        const lx = right ? LEADER_X.R : LEADER_X.L
+        const tx = right ? LEADER_X.R + 4 : LEADER_X.L - 4
+        const ax = label.a[0] + margin
+        const tip = hitZoneTip(key, rows, locale)
+        return (
+          <g key={key} data-zone-label={key} data-label-kind="leader" className="cursor-pointer" onClick={() => pick(key)}>
+            <title>{tip}</title>
+            <path d={`M${lx},${label.y + 1} L${ax},${label.a[1]}`} className="fill-none stroke-muted-foreground [stroke-width:1]" />
+            <circle cx={ax} cy={label.a[1]} r={2.6} className={unknown ? 'fill-[var(--zone-unknown)]' : 'fill-foreground'} />
+            <text x={tx} y={label.y - 4} textAnchor={right ? 'start' : 'end'} className="fill-muted-foreground text-[11.5px]">
+              {t.zones[key]}
+            </text>
+            <text
+              x={tx}
+              y={label.y + 13}
+              textAnchor={right ? 'start' : 'end'}
+              className={`text-base font-bold ${unknown ? 'fill-muted-foreground' : 'fill-foreground'}`}
+            >
+              {hitZoneValue(key, rows, locale)}
+            </text>
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
+/** Les deux libellés posés sur la zone qu'ils nomment, encre choisie selon le palier. */
+function OnZoneLabels({ rows, locale, margin, pick }: LabelsProps) {
+  const { palette, theme } = useZonePaint()
+  const t = HIT_ZONES_TEXT[locale]
+  return (
+    <>
+      {HIT_ZONE_KEYS.filter((key) => ONZ[key]).map((key) => {
+        const ys = ONZ[key]!
+        const row = rows?.find((r) => r.key === key)
+        const ink = row ? zoneRampInk(palette, theme, row.step) : undefined
+        const x = FIGURE_AXIS_X + margin
+        const value = hitZoneValue(key, rows, locale)
+        return (
+          <g key={key} data-zone-label={key} data-label-kind="on-zone" className="cursor-pointer text-[10px] font-medium" onClick={() => pick(key)}>
+            <title>{hitZoneTip(key, rows, locale)}</title>
+            {ys.length === 2 ? (
+              <>
+                <text x={x} y={ys[0]} textAnchor="middle" className="fill-muted-foreground" style={ink ? { fill: ink } : undefined}>
+                  {t.zones[key]}
+                </text>
+                <text x={x} y={ys[1]} textAnchor="middle" className="fill-muted-foreground text-sm font-bold" style={ink ? { fill: ink } : undefined}>
+                  {value}
+                </text>
+              </>
+            ) : (
+              <text x={x} y={ys[0]} textAnchor="middle" className="fill-muted-foreground" style={ink ? { fill: ink } : undefined}>
+                {t.zones[key]} <tspan className="text-sm font-bold">{value}</tspan>
+              </text>
+            )}
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
 export function SpartanFigure({ rows, locale, compact = false, pinned, onToggle, animation, ariaLabel, contentKey }: SpartanFigureProps) {
   const gradientId = useId()
-  const { palette, theme } = useZonePaint()
   const paths = useRef<Partial<Record<HitZoneKey, SVGPathElement | null>>>({})
   const unknown = rows === null
   const view = compact ? 'compact' : 'full'
   const [width, height] = VIEW_SIZE[view]
   const margin = compact ? 0 : FIGURE_MARGIN
-  const t = HIT_ZONES_TEXT[locale]
-  const rowOf = (key: HitZoneKey) => rows?.find((r) => r.key === key)
   const pick = (key: HitZoneKey) => {
     onToggle(key)
     paths.current[key]?.focus()
   }
-  const zoneAnim = animation === 'enter' ? 'animate-zone-in' : 'animate-zone-swap'
 
   return (
     <div
@@ -107,110 +242,12 @@ export function SpartanFigure({ rows, locale, compact = false, pinned, onToggle,
           </linearGradient>
         </defs>
         <g transform={`translate(${margin},0)`} key={contentKey}>
-          {ORDER.map((key, i) => {
-            const row = rowOf(key)
-            const tip = hitZoneTip(key, rows, locale)
-            const active = pinned === key
-            return (
-              <path
-                key={key}
-                ref={(el) => {
-                  paths.current[key] = el
-                }}
-                d={SHAPE[key]}
-                role="button"
-                tabIndex={0}
-                aria-label={tip}
-                aria-pressed={active}
-                data-zone={key}
-                data-share={row ? row.share.toFixed(4) : undefined}
-                data-step={row ? row.step : undefined}
-                data-pinned={active ? '' : undefined}
-                className={`cursor-pointer outline-none transition-[fill] duration-300 [stroke-linejoin:round] [transform-box:fill-box] origin-center hover:stroke-foreground hover:[stroke-width:2.4] focus-visible:stroke-foreground focus-visible:[stroke-width:2.4] motion-reduce:animate-none motion-reduce:transition-none ${zoneAnim} ${strokeClass(unknown, active)}`}
-                style={{
-                  animationDelay: animation === 'enter' ? `${i * STAGGER_MS}ms` : undefined,
-                  fill: row ? zoneRampColor(palette, theme, row.step) : undefined,
-                }}
-                onClick={() => onToggle(key)}
-                onKeyDown={(e) => onActivate(e, () => onToggle(key))}
-              >
-                <title>{tip}</title>
-              </path>
-            )
-          })}
-          <path
-            d={VISOR}
-            data-visor=""
-            className={`pointer-events-none ${unknown ? 'fill-none stroke-[var(--zone-unknown)] [stroke-dasharray:3_3]' : 'opacity-[.86]'}`}
-            style={unknown ? undefined : { fill: `url(#${gradientId})` }}
-          />
+          <ZonePaths rows={rows} locale={locale} pinned={pinned} onToggle={onToggle} animation={animation} paths={paths} gradientId={gradientId} />
         </g>
         {!compact && (
           <g className={`motion-reduce:animate-none ${animation === 'enter' ? 'animate-zone-fade' : ''}`} data-testid="hit-zones-labels">
-            {HIT_ZONE_KEYS.filter((key) => LB[key]).map((key) => {
-              const label = LB[key]!
-              const right = label.s === 'R'
-              const lx = right ? LEADER_X.R : LEADER_X.L
-              const tx = right ? LEADER_X.R + 4 : LEADER_X.L - 4
-              const ax = label.a[0] + margin
-              const tip = hitZoneTip(key, rows, locale)
-              return (
-                <g
-                  key={key}
-                  data-zone-label={key}
-                  data-label-kind="leader"
-                  className="cursor-pointer"
-                  onClick={() => pick(key)}
-                >
-                  <title>{tip}</title>
-                  <path d={`M${lx},${label.y + 1} L${ax},${label.a[1]}`} className="fill-none stroke-muted-foreground [stroke-width:1]" />
-                  <circle cx={ax} cy={label.a[1]} r={2.6} className={unknown ? 'fill-[var(--zone-unknown)]' : 'fill-foreground'} />
-                  <text x={tx} y={label.y - 4} textAnchor={right ? 'start' : 'end'} className="fill-muted-foreground text-[11.5px]">
-                    {t.zones[key]}
-                  </text>
-                  <text
-                    x={tx}
-                    y={label.y + 13}
-                    textAnchor={right ? 'start' : 'end'}
-                    className={`text-base font-bold ${unknown ? 'fill-muted-foreground' : 'fill-foreground'}`}
-                  >
-                    {hitZoneValue(key, rows, locale)}
-                  </text>
-                </g>
-              )
-            })}
-            {HIT_ZONE_KEYS.filter((key) => ONZ[key]).map((key) => {
-              const ys = ONZ[key]!
-              const row = rowOf(key)
-              const ink = row ? zoneRampInk(palette, theme, row.step) : undefined
-              const x = FIGURE_AXIS_X + margin
-              const value = hitZoneValue(key, rows, locale)
-              return (
-                <g
-                  key={key}
-                  data-zone-label={key}
-                  data-label-kind="on-zone"
-                  className="cursor-pointer text-[10px] font-medium"
-                  onClick={() => pick(key)}
-                >
-                  <title>{hitZoneTip(key, rows, locale)}</title>
-                  {ys.length === 2 ? (
-                    <>
-                      <text x={x} y={ys[0]} textAnchor="middle" className="fill-muted-foreground" style={ink ? { fill: ink } : undefined}>
-                        {t.zones[key]}
-                      </text>
-                      <text x={x} y={ys[1]} textAnchor="middle" className="fill-muted-foreground text-sm font-bold" style={ink ? { fill: ink } : undefined}>
-                        {value}
-                      </text>
-                    </>
-                  ) : (
-                    <text x={x} y={ys[0]} textAnchor="middle" className="fill-muted-foreground" style={ink ? { fill: ink } : undefined}>
-                      {t.zones[key]} <tspan className="text-sm font-bold">{value}</tspan>
-                    </text>
-                  )}
-                </g>
-              )
-            })}
+            <LeaderLabels rows={rows} locale={locale} margin={margin} pick={pick} />
+            <OnZoneLabels rows={rows} locale={locale} margin={margin} pick={pick} />
           </g>
         )}
       </svg>
