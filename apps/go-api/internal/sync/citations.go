@@ -26,6 +26,7 @@ import (
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/sync/citationsfilm"
 	"levelup/go-api/internal/sync/debrief"
+	"levelup/go-api/internal/sync/playerhold"
 )
 
 // BackfillMatchCitations calcule et persiste les citations pour une liste de matchs.
@@ -747,6 +748,9 @@ type lotCitations struct {
 	xuid                 string
 	matchIDs             []string
 	killSource           []CitationWeaponSource
+	// hold : tenue du verrou d'écriture de la base du joueur, rendue entre deux matchs et reprise avant
+	// d'écrire le suivant (une rafale par match). nil : aucune cession, l'appelant tient le verrou pour tout le lot.
+	hold *playerhold.Hold
 }
 
 // reglesCitations : ce que le calcul lit dans la metadata, une fois par lot.
@@ -840,7 +844,13 @@ func backfillCitationsLot(ctx context.Context, l lotCitations) error {
 			skipped++
 			continue
 		}
-		if err := l.ecrireMatch(ctx, matchID, m, cumulPre); err != nil {
+		abandon, err := l.ecrireEnRafale(ctx, matchID, m, cumulPre)
+		if abandon {
+			slog.WarnContext(ctx, "citations: verrou du joueur non repris — lot interrompu, matchs restants repris au cycle suivant",
+				"xuid", l.xuid, "written", written, "remaining", len(sorted)-written-skipped, "err", err)
+			return fmt.Errorf("BackfillMatchCitations: %w", err)
+		}
+		if err != nil {
 			slog.WarnContext(ctx, "BackfillMatchCitations: write", "match_id", matchID, "err", err)
 			skipped++
 			continue

@@ -27,6 +27,7 @@ import (
 	"sync/atomic"
 
 	"levelup/go-api/internal/ctxkeys"
+	"levelup/go-api/internal/platform/duckdb/sharedprovider"
 )
 
 // SharedAccess arbitre les accès shared du pipeline post-sync.
@@ -158,6 +159,19 @@ func lireSharedTenu(db *sql.DB) lireShared {
 func lireSharedParAcces(ctx context.Context, shared *SharedAccess) lireShared {
 	return func(fn func(*sql.DB) error) error {
 		db, release, err := shared.Read(ctx)
+		if err != nil {
+			return err
+		}
+		defer release()
+		return fn(db)
+	}
+}
+
+// lireSharedParFournisseur : un segment = une lecture de la base partagée (acquireSharedReaderStandalone), rendue
+// à la fin de fn.
+func lireSharedParFournisseur(ctx context.Context, provider sharedprovider.Provider, path string) lireShared {
+	return func(fn func(sharedDB *sql.DB) error) error {
+		db, release, err := acquireSharedReaderStandalone(ctx, provider, path)
 		if err != nil {
 			return err
 		}
