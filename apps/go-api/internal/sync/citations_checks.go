@@ -284,15 +284,20 @@ type CitationsEntreRafales struct {
 	MatchIDs             []string
 	KillSource           []CitationWeaponSource
 	Hold                 *playerhold.Hold // prise par l'appelant, qui la rend à la fin
+	// ApresRegles est appelé une fois les règles lues dans la metadata : l'appelant y rend le verrou de la
+	// metadata, qu'il a pris sous le verrou du joueur (Hold, tenu à l'entrée). Le lot rend ensuite Hold, qu'il
+	// ne reprend que pour écrire un match : la metadata n'est jamais prise sans le verrou du joueur.
+	ApresRegles func()
 }
 
 // BackfillMatchCitationsEntreRafales calcule et persiste les citations du lot (contrat : BackfillMatchCitations)
-// en ne tenant le verrou du joueur que le temps d'écrire un match : l'appelant le rend avant l'appel (Yield), la
-// base partagée se lit par segments courts, et le verrou est repris derrière ceux qui attendaient pour chaque
+// en ne tenant le verrou du joueur que le temps d'écrire un match : l'appelant tient le verrou à l'entrée
+// (la metadata se prend sous lui) et le lot le rend après la lecture des règles, la base partagée se lit par segments courts, et le verrou est repris derrière ceux qui attendaient pour chaque
 // écriture. Une reprise refusée interrompt le lot ; les matchs restants reviennent au cycle suivant.
 func BackfillMatchCitationsEntreRafales(ctx context.Context, in CitationsEntreRafales) error {
 	return backfillCitationsLot(ctx, lotCitations{
 		metadataDB: in.MetadataDB, playerDB: in.PlayerDB, shared: lireSharedParFournisseur(ctx, in.Provider, in.SharedPath),
 		pve: in.PVE, xuid: in.Xuid, matchIDs: in.MatchIDs, killSource: in.KillSource, hold: in.Hold,
+		apresRegles: in.ApresRegles,
 	})
 }

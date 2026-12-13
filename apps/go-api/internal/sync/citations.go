@@ -751,6 +751,10 @@ type lotCitations struct {
 	// hold : tenue du verrou d'écriture de la base du joueur, rendue entre deux matchs et reprise avant
 	// d'écrire le suivant (une rafale par match). nil : aucune cession, l'appelant tient le verrou pour tout le lot.
 	hold *playerhold.Hold
+	// apresRegles : appelé une fois les règles lues dans la metadata, que le lot n'ouvre plus ensuite ; sert à
+	// rendre le verrou de la metadata avant que le verrou du joueur soit rendu puis repris par rafales (ordre de
+	// prise du code : joueur, puis metadata). nil : rien à rendre.
+	apresRegles func()
 }
 
 // reglesCitations : ce que le calcul lit dans la metadata, une fois par lot.
@@ -815,6 +819,10 @@ func backfillCitationsLot(ctx context.Context, l lotCitations) error {
 		return nil
 	}
 	regles, err := chargerReglesCitations(ctx, l.metadataDB, l.killSource)
+	if l.apresRegles != nil {
+		l.apresRegles()
+	}
+	l.hold.Yield(ctx, "citations_regles_lues")
 	if err != nil || regles == nil {
 		return err
 	}

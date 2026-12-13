@@ -103,3 +103,45 @@ func TestPostImportSession_NotesRepriseRefusee(t *testing.T) {
 		t.Fatal("le calcul des notes ne se termine pas")
 	}
 }
+
+// Les règles des citations se lisent dans la metadata sous le verrou du joueur, puis la metadata est rendue
+// avant que le verrou du joueur le soit : pendant la lecture de la base partagée et le calcul, ni l'un ni l'autre
+// n'est tenu. Ordre de prise du code : joueur, puis metadata ; jamais la metadata sans le joueur.
+func TestPostImportSession_CitationsLaMetadataNEstJamaisTenueSansLeJoueur(t *testing.T) {
+	prov := nouveauLecteurTenu(t)
+	session := openPostImportSession(t, prov)
+	paths := session.(*postImportSession).paths
+
+	meta, err := sql.Open("duckdb", paths.Metadata)
+	if err != nil {
+		t.Fatalf("open metadata : %v", err)
+	}
+	for _, q := range []string{
+		`CREATE TABLE citation_mappings (citation_name_norm VARCHAR, mapping_type VARCHAR, medal_id BIGINT, medal_ids VARCHAR,
+			stat_name VARCHAR, award_name VARCHAR, custom_function VARCHAR, composite_children VARCHAR, tier_targets VARCHAR, enabled BOOLEAN)`,
+		`INSERT INTO citation_mappings (citation_name_norm, mapping_type, medal_id, enabled) VALUES ('c1', 'medal', 1, TRUE)`,
+	} {
+		if _, err := meta.Exec(q); err != nil {
+			t.Fatalf("%s : %v", q, err)
+		}
+	}
+	_ = meta.Close()
+
+	fini := make(chan error, 1)
+	go func() { fini <- session.BackfillCitations(context.Background(), "x", []string{"m1"}) }()
+	attendreOuverture(t, prov) // première lecture de la base partagée : le lot a lu ses règles
+
+	for kind, path := range map[dblease.Kind]string{dblease.KindMetadata: paths.Metadata, dblease.KindPlayer: paths.Player} {
+		w, err := dblease.AcquireWriter(nil, path, kind, 0)
+		if err != nil {
+			t.Fatalf("verrou %s tenu pendant la lecture de la base partagée : %v", kind, err)
+		}
+		w.Release()
+	}
+	prov.liberer <- struct{}{}
+	select {
+	case <-fini:
+	case <-time.After(10 * time.Second):
+		t.Fatal("les citations ne se terminent pas")
+	}
+}

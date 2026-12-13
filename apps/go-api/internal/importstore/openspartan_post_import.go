@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	gosync "sync"
 
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/persist"
@@ -156,16 +157,18 @@ func (s *postImportSession) BackfillCitations(ctx context.Context, xuid string, 
 		return err
 	}
 	defer hold.Release()
-	hold.Yield(ctx, "citations_preparation")
+	// Ordre de prise : verrou du joueur (tenu), puis metadata. La metadata ne sert qu'à lire les règles : le lot la
+	// rend avant de rendre le verrou du joueur, qu'il ne reprend ensuite que pour écrire.
 	meta, releaseMeta, err := sync.AcquireMetadataWriterStandalone(ctx, s.paths.Metadata)
 	if err != nil {
 		return &port.OpenSpartanStageError{Stage: "open_metadata", Err: err}
 	}
-	defer releaseMeta()
+	rendreMeta := gosync.OnceFunc(releaseMeta)
+	defer rendreMeta()
 	pve := sync.OpenPveReadForCitations(ctx, s.paths.PVE)
 	defer pve.Close()
 	return sync.BackfillMatchCitationsEntreRafales(ctx, sync.CitationsEntreRafales{
 		MetadataDB: meta, PlayerDB: s.player, Provider: s.provider, SharedPath: s.paths.Shared,
-		PVE: pve, Xuid: xuid, MatchIDs: matchIDs, Hold: hold,
+		PVE: pve, Xuid: xuid, MatchIDs: matchIDs, Hold: hold, ApresRegles: rendreMeta,
 	})
 }
