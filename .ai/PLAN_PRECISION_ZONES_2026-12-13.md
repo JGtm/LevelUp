@@ -394,24 +394,15 @@ cochée sans preuve.
 | Z17 | Légende à neuf entrées ; deux entrées sans zones ; « ≈ estimé » si besoin | F2 | test **[x] fait (F2)** |
 | Z18 | Infobulles de segment et de piste, fr et en | F2 | tests de chaînes **[x] fait (F2)** |
 | Z19 | Sélection de ligne : bouton, `aria-pressed`, fond teinté, défaut « Toutes armes » | F2 | test **[x] fait (F2, PrecisionBlock.test.tsx)** |
-| Z20 | Synthèse : deux cartes liées, liste et clic synchrones, épingle retirée au changement | F3 | test |
-| Z21 | Match : carte compacte à droite, absente si film incomplet ou non lu | F3 | test |
-| Z22 | Sessions, comparaison, Escouade : barre décomposée, pas de silhouette | F3 | test par page |
-| Z23 | Titre sans zones sur chaque page : pas de carte, bloc pleine largeur, barre bleue | F3, F4 | test par page **[x] Tendances fait (F4, TendancesZones.test.tsx) ; pages de F3 à faire** |
+| Z20 | Synthèse : deux cartes liées, liste et clic synchrones, épingle retirée au changement | F3 | test **[x] fait (F3, SynthesisPrecisionCard.zones.test.tsx + precisionZoneLink.logic.test.ts)** |
+| Z21 | Match : carte compacte à droite, absente si film incomplet ou non lu | F3 | test **[x] fait (F3, MatchPrecisionCard.zones.test.tsx)** |
+| Z22 | Sessions, comparaison, Escouade : barre décomposée, pas de silhouette | F3 | test par page **[x] fait (F3, SessionPrecisionCard.test.tsx + SquadPrecisionBlock.test.tsx)** |
+| Z23 | Titre sans zones sur chaque page : pas de carte, bloc pleine largeur, barre bleue | F3, F4 | test par page **[x] fait (F3 : Synthèse, match, Sessions, Escouade ; F4 : TendancesZones.test.tsx)** |
 | Z24 | Tendances : huit lignes, colonnes, liste « Arme », clic sur la première carte | F4 | test **[x] fait (F4, tendancesZones.logic.test.ts + TendancesZones.test.tsx + TendancesTab.zones.test.tsx)** |
 | Z25 | Tendances : cases vides et leurs trois raisons, message « zones inconnues », légende | F4 | test **[x] fait (F4, mêmes fichiers)** |
 | Z26 | Tendances : absente en vue Escouade | F4 | test **[x] fait (F4, TendancesZones.test.tsx, corps de page en vue Escouade)** |
 | Z27 | Couleurs par jetons ou rampe, aucune valeur hexadécimale hors `lib/accessibility` | F1 à F4 | `npm run lint:colors` |
-| Z28 | Largeur étroite (conteneur de 520 px) : cartes l'une sous l'autre, grille de Tendances défilante à colonne des noms fixe | F3, F4 | test de classes **[~] Tendances : grille défilante faite (F4, `overflow-x-auto` + `min-w-[40rem]`), colonne des noms NON fixe : voir Découvertes F4 ; pages de F3 à faire** |
-| Z20 | Synthèse : deux cartes liées, liste et clic synchrones, épingle retirée au changement | F3 | test **[x] fait (F3, SynthesisPrecisionCard.zones.test.tsx + precisionZoneLink.logic.test.ts)** |
-| Z21 | Match : carte compacte à droite, absente si film incomplet ou non lu | F3 | test **[x] fait (F3, MatchPrecisionCard.zones.test.tsx)** |
-| Z22 | Sessions, comparaison, Escouade : barre décomposée, pas de silhouette | F3 | test par page **[x] fait (F3, SessionPrecisionCard.test.tsx + SquadPrecisionBlock.test.tsx)** |
-| Z23 | Titre sans zones sur chaque page : pas de carte, bloc pleine largeur, barre bleue | F3, F4 | test par page **[x] fait pour F3 (Synthèse, match, Sessions, Escouade) ; Tendances : F4** |
-| Z24 | Tendances : huit lignes, colonnes, liste « Arme », clic sur la première carte | F4 | test |
-| Z25 | Tendances : cases vides et leurs trois raisons, message « zones inconnues », légende | F4 | test |
-| Z26 | Tendances : absente en vue Escouade | F4 | test |
-| Z27 | Couleurs par jetons ou rampe, aucune valeur hexadécimale hors `lib/accessibility` | F1 à F4 | `npm run lint:colors` |
-| Z28 | Largeur étroite (conteneur de 520 px) : cartes l'une sous l'autre, grille de Tendances défilante à colonne des noms fixe | F3, F4 | test de classes **[x] fait pour F3 (Synthèse et match, classes) ; Tendances : F4** |
+| Z28 | Largeur étroite (conteneur de 520 px) : cartes l une sous l autre, grille de Tendances défilante à colonne des noms fixe | F3, F4 | test de classes **[~] F3 fait (Synthèse et match, classes) ; Tendances : grille défilante faite (F4), colonne des noms NON fixe (canevas ECharts) : voir Découvertes F4, à juger à l écran** |
 
 ## 5. Étape 0 — instruction sur pièces (Fable) — faite
 
