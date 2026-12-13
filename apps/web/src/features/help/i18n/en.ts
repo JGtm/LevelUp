@@ -91,6 +91,20 @@ export const EN_TEXT = {
             example:
               "In a 10-minute match where the player's team is alone in the lead for 6 minutes and tied for 1 minute, the lead share is 60%.",
           },
+          {
+            term: 'Accuracy by weapon',
+            definition:
+              "The Accuracy block gives, for each weapon, its hits over its shots. The \"All weapons\" row comes from the game's counter; each weapon comes from the match film. An accuracy preceded by \"≈\" is estimated: the film does not allow an exact count of that weapon's shots or hits.\n\nThe bar reads from left to right: one segment per body zone hit (head, chest, pelvis, arms, legs, then \"No zone\"), whose length is its share of shots; the gray part on the right is the missed shots. When the film does not give zones, the bar has a single color and \"heads —\" replaces the head share.\n\nUnder the bar, \"heads\" is the share of hits that landed on the head. It counts every hit to the head, whatever the weapon and whether or not it deals extra damage. It is not the same measure as Halo's headshot kills, which only count the finishing shot.",
+            formula:
+              'Accuracy = hits / shots\nHead share = hits to the head / hits\nZone segment = hits in the zone / shots',
+            example:
+              '40 shots, 18 hits including 6 to the head: accuracy 45%, heads 33% of hits, head segment 15% of shots.',
+          },
+          {
+            term: 'Hit zones',
+            definition:
+              "The silhouette shows where hits land: each body zone of the target is colored by its share of hits, in five steps (under 10%, 10 to 20%, 20 to 30%, 30 to 40%, 40% and above). The view is from the front: the target's right is on the left of the screen. Choosing a weapon in the Accuracy block shows its zones.\n\nHits whose zone the film does not give, often from explosions, are counted apart under \"No zone\". Zones come from the film: a match whose replay predates zone reading has unknown zones. Over a period that mixes both, shares are computed on the matches with known zones only.\n\nIn Trends, the \"Hit zones\" grid follows these shares month by month, then by horizon, for the chosen weapon.",
+          },
         ],
       },
       {
