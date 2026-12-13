@@ -457,12 +457,17 @@ func runPerfBatch(ctx context.Context, playerDB, sharedDB *sql.DB, run perfRun) 
 		chainHistory[chain] = append(history, match)
 	}
 
-	// Tout ce qui suit écrit la base du joueur : une rafale, sous le verrou repris.
-	if err := run.ecrire(ctx); err != nil {
+	if err := run.ecrire(ctx); err != nil { // tout ce qui suit écrit : une rafale sous le verrou repris
 		return 0, err
 	}
+	if run.avantEcriture != nil { // verrou cédé pendant le calcul : relire ce qui décide, sous le verrou
+		var dropped int
+		if pendingUpdates, excluded, existingChain, dropped, err = relireSousVerrou(ctx, playerDB, xuid, pendingUpdates, qualified); err != nil {
+			return 0, fmt.Errorf("batchComputePerformanceScores: %w", err)
+		}
+		updated -= dropped
+	}
 
-	// Flush des updates accumulés en 1 single SQL.
 	if len(pendingUpdates) > 0 {
 		if err := flushPerfUpdates(ctx, playerDB, pendingUpdates); err != nil {
 			execErrors += len(pendingUpdates)

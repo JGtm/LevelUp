@@ -353,3 +353,27 @@ func flushPerfUpdates(ctx context.Context, playerDB *sql.DB, updates []perfUpdat
 	}
 	return nil
 }
+
+// relireSousVerrou relit, sous le verrou du joueur repris, ce qui décide des écritures : les matchs exclus et les
+// notes stockées. Une note calculée pour un match exclu depuis est écartée (dropped) et le match sort de
+// l'ensemble qualifié, donc la passe de nettoyage annule sa note stockée.
+func relireSousVerrou(ctx context.Context, playerDB *sql.DB, xuid string, pending []perfUpdate, qualified map[string]struct{}) (
+	kept []perfUpdate, excluded map[string]bool, scored map[string]string, dropped int, err error,
+) {
+	if excluded, err = loadExcludedMatchIDs(ctx, playerDB); err != nil {
+		return nil, nil, nil, 0, err
+	}
+	kept = pending[:0]
+	for _, u := range pending {
+		if excluded[u.MatchID] {
+			delete(qualified, u.MatchID)
+			dropped++
+			continue
+		}
+		kept = append(kept, u)
+	}
+	for id := range excluded {
+		delete(qualified, id)
+	}
+	return kept, excluded, loadScoredPerfChains(ctx, playerDB, xuid), dropped, nil
+}
