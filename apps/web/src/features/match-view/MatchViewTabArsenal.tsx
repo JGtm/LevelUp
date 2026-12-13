@@ -101,6 +101,39 @@ function useHasEquipmentUsage(playerSlug: string, matchId: string, replayAvailab
   return useMemo(() => (data ? hasEquipmentUsage(buildEquipmentUsage(data, scoreboard)) : false), [data, scoreboard])
 }
 
+interface ArsenalTerrainSectionProps {
+  title: string
+  /** Libellé de l'emplacement d'attente quand le rejeu est en cours d'analyse ; null sinon. */
+  pendingLabel: string | null
+  emprise: ReturnType<typeof useMatchEmprise>
+  playerSlug: string
+  matchId: string
+  replayAvailable: boolean
+  scoreboard: MatchScoreboardRow[]
+  matchPositions: Props['matchPositions']
+  locale: Props['locale']
+}
+
+/** Section « Équipements et terrain » de l'onglet Arsenal. */
+function ArsenalTerrainSection({ title, pendingLabel, emprise: e, playerSlug, matchId, replayAvailable, scoreboard, matchPositions, locale }: ArsenalTerrainSectionProps) {
+  return (
+    <DetailSection title={title}>
+      {pendingLabel !== null && <AnalysisPendingSlot label={pendingLabel} />}
+      {e.control}
+      {e.sheets}
+      <MatchEquipmentUsageSection playerSlug={playerSlug} matchId={matchId} replayAvailable={replayAvailable} scoreboard={scoreboard} locale={locale} />
+      {(e.present.production || e.present.yield) && (
+        <div className={PAIR_ROW_CLASS} data-testid="match-emprise-production-row">
+          {e.production}
+          {e.yieldCard}
+        </div>
+      )}
+      {e.lives}
+      <MatchPositionsHeatmap playerSlug={playerSlug} matchId={matchId} positions={matchPositions} locale={locale} />
+    </DetailSection>
+  )
+}
+
 export function MatchViewTabArsenal({
   playerSlug,
   matchId,
@@ -180,20 +213,17 @@ export function MatchViewTabArsenal({
       )}
 
       {showTerrainSection && (
-        <DetailSection title={t.sectionEquipmentTerrain}>
-          {pending.terrain && <AnalysisPendingSlot label={slotLabel} />}
-          {e.control}
-          {e.sheets}
-          <MatchEquipmentUsageSection playerSlug={playerSlug} matchId={matchId} replayAvailable={replayAvailable} scoreboard={scoreboard} locale={locale} />
-          {(e.present.production || e.present.yield) && (
-            <div className={PAIR_ROW_CLASS} data-testid="match-emprise-production-row">
-              {e.production}
-              {e.yieldCard}
-            </div>
-          )}
-          {e.lives}
-          <MatchPositionsHeatmap playerSlug={playerSlug} matchId={matchId} positions={matchPositions} locale={locale} />
-        </DetailSection>
+        <ArsenalTerrainSection
+          title={t.sectionEquipmentTerrain}
+          pendingLabel={pending.terrain ? slotLabel : null}
+          emprise={e}
+          playerSlug={playerSlug}
+          matchId={matchId}
+          replayAvailable={replayAvailable}
+          scoreboard={scoreboard}
+          matchPositions={matchPositions}
+          locale={locale}
+        />
       )}
     </div>
   )
