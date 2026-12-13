@@ -6,6 +6,7 @@ import {
   precisionRowOfWeapon,
   weaponOfPrecisionRow,
   zonesCardShown,
+  zonesWeaponIsStale,
   zonesWeaponOf,
   zonesWeaponOptions,
 } from './tendancesZones.logic'
@@ -115,6 +116,20 @@ describe('choix de l arme', () => {
     const zones = weaponZones({ selected_weapon_id: '' })
     expect(zonesWeaponOf(zones, 'br75')).toBe('br75')
     expect(zonesWeaponOf(zones, 'disparue')).toBe('')
+  })
+
+  it('arme absente de la liste, valeur recopiée par le serveur : « Toutes armes »', () => {
+    const recopiee = weaponZones({ selected_weapon_id: 'disparue' })
+    expect(zonesWeaponOf(recopiee, 'disparue')).toBe('')
+  })
+
+  it('arme périmée : demandée, recopiée par le serveur et absente de la liste', () => {
+    expect(zonesWeaponIsStale(weaponZones({ selected_weapon_id: 'disparue' }), 'disparue')).toBe(true)
+    expect(zonesWeaponIsStale(weaponZones({ selected_weapon_id: 'br75' }), 'br75')).toBe(false)
+    expect(zonesWeaponIsStale(weaponZones({ selected_weapon_id: '' }), '')).toBe(false)
+    // réponse d'une requête précédente (placeholder) : pas encore celle de l'arme choisie
+    expect(zonesWeaponIsStale(weaponZones({ selected_weapon_id: 'br75' }), 'disparue')).toBe(false)
+    expect(zonesWeaponIsStale(undefined, 'disparue')).toBe(false)
   })
 
   it('ligne de « Précision par arme » <-> identifiant d arme', () => {

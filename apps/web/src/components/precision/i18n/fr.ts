@@ -31,6 +31,7 @@ export const FR_PRECISION_TEXT: PrecisionText = {
   tipAccuracy: (pct, hits, approximate) => `Précision ${approximate ? '≈ ' : ''}${pct} (${hits})`,
   tipHead: (pct, headHits) => `Têtes ${pct} des touches (${headHits})`,
   tipHeadUnknown: 'Têtes inconnues : film incomplet',
+  tipHeadNoZone: 'Têtes : sans zone',
   tipSegmentTitle: (label, zone) => `${label} · ${zone}`,
   tipSegmentBody: (hits, pctOfHits, pctOfShots) => `${hits} : ${pctOfHits} des touches, ${pctOfShots} des tirs`,
   tipMiss: (count, n, pctOfShots) => `${count} ${frPlural(n, 'tir manqué', 'tirs manqués')} : ${pctOfShots} des tirs`,

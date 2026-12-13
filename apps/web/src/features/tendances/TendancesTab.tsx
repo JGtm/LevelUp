@@ -34,6 +34,7 @@ import {
 } from './tendances.logic'
 import { TendancesBody } from './TendancesBody'
 import { TendancesControls } from './TendancesControls'
+import { zonesWeaponIsStale } from './tendancesZones.logic'
 import { useTendancesSquadSelection } from './useTendancesSquadSelection'
 
 /** Aucun membre : référence stable tant que la réponse n'est pas là. */
@@ -81,6 +82,14 @@ function TendancesPage({ playerSlug }: { playerSlug: string }) {
   )
   const { data, isLoading, isError, refetch } = useTrendsPage(playerSlug, request)
 
+  // Arme absente de la liste du périmètre : « Toutes armes » (ajustement pendant le rendu, la valeur vide ne
+  // redéclenche rien). Une vue ou un type de partie change le périmètre : l'arme choisie n'y a plus de sens.
+  if (zonesWeaponIsStale(data?.weapon_zones, zonesWeapon)) setZonesWeapon('')
+  const withWeaponReset = <T,>(set: (next: T) => void) => (next: T) => {
+    set(next)
+    setZonesWeapon('')
+  }
+
   const onHorizonChange = (next: Horizon) => {
     setHorizon(next)
     setStep(defaultStep(next))
@@ -95,13 +104,13 @@ function TendancesPage({ playerSlug }: { playerSlug: string }) {
         playerSlug={playerSlug}
         locale={locale}
         view={view}
-        onViewChange={setView}
+        onViewChange={withWeaponReset(setView)}
         gameType={gameType}
         gameTypeKeys={gameTypeOptions(
           offered.map((g) => g.key),
           gameType,
         )}
-        onGameTypeChange={setGameType}
+        onGameTypeChange={withWeaponReset(setGameType)}
         squad={squad}
         members={data?.members ?? NO_MEMBERS}
       />

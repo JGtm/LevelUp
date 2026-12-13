@@ -417,6 +417,16 @@ describe('C10 et Z18 — infobulles', () => {
     )
   })
 
+  it('ligne sans zone : « Têtes : sans zone », jamais 0 %, en infobulle comme en nom accessible', () => {
+    renderBlock({})
+    expect(screen.getByTestId('precision-bar-m41').getAttribute('aria-label')).toBe(
+      `M41 · 100 tirs. Précision ≈ 40,0${PS}% (40 touches). Têtes : sans zone`,
+    )
+    fireEvent.mouseEnter(screen.getByTestId('precision-bar-m41'))
+    fireEvent.mouseEnter(segments('m41')[0])
+    expect(tipLines().join(' ')).not.toMatch(/0\s?% des touches/)
+  })
+
   it('milliers en français avec l’espace fine insécable', () => {
     renderBlock({})
     // `getByText` ramène toute espace à une espace simple : le texte brut se lit sur le nœud.

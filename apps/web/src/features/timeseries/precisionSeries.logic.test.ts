@@ -109,12 +109,24 @@ describe('buildPrecisionSeriesView — absences', () => {
 })
 
 describe('buildPrecisionSeriesView — match sans touche aux zones connues', () => {
-  it('base_hits = 0 : deux lignes d\u2019infobulle, jamais \u00ab film incomplet \u00bb', () => {
+  it('base_hits = 0 avec zones : « Têtes inconnues », comme le bloc', () => {
     const v = buildPrecisionSeriesView(series({ points: [point({ head_hits: 0, base_hits: 0 })] }), 'fr')
     expect(v.points[0].headShare).toBeNull()
-    expect(v.points[0].tooltip).toHaveLength(2)
+    expect(v.points[0].tooltip).toHaveLength(3)
+    expect(v.points[0].tooltip[2]).toBe('Têtes inconnues : film incomplet')
     const en = buildPrecisionSeriesView(series({ points: [point({ head_hits: 0, base_hits: 0 })] }), 'en')
-    expect(en.points[0].tooltip).toHaveLength(2)
+    expect(en.points[0].tooltip[2]).toBe('Heads unknown: incomplete film')
+  })
+
+  it('base_hits = 0 sur un titre sans zones : aucune ligne de tête', () => {
+    const v = buildPrecisionSeriesView(
+      series({
+        weapons: [{ weapon_id: '', label: 'Toutes armes', head_state: 'unavailable' }],
+        points: [point({ head_hits: 0, base_hits: 0 })],
+      }),
+      'fr',
+    )
+    expect(v.points[0].tooltip).toHaveLength(2)
   })
 })
 

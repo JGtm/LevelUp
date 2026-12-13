@@ -10,6 +10,7 @@ import type { PrecisionBlock, PrecisionLine } from '@/lib/api/types'
 import { intlLocale } from '@/lib/formatters/intlLocale'
 import type { Locale } from '@/lib/i18n/locale'
 
+import { precisionZoneView } from './precisionBar.logic'
 import { PRECISION_TEXT } from './precisionBlock.text'
 
 // ── Tri ─────────────────────────────────────────────────────────────────────
@@ -191,6 +192,8 @@ function precisionTooltipHeadLine(line: PrecisionLine, locale: Locale): string |
   const t = PRECISION_TEXT[locale]
   switch (line.head.state) {
     case 'known':
+      // D-13 : toutes les touches sans zone = tête non mesurable, jamais « 0 % ».
+      if (precisionZoneView(line).state === 'nozone') return t.tipHeadNoZone
       return t.tipHead(formatPct(clamp01(line.head.share ?? 0), 0, locale), formatCount(line.head.head_hits ?? 0, locale))
     case 'unknown':
       return t.tipHeadUnknown

@@ -57,17 +57,16 @@ export function buildPrecisionSeriesView(series: PrecisionSeries | undefined, lo
 }
 
 /**
- * État de la tête d'un point. Base nulle = rien à mesurer : `unavailable` ne rend aucune ligne de tête dans
- * l'infobulle ; tête absente = film incomplet.
+ * État de la tête d'un point. Titre sans zones : `unavailable`, aucune ligne de tête dans l'infobulle ;
+ * titre à zones, base nulle ou tête absente : `unknown` (« Têtes inconnues »).
  */
 function headOf(
   p: PrecisionSeriesPoint,
   headState: HeadState,
-  noBaseWeapon: boolean,
   known: boolean,
   headShare: number | null,
 ): PrecisionLine['head'] {
-  if (headState === 'unavailable' || noBaseWeapon) return { state: 'unavailable' }
+  if (headState === 'unavailable') return { state: 'unavailable' }
   if (!known) return { state: 'unknown' }
   return { state: 'known', head_hits: p.head_hits ?? 0, share: headShare ?? undefined }
 }
@@ -79,7 +78,6 @@ function chartPoint(
   locale: Locale,
 ): PrecisionSeriesChartPoint {
   const accuracy = p.shots > 0 ? p.hits / p.shots : null
-  const noBaseWeapon = p.base_hits === 0
   const known = p.head_hits != null && p.base_hits != null && p.base_hits > 0
   const headShare = known ? (p.head_hits as number) / (p.base_hits as number) : null
   const date = new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'short' }).format(
@@ -97,7 +95,7 @@ function chartPoint(
         shots: p.shots,
         hits: p.hits,
         accuracy: accuracy ?? 0,
-        head: headOf(p, headState, noBaseWeapon, known, headShare),
+        head: headOf(p, headState, known, headShare),
         zones: { state: headState === 'unavailable' ? 'unavailable' : 'unknown' },
       },
     },

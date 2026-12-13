@@ -83,6 +83,46 @@ describe('TendancesTab : arme de la carte « Zones touchées »', () => {
   })
 })
 
+describe('TendancesTab : arme périmée', () => {
+  it('une arme absente de la liste servie : une requête de plus sans zones_weapon, puis plus rien', async () => {
+    // Le serveur recopie l'arme demandée et ne la liste pas (huit lignes vides).
+    post.mockImplementation(async (_p: string, body: { zones_weapon?: string }) =>
+      body.zones_weapon === 'br75'
+        ? response({
+            weapon_precision: { rows: weaponRows() },
+            weapon_zones: weaponZones({
+              selected_weapon_id: 'br75',
+              weapons: [{ weapon_id: '', label: 'Toutes armes' }],
+            }),
+          })
+        : page(''),
+    )
+    renderWithProviders(<TendancesTab />)
+    await screen.findByTestId('tendances-zones')
+    fireEvent.change(screen.getByLabelText('Arme'), { target: { value: 'br75' } })
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(3))
+    expect(post.mock.calls[2][1]).toEqual({ view: 'solo', game_type: '', locale: 'fr' })
+    await waitFor(() => expect((screen.getByLabelText('Arme') as HTMLSelectElement).value).toBe(''))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(post).toHaveBeenCalledTimes(3)
+  })
+
+  it('changer le type de partie remet « Toutes armes »', async () => {
+    renderWithProviders(<TendancesTab />)
+    await screen.findByTestId('tendances-zones')
+    fireEvent.change(screen.getByLabelText('Arme'), { target: { value: 'br75' } })
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+    const select = screen.getAllByRole('combobox').find((el) => el !== screen.getByLabelText('Arme'))
+    expect(select).toBeDefined()
+    const option = Array.from((select as HTMLSelectElement).options).find((o) => o.value !== '')
+    if (!option) throw new Error('aucun type de partie proposé')
+    fireEvent.change(select as HTMLSelectElement, { target: { value: option.value } })
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(3))
+    expect(post.mock.calls[2][1]).toEqual(expect.objectContaining({ game_type: option.value }))
+    expect(post.mock.calls[2][1]).not.toHaveProperty('zones_weapon')
+  })
+})
+
 describe('clé de requête : segment de l arme', () => {
   const cle = (arme: string, vue = 'solo') =>
     queryKeys.trends('jgtm', 'halo_infinite', vue, '', 'fr', '', false, arme)

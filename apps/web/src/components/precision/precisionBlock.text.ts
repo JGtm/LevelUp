@@ -33,6 +33,8 @@ export interface PrecisionText {
   tipAccuracy: (pct: string, hits: string, approximate: boolean) => string
   tipHead: (pct: string, headHits: string) => string
   tipHeadUnknown: string
+  /** Ligne des têtes d'une arme dont toutes les touches sont « sans zone » : la tête n'est pas mesurable. */
+  tipHeadNoZone: string
   /** Infobulle d'un segment de la barre : titre « BR75 · Tête », puis le détail. */
   tipSegmentTitle: (label: string, zone: string) => string
   tipSegmentBody: (hits: string, pctOfHits: string, pctOfShots: string) => string

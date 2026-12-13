@@ -193,6 +193,20 @@ describe('C10 — infobulles exactes (4.8)', () => {
     expect(tip(BR75, 'en')).toEqual(['BR75 · 212 shots', 'Accuracy 42.9% (91 hits)', 'Heads 29% of hits (26)'])
   })
 
+  it('arme dont toutes les touches sont sans zone : mention « sans zone », pas 0 %', () => {
+    const m41: PrecisionLine = {
+      weapon_id: 'm41',
+      label: 'M41',
+      shots: 100,
+      hits: 40,
+      accuracy: 0.4,
+      zones: { state: 'known', hits: 40, none: 40 },
+      head: { state: 'known', head_hits: 0, share: 0, bar_share: 0 },
+    }
+    expect(tip(m41, 'fr')).toEqual(['M41 · 100 tirs', `Précision 40,0${PS}% (40 touches)`, 'Têtes : sans zone'])
+    expect(tip(m41, 'en')).toEqual(['M41 · 100 shots', 'Accuracy 40.0% (40 hits)', 'Heads: no zone'])
+  })
+
   it('« Toutes armes »', () => {
     const fr = precisionTooltipLines(precisionRowsFromBlock(block([]), DEFAULT_PRECISION_SORT, 'fr').total, 'fr')
     expect(fr).toEqual([

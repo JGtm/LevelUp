@@ -197,13 +197,10 @@ export function MatchViewTabArsenal({
       {showKillsWeaponsSection && (
         <DetailSection title={t.sectionKillsWeapons}>
           <MatchFragCard distribution={fragDistribution} tools={weaponTools} locale={locale} />
-          {hasPrecisionBlock(precision) && <MatchPrecisionCard
-              block={precision}
-              mapUI={mapUI}
-              modeUI={modeUI}
-              playerName={matchPrecisionPlayerName(scoreboard, playerSlug)}
-              locale={locale}
-            />}
+          {hasPrecisionBlock(precision) && (
+            <MatchPrecisionCard block={precision} mapUI={mapUI} modeUI={modeUI} locale={locale}
+              playerName={matchPrecisionPlayerName(scoreboard, playerSlug)} />
+          )}
           {pending.killsWeapons ? (
             <AnalysisPendingSlot label={slotLabel} />
           ) : (

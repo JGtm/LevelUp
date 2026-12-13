@@ -58,11 +58,21 @@ export function zonesWeaponOptions(zones: TrendsWeaponZones): ZonesWeaponOption[
 }
 
 /**
- * L'arme réellement affichée : la demandée si la liste la porte, sinon celle que le serveur a servie
- * (une arme qui sort de la liste après un changement de type de partie retombe sur « Toutes armes »).
+ * L'arme réellement affichée : la demandée si la liste la porte, sinon « Toutes armes » (le serveur recopie
+ * l'arme demandée dans `selected_weapon_id` même quand elle a quitté la liste : cette valeur ne fait pas foi).
  */
 export function zonesWeaponOf(zones: TrendsWeaponZones, chosen: string): string {
-  return (zones.weapons ?? []).some((w) => w.weapon_id === chosen) ? chosen : zones.selected_weapon_id
+  return (zones.weapons ?? []).some((w) => w.weapon_id === chosen) ? chosen : ''
+}
+
+/**
+ * L'arme choisie est périmée : la réponse est celle de sa requête (le serveur l'a recopiée) et la liste ne la
+ * porte pas. La page repart alors sur « Toutes armes » ; la réponse suivante porte la liste vide d'identifiant
+ * et ne redéclenche rien.
+ */
+export function zonesWeaponIsStale(zones: TrendsWeaponZones | null | undefined, chosen: string): boolean {
+  if (!zones || chosen === '' || zones.selected_weapon_id !== chosen) return false
+  return zonesWeaponOf(zones, chosen) !== chosen
 }
 
 /** Le libellé de ligne de la carte « Précision par arme » qui porte l'arme choisie (« Toutes armes » : sans identifiant). */
