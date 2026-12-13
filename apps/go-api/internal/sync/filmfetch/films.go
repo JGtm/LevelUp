@@ -114,8 +114,9 @@ func (f *Films) fetchFilmChunks(
 // telecharger obtient les blobs `chunks` par la brique (en parallèle) et les décompresse ; l'erreur
 // d'un blob illisible porte le même préfixe que celle d'un blob en échec.
 func (f *Films) telecharger(ctx context.Context, prefixe string, chunks []infinite.FilmChunkMetaDTO, caller, matchID string) ([]FilmChunk, error) {
-	bruts, err := f.telechargerBruts(ctx, prefixe, chunks, caller, matchID)
+	bruts, err := f.blobs.DownloadChunks(ctx, prefixe, chunks, caller, matchID)
 	if err != nil {
+		noterBlobTropGros(ctx, err, matchID)
 		return nil, err
 	}
 	// Chaque blob est décompressé (une reprise ne compte que sur un blob lisible), puis la première

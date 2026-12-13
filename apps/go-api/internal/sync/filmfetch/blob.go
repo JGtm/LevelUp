@@ -10,7 +10,6 @@ import (
 
 	"github.com/JGtm/halo-api/infinite"
 	"github.com/JGtm/halo-infinite-film-decoder/decfilm"
-	"golang.org/x/sync/errgroup"
 )
 
 // Compteurs expvar du téléchargement des blobs de film (convention observability :
@@ -31,7 +30,8 @@ const (
 	compteurBlobTropGros = "film_fetch_blob_trop_gros"
 )
 
-// Limites de lecture du corps d'un blob (voir plafondBlob).
+// Limites de lecture du corps du blob des temps forts, que LevelUp télécharge seul (voir plafondBlob) ; les
+// morceaux du film passent par DownloadChunks de la brique, qui borne lui-même sa lecture.
 const (
 	// blobMarge : octets tolérés au-delà de la taille annoncée avant de refuser la lecture. Le contrôle
 	// d'égalité de la brique refuse de toute façon un blob d'une autre taille ; la marge ne sert qu'à
@@ -85,7 +85,7 @@ func plafondBlob(tailleAnnoncee int) int64 {
 // manifeste annonce ; 0 = aucun contrôle d'égalité, plafond blobPlafondSansAnnonce. Un blob plus gros
 // que le plafond rend [infinite.ErrBlobTropGros], définitif, journalisé et compté.
 func (f *Films) downloadBlob(ctx context.Context, blobURL string, tailleAnnoncee int) ([]byte, error) {
-	brut, essais, err := f.telechargerBrut(ctx, blobURL, tailleAnnoncee)
+	brut, essais, err := f.blobsBornes(ctx, blobURL, tailleAnnoncee)
 	if err != nil {
 		return nil, err
 	}
@@ -107,39 +107,20 @@ func inflateBlob(raw []byte) ([]byte, error) {
 	return out, nil
 }
 
-// telechargerBruts télécharge en parallèle (infinite.FilmChunkParallelism) les blobs `chunks` du film
-// sous `prefixe`, chacun avec la lecture bornée de plafondBlob, et rend leurs octets compressés DANS
-// L'ORDRE de `chunks`. La première erreur annule les téléchargements en cours ; elle est préfixée par
-// `caller`, l'index du morceau et `matchID`.
-func (f *Films) telechargerBruts(ctx context.Context, prefixe string, chunks []infinite.FilmChunkMetaDTO, caller, matchID string) ([]infinite.FragmentBrut, error) {
-	out := make([]infinite.FragmentBrut, len(chunks))
-	eg, egCtx := errgroup.WithContext(ctx)
-	eg.SetLimit(infinite.FilmChunkParallelism)
-	for i, ch := range chunks {
-		eg.Go(func() error {
-			brut, essais, err := f.telechargerBrut(egCtx, infinite.BuildChunkURL(prefixe, ch.FileRelativePath), ch.ChunkSize)
-			if err != nil {
-				return fmt.Errorf("%s chunk %d(%s): %w", caller, ch.Index, matchID, err)
-			}
-			out[i] = infinite.FragmentBrut{Index: ch.Index, ChunkType: ch.ChunkType, Brut: brut,
-				StartMS: ch.ChunkStartTimeOffsetMilliseconds, DurationMS: ch.DurationMilliseconds, Essais: essais}
-			return nil
-		})
-	}
-	if err := eg.Wait(); err != nil {
-		return nil, err
-	}
-	return out, nil
+// blobsBornes télécharge un blob COMPRESSÉ avec la lecture bornée de plafondBlob ; un dépassement
+// est journalisé et compté.
+func (f *Films) blobsBornes(ctx context.Context, blobURL string, tailleAnnoncee int) ([]byte, int, error) {
+	brut, essais, err := f.blobs.DownloadBlobLimite(ctx, blobURL, tailleAnnoncee, plafondBlob(tailleAnnoncee))
+	noterBlobTropGros(ctx, err, blobURL)
+	return brut, essais, err
 }
 
-// telechargerBrut télécharge un blob COMPRESSÉ avec la lecture bornée de plafondBlob ; un dépassement
-// est journalisé et compté.
-func (f *Films) telechargerBrut(ctx context.Context, blobURL string, tailleAnnoncee int) ([]byte, int, error) {
-	brut, essais, err := f.blobs.DownloadBlobLimite(ctx, blobURL, tailleAnnoncee, plafondBlob(tailleAnnoncee))
-	if errors.Is(err, infinite.ErrBlobTropGros) {
-		observability.IncCounter(compteurBlobTropGros)
-		slog.WarnContext(ctx, "filmfetch: blob plus gros que le plafond de lecture, refusé",
-			"url", blobURL, "annonce", tailleAnnoncee, "plafond", plafondBlob(tailleAnnoncee), "err", err)
+// noterBlobTropGros journalise et compte un refus de la brique pour dépassement du plafond de lecture ;
+// sans effet sur toute autre erreur. `qui` désigne le blob ou le film.
+func noterBlobTropGros(ctx context.Context, err error, qui string) {
+	if !errors.Is(err, infinite.ErrBlobTropGros) {
+		return
 	}
-	return brut, essais, err
+	observability.IncCounter(compteurBlobTropGros)
+	slog.WarnContext(ctx, "filmfetch: blob plus gros que le plafond de lecture, refusé", "cible", qui, "err", err)
 }
