@@ -10,6 +10,7 @@ import { zoneRampColor } from '@/lib/accessibility/zoneRamp'
 
 import {
   PRECISION_SEGMENT_FILL,
+  precisionBarAriaLabel,
   precisionBarSegments,
   precisionCaption,
   precisionFillStyle,
@@ -29,7 +30,7 @@ const LINE: PrecisionLine = {
   shots: 4824,
   hits: 2067.2,
   accuracy: 2067.2 / 4824,
-  head: { state: 'known', head_hits: 703, share: 703 / 2067, bar_share: 703 / 2067 },
+  head: { state: 'known', head_hits: 703, share: 703 / 2067 },
   zones: BR75_ZONES,
 }
 const ACCURACY_PCT = (2067.2 / 4824) * 100
@@ -221,5 +222,34 @@ describe('Z18 — infobulles de segment et de piste', () => {
       'BR75 · Sans zone',
       '144 touches : 7 % des touches, 3,0 % des tirs',
     ])
+  })
+})
+
+describe('Z18c — nom accessible de la barre', () => {
+  const lines = ['BR75 · 4 824 tirs', 'Précision 42,9 %']
+
+  it('liste les zones touchées avec leur part des touches, sans souris', () => {
+    const label = precisionBarAriaLabel(LINE, lines, 'fr')
+    expect(label.startsWith('BR75 · 4 824 tirs. Précision 42,9 %. Zones touchées : Tête 34')).toBe(true)
+    expect(label).toContain('Torse 23')
+    expect(label).toContain('Sans zone 7')
+    expect(precisionBarAriaLabel(LINE, lines, 'en')).toContain('. Hit zones: Head 34')
+  })
+
+  it('zones inconnues, sans zone ou titre sans zones : les lignes seules', () => {
+    for (const line of [UNKNOWN, NOZONE, UNAVAILABLE]) {
+      expect(precisionBarAriaLabel(line, lines, 'fr')).toBe(lines.join('. '))
+    }
+  })
+})
+
+describe('Z18b — infobulle sur un périmètre mêlé', () => {
+  it('« % des tirs » = précision × part de la zone dans les touches, comme la largeur du segment', () => {
+    // 4 824 tirs et 2 067 touches au total, mais zones lues sur 1 000 touches seulement (moitié à la tête).
+    const mixed = withZones({ state: 'known', hits: 1000, head: 500, none: 500 }, { state: 'known', head_hits: 500, share: 0.5 })
+    const head = precisionBarSegments(mixed)[0]
+    const tip = precisionSegmentTip(precisionLineRow(mixed, 'fr'), head, 'fr').map(plain)
+    expect(tip[1]).toBe('500 touches : 50 % des touches, 21,4 % des tirs')
+    expect(head.widthPct).toBeCloseTo(21.43, 2)
   })
 })

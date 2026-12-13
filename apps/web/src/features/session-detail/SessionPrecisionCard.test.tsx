@@ -21,7 +21,6 @@ const known = (hits: number, heads: number) => ({
   state: 'known',
   head_hits: heads,
   share: heads / hits,
-  bar_share: heads / hits,
 })
 const w = (id: string, label: string, shots: number, hits: number, heads = 1): PrecisionLine => ({
   weapon_id: id,

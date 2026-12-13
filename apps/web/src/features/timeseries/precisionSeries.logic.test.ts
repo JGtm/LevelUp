@@ -108,6 +108,24 @@ describe('buildPrecisionSeriesView — absences', () => {
   })
 })
 
+describe('buildPrecisionSeriesView — toutes les touches sans zone (D-13)', () => {
+  const noZone = point({ head_hits: undefined, base_hits: 40 })
+
+  it('« Têtes : sans zone », jamais « Têtes inconnues » ni 0 %, et un trou dans la courbe', () => {
+    const v = buildPrecisionSeriesView(series({ points: [noZone] }), 'fr')
+    expect(v.points[0].headShare).toBeNull()
+    expect(v.points[0].tooltip[2]).toBe('Têtes : sans zone')
+    const en = buildPrecisionSeriesView(series({ points: [noZone] }), 'en')
+    expect(en.points[0].tooltip[2]).toBe('Heads: no zone')
+  })
+
+  it('une tête de 0 avec des touches aux zones nommées reste « 0 % »', () => {
+    const v = buildPrecisionSeriesView(series({ points: [point({ head_hits: 0, base_hits: 40 })] }), 'fr')
+    expect(v.points[0].headShare).toBe(0)
+    expect(v.points[0].tooltip[2]).toContain(`0${PS}%`)
+  })
+})
+
 describe('buildPrecisionSeriesView — match sans touche aux zones connues', () => {
   it('base_hits = 0 avec zones : « Têtes inconnues », comme le bloc', () => {
     const v = buildPrecisionSeriesView(series({ points: [point({ head_hits: 0, base_hits: 0 })] }), 'fr')

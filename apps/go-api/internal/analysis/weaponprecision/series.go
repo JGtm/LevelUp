@@ -56,8 +56,11 @@ func seriesPoint(md *matchData, in Input, weaponID string) (domain.PrecisionSeri
 		return p, false
 	}
 	if v := md.zoneSum(weaponID); in.ZonesAvailable && v.sum() > 0 {
-		p.HeadHits = pointers.Ptr(int64(math.Round(v[zHead])))
 		p.BaseHits = pointers.Ptr(v.sum())
+		// D-13 : sans aucune zone nommée (le M41), la tête n'est pas mesurable : pas de valeur, jamais 0.
+		if v.named() > 0 {
+			p.HeadHits = pointers.Ptr(int64(math.Round(v[zHead])))
+		}
 	}
 	return p, true
 }

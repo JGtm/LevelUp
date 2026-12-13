@@ -154,7 +154,7 @@ export const tendancesManifest = {
   "tendances.winloss.tooltip_r": { fr: "r = {r}", en: "r = {r}" },
   "tendances.winloss.tooltip_win": { fr: "Victoires : {value}", en: "Wins: {value}" },
   "tendances.zones.grid_aria": { fr: "Grille des zones touchées", en: "Hit zones grid" },
-  "tendances.zones.info": { fr: "Part des touches de chaque zone, mois par mois puis par horizon, pour l'arme choisie. La couleur dit l'écart à la moyenne des mois de la ligne : une ligne qui passe de l'orangé au bleu est en hausse. Un horizon se compare à la période d'avant, de même durée.", en: "Share of hits for each zone, month by month then by horizon, for the chosen weapon. The color shows the gap to the row's monthly average: a row going from orange to blue is rising. A horizon is compared with the previous period of the same length." },
+  "tendances.zones.info": { fr: "Part des touches de chaque zone, mois par mois puis par horizon, pour l'arme choisie. La couleur dit l'écart à la moyenne des mois de la ligne ; la légende sous la grille indique les cases au-dessus et en dessous de l'habitude. Un horizon se compare à la période d'avant, de même durée.", en: "Share of hits for each zone, month by month then by horizon, for the chosen weapon. The color shows the gap to the row's monthly average; the legend under the grid marks the cells above and below your usual. A horizon is compared with the previous period of the same length." },
   "tendances.zones.legend_aria": { fr: "Légende des zones touchées", en: "Hit zones legend" },
   "tendances.zones.legend_empty": { fr: "Case vide : pas de donnée", en: "Empty cell: no data" },
   "tendances.zones.tip_hits": { fr: "{value} des touches ({hits})", en: "{value} of hits ({hits})" },

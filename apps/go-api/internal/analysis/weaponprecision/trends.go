@@ -27,10 +27,10 @@ type TrendsOptions struct {
 
 // rowVal est la valeur d'un match pour une grille : num / den, avec les tirs du match et les touches
 // montrées dans l'infobulle (touches pour la précision, touches aux zones connues pour les têtes et les
-// zones).
+// zones). named : touches rangées dans une zone nommée, lues par la grille des têtes seulement.
 type rowVal struct {
-	shots         int64
-	num, den, hit float64
+	shots                int64
+	num, den, hit, named float64
 }
 
 // BuildTrendsRows calcule les lignes de la carte « Précision par arme » : « Toutes armes » puis les
@@ -98,7 +98,7 @@ func totalRow(mds []*matchData, in Input, g gridBuilder) *domain.TrendsWeaponRow
 		}
 		acc[md.ref.ID] = rowVal{shots: t.shots, num: t.hits, den: float64(t.shots), hit: t.hits}
 		if v := md.zoneSum(""); in.ZonesAvailable && v.sum() > 0 {
-			heads[md.ref.ID] = rowVal{shots: t.shots, num: v[zHead], den: v.sum(), hit: v.sum()}
+			heads[md.ref.ID] = rowVal{shots: t.shots, num: v[zHead], den: v.sum(), hit: v.sum(), named: v.named()}
 		}
 	}
 	state := headOf(totalZones(mds, in)).State
@@ -116,7 +116,7 @@ func weaponRow(a *weaponAgg, mds []*matchData, in Input, g gridBuilder) *domain.
 		}
 		acc[md.ref.ID] = rowVal{shots: c.shots, num: c.hits, den: float64(c.shots), hit: c.hits}
 		if v := md.zoneSum(a.id); in.ZonesAvailable && v.sum() > 0 {
-			heads[md.ref.ID] = rowVal{shots: c.shots, num: v[zHead], den: v.sum(), hit: v.sum()}
+			heads[md.ref.ID] = rowVal{shots: c.shots, num: v[zHead], den: v.sum(), hit: v.sum(), named: v.named()}
 		}
 	}
 	return g.row(a.id, labelOf(a.id, in.Label), headOf(weaponZones(a, in)).State, mds, acc, heads)
@@ -129,25 +129,26 @@ type gridBuilder struct {
 }
 
 // row assemble une ligne ; nil si la précision n'a aucune valeur. La grille des têtes n'existe que pour
-// les états known et unknown.
+// les états known et unknown ; une case de têtes n'a de valeur que si une zone NOMMÉE y a des touches (D-13 :
+// arme sans aucune zone = case vide, jamais 0).
 func (g gridBuilder) row(
 	id, label string, state domain.PrecisionHeadState, mds []*matchData, acc, heads map[string]rowVal,
 ) *domain.TrendsWeaponRow {
-	accuracy := g.grid(mds, acc)
+	accuracy := g.grid(mds, acc, false)
 	if !hasValue(accuracy) {
 		return nil
 	}
-	row := &domain.TrendsWeaponRow{WeaponID: id, Label: label, HeadState: state, Accuracy: accuracy}
+	row := &domain.TrendsWeaponRow{WeaponID: id, Label: label, Accuracy: accuracy}
 	if state == domain.PrecisionHeadKnown || state == domain.PrecisionHeadUnknown {
-		h := g.grid(mds, heads)
+		h := g.grid(mds, heads, true)
 		row.Heads = &h
 	}
 	return row
 }
 
 // grid évalue vals sur les 12 mois et les 4 horizons ; un match sans entrée dans vals n'est pas du
-// périmètre de la grille.
-func (g gridBuilder) grid(mds []*matchData, vals map[string]rowVal) domain.TrendsWeaponCells {
+// périmètre de la grille. needNamed : une case sans touche en zone nommée n'a pas de valeur.
+func (g gridBuilder) grid(mds []*matchData, vals map[string]rowVal, needNamed bool) domain.TrendsWeaponCells {
 	scope := make([]trends.Match, 0, len(vals))
 	for _, md := range mds {
 		if _, ok := vals[md.ref.ID]; ok {
@@ -157,7 +158,7 @@ func (g gridBuilder) grid(mds []*matchData, vals map[string]rowVal) domain.Trend
 	fr := trends.NewFrame(scope, g.now, g.loc)
 	months, horizons := fr.Cells(betterHigher, func(ms []trends.Match) (float64, bool) {
 		s := sumVals(ms, vals)
-		return s.num / s.den, s.den > 0
+		return s.num / s.den, s.den > 0 && (!needNamed || s.named > 0)
 	})
 	out := domain.TrendsWeaponCells{
 		Months:   make([]domain.TrendsWeaponMonthCell, len(months)),
@@ -189,6 +190,7 @@ func sumVals(ms []trends.Match, vals map[string]rowVal) rowVal {
 		s.num += v.num
 		s.den += v.den
 		s.hit += v.hit
+		s.named += v.named
 	}
 	return s
 }

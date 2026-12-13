@@ -22,7 +22,7 @@ export const zonedLine = (id: string | undefined, label: string, shots: number, 
   hits,
   accuracy: hits / shots,
   zones: zonesOf(hits, head),
-  head: { state: 'known', head_hits: head, share: head / hits, bar_share: head / hits },
+  head: { state: 'known', head_hits: head, share: head / hits },
 })
 
 export const ZONED_BLOCK: PrecisionBlock = {

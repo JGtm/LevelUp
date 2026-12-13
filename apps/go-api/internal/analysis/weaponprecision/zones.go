@@ -42,6 +42,17 @@ func (v zoneVec) sum() float64 {
 	return s
 }
 
+// named retourne les touches rangées dans une zone NOMMÉE (tout sauf « sans zone »).
+func (v zoneVec) named() float64 {
+	s := 0.0
+	for i, x := range v {
+		if i != zNone {
+			s += x
+		}
+	}
+	return s
+}
+
 // scaled retourne v multiplié par f.
 func (v zoneVec) scaled(f float64) zoneVec {
 	for i := range v {
@@ -85,7 +96,7 @@ func zonesLine(v zoneVec) domain.PrecisionZones {
 }
 
 // headOf range la part des têtes d'une ligne depuis ses zones : zone tête / touches aux zones connues.
-// Le bloc et la silhouette lisent donc le même chiffre ; la part de la barre est la même.
+// Le bloc, la barre et la silhouette lisent donc le même chiffre.
 func headOf(z domain.PrecisionZones) domain.PrecisionHead {
 	switch z.State {
 	case domain.PrecisionZonesUnavailable:
@@ -94,7 +105,7 @@ func headOf(z domain.PrecisionZones) domain.PrecisionHead {
 		share := analysis.SafeRatio(z.Head, z.Hits)
 		return domain.PrecisionHead{
 			State: domain.PrecisionHeadKnown, HeadHits: int64(math.Round(z.Head)),
-			Share: pointers.Ptr(share), BarShare: pointers.Ptr(share),
+			Share: pointers.Ptr(share),
 		}
 	}
 	return domain.PrecisionHead{State: domain.PrecisionHeadUnknown}

@@ -30,7 +30,6 @@ const known = (hits: number, heads: number, base = hits) => ({
   state: 'known',
   head_hits: heads,
   share: heads / base,
-  bar_share: heads / hits,
 })
 const BR75: PrecisionLine = { weapon_id: 'br75', label: 'BR75', shots: 212, hits: 91, accuracy: 91 / 212, zones: { state: 'unknown' }, head: known(91, 26) }
 const SIDEKICK: PrecisionLine = {

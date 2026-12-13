@@ -94,9 +94,9 @@ export const EN_TEXT = {
           {
             term: 'Accuracy by weapon',
             definition:
-              "The Accuracy block gives, for each weapon, its hits over its shots. The \"All weapons\" row comes from the game's counter; each weapon comes from the match film. An accuracy preceded by \"≈\" is estimated: the film does not allow an exact count of that weapon's shots or hits.\n\nThe bar reads from left to right: one segment per body zone hit (head, chest, pelvis, arms, legs, then \"No zone\"), whose length is its share of shots; the gray part on the right is the missed shots. When the film does not give zones, the bar has a single color and \"heads —\" replaces the head share.\n\nUnder the bar, \"heads\" is the share of hits that landed on the head. It counts every hit to the head, whatever the weapon and whether or not it deals extra damage. It is not the same measure as Halo's headshot kills, which only count the finishing shot.",
+              "The Accuracy block gives, for each weapon, its hits over its shots. The \"All weapons\" row comes from the game's counter; each weapon comes from the match film. An accuracy preceded by \"≈\" is estimated: the film does not allow an exact count of that weapon's shots or hits.\n\nThe bar reads from left to right: one segment per body zone hit (head, torso, pelvis, arms, legs, then \"No zone\"), whose length is its share of shots; the gray part on the right is the missed shots. When the film does not give zones, the bar has a single color and \"heads —\" replaces the head share.\n\nUnder the bar, \"heads\" is the share of hits that landed on the head. It counts every hit to the head, whatever the weapon and whether or not it deals extra damage. It is not the same measure as Halo's headshot kills, which only count the finishing shot.",
             formula:
-              'Accuracy = hits / shots\nHead share = hits to the head / hits\nZone segment = hits in the zone / shots',
+              'Accuracy = hits / shots\nHead share = hits to the head / hits\nZone segment = accuracy × share of the zone in hits',
             example:
               '40 shots, 18 hits including 6 to the head: accuracy 45%, heads 33% of hits, head segment 15% of shots.',
           },

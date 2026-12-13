@@ -213,31 +213,55 @@ func TestBackfill_TitreSansCapabilityDeZones_LaisseLesZonesNULL(t *testing.T) {
 	}
 }
 
-// Un rejeu d'un schema sans zone n'ecrit aucune passe, est compte, et ne retient pas la revision ; un rejeu a zones
-// du meme parc ecrit sa passe.
-func TestApplyRevision_SchemaSansZone_AucunePasseEtRevisionRangee(t *testing.T) {
+// Un rejeu d'un schema sans zone, dont le match n'a AUCUNE ligne (la table naît vide), est projete quand meme, sans
+// zone (colonnes NULL) : il garde un bilan par arme. Un rejeu a zones du meme parc ecrit ses zones. L'ancien schema
+// ne retient pas la revision.
+func TestApplyRevision_SchemaSansZoneSansLigne_ProjeteSansZone(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA, matchB)
 	f.artefact(t, matchA, docDeSchema(matchA, 155))
 	f.artefact(t, matchB, docAvecZones(matchB))
 	ctx := context.Background()
 	applied, rep, err := ApplyRevision(ctx, f.acc, f.options)
-	if err != nil || !applied || rep.OldSchema != 1 || rep.Written != 1 {
-		t.Fatalf("applied=%v rep=%+v err=%v, attendu 1 schema ancien et 1 ecrit", applied, rep, err)
+	if err != nil || !applied || rep.OldSchema != 0 || rep.Written != 2 {
+		t.Fatalf("applied=%v rep=%+v err=%v, attendu 2 ecrits et aucun schema ancien saute", applied, rep, err)
 	}
-	if f.passes(t, matchA) != 0 {
-		t.Errorf("%d passes ecrites pour le rejeu d'un schema sans zone, attendu 0", f.passes(t, matchA))
+	if f.passes(t, matchA) != 1 {
+		t.Fatalf("%d passes pour le rejeu d'un schema sans zone, attendu 1 (bilan par arme sans zone)", f.passes(t, matchA))
 	}
-	if f.passes(t, matchB) != 1 {
-		t.Errorf("le rejeu a zones doit ecrire sa passe : %d", f.passes(t, matchB))
+	var tete, sansZone sql.NullFloat64
+	var tirs float64
+	if err := f.db.QueryRow(`SELECT zone_head, zone_unknown, shots FROM match_weapon_accuracy_latest WHERE match_id = ?`, matchA).
+		Scan(&tete, &sansZone, &tirs); err != nil {
+		t.Fatal(err)
+	}
+	if tete.Valid || sansZone.Valid || tirs != 30 {
+		t.Errorf("zone tete=%v sans zone=%v tirs=%v, attendu NULL, NULL et 30", tete, sansZone, tirs)
+	}
+	if err := f.db.QueryRow(`SELECT zone_head FROM match_weapon_accuracy_latest WHERE match_id = ?`, matchB).Scan(&tete); err != nil || !tete.Valid {
+		t.Errorf("le rejeu a zones doit ecrire ses zones : %v err=%v", tete, err)
 	}
 	if got := f.revisionRangee(t); got != weaponprecision.ProjectionRev {
-		t.Errorf("révision rangée %q, attendu %q (un schema ancien ne la retient pas)", got, weaponprecision.ProjectionRev)
+		t.Errorf("révision rangée %q, attendu %q", got, weaponprecision.ProjectionRev)
 	}
-	// Reprise : le match a zones est a jour, le schema ancien est relu sans rien ecrire.
-	rep, err = Backfill(ctx, f.acc, f.options)
-	if err != nil || rep.Current != 1 || rep.OldSchema != 1 || rep.Written != 0 || f.passes(t, matchB) != 1 {
-		t.Fatalf("reprise : %+v err=%v passes=%d", rep, err, f.passes(t, matchB))
+}
+
+// Un rejeu d'un schema sans zone dont le match a DEJA des lignes n'ecrit rien, meme avec Force (ses lignes en place
+// se lisent deja « zones inconnues », et un ancien schema ne doit pas ecraser des zones) : il est compte.
+func TestBackfill_SchemaSansZoneAvecLignes_SauteMemeAvecForce(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA)
+	f.artefact(t, matchA, docAvecZones(matchA))
+	ctx := context.Background()
+	if rep, err := Backfill(ctx, f.acc, f.options); err != nil || rep.Written != 1 {
+		t.Fatalf("premiere passe : %+v err=%v", rep, err)
+	}
+	f.artefact(t, matchA, docDeSchema(matchA, 155))
+	o := f.options
+	o.Force = true
+	rep, err := Backfill(ctx, f.acc, o)
+	if err != nil || rep.OldSchema != 1 || rep.Written != 0 || f.passes(t, matchA) != 1 {
+		t.Fatalf("rep=%+v err=%v passes=%d, attendu 1 schema ancien saute et aucune passe de plus", rep, err, f.passes(t, matchA))
 	}
 }
 

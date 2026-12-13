@@ -72,6 +72,19 @@ describe('TendancesTab : arme de la carte « Zones touchées »', () => {
     await waitFor(() => expect((screen.getByLabelText('Arme') as HTMLSelectElement).value).toBe('br75'))
   })
 
+  it('pendant la relecture, la liste et la grille restent sur l ancienne arme jusqu à la réponse', async () => {
+    renderWithProviders(<TendancesTab />)
+    await screen.findByTestId('tendances-zones')
+    let answer: (value: unknown) => void = () => {}
+    post.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    fireEvent.change(screen.getByLabelText('Arme'), { target: { value: 'br75' } })
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+    // La grille affichée est celle de « Toutes armes » : la liste ne doit pas nommer la nouvelle arme.
+    expect((screen.getByLabelText('Arme') as HTMLSelectElement).value).toBe('')
+    answer(page('br75'))
+    await waitFor(() => expect((screen.getByLabelText('Arme') as HTMLSelectElement).value).toBe('br75'))
+  })
+
   it('revenir à « Toutes armes » retire zones_weapon du corps', async () => {
     renderWithProviders(<TendancesTab />)
     await screen.findByTestId('tendances-zones')

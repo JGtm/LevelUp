@@ -32,6 +32,7 @@ export const EN_PRECISION_TEXT: PrecisionText = {
   tipHead: (pct, headHits) => `Heads ${pct} of hits (${headHits})`,
   tipHeadUnknown: 'Heads unknown: incomplete film',
   tipHeadNoZone: 'Heads: no zone',
+  ariaZones: (list) => `Hit zones: ${list}`,
   tipSegmentTitle: (label, zone) => `${label} · ${zone}`,
   tipSegmentBody: (hits, pctOfHits, pctOfShots) => `${hits}: ${pctOfHits} of hits, ${pctOfShots} of shots`,
   tipMiss: (count, n, pctOfShots) => `${count} missed ${enPlural(n, 'shot', 'shots')}: ${pctOfShots} of shots`,

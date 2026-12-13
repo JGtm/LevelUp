@@ -15,7 +15,7 @@ const line = (id: string, label: string, shots: number, hits: number): Precision
   shots,
   hits,
   accuracy: hits / shots,
-  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 1, share: 1 / hits, bar_share: 1 / hits },
+  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 1, share: 1 / hits },
 })
 
 const TOTAL: PrecisionLine = {
@@ -23,7 +23,7 @@ const TOTAL: PrecisionLine = {
   shots: 400,
   hits: 160,
   accuracy: 0.4,
-  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 20, share: 20 / 150, bar_share: 20 / 160 },
+  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 20, share: 20 / 150 },
 }
 
 const block = (over: Partial<PrecisionBlock> = {}): PrecisionBlock => ({

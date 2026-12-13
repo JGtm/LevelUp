@@ -76,7 +76,7 @@ func TestTimeseriesHandler_SansPrecisionLaCleEstOmise(t *testing.T) {
 
 func TestTrendsHandler_WeaponPrecision(t *testing.T) {
 	page := domain.TrendsPageResponse{WeaponPrecision: &domain.TrendsWeaponPrecision{Rows: []domain.TrendsWeaponRow{
-		{Label: "Toutes armes", HeadState: domain.PrecisionHeadUnavailable},
+		{Label: "Toutes armes"},
 	}}}
 	w := postTrends(t, &mockTrendsService{page: page}, nil, "{}")
 	if w.Code != http.StatusOK {

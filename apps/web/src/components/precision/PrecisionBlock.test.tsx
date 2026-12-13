@@ -28,7 +28,7 @@ const BR75: PrecisionLine = {
   shots: 212,
   hits: 91,
   accuracy: 91 / 212,
-  head: { state: 'known', head_hits: 26, share: 26 / 91, bar_share: 26 / 91 },
+  head: { state: 'known', head_hits: 26, share: 26 / 91 },
   zones: { state: 'known', hits: 91, head: 26, chest: 30, pelvis: 5, left_arm: 6, right_arm: 6, left_leg: 5, right_leg: 5, none: 8 },
 }
 const TOTAL: PrecisionLine = {
@@ -36,7 +36,7 @@ const TOTAL: PrecisionLine = {
   shots: 1840,
   hits: 758,
   accuracy: 758 / 1840,
-  head: { state: 'known', head_hits: 129, share: 129 / 758, bar_share: 129 / 758 },
+  head: { state: 'known', head_hits: 129, share: 129 / 758 },
   zones: { state: 'known', hits: 758, head: 129, chest: 300, pelvis: 60, left_arm: 50, right_arm: 50, left_leg: 50, right_leg: 50, none: 69 },
 }
 /** Arme dont toutes les touches sont « sans zone » (D-13). */
@@ -47,7 +47,7 @@ const M41: PrecisionLine = {
   hits: 40,
   accuracy: 0.4,
   approximate: true,
-  head: { state: 'known', head_hits: 0, share: 0, bar_share: 0 },
+  head: { state: 'known', head_hits: 0, share: 0 },
   zones: { state: 'known', hits: 40, none: 40 },
 }
 const UNKNOWN_TOTAL: PrecisionLine = {
@@ -410,10 +410,10 @@ describe('C10 et Z18 — infobulles', () => {
     expect(tipLines()[0]).toBe('M41 · 100 tirs')
   })
 
-  it('la barre porte les mêmes lignes en nom accessible', () => {
+  it('la barre porte les mêmes lignes en nom accessible, puis chaque zone touchée avec sa part', () => {
     renderBlock({})
     expect(screen.getByTestId('precision-bar-br75').getAttribute('aria-label')).toBe(
-      `BR75 · 212 tirs. Précision 42,9${PS}% (91 touches). Têtes 29${PS}% des touches (26)`,
+      `BR75 · 212 tirs. Précision 42,9${PS}% (91 touches). Têtes 29${PS}% des touches (26). Zones touchées : Tête 29${PS}%, Torse 33${PS}%, Bassin 5${PS}%, Bras gauche 7${PS}%, Bras droit 7${PS}%, Jambe gauche 5${PS}%, Jambe droite 5${PS}%, Sans zone 9${PS}%`,
     )
   })
 

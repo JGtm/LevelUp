@@ -12027,8 +12027,6 @@ export interface components {
             zones_capable: boolean;
         };
         PrecisionHead: {
-            /** Format: double */
-            bar_share?: number;
             /** Format: int64 */
             head_hits?: number;
             /** Format: double */
@@ -15964,7 +15962,6 @@ export interface components {
         };
         TrendsWeaponRow: {
             accuracy: components["schemas"]["TrendsWeaponCells"];
-            head_state: string;
             heads?: components["schemas"]["TrendsWeaponCells"];
             label: string;
             weapon_id?: string;

@@ -42,6 +42,7 @@ package replayartifacts
 import (
 	"context"
 	"log/slog"
+	"math"
 	"strconv"
 	"strings"
 
@@ -121,6 +122,7 @@ func ProjeterPrecision(ctx context.Context, matchID string, doc DocumentPrecisio
 // match en dit (appliquerLesZones decide ensuite si elles sont connues).
 func armesDuBilan(ws []replay.WeaponStat, lecture *lectureDesZones) []persist.WeaponAccuracyWeapon {
 	par := map[uint64]*persist.WeaponAccuracyWeapon{}
+	cumul := map[uint64]*cumulEntrees{}
 	var ordre []uint64
 	for _, w := range ws {
 		id, ok := identifiantDArme(w.Weapon)
@@ -131,8 +133,10 @@ func armesDuBilan(ws []replay.WeaponStat, lecture *lectureDesZones) []persist.We
 		if !vu {
 			a = &persist.WeaponAccuracyWeapon{WeaponID: id, Zones: &persist.WeaponZones{}}
 			par[id] = a
+			cumul[id] = &cumulEntrees{}
 			ordre = append(ordre, id)
 		}
+		cumul[id].ajouter(&w)
 		lecture.ajouter(a.Zones, &w)
 		a.Shots += w.Shots
 		a.Hits += w.Hits
@@ -142,11 +146,51 @@ func armesDuBilan(ws []replay.WeaponStat, lecture *lectureDesZones) []persist.We
 	out := make([]persist.WeaponAccuracyWeapon, 0, len(ordre))
 	for _, id := range ordre {
 		a := *par[id]
+		cumul[id].absorberLesArrondis(&a)
 		a.ShotsApprox = min(max(a.ShotsApprox, 0), a.Shots)
 		a.HitsApprox = min(max(a.HitsApprox, 0), a.Hits)
 		out = append(out, a)
 	}
 	return out
+}
+
+// cumulEntrees suit les entrees sommees d'une meme arme : leur nombre et si l'une d'elles est incoherente seule.
+type cumulEntrees struct {
+	n       int
+	incoher bool
+}
+
+// ajouter compte l'entree `w` ; elle est incoherente quand la somme de ses zones (sans zone comprise) s'ecarte
+// de ses touches de plus de [persist.WeaponZonesTolerance] : le controle se fait ENTREE par entree, car
+// l'arrondi au centieme de chaque terme s'additionne sur les entrees sommees.
+func (c *cumulEntrees) ajouter(w *replay.WeaponStat) {
+	c.n++
+	somme := w.ZoneUnknown
+	for _, v := range w.Zones {
+		somme += v
+	}
+	if math.Abs(somme-w.Hits) > persist.WeaponZonesTolerance {
+		c.incoher = true
+	}
+}
+
+// absorberLesArrondis ramene la somme des zones d'une ligne sommee sur ses touches, au prorata, quand chaque
+// entree etait coherente et que l'ecart cumule ne tient qu'aux arrondis (au plus la tolerance d'UNE entree par
+// entree). Une entree incoherente ou un ecart plus grand laisse la ligne telle quelle : le contrôle de
+// [appliquerLesZones] l écarte.
+func (c *cumulEntrees) absorberLesArrondis(a *persist.WeaponAccuracyWeapon) {
+	if c.n < 2 || c.incoher || a.Zones == nil {
+		return
+	}
+	somme := a.Zones.Sum()
+	ecart := math.Abs(somme - a.Hits)
+	if somme <= 0 || ecart == 0 || ecart > float64(c.n)*persist.WeaponZonesTolerance {
+		return
+	}
+	f := a.Hits / somme
+	z := a.Zones
+	z.Head, z.Chest, z.Pelvis, z.LeftArm = z.Head*f, z.Chest*f, z.Pelvis*f, z.LeftArm*f
+	z.RightArm, z.LeftLeg, z.RightLeg, z.Unknown = z.RightArm*f, z.LeftLeg*f, z.RightLeg*f, z.Unknown*f
 }
 
 // identifiantDArme lit la cle `0x...` d'une arme du document (cle de metadata.weapon_labels.weapon_id).

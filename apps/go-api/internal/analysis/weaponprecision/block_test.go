@@ -39,7 +39,6 @@ func TestBuildBlock_CasAnnexeBR75(t *testing.T) {
 		t.Fatalf("tête : %+v", h)
 	}
 	near(t, "part", *h.Share, 703/2067.2)
-	near(t, "part de barre", *h.BarShare, *h.Share)
 	// Un seul film : « Toutes armes » donne le même chiffre que la ligne (bloc et silhouette concordent).
 	near(t, "part totale", *blk.Total.Head.Share, *h.Share)
 }
@@ -171,7 +170,7 @@ func TestBuildBlock_Halo5(t *testing.T) {
 		blk.Weapons[0].Zones.State != domain.PrecisionZonesUnavailable || blk.IncompleteMatches != nil {
 		t.Errorf("Halo 5 : %+v", blk)
 	}
-	if blk.Weapons[0].Head.Share != nil || blk.Total.Head.BarShare != nil {
+	if blk.Weapons[0].Head.Share != nil || blk.Total.Head.Share != nil {
 		t.Error("aucune part de tête sous Halo 5")
 	}
 }

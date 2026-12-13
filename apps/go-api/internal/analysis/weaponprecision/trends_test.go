@@ -88,7 +88,7 @@ func TestBuildTrendsRows_TetesLuesDansLesZonesEtLignesOmises(t *testing.T) {
 		t.Fatalf("limite d'une arme : %d lignes", len(got))
 	}
 	br := got[1]
-	if br.Heads == nil || br.HeadState != domain.PrecisionHeadKnown {
+	if br.Heads == nil {
 		t.Fatalf("têtes : %+v", br)
 	}
 	near(t, "part des têtes", *br.Heads.Months[11].Value, 0.1)
@@ -97,7 +97,7 @@ func TestBuildTrendsRows_TetesLuesDansLesZonesEtLignesOmises(t *testing.T) {
 	}
 
 	all := BuildTrendsRows(in, TrendsOptions{Now: trendsNow})
-	if len(all) != 3 || all[2].Heads == nil || all[2].HeadState != domain.PrecisionHeadKnown {
+	if len(all) != 3 || all[2].Heads == nil {
 		t.Fatalf("Needler : %+v", all)
 	}
 	near(t, "part des têtes du Needler", *all[2].Heads.Months[11].Value, 0.2)
@@ -105,11 +105,36 @@ func TestBuildTrendsRows_TetesLuesDansLesZonesEtLignesOmises(t *testing.T) {
 	h5 := infinite(ms, rows, nil)
 	h5.ZonesAvailable = false
 	for _, r := range BuildTrendsRows(h5, TrendsOptions{Now: trendsNow}) {
-		if r.Heads != nil || r.HeadState != domain.PrecisionHeadUnavailable {
+		if r.Heads != nil {
 			t.Errorf("Halo 5 : %+v", r)
 		}
 	}
 	if got := BuildTrendsRows(infinite(nil, nil, nil), TrendsOptions{Now: trendsNow}); len(got) != 0 {
 		t.Errorf("périmètre vide : %+v", got)
+	}
+}
+
+// D-13 : une arme dont toutes les touches sont « sans zone » (le M41) n'a pas de tête mesurable : les cases de
+// têtes sont vides, jamais 0 ; la précision garde ses valeurs.
+func TestBuildTrendsRows_ArmeSansAucuneZoneNommee_TetesVides(t *testing.T) {
+	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5)
+	m41 := "0xM41"
+	for i := range ms {
+		rows[i] = row(ms[i].ID, m41, 100, 40, zh(0, 0, 40))
+	}
+	got := BuildTrendsRows(infinite(ms, rows, nil), TrendsOptions{Now: trendsNow})
+	if len(got) != 2 {
+		t.Fatalf("lignes : %d", len(got))
+	}
+	for _, r := range got {
+		if r.Accuracy.Months[11].Value == nil {
+			t.Errorf("%q : précision attendue : %+v", r.Label, r.Accuracy.Months[11])
+		}
+		if r.Heads == nil {
+			t.Fatalf("%q : grille des têtes absente", r.Label)
+		}
+		if hasValue(*r.Heads) {
+			t.Errorf("%q : têtes sans zone nommée, aucune valeur attendue : %+v", r.Label, r.Heads.Months[11])
+		}
 	}
 }

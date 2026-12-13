@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"math"
 	"strings"
 	"testing"
 
@@ -250,5 +251,26 @@ func TestProjeterPrecisionParArme_LaProjectionNeLitPlusLesTouchesNiLaCategorie(t
 	sans := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
 	if zonesDe(t, avec, "111", armeBR).Head != zonesDe(t, sans, "111", armeBR).Head {
 		t.Error("la zone tete ne depend que du bilan")
+	}
+}
+
+// Chaque entree est coherente au centieme pres de ses termes (somme 1,03 pour 1 touche) ; trois entrees de meme arme
+// cumulent 0,09 d'ecart, au-dela de la tolerance d'UNE ligne : la ligne sommee garde pourtant ses zones, dont la
+// somme rejoint les touches.
+func TestProjeterPrecisionParArme_ArrondisDeEntreesSommeesNeFontPasPerdreLesZones(t *testing.T) {
+	entree := replay.WeaponStat{Weapon: "0x9D6AAED242C9679F", Shots: 2, Hits: 1,
+		Zones: map[string]float64{zoneTete: 0.34, zoneTorse: 0.34}, ZoneUnknown: 0.35}
+	doc := replay.ReplayDocument{SchemaVersion: 156, ShotStats: []replay.ShotStat{{XUID: "111", Sufficient: true,
+		Weapons: []replay.WeaponStat{entree, entree, entree}}}}
+	b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	z := zonesDe(t, b, "111", armeBR)
+	if z == nil {
+		t.Fatal("les zones des entrees sommees ont ete perdues par l'ecart d'arrondi cumule")
+	}
+	if got := z.Sum(); math.Abs(got-3) > 1e-9 {
+		t.Errorf("somme des zones %v, attendu les 3 touches", got)
+	}
+	if z.Head <= 0 || z.Head >= 1.03 {
+		t.Errorf("tete %v : proportions conservees attendues (environ 1,0)", z.Head)
 	}
 }

@@ -123,7 +123,7 @@ export const FR_TEXT = {
             definition:
               "Le bloc « Précision » donne, pour chaque arme, ses touches sur ses tirs. La ligne « Toutes armes » vient du compteur du jeu ; chaque arme vient du film du match. Une précision précédée de « ≈ » est estimée : le film ne permet pas de compter exactement les tirs ou les touches de cette arme.\n\nLa barre se lit de gauche à droite : un segment par zone du corps touchée (tête, torse, bassin, bras, jambes, puis « Sans zone »), dont la longueur est sa part des tirs ; la partie grise de droite correspond aux tirs manqués. Quand le film ne donne pas les zones, la barre est d'une seule couleur et « têtes — » remplace la part des têtes.\n\nSous la barre, « têtes » est la part des touches reçue par la tête. Elle compte toutes les touches à la tête, quelle que soit l'arme, qu'elles fassent plus de dégâts ou non. Ce n'est pas la même mesure que les frags à la tête comptés par Halo, qui ne retiennent que le tir qui achève.",
             formula:
-              'Précision = touches / tirs\nPart des têtes = touches à la tête / touches\nSegment d’une zone = touches dans la zone / tirs',
+              'Précision = touches / tirs\nPart des têtes = touches à la tête / touches\nSegment d’une zone = précision × part de la zone dans les touches',
             example:
               '40 tirs, 18 touches dont 6 à la tête : précision 45 %, têtes 33 % des touches, segment de la tête 15 % des tirs.',
           },

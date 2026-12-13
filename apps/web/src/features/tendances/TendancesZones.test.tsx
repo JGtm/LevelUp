@@ -9,6 +9,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithProviders } from '@/test/render-utils'
 
+import { getTendancesText } from './i18n'
 import { response } from './tendances.fixture'
 import { TendancesBody } from './TendancesBody'
 import { TendancesWeaponPrecision } from './TendancesWeaponPrecision'
@@ -87,6 +88,14 @@ describe('Z24 : carte « Zones touchées »', () => {
   it('une arme absente de la liste retombe sur celle que le serveur a servie', () => {
     renderZones('fr', weaponZones({ selected_weapon_id: '' }), 'disparue')
     expect((screen.getByLabelText('Arme') as HTMLSelectElement).value).toBe('')
+  })
+})
+
+describe('aide de la carte', () => {
+  it('ne nomme aucune couleur : elle change avec la palette d accessibilité', () => {
+    for (const locale of ['fr', 'en'] as const) {
+      expect(getTendancesText(locale).zonesInfo).not.toMatch(/\b(orang\w*|bleu\w*|blue|vert\w*|green|rouge\w*|red)\b/i)
+    }
   })
 })
 

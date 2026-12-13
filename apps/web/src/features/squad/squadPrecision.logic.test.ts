@@ -20,7 +20,7 @@ const line = (id: string | undefined, label: string, shots: number, hits: number
   hits,
   accuracy: hits / shots,
   zones: { state: 'unknown' },
-  head: { state: 'known', head_hits: 5, share: 5 / hits, bar_share: 5 / hits },
+  head: { state: 'known', head_hits: 5, share: 5 / hits },
 })
 const block = (detail: string, weapons: ReturnType<typeof line>[], zonesCapable = true) => ({
   total: line(undefined, '', 400, 160),

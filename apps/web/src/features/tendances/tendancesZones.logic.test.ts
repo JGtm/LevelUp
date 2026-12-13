@@ -10,7 +10,7 @@ import {
   zonesWeaponOf,
   zonesWeaponOptions,
 } from './tendancesZones.logic'
-import { formatWeaponTooltip, WEAPON_GAP_X } from './tendancesWeaponPrecision.logic'
+import { buildWeaponGrids, formatWeaponTooltip, WEAPON_GAP_X } from './tendancesWeaponPrecision.logic'
 import { weaponRows } from './tendancesWeaponPrecision.fixture'
 import { weaponZones, zoneRows } from './tendancesZones.fixture'
 
@@ -29,6 +29,38 @@ function cell(locale: Locale, y: string, x: string, zones = weaponZones()) {
 }
 const tip = (p: ReturnType<typeof cell>) =>
   formatWeaponTooltip(p).replace(/<\/?b>/g, '').split('<br/>').join('|')
+
+describe('buildZonesGrid : raison d une case vide', () => {
+  // Zones connues sur le périmètre mais aucune case renseignée : les matchs du mois n'ont pas leurs zones.
+  const noCell = weaponZones({ rows: zoneRows(false) })
+  const gridWithPrecision = (zones = noCell) => {
+    const g = buildZonesGrid(zones, MONTHS, 'fr', { rows: weaponRows() })
+    if (!g) throw new Error('grille absente')
+    return g
+  }
+  const reason = (zones: ReturnType<typeof weaponZones>, x: string) => {
+    const p = gridWithPrecision(zones).series[0].datapoints.find((d) => d.y === 'Tête' && d.x === x)
+    if (!p) throw new Error(`case introuvable ${x}`)
+    return tip(p).split('|')[1]
+  }
+
+  it('l arme a servi ce mois-là : « Zones inconnues : film sans zone », pas « Arme non utilisée »', () => {
+    // « Toutes armes » a 20 matchs en octobre 2025 et en septembre 2026 dans la carte du dessus.
+    expect(reason(noCell, 'oct.')).toBe('Zones inconnues : film sans zone')
+    expect(reason(noCell, 'sept.')).toBe('Zones inconnues : film sans zone')
+  })
+
+  it('l arme n a aucun match dans la case : « Arme non utilisée »', () => {
+    expect(reason(noCell, 'déc.')).toBe('Arme non utilisée')
+  })
+
+  it('arme choisie : la ligne de la carte de précision est celle de cette arme', () => {
+    // Le BR75 n'a de matchs qu'en octobre 2025 (20) et en novembre 2025 (3) ; « Toutes armes » en a aussi en septembre 2026.
+    const br75 = weaponZones({ selected_weapon_id: 'br75', rows: zoneRows(false) })
+    expect(reason(br75, 'oct.')).toBe('Zones inconnues : film sans zone')
+    expect(reason(br75, 'sept.')).toBe('Arme non utilisée')
+  })
+})
 
 describe('buildZonesGrid : structure (Z24)', () => {
   it('huit lignes, dans l ordre du contrat, avec les libellés de la langue', () => {
@@ -130,6 +162,18 @@ describe('choix de l arme', () => {
     // réponse d'une requête précédente (placeholder) : pas encore celle de l'arme choisie
     expect(zonesWeaponIsStale(weaponZones({ selected_weapon_id: 'br75' }), 'disparue')).toBe(false)
     expect(zonesWeaponIsStale(undefined, 'disparue')).toBe(false)
+  })
+
+  it('deux armes de même libellé : le clic retrouve la bonne par son identifiant', () => {
+    const [toutes, br75] = weaponRows()
+    const precision = {
+      rows: [toutes, { ...br75, weapon_id: '0xAAAA1111', label: 'BR' }, { ...br75, weapon_id: '0xBBBB2222', label: 'BR' }],
+    }
+    expect(precisionRowOfWeapon(precision, '0xBBBB2222')).toBe('BR (2222)')
+    expect(weaponOfPrecisionRow(precision, 'BR (1111)')).toBe('0xAAAA1111')
+    expect(weaponOfPrecisionRow(precision, 'BR (2222)')).toBe('0xBBBB2222')
+    expect(weaponOfPrecisionRow(precision, 'BR')).toBeUndefined()
+    expect(buildWeaponGrids(precision, MONTHS, 'fr')[0].labels).toEqual(['Toutes armes', 'BR (1111)', 'BR (2222)'])
   })
 
   it('ligne de « Précision par arme » <-> identifiant d arme', () => {

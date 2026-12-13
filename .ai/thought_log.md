@@ -1,3 +1,9 @@
+## [2026-12-13] Zones touchées : correctifs de la revue finale - Complété
+
+- **Décision technique** : treize constats de la revue finale traités dans un seul commit sur `feat/precision-zones-revue` (infobulle de segment alignée sur la largeur, rattrapage des rejeux anciens sans ligne, tête sans zone nommée = pas de valeur, raison des cases vides, champs sans lecteur et code mort retirés, accessibilité de la barre, épingle de la carte compacte, cohérence liste/grille pendant le rechargement, libellés uniques par arme, arrondis des entrées sommées, aide sans couleur).
+- **Résultats observés** : chaque correctif a son test ; détail et gates dans le journal du plan (section 14).
+- **Conclusion / prochaine étape** : relecture du user, puis fusion dans la branche de la release.
+
 ## [2026-12-13] Zones touchées, B1 : migration, persistance, projection, rattrapage, capacité - Complété (gate du pilote restant)
 
 - **Décision technique** : huit colonnes `zone_*` de `match_weapon_accuracy` (migration `shared_match_weapon_accuracy_zones_v1`, ALTER seul, vue `_latest` recréée), lues du bilan `shotStats[].weapons[].zones` (plus de `hits[]`) ; zones connues pour tout le match ou aucune (schéma 156 et plus, au moins une zone nommée), NULL sinon, jamais de repli sur `head_hits` (colonne sans écrivain ni lecteur, gardée en base) ; ligne incohérente (somme à plus de 0,05 des touches) = zones NULL avec avertissement et compteur ; capacité renommée `film.weapon_hit_zones` / `weapon_hit_zones` ; `ProjectionRev` = `2026-12-13.1` ; rattrapage : un rejeu de schéma ancien est compté et n'écrit rien.

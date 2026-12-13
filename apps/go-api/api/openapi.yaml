@@ -25572,9 +25572,6 @@ components:
     PrecisionHead:
       additionalProperties: false
       properties:
-        bar_share:
-          format: double
-          type: number
         head_hits:
           format: int64
           type: integer
@@ -35344,8 +35341,6 @@ components:
       properties:
         accuracy:
           $ref: '#/components/schemas/TrendsWeaponCells'
-        head_state:
-          type: string
         heads:
           $ref: '#/components/schemas/TrendsWeaponCells'
         label:
@@ -35354,7 +35349,6 @@ components:
           type: string
       required:
         - label
-        - head_state
         - accuracy
       type: object
     TrendsWeaponZones:

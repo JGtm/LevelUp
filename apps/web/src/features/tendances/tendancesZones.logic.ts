@@ -9,8 +9,10 @@
  * dans les touches des matchs aux zones connues, en pourcentage entier.
  *
  * UNE CASE VIDE DIT POURQUOI : « Zones inconnues » (aucun match de la réponse n'a ses zones, état
- * `unknown`), « Pas assez de matchs » (mois sous le seuil) ou « Arme non utilisée ». Le choix de l'arme
- * est un état de page : `zonesWeaponOf` relie l'arme demandée à l'arme réellement servie.
+ * `unknown`, ou l'arme a servi dans cette case d'après la carte « Précision par arme » du dessus : les matchs de
+ * la case n'ont pas de zones), « Pas assez de matchs » (mois sous le seuil) ou « Arme non utilisée » (l'arme n'a
+ * aucun match dans la case). Le choix de l'arme est un état de page : `zonesWeaponOf` relie l'arme demandée à
+ * l'arme réellement servie.
  */
 import type { HeatmapCellPoint } from '@/components/charts/Heatmap2DChart'
 import { HIT_ZONES_TEXT } from '@/components/hitzones/hitZones.text'
@@ -25,6 +27,7 @@ import {
   MIN_WEAPON_MONTH_MATCHES,
   percent,
   type WeaponCellDetail,
+  weaponRowLabels,
 } from './tendancesWeaponPrecision.logic'
 
 /** Clé de la ligne « Sans zone » dans l'API (les sept autres sont celles de `HitZoneKey`). */
@@ -75,21 +78,27 @@ export function zonesWeaponIsStale(zones: TrendsWeaponZones | null | undefined, 
   return zonesWeaponOf(zones, chosen) !== chosen
 }
 
-/** Le libellé de ligne de la carte « Précision par arme » qui porte l'arme choisie (« Toutes armes » : sans identifiant). */
+/** Le libellé d'ordonnée de la ligne de « Précision par arme » qui porte l'arme choisie (« Toutes armes » : sans identifiant). */
 export function precisionRowOfWeapon(
   precision: TrendsWeaponPrecision | null | undefined,
   weaponId: string,
 ): string | undefined {
-  return precision?.rows?.find((r) => (r.weapon_id ?? '') === weaponId)?.label
+  const rows = precision?.rows ?? []
+  const index = rows.findIndex((r) => (r.weapon_id ?? '') === weaponId)
+  return index < 0 ? undefined : weaponRowLabels(rows)[index]
 }
 
-/** L'identifiant de l'arme d'une ligne de « Précision par arme », retrouvé par son libellé (undefined : ligne inconnue). */
+/**
+ * L'identifiant de l'arme d'une ligne de « Précision par arme », retrouvé par son libellé d'ordonnée, que
+ * `weaponRowLabels` rend unique (undefined : ligne inconnue). L'identifiant vient de la ligne, jamais du libellé API.
+ */
 export function weaponOfPrecisionRow(
   precision: TrendsWeaponPrecision | null | undefined,
   label: string,
 ): string | undefined {
-  const row = precision?.rows?.find((r) => r.label === label)
-  return row === undefined ? undefined : (row.weapon_id ?? '')
+  const rows = precision?.rows ?? []
+  const index = weaponRowLabels(rows).indexOf(label)
+  return index < 0 ? undefined : (rows[index].weapon_id ?? '')
 }
 
 function zoneLabel(zone: string, locale: Locale): string {
@@ -100,9 +109,14 @@ function zoneLabel(zone: string, locale: Locale): string {
 
 type EmptyReason = 'unknown' | 'not_enough' | 'unused'
 
-function emptyReason(unknown: boolean, view: CellView, month: boolean): EmptyReason {
+/** Matchs de la carte « Précision par arme » par colonne (l'abscisse de la case) pour l'arme montrée. */
+type PlayedByColumn = ReadonlyMap<string, number>
+
+function emptyReason(unknown: boolean, view: CellView, month: boolean, played: number): EmptyReason {
   if (unknown) return 'unknown'
   if (month && view.matches > 0 && view.matches < MIN_WEAPON_MONTH_MATCHES) return 'not_enough'
+  // Aucun match aux zones connues, mais l'arme a servi dans cette case : le film n'a pas donné ses zones.
+  if (played > 0) return 'unknown'
   return 'unused'
 }
 
@@ -113,11 +127,18 @@ function emptyLines(reason: EmptyReason, view: CellView, locale: Locale): string
   return [t.weaponsTipUnused]
 }
 
-function pointOf(unknown: boolean, locale: Locale, slot: GridCellSlot, view: CellView): HeatmapCellPoint {
+function pointOf(
+  unknown: boolean,
+  played: PlayedByColumn,
+  locale: Locale,
+  slot: GridCellSlot,
+  view: CellView,
+): HeatmapCellPoint {
   const { label, x, header, horizon } = slot
   const { value } = view
   if (value == null) {
-    const detail: WeaponCellDetail = { header, lines: emptyLines(emptyReason(unknown, view, !horizon), view, locale) }
+    const reason = emptyReason(unknown, view, !horizon, played.get(x) ?? 0)
+    const detail: WeaponCellDetail = { header, lines: emptyLines(reason, view, locale) }
     return { x, y: label, value: null, detail }
   }
   const t = getTendancesText(locale)
@@ -133,17 +154,40 @@ function pointOf(unknown: boolean, locale: Locale, slot: GridCellSlot, view: Cel
   return { x, y: label, value: view.z == null ? 0 : clampZ(view.z), detail }
 }
 
+/**
+ * Les matchs de l'arme montrée dans la carte « Précision par arme », par colonne : la ligne « Toutes armes » ou
+ * celle de l'arme servie. Vide sans carte de précision ou sans ligne pour cette arme.
+ */
+function playedByColumn(
+  zones: TrendsWeaponZones,
+  precision: TrendsWeaponPrecision | null | undefined,
+  months: readonly string[],
+  locale: Locale,
+): PlayedByColumn {
+  const played = new Map<string, number>()
+  const weaponId = zonesWeaponOf(zones, zones.selected_weapon_id)
+  const row = precision?.rows?.find((r) => (r.weapon_id ?? '') === weaponId)
+  if (!row) return played
+  buildGridPoints([{ label: row.label, cells: row.accuracy }], months, locale, (slot, view) => {
+    played.set(slot.x, view.matches)
+    return { x: slot.x, y: slot.label, value: null }
+  })
+  return played
+}
+
 /** La grille des huit lignes de zones ; `null` quand la carte ne se montre pas. */
 export function buildZonesGrid(
   zones: TrendsWeaponZones | null | undefined,
   months: readonly string[] | null | undefined,
   locale: Locale,
+  precision?: TrendsWeaponPrecision | null,
 ): ZonesGrid | null {
   if (!zonesCardShown(zones)) return null
   const rows = (zones.rows ?? []).map((r) => ({ label: zoneLabel(r.zone, locale), cells: r.cells }))
   const unknown = zonesUnknown(zones)
+  const played = playedByColumn(zones, precision, months ?? [], locale)
   const datapoints = buildGridPoints(rows, months ?? [], locale, (slot, view) =>
-    pointOf(unknown, locale, slot, view),
+    pointOf(unknown, played, locale, slot, view),
   )
   return {
     rows: rows.length,

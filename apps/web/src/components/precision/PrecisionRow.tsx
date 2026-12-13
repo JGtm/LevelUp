@@ -3,7 +3,7 @@
  * largeurs, textes et infobulles viennent de `precisionBlock.logic.ts` et `precisionBar.logic.ts`.
  *
  * La barre n'a pas le rôle `progressbar` (réservé à `ProgressBar`) : c'est une image nommée par les
- * lignes de l'infobulle de ligne. Trois infobulles : le libellé et la valeur disent la ligne, un segment
+ * lignes de l'infobulle de ligne, puis la liste des zones touchées avec leur part (sans souris, c'est le seul accès au détail des zones). Trois infobulles : le libellé et la valeur disent la ligne, un segment
  * dit sa zone, la piste dit le manqué. La ligne grisée n'a ni barre, ni valeur, ni infobulle. Avec
  * `onSelect`, la ligne est un bouton (`aria-pressed`) qui choisit l'arme de la silhouette.
  */
@@ -16,6 +16,7 @@ import type { Locale } from '@/lib/i18n/locale'
 
 import {
   PRECISION_SEPARATOR_SHADOW,
+  precisionBarAriaLabel,
   precisionBarSegments,
   precisionCaption,
   precisionFillStyle,
@@ -82,7 +83,7 @@ function PrecisionBar({
     <Tooltip className="w-full min-w-0" content={<TipLines lines={tip} />}>
       <div
         role="img"
-        aria-label={rowLines.join('. ')}
+        aria-label={precisionBarAriaLabel(row.line, rowLines, locale)}
         className={`relative flex w-full overflow-hidden rounded bg-muted animate-precision-reveal motion-reduce:animate-none ${total ? 'h-5' : 'h-4'}`}
         data-testid={`precision-bar-${row.key}`}
         onMouseLeave={() => setHovered(null)}

@@ -38,14 +38,14 @@ const BR75: PrecisionLine = {
   shots: 212,
   hits: 91,
   accuracy: 91 / 212,
-  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 26, share: 26 / 91, bar_share: 26 / 91 },
+  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 26, share: 26 / 91 },
 }
 const TOTAL: PrecisionLine = {
   label: 'Toutes armes',
   shots: 1840,
   hits: 758,
   accuracy: 758 / 1840,
-  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 98, share: 0.17, bar_share: 98 / 758 },
+  zones: { state: 'unknown' }, head: { state: 'known', head_hits: 98, share: 0.17 },
 }
 const SENTINEL: PrecisionLine = {
   weapon_id: 'sentinel',
@@ -201,7 +201,7 @@ describe('C10 — infobulles exactes (4.8)', () => {
       hits: 40,
       accuracy: 0.4,
       zones: { state: 'known', hits: 40, none: 40 },
-      head: { state: 'known', head_hits: 0, share: 0, bar_share: 0 },
+      head: { state: 'known', head_hits: 0, share: 0 },
     }
     expect(tip(m41, 'fr')).toEqual(['M41 · 100 tirs', `Précision 40,0${PS}% (40 touches)`, 'Têtes : sans zone'])
     expect(tip(m41, 'en')).toEqual(['M41 · 100 shots', 'Accuracy 40.0% (40 hits)', 'Heads: no zone'])

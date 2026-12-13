@@ -17,9 +17,9 @@ func zoneRow(t *testing.T, rows []domain.TrendsZoneRow, zone string) domain.Tren
 	return domain.TrendsZoneRow{}
 }
 
-func TestBuildTrendsZoneRows_HuitLignesEtParts(t *testing.T) {
+func TestTrendsZoneRows_HuitLignesEtParts(t *testing.T) {
 	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5)
-	got := BuildTrendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow})
+	got := trendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow})
 	if len(got) != 8 {
 		t.Fatalf("lignes : %d", len(got))
 	}
@@ -46,10 +46,10 @@ func TestBuildTrendsZoneRows_HuitLignesEtParts(t *testing.T) {
 	near(t, "somme des parts", sum, 1)
 }
 
-func TestBuildTrendsZoneRows_MoisSousCinqMatchsEtHorizonSousDix(t *testing.T) {
+func TestTrendsZoneRows_MoisSousCinqMatchsEtHorizonSousDix(t *testing.T) {
 	// Novembre : 5 matchs ; décembre : 4 matchs.
 	ms, rows := matchesDaysAgo(20, 21, 22, 23, 24, 1, 2, 3, 4)
-	got := zoneRow(t, BuildTrendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow}),
+	got := zoneRow(t, trendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow}),
 		domain.PrecisionZoneHead).Cells
 	if dec, nov := got.Months[11], got.Months[10]; dec.Matches != 4 || dec.Value != nil || nov.Matches != 5 || nov.Value == nil {
 		t.Errorf("seuil de 5 matchs : déc. %+v, nov. %+v", dec, nov)
@@ -60,30 +60,30 @@ func TestBuildTrendsZoneRows_MoisSousCinqMatchsEtHorizonSousDix(t *testing.T) {
 	}
 }
 
-func TestBuildTrendsZoneRows_PerimetreMelePartsSurMatchsConnus(t *testing.T) {
+func TestTrendsZoneRows_PerimetreMelePartsSurMatchsConnus(t *testing.T) {
 	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5, 6)
 	rows[5].Zones = nil // un match sans zone : hors des cases de zones
-	got := zoneRow(t, BuildTrendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow}),
+	got := zoneRow(t, trendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow}),
 		domain.PrecisionZoneHead).Cells.Months[11]
 	if got.Matches != 5 || got.Hits != 20 {
 		t.Errorf("seuls les matchs aux zones connues comptent : %+v", got)
 	}
 }
 
-func TestBuildTrendsZoneRows_ArmeChoisieEtSansAucuneZone(t *testing.T) {
+func TestTrendsZoneRows_ArmeChoisieEtSansAucuneZone(t *testing.T) {
 	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5)
 	m41 := "0xM41"
 	for i := range ms {
 		rows = append(rows, row(ms[i].ID, m41, 20, 10, zh(0, 0, 10)), row(ms[i].ID, needler, 20, 5, zh(1, 3, 1)))
 	}
 	in := infinite(ms, rows, nil)
-	m := BuildTrendsZoneRows(in, m41, TrendsOptions{Now: trendsNow})
+	m := trendsZoneRows(in, m41, TrendsOptions{Now: trendsNow})
 	near(t, "100 % sans zone", *zoneRow(t, m, domain.PrecisionZoneNone).Cells.Months[11].Value, 1)
 	near(t, "tête à 0", *zoneRow(t, m, domain.PrecisionZoneHead).Cells.Months[11].Value, 0)
-	n := BuildTrendsZoneRows(in, needler, TrendsOptions{Now: trendsNow})
+	n := trendsZoneRows(in, needler, TrendsOptions{Now: trendsNow})
 	near(t, "tête du Needler", *zoneRow(t, n, domain.PrecisionZoneHead).Cells.Months[11].Value, 0.2)
 	// Arme jamais utilisée : huit lignes aux cases sans valeur, jamais 0.
-	for _, r := range BuildTrendsZoneRows(in, "0xABSENT", TrendsOptions{Now: trendsNow}) {
+	for _, r := range trendsZoneRows(in, "0xABSENT", TrendsOptions{Now: trendsNow}) {
 		if hasValue(r.Cells) || r.Cells.Months[11].Matches != 0 {
 			t.Errorf("arme absente : %+v", r)
 		}
@@ -110,14 +110,14 @@ func TestBuildTrendsZones_EtatsEtListeDArmes(t *testing.T) {
 		t.Errorf("zones inconnues : %+v", none)
 	}
 
-	// Titre sans zones.
-	in := infinite(ms, rows, nil)
-	in.ZonesAvailable = false
-	if h5 := BuildTrendsZones(in, "", TrendsOptions{Now: trendsNow}); h5.State != domain.PrecisionZonesUnavailable {
-		t.Errorf("Halo 5 : %+v", h5)
-	}
+	// Un titre sans zones n'arrive jamais ici : le service rend alors une carte absente (TestTrendsZones_TitreSansZones).
 	if empty := BuildTrendsZones(infinite(nil, nil, nil), "", TrendsOptions{Now: trendsNow}); empty.Weapons == nil ||
 		empty.State != domain.PrecisionZonesUnknown {
 		t.Errorf("périmètre vide : %+v", empty)
 	}
+}
+
+// trendsZoneRows : les huit lignes de zones d'une arme, telles que la carte les sert.
+func trendsZoneRows(in Input, weaponID string, opts TrendsOptions) []domain.TrendsZoneRow {
+	return BuildTrendsZones(in, weaponID, opts).Rows
 }

@@ -124,6 +124,22 @@ function point(ctx: GridContext, slot: GridCellSlot, view: CellView): HeatmapCel
   return { x, y: label, value: view.z == null ? 0 : clampZ(view.z), detail }
 }
 
+/** Longueur de la fin d'identifiant qui départage deux armes de même libellé. */
+const ID_SUFFIX_LENGTH = 4
+
+/**
+ * Les libellés d'ordonnée des lignes : le libellé de l'API, suivi de la fin de l'identifiant quand deux armes
+ * le partagent (l'axe des catégories fusionnerait deux lignes de même libellé, et le clic sur une étiquette
+ * ne dirait pas laquelle). Un libellé unique reste tel quel.
+ */
+export function weaponRowLabels(rows: readonly TrendsWeaponRow[]): string[] {
+  const count = new Map<string, number>()
+  for (const r of rows) count.set(r.label, (count.get(r.label) ?? 0) + 1)
+  return rows.map((r) =>
+    (count.get(r.label) ?? 0) > 1 && r.weapon_id ? `${r.label} (${r.weapon_id.slice(-ID_SUFFIX_LENGTH)})` : r.label,
+  )
+}
+
 function gridOf(
   rows: readonly TrendsWeaponRow[],
   metric: WeaponMetric,
@@ -131,13 +147,14 @@ function gridOf(
   locale: Locale,
 ): WeaponGrid {
   const ctx: GridContext = { metric, locale }
-  const gridRows = rows.map((row) => ({ label: row.label, cells: row[metric] }))
+  const labels = weaponRowLabels(rows)
+  const gridRows = rows.map((row, i) => ({ label: labels[i], cells: row[metric] }))
   const datapoints = buildGridPoints(gridRows, months, locale, (slot, view) => point(ctx, slot, view))
   return {
     metric,
     rows: rows.length,
-    labels: rows.map((r) => r.label),
-    boldRows: rows.filter((r) => !r.weapon_id).map((r) => r.label),
+    labels,
+    boldRows: labels.filter((_, i) => !rows[i].weapon_id),
     series: [{ key: `trends-weapons-${metric}`, datapoints }],
   }
 }

@@ -269,7 +269,15 @@ describe('variante compacte (Z10)', () => {
     expect(plain(items[0]!.textContent ?? '')).toBe('Tête34 %')
     expect(plain(items[0]!.getAttribute('title') ?? '')).toBe('Tête · 34 % des touches (703)')
     expect(plain(screen.getByTestId('hit-zones-none').textContent ?? '')).toBe('Sans zone 7 % (144)')
-    expect(screen.queryByTestId('hit-zones-pinned')).toBeNull()
+    expect(screen.getByTestId('hit-zones-pinned').textContent).toBe('')
+  })
+
+  it('épingler une zone montre son détail, comme sur la carte pleine, et un second clic le retire', () => {
+    render(card({ compact: true, playerName: 'A' }))
+    fireEvent.click(zone('head'))
+    expect(plain(screen.getByTestId('hit-zones-pinned').textContent ?? '')).toBe('Tête · 34 % des touches (703)')
+    fireEvent.click(zone('head'))
+    expect(screen.getByTestId('hit-zones-pinned').textContent).toBe('')
   })
 
   it('passe la liste sur quatre colonnes sous 560 px de page', () => {

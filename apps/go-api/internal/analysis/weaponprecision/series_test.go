@@ -57,3 +57,18 @@ func TestBuildSeries_Halo5SansZones(t *testing.T) {
 		t.Errorf("Halo 5 : %+v", s)
 	}
 }
+
+// D-13 : un match dont toutes les touches sont « sans zone » garde ses touches aux zones connues mais n'a pas de
+// valeur de tête (jamais 0 sur une base positive).
+func TestBuildSeries_SansAucuneZoneNommee_PasDeTete(t *testing.T) {
+	in := infinite(scope("m1", "m2"), []domain.WeaponPrecisionRow{
+		row("m1", br75, 100, 40, zh(0, 0, 40)), row("m2", br75, 100, 40, zh(4, 30, 6)),
+	}, nil)
+	p := BuildSeries(in, br75).Points
+	if len(p) != 2 || p[0].BaseHits == nil || *p[0].BaseHits != 40 || p[0].HeadHits != nil {
+		t.Errorf("match sans zone nommée : %+v", p[0])
+	}
+	if p[1].HeadHits == nil || *p[1].HeadHits != 4 || *p[1].BaseHits != 40 {
+		t.Errorf("match à zones nommées : %+v", p[1])
+	}
+}

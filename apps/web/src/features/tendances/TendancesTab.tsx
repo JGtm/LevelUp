@@ -95,6 +95,10 @@ function TendancesPage({ playerSlug }: { playerSlug: string }) {
     setStep(defaultStep(next))
   }
 
+  // La liste et la grille montrent l'arme de la réponse affichée : pendant la relecture après un changement
+  // d'arme, c'est encore l'ancienne (la réponse précédente reste à l'écran), jamais la nouvelle sur l'ancienne grille.
+  const servedZonesWeapon = data?.weapon_zones?.selected_weapon_id ?? zonesWeapon
+
   const squadWithoutTeammate = view === 'squad' && squadGamertags.length === 0
   const offered = (squadWithoutTeammate ? undefined : data?.game_types) ?? []
 
@@ -126,7 +130,7 @@ function TendancesPage({ playerSlug }: { playerSlug: string }) {
         step={step}
         onHorizonChange={onHorizonChange}
         onStepChange={setStep}
-        zonesWeapon={zonesWeapon}
+        zonesWeapon={servedZonesWeapon}
         onZonesWeaponChange={setZonesWeapon}
       />
     </div>

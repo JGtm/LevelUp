@@ -226,14 +226,15 @@ function HitZonesCardBody({ zones, weapons, selectedKey, onSelectWeapon, compact
         />
         <CardNotes t={t} locale={locale} known={known} none={none} />
         {known && compact && <CompactZoneList t={t} locale={locale} rows={rows} />}
-        {!compact && (
-          <>
-            <p className="mt-0.5 text-center text-xs text-muted-foreground">{t.frontCaption}</p>
-            <p className="mt-1.5 min-h-6 whitespace-pre-line text-center text-[13px]" aria-live="polite" data-testid="hit-zones-pinned">
-              {current.pin ? hitZoneTip(current.pin, rows, locale) : ''}
-            </p>
-          </>
-        )}
+        {!compact && <p className="mt-0.5 text-center text-xs text-muted-foreground">{t.frontCaption}</p>}
+        {/* Carte compacte : la ligne ne prend de place que zone épinglée (la liste des sept zones dit déjà les parts). */}
+        <p
+          className={`whitespace-pre-line text-center text-[13px] ${compact ? (current.pin ? 'mt-1.5' : '') : 'mt-1.5 min-h-6'}`}
+          aria-live="polite"
+          data-testid="hit-zones-pinned"
+        >
+          {current.pin ? hitZoneTip(current.pin, rows, locale) : ''}
+        </p>
         {known && !compact && <RampLegend t={t} locale={locale} palette={palette} theme={theme} />}
       </div>
     </SectionCard>

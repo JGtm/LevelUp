@@ -6,7 +6,10 @@ import (
 
 // BuildTrendsZones calcule la carte « Zones touchées » de Tendances pour une arme (weaponID vide =
 // « Toutes armes ») : la liste « Arme » (les armes de la carte « Précision par arme »), la sélection et
-// les huit lignes de zones. Un titre sans zones donne l'état unavailable sans ligne de valeur.
+// les huit lignes de zones. Mois, horizons, z et seuils viennent du cadre de analysis/trends, comme pour
+// BuildTrendsRows : un match compte pour une case dès qu'il a ses zones connues et que l'arme y a touché ; la
+// case porte la part de la zone dans les touches de ces matchs. L'appelant ne l'appelle que pour un titre qui
+// sert les zones (le service rend une carte absente sinon) : l'état est donc known ou unknown.
 func BuildTrendsZones(in Input, weaponID string, opts TrendsOptions) domain.TrendsWeaponZones {
 	mds := prepare(in)
 	g := gridBuilder{now: opts.Now, loc: opts.Loc}
@@ -19,21 +22,10 @@ func BuildTrendsZones(in Input, weaponID string, opts TrendsOptions) domain.Tren
 	for _, a := range trendsWeapons(mds, g, opts.MaxWeapons) {
 		out.Weapons = append(out.Weapons, domain.TrendsZonesWeapon{WeaponID: a.id, Label: labelOf(a.id, in.Label)})
 	}
-	switch {
-	case !in.ZonesAvailable:
-		out.State = domain.PrecisionZonesUnavailable
-	case zoneRowsHaveValue(out.Rows):
+	if zoneRowsHaveValue(out.Rows) {
 		out.State = domain.PrecisionZonesKnown
 	}
 	return out
-}
-
-// BuildTrendsZoneRows retourne les huit lignes de zones (ordre de domain.PrecisionZoneKeys) d'une arme.
-// Mois, horizons, z et seuils viennent du cadre de analysis/trends, comme pour BuildTrendsRows : un match
-// compte pour une case dès qu'il a ses zones connues et que l'arme y a touché ; la case porte la part de
-// la zone dans les touches de ces matchs.
-func BuildTrendsZoneRows(in Input, weaponID string, opts TrendsOptions) []domain.TrendsZoneRow {
-	return zoneRows(prepare(in), weaponID, gridBuilder{now: opts.Now, loc: opts.Loc})
 }
 
 // zoneRows évalue une grille par zone sur les matchs aux zones connues de l'arme choisie.
@@ -54,7 +46,7 @@ func zoneRows(mds []*matchData, weaponID string, g gridBuilder) []domain.TrendsZ
 		for id, v := range vecs {
 			vals[id] = rowVal{shots: shots[id], num: v[z], den: v.sum(), hit: v[z]}
 		}
-		out[z] = domain.TrendsZoneRow{Zone: key, Cells: g.grid(mds, vals)}
+		out[z] = domain.TrendsZoneRow{Zone: key, Cells: g.grid(mds, vals, false)}
 	}
 	return out
 }

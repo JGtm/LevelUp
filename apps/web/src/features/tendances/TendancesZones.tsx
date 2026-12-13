@@ -53,7 +53,10 @@ export function TendancesZones({ locale, data, weaponId, onWeaponChange }: Tenda
   const text = HIT_ZONES_TEXT[locale]
   const paletteVersion = useColorPaletteVersion()
   const zones = data.weapon_zones
-  const grid = useMemo(() => buildZonesGrid(zones, data.months, locale), [zones, data.months, locale])
+  const grid = useMemo(
+    () => buildZonesGrid(zones, data.months, locale, data.weapon_precision),
+    [zones, data.months, locale, data.weapon_precision],
+  )
   const gridOverride = useMemo(
     () => ({ ...GRID_MARGINS, left: matrixLeftMargin(grid ? [grid] : []) }),
     [grid],

@@ -163,3 +163,19 @@ func TestLoad_BasePresqueVide_ArmePeuJoueeATete(t *testing.T) {
 		t.Errorf("total : %+v, attendu known", b.Total.Head)
 	}
 }
+
+// Un titre sans zones (Halo 5) n'a pas de carte « Zones touchées » : le service rend nil, d'où l'absence d'une
+// branche « unavailable » dans le calcul.
+func TestTrendsZones_TitreSansZones(t *testing.T) {
+	ctx := context.Background()
+	repo := &fakeRepo{rows: []port.WeaponAccuracyMatchRow{row("m1", "x1", "0xBR75", "BR75", domain.FragClassShoulder, 100, 40, nil)}}
+	sc := scope()
+	sc.Slug = "halo_5"
+	d := Load(ctx, repo, sc)
+	if d == nil {
+		t.Skip("Halo 5 sans précision par arme dans ce registre de test")
+	}
+	if z := d.TrendsZones(ctx, "x1", matches(), "", weaponprecision.TrendsOptions{Now: time.Now()}); z != nil {
+		t.Errorf("titre sans zones : carte absente attendue, got %+v", z)
+	}
+}

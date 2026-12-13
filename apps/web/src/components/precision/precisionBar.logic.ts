@@ -172,7 +172,8 @@ export function precisionSegmentTip(row: PrecisionLineRow, segment: PrecisionBar
   const view = precisionZoneView(line)
   const hits = segment.hits ?? 0
   const ofHits = view.state === 'known' ? hits / view.hits : 0
-  const ofShots = line.shots > 0 ? hits / line.shots : 0
+  // Même grandeur que la largeur du segment : précision x part de la zone (les zones ne couvrent que les matchs a zones).
+  const ofShots = clamp01(line.accuracy) * clamp01(ofHits)
   return [
     t.tipSegmentTitle(row.label, t.zones[segment.kind as PrecisionZoneKey]),
     t.tipSegmentBody(
@@ -181,6 +182,23 @@ export function precisionSegmentTip(row: PrecisionLineRow, segment: PrecisionBar
       formatPct(clamp01(ofShots), 1, locale),
     ),
   ]
+}
+
+/**
+ * Nom accessible de la barre : les lignes de l'infobulle de ligne, puis, quand les zones sont lues, chaque zone
+ * touchée avec sa part des touches (le détail que la souris donne segment par segment, lisible sans souris).
+ */
+export function precisionBarAriaLabel(line: PrecisionLine, rowLines: readonly string[], locale: Locale): string {
+  const t = PRECISION_TEXT[locale]
+  const view = precisionZoneView(line)
+  const parts = [...rowLines]
+  if (view.state === 'known') {
+    const zones = PRECISION_ZONE_ORDER.filter((kind) => (view.zones[kind] ?? 0) > 0).map(
+      (kind) => `${t.zones[kind]} ${formatPct(clamp01((view.zones[kind] ?? 0) / view.hits), 0, locale)}`,
+    )
+    if (zones.length > 0) parts.push(t.ariaZones(zones.join(', ')))
+  }
+  return parts.join('. ')
 }
 
 /** Infobulle de la piste : « BR75 » puis « 2 757 tirs manqués : 57,1 % des tirs ». */

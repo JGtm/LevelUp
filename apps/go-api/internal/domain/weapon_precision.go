@@ -81,8 +81,6 @@ type PrecisionHead struct {
 	HeadHits int64              `json:"head_hits,omitempty"`
 	// Share : zone tête / touches aux zones connues, 0..1.
 	Share *float64 `json:"share,omitempty"`
-	// BarShare : identique à Share (une seule part des têtes pour le bloc et la silhouette).
-	BarShare *float64 `json:"bar_share,omitempty"`
 }
 
 // PrecisionLine est une ligne du bloc « Précision ». WeaponID vide = « Toutes armes ».
@@ -166,8 +164,9 @@ type PrecisionSeriesPoint struct {
 	MapLabel  string    `json:"map_label"`
 	Shots     int64     `json:"shots"`
 	Hits      float64   `json:"hits"`
-	// HeadHits et BaseHits : présents seulement quand les zones du match sont connues et qu'au moins une
-	// touche porte une zone ; HeadHits = zone tête, BaseHits = touches du match aux zones connues.
+	// BaseHits : touches du match aux zones connues, présent seulement quand les zones du match sont connues et
+	// qu'au moins une touche porte une zone. HeadHits = zone tête, présent seulement si au moins une zone NOMMÉE
+	// (hors « sans zone ») a des touches : BaseHits sans HeadHits = toutes les touches sans zone (D-13).
 	HeadHits *int64   `json:"head_hits,omitempty"`
 	BaseHits *float64 `json:"base_hits,omitempty"`
 }
@@ -210,13 +209,13 @@ type TrendsWeaponCells struct {
 }
 
 // TrendsWeaponRow est une ligne de la carte « Précision par arme » (WeaponID vide = « Toutes armes »).
-// Heads est absent quand HeadState vaut unavailable.
+// Heads est absent quand le titre ne sert pas les têtes (Halo 5) ; une case de Heads sans aucune zone nommée
+// touchée n'a pas de valeur.
 type TrendsWeaponRow struct {
-	WeaponID  string             `json:"weapon_id,omitempty"`
-	Label     string             `json:"label"`
-	HeadState PrecisionHeadState `json:"head_state"`
-	Accuracy  TrendsWeaponCells  `json:"accuracy"`
-	Heads     *TrendsWeaponCells `json:"heads,omitempty"`
+	WeaponID string             `json:"weapon_id,omitempty"`
+	Label    string             `json:"label"`
+	Accuracy TrendsWeaponCells  `json:"accuracy"`
+	Heads    *TrendsWeaponCells `json:"heads,omitempty"`
 }
 
 // TrendsZonesWeapon est une arme proposée par la liste « Arme » de la carte « Zones touchées ».

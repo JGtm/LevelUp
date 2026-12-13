@@ -16,7 +16,9 @@
 // `sync_meta` partagé ne se range qu'une fois toute la passe réussie : sans échec d'écriture ni artefact illisible
 // (un match sans artefact n'a rien à rattraper et ne la retient pas). Un artefact sans bilan par arme (schéma
 // ancien) n'écrit aucune ligne : il se relit à un redémarrage qui reprendrait une passe interrompue, jamais
-// après une passe complète. Il en va de même d'un artefact d'un schéma sans zone (compté `OldSchema`).
+// après une passe complète. Un artefact d'un schéma sans zone est projeté sans zone quand son match n'a aucune
+// ligne (la table naît vide : un match sans film garde son rejeu ancien) ; quand le match a déjà des lignes,
+// il est sauté et compté `OldSchema`, même avec Force.
 package weaponprecision
 
 import (
@@ -89,9 +91,10 @@ type Report struct {
 	NoArtifact int
 	// NoBreakdown : artefact lu, sans bilan par arme (schéma antérieur à 130, film sans tir lu) : rien d'écrit.
 	NoBreakdown int
-	// OldSchema : artefact d'un schéma antérieur à replayartifacts.SchemaZonesMin : il n'a aucune zone, rien
-	// n'est écrit (les lignes en place se lisent déjà « zones inconnues »). Ce n'est pas un défaut : il ne retient pas la
-	// révision, et une régénération du rejeu écrit ses zones par la chaîne de génération.
+	// OldSchema : artefact d'un schéma antérieur à replayartifacts.SchemaZonesMin dont le match a DÉJÀ des
+	// lignes : rien n'est écrit (elles se lisent déjà « zones inconnues »). Sans aucune ligne, un tel artefact est
+	// projeté sans zone et n'est pas compté ici. Ce n'est pas un défaut : il ne retient pas la révision, et une
+	// régénération du rejeu écrit ses zones par la chaîne de génération.
 	OldSchema int
 	// Unreadable : artefact présent mais illisible après une seconde lecture ; il est compté et journalisé, et
 	// retient la révision ([ErrUnreadable]) : le prochain passage ne relit que les matchs en retard.
@@ -129,7 +132,7 @@ func Backfill(ctx context.Context, acc Access, o Options) (Report, error) {
 		if err := waitTurn(ctx, o); err != nil {
 			return rep, err
 		}
-		batch, ok := projectMatch(ctx, o, id, &rep)
+		batch, ok := projectMatch(ctx, o, id, revs[id] != "", &rep)
 		if !ok {
 			continue
 		}
@@ -159,10 +162,10 @@ func Backfill(ctx context.Context, acc Access, o Options) (Report, error) {
 	return rep, nil
 }
 
-// projectMatch lit l'artefact d'un match et le projette. Faux quand il n'y a rien à écrire (le bilan en dit la
+// projectMatch lit l'artefact d'un match et le projette. `hasRows` : le match a déjà des lignes en base. Faux quand il n'y a rien à écrire (le bilan en dit la
 // raison). Un artefact absent n'est pas un défaut (il ne retient pas la révision) ; un artefact illisible pour une
 // autre raison est relu une fois (lecture concurrente d'une réécriture), puis compté et journalisé en erreur.
-func projectMatch(ctx context.Context, o Options, id string, rep *Report) (persist.WeaponAccuracyBatch, bool) {
+func projectMatch(ctx context.Context, o Options, id string, hasRows bool, rep *Report) (persist.WeaponAccuracyBatch, bool) {
 	doc, err := replayartifacts.LireDocumentPrecision(o.ArtifactPath(id))
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		doc, err = replayartifacts.LireDocumentPrecision(o.ArtifactPath(id))
@@ -177,7 +180,9 @@ func projectMatch(ctx context.Context, o Options, id string, rep *Report) (persi
 		rep.Unreadable++
 		return persist.WeaponAccuracyBatch{}, false
 	}
-	if o.Zones && doc.SchemaVersion < replayartifacts.SchemaZonesMin {
+	// Un rejeu sans zone ne remplace jamais des lignes en place ; sans aucune ligne, il est projete SANS zone
+	// (la regle D-3 vit dans ProjeterPrecision : zones NULL sous le schema 156), pour garder un bilan par arme.
+	if o.Zones && doc.SchemaVersion < replayartifacts.SchemaZonesMin && hasRows {
 		rep.OldSchema++
 		return persist.WeaponAccuracyBatch{}, false
 	}

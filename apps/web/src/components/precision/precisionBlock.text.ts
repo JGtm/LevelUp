@@ -36,6 +36,8 @@ export interface PrecisionText {
   /** Ligne des têtes d'une arme dont toutes les touches sont « sans zone » : la tête n'est pas mesurable. */
   tipHeadNoZone: string
   /** Infobulle d'un segment de la barre : titre « BR75 · Tête », puis le détail. */
+  /** Nom accessible de la barre : la liste des zones et de leur part des touches. */
+  ariaZones: (list: string) => string
   tipSegmentTitle: (label: string, zone: string) => string
   tipSegmentBody: (hits: string, pctOfHits: string, pctOfShots: string) => string
   /** Infobulle de la piste (manqué) : titre = libellé de la ligne. */

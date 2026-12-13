@@ -71,6 +71,21 @@ function headOf(
   return { state: 'known', head_hits: p.head_hits ?? 0, share: headShare ?? undefined }
 }
 
+/**
+ * Toutes les touches du match sont « sans zone » : le serveur sert une base positive SANS valeur de tête
+ * (D-13). La tête n'est pas mesurable, ce n'est ni « inconnue » ni 0 %.
+ */
+function allUnzoned(p: PrecisionSeriesPoint): boolean {
+  return p.head_hits == null && p.base_hits != null && p.base_hits > 0
+}
+
+/** Zones lues pour l'infobulle : seule la situation « tout sans zone » en porte (la précision de la ligne la relit). */
+function pointZones(p: PrecisionSeriesPoint, headState: HeadState, unzoned: boolean): PrecisionLine['zones'] {
+  if (headState === 'unavailable') return { state: 'unavailable' }
+  if (unzoned) return { state: 'known', hits: p.base_hits ?? 0, none: p.base_hits ?? 0 }
+  return { state: 'unknown' }
+}
+
 function chartPoint(
   p: PrecisionSeriesPoint,
   weaponId: string,
@@ -84,6 +99,7 @@ function chartPoint(
     new Date(p.start_time),
   )
   const label = [date, p.map_label].filter(Boolean).join(' · ')
+  const unzoned = headState !== 'unavailable' && allUnzoned(p)
   const tooltip = precisionTooltipLines(
     {
       key: p.match_id,
@@ -95,8 +111,8 @@ function chartPoint(
         shots: p.shots,
         hits: p.hits,
         accuracy: accuracy ?? 0,
-        head: headOf(p, headState, known, headShare),
-        zones: { state: headState === 'unavailable' ? 'unavailable' : 'unknown' },
+        head: unzoned ? { state: 'known', head_hits: 0 } : headOf(p, headState, known, headShare),
+        zones: pointZones(p, headState, unzoned),
       },
     },
     locale,
