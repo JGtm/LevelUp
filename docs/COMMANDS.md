@@ -1002,7 +1002,8 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --forge=false --maps
   one of the per-mode plan), completed by the points of the other variants that are not within 2 m of a point already
   kept (rule measured on the replays, ADR 0048). A map without a sidecar, or whose assets publish no variant, is left
   untouched and the log names each asset and its reason (7 of the 35 native assets publish no `map.mvar`, so the
-  map `btb_engine` has no point). A variant without a spawn point removes the field.
+  map `btb_engine` has no point); `forest` is refused (its points were measured wrong). A variant without a spawn
+  point removes the field.
 - Credit: the type and the axis are read as libfilmshell (Den Delimarsky, OpenSpartan, MIT) does (ADR 0048).
 - Run `go run ./cmd/mapfond-webp -convertir` afterwards only if images were cooked; this gesture changes no image.
 

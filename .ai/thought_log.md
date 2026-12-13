@@ -123236,9 +123236,7 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 - **Révisions** : `UsageLevelUpRev` lu4, `roletimeline.Rev` 3 ; les valeurs lu3 et 2 ont été rangées en base, donc ne sont pas réutilisées. Rattrapage : `levelup backfill-usage-summary` et `backfill-role-timeline`.
 - **A2** : le constat (film illisible après recuisson, retombée sur l'ancien compte) ne concernait que les éliminations parfaites du film ; éteint par A1.
 
-## [2026-12-13] Points d'apparition de Forest servis malgré la mesure - Complété
+## [2026-12-13] Points d'apparition de Forest : retirés après mesure sur les rejeux - Complété
 
-- **Décision** : le user veut les points de Forest (message du 13/12, « Oui » à la question). Le refus par carte (`apparitionsNativesRefusees`) est retiré avec son test : la liste devenait vide.
-- **Résultat** : `forest.json` gagne 12 points, seul le champ `spawns` change (vérifié par comparaison des champs). Variantes rapatriées sans jeton (`mapnav-fetch -fichier map.mvar`, 2 assets). Mesure du matin inchangée : 4 % des vies rattachées, cap médian écarté de 64°.
-- **Gates** : tests `cmd/mapfond-build` et `internal/mapfondsidecar` verts, golangci 0.
-- **Suite** : vérification à l'écran (ligne des points d'apparition), le user juge Forest.
+- **Décision** : le user délègue le jugement (« tu peux juger toi-même ? »). Mesure sur 52 rejeux de Forest (6 947 vies, les deux versions jouées de la carte) : 5 % des vies naissent à moins de 2 m d'un des 12 points publiés, distance médiane au plus proche 6 m, cap écarté de 64° en médiane. Les vraies apparitions forment 111 points (5 vies ou plus chacun), le cap lu et la direction du premier déplacement concordent à 0,7° près. La variante publiée ne porte pas les apparitions jouées : retour au refus (annulation du commit de la veille au soir).
+- **Suite** : aucune. Piste possible, non engagée : tirer les points de Forest des rejeux eux-mêmes.

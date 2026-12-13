@@ -86,6 +86,18 @@ func TestApparitionsDeNativeSansFichierLisible(t *testing.T) {
 	}
 }
 
+// Une carte dont les points ont été mesurés faux est refusée avec sa raison, sans lire de fichier.
+func TestApparitionsDeNativeRefuseUneCarteMesureeFausse(t *testing.T) {
+	e := &environnement{variantesNatives: t.TempDir()}
+	pts, err := e.apparitionsDeNative(context.Background(), cible{cle: "forest", idsCatalogue: []string{"x"}})
+	if pts != nil || !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("points = %+v, erreur = %v", pts, err)
+	}
+	if !strings.Contains(err.Error(), "2026-12-13") {
+		t.Errorf("la raison ne porte pas la date de la mesure : %v", err)
+	}
+}
+
 // Une carte native sans point lisible est laissée intacte à l'octet, rapportée avec la raison (SansBlob).
 func TestAjouteApparitionsNativeLaisseLeSidecarIntact(t *testing.T) {
 	dir := t.TempDir()
