@@ -55,6 +55,9 @@ export interface Scene3dText {
   percent: (percent: number) => string
   /** Ajouté au message d'échec quand un nouvel essai est possible. */
   clickToRetry: string
+  /** Le réglage du panneau Vue qui montre ou masque la barre de score de la scène (scores, chrono, icônes de zone). */
+  scoreBar: string
+  scoreBarHint: string
   /** Commandes de la scène : nom complet (infobulle, lecteur d'écran) et mot court affiché. */
   cameraGroup: string
   cameraFirst: string
@@ -107,6 +110,8 @@ export const FR_SCENE3D = {
   highBuilding: (percent) => `Haute définition : ${percent} %. Cliquer pour annuler.`,
   percent: (percent) => `${percent} %`,
   clickToRetry: 'Cliquer pour réessayer.',
+  scoreBar: 'Barre de score',
+  scoreBarHint: 'Les scores des deux équipes, le chrono et les icônes de zone, en bas au centre de la vue 3D.',
   cameraGroup: 'Caméra de la vue 3D',
   cameraFirst: 'Première personne',
   cameraFirstShort: '1re',
@@ -157,6 +162,8 @@ export const EN_SCENE3D = {
   highBuilding: (percent) => `High definition: ${percent}%. Click to cancel.`,
   percent: (percent) => `${percent}%`,
   clickToRetry: 'Click to try again.',
+  scoreBar: 'Score bar',
+  scoreBarHint: 'Both team scores, the clock and the zone icons, at the bottom center of the 3D view.',
   cameraGroup: '3D view camera',
   cameraFirst: 'First person',
   cameraFirstShort: '1st',

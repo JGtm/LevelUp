@@ -21,6 +21,8 @@ import { racineWeb } from '../test/featureFiles'
 
 const PAQUET = '@jgtm/infinite-theater-3d-scene'
 const POINT_D_ENTREE = 'src/features/match-replay/scene3d/SceneMount.tsx'
+/** La seule feuille qui importe celle du paquet, pour la ranger dans sa couche. */
+const COUCHE_SCENE = 'src/features/match-replay/scene3d/scene3dLayer.css'
 const ECHAPPE = PAQUET.replace(/[/.-]/g, '\\$&')
 
 /** Un import d'exécution du paquet : statique (hors `import type`), dynamique, ou `require`. */
@@ -47,6 +49,16 @@ function walk(dir: string): string[] {
   return out
 }
 
+function walkCss(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...walkCss(full))
+    else if (entry.name.endsWith('.css')) out.push(full)
+  }
+  return out
+}
+
 describe('garde-rail : un seul point d’entrée pour la scène 3D', () => {
   const racine = racineWeb()
   const fichiers = walk(join(racine, 'src')).map((f) => ({
@@ -62,8 +74,28 @@ describe('garde-rail : un seul point d’entrée pour la scène 3D', () => {
   it('SceneMount.tsx le charge par import dynamique, jamais statique', () => {
     const source = fichiers.find((f) => f.chemin === POINT_D_ENTREE)?.source ?? ''
     expect(source).toMatch(new RegExp(`\\bimport\\(\\s*['"]${ECHAPPE}['"]`))
-    expect(source).toMatch(new RegExp(`\\bimport\\(\\s*['"]${ECHAPPE}/scene3d\\.css['"]`))
+    expect(source).toMatch(/\bimport\(\s*['"]\.\/scene3dLayer\.css['"]/)
     expect(source).not.toMatch(new RegExp(`^import\\s+(?!type\\b)[^'"]*from\\s*['"]${ECHAPPE}`, 'm'))
+  })
+
+  // LA FEUILLE DE LA SCÈNE EST UNE SECONDE CONSTRUCTION TAILWIND : chargée hors couche, ses utilitaires passaient après
+  // ceux de l'application et l'emportaient sur eux dans toute la page (la colonne du rejeu restait `relative` au lieu de
+  // passer `absolute` au seuil de la grille, et grandissait avec le fil). Elle n'entre que par `scene3dLayer.css`, dans
+  // la couche `scene3d`, que `globals.css` déclare avant les composants et les utilitaires.
+  it('la feuille de la scène entre dans la couche scene3d, placée avant les utilitaires de l’application', () => {
+    const feuillesDuPaquet = walkCss(join(racine, 'src'))
+      .filter((f) => readFileSync(f, 'utf8').includes(PAQUET))
+      .map((f) => relative(racine, f).replace(/\\/g, '/'))
+    expect(feuillesDuPaquet).toEqual([COUCHE_SCENE])
+    const couche = readFileSync(join(racine, COUCHE_SCENE), 'utf8')
+    expect(couche).toMatch(new RegExp(`^@import\\s+['"]${ECHAPPE}/scene3d\\.css['"]\\s+layer\\(scene3d\\);`, 'm'))
+    const globals = readFileSync(join(racine, 'src/styles/globals.css'), 'utf8')
+    const ordre = /^@layer\s+([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)\s*;/m.exec(globals)?.[1].split(/\s*,\s*/) ?? []
+    expect(globals.indexOf(`@layer ${ordre.join(', ')};`)).toBeLessThan(globals.indexOf('@import "tailwindcss"'))
+    expect(ordre.indexOf('base')).toBeLessThan(ordre.indexOf('scene3d'))
+    expect(ordre.indexOf('scene3d')).toBeLessThan(ordre.indexOf('components'))
+    expect(ordre.indexOf('scene3d')).toBeLessThan(ordre.indexOf('utilities'))
+    expect(ordre[0]).toBe('properties')
   })
 
   it('auto-preuve : le motif voit les quatre formes d’import d’exécution, pas un import de type', () => {

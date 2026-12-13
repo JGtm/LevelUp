@@ -68,6 +68,14 @@ export const PLAN_FEED_KEY = 'replay-show-plan-feed'
 export const PLAN_FEED_DEFAULT = true
 
 /**
+ * LA BARRE DE SCORE DE LA SCÈNE 3D (scores des deux équipes, chrono, icônes de zone) : un oui/non du panneau Vue, rubrique
+ * Carte, proposé dans la vue 3D seulement. AFFICHÉE par défaut, comme dans le jeu. Passée à la scène (`SceneHost.scoreBar`),
+ * qui la retire aussi de l'image exportée.
+ */
+export const SCENE3D_SCORE_BAR_KEY = 'replay-show-scene3d-score-bar'
+export const SCENE3D_SCORE_BAR_DEFAULT = true
+
+/**
  * L'ORIENTATION DE LA CARTE (`lib/replay/orientation`) est un réglage PAR CARTE : retenue dans CE
  * navigateur sous `replay-orientation.<mapId>`, jamais côté serveur. Une carte dont l'utilisateur
  * a tourné la vue s'ouvre ainsi toujours tournée, sans toucher aux autres.

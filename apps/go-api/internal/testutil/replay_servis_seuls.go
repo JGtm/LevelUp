@@ -87,12 +87,22 @@ var ReplayChampsNonServis = map[string]string{
 		"creation ; le porteur lui-meme (`vehicles[].carrier`) est servi, son compteur de lecture n'a aucun lecteur.",
 	"VehicleCoverage.TurretParentUnknown": "2026-11-22 (decodeur v1.5.0) : pieces montees au parent inconnu ; " +
 		"aucun lecteur, une piece sans porteur n'a simplement pas de porteur a l'ecran.",
+	"Hit.Zone":    motifZoneNonLue,
+	"Hit.Bone":    motifZoneNonLue,
+	"Damage.Zone": motifZoneNonLue,
+	"Damage.Bone": motifZoneNonLue,
+	"FlagSpan.Path": "2026-12-13 (decodeur v1.12.0) : la chute d'un drapeau lache ({t, x, y, z} par frame) n'a aucun lecteur " +
+		"dans le rejeu servi ; la scene 3D la lit dans le decodeur, pas dans le document servi.",
+	"ObjectiveObjectPoint.Z": "2026-12-13 (decodeur v1.12.0) : la hauteur d'un objectif au sol n'a aucun lecteur dans le " +
+		"rejeu servi ; le rejeu 2D ne dessine que x et y.",
 }
 
 // Les compteurs de couverture que la montee du decodeur v1.5.0 ajoute et que rien ne lit : la fiche du joueur ne lit
 // que ce qui rend une valeur approximative (`reloads.stoppedFrames` et `withoutPlayer`, `stances.control.noTrack`,
 // `noPlayer` et `withHole`) et la presence de `coverage.eliminations`. Le reste reste au decodeur, qui est public.
 const (
+	motifZoneNonLue = "2026-12-13 (decodeur v1.12.0) : zone du corps et os de chaque touche ; aucun lecteur pour l'instant, " +
+		"la morphologie des touches (part par zone, silhouette de la Synthese) les servira quand elle aura son lecteur."
 	motifScoreboardNonLu = "2026-11-22 (decodeur v1.5.0) : compteur de la comparaison du score personnel au tableau du film ; " +
 		"aucun lecteur, le verdict `complete` suffit et les lecteurs de la fiche s'y tiennent."
 	motifRechargementsNonLu = "2026-11-22 (decodeur v1.5.0) : compteur de la lecture des rechargements ; aucun lecteur, la " +

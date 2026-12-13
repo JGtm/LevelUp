@@ -56,8 +56,8 @@ describe('stageViewOf', () => {
     expect(stageViewOf(match({ state: 'ready' }, { state: 'ready' }), 'ready')).toEqual({ kind: 'scene', quality: 'high' })
   })
 
-  it('prêt mais document en lecture ou illisible : chargement, puis erreur', () => {
-    expect(stageViewOf(match({ state: 'ready' }), 'loading')).toEqual({ kind: 'band', band: { kind: 'loading' } })
+  it('prêt mais document en lecture ou illisible : la scène (montée sans document), puis le bandeau d’erreur', () => {
+    expect(stageViewOf(match({ state: 'ready' }), 'loading')).toEqual({ kind: 'scene', quality: 'standard' })
     expect(stageViewOf(match({ state: 'ready' }), 'error')).toEqual({ kind: 'band', band: { kind: 'documentError' } })
   })
 

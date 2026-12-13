@@ -31,6 +31,7 @@ function preparation(over: Partial<Replay3dPreparation> = {}): Replay3dPreparati
     state: { standard: { state: 'ready' }, high: { state: 'absent' } } as Replay3dPreparation['state'],
     view: { kind: 'scene', quality: 'standard' },
     document: DOC,
+    documentPending: false,
     high: { kind: 'offer' },
     commands: { prepare: vi.fn(), cancel: vi.fn(), freeSpace: vi.fn() },
     ...over,
@@ -41,7 +42,7 @@ function input(over: Partial<Replay3dLayerInput> = {}): Replay3dLayerInput {
   return {
     playerSlug: 'jg', matchId: 'm-1', frameRef: { current: 12 }, locale: 'fr', action: ACTION, playWindow: null,
     players: [A, B, C], viewpoint: 'x-a', cameraFollow: { player: null, onFollow: vi.fn() }, playerFocus: null,
-    hiddenPlayers: null, ...over,
+    hiddenPlayers: null, scoreBar: true, ...over,
   }
 }
 
@@ -73,10 +74,52 @@ describe('useReplay3dLayer', () => {
     expect(result.current.minimap).toBe(true)
   })
 
-  it('en rendu de clip : la scène garde son radar et son fil, LevelUp n’affiche pas sa mini-carte', () => {
-    act(() => setClipRenderMode(true))
+  it('état prêt, document en route : l’hôte existe sans document, avec la clé de carte, et rien ne passe à l’écran', () => {
+    const withKey = { standard: { state: 'ready' }, high: { state: 'absent' }, map_key: 'carte-a' } as Replay3dPreparation['state']
+    prep.value = preparation({ state: withKey, document: undefined, documentPending: true })
+    const { result, rerender } = renderHook((p: Replay3dLayerInput) => useReplay3dLayer(p), { initialProps: input() })
+    const host = result.current.stage?.host
+    expect(host).toBeTruthy()
+    expect(host?.document).toBeUndefined()
+    expect(host).toMatchObject({ matchId: 'm-1', quality: 'standard', mapKey: 'carte-a' })
+    expect(host?.action).toMatchObject({ shotFx: [] })
+    expect(result.current.stage?.documentPending).toBe(true)
+    expect(result.current.minimap).toBe(false)
+    expect(result.current.exportTarget).toBeNull()
+    // Le document arrive : l'hôte le porte, la clé de carte nommée au montage ne bouge pas.
+    prep.value = preparation({ state: { ...withKey, map_key: 'autre' } as Replay3dPreparation['state'] })
+    rerender(input())
+    expect(result.current.stage?.host?.document).toBe(DOC)
+    expect(result.current.stage?.host?.mapKey).toBe('carte-a')
+    expect(result.current.stage?.documentPending).toBe(false)
+    expect(result.current.minimap).toBe(true)
+  })
+
+  it('changement de match pendant l’attente : l’hôte nomme le nouveau match et ne porte jamais le document de l’ancien', () => {
+    const { result, rerender } = renderHook((p: Replay3dLayerInput) => useReplay3dLayer(p), { initialProps: input() })
+    expect(result.current.stage?.host).toMatchObject({ matchId: 'm-1', document: DOC })
+    prep.value = preparation({ document: undefined, documentPending: true })
+    rerender(input({ matchId: 'm-2' }))
+    expect(result.current.stage?.host?.matchId).toBe('m-2')
+    expect(result.current.stage?.host?.document).toBeUndefined()
+  })
+
+  it('document illisible : le bandeau d’erreur du document, sans hôte', () => {
+    prep.value = preparation({ view: { kind: 'band', band: { kind: 'documentError' } }, document: undefined, high: null })
     const { result } = renderHook(() => useReplay3dLayer(input()))
-    expect(result.current.stage?.host).toMatchObject({ minimap: true, killFeed: true })
+    expect(result.current.stage?.view).toEqual({ kind: 'band', band: { kind: 'documentError' } })
+    expect(result.current.stage?.host).toBeNull()
+  })
+
+  it('passe à la scène le réglage « Barre de score »', () => {
+    expect(renderHook(() => useReplay3dLayer(input({ scoreBar: true }))).result.current.stage?.host?.scoreBar).toBe(true)
+    expect(renderHook(() => useReplay3dLayer(input({ scoreBar: false }))).result.current.stage?.host?.scoreBar).toBe(false)
+  })
+
+  it('en rendu de clip : la scène garde son radar, son fil et sa barre de score, LevelUp n’affiche pas sa mini-carte', () => {
+    act(() => setClipRenderMode(true))
+    const { result } = renderHook(() => useReplay3dLayer(input({ scoreBar: false })))
+    expect(result.current.stage?.host).toMatchObject({ minimap: true, killFeed: true, scoreBar: true })
     expect(result.current.minimap).toBe(false)
     act(() => setClipRenderMode(false))
   })

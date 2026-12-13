@@ -51,3 +51,4 @@ pub mod update_manual;
 pub mod update_notes;
 pub mod updater;
 mod updater_decision;
+pub mod webview_args;

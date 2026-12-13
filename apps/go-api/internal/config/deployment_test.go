@@ -102,14 +102,14 @@ func TestDeployment_CapacitesParProfil(t *testing.T) {
 		{DeploymentHosted, "production", "", LaunchModeDefault, DeploymentCapabilities{
 			UseGroups: true, PoolTokens: true, UseAdmin: true, UseResticBackup: true, UseDiscord: true,
 			UseOutboundNetwork: true, OfferWindowsDownload: true, EditSettings: true, UploadMedia: true, CompareAccounts: true,
-			ExportForDesktop: true, ResourcePackFatal: true, DecoderThreads: 1}},
+			ExportForDesktop: true, ResourcePackFatal: true, DecoderThreads: 1, CompressResponses: true}},
 		{DeploymentDev, "", "", LaunchModeDefault, DeploymentCapabilities{
 			UseGroups: true, PoolTokens: true, UseAdmin: true, UseResticBackup: true, UseDiscord: true,
 			UseOutboundNetwork: true, OfferWindowsDownload: true, EditSettings: true, UploadMedia: true, CompareAccounts: true,
-			ExportForDesktop: true, GenerateReplays: true, DecoderThreads: 4, ArchiveFilmsByDefault: true}},
+			ExportForDesktop: true, GenerateReplays: true, DecoderThreads: 4, ArchiveFilmsByDefault: true, CompressResponses: true}},
 		{DeploymentDemo, "", "true", LaunchModeDefault, DeploymentCapabilities{
 			UseAdmin: true, OfferWindowsDownload: true, CompareAccounts: true, ResourcePackFatal: true, DecoderThreads: 1,
-			ArchiveFilmsByDefault: true}},
+			ArchiveFilmsByDefault: true, CompressResponses: true}},
 		{DeploymentDesktop, "", "", LaunchModeDesktop, DeploymentCapabilities{
 			UseOutboundNetwork: true, UpdateApp: true, EditSettings: true, UploadMedia: true,
 			ShellEntryGate: true, PoolGrantedToLocalUser: true, WakeSequence: true, TokenVault: true,

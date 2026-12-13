@@ -190,3 +190,15 @@ Current state, short. Rendering highlight clips needs the user's graphics card, 
 - **`desktopOnly` row of `taskPolicies`.** The task `taskClipRender` runs in `desktop` and is cut in `hosted`, `dev` and
   `demo`. It is the first task cut in `dev`: `TestBackgroundTasks_DeclarationParProfil` exempts the tasks of this row from
   "hosted and dev run everything".
+
+## Amendment of 2026-12-12 — The capability `CompressResponses`
+
+Current state, short. The desktop server answers one client: the window of the same machine, over the loopback
+interface. Compressing there only costs processor time (on the server, then again in the browser) and saves no
+bandwidth.
+
+- **Capability `CompressResponses`** (`DeploymentCapabilities`, false for `desktop` only; `hosted`, `demo` and `dev` keep
+  it). The router mounts the gzip middleware only when it is true. It is read by the server alone: `/bootstrap` does
+  not publish it.
+- **Never the client address.** The hosted server sits behind a local proxy, so every visitor reaches it from a loopback
+  address; deciding on the address would switch compression off for all of them. The profile decides.

@@ -22,7 +22,7 @@ function props(view: StageView, matchId = 'match-a'): Replay3dStageProps & { loc
     view, matchId, host: view.kind === 'scene' ? HOST : null, high: null, commands: COMMANDS,
     camera: { mode: 'fp', active: 'fp', setMode: vi.fn(), top: false, toggleTop: vi.fn() },
     quality: { chosen: 'high', choose: vi.fn(), standardReady: true },
-    loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), locale: 'fr',
+    loadFailed: false, documentPending: false, onError: vi.fn(), onHandle: vi.fn(), locale: 'fr',
   }
 }
 const bandView = (b: BandView): StageView => ({ kind: 'band', band: b })

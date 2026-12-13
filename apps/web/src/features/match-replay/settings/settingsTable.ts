@@ -30,7 +30,7 @@ export type SubGroupId = 'vies' | 'categories'
 export const SETTING_IDS = [
   'aim', 'trail', 'colors', 'shotFx', 'killFx',
   'spawns', 'deaths', 'killers', 'livesWho', 'livesWhen', 'forecast', 'forecastDraw',
-  'bg', 'floor', 'floorFollow', 'orientation', 'zones', 'planFeed',
+  'bg', 'floor', 'floorFollow', 'orientation', 'zones', 'planFeed', 'scoreBar',
   'heatmap', 'heatMode', 'heatSpan',
   'weaponPads', 'groundWeapons', 'groundSpecial', 'groundStarting', 'vehicles',
   'placements', 'placeDropped', 'objectives', 'flags', 'vip', 'skull', 'bomb',
@@ -119,6 +119,8 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   choice('orientation', 'carte', ['auto', '0', '1', '2', '3'], 'auto'),
   toggle('zones', 'carte', true),
   toggle('planFeed', 'carte', true),
+  // La barre de score de la scène 3D : un réglage d'affichage, hors des préréglages, de l'accès rapide et de l'interrupteur maître.
+  toggle('scoreBar', 'carte', true, { preset: false, pinnable: false, master: false }),
   toggle('heatmap', 'carte', false),
   choice('heatMode', 'carte', ['presence', 'kills'], 'presence', { parent: 'heatmap' }),
   choice('heatSpan', 'carte', ['match', 'live'], 'match', { parent: 'heatmap' }),

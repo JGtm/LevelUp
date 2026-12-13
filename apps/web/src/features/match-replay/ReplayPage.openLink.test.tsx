@@ -32,7 +32,7 @@ const sceneUnmount = vi.fn()
 const mountScene = vi.fn((...args: unknown[]) => ({ args, update: sceneUpdate, unmount: sceneUnmount, exportSource: () => null }))
 const releaseSceneSession = vi.fn()
 vi.mock('@jgtm/infinite-theater-3d-scene', () => ({ mountScene: (...a: unknown[]) => mountScene(...a), releaseSceneSession: () => releaseSceneSession() }))
-vi.mock('@jgtm/infinite-theater-3d-scene/scene3d.css', () => ({}))
+vi.mock('./scene3d/scene3dLayer.css', () => ({}))
 
 const DOC = smallDoc()
 const ROSTER = DOC.roster ?? []

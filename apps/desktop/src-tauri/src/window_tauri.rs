@@ -11,6 +11,7 @@ use std::sync::atomic::Ordering;
 use levelup_desktop::launch;
 use levelup_desktop::navigation::{self, Navigation, NewWindowDecision};
 use levelup_desktop::screen::Screen;
+use levelup_desktop::webview_args::WEBVIEW_BROWSER_ARGS;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use url::Url;
@@ -32,6 +33,7 @@ pub fn create_window(app: &AppHandle, url: Url, visible: bool) -> tauri::Result<
         .min_inner_size(1024.0, 640.0)
         .center()
         .background_color(WINDOW_BACKGROUND)
+        .additional_browser_args(WEBVIEW_BROWSER_ARGS)
         .visible(visible)
         .on_navigation(move |url| match navigation::decide(url, current_port(&nav_port)) {
             Navigation::Allow => true,

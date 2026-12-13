@@ -69,6 +69,7 @@ const TEXTS: Readonly<Record<SettingId, (t: ReplayText) => SettingText>> = {
   skull: (t) => entry(t.layerSkullCarrier, t.layerSkullCarrierHint),
   bomb: (t) => entry(t.layerBombCarrier, t.layerBombCarrierHint),
   planFeed: (t) => entry(t.frames.planFeed, t.frames.planFeedHint),
+  scoreBar: (t) => entry(t.scene3d.scoreBar, t.scene3d.scoreBarHint),
   chatterFeed: (t) => entry(t.chatter.layerFeed, t.chatter.layerFeedHint),
   sound: (t) => entry(t.sound, t.soundHint),
   catWeapon: (t) => entry(t.soundCategory.weapon),

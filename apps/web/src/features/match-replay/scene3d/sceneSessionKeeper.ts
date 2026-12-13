@@ -1,36 +1,31 @@
 /**
- * sceneSessionKeeper — GARDER LA CARTE 3D ENTRE DEUX OUVERTURES DU REJEU, sans retenir la mémoire.
+ * sceneSessionKeeper — GARDER LA SESSION DE LA SCÈNE 3D ENTRE DEUX OUVERTURES DU REJEU, sans retenir la mémoire.
  *
- * Le paquet de la scène garde d'une ouverture à l'autre ce qu'il a chargé (carte, bibliothèques, moteur de rendu) ;
- * il ne sait que tout libérer (`releaseSceneSession`). Ce gardien décide QUAND, avec trois règles :
- *  - UNE SEULE CARTE : la scène qui s'ouvre sur une autre clé (carte et qualité) que celle gardée libère d'abord la
- *    précédente. La mémoire ne porte jamais deux cartes d'ouvertures différentes ;
- *  - LA MÊME CLÉ SE RETROUVE : rouvrir la même carte à la même qualité avant la fin du délai, par le même match ou par
- *    un autre match de cette carte, ne recharge ni la carte ni les bibliothèques ;
- *  - LA SORTIE DÉFINITIVE LIBÈRE : quitter la page du rejeu arme un délai (`SCENE_RETAIN_MS`) ; s'il s'écoule sans
- *    réouverture, tout est libéré.
+ * Le paquet de la scène garde d'une ouverture à l'autre ce qu'il a chargé : la carte, les bibliothèques communes
+ * (armes, Spartans), le moteur de rendu et ses programmes compilés. À l'ouverture d'un match, il retire lui-même de
+ * son cache les cartes des autres matchs (`evictOtherMaps` du paquet) ; avec la clé de carte de l'hôte (`mapKey`), un
+ * autre match sur la même carte et à la même qualité retrouve la carte déjà chargée. Changer de carte ne libère donc
+ * rien ici : seule l'ancienne carte part, et la suivante profite du reste.
  *
- * La clé du gardien est celle du cache du paquet : la carte (`PageSceneHost.mapKey`, donnée par le serveur ; le paquet ne la lit plus) et la qualité.
- * Sans clé de carte (le serveur ne la connaît pas encore), la clé retombe sur le match : une carte rouverte par un
- * autre match se recharge alors, comme le fait le paquet.
+ * Ce gardien ne décide que de la SORTIE DÉFINITIVE : quitter la page du rejeu arme un délai (`SCENE_RETAIN_MS`) ; s'il
+ * s'écoule sans réouverture, tout est libéré (`releaseSceneSession`). Une ouverture annule le délai.
  *
  * Rien ici ne lit le DOM ni React : le libérateur et l'horloge sont passés, pour les tests.
  */
 
-/** Combien de temps la carte reste en mémoire après la sortie de la page du rejeu (10 minutes). */
+/** Combien de temps la session reste en mémoire après la sortie de la page du rejeu (10 minutes). */
 export const SCENE_RETAIN_MS = 10 * 60 * 1000
 
-/** Ce que la clé lit de l'hôte de la scène : la carte (sinon le match) et la qualité. */
-export interface SceneSessionKeyInput {
-  matchId: string
-  mapKey?: string
-  quality: string
-}
-
-/** La clé du cache : la carte et la qualité de la scène montée, le match à défaut de clé de carte. */
-export function sceneSessionKey({ matchId, mapKey, quality }: SceneSessionKeyInput): string {
-  return `${mapKey ? `carte:${mapKey}` : `match:${matchId}`}|${quality}`
-}
+/**
+ * Plafond du cache de session du paquet pour cette page (2 Gio, contre 512 Mio par défaut dans le paquet). Le paquet
+ * ne garde qu'une carte à la fois (il retire les autres à l'ouverture d'un match). Le plafond doit contenir cette
+ * carte, le calque du match ouvert, celui du match suivant le temps de l'éviction, et les bibliothèques communes :
+ * une grande carte en qualité standard est estimée à environ 1,5 Gio et l'ensemble à environ 1,9 Gio. Sous ce total,
+ * la carte est lâchée à la fermeture et rechargée à l'ouverture suivante. Au-dessus, la mémoire retenue pèse sur le
+ * poste pendant tout le délai de `SCENE_RETAIN_MS`. Après un changement de qualité dans la scène ouverte, deux
+ * qualités de la même carte peuvent cohabiter ; le plafond évince alors la plus ancienne.
+ */
+export const SCENE_CACHE_CAP_BYTES = 2 * 1024 ** 3
 
 export interface SceneSessionKeeperDeps {
   /** Libère tout ce que la scène garde (`releaseSceneSession` du paquet). */
@@ -40,20 +35,18 @@ export interface SceneSessionKeeperDeps {
 }
 
 export interface SceneSessionKeeper {
-  /** Une scène se monte sur `key` : l'éventuelle autre carte gardée est libérée d'abord ; l'attente de libération s'annule. */
-  open: (key: string) => void
-  /** La scène montée change de clé (qualité) sans se démonter : la clé gardée la suit, rien n'est libéré. */
-  follow: (key: string) => void
-  /** La page du rejeu est quittée : la carte gardée est libérée après `SCENE_RETAIN_MS` sans réouverture. */
+  /** Une scène se monte : l'attente de libération s'annule. */
+  open: () => void
+  /** La page du rejeu est quittée : la session est libérée après `SCENE_RETAIN_MS` sans réouverture. */
   leave: () => void
-  /** La clé gardée, `null` sans carte. */
-  held: () => string | null
+  /** Vrai tant qu'une session ouverte n'a pas été libérée. */
+  holding: () => boolean
 }
 
 export function createSceneSessionKeeper(deps: SceneSessionKeeperDeps): SceneSessionKeeper {
   const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
   const clearTimer = deps.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>))
-  let held: string | null = null
+  let holding = false
   let timer: unknown = null
 
   const cancel = () => {
@@ -63,23 +56,19 @@ export function createSceneSessionKeeper(deps: SceneSessionKeeperDeps): SceneSes
   }
 
   return {
-    open(key) {
+    open() {
       cancel()
-      if (held !== null && held !== key) deps.release()
-      held = key
-    },
-    follow(key) {
-      if (held !== null) held = key
+      holding = true
     },
     leave() {
       cancel()
-      if (held === null) return
+      if (!holding) return
       timer = setTimer(() => {
         timer = null
-        held = null
+        holding = false
         deps.release()
       }, SCENE_RETAIN_MS)
     },
-    held: () => held,
+    holding: () => holding,
   }
 }

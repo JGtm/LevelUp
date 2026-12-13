@@ -85,6 +85,7 @@ function settingsContextOf(o: ReplayViewMenuOptions, feedObjectives: boolean): S
   return {
     film: o.available,
     planFeedAvailable: o.planFeedAvailable,
+    scene3dShown: o.dimension.value === '3d',
     backgroundOptions: relief.options,
     floor: relief.floor.state.state,
     floorFollowReady: relief.floor.follow.available,

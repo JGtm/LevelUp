@@ -1,3 +1,10 @@
+/* Ordre des couches, déclaré avant Tailwind : la feuille de la scène 3D (couche `scene3d`, voir
+   features/match-replay/scene3d/scene3dLayer.css) passe après la base de l'application et avant ses
+   composants et ses utilitaires. La scène est une seconde construction Tailwind chargée à la première
+   ouverture du rejeu 3D : sans cette place, ses utilitaires (`.relative`, `.text-3xs`...) arrivaient après
+   ceux de l'application et l'emportaient sur eux, variantes de conteneur comprises. */
+@layer properties, theme, base, scene3d, components, utilities;
+
 /* Tailwind v4 — import global */
 @import "tailwindcss";
 @import "./replay-card.css";

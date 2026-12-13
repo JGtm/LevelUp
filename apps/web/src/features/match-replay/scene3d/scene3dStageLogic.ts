@@ -69,15 +69,15 @@ export function bandOf(q: Replay3DQualityState): BandView {
 }
 
 /**
- * stageViewOf décide ce que la vue 3D montre. `state` absent : l'état se lit encore. Un match prêt dont le
- * document n'est pas encore là attend (`loading`) ; un document illisible est un bandeau d'erreur.
+ * stageViewOf décide ce que la vue 3D montre. `state` absent : l'état se lit encore. Un match prêt montre la
+ * scène dès que son état le dit, sans attendre le document (`loading` : elle se monte et prépare la carte pendant
+ * qu'il arrive) ; un document illisible est un bandeau d'erreur.
  */
 export function stageViewOf(state: Replay3DMatchState | undefined, documentStatus: DocumentStatus): StageView {
   if (!state) return { kind: 'band', band: { kind: 'loading' } }
   const quality: Replay3DQuality | null =
     state.high.state === 'ready' ? 'high' : state.standard.state === 'ready' ? 'standard' : null
   if (!quality) return { kind: 'band', band: bandOf(state.standard) }
-  if (documentStatus === 'loading') return { kind: 'band', band: { kind: 'loading' } }
   if (documentStatus === 'error') return { kind: 'band', band: { kind: 'documentError' } }
   return { kind: 'scene', quality }
 }

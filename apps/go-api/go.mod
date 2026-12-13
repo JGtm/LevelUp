@@ -11,7 +11,7 @@ require (
 	github.com/HugoSmits86/nativewebp v1.3.0
 	github.com/JGtm/halo-api v1.3.0
 	github.com/JGtm/halo-infinite-files-reader v1.5.1
-	github.com/JGtm/halo-infinite-film-decoder v1.11.2
+	github.com/JGtm/halo-infinite-film-decoder v1.12.0
 	github.com/JGtm/halo-infinite-map-images v1.6.0
 	github.com/danielgtaylor/huma/v2 v2.39.1
 	github.com/duckdb/duckdb-go/v2 v2.10506.0
@@ -70,4 +70,4 @@ require (
 
 // La scène 3D (ADR 0051) : le module du contributeur, exigé au tag du fork public permanent
 // (branche d'intégration `integration/hindsight`, D-22 ; ses versions y sont fusionnées une fois par version de LevelUp).
-replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.2.8-levelup.5 // commit dc33d72d ; web dc33d72d (module et paquet web au même tag)
+replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.2.10-levelup.3 // commit 9dfe5829 ; web 9dfe5829 (module et paquet web au même tag)

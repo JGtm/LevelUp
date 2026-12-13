@@ -19,7 +19,7 @@ import (
 // completEnOctets rend le document complet.
 func completEnOctets(t *testing.T, root string) []byte {
 	t.Helper()
-	raw, err := NewReplayFullDocumentService(title.DefaultSlug, root, nil).GetFullReplay(context.Background(), matchCauses)
+	raw, err := NewReplayFullDocumentService(title.DefaultSlug, root, nil, nil).GetFullReplay(context.Background(), matchCauses)
 	if err != nil {
 		t.Fatalf("GetFullReplay : %v", err)
 	}
@@ -79,8 +79,57 @@ func TestGetFullReplay_AvecCausesSeuleLaCleSAjouteEtLesChampsInconnusRestent(t *
 	}
 }
 
+// TestGetFullReplay_PorteLesClesDArmeDuTitre : la scène lit la clé de chaque arme (réticule, éclair de bouche, son)
+// comme la page 2D ; le document complet la porte donc, et garde les champs que la projection servie ne connaît pas.
+func TestGetFullReplay_PorteLesClesDArmeDuTitre(t *testing.T) {
+	root := t.TempDir()
+	mappingsReels(t, root, title.DefaultSlug)
+	artefactSocleMutilator(t, root, title.DefaultSlug, "a0000004")
+	path := title.NewPathResolver(root).ReplayArtifactPath(title.DefaultSlug, "a0000004")
+	raw, err := replayartifact.ReadBytes(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["reloads"] = json.RawMessage(`[{"t":1}]`)
+	if raw, err = json.Marshal(m); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := replayartifact.Write(context.Background(), path, raw); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := NewReplayFullDocumentService(title.DefaultSlug, root, nil, labelsDe(root)).
+		GetFullReplay(context.Background(), "a0000004")
+	if err != nil {
+		t.Fatalf("GetFullReplay : %v", err)
+	}
+	var doc struct {
+		WeaponLabels map[string]struct {
+			Key  string `json:"key"`
+			Role string `json:"role"`
+		} `json:"weaponLabels"`
+		Reloads json.RawMessage `json:"reloads"`
+	}
+	if err := json.Unmarshal(got, &doc); err != nil {
+		t.Fatalf("document invalide : %v", err)
+	}
+	if k := doc.WeaponLabels["0x48C19D2D"].Key; k == "" {
+		t.Error("le libellé cuit du MA40 n'a pas de clé d'arme : la scène ne dessine pas son réticule")
+	}
+	if lbl := doc.WeaponLabels[familleMutilator]; lbl.Key != "hinf_mutilator" || lbl.Role != "shotgun" {
+		t.Errorf("Mutilator = %+v, attendu la clé hinf_mutilator et le rôle shotgun", lbl)
+	}
+	if string(doc.Reloads) != `[{"t":1}]` {
+		t.Errorf("le champ du décodeur a été perdu : %s", doc.Reloads)
+	}
+}
+
 func TestGetFullReplay_SansRejeu(t *testing.T) {
-	_, err := NewReplayFullDocumentService(title.DefaultSlug, t.TempDir(), nil).GetFullReplay(context.Background(), matchCauses)
+	_, err := NewReplayFullDocumentService(title.DefaultSlug, t.TempDir(), nil, nil).GetFullReplay(context.Background(), matchCauses)
 	if !errors.Is(err, port.ErrReplayNotAvailable) {
 		t.Errorf("erreur = %v", err)
 	}

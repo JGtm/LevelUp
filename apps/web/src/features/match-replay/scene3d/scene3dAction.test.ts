@@ -92,3 +92,10 @@ describe('objectifs de la carte', () => {
     expect(repere).toMatchObject({ kind: 'marker', upZ: 0, downZ: 0, typeId: 0 })
   })
 })
+
+describe('sceneActionOf sans document', () => {
+  it('laisse chaque tir à son image entière (pas nul), sans inventer de document', () => {
+    const out = sceneActionOf(actionOf([shot({ index: 0 }), shot({ frame: 40, slot: 3 })]), undefined)
+    expect(out.shotFx.map((fx) => fx.time)).toEqual([10, 40])
+  })
+})

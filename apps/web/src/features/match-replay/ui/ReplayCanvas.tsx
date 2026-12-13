@@ -209,7 +209,7 @@ export function ReplayCanvas({
   })
   const layer3d = useReplay3dLayer({
     playerSlug, matchId, frameRef, locale, action: sceneAction, playWindow, players, viewpoint, cameraFollow,
-    playerFocus, hiddenPlayers,
+    playerFocus, hiddenPlayers, scoreBar: settings.showScoreBar3d,
   })
   // LE CADRAGE — fond retenu ou écarté, bornes de la scène, largeur de dessin, amplitude
   // verticale, projection partagée et trame d'altitudes : une seule chaîne de décision, qui

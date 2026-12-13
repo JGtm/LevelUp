@@ -12,7 +12,10 @@
 import { useCallback, useState } from 'react'
 
 import type { HeatmapMode, HeatmapSpan } from '../../../lib/replay/heatPaint'
-import { persistPreference, PLAN_FEED_DEFAULT, PLAN_FEED_KEY, readStoredChoice, readStoredNumber } from './replayPreferences'
+import {
+  persistPreference, PLAN_FEED_DEFAULT, PLAN_FEED_KEY, readStoredChoice, readStoredNumber, SCENE3D_SCORE_BAR_DEFAULT,
+  SCENE3D_SCORE_BAR_KEY,
+} from './replayPreferences'
 import { migrateReplayPreferences } from './settingsMigration'
 import { usePersistedFlag } from './usePersistedFlag'
 import { useChatterPrefs, type ChatterPrefs } from './useChatterPrefs'
@@ -164,6 +167,9 @@ export interface ReplaySettings extends ReplayTerrainFlags, ReplayLivesFlags, Ch
   /** Le fil des éliminations posé sur le plan (Cinéma, rangée posée). AFFICHÉ par défaut (cf. PLAN_FEED_KEY). */
   showPlanFeed: boolean
   togglePlanFeed: () => void
+  /** La barre de score de la scène 3D. AFFICHÉE par défaut (cf. SCENE3D_SCORE_BAR_KEY). */
+  showScoreBar3d: boolean
+  toggleScoreBar3d: () => void
   /**
    * LA LECTURE DÉMARRE-T-ELLE SEULE à l'ouverture du rejeu ? ÉTEINTE par défaut (cf.
    * AUTOPLAY_DEFAULT). Ce n'est PAS une commande de transport : basculer ce réglage ne met
@@ -188,6 +194,7 @@ export function useReplaySettings(): ReplaySettings {
   const [showShotFx, toggleShotFx] = usePersistedFlag(SHOW_SHOT_FX_KEY, SHOW_SHOT_FX_DEFAULT)
   const [showKillFx, toggleKillFx] = usePersistedFlag(SHOW_KILL_FX_KEY, SHOW_KILL_FX_DEFAULT)
   const [showPlanFeed, togglePlanFeed] = usePersistedFlag(PLAN_FEED_KEY, PLAN_FEED_DEFAULT)
+  const [showScoreBar3d, toggleScoreBar3d] = usePersistedFlag(SCENE3D_SCORE_BAR_KEY, SCENE3D_SCORE_BAR_DEFAULT)
   const terrain = useReplayTerrainFlags()
   const lives = useReplayLivesFlags()
   const chatter = useChatterPrefs()
@@ -249,6 +256,8 @@ export function useReplaySettings(): ReplaySettings {
     setMarkerColors,
     showPlanFeed,
     togglePlanFeed,
+    showScoreBar3d,
+    toggleScoreBar3d,
     autoPlay,
     toggleAutoPlay,
     speed,

@@ -1,6 +1,6 @@
 /**
  * useReplay3dPreparation — LA PRÉPARATION 3D D'UN MATCH, vue de la page de rejeu : l'état aux deux qualités (relu
- * pendant l'attente), le document complet que la scène lit, ce que la vue montre (`stageViewOf`), la barre de la
+ * pendant l'attente), le document complet que la scène lit (demandé dès l'état prêt, la scène se monte sans l'attendre), ce que la vue montre (`stageViewOf`), la barre de la
  * haute définition, et les gestes du joueur (générer, retirer de la file, annuler, réessayer, passer en haute
  * définition, libérer l'espace).
  *
@@ -40,6 +40,8 @@ export interface Replay3dPreparation {
   view: StageView
   /** Le document de la scène, quand la vue montre la scène. */
   document: ReturnType<typeof useReplay3dDocument>['data']
+  /** La vue montre la scène et le document n'est pas encore arrivé : la scène est montée sans lui. */
+  documentPending: boolean
   /** La barre sous la scène ; `null` quand la vue montre un bandeau. */
   high: HighBar | null
   commands: Replay3dCommands
@@ -98,6 +100,7 @@ export function useReplay3dPreparation(playerSlug: string, matchId: string, want
     state,
     view,
     document: view.kind === 'scene' ? documentQuery.data : undefined,
+    documentPending: view.kind === 'scene' && !documentQuery.data,
     high: view.kind === 'scene' && state ? highBarOf(state.high) : null,
     commands,
   }

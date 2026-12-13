@@ -29,6 +29,8 @@ export interface SettingsContext {
   film: FilmLayerAvailability
   /** Le cadre peut poser le fil des éliminations sur le plan (Cinéma). */
   planFeedAvailable: boolean
+  /** La vue 3D est la vue choisie : la barre de score de la scène n'a d'objet qu'alors. */
+  scene3dShown: boolean
   /** Les fonds que le match offre ; vide, il n'y a pas de choix. */
   backgroundOptions: readonly MapBackgroundVariant[]
   floor: FloorAvailability
@@ -78,6 +80,7 @@ export function isProposed(id: SettingId, c: SettingsContext): boolean {
     case 'skull': return f.skullCarrier
     case 'bomb': return f.bombCarrier
     case 'planFeed': return c.planFeedAvailable
+    case 'scoreBar': return c.scene3dShown
     case 'feedObjectives': return c.feedObjectives
     case 'sound':
     case 'catWeapon':
@@ -90,14 +93,14 @@ export function isProposed(id: SettingId, c: SettingsContext): boolean {
 
 /**
  * LES PHRASES D'UN RÉGLAGE GRISÉ, une par cause (le texte est dans `settings.i18n.ts`, `reasons`). `frame` dit que le CADRE
- * ne propose pas la chose ; les trois dernières, ce qu'il faut allumer ou ouvrir d'abord ; toutes les autres, que le MATCH
+ * ne propose pas la chose ; `scene3d`, qu'elle n'existe que dans la vue 3D ; les trois dernières, ce qu'il faut allumer ou ouvrir d'abord ; toutes les autres, que le MATCH
  * ne la porte pas.
  */
 export type ReasonCode =
   | 'lives' | 'forecast' | 'background' | 'mesh' | 'orientation' | 'zones' | 'heatKills' | 'pads' | 'groundWeapons'
   | 'vehicles' | 'placements' | 'dropped' | 'objectives' | 'flags' | 'vip' | 'skull' | 'bomb' | 'chatter' | 'voice'
   | 'sound' | 'feedObjectives'
-  | 'frame'
+  | 'frame' | 'scene3d'
   | 'livesTrace' | 'sheet' | 'parent'
 
 /** Pourquoi un réglage est grisé ; `parent` nomme la mère à allumer quand c'est elle la cause. */
@@ -128,6 +131,7 @@ function missingReason(id: SettingId, c: SettingsContext): ReasonCode {
     case 'orientation': return 'orientation'
     case 'zones': return 'zones'
     case 'planFeed': return 'frame'
+    case 'scoreBar': return 'scene3d'
     case 'heatMode': return 'heatKills'
     case 'weaponPads': return 'pads'
     case 'groundWeapons': case 'groundSpecial': case 'groundStarting': return 'groundWeapons'

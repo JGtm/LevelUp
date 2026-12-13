@@ -38,10 +38,10 @@ describe('la rubrique Carte', () => {
   }
   const slider = () => screen.getByRole('slider', { name: 'Hauteur de la coupe' })
 
-  it('range les lignes : fond, étage, orientation, zones, fil posé sur le plan, chaleur', () => {
+  it('range les lignes : fond, étage, orientation, zones, fil posé sur le plan, barre de score, chaleur', () => {
     open()
     const names = within(screen.getByRole('tabpanel')).getAllByRole('switch').map((s) => s.getAttribute('aria-label'))
-    expect(names).toEqual(['Tout activer ou désactiver : Carte', 'Étage de la fiche ouverte', 'Zones nommées', 'Fil posé sur le plan', 'Carte de chaleur'])
+    expect(names).toEqual(['Tout activer ou désactiver : Carte', 'Étage de la fiche ouverte', 'Zones nommées', 'Fil posé sur le plan', 'Barre de score', 'Carte de chaleur'])
     expect(screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Fond', 'Étage', 'Orientation', 'Mesure', 'Durée'])
   })
 

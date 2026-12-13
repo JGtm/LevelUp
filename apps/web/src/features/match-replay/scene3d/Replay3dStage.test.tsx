@@ -8,12 +8,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { SceneHost } from '@jgtm/infinite-theater-3d-scene'
 
+import { REPLAY_TEXT } from '../i18n/i18n'
 import type { BandView, HighBar, StageView } from './scene3dStageLogic'
 import { Replay3dStage } from './Replay3dStage'
 import type { Replay3dStageProps } from './useReplay3dLayer'
 
 vi.mock('./SceneMount', () => ({
-  SceneMount: ({ host }: { host: SceneHost }) => <div data-testid="scene3d-mount" data-quality={host.quality} />,
+  SceneMount: ({ host, className }: { host: SceneHost; className?: string }) => <div data-testid="scene3d-mount" data-quality={host.quality} className={className} />,
 }))
 
 afterEach(cleanup)
@@ -32,7 +33,7 @@ function props(view: StageView, over: Partial<Replay3dStageProps & { locale: 'fr
     view, matchId: 'match-a', host: null, high: null, commands: commands(),
     camera: { mode: 'fp', active: 'fp', setMode: vi.fn(), top: false, toggleTop: vi.fn() },
     quality: { chosen: 'high', choose: vi.fn(), standardReady: true },
-    loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), locale: 'fr', ...over,
+    documentPending: false, loadFailed: false, onError: vi.fn(), onHandle: vi.fn(), locale: 'fr', ...over,
   }
 }
 
@@ -121,6 +122,19 @@ describe('bandeau de préparation', () => {
 
 describe('scène prête', () => {
   const scene: StageView = { kind: 'scene', quality: 'standard' }
+
+  it('document en route : la scène est montée, cachée sous le même chargement que le bandeau, sans barre d’outils', () => {
+    render(<Replay3dStage {...props(scene, { host, documentPending: true })} />)
+    expect(screen.getByTestId('scene3d-mount')).toHaveClass('opacity-0')
+    expect(screen.getByText(REPLAY_TEXT.fr.scene3d.loading)).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup')).toBeNull()
+  })
+
+  it('document arrivé : le chargement du bandeau disparaît', () => {
+    render(<Replay3dStage {...props(scene, { host, documentPending: false })} />)
+    expect(screen.queryByText(REPLAY_TEXT.fr.scene3d.loading)).toBeNull()
+    expect(screen.getByTestId('scene3d-mount')).not.toHaveClass('opacity-0')
+  })
 
   it('monte la scène dans l’hôte donné, avec la caméra et la vue de dessus', () => {
     const p = props(scene, { host, high: { kind: 'offer' } })
