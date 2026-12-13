@@ -12,7 +12,6 @@ import (
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/platform/friendstore"
 	"levelup/go-api/internal/platform/groupstore"
 	settings_platform "levelup/go-api/internal/platform/settings"
 	"levelup/go-api/internal/port"
@@ -46,11 +45,9 @@ func NewReplay3DService(
 	cfg *config.AppConfig, store *settings_platform.Store, groups *groupstore.GroupStore,
 	alias func(ctx context.Context, titleSlug string, gamertags []string) (map[string]string, error),
 ) *replay3d.Service {
-	amis := newCercleAmis(cfg.DBProfilesPath, cfg.RuntimePaths().PlayerFriendsPath(),
-		func() ([]domain.PlayerSummary, error) { return cfg.LoadPlayers() },
-		friendstore.NewFriendStore(cfg.RuntimePaths().PlayerFriendsPath()), alias)
+	rule := newArmorRule(cfg, groups, alias)
 	return replay3d.New(replay3d.Config{
-		Open:    sceneOpener(middleware.OriginAllowed(cfg.CORSOrigins), habilleVraiment(cfg.HasDeclaredProfile, groupsOf(groups), amis.estAmi)),
+		Open:    sceneOpener(middleware.OriginAllowed(cfg.CORSOrigins), rule.Dresses),
 		Capable: cfg.Capabilities.UseGameInstall,
 		Settings: func() (domain.Replay3DSettings, error) {
 			s, err := store.Load()
@@ -74,7 +71,7 @@ func NewReplay3DService(
 }
 
 // sceneOpener rend l'ouverture d'un hôte de la scène : la règle d'origine de LevelUp pour les requêtes mutatrices ;
-// `dresses` dit qui porte sa vraie armure ([habilleVraiment]) ;
+// `dresses` dit qui porte sa vraie armure ([replay3d.ArmorRule.Dresses]) ;
 // le réseau (client gardé par netguard) et les jetons du joueur de l'appel sont ceux que `scene3d` prête à la scène.
 func sceneOpener(allow func(*http.Request) bool, dresses func(xuid string) bool) port.Scene3DOpener {
 	return func(ctx context.Context, at port.Scene3DPlacement) (port.Scene3D, error) {
