@@ -397,12 +397,12 @@ cochée sans preuve.
 | Z20 | Synthèse : deux cartes liées, liste et clic synchrones, épingle retirée au changement | F3 | test |
 | Z21 | Match : carte compacte à droite, absente si film incomplet ou non lu | F3 | test |
 | Z22 | Sessions, comparaison, Escouade : barre décomposée, pas de silhouette | F3 | test par page |
-| Z23 | Titre sans zones sur chaque page : pas de carte, bloc pleine largeur, barre bleue | F3, F4 | test par page |
-| Z24 | Tendances : huit lignes, colonnes, liste « Arme », clic sur la première carte | F4 | test |
-| Z25 | Tendances : cases vides et leurs trois raisons, message « zones inconnues », légende | F4 | test |
-| Z26 | Tendances : absente en vue Escouade | F4 | test |
+| Z23 | Titre sans zones sur chaque page : pas de carte, bloc pleine largeur, barre bleue | F3, F4 | test par page **[x] Tendances fait (F4, TendancesZones.test.tsx) ; pages de F3 à faire** |
+| Z24 | Tendances : huit lignes, colonnes, liste « Arme », clic sur la première carte | F4 | test **[x] fait (F4, tendancesZones.logic.test.ts + TendancesZones.test.tsx + TendancesTab.zones.test.tsx)** |
+| Z25 | Tendances : cases vides et leurs trois raisons, message « zones inconnues », légende | F4 | test **[x] fait (F4, mêmes fichiers)** |
+| Z26 | Tendances : absente en vue Escouade | F4 | test **[x] fait (F4, TendancesZones.test.tsx, corps de page en vue Escouade)** |
 | Z27 | Couleurs par jetons ou rampe, aucune valeur hexadécimale hors `lib/accessibility` | F1 à F4 | `npm run lint:colors` |
-| Z28 | Largeur étroite (conteneur de 520 px) : cartes l'une sous l'autre, grille de Tendances défilante à colonne des noms fixe | F3, F4 | test de classes |
+| Z28 | Largeur étroite (conteneur de 520 px) : cartes l'une sous l'autre, grille de Tendances défilante à colonne des noms fixe | F3, F4 | test de classes **[~] Tendances : grille défilante faite (F4, `overflow-x-auto` + `min-w-[40rem]`), colonne des noms NON fixe : voir Découvertes F4 ; pages de F3 à faire** |
 
 ## 5. Étape 0 — instruction sur pièces (Fable) — faite
 
@@ -551,10 +551,10 @@ de navigateur. Skills à invoquer : `frontend-patterns`, `color-tokens`, `founda
 
 ### F4 — Tendances (Sonnet ; piste tendances ; après B3 et F1.1)
 
-- [ ] F4.1 Carte « Zones touchées » (4.4) : `Heatmap2DChart` réutilisé, logique dans un fichier `*.logic.ts`, liste
+- [x] F4.1 Carte « Zones touchées » (4.4) : `Heatmap2DChart` réutilisé, logique dans un fichier `*.logic.ts`, liste
   « Arme », clic sur une ligne de « Précision par arme », clé `trends` étendue (3.5), requête avec `zones_weapon`.
-- [ ] F4.2 Carte « Précision par arme » : la grille des têtes n'a plus de ligne absente pour « arme sans tête » (Q1).
-- [ ] Lignes Z23 à Z26 et Z28.
+- [x] F4.2 Carte « Précision par arme » : la grille des têtes n'a plus de ligne absente pour « arme sans tête » (Q1).
+- [x] Lignes Z23 à Z26 et Z28 (Tendances) : voir le tableau 4.8 et les Découvertes F4.
 
 ### F5 — retraits (Haiku ; worktree d'intégration ; après F3 et F4)
 
@@ -658,6 +658,10 @@ Capturés avant B1 sur la copie (D-18), comparés en 8.3 :
 - 2026-12-13 (B3) Retraits Go faits : `port.WeaponHeadPolicy` (et sa méthode dans `WeaponAccuracyRepository`), `api/wire/registry_weapon_heads.go` et son test (le registre appelle `duckdb.NewWeaponAccuracyRepo(pdb)` directement), `WithWeaponsWithoutHead`, la table du titre dans `titleMappingTables`, `WeaponNameSet.WithoutHead*` et `validateWithoutHead`, `loader_weapon_heads_test.go`, la table `[weapons_without_head]` de `weapon_names.toml`, les faux des tests de service. Recherche de `WeaponsWithoutHead`, `Headless`, `weapons_without_head`, `PrecisionHeadNone`.
 - 2026-12-13 (B3) Web, correctifs au plus court pour que `npx tsc -b` passe : `head_capable` -> `zones_capable` dans les quatre lectures (`MatchPrecisionCard`, `SessionPrecisionCard`, `SynthesisPrecisionCard`, `squadPrecision.logic`) ; `hitZones.types.ts` ne déclare plus `PrecisionZones` (réexport de `lib/api/types.ts`) ; `PrecisionZonedLine` = `PrecisionLine` ; `precisionSeries.logic.ts` donne `zones` au point de tooltip ; fixtures de test des dix fichiers de Précision (`zones` requis, `zones_capable`). Le repli de `precisionZoneView` pour une ligne sans `zones` (`precisionBar.logic.ts`) devient du code mort (le contrat rend `zones` obligatoire) : à retirer par F3 ou F5 avec le test qui le couvrait (le test existant a été réécrit pour l'état `unknown` / `unavailable`). La propriété `headCapable` du bloc garde son nom (F3 la renomme). Les fichiers `precisionZones.types.ts` (provisoire) restent, avec `PRECISION_ZONE_ORDER` (F3.4 retire seulement les déclarations provisoires).
 - 2026-12-13 (B3) La capacité web `weapon_head_hits` (`lib/capabilities`) n'est toujours pas renommée (F3.5) : le web ne voit pas `weapon_hit_zones` du bootstrap avant F3.5. Non touché (hors périmètre B3).
+- 2026-12-13 (F4) Écarts à la maquette. (1) La liste « Arme » est posée en tête du corps de la carte, à droite, et non dans le titre (`h3` de `SectionCard`) : un `select` dans un titre ajoute toutes ses options au nom accessible du titre. (2) Z28, grille défilante : la colonne des noms ne reste pas fixe, la grille est un canevas ECharts (les noms de lignes sont dessinés avec elle) ; elle défile d'un bloc à partir de 40 rem. Le test de classes porte sur le défilement seul. Décision : gardé, à voir à l'écran.
+- 2026-12-13 (F4) Clic sur une ligne de « Précision par arme » : `Heatmap2DChart` gagne `onRowClick` (clic sur une étiquette de l'axe Y, option `triggerEvent`) et `axisTuning.yLabelSelected` (fond teinté `splitAreaB` et gras, `components/charts/heatmapRowLabels.ts`, extrait de `heatmap2DOption.ts` pour rester à 500 lignes). Seules les étiquettes de l'axe sont cliquables (pas les cases) ; au clavier, la liste « Arme » est le chemin. Les lignes ne sont cliquables que si la carte « Zones touchées » est affichée (Solo, titre à zones).
+- 2026-12-13 (F4) Choix de l'arme = état de `TendancesTab` (`zonesWeapon`), envoyé dans le corps (`zones_weapon`, absent pour « Toutes armes » et en vue Escouade) et dans la clé (`queryKeys.trends`, 9e segment `zonesWeapon`). Changer d'arme relit toute la page (réponse unique, B3) ; la réponse précédente reste affichée pendant la relecture (même joueur, titre, vue, composition). Le parcours « 12 mois + espace + horizons » est partagé par les deux cartes dans `tendancesGridPoints.logic.ts` (3e copie évitée).
+- 2026-12-13 (F4) Texte de l'aide de « Précision par arme » : « Les têtes sont comptées sur les touches des armes qui peuvent toucher la tête » devenait faux (D-7) ; remplacé par « des matchs dont le film donne les zones » (fr et en). `tip_no_head` (« Arme sans tir à la tête ») et `weaponsTipNoHead` retirés avec la raison de case vide `no_head` (F4.2) ; fixture : le Disrupteur a sa part de têtes. Le champ `head_state` du contrat n'est plus lu par Tendances.
 
 ## 13. Reprise de session
 
@@ -677,3 +681,4 @@ Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones
 - 2026-12-13 — Gate de B1 sur la copie (pilote, intégration e73d0f84d5 + 3b4e757c0a) : migration appliquée au démarrage ; `backfill-weapon-accuracy` : 10 écrits, 2 040 sans artefact, 0 schéma sans zone, 0 illisible, 0 échec. Requêtes (`-readonly`) : 373 lignes à zones (10 matchs), 0 ligne dont la somme des huit zones s écarte des touches de plus de 0,05, 0 ligne où la zone tête est sous l ancienne tête (245 anciennes têtes, 2 054,7 en zone tête), parts égales à l annexe 3.1 (BR75 34,0 %, MA40 15,4 %, Needler 8,9 %, M41 et Crémateur 100 % sans zone), 0 zone sur les 83 896 lignes du schéma 154, 0 doublon dans `_latest`, révision `2026-12-13.1`. Correctif du pilote 3b4e757c0a : `head_hits` restait dans le SELECT du dépôt par match après B2 (test d intégration rouge). Écart d ordre : B3 lancé en même temps que la revue de B1 (fichiers disjoints : B3 ne touche ni `persist` ni `sync`).
 - 2026-12-13 — Revue adversariale de B1 (Sonnet, une ronde) : aucun P0 ni P1, verdict fusionnable ; noms de zone vérifiés dans le décodeur v1.12.2. P2-1 (têtes non servies entre B1 et B3) : couvert, B1 ne part pas dans la release sans B3. P3-1 (une zone négative compensée passe la projection puis fait refuser la passe par le persister ; aucun cas réel, le décodeur n en émet pas) : noté, non traité.
 - 2026-12-13 — B3 (dépôt, services, API, types générés) : `feat/precision-zones-api`, commit `feat(zones/B3)` ; gates : `go build ./...`, `go test` des paquets `service`, `analysis/weaponprecision`, `domain`, `games/mappings`, `api`, `port` (TestOpenAPIYAMLIsUpToDate vert après `openapi-gen`), `-tags=integration` `platform/duckdb` (WeaponAccuracy|Precision|Zone), archlint, golangci-lint, `npx tsc -b`, vitest des dossiers touchés.
+- 2026-12-13 F4 (Tendances) : `feat/precision-zones-tendances`, commit `feat(zones/F4)` ; gates : vitest `features/tendances` + `components/charts` + `lib/query`, `npx tsc -b`, `lint-cross-feature-imports`, vitest `src/lib` (gardes), `lint:colors`, `lint:fields` (résultats dans le compte rendu de la piste).

@@ -13,6 +13,7 @@ import type { ColorPalette } from '@/stores/settingsDraftStore'
 
 import type { ChartSeries } from './ChartCard'
 import { heatmapRampTokens } from './heatmapColors'
+import { styledRowLabels } from './heatmapRowLabels'
 import {
   CHART_BG,
   escapeHtml,
@@ -122,6 +123,10 @@ export interface HeatmapAxisTuning {
    * Absent ou vide = étiquettes de l'axe inchangées, octet pour octet.
    */
   yLabelBold?: readonly string[]
+  /** Catégorie de l'axe Y choisie : en gras sur un fond teinté (ligne d'arme liée à une liste). */
+  yLabelSelected?: string
+  /** Étiquettes de l'axe Y cliquables (événement `click` de l'axe, lu par `onRowClick` du composant). */
+  yLabelClickable?: boolean
 }
 
 /**
@@ -275,14 +280,9 @@ function buildCellData(
   })
 }
 
-/** Axe Y dont certaines lignes sont en gras : `rich` reprend couleur et taille de l'axe, seule la graisse change. */
-function boldRowLabels(base: { color: string; fontSize: number }, bold: readonly string[]) {
-  const gras = new Set(bold)
-  return {
-    ...base,
-    formatter: (categorie: string) => (gras.has(categorie) ? `{gras|${categorie}}` : categorie),
-    rich: { gras: { color: base.color, fontSize: base.fontSize, fontWeight: 'bold' } },
-  }
+/** Vrai quand l'axe Y porte des lignes en gras ou une ligne choisie. */
+function rowLabelsStyled(tuning: HeatmapAxisTuning | undefined): boolean {
+  return (tuning?.yLabelBold?.length ?? 0) > 0 || tuning?.yLabelSelected != null
 }
 
 /** Ce que le visualMap doit savoir pour se construire, continu comme discret. */
@@ -427,8 +427,15 @@ export function buildHeatmap2DOption(
       data: ys,
       splitArea: { show: emptyCells === 'hatched' },
       ...axisNameOpts(axisNames?.y, 76, axisTuning?.yNameLocation),
-      ...(axisTuning?.yLabelBold && axisTuning.yLabelBold.length > 0
-        ? { axisLabel: boldRowLabels(axis.axisLabel, axisTuning.yLabelBold) }
+      ...(axisTuning?.yLabelClickable ? { triggerEvent: true } : {}),
+      ...(rowLabelsStyled(axisTuning)
+        ? {
+            axisLabel: styledRowLabels(axis.axisLabel, {
+              bold: axisTuning?.yLabelBold,
+              selected: axisTuning?.yLabelSelected,
+              selectedBackground: tc.splitAreaB,
+            }),
+          }
         : {}),
       inverse: yAxisInverse,
     },

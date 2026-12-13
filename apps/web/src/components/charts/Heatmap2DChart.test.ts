@@ -434,6 +434,28 @@ describe('buildHeatmap2DOption : extensions de la carte « Précision par arme �
     expect(opt.yAxis.axisLabel!.rich.gras.fontWeight).toBe('bold')
   })
 
+  it('yLabelSelected : la ligne choisie prend un fond teinté et le gras, les autres rien', () => {
+    const opt = buildHeatmap2DOption(series, {
+      axisTuning: { yLabelBold: ['Toutes'], yLabelSelected: 'BR75' },
+    }) as unknown as Opt
+    const fmt = opt.yAxis.axisLabel!.formatter
+    expect(fmt('BR75')).toBe('{choisie|BR75}')
+    expect(fmt('Toutes')).toBe('{gras|Toutes}')
+    expect(fmt('autre')).toBe('autre')
+    const rich = opt.yAxis.axisLabel!.rich as Record<string, Record<string, unknown>>
+    expect(rich.choisie.backgroundColor).toBeTruthy()
+    expect(rich.choisie.fontWeight).toBe('bold')
+  })
+
+  it('yLabelClickable : l axe Y émet ses clics (triggerEvent)', () => {
+    const sans = buildHeatmap2DOption(series) as unknown as { yAxis: { triggerEvent?: boolean } }
+    const opt = buildHeatmap2DOption(series, { axisTuning: { yLabelClickable: true } }) as unknown as {
+      yAxis: { triggerEvent?: boolean }
+    }
+    expect(opt.yAxis.triggerEvent).toBe(true)
+    expect(sans.yAxis.triggerEvent).toBeUndefined()
+  })
+
   it("sans yLabelBold, l'axe Y garde ses étiquettes de base (rendu historique)", () => {
     const sans = buildHeatmap2DOption(series) as unknown as Opt
     const opt = buildHeatmap2DOption(series, { axisTuning: {} }) as unknown as Opt

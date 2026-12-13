@@ -101,7 +101,7 @@ describe('clé de requête', () => {
 
   it('porte la composition et l’option stricte : une autre escouade ou règle = une autre clé', () => {
     const cle = (comp: string, stricte: boolean) =>
-      queryKeys.trends('jgtm', 'halo_infinite', 'squad', '', 'fr', comp, stricte)
+      queryKeys.trends('jgtm', 'halo_infinite', 'squad', '', 'fr', comp, stricte, '')
     expect(cle('Alice', true)).not.toEqual(cle('Alice,Bob', true))
     expect(cle('Alice', true)).not.toEqual(cle('Alice', false))
     expect(cle('Alice', true)).toEqual(cle('Alice', true))

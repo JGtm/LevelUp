@@ -1,6 +1,6 @@
 /**
- * Jeu de données de la carte « Précision par arme » : une ligne « Toutes armes », une arme à
- * tête (BR75), une arme sans tête (Disrupteur) et une arme jamais tirée dans l'année.
+ * Jeu de données de la carte « Précision par arme » : une ligne « Toutes armes », deux armes
+ * (BR75, Disrupteur : toutes deux avec leur part de têtes) et une arme jamais tirée dans l'année.
  */
 import type {
   TrendsWeaponCells,
@@ -72,8 +72,9 @@ export function weaponRows(): TrendsWeaponRow[] {
     {
       weapon_id: 'disrupteur',
       label: 'Disrupteur',
-      head_state: 'no_head',
+      head_state: 'known',
       accuracy: weaponCells({ 0: { value: 0.5, z: 0 } }, { 365: { value: 0.5, z: 0 } }),
+      heads: weaponCells({ 0: { value: 0.09, z: 0, hits: 40 } }, { 365: { value: 0.09, z: 0 } }),
     },
     {
       weapon_id: 'sentinelle',
