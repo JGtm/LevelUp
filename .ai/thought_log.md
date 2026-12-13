@@ -5,6 +5,7 @@
 - Gates : build avec et sans l'étiquette de la scène, tests ciblés Go (dont le dépôt d'alias en `integration`), tsc forcé, vitest du rejeu 537 fichiers verts, `go mod tidy` sans écart.
 - Limites : un ami jamais croisé reçoit une basique ; le bureau n'a pas encore de liste d'amis (à saisir dans la section « Amis »). Lisibilité des 5 basiques à juger à l'écran.
 - Suite : revue complète par Fable de tout le chantier, installation sur le poste, mesure finale au repos.
+- Revue du chantier : la règle des armures et le cercle d'amis passent de `api/wire` au service du rejeu 3D (fonctions injectées) ; un ami sans alias local est cherché de nouveau au plus une fois par minute ; la lecture des alias n'ouvre que la base partagée, en lecture ; la fenêtre de bureau reprend l'argument de lecture automatique de wry. Corrigé.
 
 ## [2026-12-12] Rejeu 3D : couche gardée par carte et mode, scène montée avant le document, bureau sans compression - Complété
 

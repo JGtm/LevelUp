@@ -127,7 +127,7 @@ Rien à coder tant que la vérification à l'écran n'est pas faite ou que la re
 
 ---
 
-## 3. Décodeur de film (8)
+## 3. Décodeur de film (9)
 
 Chaque entrée demande une recherche ou une version de la brique `halo-infinite-film-decoder` (la v1.8.0 est publiée et montée), puis, le cas échéant, une montée dans LevelUp. Les restes `[!]` du plan du 29 novembre, dont la reprise dépend d'une condition, sont au registre des reports (`.ai/REGISTRE_REPORTS.md`). Depuis le 2026-12-09 (décision du user), les cinq entrées de cette section sont versées dans la prochaine version du décodeur, celle du plan `.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md`, avec les verdicts de l'étape 0 du plan du 8 décembre (`.ai/annexes_backlog_1208/etape0.md`, sections 0.3 à 0.5) : une seule publication, une seule régénération du parc.
 
@@ -189,6 +189,13 @@ Noté le 2026-12-10 (relecture des correctifs du décodeur avant la v1.10.0, tro
 ### [décodeur/projectiles collés] Plage de la pose d'un projectile collé non prouvée
 
 Noté le 2026-12-10 (plan du rejeu 3D, B.2 bis point 3). `projectiles[].attach.pose` est publié en trois entiers bruts de 16 bits. Sur 355 cas, la pose se tient à une distance presque fixe du nœud (0,030 de la demi-plage) : une demi-plage de 2 unités la placerait à 0,06 unité du jeu (environ 18 cm), plausible, mais 1 ou 4 ne sont pas exclues (29 vols exploitables seulement, positions arrondies à 3 cm, parent qui bouge). La scène 3D pose donc le projectile au nœud. **Pour reprendre :** un film où un projectile se colle à une cible immobile (véhicule à l'arrêt, joueur qui ne bouge pas), ou la définition du projectile lue dans les fichiers du jeu ; publier un champ neuf en unités du jeu si la plage se prouve.
+
+---
+
+### [décodeur/crâne] Portage du crâne coupé trop tôt quand le porteur lâche puis reprend
+
+Noté le 2026-12-13 (revue du chantier des armures basiques). Portage du crâne coupé trop tôt quand le porteur lâche, reprend en moins de 3 s puis perd le crâne dans la même fenêtre : la règle prend le premier lâcher de la fenêtre (`replay/skull_carries_held.go:63-75`, appelé par `skull_carries.go:235`) ; aucun test à deux lâchers ; à vérifier sur un film Oddball.
+
 ---
 
 ## 4. Après la 8.3.0, ou bloqué faute de donnée (12)
