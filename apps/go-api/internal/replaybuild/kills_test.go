@@ -140,8 +140,8 @@ func TestKillRefs_PortesFermees(t *testing.T) {
 	if _, mk := b.killRefs(context.Background(), "m", deaths, nil, nil); mk.Read || len(mk.Kills) != 0 {
 		t.Fatalf("killsource nil : MatchKills = %+v, attendu non lu", mk)
 	}
-	if _, mk := b.killRefs(context.Background(), "m", deaths, &decfilm.Result{}, nil); mk.Read {
-		t.Fatalf("porte ligne-par-ligne fermée : MatchKills lu, attendu non lu")
+	if _, mk := b.killRefs(context.Background(), "m", deaths, &decfilm.Result{}, nil); !mk.Read {
+		t.Fatalf("porte ligne-par-ligne fermée, fil des morts lisible : MatchKills non lu, attendu lu (couples du fil)")
 	}
 	if _, mk := b.killRefs(context.Background(), "m", filmDeaths{err: errFilTest}, ouvert, nil); mk.Read {
 		t.Fatalf("fil des morts illisible : MatchKills lu, attendu non lu")
@@ -154,3 +154,23 @@ func TestKillRefs_PortesFermees(t *testing.T) {
 }
 
 var errFilTest = errors.New("fil des morts illisible (test)")
+
+// TestKillRefs_PorteDeLaSourceFermeeGardeLesCouplesDuFil : la porte ligne-par-ligne protège la source du dégât, le crédit
+// et l'assistant (la bijection indice -> joueur), pas le couple tueur-victime que le fil des kills écrit lui-même. Porte
+// fermée, les couples se publient (la victime des éliminations s'en nomme) et les références d'équipement restent non lues.
+func TestKillRefs_PorteDeLaSourceFermeeGardeLesCouplesDuFil(t *testing.T) {
+	b := &Builder{}
+	deaths := filmDeaths{list: []types.Death{{XUID: 11, Gamertag: "Tueur"}, {XUID: 22, Gamertag: "Victime"}}}
+	// BijectionMargin nulle sans bijection déterminée : la porte est fermée.
+	ferme := &decfilm.Result{Kills: []decfilm.Kill{killDe("Tueur", "Victime", 10), killDe("Inconnu", "Victime", 20)}}
+	if ferme.LineByLinePublishable() {
+		t.Fatal("précondition : la porte doit être fermée")
+	}
+	refs, mk := b.killRefs(context.Background(), "m", deaths, ferme, nil)
+	if refs.Read || len(refs.Kills) != 0 {
+		t.Fatalf("références d'équipement = %+v, attendu non lues (le crédit reste sous la porte)", refs)
+	}
+	if !mk.Read || len(mk.Kills) != 1 || mk.Kills[0].KillerXUID != 11 || mk.Kills[0].VictimXUID != 22 || mk.Dropped != 1 {
+		t.Fatalf("MatchKills = %+v, attendu lu, 1 couple 11 -> 22, 1 écarté (tueur hors table)", mk)
+	}
+}
