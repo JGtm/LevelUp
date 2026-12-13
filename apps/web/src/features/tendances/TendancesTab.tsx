@@ -6,7 +6,8 @@
  * le sélecteur d'escouade), la matrice par mois et par horizon, la barre « Horizon », la section
  * « Évolution », puis, en vue Solo seulement, le calendrier, « Victoires et défaites » et, côte
  * à côte, les médailles et les types de partie. L'horizon et le pas vivent ici : le pas d'une
- * série revient à celui de l'horizon dès que l'horizon change. Changer d'horizon ou de pas ne
+ * série revient à celui de l'horizon dès que l'horizon change. L'arme de la carte « Zones touchées »
+ * (sous « Précision par arme ») vit ici aussi : elle part dans le corps de la requête (Solo seulement). Changer d'horizon ou de pas ne
  * relit rien ; changer de vue, de type de partie ou d'escouade refait la requête (ils sont dans
  * la clé). Changer de vue GARDE le type de partie, l'horizon et le pas.
  *
@@ -38,15 +39,22 @@ import { useTendancesSquadSelection } from './useTendancesSquadSelection'
 /** Aucun membre : référence stable tant que la réponse n'est pas là. */
 const NO_MEMBERS: readonly TrendsMember[] = []
 
+/** Ce qui fait le corps de la requête d'une vue. */
+interface RequestParts {
+  gameType: string
+  locale: Locale
+  squadGamertags: string[]
+  exactComposition: boolean
+  /** Arme de la carte « Zones touchées » (vide = « Toutes armes »), vue Solo seulement. */
+  zonesWeapon: string
+}
+
 /** Le corps de la requête d'une vue (le corps Solo ne porte ni composition ni option). */
-function buildRequest(
-  view: TendancesView,
-  gameType: string,
-  locale: Locale,
-  squadGamertags: string[],
-  exactComposition: boolean,
-): TrendsQueryRequest {
-  if (view === 'solo') return { view: 'solo', game_type: gameType, locale }
+function buildRequest(view: TendancesView, parts: RequestParts): TrendsQueryRequest {
+  const { gameType, locale, squadGamertags, exactComposition, zonesWeapon } = parts
+  if (view === 'solo') {
+    return { view: 'solo', game_type: gameType, locale, ...(zonesWeapon ? { zones_weapon: zonesWeapon } : {}) }
+  }
   return {
     view: 'squad',
     game_type: gameType,
@@ -62,12 +70,14 @@ function TendancesPage({ playerSlug }: { playerSlug: string }) {
   const [gameType, setGameType] = useState('')
   const [horizon, setHorizon] = useState<Horizon>(DEFAULT_HORIZON)
   const [step, setStep] = useState<Step>(defaultStep(DEFAULT_HORIZON))
+  // L'arme de la carte « Zones touchées » : elle part dans la requête (le serveur ne calcule qu'une arme).
+  const [zonesWeapon, setZonesWeapon] = useState('')
   const squad = useTendancesSquadSelection(playerSlug)
   const { squadGamertags, exactComposition } = squad
 
   const request = useMemo(
-    () => buildRequest(view, gameType, locale, squadGamertags, exactComposition),
-    [view, gameType, locale, squadGamertags, exactComposition],
+    () => buildRequest(view, { gameType, locale, squadGamertags, exactComposition, zonesWeapon }),
+    [view, gameType, locale, squadGamertags, exactComposition, zonesWeapon],
   )
   const { data, isLoading, isError, refetch } = useTrendsPage(playerSlug, request)
 
@@ -107,6 +117,8 @@ function TendancesPage({ playerSlug }: { playerSlug: string }) {
         step={step}
         onHorizonChange={onHorizonChange}
         onStepChange={setStep}
+        zonesWeapon={zonesWeapon}
+        onZonesWeaponChange={setZonesWeapon}
       />
     </div>
   )

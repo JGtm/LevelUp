@@ -246,7 +246,7 @@ const dependDeLaLangue: Record<string, () => readonly unknown[]> = {
   commendationTotals: () => queryKeys.commendationTotals(PL, TI, L),
   timeseries: () => queryKeys.timeseries(PL, TI, 'h', L),
   timeseriesPrecision: () => queryKeys.timeseriesPrecision(PL, TI, 'h', 'br75', L),
-  trends: () => queryKeys.trends(PL, TI, 'solo', 'ranked_slayer', L, '', false),
+  trends: () => queryKeys.trends(PL, TI, 'solo', 'ranked_slayer', L, '', false, ''),
   sessionDetail: () => queryKeys.sessionDetail(PL, TI, 'h', 's', 'c', false, L),
   comparePlayer: () => queryKeys.comparePlayer(PL, TI, 'gt', L),
   leaderboardCatalog: () => queryKeys.leaderboardCatalog(PL, TI, L),

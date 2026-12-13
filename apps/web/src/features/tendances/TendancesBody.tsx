@@ -16,6 +16,7 @@ import { TendancesEvolution } from './TendancesEvolution'
 import { TendancesHorizonBar } from './TendancesHorizonBar'
 import { TendancesMatrix } from './TendancesMatrix'
 import { TendancesWeaponPrecision } from './TendancesWeaponPrecision'
+import { TendancesZones } from './TendancesZones'
 import { TendancesMix } from './TendancesMix'
 import { TendancesMedals, TendancesWinLoss } from './TendancesOutcomes'
 
@@ -27,6 +28,9 @@ interface TendancesContentProps {
   step: Step
   onHorizonChange: (horizon: Horizon) => void
   onStepChange: (step: Step) => void
+  /** L'arme de la carte « Zones touchées » (identifiant vide = « Toutes armes »). */
+  zonesWeapon: string
+  onZonesWeaponChange: (weaponId: string) => void
 }
 
 /** Les blocs de la page une fois la réponse reçue, selon la vue. */
@@ -38,6 +42,8 @@ function TendancesContent({
   step,
   onHorizonChange,
   onStepChange,
+  zonesWeapon,
+  onZonesWeaponChange,
 }: TendancesContentProps) {
   const t = getTendancesText(locale)
   if ((data.indicators ?? []).length === 0) {
@@ -46,7 +52,21 @@ function TendancesContent({
   return (
     <>
       <TendancesMatrix locale={locale} data={data} />
-      <TendancesWeaponPrecision locale={locale} data={data} view={view} />
+      <TendancesWeaponPrecision
+        locale={locale}
+        data={data}
+        view={view}
+        zonesWeaponId={zonesWeapon}
+        onZonesWeaponChange={onZonesWeaponChange}
+      />
+      {view === 'solo' && (
+        <TendancesZones
+          locale={locale}
+          data={data}
+          weaponId={zonesWeapon}
+          onWeaponChange={onZonesWeaponChange}
+        />
+      )}
       <TendancesHorizonBar locale={locale} horizon={horizon} onChange={onHorizonChange} />
       <TendancesEvolution
         locale={locale}

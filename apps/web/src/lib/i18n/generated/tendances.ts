@@ -132,7 +132,7 @@ export const tendancesManifest = {
   "tendances.weapons.group_accuracy": { fr: "Précision", en: "Accuracy" },
   "tendances.weapons.group_heads": { fr: "Têtes, en part des touches", en: "Heads, as a share of hits" },
   "tendances.weapons.hits": { fr: "{n, plural, one {# touche} other {# touches}}", en: "{n, plural, one {# hit} other {# hits}}" },
-  "tendances.weapons.info": { fr: "Une ligne par arme (les plus tirées sur {days} jours), sur les douze derniers mois puis sur les 365, 90, 30 et 7 derniers jours. La couleur mesure l'écart avec la moyenne des mois de la ligne ; le nombre est la valeur. Un mois compte à partir de {min} matchs avec l'arme. Les têtes sont comptées sur les touches des armes qui peuvent toucher la tête.", en: "One row per weapon (the most fired over {days} days), over the last twelve months and then over the last 365, 90, 30 and 7 days. The color shows the gap with the average of the row's months; the number is the value. A month counts from {min} matches with the weapon. Headshots are counted on the hits of weapons that can hit the head." },
+  "tendances.weapons.info": { fr: "Une ligne par arme (les plus tirées sur {days} jours), sur les douze derniers mois puis sur les 365, 90, 30 et 7 derniers jours. La couleur mesure l'écart avec la moyenne des mois de la ligne ; le nombre est la valeur. Un mois compte à partir de {min} matchs avec l'arme. Les têtes sont comptées sur les touches des matchs dont le film donne les zones.", en: "One row per weapon (the most fired over {days} days), over the last twelve months and then over the last 365, 90, 30 and 7 days. The color shows the gap with the average of the row's months; the number is the value. A month counts from {min} matches with the weapon. Headshots are counted on the hits of matches whose film gives the zones." },
   "tendances.weapons.legend_above": { fr: "Au-dessus de l'habitude", en: "Above your usual" },
   "tendances.weapons.legend_aria": { fr: "Légende de la précision par arme", en: "Accuracy by weapon legend" },
   "tendances.weapons.legend_below": { fr: "En dessous", en: "Below" },
@@ -141,7 +141,6 @@ export const tendancesManifest = {
   "tendances.weapons.tip_accuracy": { fr: "Précision {value} · {shots}", en: "Accuracy {value} · {shots}" },
   "tendances.weapons.tip_before": { fr: "Avant : {value}", en: "Before: {value}" },
   "tendances.weapons.tip_heads": { fr: "Têtes {value} des touches · {hits}", en: "Heads {value} of hits · {hits}" },
-  "tendances.weapons.tip_no_head": { fr: "Arme sans tir à la tête", en: "Weapon cannot headshot" },
   "tendances.weapons.tip_not_enough": { fr: "Pas assez de matchs ({n} sur {min})", en: "Not enough matches ({n} of {min})" },
   "tendances.weapons.tip_unused": { fr: "Arme non utilisée", en: "Weapon not used" },
   "tendances.weapons.title": { fr: "Précision par arme", en: "Accuracy by weapon" },
@@ -154,6 +153,12 @@ export const tendancesManifest = {
   "tendances.winloss.tooltip_loss": { fr: "Défaites : {value}", en: "Losses: {value}" },
   "tendances.winloss.tooltip_r": { fr: "r = {r}", en: "r = {r}" },
   "tendances.winloss.tooltip_win": { fr: "Victoires : {value}", en: "Wins: {value}" },
+  "tendances.zones.grid_aria": { fr: "Grille des zones touchées", en: "Hit zones grid" },
+  "tendances.zones.info": { fr: "Part des touches de chaque zone, mois par mois puis par horizon, pour l'arme choisie. La couleur dit l'écart à la moyenne des mois de la ligne : une ligne qui passe de l'orangé au bleu est en hausse. Un horizon se compare à la période d'avant, de même durée.", en: "Share of hits for each zone, month by month then by horizon, for the chosen weapon. The color shows the gap to the row's monthly average: a row going from orange to blue is rising. A horizon is compared with the previous period of the same length." },
+  "tendances.zones.legend_aria": { fr: "Légende des zones touchées", en: "Hit zones legend" },
+  "tendances.zones.legend_empty": { fr: "Case vide : pas de donnée", en: "Empty cell: no data" },
+  "tendances.zones.tip_hits": { fr: "{value} des touches ({hits})", en: "{value} of hits ({hits})" },
+  "tendances.zones.tip_unknown": { fr: "Zones inconnues : film sans zone", en: "Zones unknown: film without zone data" },
 } as const
 
 export type TendancesManifestKey = keyof typeof tendancesManifest

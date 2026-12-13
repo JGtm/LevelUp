@@ -214,6 +214,19 @@ function squadTexts(m: Message) {
   }
 }
 
+/** Textes de la carte « Zones touchées » (le titre, la liste et le message d'inconnu viennent de `components/hitzones`). */
+function zonesTexts(m: Message) {
+  return {
+    zonesInfo: m('tendances.zones.info'),
+    zonesLegendEmpty: m('tendances.zones.legend_empty'),
+    zonesLegendAria: m('tendances.zones.legend_aria'),
+    zonesGridAria: m('tendances.zones.grid_aria'),
+    zonesTipHits: (value: string, hits: number) =>
+      m('tendances.zones.tip_hits', { value, hits: m('tendances.weapons.hits', { n: hits }) }),
+    zonesTipUnknown: m('tendances.zones.tip_unknown'),
+  }
+}
+
 /** Textes de la carte « Précision par arme » : titre, légende et infobulles de case. */
 function weaponTexts(m: Message) {
   return {
@@ -235,7 +248,6 @@ function weaponTexts(m: Message) {
       m('tendances.weapons.tip_heads', { value, hits: m('tendances.weapons.hits', { n: hits }) }),
     weaponsTipBefore: (value: string) => m('tendances.weapons.tip_before', { value }),
     weaponsTipUnused: m('tendances.weapons.tip_unused'),
-    weaponsTipNoHead: m('tendances.weapons.tip_no_head'),
     weaponsTipNotEnough: (n: number, min: number) =>
       m('tendances.weapons.tip_not_enough', { n, min }),
   }
@@ -249,6 +261,7 @@ export function getTendancesText(locale: Locale) {
     ...blockTexts(m),
     ...squadTexts(m),
     ...weaponTexts(m),
+    ...zonesTexts(m),
   }
 }
 

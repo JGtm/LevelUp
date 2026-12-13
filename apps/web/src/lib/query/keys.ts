@@ -459,7 +459,8 @@ export const queryKeys = {
   // Tendances (Solo) — titre en 2e segment ; vue, type de partie, locale, composition
   // (gamertags triés, joints par une virgule ; vide en vue Solo) et option stricte : une autre
   // vue, un autre type, une autre langue de médailles, une autre escouade ou une autre règle
-  // de composition est une autre réponse.
+  // de composition est une autre réponse. `zonesWeapon` (clé de l'arme de la carte « Zones touchées »,
+  // vide = « Toutes armes » et en vue Escouade) : une autre arme est une autre grille.
   trends: (
     playerSlug: string,
     titleSlug: string,
@@ -468,8 +469,19 @@ export const queryKeys = {
     locale: string,
     composition: string,
     exactComposition: boolean,
+    zonesWeapon: string,
   ) =>
-    ['trends', playerSlug, titleSlug, view, gameType, locale, composition, exactComposition] as const,
+    [
+      'trends',
+      playerSlug,
+      titleSlug,
+      view,
+      gameType,
+      locale,
+      composition,
+      exactComposition,
+      zonesWeapon,
+    ] as const,
 
   // Session Detail (session page revamp)
   sessionDetail: (

@@ -118,11 +118,11 @@ describe('C10 : infobulles', () => {
     expect(tip(cell('en', 'accuracy', 'Sentinelle', 'Oct'))).toContain('Weapon not used')
   })
 
-  it('case vide : arme sans tir à la tête', () => {
-    expect(tip(cell('fr', 'heads', 'Disrupteur', 'oct.'))).toBe(
-      'Disrupteur · oct. 2025|Arme sans tir à la tête',
-    )
-    expect(tip(cell('en', 'heads', 'Disrupteur', 'Oct'))).toContain('Weapon cannot headshot')
+  it('aucune ligne absente pour « arme sans tête » : une arme de l ancienne liste a sa part de têtes', () => {
+    const p = cell('fr', 'heads', 'Disrupteur', 'oct.')
+    expect(p.detail?.count).toBe(`9${NBSP}%`)
+    expect(tip(p)).not.toContain('sans tir')
+    expect(JSON.stringify(grids('fr'))).not.toContain('sans tir à la tête')
   })
 
   it('case vide : pas assez de matchs (3 sur 5)', () => {

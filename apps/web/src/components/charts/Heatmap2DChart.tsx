@@ -14,7 +14,7 @@
  * Le `value` est mappé via `visualMap` ECharts en gradient cold→hot ou
  * divergent low→high selon `paletteMode`.
  */
-import { useCallback, type ReactNode } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
@@ -162,6 +162,19 @@ export interface Heatmap2DChartProps {
    * paliers lui-même.
    */
   legend?: ReactNode
+  /**
+   * Clic sur une étiquette de l'axe Y : reçoit la catégorie (le nom de la ligne). Absent = étiquettes
+   * inertes (rendu historique). Le composant pose lui-même `axisTuning.yLabelClickable`.
+   */
+  onRowClick?: (category: string) => void
+}
+
+/** La catégorie d'un clic sur une étiquette de l'axe Y ; tout autre clic (case, axe X) est ignoré. */
+function rowOfAxisClick(params: unknown, onRowClick: (category: string) => void): void {
+  const p = params as { componentType?: string; targetType?: string; value?: unknown }
+  if (p.componentType === 'yAxis' && p.targetType === 'axisLabel' && typeof p.value === 'string') {
+    onRowClick(p.value)
+  }
 }
 
 export function Heatmap2DChart({
@@ -189,10 +202,19 @@ export function Heatmap2DChart({
   axisTuning,
   gridOverride,
   legend,
+  onRowClick,
 }: Heatmap2DChartProps) {
   // Palette d'accessibilité active : pilote la rampe CVD-safe (rebuild via
   // useColorPaletteVersion dans ChartCard + ce sélecteur au changement de palette).
   const colorPalette = useSettingsDraftStore((s) => s.localUiPrefs.colorPalette)
+  const tuning = useMemo(
+    () => (onRowClick ? { ...axisTuning, yLabelClickable: true } : axisTuning),
+    [axisTuning, onRowClick],
+  )
+  const onEvents = useMemo(
+    () => (onRowClick ? { click: (p: unknown) => rowOfAxisClick(p, onRowClick) } : undefined),
+    [onRowClick],
+  )
   const buildOption = useCallback(
     (s: ChartSeries<HeatmapCellPoint>[]) =>
       buildHeatmap2DOption(s, {
@@ -211,7 +233,7 @@ export function Heatmap2DChart({
         emptyCells,
         visualMapPieces,
         showCellLabel,
-        axisTuning,
+        axisTuning: tuning,
         gridOverride,
       }),
     [
@@ -230,7 +252,7 @@ export function Heatmap2DChart({
       emptyCells,
       visualMapPieces,
       showCellLabel,
-      axisTuning,
+      tuning,
       gridOverride,
     ],
   )
@@ -246,6 +268,7 @@ export function Heatmap2DChart({
       frameless={frameless}
       buildOption={buildOption}
       legend={legend}
+      onEvents={onEvents}
     />
   )
 }

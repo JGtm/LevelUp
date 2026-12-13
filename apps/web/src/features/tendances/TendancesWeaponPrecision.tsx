@@ -24,6 +24,7 @@ import { getTendancesText } from './i18n'
 import { Z_LIMIT } from './tendances.logic'
 import { MATRIX_HORIZONS, matrixGridHeight, matrixLeftMargin } from './tendancesMatrix.logic'
 import { buildWeaponGrids, formatWeaponTooltip, MIN_WEAPON_MONTH_MATCHES } from './tendancesWeaponPrecision.logic'
+import { precisionRowOfWeapon, weaponOfPrecisionRow, zonesCardShown, zonesWeaponOf } from './tendancesZones.logic'
 
 const VALUE_RANGE: [number, number] = [-Z_LIMIT, Z_LIMIT]
 /** Marges de trace communes (hors marge gauche) : haut, bas (axe des colonnes), droite. */
@@ -34,9 +35,19 @@ export interface TendancesWeaponPrecisionProps {
   data: TrendsPageResponse
   /** Vue de la page : la carte ne se montre qu'en vue Solo. */
   view: 'solo' | 'squad'
+  /** L'arme de la carte « Zones touchées » (identifiant vide = « Toutes armes »). */
+  zonesWeaponId?: string
+  /** Clic sur la ligne d'une arme : la choisit pour la carte « Zones touchées ». Sans carte, les lignes restent inertes. */
+  onZonesWeaponChange?: (weaponId: string) => void
 }
 
-export function TendancesWeaponPrecision({ locale, data, view }: TendancesWeaponPrecisionProps) {
+export function TendancesWeaponPrecision({
+  locale,
+  data,
+  view,
+  zonesWeaponId = '',
+  onZonesWeaponChange,
+}: TendancesWeaponPrecisionProps) {
   const t = getTendancesText(locale)
   const paletteVersion = useColorPaletteVersion()
   const grids = useMemo(
@@ -48,7 +59,22 @@ export function TendancesWeaponPrecision({ locale, data, view }: TendancesWeapon
     [grids],
   )
   const boldRows = grids[0]?.boldRows
-  const axisTuning = useMemo(() => ({ yLabelBold: boldRows }), [boldRows])
+  // Les lignes ne se choisissent que quand la carte « Zones touchées » est là pour montrer le choix.
+  const zones = view === 'solo' && zonesCardShown(data.weapon_zones) ? data.weapon_zones : undefined
+  const selectedRow = zones
+    ? precisionRowOfWeapon(data.weapon_precision, zonesWeaponOf(zones, zonesWeaponId))
+    : undefined
+  const axisTuning = useMemo(
+    () => ({ yLabelBold: boldRows, yLabelSelected: selectedRow }),
+    [boldRows, selectedRow],
+  )
+  const onRowClick = useMemo(() => {
+    if (!zones || !onZonesWeaponChange) return undefined
+    return (label: string) => {
+      const id = weaponOfPrecisionRow(data.weapon_precision, label)
+      if (id !== undefined) onZonesWeaponChange(id)
+    }
+  }, [zones, onZonesWeaponChange, data.weapon_precision])
   const legendItems = useMemo<ChartLegendItem[]>(
     () => [
       { label: t.weaponsLegendAbove, color: resolveToken('heatmap-divergent-high') },
@@ -89,6 +115,7 @@ export function TendancesWeaponPrecision({ locale, data, view }: TendancesWeapon
               formatTooltip={(p: HeatmapCellPoint) => formatWeaponTooltip(p)}
               gridOverride={gridOverride}
               axisTuning={axisTuning}
+              onRowClick={onRowClick}
             />
           </div>
         ))}
