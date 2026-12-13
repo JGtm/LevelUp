@@ -9,7 +9,7 @@ package main
 //	cuire des cartes                  --maps --title --out-dir --natives --forge --style --mpp --avis --variantes-natives
 //	refaire le plan sans recuire      --plan-seul, avec --maps --title --out-dir --natives --forge --avis --variantes-natives
 //	ajouter le relief sans recuire    --relief-seul, avec --maps --title --out-dir --natives --forge --avis
-//	ajouter les points d'apparition   --apparitions-seul, avec --maps --title --out-dir --natives --forge --avis
+//	ajouter les points d'apparition   --apparitions-seul, avec --maps --title --out-dir --natives --forge --avis --variantes-natives
 //	verser les images « Vue 3D »      --vue3d-seul --vue3d-depuis, avec --maps --title --out-dir
 //	produire le tableau avant / après --rapport-tsv [--avant-dir], avec une cuisson, un plan seul, un relief seul ou des apparitions seules
 
@@ -89,12 +89,12 @@ func declareOptions(fs *flag.FlagSet, o *options) {
 	fs.StringVar(&o.avis, "avis", "", "fichier(s) d'avis du user, separes par des virgules : le premier donne la regle "+
 		"(forme du rognage au maillage par carte), les suivants ignorer / reprendre ; vide = comportement d'avant")
 	fs.StringVar(&o.variantesNatives, "variantes-natives", "", "dossier des variantes des cartes natives (<map_id>.mvar, rapatriees par mapnav-fetch -fichier map.mvar), "+
-		"pour le plan par mode ; vide = le depot de variantes. Ne sert ni -relief-seul ni -apparitions-seul")
+		"pour le plan par mode et pour les points d'apparition (-apparitions-seul) ; vide = le depot de variantes, dont les fichiers des cartes natives sont vides. Ne sert pas -relief-seul")
 	fs.BoolVar(&o.planSeul, "plan-seul", false, "refait le plan des murs et l'image plan des sidecars publies, depuis leur maillage de navigation, sans recuire")
 	fs.BoolVar(&o.reliefSeul, "relief-seul", false, "ajoute le relief (image, donnees, deux champs du sidecar) aux fonds publies : la carte est cuite en memoire, "+
 		"le relief se projette dans le calage du sidecar publie, l'image du fond, le plan et le calage ne bougent pas")
-	fs.BoolVar(&o.apparitionsSeul, "apparitions-seul", false, "ajoute aux sidecars publies les points d'apparition de joueur de la variante de chaque carte Forge (champ spawns) : "+
-		"ni image, ni calage, ni plan, ni relief ne bougent ; une carte native est laissee sans point")
+	fs.BoolVar(&o.apparitionsSeul, "apparitions-seul", false, "ajoute aux sidecars publies les points d'apparition de joueur de la variante de chaque carte (champ spawns ; une carte native les lit dans les variantes de -variantes-natives) : "+
+		"ni image, ni calage, ni plan, ni relief ne bougent ; une carte sans variante lisible est laissee intacte")
 	fs.BoolVar(&o.vue3dSeul, "vue3d-seul", false, "verse dans le dossier des fonds publies les images « Vue 3D » rendues sur le poste (-vue3d-depuis) : "+
 		"une image n'est versee que si son fond est publie, si elle est en WebP aux dimensions du calage et si la copie de calage qui l'accompagne est celle du sidecar ; "+
 		"les autres sont ecartees avec leur motif. Le dossier du poste n'est jamais modifie")
@@ -157,8 +157,8 @@ func (o options) valide() error {
 			return fmt.Errorf("%s ne s'applique qu'à la cuisson, pas à %s", strings.Join(ignorees, " ni "), geste)
 		}
 	}
-	if o.poses["variantes-natives"] && (o.reliefSeul || o.apparitionsSeul) {
-		return fmt.Errorf("-variantes-natives ne s'applique qu'à la cuisson et à -plan-seul, pas à %s", o.gesteSeul())
+	if o.poses["variantes-natives"] && o.reliefSeul {
+		return fmt.Errorf("-variantes-natives ne s'applique qu'à la cuisson, à -plan-seul et à -apparitions-seul, pas à %s", o.gesteSeul())
 	}
 	if !o.natives && !o.forge {
 		return errors.New("-natives=false et -forge=false : aucune carte à traiter")

@@ -172,6 +172,16 @@ image, the calibration, the plan or the relief (the pattern of `--plan-seul` and
 other). `internal/mapfondsidecar` stays the only reader and writer of the sidecar; `replaydoc.MapBackground.spawns`
 serves the field and `replayview` projects it. A sidecar without the field reads as before.
 
+- Native maps (amendment of 2026-12-13): the points come from the variants of the map's catalog assets, fetched by
+  `mapnav-fetch -fichier map.mvar` and read from `--variantes-natives` (`<map_id>.mvar`), with the same type and axis and
+  no projection. Rule for several variants, chosen on the replays of the workstation (729 matches, 78 153 lives; a life
+  is attached to a point within 2 m, its first read heading compared with the axis): base = the variant with the most
+  mode-tagged closers, completed by the points of the other variants not within 2 m of a kept point. Measured against
+  the most-furnished variant alone (89.6 % of lives attached, 1.5 % further than 45 degrees from the read heading), the
+  union (89.9 %, 1.5 %) and the base-plus-completion rule (89.9 %, 1.4 %, median 0.17 degrees): the last is kept (it
+  fixes `sgh_interlock`, where the most-furnished variant leaves 2.9 % of the lives read further than 45 degrees, against 1.5 %). `forest`
+  is refused (12 points, 4 % of lives attached, median 64 degrees: its variant does not hold the spawns played).
+  `btb_engine` has no readable variant (its only asset publishes no `map.mvar`).
 - Source: the objects of the variant whose type (`Object.Flags`, the `m_type` of libfilmshell) is 7, with their
   `Object.Forward`; both are already read by the files-reader brick, so no brick changes. Credit: Den Delimarsky,
   libfilmshell (OpenSpartan, MIT), for the type and the axis.

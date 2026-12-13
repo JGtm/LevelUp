@@ -57,10 +57,19 @@ func (e *environnement) varianteDeNative(ctx context.Context, c cible) *mapvar.V
 // lisVarianteNative lit et vérifie la variante de l'asset `id` : le compte d'objets doit être celui du
 // catalogue, sans quoi c'est le fichier d'une autre carte.
 func (e *environnement) lisVarianteNative(id string) (*mapvar.Variant, error) {
-	entree, err := e.catalogue.Lookup(id)
+	v, err := e.litVarianteNative(id)
 	if err != nil {
 		return nil, err
 	}
+	if err := e.verifieJointureNative(id, v); err != nil {
+		return nil, err
+	}
+	return v, nil
+}
+
+// litVarianteNative lit la variante de l'asset `id` sans la confronter au catalogue : un fichier absent ou
+// vide rend `os.ErrNotExist`, un fichier que `mapvar` refuse une erreur de variante invalide.
+func (e *environnement) litVarianteNative(id string) (*mapvar.Variant, error) {
 	chemin := filepath.Join(e.dossierVariantesNatives(), id+".mvar")
 	brut, err := os.ReadFile(chemin) //nolint:gosec // entrée d'outillage hors ligne
 	if err != nil {
@@ -73,11 +82,20 @@ func (e *environnement) lisVarianteNative(id string) (*mapvar.Variant, error) {
 	if err != nil {
 		return nil, fmt.Errorf("variante invalide (%s) : %w", filepath.Base(chemin), err)
 	}
-	if entree.ObjectsN != len(v.Objects) {
-		return nil, fmt.Errorf("jointure catalogue<->mvar cassée : %d objets au catalogue, %d dans %s",
-			entree.ObjectsN, len(v.Objects), filepath.Base(chemin))
-	}
 	return v, nil
+}
+
+// verifieJointureNative confronte le compte d'objets de la variante `v` de l'asset `id` à celui du catalogue.
+func (e *environnement) verifieJointureNative(id string, v *mapvar.Variant) error {
+	entree, err := e.catalogue.Lookup(id)
+	if err != nil {
+		return err
+	}
+	if entree.ObjectsN != len(v.Objects) {
+		return fmt.Errorf("jointure catalogue<->mvar cassée : %d objets au catalogue, %d dans %s.mvar",
+			entree.ObjectsN, len(v.Objects), id)
+	}
+	return nil
 }
 
 // fermantsEtiquetes compte les fermants de la variante qui portent un filtre de mode (hors bloqueurs

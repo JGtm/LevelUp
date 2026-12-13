@@ -20,11 +20,11 @@
 
 ## 📋 Backlog
 
-Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 6 entrées neuves en section 1. Le 2026-12-06, étape 0 du plan du 6 décembre : deux entrées retirées (une en section 1, une en section 3) et deux constats retirés de la liste P2. Le 2026-12-07, clôture documentaire du plan du 6 décembre : 39 entrées de la section 1, 3 de la section 2, 9 de la section 3 et 16 de la section 4 avant ; après, 37, 3, 5 et 6 (29, 7 et 12 entrées traitées retirées, 5 entrées de la section 1, 1 de la section 2, 2 de la section 3 et 1 de la section 4 réécrites pour ne dire que ce qui reste, 27, 3 et 2 découvertes versées en sections 1, 3 et 4) ; les blocs de découvertes de l'en-tête du match (2026-11-29), du premier lancement (2026-12-01) et de l'audit depuis la 8.2.0 (2026-12-06) sortent entièrement du backlog, chacun de leurs points étant traité par un item du plan ou versé dans une entrée. Le 2026-12-08, recompte et ménage : 37 entrées en section 1, 2 en section 2 (idées 3D parquées le 2026-11-29 retirées : la précision par arme est lue dans le film depuis le plan précision du 2026-12-07, la carte connue pendant le match rejoint l'entrée de la section 4), 5 en section 3, 7 en section 4 ; trois constats de la section « précision » corrigés par le décodeur v1.9.2. Le même jour, ouverture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` : cinq entrées fermées par décision (D-3 à D-7 du plan), une réduite (D-8) ; 34, 1, 5 et 6 entrées. Le même jour, A.4 et A.5 traités (`[sync/recalculs]` et `[sync/bureau]` retirées) : 32 entrées en section 1. À la clôture du plan du 8 décembre (même jour) : 7 entrées traitées retirées de la section 1 et une de la section 4, l'entrée des fins de ligne réduite (D.3), un bloc de découvertes versé en section 1 : 8, 1, 5 et 5 entrées. Le 2026-12-09, plan des quick wins (`.ai/PLAN_QUICK_WINS_2026-12-09.md`) : l'entrée des `.gitattributes` retirée, neuf constats du bloc de découvertes traités et deux versés : 7, 1, 5 et 5 entrées. Le 2026-12-10, plan du rejeu 3D : une entrée neuve en section 1 et une en section 3 : 8, 1, 6 et 5 entrées. Le 2026-12-12, mesure de l ouverture du rejeu 3D : une entrée neuve en section 4. Le 2026-12-13, retirées sur décision du user : les fonds Satellite (chantier clos le 2026-12-11), les zones du corps (décodeur v1.12.0 publié et monté ; l affichage reste dans la puce « Morphologie » de la section « précision ») et les six lancers de bots sans joueur, puis les défauts du module 3D du contributeur (hors du backlog de LevelUp) : 6, 1, 6 et 12 entrées. Le même jour, plan `.ai/PLAN_BACKLOG_2026-12-13.md` (petits points et décodeur) : 10 constats du bloc de découvertes du 8 décembre, 5 entrées de la section 3, 4 de la section 4, l entrée `[films]` et la puce `3efe4592` de la section « précision » traités et retirés, une entrée neuve `[sync/portages]`, deux constats versés au bloc de découvertes : 6, 1, 1 et 7 entrées.
+Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées retirées par le user (deux de confidentialité, bouclier brisé et rejeux du site hébergé en section 1 ; écarts de maquette du rejeu en section 2, repris par une autre session) : 58 entrées. Le 2026-11-30, clôture du plan du 29 novembre : 46 entrées (20 de la section 1, 26 de la section 3) et les trois blocs de découvertes des 22 et 23 novembre sortent du backlog (traitées, écartées ou reportées au registre), 14 entrées neuves y entrent. Total au 2026-11-30 : 34 entrées (14 en section 1, 2 en section 2, 8 en section 3, 10 en section 4, dont une ajoutée le même jour), sans compter le bloc de découvertes de l'en-tête du match ni la section « précision ». Dans une section, l'ordre est celui d'arrivée, pas une priorité. Le 2026-11-30, lot « lectures pendant le rattrapage » : 5 entrées neuves en section 4 (39 entrées). Le 2026-12-01, revue du suivi de présence : 1 entrée neuve en section 4 (40 entrées). Le 2026-12-06, retours à l'écran du bureau : 6 entrées neuves en section 1. Le 2026-12-06, étape 0 du plan du 6 décembre : deux entrées retirées (une en section 1, une en section 3) et deux constats retirés de la liste P2. Le 2026-12-07, clôture documentaire du plan du 6 décembre : 39 entrées de la section 1, 3 de la section 2, 9 de la section 3 et 16 de la section 4 avant ; après, 37, 3, 5 et 6 (29, 7 et 12 entrées traitées retirées, 5 entrées de la section 1, 1 de la section 2, 2 de la section 3 et 1 de la section 4 réécrites pour ne dire que ce qui reste, 27, 3 et 2 découvertes versées en sections 1, 3 et 4) ; les blocs de découvertes de l'en-tête du match (2026-11-29), du premier lancement (2026-12-01) et de l'audit depuis la 8.2.0 (2026-12-06) sortent entièrement du backlog, chacun de leurs points étant traité par un item du plan ou versé dans une entrée. Le 2026-12-08, recompte et ménage : 37 entrées en section 1, 2 en section 2 (idées 3D parquées le 2026-11-29 retirées : la précision par arme est lue dans le film depuis le plan précision du 2026-12-07, la carte connue pendant le match rejoint l'entrée de la section 4), 5 en section 3, 7 en section 4 ; trois constats de la section « précision » corrigés par le décodeur v1.9.2. Le même jour, ouverture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` : cinq entrées fermées par décision (D-3 à D-7 du plan), une réduite (D-8) ; 34, 1, 5 et 6 entrées. Le même jour, A.4 et A.5 traités (`[sync/recalculs]` et `[sync/bureau]` retirées) : 32 entrées en section 1. À la clôture du plan du 8 décembre (même jour) : 7 entrées traitées retirées de la section 1 et une de la section 4, l'entrée des fins de ligne réduite (D.3), un bloc de découvertes versé en section 1 : 8, 1, 5 et 5 entrées. Le 2026-12-09, plan des quick wins (`.ai/PLAN_QUICK_WINS_2026-12-09.md`) : l'entrée des `.gitattributes` retirée, neuf constats du bloc de découvertes traités et deux versés : 7, 1, 5 et 5 entrées. Le 2026-12-10, plan du rejeu 3D : une entrée neuve en section 1 et une en section 3 : 8, 1, 6 et 5 entrées. Le 2026-12-12, mesure de l ouverture du rejeu 3D : une entrée neuve en section 4. Le 2026-12-13, retirées sur décision du user : les fonds Satellite (chantier clos le 2026-12-11), les zones du corps (décodeur v1.12.0 publié et monté ; l affichage reste dans la puce « Morphologie » de la section « précision ») et les six lancers de bots sans joueur, puis les défauts du module 3D du contributeur (hors du backlog de LevelUp) : 6, 1, 6 et 12 entrées. Le même jour, plan `.ai/PLAN_BACKLOG_2026-12-13.md` (petits points et décodeur) : 10 constats du bloc de découvertes du 8 décembre, 5 entrées de la section 3, 4 de la section 4, l entrée `[films]` et la puce `3efe4592` de la section « précision » traités et retirés, une entrée neuve `[sync/portages]`, deux constats versés au bloc de découvertes : 6, 1, 1 et 7 entrées. Le 2026-12-13, branche `feat/apparitions-natives` : l entrée `[fonds de carte]` des points d apparition des cartes natives traitée et retirée de la section 4 (3 entrées). Le même jour, une entrée neuve en section 1, les points d apparition de Forest tirés des rejeux (5 entrées).
 
 ---
 
-## 1. À faire dans LevelUp (6)
+## 1. À faire dans LevelUp (5)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -57,26 +57,15 @@ tournée ; sinon fermer l'entrée. Pièce : `.ai/annexes_backlog_1206/etape0_mes
 
 ---
 
-### [bureau/auth] Connexion Microsoft dans le navigateur : « redirect_uri » refusé par Azure
-
-**Constaté le 2026-11-11** (poste de l'utilisateur, v8.1.1). Le serveur construit `http://localhost:<port lié>/auth/xbox/callback` (`handlers/auth_browser_login.go`, port mémorisé dans `desktop/port`, 53891 sur ce poste). Microsoft répond `invalid_request … redirect_uri … not valid` : l'enregistrement Azure du client `e1cb35ab` ne porte pas `http://localhost/auth/xbox/callback` sous la plateforme « Applications mobiles et de bureau » (seule plateforme où le port est libre ; sous « Web » le port doit correspondre exactement). Rien dans le code ni dans les bases copiées ne change cette adresse. **Réglé côté Azure le 2026-11-11 par l'utilisateur** (adresse ajoutée à l'inscription) ; reste à vérifier depuis l'application une fois les services Halo revenus. Le code d'appareil avait échoué le même jour pour une autre raison : `settings.svc.halowaypoint.com/spartan-token` en dépassement de délai (service de jetons Halo injoignable ce jour-là, voir l'entrée du journal). **Mis à jour le 2026-11-30** (plan du 29 novembre, D.2) : la vérification est une ligne de l'artefact des vérifications (ordre 1011) ; l'entrée se ferme sur le constat du user.
-
----
-
-### [découvertes] Constats du plan du 8 décembre
-
-Versés le 2026-12-08 à la clôture du plan `.ai/PLAN_BACKLOG_2026-12-08.md` (section 9, détail et contexte). Aucun ne bloque
-la 8.3.0. **Pour reprendre :** un item par ligne, mesurer d'abord quand la ligne le dit.
-
-- **Accueil de Halo 5, thème clair :** le nom et le tag restent en texte clair sur un voile qui suit le thème ; peut-être illisible (ligne 1404 de l'artefact des vérifications).
-- **Tests :** `TestDifficile_Interruption_ArretPendantPersistance` (`cmd/server`, intégration) ramené de 259 s à 66 s seul le 2026-12-13 (plan du 13 décembre, A11), pas aux quelques secondes visées : six démarrages avec migrations (5 à 7 s chacun) et 10 s d'attente fixe à l'arrêt. Profil : environ 98 % du temps dans DuckDB, dont l'ouverture et la fermeture de la base à chaque lot dans `CombinedPersister.Persist` (21,6 s et 15,8 s sur 65 s de CPU, environ 0,27 s par match). **Pour reprendre :** mesurer ce coût sur un sync réel avant de garder la base ouverte entre deux lots.
-- **Web, erreurs réseau dans les tests** (plan du 13 décembre, B) : `src/app/queryClient.test.ts` (l. 56 et 84) prend encore `new TypeError(...)` pour un échec réseau ; la politique de relance accepte donc toute `TypeError`, comme le faisait le démarrage du serveur avant le correctif. Resserrer sur `NetworkFailure`.
-
----
-
 ### [sync/portages] Un film : la passe des positions du sync coupe une vie que le rejeu poursuit
 
 Noté le 2026-12-13 (plan du 13 décembre, C4). Film `1af26997` : le rejeu a 20,8 s de portage du drapeau d'un joueur que le sync n'a pas. Le rejeu porte une seule piste continue pour ce joueur (images 121 à 3719, mort à 167,2 s) ; `match_lives` coupe sa première vie à 107,6 s (cause `film_end`, passe de positions du 2026-10-17), la vie suivante démarre à 177,3 s. Le sync signale « 9 vies simultanées pour 8 joueurs ». **Pour reprendre :** comparer, pour ce joueur entre 107,6 s et 167,2 s, les positions de la passe du collecteur (`killcollector`) et celles du rejeu ; corriger si la cause est une règle générale. Les autres écarts du constat d'origine sont clos : `3efe4592` corrigé (drapeau ouvert par le script du film), le portage pendant un trou de réplication du corps (`82f29378`, 28 s) est une limite connue du placement des vies (le compter demanderait un cumul sans lecteur ou une vie prolongée au jugé), l'écart de 198 ms est introuvable.
+
+---
+
+### [fonds de carte] Points d'apparition de Forest tirés des rejeux
+
+Le fichier de variante que Halo publie pour Forest (assets `e8d56863` et `003c828e`) ne porte pas les points d'apparition joués : 12 points, dont aucun ne correspond à une vraie apparition (mesuré le 2026-12-13 sur 52 rejeux, 6 947 vies : 5 % à moins de 2 m d'un point, cap écarté de 64° en médiane ; libfilmshell lit les mêmes 12 points). La carte reste donc refusée par `apparitionsNativesRefusees` (`cmd/mapfond-build/apparitions_natives.go`) et la goutte suit le premier regard lu dans les 2 s (82 % des vies orientées). Les réapparitions observées forment 111 points (5 vies ou plus chacun), dont le cap lu et la direction du premier déplacement concordent à 0,7° près. À faire : tirer les points de Forest de ces réapparitions observées (position et cap médian par point) et les écrire au champ `spawns` du sidecar, nouvelle source à nommer (repli mesuré, pas le fichier du jeu) ; vérifier ensuite l'orientation sur les rejeux de Forest. Scarr (`btb_engine`, aucun `map.mvar` publié) pourrait suivre la même voie.
 
 ---
 
@@ -110,22 +99,11 @@ Noté le 2026-12-10 (plan du rejeu 3D, B.2 bis point 3). `projectiles[].attach.p
 
 ---
 
-## 4. Après la 8.3.0, ou bloqué faute de donnée (7)
+## 4. Après la 8.3.0, ou bloqué faute de donnée (3)
 
 Prévu pour une version suivante, ou impossible tant que le jeu ne fournit pas la donnée.
 
 ---
-
-### [rejeu 3D] Mouvements moins fluides que dans l application du contributeur
-
-Noté le 2026-12-11 (remarque du user, mise de côté par lui le même jour). Sur le même match, les mouvements des joueurs
-paraissent plus fluides dans l application du contributeur que dans le rejeu 3D de LevelUp. Piste (déduite) : dans
-LevelUp, l instant affiché vient de la boucle de lecture de la page, alors que l application du contributeur avance avec
-sa propre horloge. À mesurer d abord : pas entre deux images et instant transmis à la scène, dans les deux applications.
-
-### [rejeu 3D] Ouverture d un match : le coût propre au match domine
-
-Noté le 2026-12-12 (plan du rejeu 3D, C.5 quinquies). Mesuré dans l application de développement sur Bazaar : quand la carte et les bibliothèques sont déjà en mémoire, l ouverture d un autre match coûte encore environ 30 s : téléchargement et décodage de la couche du match (joueurs, armures, armes, environ 18 s pour près de 470 textures) et mise en chauffe (5 à 10 s). Mesures prises pendant qu un autre programme lourd occupait le poste : à refaire sur un poste au repos avant de chiffrer un gain. **Pour reprendre :** mesurer au repos, puis regarder ce qui, dans la couche du match, est commun d un match à l autre (armures et armes déjà vues) et pourrait se garder comme les bibliothèques.
 
 ### [replay/sons] Fins de partie multi-équipes par couleur — écran + annonceur — BLOQUÉS faute de donnée
 
@@ -184,36 +162,6 @@ explicite d'inventer le schéma par analogie.
 
 ---
 
-### [fonds de carte] Security Zone : plan « autres modes » refusé par le garde-fou, comprendre l'écart
-
-Noté le 2026-12-07 (demande du user).
-
-**Constat :** à l'ajout du plan par mode sans recuisson (commande `mapfond-build --plan-seul`), la famille « autres modes » de Security Zone a été refusée par le garde-fou de surface : elle diffère de 36,5 % du plan de base, pour un seuil de 25 %. La carte garde son plan habituel dans tous les modes.
-
-**À faire :** comprendre d'où vient l'écart (objets propres à un mode qui changent vraiment la surface praticable, ou défaut de lecture de la variante), puis décider : accepter ce plan par une exception datée, corriger la lecture, ou laisser la carte au plan de base.
-
-Origine : demande du user du 2026-12-07.
-
----
-
-### [fonds de carte] Points d'apparition des cartes natives : rien n'est écrit aujourd'hui
-
-Noté le 2026-12-07 (demande du user).
-
-**Constat :** `mapfond-build --apparitions-seul` ajoute les points d'apparition aux fonds des cartes Forge, mais n'écrit rien pour les cartes natives (celles lues dans les modules du jeu). Les fonds publiés des cartes natives n'ont donc pas de points d'apparition.
-
-Les variantes des cartes natives portent ces points. On les rapatrie avec `mapnav-fetch -fichier map.mvar` (appel anonyme). L'aperçu du 7 décembre les a dessinés à partir de ces variantes, hors du dépôt.
-
-Limite connue : 28 variantes rapatriées sur 35. Environ 7 sont refusées parce que leur nombre d'objets diffère de celui du catalogue (la jointure entre catalogue et variante casse). Ces cartes resteraient sans points tant que cette jointure n'est pas comprise.
-
-**À faire :** écrire le chemin natif de `--apparitions-seul` : lecture de la variante, projection dans le calage publié du fichier annexe du fond, écriture du seul champ des apparitions, avec un test. Puis l'appliquer aux fonds natifs, sans recuire.
-
-**Effort : moyen.**
-
-Origine : demande du user du 2026-12-07.
-
----
-
 ### [rejeu 3D/sync] Savoir qu'un match commence, et sur quelle carte, pour préparer la carte 3D pendant le match
 
 Noté le 2026-11-30 (lot « lectures pendant le rattrapage », plan `.ai/PLAN_LECTURES_PENDANT_RATTRAPAGE_2026-11-30.md`).
@@ -245,6 +193,7 @@ Réglages Discord sans interrupteur web : relais du coach, rejeu prêt, reconnex
 
 | Date | Item |
 |------|------|
+| 2026-12-13 | **[plan du 13 décembre] Petits points, décodeur, éliminations parfaites et points d'apparition des cartes natives** — plan `.ai/PLAN_BACKLOG_2026-12-13.md` fusionné dans `release/v8.3.0`, CI verte : éliminations parfaites lues dans les médailles de l'API seules, 10 constats du bloc du 8 décembre, 5 entrées de la section 3, 4 de la section 4, l'entrée `[films]` et une puce de la section « précision » traités ; retry des requêtes web limité aux erreurs passagères, plaque Halo 5 qui suit le thème ; entrées retirées sur décision du user (deux du rejeu 3D, Security Zone, test lent, Azure suivi par la vérification à l'écran). Points d'apparition de 18 cartes de 343 versés au champ `spawns` des fonds (2 159 points, branche `feat/apparitions-natives`) ; Forest refusée après mesure sur 52 rejeux (entrée neuve en section 1), Scarr sans fichier publié. Rattrapages des rôles et régénération du parc avec la release (registre des reports). |
 | 2026-12-13 | **[précision] Affichage de la précision générale, par arme et tête / corps** (plan `.ai/PLAN_PRECISION_AFFICHAGE_2026-12-11.md`, branche `feat/precision-affichage`) — un seul bloc « Précision » (barre tête / corps / manqué) sur la vue du match (Arsenal), Sessions et leur comparaison, Synthèse, Escouade, Séries temporelles (deux axes) et Tendances (carte de chaleur) ; touches à la tête rangées par arme (colonne `head_hits`, révision de projection `2026-12-12.1`, rattrapage au démarrage) ; anciens blocs et code mort retirés ; revues Sonnet (back, front) et finale Fable, constats corrigés ou notés (section 11 du plan). Restent les vérifications à l'écran (`prec-*`, ordre 1460 à 1467). |
 | 2026-12-09 | **[précision] Lot du décodeur v1.10.0** (plan `.ai/V8.3/PLAN_PRECISION_V110_2026-12-09.md`, branche `fix/precision-v110` du dépôt du décodeur, fusionnée par la session du rejeu 3D avant sa v1.10.0) — trois entrées de la section « précision » traitées : tirs d'avant le premier tir écrit (comptés quand une rafale de véhicule est écrite avant), saut de numérotation de 084a804d (deux règles générales de la numérotation, plus le message d'une arme hors du jeu écarté), porte des munitions et Rayon sur un film dérivé (aucun film réel ne le reproduit sur 1 465, pas de code). Tourelles du Warthog, du Wasp et du Wraith comptées, Falcon et Scorpion en part exacte ; chaque part estimée est un repli nommé avec son critère de retrait. Cinq films témoins : écart des tirs à l'API divisé par deux (13 838 à 6 483), joueurs à 3 % de l'API de 39 à 61. Contrôle des 19 films de référence : NUL (le gate compilait la tête sans GOWORK, donc avec le décodeur v1.9.5 : schéma 130 des deux côtés) ; vrai résultat au point A.7.3 du plan du rejeu 3D (130 -> 151, banc FAUX sur 17 témoins, replis de précision acceptés temporairement par le user le 09/12). |
 | 2026-12-09 | **[quick wins du 9 décembre] Constats du plan du 8 décembre et `.gitattributes` des briques** (plan `.ai/PLAN_QUICK_WINS_2026-12-09.md`) — traités et fusionnés dans `release/v8.3.0` : état vide des rôles MVP / LVP qui dit la vraie cause (joueur absent de la passe, films pas encore lus, échec de lecture sans faux « pas de film ») ; seule une erreur de `fetch` compte comme panne réseau ; erreur serveur d'une page déjà chargée relancée toutes les 30 s, sans double essai ; verrou de fichier de Windows en français reconnu ; test de la marque de rejeu des notes dans `engine.run` ; migration de la fenêtre des rejets complétée sur un état partiel ; test de `SceneMount` sans poignée ; quatre erreurs avalées journalisées ; commentaire orphelin retiré ; `.gitattributes` posé sur `halo-infinite-files-reader` (PR #8) et `halo-api` (PR #6). |

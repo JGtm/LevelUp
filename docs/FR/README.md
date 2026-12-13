@@ -402,9 +402,12 @@ reçues.
 
 ## Remerciements
 
-LevelUp parle aux services Halo via son propre client Go — aucune bibliothèque d'API Halo tierce. Les travaux ci-dessous sont des références dont nous avons appris, pas du code embarqué :
+LevelUp parle aux services Halo via son propre client Go — aucune bibliothèque d'API Halo tierce.
 
-- **Andy Curtis** ([acurtis166](https://github.com/acurtis166)) pour [SPNKr](https://github.com/acurtis166/SPNKr) — points d'entrée et format du film Theater
+- **Jordan Hewitt** ([llampwall](https://github.com/llampwall)) pour [Installation 08](https://github.com/llampwall/installation-08) — la scène du rejeu 3D de l'application de bureau, intégrée par notre fork public [Hindsight](https://github.com/JGtm/installation-08) (AGPL-3.0)
+
+Les travaux ci-dessous sont des références dont nous avons appris, pas du code embarqué :
+
 - **Den Delimarsky** ([dend](https://github.com/dend)) pour [Grunt](https://github.com/dend/grunt) et [OpenSpartan](https://github.com/OpenSpartan) — documentation communautaire et voie d'import OpenSpartan
 - **Gravemind2401** ([Gravemind2401](https://github.com/Gravemind2401)) pour [Reclaimer](https://github.com/Gravemind2401/Reclaimer) — formats de fichiers de cartes, référence de notre décodeur de géométrie
 

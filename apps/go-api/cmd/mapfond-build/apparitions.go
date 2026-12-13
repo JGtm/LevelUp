@@ -9,9 +9,10 @@ package main
 // fichiers du jeu expose déjà `Object.Flags` (ce champ `m_type`) et `Object.Forward` : aucune brique n'est
 // modifiée.
 //
-// Seules les cartes Forge (`himap.CartesForge`) ont des points : la variante d'une carte native
-// (`<carte>_<dossier>.mvar` du dépôt de variantes) est un fichier vide de 0 octet, que `mapvar.Parse` refuse (20 variantes sur
-// 114 du dépôt, toutes natives), et une carte native est laissée sans point.
+// Une carte Forge lit ses points dans sa variante du dépôt de variantes ; une carte native dans les variantes de ses
+// assets rapatriées par `mapnav-fetch -fichier map.mvar` (apparitions_natives.go), car les fichiers
+// `<carte>_<dossier>.mvar` du dépôt pour les cartes natives sont vides (0 octet) et `mapvar.Parse` les refuse. Une
+// carte native dont aucun asset ne publie de variante reste sans point, avec sa raison dans le bilan.
 
 import (
 	"context"
@@ -32,7 +33,8 @@ import (
 // variantes lisibles du dépôt, trois identifiants de type seulement.
 const typeObjetApparitionJoueur uint8 = 7
 
-// errVarianteNativeIllisible : la raison pour laquelle une carte native est laissée sans point.
+// errVarianteNativeIllisible : la raison pour laquelle une carte native est laissée sans point quand aucun de ses
+// assets n'a de variante lisible.
 var errVarianteNativeIllisible = fmt.Errorf("variante de carte native illisible par mapvar : %w", os.ErrNotExist)
 
 // Précision d'écriture d'un point : le millimètre pour la position, le centième de degré pour le cap.
@@ -82,12 +84,11 @@ func arrondiA(v, facteur float64) float64 {
 	return r
 }
 
-// ajouteApparitions pose, dans le sidecar publié de chaque carte Forge retenue, les points d'apparition de
-// sa variante. Rien d'autre ne bouge : ni image, ni calage, ni plan, ni relief. Une carte sans sidecar ou
-// sans variante est laissée intacte, comme toutes les cartes natives (leur variante n'est pas lisible).
-// L'avis (`-avis`) ne décide pas ici : le fond n'est pas touché.
+// ajouteApparitions pose, dans le sidecar publié de chaque carte retenue, les points d'apparition de sa variante.
+// Rien d'autre ne bouge : ni image, ni calage, ni plan, ni relief. Une carte sans sidecar ou sans variante lisible
+// est laissée intacte. L'avis (`-avis`) ne décide pas ici : le fond n'est pas touché.
 func (e *environnement) ajouteApparitions(ctx context.Context) bilanSeul {
-	return e.parcourtLesCartes(ctx, e.ajouteApparitionsForge, e.laisseUneNativeSansApparitions)
+	return e.parcourtLesCartes(ctx, e.ajouteApparitionsForge, e.ajouteApparitionsNative)
 }
 
 // ajouteApparitionsForge refait les points d'une carte Forge.
@@ -97,11 +98,6 @@ func (e *environnement) ajouteApparitionsForge(ctx context.Context, carte himap.
 		err = e.refaitLesApparitions(ctx, c, b)
 	}
 	e.noteResultat(ctx, b, carte.MapID, []string{carte.Nom}, err)
-}
-
-// laisseUneNativeSansApparitions note une carte native comme laissée intacte : sa variante n'est pas lisible.
-func (e *environnement) laisseUneNativeSansApparitions(ctx context.Context, c cible, b *bilanSeul) {
-	e.noteResultat(ctx, b, c.cle, c.noms, errVarianteNativeIllisible)
 }
 
 // refaitLesApparitions réécrit le sidecar publié de la carte avec les points de `c` (aucun : le champ est

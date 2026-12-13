@@ -15,12 +15,29 @@
 - **Décision technique** (user, 13/12 : « vas y go ») : les zones du corps se codent dans la 8.3.0, branche `feat/precision-zones`. Le user ne les avait jamais repoussées ; le report venait d'une session tierce, noté à tort comme sa décision dans le plan précédent. Réponses du user : la tête = là où vont les touches, bonus ou non (liste figée des armes sans tête retirée) ; barre découpée par zone partout.
 - **Résultats observés** : étape 0 par Fable (`.ai/annexes_precision_zones/etape0.md`) : dix rejeux à zones sur le poste ; 91,4 % des touches ont une zone ; zone tête = 8,5 fois la catégorie `Headshot` (BR75 34,0 % contre 4,6 %) ; aucun repli sur `Headshot`.
 - **Conclusion / prochaine étape** : pistes B1 (données), B2 (calcul) et F1 (silhouette) lancées en parallèle.
+## [2026-12-13] Points d'apparition des cartes natives dans les fonds publiés - Complété (branche `feat/apparitions-natives`, non poussée)
+
+- **Décision technique** (user, 13/12) : `mapfond-build --apparitions-seul` lit les points des cartes natives dans les variantes de leurs assets (`<map_id>.mvar` rapatriées par `mapnav-fetch -fichier map.mvar`, désignées par `--variantes-natives`) et n'écrit que le champ `spawns`. Règle pour plusieurs variantes d'une carte : la variante qui a le plus de fermants étiquetés par mode sert de base (celle du plan par mode), complétée des points des autres variantes à 2 m ou plus d'un point déjà gardé. La cuisson complète d'une carte native écrit les mêmes points (une recuisson ne les retire pas). `forest` est refusée (liste datée dans `apparitions_natives.go`).
+- **Résultats observés** : mesure sur 729 rejeux du poste (78 153 vies ; vie rattachée à un point à moins de 2 m, premier cap lu sous 2 s comparé à l'axe) : variante la plus fournie 89,6 % rattachées, 1,5 % à plus de 45 degrés ; union dédoublonnée 89,9 %, 1,5 % ; base par fermants plus complément 89,9 %, 1,4 %, écart médian 0,17 degré (retenue : elle corrige Live Fire, où la variante la plus fournie laisse 2,9 % des vies à plus de 45 degrés contre 1,5 %). Même repère que les cartes Forge, sans projection (écart médian de 0,1 à 0,4 degré sur 18 cartes). Forest : 12 points, 207 vies sur 4 916 rattachées, écart médian 64 degrés, donc refusée. 18 fonds natifs publiés gagnent 2 159 points ; `btb_engine` (Scarr) reste sans point, son seul asset ne publie pas de `map.mvar` (7 assets sur 35 sont dans ce cas) ; `forest` reste sans point (mesure). La jointure catalogue/variante qui échoue pour six assets ne gêne pas la lecture des points (lus quand même, journalisés) : concordance de ces cartes dans la norme. Appliqué carte par carte ; seul `spawns` change (les autres champs identiques, images et plans inchangés par empreinte). Le sidecar est lu à chaque requête par le serveur et le document de rejeu ne porte pas les points : aucune régénération de rejeu nécessaire.
+- **Conclusion / prochaine étape** : entrée du backlog retirée. À remesurer si un rejeu neuf contredit une carte (la liste des refus est datée).
+
+## [2026-12-13] README : remerciements mis à jour (rejeu 3D crédité) - Complété
+
+- **Décision technique** (user, 13/12) : la courte section des remerciements des deux README (EN et FR) retire Andy Curtis, qui reste crédité dans `docs/ACKNOWLEDGMENTS.md`, et ajoute Jordan Hewitt (llampwall) pour la scène du rejeu 3D (Installation 08, intégrée par le fork public Hindsight, AGPL-3.0). La phrase « pas du code embarqué » ne couvre plus que les références, puisque la scène est livrée dans le bureau.
+- **Résultats observés** : nom et liens repris de `apps/desktop/THIRD_PARTY_NOTICES.md` et de `docs/ACKNOWLEDGMENTS.md` ; liens non ouverts en ligne.
+- **Conclusion / prochaine étape** : aucune.
 
 ## [2026-12-13] Précision : l'Avenger compte la tête - Complété
 
 - **Décision technique** (user, 13/12 : « c'est une SMG donc des têtes sont possibles ») : le MA5K Avenger quitte la liste figée des armes sans tête, sous ses deux clés (registre et identifiant de film). Le Mutilateur reste sans tête (arme explosive, comme le M41, le Crémateur et l'Hydra).
 - **Résultats observés** : données compatibles (au taux du MA40, 0,059 %, 1,8 tête attendue sur 3 095 touches ; 0 vue, probabilité environ 16 %). Tests verts : `games/mappings` (liste attendue mise à jour, Avenger dans les armes à tête), `api/wire`, `analysis/weaponprecision`, `service/weaponprecisionload`, `archlint` ciblé. Annexe `etape0.md` complétée.
 - **Conclusion / prochaine étape** : question de l'Avenger close. Aucun geste en prod : la liste est lue au démarrage.
+## [2026-12-13] Deux petits constats web traités, entrées du backlog retirées sur décision du user - Complété
+
+- **Décision technique** : la relance automatique d'une requête sans donnée suit le classement unique des erreurs (`classifyApiError`) : une `TypeError` nue est une erreur de programmation, plus rejouée ; seul l'échec de `fetch` marqué par le client l'est. Accueil Halo 5 : le nom et le tag suivent le thème, comme le voile qui les porte sur le nameplate (texte clair seulement sur une image de plaque).
+- **Résultats observés** : les deux tests neufs échouent sur l'ancien code et passent sur le nouveau ; vitest de `home`, `app`, `lib/api`, `routes` vert (422 tests), tsc 0, eslint 0.
+- **Conclusion / prochaine étape** : retirés du backlog sur décision du user (13/12) : les deux entrées de mesure du rejeu 3D, Security Zone ; l'entrée Azure, déjà réglée côté Azure le 11/11, ne vit plus que comme vérification à l'écran (ligne 1011 de l'artefact).
+
 ## [2026-12-13] Backlog du 13 décembre : plan exécuté, fusionné dans la release - Complété
 
 - **Décision technique** (user, 13/12) : la médaille Perfect se lit dans les médailles de l API officielle seules, plus dans le film (retour en arrière des deux commits qui la déduisaient ; colonnes `perfect_kills` / `perfect_read` laissées en base sans écrivain ni lecteur) ; la courbe des rôles garde les instants du film dans ses tranches, le total final reste celui de l API. Le pilote pose les tags des briques et du fork et fusionne dans la release ; ni `main` ni prod.
@@ -123235,3 +123252,8 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 - **Colonnes** : gardées en base sans écrivain ni lecteur. DuckDB 1.5.6 refuse `DROP COLUMN` (Dependency Error) sur une table à clé primaire et index, ce que sont `match_usage_players` et `match_usage_films`.
 - **Révisions** : `UsageLevelUpRev` lu4, `roletimeline.Rev` 3 ; les valeurs lu3 et 2 ont été rangées en base, donc ne sont pas réutilisées. Rattrapage : `levelup backfill-usage-summary` et `backfill-role-timeline`.
 - **A2** : le constat (film illisible après recuisson, retombée sur l'ancien compte) ne concernait que les éliminations parfaites du film ; éteint par A1.
+
+## [2026-12-13] Points d'apparition de Forest : retirés après mesure sur les rejeux - Complété
+
+- **Décision** : le user délègue le jugement (« tu peux juger toi-même ? »). Mesure sur 52 rejeux de Forest (6 947 vies, les deux versions jouées de la carte) : 5 % des vies naissent à moins de 2 m d'un des 12 points publiés, distance médiane au plus proche 6 m, cap écarté de 64° en médiane. Les vraies apparitions forment 111 points (5 vies ou plus chacun), le cap lu et la direction du premier déplacement concordent à 0,7° près. La variante publiée ne porte pas les apparitions jouées : retour au refus (annulation du commit de la veille au soir).
+- **Suite** : aucune. Piste possible, non engagée : tirer les points de Forest des rejeux eux-mêmes.

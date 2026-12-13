@@ -82,6 +82,21 @@ describe('HomeSpartanIdentityBanner — bannière synthétisée (capability spar
     expect(screen.getByTestId('home-spartan-gamertag')).toHaveTextContent('JGtm')
   })
 
+  it('nameplate Halo 5 : nom et tag suivent le thème, comme le voile qui les porte', () => {
+    act(() => {
+      useAppShellStore.setState({
+        currentTitleSlug: 'halo_5',
+        availableTitles: [title('halo_5', ['spartan_customizer'])],
+      })
+    })
+    renderBanner()
+    for (const id of ['home-spartan-gamertag', 'home-spartan-id-value']) {
+      const texte = screen.getByTestId(id)
+      expect(texte).toHaveClass('text-foreground')
+      expect(texte).not.toHaveClass('text-on-scrim')
+    }
+  })
+
   it('capability absente + bannière image : fond image, ni nameplate ni backdrop synthétisés', () => {
     act(() => {
       useAppShellStore.setState({

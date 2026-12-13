@@ -71,8 +71,9 @@ export function HomeSpartanIdentityBanner({
   // Image de plaque qui échoue à charger : traitée comme absente (fond synthétisé, texte du thème).
   const [urlEnEchec, setUrlEnEchec] = useState<string | null>(null)
   const activeBannerUrl = bannerUrl !== null && bannerUrl !== urlEnEchec ? bannerUrl : null
-  // Texte clair seulement sur une image (ou le nameplate Halo 5) ; sans image, le fond suit le thème.
-  const texteIdentite = activeBannerUrl || synthesizeBanner ? 'text-on-scrim' : 'text-foreground'
+  // Texte clair seulement sur une image. Sans image, et sur le nameplate Halo 5 couvert à gauche d'un voile qui suit le
+  // thème, le texte suit le thème lui aussi : un texte clair sur le voile du thème clair serait illisible.
+  const texteIdentite = activeBannerUrl ? 'text-on-scrim' : 'text-foreground'
   const labels = spartanText.labels
 
   const careerRank = spartanIdentity.career_rank ?? null

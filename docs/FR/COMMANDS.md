@@ -934,8 +934,8 @@ rangées) :
 2. **Refaire le plan sans recuire** (`--plan-seul`) — le plan des murs et l'image plan des sidecars déjà publiés.
 3. **Ajouter le relief sans recuire** (`--relief-seul`) — l'image et les données du relief des fonds déjà publiés, et
    deux champs du sidecar. Exclut `--plan-seul`.
-4. **Ajouter les points d'apparition des joueurs sans recuire** (`--apparitions-seul`) — le champ `spawns` des sidecars
-   déjà publiés. Exclut `--plan-seul` et `--relief-seul`.
+4. **Ajouter les points d'apparition des joueurs sans recuire** (`--apparitions-seul`, cartes natives avec
+   `--variantes-natives`) — le champ `spawns` des sidecars déjà publiés. Exclut `--plan-seul` et `--relief-seul`.
 5. **Produire le tableau avant / après** (`--rapport-tsv`, avec `--avant-dir`) — une ligne TSV par carte traitée, à côté
    d'une cuisson ou de l'un des trois gestes « seul ».
 6. **Ajouter les images « Satellite » publiées** (`--vue3d-seul`, avec `--vue3d-depuis`) — les images 3D de dessus et
@@ -1026,15 +1026,23 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint" --
 
 ```bash
 CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>" --out-dir /tmp/spawns   # sidecars à compléter
+# cartes natives : rapatrier d'abord les variantes de leurs assets (appel anonyme), puis les désigner au geste
+go run ./cmd/mapnav-fetch -fichier map.mvar -depuis-fichier ids.txt -out-dir /tmp/variantes-natives     # <map_id>.mvar
+CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --forge=false --maps "ctf_bazaar" --variantes-natives /tmp/variantes-natives --out-dir /tmp/spawns
 ```
 
-- Ne cuit rien et n'a pas besoin de l'image du fond : pour chaque carte Forge retenue dont le sidecar est publié dans
-  `--out-dir` et dont la variante `.mvar` est au dépôt de variantes, il écrit le champ `spawns` du sidecar (les objets de la
-  variante dont le type, `Object.Flags`, vaut 7, en `{x, y, z, h}` : mètres dans le repère monde, `h` le cap de l'axe
-  « avant » en degrés dans [0, 360[) par `internal/mapfondsidecar`, et laisse tous les autres champs identiques à
-  l'octet. Une cuisson complète écrit le même champ. Une carte sans sidecar ou sans variante est laissée intacte ; une carte
-  native est toujours laissée sans point (son fichier de variante du dépôt est vide, 0 octet). Une variante sans point
-  d'apparition retire le champ.
+- Ne cuit rien et n'a pas besoin de l'image du fond : pour chaque carte retenue dont le sidecar est publié dans
+  `--out-dir`, il écrit le champ `spawns` du sidecar (les objets de la variante dont le type, `Object.Flags`, vaut 7, en
+  `{x, y, z, h}` : mètres dans le repère monde, sans projection, `h` le cap de l'axe « avant » en degrés dans [0, 360[)
+  par `internal/mapfondsidecar`, et laisse tous les autres champs identiques à l'octet. Une cuisson complète écrit le
+  même champ. Une carte Forge lit sa variante `.mvar` du dépôt de variantes ; une carte native lit les variantes de ses
+  assets du catalogue dans `--variantes-natives` (`<map_id>.mvar` : les fichiers du dépôt pour les cartes natives sont
+  vides, 0 octet). Plusieurs variantes pour une carte native (classée, non classée, variantes de mode) : la variante qui
+  porte le plus de fermants étiquetés par mode sert de base (celle du plan par mode), complétée des points des autres
+  variantes qui ne sont pas à moins de 2 m d'un point déjà gardé (règle mesurée sur les rejeux, ADR 0048). Une carte
+  sans sidecar, ou dont aucun asset ne publie de variante, est laissée intacte et le journal nomme chaque asset avec sa
+  raison (7 des 35 assets natifs ne publient pas de `map.mvar` : la carte `btb_engine` reste sans point) ; `forest` est
+  refusée (ses points ont été mesurés faux). Une variante sans point d'apparition retire le champ.
 - Crédit : le type et l'axe sont lus comme le fait libfilmshell (Den Delimarsky, OpenSpartan, MIT), voir l'ADR 0048.
 - Lancer `go run ./cmd/mapfond-webp -convertir` ensuite seulement si des images ont été cuites ; ce geste ne change aucune image.
 

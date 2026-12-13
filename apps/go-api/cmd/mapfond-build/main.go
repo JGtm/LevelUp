@@ -31,7 +31,8 @@
 //     plan et le calage ne bougent pas. Une cuisson complète refait aussi le relief.
 //     CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint"
 //  4. AJOUTER LES POINTS D'APPARITION SANS RECUIRE : les points d'apparition de joueur de la variante de
-//     chaque carte Forge (champ `spawns`), rien d'autre ne bouge dans le sidecar publié.
+//     chaque carte (champ `spawns`), rien d'autre ne bouge dans le sidecar publié. Une carte native les lit
+//     dans les variantes de ses assets (`--variantes-natives`, rapatriées par `mapnav-fetch -fichier map.mvar`).
 //     CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>"
 //  5. VERSER LES IMAGES « VUE 3D » : copie dans le dossier des fonds les images rendues sur le poste (`<cle>.vue3d.webp`)
 //     et nomme chacune dans le sidecar de son fond (champ `vue3d`) ; une image PNG, périmée ou aux mauvaises

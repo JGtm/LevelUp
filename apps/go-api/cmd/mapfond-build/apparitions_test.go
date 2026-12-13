@@ -170,7 +170,7 @@ func TestRefaitLesApparitionsSansSidecarLaisseLaCarteIntacte(t *testing.T) {
 }
 
 // Une carte Forge dont la variante est absente de l'outillage est laissée intacte : son sidecar n'est pas
-// réécrit. Les cartes natives, dont la variante n'est pas lisible, le sont toutes.
+// réécrit (une carte native sans variante lisible l'est aussi : apparitions_natives_test.go).
 func TestAjouteLesApparitionsLaisseIntacteUneCarteSansVariante(t *testing.T) {
 	if len(himap.CartesForge) == 0 {
 		t.Skip("aucune carte Forge declaree")
