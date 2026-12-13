@@ -26,6 +26,7 @@ type Registry struct {
 	playlistLabels map[string]*PlaylistLabelSet
 	regulation     map[string]*RegulationSet
 	mapVariants    map[string]*MapVariantSet
+	weaponNames    map[string]*WeaponNameSet
 }
 
 // NewRegistry crée un registre vide.
@@ -39,6 +40,7 @@ func NewRegistry() *Registry {
 		playlistLabels: make(map[string]*PlaylistLabelSet),
 		regulation:     make(map[string]*RegulationSet),
 		mapVariants:    make(map[string]*MapVariantSet),
+		weaponNames:    make(map[string]*WeaponNameSet),
 	}
 }
 
@@ -196,6 +198,11 @@ func (r *Registry) LoadFromConfigDir(repoRoot string, slugs []string, logger *sl
 			)
 		}
 
+		// weapon_names.toml — optionnel : noms d'armes et liste figée des armes sans tête.
+		if err := r.loadWeaponNames(slug, mappingsDir, logger); err != nil {
+			errs = append(errs, err)
+		}
+
 		// constants.toml — optionnel ; section [endpoints] (MT-01). Au niveau
 		// du dossier titre (pas mappings/), aligné sur le constants.toml
 		// documentaire existant.
@@ -215,6 +222,30 @@ func (r *Registry) LoadFromConfigDir(repoRoot string, slugs []string, logger *sl
 		}
 	}
 	return errs
+}
+
+// loadWeaponNames charge le fichier des noms d'armes d'un titre et le range ; absent, il ne range rien.
+func (r *Registry) loadWeaponNames(slug, mappingsDir string, logger *slog.Logger) error {
+	path := WeaponNamesPath(mappingsDir)
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	set, err := LoadWeaponNamesFromFile(path)
+	if err != nil {
+		logger.Error("mappings_validation_failed", "title_slug", slug, "path", path, "err", err)
+		return fmt.Errorf("load weapon_names %s: %w", slug, err)
+	}
+	r.mu.Lock()
+	r.weaponNames[slug] = set
+	r.mu.Unlock()
+	logger.Info("mappings_loaded",
+		"title_slug", slug,
+		"kind", "weapon_names",
+		"weapons_count", len(set.names),
+		"without_head_declared", set.WithoutHeadDeclared(),
+		"schema_version", set.SchemaVersion(),
+	)
+	return nil
 }
 
 func loadAssetsIfExists(path string) (*AssetMappingSet, error) {
@@ -328,6 +359,15 @@ func (r *Registry) GetPlaylistLabels(slug string) (*PlaylistLabelSet, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	v, ok := r.playlistLabels[slug]
+	return v, ok
+}
+
+// GetWeaponNames retourne le WeaponNameSet d'un titre s'il a été chargé (noms d'armes et liste figée des
+// armes sans tête).
+func (r *Registry) GetWeaponNames(slug string) (*WeaponNameSet, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	v, ok := r.weaponNames[slug]
 	return v, ok
 }
 

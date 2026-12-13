@@ -3,9 +3,9 @@
 //
 // Contrat : hors de ce paquet, du paquet qui implémente les lectures (platform/duckdb) et de leur déclaration
 // (port), aucun fichier de production n'appelle LoadWeaponAccuracyByMatch,
-// LoadMatchShotCounters ni LoadWeaponHeadTotals. Les six pages (match, Sessions, Synthèse, Escouade, Séries,
-// Tendances) passent par weaponprecisionload.Load, qui porte la journalisation de la dégradation best-effort
-// et la porte de titre des têtes. Une septième page n'ajoute pas un septième chargement : elle appelle le
+// LoadMatchShotCounters. Les six pages (match, Sessions, Synthèse, Escouade, Séries, Tendances) passent par
+// weaponprecisionload.Load, qui porte la journalisation de la dégradation best-effort et la porte de titre
+// des têtes. Une septième page n'ajoute pas un septième chargement : elle appelle le
 // helper. Le parcours lit l'AST : un commentaire ou une chaîne qui cite un nom ne compte pas.
 //
 // Mutation qui doit le faire rougir : appeler `repo.LoadWeaponAccuracyByMatch(...)` depuis un service.
@@ -22,7 +22,6 @@ import (
 var lecturesDePrecisionParArme = map[string]bool{
 	"LoadWeaponAccuracyByMatch": true,
 	"LoadMatchShotCounters":     true,
-	"LoadWeaponHeadTotals":      true,
 }
 
 // cheminsDeChargementDePrecision : les dossiers (chemins de garde-rail) autorisés à les appeler.
@@ -88,10 +87,10 @@ func TestChargementDePrecisionUnique(t *testing.T) {
 
 func TestChargementDePrecisionUnique_AutoPreuve(t *testing.T) {
 	avec := parseGoSnippet(t, "internal/service/x.go",
-		"package service\nfunc f(r R) { r.LoadWeaponAccuracyByMatch(); _ = r.LoadMatchShotCounters }\nfunc g(r R) { r.LoadWeaponHeadTotals() }\n")
+		"package service\nfunc f(r R) { r.LoadWeaponAccuracyByMatch(); _ = r.LoadMatchShotCounters }\nfunc g(r R) { r.LoadMatchShotCounters() }\n")
 	sans := parseGoSnippet(t, "internal/service/y.go",
-		"package service\n// r.LoadWeaponAccuracyByMatch()\nfunc LoadWeaponAccuracyByMatch() {}\nvar s = \"r.LoadWeaponHeadTotals()\"\nfunc h() { LoadWeaponAccuracyByMatch() }\n")
-	if got := strings.Join(appelsDeLectureDePrecision(avec), ","); got != "LoadWeaponAccuracyByMatch,LoadWeaponHeadTotals" {
+		"package service\n// r.LoadWeaponAccuracyByMatch()\nfunc LoadWeaponAccuracyByMatch() {}\nvar s = \"r.LoadMatchShotCounters()\"\nfunc h() { LoadWeaponAccuracyByMatch() }\n")
+	if got := strings.Join(appelsDeLectureDePrecision(avec), ","); got != "LoadMatchShotCounters,LoadWeaponAccuracyByMatch" {
 		t.Errorf("appels relevés = %q", got)
 	}
 	if got := appelsDeLectureDePrecision(sans); len(got) != 0 {

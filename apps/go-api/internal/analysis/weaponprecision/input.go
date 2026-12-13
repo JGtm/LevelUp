@@ -22,8 +22,9 @@ type Input struct {
 	Matches  []ScopeMatch
 	Rows     []domain.WeaponPrecisionRow
 	Counters []domain.MatchShotCounter
-	// HeadCapable : armes à tête (HeadCapableWeapons), mêmes clés que WeaponPrecisionRow.WeaponID.
-	HeadCapable map[string]bool
+	// Headless : armes SANS tête du titre (liste figée de son manifeste), mêmes clés que
+	// WeaponPrecisionRow.WeaponID. Toute arme absente est à tête : une arme neuve montre la part des têtes.
+	Headless map[string]bool
 	// HeadsAvailable : le titre fournit la tête (faux pour Halo 5).
 	HeadsAvailable bool
 	// Label résout le libellé d'une arme dans la langue de la requête ; false écarte l'arme (sans
@@ -139,13 +140,13 @@ func (md *matchData) totals() matchTotals {
 	return t
 }
 
-// headBase retourne, pour un match aux têtes connues, les têtes et les touches des armes à tête, puis les
-// touches de toutes les armes.
-func (md *matchData) headBase(capable map[string]bool) (head, base, all float64) {
+// headBase retourne, pour un match aux têtes connues, les têtes et les touches des armes à tête (toute arme
+// hors de `headless`), puis les touches de toutes les armes.
+func (md *matchData) headBase(headless map[string]bool) (head, base, all float64) {
 	for _, id := range md.ids {
 		c := md.weapons[id]
 		all += c.hits
-		if capable[id] {
+		if !headless[id] {
 			head += c.head
 			base += c.hits
 		}

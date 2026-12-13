@@ -1,5 +1,5 @@
 // Package duckdb — weapon_accuracy_bymatch_repo.go : lectures par (match, joueur, arme) de la précision par
-// arme, totaux de têtes de la base et compteur du jeu (port.WeaponAccuracyRepository).
+// arme et compteur du jeu (port.WeaponAccuracyRepository).
 //
 // Source film : la vue match_weapon_accuracy_latest (dernière passe entière par match, ADR 0026), jamais la
 // table brute. Source native (Halo 5) : la table weapon_accuracy. Un titre n'alimente qu'une source ; les
@@ -19,7 +19,6 @@ import (
 	"strings"
 	"time"
 
-	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
@@ -77,76 +76,6 @@ func (r *WeaponAccuracyRepo) LoadWeaponAccuracyByMatch(
 	raw := append(native, film...)
 	meta := r.resolveIDsMeta(ctx, slug, matchWeaponIDs(raw))
 	return foldMatchWeaponRows(ctx, raw, meta), nil
-}
-
-// LoadWeaponHeadTotals rend les totaux de touches et de têtes par arme sur toute la base du titre. Ils se
-// lisent une fois puis se gardent (weapon_head_totals_cache.go) : une page ne relit pas la table entière.
-func (r *WeaponAccuracyRepo) LoadWeaponHeadTotals(
-	ctx context.Context, slug string,
-) ([]weaponprecision.WeaponHeadTotal, error) {
-	return cachedHeadTotals(ctx, r.pdb, slug, func(ctx context.Context) ([]weaponprecision.WeaponHeadTotal, error) {
-		return r.queryWeaponHeadTotals(ctx, slug)
-	})
-}
-
-// queryWeaponHeadTotals lit les totaux de touches et de têtes par arme sur toute la base du titre.
-func (r *WeaponAccuracyRepo) queryWeaponHeadTotals(
-	ctx context.Context, slug string,
-) ([]weaponprecision.WeaponHeadTotal, error) {
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	db, release, err := r.pdb.SharedReadDB().Get(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("WeaponAccuracyRepo.LoadWeaponHeadTotals: shared reader: %w", err)
-	}
-	defer release()
-	// Seules les lignes suffisantes aux têtes connues entrent : une ligne aux têtes inconnues ne dit rien
-	// de la part des têtes de l'arme et la diluerait.
-	dbRows, err := db.QueryContext(ctx, `
-SELECT a.weapon_id,
-       SUM(LEAST(a.hits, a.shots))::DOUBLE AS hits,
-       SUM(a.head_hits)::BIGINT            AS head_hits
-FROM match_weapon_accuracy_latest a
-WHERE a.sufficient AND a.head_hits IS NOT NULL
-GROUP BY a.weapon_id`)
-	if err != nil {
-		if isTableNotFoundErr(err) {
-			return nil, games.ErrCapabilityNotSupported
-		}
-		slog.ErrorContext(ctx, "WeaponAccuracyRepo: head totals query failed", "slug", slug, "err", err)
-		return nil, fmt.Errorf("WeaponAccuracyRepo.LoadWeaponHeadTotals: query: %w", err)
-	}
-	defer dbRows.Close()
-	type total struct {
-		id   int64
-		hits float64
-		head int64
-	}
-	var totals []total
-	ids := make([]int64, 0, 64)
-	for dbRows.Next() {
-		var (
-			id UBigint
-			t  total
-		)
-		if err := dbRows.Scan(&id, &t.hits, &t.head); err != nil {
-			return nil, fmt.Errorf("WeaponAccuracyRepo.LoadWeaponHeadTotals: scan: %w", err)
-		}
-		t.id = id.Int64()
-		totals = append(totals, t)
-		ids = append(ids, t.id)
-	}
-	if err := dbRows.Err(); err != nil {
-		return nil, fmt.Errorf("WeaponAccuracyRepo.LoadWeaponHeadTotals: rows: %w", err)
-	}
-	meta := r.resolveIDsMeta(ctx, slug, ids)
-	out := make([]weaponprecision.WeaponHeadTotal, 0, len(totals))
-	for _, t := range totals {
-		out = append(out, weaponprecision.WeaponHeadTotal{
-			WeaponID: weaponKeyOf(t.id, meta), Key: meta[t.id].weaponKey, Hits: t.hits, HeadHits: t.head,
-		})
-	}
-	return out, nil
 }
 
 // LoadMatchShotCounters charge le compteur du jeu (tirs et touches de la feuille du match).

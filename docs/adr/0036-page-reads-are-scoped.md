@@ -195,15 +195,6 @@ reload.
 `TestPlayerReadCache_RequestEndedDuringLoadNotStored`,
 `TestPlayerReadCache_DegradedLoadNotSharedWithWaiters`.
 
-The per-weapon head totals of a title (read by the six pages that serve the "Precision" block to list the weapons that can score a
-headshot) are not a player's rows: they live in the same cache type under a fixed identity, key (title, shared database path),
-and `persist.WeaponAccuracyPersister.PersistPass` — the one write path of both producers of a pass (the post-sync of the replay
-artifacts and the start-up catch-up) — empties them through `InvalidateWeaponHeadTotals` once the pass is committed. A database
-without a known path is never cached; another process (CLI) is seen at the TTL.
-
-**Guardrails**: `archlint/weapon_head_totals_invalidation_test.go` — `TestWeaponHeadTotalsInvalidatedByPersistPass`;
-`platform/duckdb/weapon_accuracy_bymatch_repo_test.go` — `TestWeaponAccuracyRepo_HeadTotals_UneLectureParInvalidation`.
-
 ### I4 — One load per request, never N
 
 A read that several blocks of one request consume is performed once, before the blocks, under

@@ -129,12 +129,12 @@ func labelOf(id string, label func(string) (string, bool)) string {
 }
 
 // weaponHead retourne l'état de tête d'une arme : indisponible sous un titre sans tête, « sans tête »
-// hors de l'ensemble des armes à tête, inconnu sans match aux têtes connues.
+// dans la liste des armes sans tête du titre, inconnu sans match aux têtes connues.
 func weaponHead(a *weaponAgg, in Input) domain.PrecisionHead {
 	switch {
 	case !in.HeadsAvailable:
 		return domain.PrecisionHead{State: domain.PrecisionHeadUnavailable}
-	case !in.HeadCapable[a.id]:
+	case in.Headless[a.id]:
 		return domain.PrecisionHead{State: domain.PrecisionHeadNone}
 	case a.knownMatches == 0:
 		return domain.PrecisionHead{State: domain.PrecisionHeadUnknown}
@@ -178,7 +178,7 @@ func totalHead(mds []*matchData, in Input) domain.PrecisionHead {
 			continue
 		}
 		known = true
-		h, b, a := md.headBase(in.HeadCapable)
+		h, b, a := md.headBase(in.Headless)
 		head, base, all = head+h, base+b, all+a
 	}
 	switch {

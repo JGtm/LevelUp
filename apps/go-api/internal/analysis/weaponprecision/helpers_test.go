@@ -45,7 +45,7 @@ func counter(match string, shots, hits int64) domain.MatchShotCounter {
 func infinite(matches []ScopeMatch, rows []domain.WeaponPrecisionRow, counters []domain.MatchShotCounter) Input {
 	return Input{
 		XUID: testXUID, Matches: matches, Rows: rows, Counters: counters,
-		HeadCapable: map[string]bool{br75: true}, HeadsAvailable: true,
+		Headless: map[string]bool{needler: true}, HeadsAvailable: true,
 	}
 }
 

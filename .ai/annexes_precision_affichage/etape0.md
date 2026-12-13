@@ -1026,3 +1026,63 @@ comparée au décodeur de Jordan (`installation-08`, `origin/main` 8e9c2289, cop
 > porte une zone du corps sur 4 bits que le décodeur v1.11.2 saute ; zone 3 = tête, concordante avec les frags à la tête
 > (4 528 sur 4 529) et lisible sur bouclier actif (BR75 : 33 % des touches à la tête). La conclusion « recherche close »
 > ci-dessus est caduque. Le décodeur publiera `hits[].zone`, `damage[].zone` et `shotStats[].weapons[].zones`.
+
+## Liste figée des armes sans tête : mesure sur le parc du poste (2026-12-13)
+
+Décision de l'utilisateur du 2026-12-13 : « on a assez de données pour la figer à ce stade ». La liste des armes sans tête ne se
+calcule plus sur la base de chaque machine : elle est écrite dans `config/titles/halo_infinite/mappings/weapon_names.toml`, table
+`[weapons_without_head]`. Une arme absente de la liste est à tête.
+
+**Mesure (vérifié, CLI duckdb 1.5.6 en lecture seule, aucun serveur ne tenait la base)** : base
+`data/titles/halo_infinite/warehouse/shared_matches_v2.duckdb`, vue `match_weapon_accuracy_latest`, lignes suffisantes aux têtes connues
+(`sufficient` et `head_hits` non NULL, comme le faisait `LoadWeaponHeadTotals`), touches du bilan plafonnées aux tirs, identifiants d'une
+même arme réunis par clé du registre (`weapon_ids` de `metadata.duckdb`). 84 269 lignes, 83 213 à têtes connues (même compte que le gate de B1).
+Règle appliquée : à tête si au moins 50 têtes ET au moins 0,05 % de têtes dans les touches (règle E-2, retirée du code).
+
+| Rang | Arme (clé du registre) | Touches | Têtes | Part | Verdict |
+|---:|---|---:|---:|---:|---|
+| 1 | BR75 (`hinf_br75`) | 273 487,8 | 12 658 | 4,628 % | à tête |
+| 2 | Sidekick (`hinf_sidekick`) | 148 610,2 | 7 622 | 5,129 % | à tête |
+| 3 | S7 Sniper (`hinf_s7_sniper`) | 12 262,9 | 2 587 | 21,096 % | à tête |
+| 4 | Bandit (`hinf_bandit`) | 19 337,3 | 1 346 | 6,961 % | à tête |
+| 5 | Carabine Vestige (`hinf_vestige_carbine`) | 10 085,9 | 552 | 5,473 % | à tête |
+| 6 | VK78 Commando (`hinf_vk78_commando`) | 14 810,9 | 544 | 3,673 % | à tête |
+| 7 | Fusil électrique (`hinf_shock_rifle`) | 8 965,0 | 326 | 3,636 % | à tête |
+| 8 | Déchiqueteur (`hinf_mangler`) | 8 775,2 | 287 | 3,271 % | à tête |
+| 9 | MA40 AR (`hinf_ma40_ar`) | 407 482,5 | 242 | 0,059 % | à tête, de justesse (seuil 0,05 %) |
+| 10 | Fusil traqueur (`hinf_stalker_rifle`) | 5 980,0 | 127 | 2,124 % | à tête |
+| 11 | Empaleur (`hinf_skewer`) | 1 791,3 | 74 | 4,131 % | à tête |
+| 12 | Disrupteur (`hinf_disruptor`) | 16 642,0 | 5 | 0,030 % | sans tête (5 têtes, sous 50) |
+| 13 | Rayon de Sentinelle (`hinf_sentinel_beam`) | 99 873,0 | 0 | 0 % | sans tête |
+| 14 | Needler (`hinf_needler`) | 36 272,0 | 0 | 0 % | sans tête |
+| 15 | Crémateur (`hinf_cindershot`) | 17 634,2 | 0 | 0 % | sans tête |
+| 16 | Calcineur (`hinf_heatwave`) | 14 848,0 | 0 | 0 % | sans tête |
+| 17 | Pistolet à plasma (`hinf_plasma_pistol`) | 11 416,9 | 0 | 0 % | sans tête |
+| 18 | Ravageur (`hinf_ravager`) | 8 495,0 | 0 | 0 % | sans tête |
+| 19 | M41 SPNKr (`hinf_m41_spnkr`) | 7 913,7 | 0 | 0 % | sans tête |
+| 20 | Carabine à impulsion (`hinf_pulse_carbine`) | 6 746,7 | 0 | 0 % | sans tête |
+| 21 | Marteau antigravité (`hinf_gravity_hammer`) | 6 448,6 | 0 | 0 % | sans tête |
+| 22 | MA5K Avenger (identifiant de film `0xF5C335DFE7232C0B`, non rattaché au registre) | 3 095,3 | 0 | 0 % | sans tête |
+| 23 | CQS48 Bulldog (`hinf_cqs48_bulldog`) | 2 513,0 | 0 | 0 % | sans tête |
+| 24 | Hydra (`hinf_hydra`) | 2 277,9 | 0 | 0 % | sans tête |
+| 25 | SPNKr à combustible (`hinf_fuel_rod_spnkr`) | 1 947,9 | 0 | 0 % | sans tête |
+| 26 | Mutilateur (`hinf_mutilator`) | 753,0 | 0 | 0 % | sans tête |
+
+Autres identifiants vus, sans nom ni rattachement au registre, 0 tête chacun (138,5 à 0 touche ; 18 identifiants) : jamais affichés
+(un libellé est requis), non listés. L'Avenger a aussi une ligne sous sa clé de registre `hinf_ma5k_avenger` (une seule ligne, insuffisante) :
+elle est dans la liste pour que l'arme reste « sans tête » quel que soit l'identifiant que le film lui donne.
+
+**Écart à la liste de la section « Gate de B1 sur les données du poste »** : aucun sur le verdict. Mêmes 11 armes à tête (BR75, Sidekick,
+S7, MA40 de justesse, Bandit, Commando, Vestige, Déchiqueteur, Fusil traqueur, Empaleur, Fusil électrique) ; mêmes sans tête cités
+(Disrupteur à 5 têtes, Needler, Bulldog, Rayon de Sentinelle, M41, Ravageur, Hydra, Marteau). Trois précisions : la fourchette « 3,3 à 7,9 % »
+des armes à balle de B1 est en réalité 2,1 à 7,0 % (Fusil traqueur 2,1 %, Empaleur 4,1 %, Bandit 7,0 %) ; l'« etc. » de B1 couvre
+Crémateur, Calcineur, Pistolet à plasma, Carabine à impulsion, SPNKr à combustible, Mutilateur et l'Avenger, tous sans tête ; le Pistolet à
+plasma a 0 tête, non 1. La section « 5. Armes sans tête » plus haut, sur les frags à la tête, reste obsolète.
+
+**Contrôle de non-régression (vérifié, même base)** : pour chaque clé vue sur le parc, verdict de l'ancienne règle comparé à « absente de la
+liste figée » : 0 écart sur les 26 armes ci-dessus ; 18 écarts, tous sur des identifiants de film sans nom (jamais affichés), qui entrent
+désormais dans la base du total des armes à tête (369 touches sur 910 000 environ : la part du total ne bouge pas à l'arrondi).
+
+**Faiblesse de la mesure, à rouvrir avec un parc plus grand** : l'Avenger (3 095 touches, 0 tête) et le Mutilateur (753 touches) sont
+sans tête faute de têtes vues, non par preuve ; le MA40, du même type que l'Avenger, a 242 têtes sur 407 000 touches. Si l'Avenger prend
+des têtes sur un parc plus grand, le retirer de la liste.

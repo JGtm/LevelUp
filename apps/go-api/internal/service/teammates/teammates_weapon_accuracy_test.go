@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/i18n"
@@ -14,11 +13,11 @@ import (
 )
 
 // fakePrecisionRepo simule port.WeaponAccuracyRepository : les lignes par match, le compteur du jeu et les
-// totaux de têtes se règlent par champ ; err remplace la lecture par match.
+// armes sans tête se règlent par champ ; err remplace la lecture par match.
 type fakePrecisionRepo struct {
 	rows     []port.WeaponAccuracyMatchRow
 	counters []domain.MatchShotCounter
-	totals   []weaponprecision.WeaponHeadTotal
+	headless map[string]bool
 	err      error
 	filters  []port.WeaponAccuracyFilters
 }
@@ -30,9 +29,7 @@ func (f *fakePrecisionRepo) LoadWeaponAccuracyByMatch(
 	return f.rows, f.err
 }
 
-func (f *fakePrecisionRepo) LoadWeaponHeadTotals(context.Context, string) ([]weaponprecision.WeaponHeadTotal, error) {
-	return f.totals, nil
-}
+func (f *fakePrecisionRepo) WeaponsWithoutHead(string) map[string]bool { return f.headless }
 
 func (f *fakePrecisionRepo) LoadMatchShotCounters(
 	context.Context, string, port.WeaponAccuracyFilters,
@@ -142,7 +139,6 @@ func TestBuildSquadPrecision_TetesHaloInfinite(t *testing.T) {
 	repo := &fakePrecisionRepo{
 		rows:     []port.WeaponAccuracyMatchRow{r},
 		counters: []domain.MatchShotCounter{shotCounter("m1", "x_main", 110, 55)},
-		totals:   []weaponprecision.WeaponHeadTotal{{WeaponID: "0xBR75", Hits: 1000, HeadHits: 400}},
 	}
 	svc := &TeammatesService{titleSlug: "halo_infinite", weaponAccuracyRepo: repo}
 	got := svc.buildSquadPrecision(context.Background(),

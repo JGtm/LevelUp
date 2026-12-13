@@ -197,6 +197,8 @@ NULLABLES (migration `shared_match_weapon_accuracy_head_hits_v1`) :
   Le rattrapage au démarrage saute un match dont la dernière passe la porte ; la révision de la dernière passe complète est rangée dans
   le `sync_meta` partagé sous la clé `weapon_accuracy_revision` (`weaponprecision.SyncMetaKey`), comparée par « différent » au démarrage.
   Les têtes ne s'écrivent que pour un titre qui porte la capability fine `film.weapon_head_hits` ; sans elle, `head_hits` reste NULL.
+  La liste des armes SANS tête n'est PAS déduite de cette table : elle est figée dans `config/titles/{slug}/mappings/weapon_names.toml`
+  (table `[weapons_without_head]`, clés du registre ou identifiant de film `0x…`), arme absente = à tête ; la lecture de la base ne sert plus à la décider.
 **Lecture : vue `match_weapon_accuracy_latest` UNIQUEMENT** (dernière passe ENTIÈRE par match ; la vue est recréée par la migration
 des têtes, DuckDB fige son `SELECT *`). Le lecteur filtre `sufficient`.
 

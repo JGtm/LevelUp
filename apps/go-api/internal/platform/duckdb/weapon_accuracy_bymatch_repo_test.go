@@ -1,7 +1,6 @@
 //go:build integration
 
-// Package duckdb — weapon_accuracy_bymatch_repo_test.go : lectures par match, totaux de têtes et compteur du
-// jeu de WeaponAccuracyRepo.
+// Package duckdb — weapon_accuracy_bymatch_repo_test.go : lectures par match et compteur du jeu de WeaponAccuracyRepo.
 package duckdb
 
 import (
@@ -108,8 +107,7 @@ func TestWeaponAccuracyRepo_ByMatch_LigneNativeSansTetes(t *testing.T) {
 	}
 }
 
-// TestWeaponAccuracyRepo_ByMatch_AucuneSource : ni table native ni vue film -> capability absente, y compris
-// pour les totaux de têtes.
+// TestWeaponAccuracyRepo_ByMatch_AucuneSource : ni table native ni vue film -> capability absente.
 func TestWeaponAccuracyRepo_ByMatch_AucuneSource(t *testing.T) {
 	pdb := newTestPlayerDB(t)
 	ctx := context.Background()
@@ -127,42 +125,9 @@ func TestWeaponAccuracyRepo_ByMatch_AucuneSource(t *testing.T) {
 	if !errors.Is(err, games.ErrCapabilityNotSupported) {
 		t.Errorf("ByMatch : err = %v, attendu ErrCapabilityNotSupported", err)
 	}
-	if _, err = repo.LoadWeaponHeadTotals(ctx, "halo_infinite"); !errors.Is(err, games.ErrCapabilityNotSupported) {
-		t.Errorf("HeadTotals : err = %v, attendu ErrCapabilityNotSupported", err)
-	}
 	_, err = repo.LoadWeaponAccuracyByMatch(ctx, "halo_infinite", port.WeaponAccuracyFilters{Gamertag: pTestGamertag})
 	if !errors.Is(err, port.ErrWeaponAccuracyFiltersTooBroad) {
 		t.Errorf("filtre sans match : err = %v, attendu ErrWeaponAccuracyFiltersTooBroad", err)
-	}
-}
-
-// TestWeaponAccuracyRepo_HeadTotals : totaux par arme sur toute la base ; seules les lignes suffisantes aux
-// têtes connues comptent, touches plafonnées aux tirs, identifiants du Bandit réunis par clé.
-func TestWeaponAccuracyRepo_HeadTotals(t *testing.T) {
-	repo, pdb := bmRepoFilm(t)
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", pTestXUID, bmBanditA, 10, 5, intPtr(2), true)
-	ecrirePasseAvecTetes(t, pdb, "mf2", "p1", waTestXUIDOther, bmBanditB, 10, 12, intPtr(3), true) // plafonnée à 10
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", pTestXUID, bmInconnu, 20, 10, nil, true)             // têtes inconnues : écartée
-	ecrirePasseAvecTetes(t, pdb, "mf3", "p1", pTestXUID, bmInconnu, 20, 10, intPtr(4), false)      // insuffisante : écartée
-	ecrirePasseAvecTetes(t, pdb, "mf4", "p1", pTestXUID, bmInconnu, 20, 8, intPtr(1), true)
-
-	totals, err := repo.LoadWeaponHeadTotals(context.Background(), "halo_infinite")
-	if err != nil {
-		t.Fatalf("load: %v", err)
-	}
-	by := map[string]float64{}
-	heads := map[string]int64{}
-	keys := map[string]string{}
-	for _, tt := range totals {
-		by[tt.WeaponID] += tt.Hits
-		heads[tt.WeaponID] += tt.HeadHits
-		keys[tt.WeaponID] = tt.Key
-	}
-	if by["hinf_bandit"] != 15 || heads["hinf_bandit"] != 5 || keys["hinf_bandit"] != "hinf_bandit" {
-		t.Errorf("Bandit = %v touches, %d têtes, clé %q ; attendu 15, 5, hinf_bandit", by["hinf_bandit"], heads["hinf_bandit"], keys["hinf_bandit"])
-	}
-	if by["0x1234567890ABCDEF"] != 8 || heads["0x1234567890ABCDEF"] != 1 {
-		t.Errorf("Arme hors registre = %v touches, %d têtes ; attendu 8, 1 (la seule ligne suffisante aux têtes connues)", by["0x1234567890ABCDEF"], heads["0x1234567890ABCDEF"])
 	}
 }
 
@@ -200,50 +165,5 @@ func TestWeaponAccuracyRepo_ShotCounters(t *testing.T) {
 				t.Errorf("mc2 = %+v, attendu compteur absent (nil)", c)
 			}
 		}
-	}
-}
-
-// totauxDeTetesParCle somme les touches et têtes servies par arme.
-func totauxDeTetesParCle(t *testing.T, repo *WeaponAccuracyRepo) (hits map[string]float64, heads map[string]int64) {
-	t.Helper()
-	totals, err := repo.LoadWeaponHeadTotals(context.Background(), "halo_infinite")
-	if err != nil {
-		t.Fatalf("load: %v", err)
-	}
-	hits, heads = map[string]float64{}, map[string]int64{}
-	for _, tt := range totals {
-		hits[tt.WeaponID] += tt.Hits
-		heads[tt.WeaponID] += tt.HeadHits
-	}
-	return hits, heads
-}
-
-// TestWeaponAccuracyRepo_HeadTotals_UneLectureParInvalidation : deux requêtes de suite ne lisent la table
-// qu'une fois (une ligne écrite entre les deux, sans invalidation, n'est pas vue) ; après l'invalidation que
-// pose l'écriture d'une passe, la table est relue. Une base sans chemin connu ne se met jamais en cache.
-func TestWeaponAccuracyRepo_HeadTotals_UneLectureParInvalidation(t *testing.T) {
-	repo, pdb := bmRepoFilm(t)
-	pdb.sharedDBPath = t.TempDir() + "/shared_matches_v2.duckdb" // identité de la base : sans elle, aucun cache
-	InvalidateWeaponHeadTotals(context.Background())
-	t.Cleanup(func() { InvalidateWeaponHeadTotals(context.Background()) })
-
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", pTestXUID, bmBanditA, 10, 5, intPtr(2), true)
-	if hits, _ := totauxDeTetesParCle(t, repo); hits["hinf_bandit"] != 5 {
-		t.Fatalf("première lecture : Bandit = %v touches, attendu 5", hits["hinf_bandit"])
-	}
-	ecrirePasseAvecTetes(t, pdb, "mf2", "p1", pTestXUID, bmBanditA, 10, 4, intPtr(1), true)
-	if hits, heads := totauxDeTetesParCle(t, repo); hits["hinf_bandit"] != 5 || heads["hinf_bandit"] != 2 {
-		t.Errorf("seconde lecture : Bandit = %v touches, %d têtes ; attendu 5 et 2 (la table ne se relit pas sans invalidation)",
-			hits["hinf_bandit"], heads["hinf_bandit"])
-	}
-	InvalidateWeaponHeadTotals(context.Background())
-	if hits, heads := totauxDeTetesParCle(t, repo); hits["hinf_bandit"] != 9 || heads["hinf_bandit"] != 3 {
-		t.Errorf("après invalidation : Bandit = %v touches, %d têtes ; attendu 9 et 3 (table relue)", hits["hinf_bandit"], heads["hinf_bandit"])
-	}
-
-	pdb.sharedDBPath = ""
-	ecrirePasseAvecTetes(t, pdb, "mf3", "p1", pTestXUID, bmBanditA, 10, 1, intPtr(1), true)
-	if hits, _ := totauxDeTetesParCle(t, repo); hits["hinf_bandit"] != 10 {
-		t.Errorf("sans chemin de base : Bandit = %v touches, attendu 10 (aucun cache)", hits["hinf_bandit"])
 	}
 }

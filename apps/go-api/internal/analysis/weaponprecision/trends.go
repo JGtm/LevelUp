@@ -95,7 +95,7 @@ func totalRow(mds []*matchData, in Input, g gridBuilder) *domain.TrendsWeaponRow
 			continue
 		}
 		acc[md.ref.ID] = rowVal{shots: t.shots, num: t.hits, den: float64(t.shots), hit: t.hits}
-		if h, b, _ := md.headBase(in.HeadCapable); in.HeadsAvailable && md.headKnown && b > 0 {
+		if h, b, _ := md.headBase(in.Headless); in.HeadsAvailable && md.headKnown && b > 0 {
 			heads[md.ref.ID] = rowVal{shots: t.shots, num: h, den: b, hit: b}
 		}
 	}
@@ -107,7 +107,7 @@ func totalRow(mds []*matchData, in Input, g gridBuilder) *domain.TrendsWeaponRow
 func weaponRow(a *weaponAgg, mds []*matchData, in Input, g gridBuilder) *domain.TrendsWeaponRow {
 	acc := map[string]rowVal{}
 	heads := map[string]rowVal{}
-	capable := in.HeadsAvailable && in.HeadCapable[a.id]
+	capable := in.HeadsAvailable && !in.Headless[a.id]
 	for _, md := range mds {
 		c := md.weapons[a.id]
 		if c == nil || c.shots <= 0 {

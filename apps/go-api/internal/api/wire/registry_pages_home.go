@@ -225,7 +225,7 @@ func (r *ServiceRegistry) TeammatesCtx(ctx context.Context, slug string) (port.T
 		// Précision native par arme (Halo 5) : table weapon_accuracy SHARED par titre →
 		// le repo lié au PlayerDB du main charge la précision de tous les xuids de
 		// l'escouade. Miroir du câblage Synthesis/Sessions ; nil-safe hors h5.
-		WithWeaponAccuracyRepo(duckdb.NewWeaponAccuracyRepo(pdb)).
+		WithWeaponAccuracyRepo(r.weaponAccuracyFor(pdb)).
 		// Rejeu 2D du tableau historique de l'escouade : MÊME service que l'endpoint
 		// /replay et la Match View (une seule résolution de chemin dans le dépôt).
 		// Seul AvailableSet est appelé : un listing de dossier par requête.
@@ -411,7 +411,7 @@ func (r *ServiceRegistry) SynthesisCtx(ctx context.Context, slug string) (port.S
 		WithPlayerMatchesRepo(r.playerMatchesAdapterFor(pdb), pdb.TitleSlug, pdb.Gamertag).
 		WithPersonalScoreAwardsRepo(duckdb.NewPersonalScoreAwardsRepo(pdb), pdb.XUID).
 		WithWeaponKillsRepo(r.weaponKillsRepoFor(pdb)).
-		WithWeaponAccuracyRepo(duckdb.NewWeaponAccuracyRepo(pdb)).
+		WithWeaponAccuracyRepo(r.weaponAccuracyFor(pdb)).
 		// Records de distance par arme : câblage INCONDITIONNEL, comme la portée des Séries
 		// temporelles (registry_pages.go) — le repo seul décide qu'un titre n'a pas de
 		// positions par kill (games.ErrCapabilityNotSupported), un `if capability` ici

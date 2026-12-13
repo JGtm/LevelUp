@@ -2,7 +2,7 @@
 // et ses déclinaisons par match (Séries temporelles) et par mois et horizon (Tendances).
 //
 // Le paquet est pur : aucune lecture de base, aucun accès réseau. Les lignes par (match, joueur, arme) et
-// le compteur du jeu arrivent en entrée (types de domain) ; les libellés, l'ensemble des armes à tête et
+// le compteur du jeu arrivent en entrée (types de domain) ; les libellés, la liste des armes sans tête et
 // la capacité du titre sont injectés par l'appelant.
 //
 // Règles de lecture :
