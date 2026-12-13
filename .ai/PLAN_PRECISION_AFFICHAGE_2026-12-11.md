@@ -720,7 +720,7 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   décomposées par zone sur toutes les pages du bloc ; pas de silhouette sur Sessions, Escouade, Séries ni Tendances ;
   matchs sans zone = silhouette grise en pointillé ; Halo 5 sans silhouette ; Tendances : grille « Zones touchées »
   (zones × 12 mois puis horizons, liste « Arme ») sous la carte « Précision par arme » (accord du user). Maquette :
-  `.ai/annexes_precision_affichage/maquette_zones/index.html` (artefact publié le 2026-12-12, VALIDÉE par le user le 2026-12-12 : silhouette tirée du contour du rendu Mark VII de face, bras rapprochés, teintes par palette, taille fixe).
+  `.ai/annexes_precision_affichage/maquette_zones/index.html` (artefact publié le 2026-12-12, VALIDÉE par le user le 2026-12-12 : silhouette tirée du dessin du user (Mark VII de face, bras en A, visière à encoche), teintes par palette, taille fixe ; version finale validée le 2026-12-13).
 - 2026-12-12 — F2 : la Synthèse relit la capacité web `weapon_accuracy` (`SynthesisPage.tsx`) : l'exception datée de
   `orphanCapabilityAllowlist` (`capabilities_parity_test.go`) devient périmée pour `TestOrphanCapabilityAllowlistIsCurrent`
   (capacité accordée ET lue). Non retirée par F2 (fichier Go, hors périmètre) : F6 la retire, le test Go reste rouge d'ici là.
