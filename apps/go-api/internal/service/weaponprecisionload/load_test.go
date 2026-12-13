@@ -16,7 +16,6 @@ import (
 type fakeRepo struct {
 	rows        []port.WeaponAccuracyMatchRow
 	counters    []domain.MatchShotCounter
-	headless    map[string]bool
 	rowsErr     error
 	countersErr error
 }
@@ -26,8 +25,6 @@ func (f *fakeRepo) LoadWeaponAccuracyByMatch(
 ) ([]port.WeaponAccuracyMatchRow, error) {
 	return f.rows, f.rowsErr
 }
-
-func (f *fakeRepo) WeaponsWithoutHead(string) map[string]bool { return f.headless }
 
 func (f *fakeRepo) LoadMatchShotCounters(
 	context.Context, string, port.WeaponAccuracyFilters,
@@ -141,7 +138,7 @@ func TestLoadBlock_PerimetreVide(t *testing.T) {
 }
 
 // Sur une base presque vide (un match, une tête), toute arme aux zones connues affiche sa part des têtes, y
-// compris celle que l'ancienne liste des armes sans tête rangeait à part.
+// compris le Needler.
 func TestLoad_BasePresqueVide_ArmePeuJoueeATete(t *testing.T) {
 	ctx := context.Background()
 	head, none := int64(1), int64(0)
@@ -150,7 +147,6 @@ func TestLoad_BasePresqueVide_ArmePeuJoueeATete(t *testing.T) {
 			row("m1", "x1", "hinf_vestige_carbine", "Vestige", domain.FragClassShoulder, 10, 5, &head),
 			row("m1", "x1", "hinf_needler", "Needler", domain.FragClassShoulder, 10, 5, &none),
 		},
-		headless: map[string]bool{"hinf_needler": true},
 	}
 	b := Load(ctx, repo, scope()).Block(ctx, "x1", matches(), BlockOptions{})
 	got := map[string]domain.PrecisionHeadState{}

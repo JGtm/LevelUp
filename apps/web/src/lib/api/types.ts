@@ -1295,6 +1295,8 @@ export type SynthesisWeaponKillEntry = components['schemas']['SynthesisWeaponKil
 export type PrecisionBlock = components['schemas']['PrecisionBlock']
 export type PrecisionLine = components['schemas']['PrecisionLine']
 export type PrecisionHead = components['schemas']['PrecisionHead']
+// Touches par zone du corps de la cible d'une ligne du bloc (la tête est une zone).
+export type PrecisionZones = components['schemas']['PrecisionZones']
 export type PrecisionMatchRef = components['schemas']['PrecisionMatchRef']
 // Série de précision par match des Séries temporelles (liste d'armes + points de l'arme choisie).
 export type PrecisionSeries = components['schemas']['PrecisionSeries']
@@ -1306,6 +1308,10 @@ export type TrendsWeaponRow = components['schemas']['TrendsWeaponRow']
 export type TrendsWeaponCells = components['schemas']['TrendsWeaponCells']
 export type TrendsWeaponMonthCell = components['schemas']['TrendsWeaponMonthCell']
 export type TrendsWeaponHorizonCell = components['schemas']['TrendsWeaponHorizonCell']
+// Carte « Zones touchées » de Tendances (vue Solo, titre à zones) : huit lignes de zone, une arme à la fois.
+export type TrendsWeaponZones = components['schemas']['TrendsWeaponZones']
+export type TrendsZoneRow = components['schemas']['TrendsZoneRow']
+export type TrendsZonesWeapon = components['schemas']['TrendsZonesWeapon']
 
 // Portée par arme (frags ET morts) — le bloc entier, ses lignes, un côté, une arme sous
 // le seuil de publication, et le proxy d'entame. Re-exports du contrat OpenAPI : la forme
@@ -2731,6 +2737,8 @@ export interface TrendsQueryRequest {
   exact_composition?: boolean
   /** Langue des noms de médailles. */
   locale?: string
+  /** Clé de l'arme de la carte « Zones touchées » (champ `weapon_id` de la liste) ; vide = « Toutes armes ». */
+  zones_weapon?: string
 }
 
 export type TrendsPageResponse = components['schemas']['TrendsPageResponse']

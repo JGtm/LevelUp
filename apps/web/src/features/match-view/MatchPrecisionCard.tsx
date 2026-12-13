@@ -23,7 +23,7 @@ export function MatchPrecisionCard({ block, mapUI, modeUI, locale }: Props) {
   return (
     <div data-testid="match-precision">
       <PrecisionBlock
-        headCapable={block.head_capable}
+        headCapable={block.zones_capable}
         total={view.total}
         rows={view.rows}
         context={matchPrecisionContext(mapUI, modeUI)}

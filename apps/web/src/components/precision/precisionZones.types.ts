@@ -1,9 +1,4 @@
-/**
- * Types PROVISOIRES du bloc « Précision » décomposé par zone : une ligne de l'API qui porte en plus le champ
- * `zones` du contrat 3.4 du plan des zones. L'API ne le sert pas encore ; la page de jonction (F3) les
- * remplace par les réexports de `lib/api/types.ts` (`PrecisionLine.zones`) et retire ce fichier.
- */
-import type { PrecisionZones } from '@/components/hitzones/hitZones.types'
+/** Types du bloc « Précision » décomposé par zone : une ligne de l'API et ses zones (contrat de `lib/api/types.ts`). */
 import type { HitZoneKey } from '@/components/hitzones/spartanShape'
 import type { PrecisionLine } from '@/lib/api/types'
 
@@ -21,5 +16,5 @@ export const PRECISION_ZONE_ORDER: readonly PrecisionZoneKey[] = [
   'none',
 ]
 
-/** Une ligne du bloc : la ligne de l'API et ses zones (absentes tant que l'API ne les sert pas). */
-export type PrecisionZonedLine = PrecisionLine & { zones?: PrecisionZones }
+/** Une ligne du bloc : la ligne de l'API, qui porte ses zones. */
+export type PrecisionZonedLine = PrecisionLine

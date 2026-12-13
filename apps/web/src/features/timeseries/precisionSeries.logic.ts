@@ -100,6 +100,7 @@ function chartPoint(
         hits: p.hits,
         accuracy: accuracy ?? 0,
         head: headOf(p, headState, noBaseWeapon, known, headShare),
+        zones: { state: headState === 'unavailable' ? 'unavailable' : 'unknown' },
       },
     },
     locale,

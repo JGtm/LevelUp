@@ -53,12 +53,13 @@ const weapon = (i: number, head: PrecisionLine['head'] = { state: 'no_head' }): 
   shots: 1_000 - i * 10,
   hits: 300 + i,
   accuracy: (300 + i) / (1_000 - i * 10),
+  zones: { state: head.state === 'unavailable' ? 'unavailable' : 'unknown' },
   head,
 })
 const block = (weapons: PrecisionLine[], over: Partial<PrecisionBlock> = {}): PrecisionBlock => ({
-  total: { label: 'Toutes armes', shots: 20_000, hits: 8_000, accuracy: 0.4, head: { state: 'no_head' } },
+  total: { label: 'Toutes armes', shots: 20_000, hits: 8_000, accuracy: 0.4, zones: { state: 'unknown' }, head: { state: 'no_head' } },
   weapons,
-  head_capable: true,
+  zones_capable: true,
   detail: 'available',
   match_count: 40,
   ...over,
@@ -101,7 +102,10 @@ describe('Synthèse — bloc « Précision »', () => {
 
   it('C20 : Halo 5, même bloc sans tête, légende Touché / Manqué', async () => {
     const h5 = (i: number) => weapon(i, { state: 'unavailable' })
-    servir(block([h5(1), h5(2)], { head_capable: false, total: { ...block([]).total, head: { state: 'unavailable' } } }))
+    servir(block([h5(1), h5(2)], {
+        zones_capable: false,
+        total: { ...block([]).total, zones: { state: 'unavailable' }, head: { state: 'unavailable' } },
+      }))
     renderWithProviders(<SynthesisPage />)
     const card = await screen.findByTestId('synthesis-precision')
     expect(card.querySelector('[data-segment="head"]')).toBeNull()

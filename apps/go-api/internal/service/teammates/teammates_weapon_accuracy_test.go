@@ -12,12 +12,11 @@ import (
 	"levelup/go-api/internal/port"
 )
 
-// fakePrecisionRepo simule port.WeaponAccuracyRepository : les lignes par match, le compteur du jeu et les
-// armes sans tête se règlent par champ ; err remplace la lecture par match.
+// fakePrecisionRepo simule port.WeaponAccuracyRepository : les lignes par match et le compteur du jeu se règlent
+// par champ ; err remplace la lecture par match.
 type fakePrecisionRepo struct {
 	rows     []port.WeaponAccuracyMatchRow
 	counters []domain.MatchShotCounter
-	headless map[string]bool
 	err      error
 	filters  []port.WeaponAccuracyFilters
 }
@@ -28,8 +27,6 @@ func (f *fakePrecisionRepo) LoadWeaponAccuracyByMatch(
 	f.filters = append(f.filters, filters)
 	return f.rows, f.err
 }
-
-func (f *fakePrecisionRepo) WeaponsWithoutHead(string) map[string]bool { return f.headless }
 
 func (f *fakePrecisionRepo) LoadMatchShotCounters(
 	context.Context, string, port.WeaponAccuracyFilters,

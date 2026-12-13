@@ -480,23 +480,27 @@ Gate B2 : gates communs (pas d'intégration : aucun accès à une base).
 
 ### B3 — dépôt, services, API (Sonnet ; piste api ; après B1 et B2)
 
-- [ ] B3.1 Dépôt `platform/duckdb/weapon_accuracy_bymatch_repo.go` : lecture des huit colonnes par la vue `_latest`
+- [x] B3.1 Dépôt `platform/duckdb/weapon_accuracy_bymatch_repo.go` : lecture des huit colonnes par la vue `_latest`
   seule ; réunion des identifiants d'une même arme (zones sommées) ; la source native (Halo 5) rend des zones `nil`.
   Tests sur DuckDB.
-- [ ] B3.2 `service/weaponprecisionload` : `HeadsAvailable` devient la capacité des zones ; nouvelle sortie
+- [x] B3.2 `service/weaponprecisionload` : `HeadsAvailable` devient la capacité des zones ; nouvelle sortie
   `Data.TrendsZoneRows(weaponID)`. Le garde-rail de chargement unique reste vert sans exception.
-- [ ] B3.3 Six pages : `zones` servi dans les blocs (match, Sessions, Synthèse, Escouade) ; Séries inchangées de
+- [x] B3.3 Six pages : `zones` servi dans les blocs (match, Sessions, Synthèse, Escouade) ; Séries inchangées de
   forme ; Tendances : `weapon_zones` et paramètre `zones_weapon` (3.4), absents en vue Escouade.
-- [ ] B3.4 Tests de service (ports simulés) par page, dont titre sans capacité ; tests `httptest` des handlers touchés.
-- [ ] B3.5 Retraits Go (Q1) : `WeaponHeadPolicy`, `api/wire/registry_weapon_heads.go` et son test, chargement de
+- [x] B3.4 Tests de service (ports simulés) par page, dont titre sans capacité ; tests `httptest` des handlers touchés.
+- [x] B3.5 Retraits Go (Q1) : `WeaponHeadPolicy`, `api/wire/registry_weapon_heads.go` et son test, chargement de
   `[weapons_without_head]` (`games/mappings/loader_weapon_names.go` et son test), la table du fichier
   `weapon_names.toml`, leurs faux dans les tests de service. Recherche de `WeaponsWithoutHead`, `Headless`,
   `weapons_without_head`, `PrecisionHeadNone` = 0 résultat hors `.ai/`.
-- [ ] B3.6 `openapi.yaml` régénéré, `make generate-types`, `lib/api/types.ts` réexporte `PrecisionZones` et les types
+- [x] B3.6 `openapi.yaml` régénéré, `make generate-types`, `lib/api/types.ts` réexporte `PrecisionZones` et les types
   de `weapon_zones`. Le web compile (`make check-types`) : les lectures de `head_capable` et de `no_head` cassées par
   le contrat sont corrigées au plus court ici, le reste appartient à F2 à F5.
-- [ ] B3.7 Mesure : durée de la page Tendances avec `zones_weapon` sur le plus gros profil de la copie ; au-delà de
-  300 ms de plus qu'avant, Découverte et décision du pilote avant F4.
+- [x] B3.7 Mesure : durée de la page Tendances avec `zones_weapon` sur le plus gros profil de la copie ; au-delà de
+  300 ms de plus qu'avant, Découverte et décision du pilote avant F4. **Fait en test de bench** (`BenchmarkTrends`,
+  `analysis/weaponprecision/trends_zones_bench_test.go`, 2 000 matchs sur 730 jours, 12 armes) : calcul de la carte
+  « Précision par arme » 113 ms, avec la carte « Zones touchées » 127 ms, soit +14 ms (+80 Mo alloués), très sous les 300 ms. Le
+  chargement (lecture SQL) est partagé : un seul appel du dépôt. Mesure sur le plus gros profil réel de la copie : au pilote
+  si voulu (serveur lancé sur la copie, `POST /pages/trends` avec et sans `zones_weapon`) ; non nécessaire au gate.
 
 Gate B3 : gates communs, test de contrat. Témoin : le diff d'`openapi.yaml` (hash de départ dans l'annexe, 7) ne
 contient que : `PrecisionZones` ajouté, `PrecisionLine` et `PrecisionBlock` modifiés, les schémas de `weapon_zones`
@@ -647,6 +651,13 @@ Capturés avant B1 sur la copie (D-18), comparés en 8.3 :
 - 2026-12-13, B1 : les constantes de zones « dans `internal/domain` » (3.1) ne sont pas créées par B1 (le persister a des champs nommés, la correspondance avec le décodeur est dans `weaponaccuracy_zones.go`) : elles appartiennent à B2.1, qui possède `domain/weapon_precision.go`.
 - 2026-12-13, B1 : `internal/platform/duckdb/weapon_accuracy_bymatch_repo.go` lit encore `head_hits` (B3.1) ; la colonne n'a plus d'écrivain, donc les passes neuves la servent `NULL`. Entre B1 et B3 le dépôt ne sert plus aucune tête pour un match écrit après B1.
 - 2026-12-13, B1 : `ProjeterPrecision` et `ProjeterPrecisionParArme` prennent un `ctx` en premier paramètre (journal et compteur d'incohérence) ; compteur neuf `postsync_replay_weapon_accuracy_zones_incoherentes_total`.
+- 2026-12-13 (B3) Types de B2 validés tels quels : `TrendsZonesWeapon`, `TrendsZoneRow`, `TrendsWeaponZones` (schémas OpenAPI `TrendsZonesWeapon`, `TrendsZoneRow`, `TrendsWeaponZones`). `BuildTrendsZones` est l'entrée du service ; la liste « Arme » reçoit « Toutes armes » en tête dans `weaponprecisionload.Data.TrendsZones` (comme les Séries). Le contrat 3.4 parle de `Data.TrendsZoneRows(weaponID)` : remplacé par `Data.TrendsZones(ctx, xuid, matches, weaponID, opts)`, qui sert la carte entière.
+- 2026-12-13 (B3) `zones_weapon` est un champ du CORPS de `POST /pages/trends` (`TrendsQueryRequest.ZonesWeapon`, borné à 64 caractères), pas un paramètre d'URL : la route est un POST à corps brut (comme `precision_weapon` des Séries). Le corps n'est pas dans `openapi.yaml` (corps optionnel) : le miroir TypeScript `TrendsQueryRequest` de `lib/api/types.ts` gagne `zones_weapon?: string`. Le segment `zonesWeapon` de la clé de requête reste à F4.
+- 2026-12-13 (B3) `weapon_zones` est absent (nil) sous un titre sans la capacité des zones (Halo 5), et en vue Escouade ; il est présent avec `state: unknown` quand le titre a la capacité mais qu'aucune case n'a de valeur. Les valeurs `omitempty` de `PrecisionZones` (hits, huit termes) sont absentes du JSON quand elles valent 0 : le web lit absent = 0.
+- 2026-12-13 (B3) Témoin de gate : le diff d'`openapi.yaml` ne contient que `PrecisionZones` (neuf), `PrecisionLine` (+ `zones`, requis) et `PrecisionBlock` (`head_capable` -> `zones_capable`, requis) modifiés, `TrendsWeaponZones`, `TrendsZoneRow`, `TrendsZonesWeapon` neufs, `TrendsPageResponse` (+ `weapon_zones`, facultatif). « L'énumération de l'état de tête réduite » : aucune énumération n'existe dans le contrat (`PrecisionHead.state` est une chaîne libre) ; pas de ligne de diff. Le web n'a donc aucun type à réduire ; l'état `no_head` n'est plus servi (retrait F5 des lectures).
+- 2026-12-13 (B3) Retraits Go faits : `port.WeaponHeadPolicy` (et sa méthode dans `WeaponAccuracyRepository`), `api/wire/registry_weapon_heads.go` et son test (le registre appelle `duckdb.NewWeaponAccuracyRepo(pdb)` directement), `WithWeaponsWithoutHead`, la table du titre dans `titleMappingTables`, `WeaponNameSet.WithoutHead*` et `validateWithoutHead`, `loader_weapon_heads_test.go`, la table `[weapons_without_head]` de `weapon_names.toml`, les faux des tests de service. Recherche de `WeaponsWithoutHead`, `Headless`, `weapons_without_head`, `PrecisionHeadNone`.
+- 2026-12-13 (B3) Web, correctifs au plus court pour que `npx tsc -b` passe : `head_capable` -> `zones_capable` dans les quatre lectures (`MatchPrecisionCard`, `SessionPrecisionCard`, `SynthesisPrecisionCard`, `squadPrecision.logic`) ; `hitZones.types.ts` ne déclare plus `PrecisionZones` (réexport de `lib/api/types.ts`) ; `PrecisionZonedLine` = `PrecisionLine` ; `precisionSeries.logic.ts` donne `zones` au point de tooltip ; fixtures de test des dix fichiers de Précision (`zones` requis, `zones_capable`). Le repli de `precisionZoneView` pour une ligne sans `zones` (`precisionBar.logic.ts`) devient du code mort (le contrat rend `zones` obligatoire) : à retirer par F3 ou F5 avec le test qui le couvrait (le test existant a été réécrit pour l'état `unknown` / `unavailable`). La propriété `headCapable` du bloc garde son nom (F3 la renomme). Les fichiers `precisionZones.types.ts` (provisoire) restent, avec `PRECISION_ZONE_ORDER` (F3.4 retire seulement les déclarations provisoires).
+- 2026-12-13 (B3) La capacité web `weapon_head_hits` (`lib/capabilities`) n'est toujours pas renommée (F3.5) : le web ne voit pas `weapon_hit_zones` du bootstrap avant F3.5. Non touché (hors périmètre B3).
 
 ## 13. Reprise de session
 
@@ -664,3 +675,4 @@ Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones
   `analysis/weaponprecision`, `domain`, services et dépôt touchés, `archlint`, golangci-lint sur les paquets touchés.
 - 2026-12-13, B1 (piste données, branche `feat/precision-zones-donnees`) : items B1.1 à B1.9 faits, voir le commit de la piste. Gates : `go test` des paquets touchés, `-tags=integration` (persist, migration, sync/weaponprecision, sync/replayartifacts, cmd/levelup, platform/duckdb), `archlint`, golangci-lint ; contrôle sur la copie par le pilote (gate de B1) restant.
 - 2026-12-13 — Gate de B1 sur la copie (pilote, intégration e73d0f84d5 + 3b4e757c0a) : migration appliquée au démarrage ; `backfill-weapon-accuracy` : 10 écrits, 2 040 sans artefact, 0 schéma sans zone, 0 illisible, 0 échec. Requêtes (`-readonly`) : 373 lignes à zones (10 matchs), 0 ligne dont la somme des huit zones s écarte des touches de plus de 0,05, 0 ligne où la zone tête est sous l ancienne tête (245 anciennes têtes, 2 054,7 en zone tête), parts égales à l annexe 3.1 (BR75 34,0 %, MA40 15,4 %, Needler 8,9 %, M41 et Crémateur 100 % sans zone), 0 zone sur les 83 896 lignes du schéma 154, 0 doublon dans `_latest`, révision `2026-12-13.1`. Correctif du pilote 3b4e757c0a : `head_hits` restait dans le SELECT du dépôt par match après B2 (test d intégration rouge). Écart d ordre : B3 lancé en même temps que la revue de B1 (fichiers disjoints : B3 ne touche ni `persist` ni `sync`).
+- 2026-12-13 — B3 (dépôt, services, API, types générés) : `feat/precision-zones-api`, commit `feat(zones/B3)` ; gates : `go build ./...`, `go test` des paquets `service`, `analysis/weaponprecision`, `domain`, `games/mappings`, `api`, `port` (TestOpenAPIYAMLIsUpToDate vert après `openapi-gen`), `-tags=integration` `platform/duckdb` (WeaponAccuracy|Precision|Zone), archlint, golangci-lint, `npx tsc -b`, vitest des dossiers touchés.

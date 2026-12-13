@@ -100,9 +100,9 @@ describe('sessionCardsPresence — une carte n’existe que si elle dessine quel
       entry: {
         ...col.entry!,
         precision: {
-          total: { label: 'Toutes armes', shots, hits: 0, accuracy: 0, head: { state: 'unknown' } },
+          total: { label: 'Toutes armes', shots, hits: 0, accuracy: 0, zones: { state: 'unknown' }, head: { state: 'unknown' } },
           weapons: [],
-          head_capable: true,
+          zones_capable: true,
           detail: 'incomplete',
           match_count: 1,
         },

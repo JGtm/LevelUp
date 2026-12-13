@@ -32,22 +32,22 @@ const known = (hits: number, heads: number, base = hits) => ({
   share: heads / base,
   bar_share: heads / hits,
 })
-const BR75: PrecisionLine = { weapon_id: 'br75', label: 'BR75', shots: 212, hits: 91, accuracy: 91 / 212, head: known(91, 26) }
+const BR75: PrecisionLine = { weapon_id: 'br75', label: 'BR75', shots: 212, hits: 91, accuracy: 91 / 212, zones: { state: 'unknown' }, head: known(91, 26) }
 const SIDEKICK: PrecisionLine = {
   weapon_id: 'sidekick',
   label: 'Sidekick',
   shots: 150,
   hits: 60,
   accuracy: 0.4,
-  head: known(60, 9),
+  zones: { state: 'unknown' }, head: known(60, 9),
 }
-const MK50: PrecisionLine = { weapon_id: 'mk50', label: 'MK50', shots: 40, hits: 10, accuracy: 0.25, head: known(10, 1) }
-const TOTAL: PrecisionLine = { label: 'Toutes armes', shots: 402, hits: 161, accuracy: 161 / 402, head: known(161, 36, 161) }
+const MK50: PrecisionLine = { weapon_id: 'mk50', label: 'MK50', shots: 40, hits: 10, accuracy: 0.25, zones: { state: 'unknown' }, head: known(10, 1) }
+const TOTAL: PrecisionLine = { label: 'Toutes armes', shots: 402, hits: 161, accuracy: 161 / 402, zones: { state: 'unknown' }, head: known(161, 36, 161) }
 
 const READ: PrecisionBlock = {
   total: TOTAL,
   weapons: [MK50, BR75, SIDEKICK],
-  head_capable: true,
+  zones_capable: true,
   detail: 'available',
   match_count: 1,
 }
@@ -138,10 +138,10 @@ describe('C13 — film incomplet, film absent', () => {
 
 describe('C20 — Halo 5 : même bloc, sans tête', () => {
   it('pas de part des têtes, légende Touché / Manqué', () => {
-    const h5 = (l: PrecisionLine): PrecisionLine => ({ ...l, head: { state: 'unavailable' } })
+    const h5 = (l: PrecisionLine): PrecisionLine => ({ ...l, zones: { state: 'unavailable' }, head: { state: 'unavailable' } })
     afficher({
       ...READ,
-      head_capable: false,
+      zones_capable: false,
       total: h5(TOTAL),
       weapons: [h5(BR75)],
     })

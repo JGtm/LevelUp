@@ -25543,8 +25543,6 @@ components:
       properties:
         detail:
           type: string
-        head_capable:
-          type: boolean
         incomplete_matches:
           items:
             $ref: '#/components/schemas/PrecisionMatchRef'
@@ -25562,10 +25560,12 @@ components:
           type:
             - array
             - "null"
+        zones_capable:
+          type: boolean
       required:
         - total
         - weapons
-        - head_capable
+        - zones_capable
         - detail
         - match_count
       type: object
@@ -25606,12 +25606,15 @@ components:
           type: integer
         weapon_id:
           type: string
+        zones:
+          $ref: '#/components/schemas/PrecisionZones'
       required:
         - label
         - shots
         - hits
         - accuracy
         - head
+        - zones
       type: object
     PrecisionMatchRef:
       additionalProperties: false
@@ -25685,6 +25688,41 @@ components:
         - weapon_id
         - label
         - head_state
+      type: object
+    PrecisionZones:
+      additionalProperties: false
+      properties:
+        chest:
+          format: double
+          type: number
+        head:
+          format: double
+          type: number
+        hits:
+          format: double
+          type: number
+        left_arm:
+          format: double
+          type: number
+        left_leg:
+          format: double
+          type: number
+        none:
+          format: double
+          type: number
+        pelvis:
+          format: double
+          type: number
+        right_arm:
+          format: double
+          type: number
+        right_leg:
+          format: double
+          type: number
+        state:
+          type: string
+      required:
+        - state
       type: object
     Preference:
       additionalProperties: false
@@ -35144,6 +35182,8 @@ components:
           type: string
         weapon_precision:
           $ref: '#/components/schemas/TrendsWeaponPrecision'
+        weapon_zones:
+          $ref: '#/components/schemas/TrendsWeaponZones'
         win_loss:
           items:
             $ref: '#/components/schemas/TrendsWinLossBlock'
@@ -35317,6 +35357,31 @@ components:
         - head_state
         - accuracy
       type: object
+    TrendsWeaponZones:
+      additionalProperties: false
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/TrendsZoneRow'
+          type:
+            - array
+            - "null"
+        selected_weapon_id:
+          type: string
+        state:
+          type: string
+        weapons:
+          items:
+            $ref: '#/components/schemas/TrendsZonesWeapon'
+          type:
+            - array
+            - "null"
+      required:
+        - weapons
+        - selected_weapon_id
+        - state
+        - rows
+      type: object
     TrendsWinLossBlock:
       additionalProperties: false
       properties:
@@ -35375,6 +35440,28 @@ components:
         - z_win
         - z_loss
         - r
+      type: object
+    TrendsZoneRow:
+      additionalProperties: false
+      properties:
+        cells:
+          $ref: '#/components/schemas/TrendsWeaponCells'
+        zone:
+          type: string
+      required:
+        - zone
+        - cells
+      type: object
+    TrendsZonesWeapon:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        weapon_id:
+          type: string
+      required:
+        - weapon_id
+        - label
       type: object
     UnreadCount:
       additionalProperties: false

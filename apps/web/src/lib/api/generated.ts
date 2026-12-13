@@ -12019,12 +12019,12 @@ export interface components {
         };
         PrecisionBlock: {
             detail: string;
-            head_capable: boolean;
             incomplete_matches?: components["schemas"]["PrecisionMatchRef"][] | null;
             /** Format: int64 */
             match_count: number;
             total: components["schemas"]["PrecisionLine"];
             weapons: components["schemas"]["PrecisionLine"][] | null;
+            zones_capable: boolean;
         };
         PrecisionHead: {
             /** Format: double */
@@ -12046,6 +12046,7 @@ export interface components {
             /** Format: int64 */
             shots: number;
             weapon_id?: string;
+            zones: components["schemas"]["PrecisionZones"];
         };
         PrecisionMatchRef: {
             map_label: string;
@@ -12073,6 +12074,27 @@ export interface components {
             head_state: string;
             label: string;
             weapon_id: string;
+        };
+        PrecisionZones: {
+            /** Format: double */
+            chest?: number;
+            /** Format: double */
+            head?: number;
+            /** Format: double */
+            hits?: number;
+            /** Format: double */
+            left_arm?: number;
+            /** Format: double */
+            left_leg?: number;
+            /** Format: double */
+            none?: number;
+            /** Format: double */
+            pelvis?: number;
+            /** Format: double */
+            right_arm?: number;
+            /** Format: double */
+            right_leg?: number;
+            state: string;
         };
         Preference: {
             category: string;
@@ -15888,6 +15910,7 @@ export interface components {
             timezone: string;
             view: string;
             weapon_precision?: components["schemas"]["TrendsWeaponPrecision"];
+            weapon_zones?: components["schemas"]["TrendsWeaponZones"];
             win_loss: components["schemas"]["TrendsWinLossBlock"][] | null;
         };
         TrendsPoint: {
@@ -15946,6 +15969,12 @@ export interface components {
             label: string;
             weapon_id?: string;
         };
+        TrendsWeaponZones: {
+            rows: components["schemas"]["TrendsZoneRow"][] | null;
+            selected_weapon_id: string;
+            state: string;
+            weapons: components["schemas"]["TrendsZonesWeapon"][] | null;
+        };
         TrendsWinLossBlock: {
             /** Format: int64 */
             days: number;
@@ -15970,6 +15999,14 @@ export interface components {
             z_loss: number;
             /** Format: double */
             z_win: number;
+        };
+        TrendsZoneRow: {
+            cells: components["schemas"]["TrendsWeaponCells"];
+            zone: string;
+        };
+        TrendsZonesWeapon: {
+            label: string;
+            weapon_id: string;
         };
         UnreadCount: {
             /** Format: int64 */

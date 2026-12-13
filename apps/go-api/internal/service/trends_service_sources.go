@@ -265,15 +265,16 @@ func trendsLocale(locale string) string {
 // trendsBlockWeaponPrecision nomme la carte de précision dans les journaux.
 const trendsBlockWeaponPrecision = "weapon_precision"
 
-// weaponPrecision calcule la carte « Précision par arme » sur le périmètre de la matrice (scope : mêmes
-// matchs que BuildSolo), pour les matchs des trendsSampleDays derniers jours. Nil (carte absente) si la
-// source n'est pas câblée, le xuid du joueur est inconnu, le périmètre est vide ou le titre n'a aucune
-// source de précision par arme.
+// weaponPrecision calcule, sur le périmètre de la matrice (scope : mêmes matchs que BuildSolo) et pour les
+// matchs des trendsSampleDays derniers jours, la carte « Précision par arme » et la carte « Zones touchées »
+// de l'arme zonesWeapon (vide = « Toutes armes »), d'UN seul chargement. Carte de précision nil si la source
+// n'est pas câblée, le xuid du joueur est inconnu, le périmètre est vide ou le titre n'a aucune source de
+// précision par arme ; carte des zones nil en plus quand le titre ne sert pas les zones.
 func (s *TrendsService) weaponPrecision(
-	ctx context.Context, scope []trends.Match, now time.Time,
-) *domain.TrendsWeaponPrecision {
+	ctx context.Context, scope []trends.Match, now time.Time, zonesWeapon string,
+) (*domain.TrendsWeaponPrecision, *domain.TrendsWeaponZones) {
 	if s.weaponAccuracy == nil || s.playerXUID == "" {
-		return nil
+		return nil, nil
 	}
 	defer timing.FromContext(ctx).Section("trends_weapon_precision")()
 	since := now.Add(-trendsSampleDays * 24 * time.Hour)
@@ -284,7 +285,7 @@ func (s *TrendsService) weaponPrecision(
 		}
 	}
 	if len(matches) == 0 {
-		return nil
+		return nil, nil
 	}
 	d := weaponprecisionload.Load(ctx, s.weaponAccuracy, weaponprecisionload.Scope{
 		Slug:   s.titleSlug,
@@ -292,10 +293,9 @@ func (s *TrendsService) weaponPrecision(
 		Caller: "trends " + trendsBlockWeaponPrecision,
 	})
 	if d == nil {
-		return nil
+		return nil, nil
 	}
-	rows := d.TrendsRows(ctx, s.playerXUID, matches, weaponprecision.TrendsOptions{
-		Now: now, Loc: s.loc, MaxWeapons: weaponprecision.TrendsMaxWeapons,
-	})
-	return &domain.TrendsWeaponPrecision{Rows: rows}
+	opts := weaponprecision.TrendsOptions{Now: now, Loc: s.loc, MaxWeapons: weaponprecision.TrendsMaxWeapons}
+	rows := d.TrendsRows(ctx, s.playerXUID, matches, opts)
+	return &domain.TrendsWeaponPrecision{Rows: rows}, d.TrendsZones(ctx, s.playerXUID, matches, zonesWeapon, opts)
 }

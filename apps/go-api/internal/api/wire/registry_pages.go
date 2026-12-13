@@ -128,7 +128,7 @@ func (r *ServiceRegistry) MatchView(ctx context.Context, slug string) (port.Matc
 		WithAnalysisPending(r.analysisPendingFor(pdb)).
 		// Précision par arme du joueur de la page sur ce match (onglet Arsenal) ; le dépôt se
 		// dégrade seul sur un titre sans source.
-		WithWeaponAccuracyRepo(r.weaponAccuracyFor(pdb))
+		WithWeaponAccuracyRepo(duckdb.NewWeaponAccuracyRepo(pdb))
 	// Timeline objectif v3 + positions joueurs keyframe v3 : les DEUX PROJECTIONS DE
 	// L'ARTEFACT DE REJEU servies à la Match View. Câblées SOUS CONDITION : un titre qui
 	// ne déclare pas `film.replay_artifact` n'obtient AUCUN des deux loaders, et ses deux
@@ -277,7 +277,7 @@ func (r *ServiceRegistry) SessionPage(ctx context.Context, slug string) (port.Se
 		// Vignette de carte des lignes de match (map_thumb_url) : nil sans la capability map.derived_images.
 		WithMapThumbURL(r.mapThumbURLFor(pdb)).
 		WithWeaponKillsRepo(r.weaponKillsRepoFor(pdb)).
-		WithWeaponAccuracyRepo(r.weaponAccuracyFor(pdb)).
+		WithWeaponAccuracyRepo(duckdb.NewWeaponAccuracyRepo(pdb)).
 		WithHighlightEventsRepo(duckdb.NewHighlightEventsRepo(pdb), pdb.XUID).
 		// Taille du lobby des lignes : le tableau final du match, comme l'Explorateur (une seule définition).
 		WithFinalScoreboards(duckdb.NewFinalScoreboardRepo(pdb)).
@@ -349,7 +349,7 @@ func (r *ServiceRegistry) Timeseries(ctx context.Context, slug string) (port.Tim
 	svc := service.NewTimeseriesService(duckdb.NewStatsRepo(pdb)).
 		WithPlayerMatchesRepo(r.playerMatchesAdapterFor(pdb), pdb.TitleSlug, pdb.Gamertag).
 		WithWeaponKillsRepo(r.weaponKillsRepoFor(pdb)).
-		WithWeaponAccuracyRepo(r.weaponAccuracyFor(pdb)).
+		WithWeaponAccuracyRepo(duckdb.NewWeaponAccuracyRepo(pdb)).
 		WithHighlightEventsRepo(duckdb.NewHighlightEventsRepo(pdb), pdb.XUID).
 		// Portée des engagements (onglet Résumé) : câblage INCONDITIONNEL, MÊME repo et
 		// MÊME classificateur que la Synthèse (SynthesisCtx). Le repo est le seul à savoir

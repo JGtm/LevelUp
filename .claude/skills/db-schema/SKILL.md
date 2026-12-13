@@ -203,7 +203,7 @@ depuis le bilan `shotStats[].weapons[]` du document de rejeu (`hits[]` n'est plu
 - **`head_hits INTEGER` : SANS ÉCRIVAIN NI LECTEUR depuis 2026-12** (ancienne catégorie `Headshot` ; la tête est désormais `zone_head`, qui vaut environ
   8,5 fois la catégorie). La colonne reste en base (DuckDB 1.5.6 refuse `DROP COLUMN` sur une table à index) : ne pas la lire, ne pas l'écrire, ne
   jamais la mêler aux zones.
-La liste des armes SANS tête figée dans `config/titles/{slug}/mappings/weapon_names.toml` (`[weapons_without_head]`) n'est plus décidée par cette table.
+La liste figée des armes sans tête de `weapon_names.toml` est retirée : chaque arme montre la part mesurée de ses zones.
 **Lecture : vue `match_weapon_accuracy_latest` UNIQUEMENT** (dernière passe ENTIÈRE par match ; la vue est recréée par chaque migration qui ajoute
 des colonnes, DuckDB fige son `SELECT *`). Le lecteur filtre `sufficient`.
 

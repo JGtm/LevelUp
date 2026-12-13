@@ -21,6 +21,15 @@ func creerPrecisionFilm(t *testing.T, pdb *PlayerDB) {
 		// Colonnes de la migration shared_match_weapon_accuracy_head_hits_v1, avant la vue (SELECT * figé).
 		`ALTER TABLE match_weapon_accuracy ADD COLUMN head_hits INTEGER`,
 		`ALTER TABLE match_weapon_accuracy ADD COLUMN projection_rev VARCHAR`,
+		// Colonnes de la migration shared_match_weapon_accuracy_zones_v1.
+		`ALTER TABLE match_weapon_accuracy ADD COLUMN zone_head DOUBLE`,
+		`ALTER TABLE match_weapon_accuracy ADD COLUMN zone_chest DOUBLE`,
+		`ALTER TABLE match_weapon_accuracy ADD COLUMN zone_pelvis DOUBLE`,
+		`ALTER TABLE match_weapon_accuracy ADD COLUMN zone_left_arm DOUBLE`,
+		`ALTER TABLE match_weapon_accuracy ADD COLUMN zone_right_arm DOUBLE`,
+		`ALTER TABLE match_weapon_accuracy ADD COLUMN zone_left_leg DOUBLE`,
+		`ALTER TABLE match_weapon_accuracy ADD COLUMN zone_right_leg DOUBLE`,
+		`ALTER TABLE match_weapon_accuracy ADD COLUMN zone_unknown DOUBLE`,
 		migration.MatchWeaponAccuracyLatestViewSQL("match_weapon_accuracy"),
 	} {
 		db, release, err := pdb.SharedReadDB().Get(ctx)
