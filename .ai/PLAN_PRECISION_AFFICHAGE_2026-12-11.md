@@ -729,6 +729,7 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 - 2026-12-12 — F2 : le contexte « Période : 30 jours » de la Synthèse vient de `periodContextLabel` (`components/shell/_filter_pills/periodLabel.ts`),
   que F4 (Escouade, même libellé de période) doit réutiliser au lieu d'en écrire une seconde copie (règle 6).
 
+- 2026-12-13 — Revue adversariale du front (une ronde, Sonnet) : aucun P0 ; 20 lignes sur 22 tenues, C10 et C18 partielles. Corrigés (41146fed8e) : carte des Séries grisée après retour sur « Toutes armes », ligne grisée « film incomplet » dans la comparaison, infobulle des Séries quand `base_hits` vaut 0, nombres de l aide de Tendances, clé `approximate_hint` sans lecteur. Notés sans traitement (cas que le serveur ne sert pas, ou sans effet visible) : `RangeError` sur une date de match invalide (`precisionSeries.logic.ts`), carte des Séries vide pendant le premier chargement d une arme, capacité web `weapon_head_hits` sans `useCapability` (le bloc lit `head_capable`), « têtes 0 % » si `known` arrive sans `share`.
 ## 12. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-affichage` et de chaque branche de piste,
