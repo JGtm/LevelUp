@@ -53,7 +53,7 @@ func waRegistre(t *testing.T, db *sql.DB, id string) {
 
 func waArtefact(t *testing.T, racine, id string, stats []replay.ShotStat) {
 	t.Helper()
-	doc := replay.ReplayDocument{SchemaVersion: 130, MatchID: id, FrameIntervalMS: 100, FrameCount: 100, ShotStats: stats}
+	doc := replay.ReplayDocument{SchemaVersion: 156, MatchID: id, FrameIntervalMS: 100, FrameCount: 100, ShotStats: stats}
 	path := titlePkg.NewPathResolver(racine).ReplayArtifactPath(titlePkg.DefaultSlug, id)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
@@ -80,13 +80,13 @@ func TestBackfillWeaponAccuracy_EcritReprendForceEtDryRun(t *testing.T) {
 		waRegistre(t, db, id)
 	}
 	bilan := []replay.ShotStat{{XUID: "111", Sufficient: true, Weapons: []replay.WeaponStat{
-		{Weapon: "0x9D6AAED242C9679F", Shots: 30, Hits: 12.5, ShotsApprox: 3, HitsApprox: 1},
-		{Weapon: "0x2B1824D542C9679F", Shots: 10, Hits: 4},
+		{Weapon: "0x9D6AAED242C9679F", Shots: 30, Hits: 12.5, ShotsApprox: 3, HitsApprox: 1, Zones: map[string]float64{"head": 5, "chest": 7.5}},
+		{Weapon: "0x2B1824D542C9679F", Shots: 10, Hits: 4, ZoneUnknown: 4},
 	}}}
 	waArtefact(t, racine, waMatchA, bilan)
 	waArtefact(t, racine, waMatchB, bilan)
 	waArtefact(t, racine, waSansBilan, []replay.ShotStat{{XUID: "111", Sufficient: true}})
-	o := weaponAccuracyOptions{titleSlug: titlePkg.DefaultSlug, heads: true}
+	o := weaponAccuracyOptions{titleSlug: titlePkg.DefaultSlug, zones: true}
 	run := func(o weaponAccuracyOptions) bilanWeaponAccuracyBackfill {
 		b, err := executerWeaponAccuracy(ctx, db, pr, o)
 		if err != nil {
@@ -115,6 +115,12 @@ func TestBackfillWeaponAccuracy_EcritReprendForceEtDryRun(t *testing.T) {
 	if err := db.QueryRow(`SELECT shots, hits_approx > 0 FROM match_weapon_accuracy_latest
 		WHERE match_id = ? AND xuid = '111' AND weapon_id = ?`, waMatchA, "11343070829572876191").Scan(&shots, &approx); err != nil || shots != 30 || !approx {
 		t.Errorf("ligne ecrite : tirs=%d approx=%v (err=%v)", shots, approx, err)
+	}
+
+	var tete float64
+	if err := db.QueryRow(`SELECT zone_head FROM match_weapon_accuracy_latest
+		WHERE match_id = ? AND xuid = '111' AND weapon_id = ?`, waMatchA, "11343070829572876191").Scan(&tete); err != nil || tete != 5 {
+		t.Errorf("zone tete = %v (err=%v), attendu 5", tete, err)
 	}
 
 	// Reprise : les matchs deja a la revision courante sont sautes.

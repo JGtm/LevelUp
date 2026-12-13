@@ -43,7 +43,7 @@ var filmAttendu = map[games.CapabilityKey]games.CapabilityStatus{
 	games.CapFilmLeadShare:      games.CapNotExposed,
 	games.CapFilmRoleTimeline:   games.CapNotExposed,
 	games.CapFilmWeaponAccuracy: games.CapNotExposed,
-	games.CapFilmWeaponHeadHits: games.CapNotExposed,
+	games.CapFilmWeaponHitZones: games.CapNotExposed,
 	games.CapFilmKillSource:     games.CapNotExposed,
 	games.CapFilmWeaponShots:    games.CapNotExposed,
 	games.CapFilmKillPositions:  games.CapNotExposed,

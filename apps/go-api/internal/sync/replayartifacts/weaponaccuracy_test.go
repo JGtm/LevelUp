@@ -4,9 +4,12 @@ package replayartifacts
 // sans bot, sans touche orpheline, et sans jamais faire depasser la part approximative de son compte.
 
 import (
+	"bytes"
+	"context"
+	"log/slog"
+	"strings"
 	"testing"
 
-	"levelup/go-api/internal/domain/killscope"
 	"levelup/go-api/internal/persist"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
@@ -34,7 +37,7 @@ func docPrecision() replay.ReplayDocument {
 
 func TestProjeterPrecisionParArme_LitLeBilanSansBotNiOrphelin(t *testing.T) {
 	doc := docPrecision()
-	b := ProjeterPrecisionParArme("m1", &doc, true)
+	b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
 	if b.MatchID != "m1" || b.DocSchema != 130 {
 		t.Fatalf("en-tete de passe : %+v", b)
 	}
@@ -60,36 +63,32 @@ func TestProjeterPrecisionParArme_LitLeBilanSansBotNiOrphelin(t *testing.T) {
 
 func TestProjeterPrecisionParArme_UnDocumentSansBilanRendUnePasseVide(t *testing.T) {
 	doc := replay.ReplayDocument{SchemaVersion: 120, ShotStats: []replay.ShotStat{{XUID: "111", Sufficient: true}}}
-	if b := ProjeterPrecisionParArme("m1", &doc, true); b.MatchID != "" {
+	if b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true); b.MatchID != "" {
 		t.Errorf("passe non vide pour un document sans bilan par arme : %+v", b)
 	}
 }
 
-// docTetes : un document dont les touches portent des categories. Joueur 111 : 2 armes ; le joueur 222 une.
-func docTetes(hits []replay.Hit) replay.ReplayDocument {
+// docZones : un document au schema des zones. Joueur 111 : un BR a 14,25 touches ; une arme a explosif tout en
+// « sans zone ». Joueur 222 : un BR. Un bot.
+func docZones(schema int) replay.ReplayDocument {
 	return replay.ReplayDocument{
-		SchemaVersion: 153,
-		Hits:          hits,
+		SchemaVersion: schema,
 		ShotStats: []replay.ShotStat{
 			{XUID: "111", Sufficient: true, Weapons: []replay.WeaponStat{
-				{Weapon: "0x9D6AAED242C9679F", Shots: 40, Hits: 14.25}, // BR : a tete
-				{Weapon: "0x2B1824D542C9679F", Shots: 10, Hits: 4},     // sans tete
+				{Weapon: "0x9D6AAED242C9679F", Shots: 40, Hits: 14.25,
+					Zones:       map[string]float64{zoneTete: 5, zoneTorse: 4, zoneBassin: 1.25, zoneBrasGauche: 1, zoneBrasDroit: 0.5, zoneJambeGauche: 1, zoneJambeDroite: 0.5},
+					ZoneUnknown: 1},
+				{Weapon: "0x2B1824D542C9679F", Shots: 10, Hits: 4, ZoneUnknown: 4},
 			}},
-			{XUID: "222", Sufficient: true, Weapons: []replay.WeaponStat{{Weapon: "0x9D6AAED242C9679F", Shots: 20, Hits: 6}}},
-			{Bot: true, Bid: "bid(3.0)", Weapons: []replay.WeaponStat{{Weapon: "0x9D6AAED242C9679F", Shots: 50, Hits: 20}}},
+			{XUID: "222", Sufficient: true, Weapons: []replay.WeaponStat{{Weapon: "0x9D6AAED242C9679F", Shots: 20, Hits: 6,
+				Zones: map[string]float64{zoneTete: 2, zoneTorse: 3}, ZoneUnknown: 1}}},
+			{Bot: true, Bid: "bid(3.0)", Weapons: []replay.WeaponStat{{Weapon: "0x9D6AAED242C9679F", Shots: 50, Hits: 20,
+				Zones: map[string]float64{zoneTete: 20}}}},
 		},
 	}
 }
 
-// multiplicateurDeTete : la categorie voisine `HeadshotMultiplier`, qui n'est pas une tete (le ratchet des
-// categories interdit le litteral brut hors du paquet proprietaire).
-const multiplicateurDeTete = killscope.CategoryHeadshot + "Multiplier"
-
-func hit(tireur, arme, categorie string) replay.Hit {
-	return replay.Hit{Shooter: tireur, Victim: "999", Weapon: arme, Category: categorie}
-}
-
-func tetesDe(t *testing.T, b persist.WeaponAccuracyBatch, xuid string, arme uint64) *int64 {
+func zonesDe(t *testing.T, b persist.WeaponAccuracyBatch, xuid string, arme uint64) *persist.WeaponZones {
 	t.Helper()
 	for _, p := range b.Players {
 		if p.XUID != xuid {
@@ -97,7 +96,7 @@ func tetesDe(t *testing.T, b persist.WeaponAccuracyBatch, xuid string, arme uint
 		}
 		for _, w := range p.Weapons {
 			if w.WeaponID == arme {
-				return w.HeadHits
+				return w.Zones
 			}
 		}
 	}
@@ -105,86 +104,151 @@ func tetesDe(t *testing.T, b persist.WeaponAccuracyBatch, xuid string, arme uint
 	return nil
 }
 
-func TestProjeterPrecisionParArme_CompteLesTetesDuJoueurParArme(t *testing.T) {
-	const br, sans = uint64(0x9D6AAED242C9679F), uint64(0x2B1824D542C9679F)
-	doc := docTetes([]replay.Hit{
-		hit("111", "0x9D6AAED242C9679F", "Headshot"),
-		hit("111", "0x9D6AAED242C9679F", "Headshot"),
-		hit("111", "0x9D6AAED242C9679F", multiplicateurDeTete), // pas une tete
-		hit("111", "0x9D6AAED242C9679F", "WeakSpot"),           // pas une tete
-		hit("111", "0x2B1824D542C9679F", ""),                   // touche non categorisee
-		hit("111", "", "Headshot"),                             // touche sans arme : ecartee
-		hit("222", "0x9D6AAED242C9679F", "Headshot"),
-		hit("bid(3.0)", "0x9D6AAED242C9679F", "Headshot"), // tireur bot : aucune ligne
-	})
-	b := ProjeterPrecisionParArme("m1", &doc, true)
-	if t1 := tetesDe(t, b, "111", br); t1 == nil || *t1 != 2 {
-		t.Errorf("tetes du BR du joueur 111 : %v, attendu 2", t1)
+const (
+	armeBR   = uint64(0x9D6AAED242C9679F)
+	armeAvec = uint64(0x2B1824D542C9679F)
+)
+
+func TestProjeterPrecisionParArme_LitLesZonesDuBilan(t *testing.T) {
+	doc := docZones(156)
+	b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	want := persist.WeaponZones{Head: 5, Chest: 4, Pelvis: 1.25, LeftArm: 1, RightArm: 0.5, LeftLeg: 1, RightLeg: 0.5, Unknown: 1}
+	if z := zonesDe(t, b, "111", armeBR); z == nil || *z != want {
+		t.Errorf("zones du BR du joueur 111 : %+v, attendu %+v", z, want)
 	}
-	if t2 := tetesDe(t, b, "111", sans); t2 == nil || *t2 != 0 {
-		t.Errorf("arme sans tete : %v, attendu 0 (mesure, pas NULL)", t2)
+	// arme a 100 % sans zone dans un match a zones : mesure (Unknown = touches), pas NULL.
+	if z := zonesDe(t, b, "111", armeAvec); z == nil || *z != (persist.WeaponZones{Unknown: 4}) {
+		t.Errorf("arme tout en « sans zone » : %+v, attendu Unknown=4", z)
 	}
-	if t3 := tetesDe(t, b, "222", br); t3 == nil || *t3 != 1 {
-		t.Errorf("tetes du joueur 222 : %v, attendu 1", t3)
+	if z := zonesDe(t, b, "222", armeBR); z == nil || z.Head != 2 || z.Chest != 3 || z.Unknown != 1 {
+		t.Errorf("zones du joueur 222 : %+v", z)
 	}
 	if len(b.Players) != 2 {
 		t.Errorf("%d joueurs, attendu 2 (le bot n a pas de ligne)", len(b.Players))
 	}
+	for _, p := range b.Players {
+		for _, w := range p.Weapons {
+			if w.Zones.Sum()-w.Hits > persist.WeaponZonesTolerance || w.Hits-w.Zones.Sum() > persist.WeaponZonesTolerance {
+				t.Errorf("somme des zones %v differente des touches %v", w.Zones.Sum(), w.Hits)
+			}
+		}
+	}
 }
 
-// `film.weapon_head_hits` gouverne la production de la colonne : un titre qui ne l'a pas laisse toutes les tetes
-// NULL, meme quand le document porte des touches categorisees ; avec elle, les tetes sont comptees.
-func TestProjeterPrecisionParArme_SansCapabilityDeTetesLesTetesRestentNULL(t *testing.T) {
-	const br = uint64(0x9D6AAED242C9679F)
-	doc := docTetes([]replay.Hit{
-		hit("111", "0x9D6AAED242C9679F", "Headshot"),
-		hit("111", "0x9D6AAED242C9679F", "Headshot"),
-	})
-	if t1 := tetesDe(t, ProjeterPrecisionParArme("m1", &doc, true), "111", br); t1 == nil || *t1 != 2 {
-		t.Errorf("titre avec la capability : %v tetes, attendu 2", t1)
+func TestProjeterPrecisionParArme_SchemaAvantLesZonesLesLaisseInconnues(t *testing.T) {
+	doc := docZones(155) // meme contenu, schema anterieur : aucune zone, jamais « tout sans zone »
+	b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	if b.MatchID == "" || len(b.Players) != 2 {
+		t.Fatalf("les tirs et touches restent ecrits : %+v", b)
 	}
-	sans := ProjeterPrecisionParArme("m1", &doc, false)
-	if t1 := tetesDe(t, sans, "111", br); t1 != nil {
-		t.Errorf("titre sans la capability : %d tetes, attendu NULL", *t1)
+	if z := zonesDe(t, b, "111", armeBR); z != nil {
+		t.Errorf("schema 155 : zones %+v, attendu NULL", z)
+	}
+}
+
+func TestProjeterPrecisionParArme_SansZoneNommeeLeMatchResteInconnu(t *testing.T) {
+	doc := docZones(157)
+	for i := range doc.ShotStats {
+		for j := range doc.ShotStats[i].Weapons {
+			w := &doc.ShotStats[i].Weapons[j]
+			w.Zones = nil
+			w.ZoneUnknown = w.Hits // film sans touche lue : tout « sans zone » au bilan
+		}
+	}
+	b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	if z := zonesDe(t, b, "111", armeBR); z != nil {
+		t.Errorf("match sans aucune zone nommee : %+v, attendu NULL pour tout le match", z)
+	}
+	if z := zonesDe(t, b, "222", armeBR); z != nil {
+		t.Errorf("joueur 222 : %+v, attendu NULL", z)
+	}
+}
+
+func TestProjeterPrecisionParArme_UneArmeAZonesSuffitAuMatch(t *testing.T) {
+	doc := docZones(156)
+	// seul le joueur 222 a une zone nommee : le match est aux zones connues pour tous.
+	doc.ShotStats[0].Weapons[0].Zones = nil
+	doc.ShotStats[0].Weapons[0].ZoneUnknown = 14.25
+	b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	if z := zonesDe(t, b, "111", armeBR); z == nil || z.Unknown != 14.25 {
+		t.Errorf("zones du joueur 111 : %+v, attendu 14,25 sans zone (mesure)", z)
+	}
+}
+
+func TestProjeterPrecisionParArme_SansCapabilityLesZonesRestentNULL(t *testing.T) {
+	doc := docZones(157)
+	sans := ProjeterPrecisionParArme(context.Background(), "m1", &doc, false)
+	if z := zonesDe(t, sans, "111", armeBR); z != nil {
+		t.Errorf("titre sans la capability : zones %+v, attendu NULL", z)
 	}
 	if len(sans.Players) == 0 || sans.Players[0].Weapons[0].Hits == 0 {
-		t.Errorf("les tirs et touches restent ecrits sans les tetes : %+v", sans.Players)
+		t.Errorf("les tirs et touches restent ecrits sans les zones : %+v", sans.Players)
 	}
-}
-
-func TestProjeterPrecisionParArme_SansCategorieLesTetesSontInconnues(t *testing.T) {
-	doc := docTetes([]replay.Hit{hit("111", "0x9D6AAED242C9679F", ""), hit("222", "0x9D6AAED242C9679F", "")})
-	b := ProjeterPrecisionParArme("m1", &doc, true)
-	if h := tetesDe(t, b, "111", 0x9D6AAED242C9679F); h != nil {
-		t.Errorf("document sans aucune categorie : tetes %d, attendu NULL (D-10)", *h)
-	}
-	doc = docTetes(nil) // aucune touche
-	b = ProjeterPrecisionParArme("m1", &doc, true)
-	if h := tetesDe(t, b, "222", 0x9D6AAED242C9679F); h != nil {
-		t.Errorf("document sans touche : tetes %d, attendu NULL", *h)
-	}
-}
-
-func TestProjeterPrecisionParArme_UneCategorieSuffitAConnaitreLesTetes(t *testing.T) {
-	// Le seul indice de lecture des categories : une touche categorisee quelconque, d un autre joueur par exemple.
-	doc := docTetes([]replay.Hit{hit("222", "0x9D6AAED242C9679F", "WeakSpot")})
-	b := ProjeterPrecisionParArme("m1", &doc, true)
-	if h := tetesDe(t, b, "111", 0x9D6AAED242C9679F); h == nil || *h != 0 {
-		t.Errorf("tetes %v, attendu 0 (categories lues, aucune tete)", h)
-	}
-}
-
-func TestProjeterPrecisionParArme_LesTetesSontBorneesParLesTouches(t *testing.T) {
-	var hits []replay.Hit
-	for range 30 { // 30 touches a la tete pour 14,25 touches au bilan
-		hits = append(hits, hit("111", "0x9D6AAED242C9679F", "Headshot"))
-	}
-	doc := docTetes(hits)
-	b := ProjeterPrecisionParArme("m1", &doc, true)
-	if h := tetesDe(t, b, "111", 0x9D6AAED242C9679F); h == nil || *h != 15 {
-		t.Errorf("tetes %v, attendu 15 (arrondi superieur des touches du bilan)", h)
-	}
-	if b.ProjectionRev == "" {
+	if sans.ProjectionRev == "" {
 		t.Error("la passe doit porter la revision de la projection")
+	}
+}
+
+func TestProjeterPrecisionParArme_DeuxEntreesDeMemeArmeSeSommentZonesComprises(t *testing.T) {
+	doc := replay.ReplayDocument{SchemaVersion: 156, ShotStats: []replay.ShotStat{{XUID: "111", Sufficient: true, Weapons: []replay.WeaponStat{
+		{Weapon: "0x9D6AAED242C9679F", Shots: 10, Hits: 4, Zones: map[string]float64{zoneTete: 3, zoneTorse: 1}},
+		{Weapon: "0x9D6AAED242C9679F", Shots: 5, Hits: 3, Zones: map[string]float64{zoneTete: 1, zoneJambeGauche: 1}, ZoneUnknown: 1},
+	}}}}
+	b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	want := persist.WeaponZones{Head: 4, Chest: 1, LeftLeg: 1, Unknown: 1}
+	if z := zonesDe(t, b, "111", armeBR); z == nil || *z != want {
+		t.Errorf("zones sommees : %+v, attendu %+v", z, want)
+	}
+	if w := b.Players[0].Weapons[0]; w.Shots != 15 || w.Hits != 7 {
+		t.Errorf("tirs et touches sommes : %+v", w)
+	}
+}
+
+func TestProjeterPrecisionParArme_UneLigneIncoherenteAPerduSesZonesSeulement(t *testing.T) {
+	doc := docZones(156)
+	doc.ShotStats[1].Weapons[0].ZoneUnknown = 3 // 8 zones pour 6 touches
+	var logs bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	defer slog.SetDefault(old)
+	b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	if z := zonesDe(t, b, "222", armeBR); z != nil {
+		t.Errorf("ligne incoherente : zones %+v, attendu NULL", z)
+	}
+	if z := zonesDe(t, b, "111", armeBR); z == nil {
+		t.Error("la ligne coherente garde ses zones")
+	}
+	if !strings.Contains(logs.String(), "somme des zones differente") {
+		t.Errorf("avertissement attendu, journal : %q", logs.String())
+	}
+}
+
+func TestProjeterPrecisionParArme_UnNomDeZoneInconnuVaDansSansZone(t *testing.T) {
+	doc := replay.ReplayDocument{SchemaVersion: 156, ShotStats: []replay.ShotStat{{XUID: "111", Sufficient: true, Weapons: []replay.WeaponStat{
+		{Weapon: "0x9D6AAED242C9679F", Shots: 10, Hits: 5, Zones: map[string]float64{zoneTete: 3, "tail": 2}},
+	}}}}
+	var logs bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	defer slog.SetDefault(old)
+	b := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	if z := zonesDe(t, b, "111", armeBR); z == nil || z.Head != 3 || z.Unknown != 2 {
+		t.Errorf("zones : %+v, attendu tete 3 et sans zone 2", z)
+	}
+	if !strings.Contains(logs.String(), "tail") {
+		t.Errorf("le nom de zone inconnu doit etre journalise : %q", logs.String())
+	}
+}
+
+func TestProjeterPrecisionParArme_LaProjectionNeLitPlusLesTouchesNiLaCategorie(t *testing.T) {
+	// Une ancienne colonne de tete ne peut plus naitre : le type persiste n a plus de champ HeadHits (compilation) ;
+	// la passe est la meme avec ou sans `hits[]` dans le document.
+	doc := docZones(156)
+	doc.Hits = []replay.Hit{{Shooter: "111", Victim: "9", Weapon: "0x9D6AAED242C9679F", Category: "Headshot"}}
+	avec := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	doc.Hits = nil
+	sans := ProjeterPrecisionParArme(context.Background(), "m1", &doc, true)
+	if zonesDe(t, avec, "111", armeBR).Head != zonesDe(t, sans, "111", armeBR).Head {
+		t.Error("la zone tete ne depend que du bilan")
 	}
 }

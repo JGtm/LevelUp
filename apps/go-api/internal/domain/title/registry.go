@@ -205,14 +205,14 @@ const (
 	// question : leur égalité est verrouillée par TestHighlightsCoarseFineMirror (internal/games).
 	CapHighlights Capability = "highlights"
 
-	// CapWeaponHeadHits — le titre sert la part des touches à la tête dans le bloc « Précision » (colonne
-	// `head_hits` de la précision par arme lue du film). Sans elle, le bloc est servi sans tête (état
-	// `unavailable`) et le web n'offre aucune lecture de la tête. Halo 5 ne la déclare pas : ses touches
-	// n'ont aucune catégorie.
+	// CapWeaponHitZones — le titre sert les touches par zone du corps (tête comprise) dans le bloc « Précision »
+	// (colonnes `zone_*` de la précision par arme lue du film). Sans elle, le bloc est servi sans zones (état
+	// `unavailable`) et le web n'offre aucune lecture de la tête ni de la silhouette. Halo 5 ne la déclare
+	// pas : ses touches n'ont aucune zone.
 	//
-	// Pendant title-level de la capability de donnée `film.weapon_head_hits` (capabilities.toml), qui est la
-	// même question : leur égalité est verrouillée par TestWeaponHeadHitsCoarseFineMirror (internal/games).
-	CapWeaponHeadHits Capability = "weapon_head_hits"
+	// Pendant title-level de la capability de donnée `film.weapon_hit_zones` (capabilities.toml), qui est la
+	// même question : leur égalité est verrouillée par TestWeaponHitZonesCoarseFineMirror (internal/games).
+	CapWeaponHitZones Capability = "weapon_hit_zones"
 )
 
 // TitleDescriptor décrit un titre supporté avec ses métadonnées.
@@ -429,8 +429,8 @@ func NewRegistry() *Registry {
 			// 3 points ou moins (écart médian 1,78 point), d'où l'indication « approximatif » servie par
 			// arme. Les données viennent de shared.match_weapon_accuracy, joueurs suffisants seulement.
 			CapWeaponAccuracy,
-			// Part des touches à la tête de cette précision par arme (colonne head_hits).
-			CapWeaponHeadHits,
+			// Touches par zone du corps de cette précision par arme (colonnes zone_*), tête comprise.
+			CapWeaponHitZones,
 		},
 		IsDefault:        true,
 		XboxTitleID:      "2043073184",

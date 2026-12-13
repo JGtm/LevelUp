@@ -249,9 +249,9 @@ func fallbackCapabilities() games.CapabilityMap {
 		// shared.match_weapon_accuracy. Gouverne la production post-sync et le rattrapage CLI ; son
 		// exposition est match.weapon.accuracy (cf. capabilities.toml).
 		games.CapFilmWeaponAccuracy: games.CapSupported,
-		// Les TOUCHES A LA TETE de cette précision par arme (colonne head_hits) et la part des têtes servie
-		// (cf. capabilities.toml).
-		games.CapFilmWeaponHeadHits: games.CapSupported,
+		// Les TOUCHES PAR ZONE DU CORPS de cette précision par arme (colonnes zone_*) et la part des têtes
+		// servie (cf. capabilities.toml).
+		games.CapFilmWeaponHitZones: games.CapSupported,
 		// L ARTEFACT DE REJEU 2D lui-meme (data/cache/replays/{slug}/{match}.json) : la
 		// SOURCE dont les quatre cles film.* ci-dessus sont des projections. Gouverne la
 		// PRODUCTION (etape post-sync replayartifacts : sans la cle, rien n est mis en

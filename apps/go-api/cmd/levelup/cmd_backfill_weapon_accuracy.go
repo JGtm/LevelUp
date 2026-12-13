@@ -2,15 +2,17 @@ package main
 
 // cmd_backfill_weapon_accuracy.go — sous-commande `levelup backfill-weapon-accuracy`.
 //
-// ELLE REMPLIT `shared.match_weapon_accuracy` (TIRS, TOUCHES ET TOUCHES A LA TETE) POUR LES MATCHS DEJA SYNCHRONISES. Le fil de l eau ne
+// ELLE REMPLIT `shared.match_weapon_accuracy` (TIRS, TOUCHES ET TOUCHES PAR ZONE DU CORPS) POUR LES MATCHS DEJA SYNCHRONISES. Le fil de l eau ne
 // couvre que les artefacts construits par les cycles a venir (derivation post-sync, cf.
 // internal/sync/replayartifacts/weaponaccuracy.go) : le parc existant passe par cette commande.
 //
 // # ELLE NE DECODE AUCUN FILM, ET ELLE N EN RE-CUIT AUCUN
 //
 // La source est l ARTEFACT de rejeu deja range, dont le bilan de tir `shotStats[].weapons[]` existe
-// depuis le schema 130 (decodeur v1.9.1). Un artefact d un schema anterieur n a pas de bilan : le match
-// est compte « sans bilan par arme », jamais ecrit a zero. Cette passe ne fait que LIRE et ECRIRE, un
+// depuis le schema 130 (decodeur v1.9.1) et ses zones par arme depuis le schema 156. Un artefact d un schema
+// anterieur n a pas de bilan : le match est compte « sans bilan par arme », jamais ecrit a zero. Un artefact
+// du schema 130 a 155 a un bilan mais aucune zone : il est compte « de schema sans zone » et n ecrit rien (ses
+// lignes en place se lisent « zones inconnues ») ; sa regeneration ecrit ses zones. Cette passe ne fait que LIRE et ECRIRE, un
 // artefact a la fois ; cuire des artefacts en lot est INTERDIT (bombe RAM).
 //
 // # ELLE EST REPRENABLE
@@ -52,15 +54,15 @@ type weaponAccuracyOptions struct {
 	force     bool
 	dryRun    bool
 	match     string
-	// heads : le titre porte film.weapon_head_hits ; faux, aucune tete n'est ecrite.
-	heads bool
+	// zones : le titre porte film.weapon_hit_zones ; faux, aucune zone n'est ecrite.
+	zones bool
 }
 
 // bilanWeaponAccuracyBackfill : ce que la passe a fait, et pourquoi elle a saute ce qu elle a saute.
 // `SansBilan` n est pas un echec : artefact d un schema anterieur au bilan par arme, ou film sans tir lu.
 type bilanWeaponAccuracyBackfill struct {
 	weaponprecision.Report
-	joueurs, joueursSuffisants, lignes, lignesApprox, lignesAvecTetes int
+	joueurs, joueursSuffisants, lignes, lignesApprox, lignesAvecZones int
 }
 
 func runBackfillWeaponAccuracy(cfg *config.AppConfig, args []string) error {
@@ -86,7 +88,7 @@ func runBackfillWeaponAccuracy(cfg *config.AppConfig, args []string) error {
 		return nil
 	}
 
-	o.heads = caps.Has(games.CapFilmWeaponHeadHits)
+	o.zones = caps.Has(games.CapFilmWeaponHitZones)
 
 	pr := cfg.PathResolver()
 	sharedPath := pr.SharedDBPath(o.titleSlug)
@@ -112,13 +114,13 @@ func passeWeaponAccuracy(ctx context.Context, db *sql.DB, pr *titlePkg.PathResol
 	debut := time.Now()
 	b, err := executerWeaponAccuracy(ctx, db, pr, o)
 	fmt.Printf("precision par arme : %d ecrits, %d deja a la revision courante, %d sans artefact, "+
-		"%d sans bilan par arme, %d illisibles, %d echecs — %s\n",
-		b.Written, b.Current, b.NoArtifact, b.NoBreakdown, b.Unreadable, b.Failed,
+		"%d sans bilan par arme, %d de schema sans zone, %d illisibles, %d echecs — %s\n",
+		b.Written, b.Current, b.NoArtifact, b.NoBreakdown, b.OldSchema, b.Unreadable, b.Failed,
 		time.Since(debut).Round(time.Second))
 	if b.lignes > 0 {
-		fmt.Printf("totaux du corpus projete : %d joueurs (%d avec donnees suffisantes), %d lignes joueur-arme dont %d approximatives (%.1f %%), %d avec tetes connues\n",
+		fmt.Printf("totaux du corpus projete : %d joueurs (%d avec donnees suffisantes), %d lignes joueur-arme dont %d approximatives (%.1f %%), %d avec zones connues\n",
 			b.joueurs, b.joueursSuffisants, b.lignes, b.lignesApprox,
-			100*float64(b.lignesApprox)/float64(b.lignes), b.lignesAvecTetes)
+			100*float64(b.lignesApprox)/float64(b.lignes), b.lignesAvecZones)
 	}
 	if err != nil {
 		return fmt.Errorf("precision par arme : %w", err)
@@ -133,22 +135,22 @@ func executerWeaponAccuracy(ctx context.Context, db *sql.DB, pr *titlePkg.PathRe
 	segment := func(context.Context) (*sql.DB, func(), error) { return db, func() {}, nil }
 	opts := weaponprecision.Options{
 		TitleSlug:    o.titleSlug,
-		Heads:        o.heads,
+		Zones:        o.zones,
 		ArtifactPath: func(id string) string { return pr.ReplayArtifactPath(o.titleSlug, id) },
 		Force:        o.force,
 		DryRun:       o.dryRun,
 		Match:        o.match,
 		Limit:        o.limit,
 		Observe: func(id string, batch persist.WeaponAccuracyBatch) {
-			joueurs, suffisants, lignes, approx, tetes := compterPasseWeaponAccuracy(batch)
+			joueurs, suffisants, lignes, approx, zones := compterPasseWeaponAccuracy(batch)
 			b.joueurs += joueurs
 			b.joueursSuffisants += suffisants
 			b.lignes += lignes
 			b.lignesApprox += approx
-			b.lignesAvecTetes += tetes
+			b.lignesAvecZones += zones
 			if o.dryRun {
-				fmt.Printf("  %-40s schema=%3d joueurs=%2d suffisants=%2d lignes=%3d approximatives=%3d tetes connues=%3d\n",
-					id, batch.DocSchema, joueurs, suffisants, lignes, approx, tetes)
+				fmt.Printf("  %-40s schema=%3d joueurs=%2d suffisants=%2d lignes=%3d approximatives=%3d zones connues=%3d\n",
+					id, batch.DocSchema, joueurs, suffisants, lignes, approx, zones)
 			}
 		},
 	}
@@ -158,7 +160,7 @@ func executerWeaponAccuracy(ctx context.Context, db *sql.DB, pr *titlePkg.PathRe
 }
 
 // compterPasseWeaponAccuracy : les compteurs d UNE passe, pour le bilan et la ligne de --dry-run.
-func compterPasseWeaponAccuracy(batch persist.WeaponAccuracyBatch) (joueurs, suffisants, lignes, approx, tetes int) {
+func compterPasseWeaponAccuracy(batch persist.WeaponAccuracyBatch) (joueurs, suffisants, lignes, approx, zones int) {
 	joueurs = len(batch.Players)
 	for _, pl := range batch.Players {
 		if pl.Sufficient {
@@ -169,10 +171,10 @@ func compterPasseWeaponAccuracy(batch persist.WeaponAccuracyBatch) (joueurs, suf
 			if w.ShotsApprox > 0 || w.HitsApprox > 0 {
 				approx++
 			}
-			if w.HeadHits != nil {
-				tetes++
+			if w.Zones != nil {
+				zones++
 			}
 		}
 	}
-	return joueurs, suffisants, lignes, approx, tetes
+	return joueurs, suffisants, lignes, approx, zones
 }

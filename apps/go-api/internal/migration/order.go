@@ -367,6 +367,9 @@ var canonicalOrder = []string{
 	// Tetes et revision de projection de la precision par arme (2026-12-12) : steps_shared_weapon_accuracy_head_hits.go
 	// trie apres steps_shared_weapon_accuracy.go et avant steps_shared_weapon_hit_distance.go.
 	"shared_match_weapon_accuracy_head_hits_v1", // shared (head_hits, projection_rev + recreation de la vue _latest)
+	// Touches par zone du corps (2026-12-13) : steps_shared_weapon_accuracy_zones.go trie apres
+	// steps_shared_weapon_accuracy_head_hits.go et avant steps_shared_weapon_hit_distance.go.
+	"shared_match_weapon_accuracy_zones_v1", // shared (zone_*, huit colonnes DOUBLE + recreation de la vue _latest)
 	// Table SOEUR de match_weapon_shots (distances tireur<->victime des touches, acquis du
 	// chantier precision remis le 2026-09-01). Position dictee par l'ordre d'init
 	// (alphabetique par nom de fichier) — exigence de TestSortByCanonicalIsNoOpOnCurrentRegistry.

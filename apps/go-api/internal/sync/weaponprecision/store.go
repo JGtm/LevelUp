@@ -96,7 +96,7 @@ func ApplyRevision(ctx context.Context, acc Access, o Options) (bool, Report, er
 	}
 	slog.InfoContext(ctx, "précision par arme : rattrapage de révision terminé", "title_slug", o.TitleSlug,
 		"avant", stored, "revision", weaponprecision.ProjectionRev, "matchs", rep.Matches, "ecrits", rep.Written,
-		"a_jour", rep.Current, "sans_artefact", rep.NoArtifact, "sans_bilan", rep.NoBreakdown, "illisibles", rep.Unreadable)
+		"a_jour", rep.Current, "sans_artefact", rep.NoArtifact, "sans_bilan", rep.NoBreakdown, "schema_ancien", rep.OldSchema, "illisibles", rep.Unreadable)
 	return true, rep, nil
 }
 
