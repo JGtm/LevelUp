@@ -21,9 +21,9 @@ import {
   precisionZoneView,
 } from './precisionBar.logic'
 import { precisionLineRow, precisionOffRow } from './precisionBlock.logic'
-import type { PrecisionZonedLine } from './precisionZones.types'
+import type { PrecisionLine } from '@/lib/api/types'
 
-const LINE: PrecisionZonedLine = {
+const LINE: PrecisionLine = {
   weapon_id: 'br75',
   label: 'BR75',
   shots: 4824,
@@ -33,7 +33,7 @@ const LINE: PrecisionZonedLine = {
   zones: BR75_ZONES,
 }
 const ACCURACY_PCT = (2067.2 / 4824) * 100
-const withZones = (zones: PrecisionZonedLine['zones'], head = LINE.head): PrecisionZonedLine => ({ ...LINE, zones, head })
+const withZones = (zones: PrecisionLine['zones'], head = LINE.head): PrecisionLine => ({ ...LINE, zones, head })
 const UNKNOWN = withZones({ state: 'unknown' }, { state: 'unknown' })
 const UNAVAILABLE = withZones({ state: 'unavailable' }, { state: 'unavailable' })
 const NOZONE = withZones({ state: 'known', hits: 140, none: 140 })
@@ -146,7 +146,7 @@ describe('Z16 — petit texte', () => {
 })
 
 describe('Z17 — légende', () => {
-  const r = (line: PrecisionZonedLine) => precisionLineRow(line, 'fr')
+  const r = (line: PrecisionLine) => precisionLineRow(line, 'fr')
 
   it('neuf entrées : sept zones, sans zone, manqué', () => {
     const keys = precisionLegendKeys([r(LINE)], true)

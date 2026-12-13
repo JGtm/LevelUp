@@ -11,7 +11,6 @@ import { intlLocale } from '@/lib/formatters/intlLocale'
 import type { Locale } from '@/lib/i18n/locale'
 
 import { PRECISION_TEXT } from './precisionBlock.text'
-import type { PrecisionZonedLine } from './precisionZones.types'
 
 // ── Tri ─────────────────────────────────────────────────────────────────────
 
@@ -55,7 +54,7 @@ export interface PrecisionLineRow {
   label: string
   /** Petit texte gris sous le nom (« 212 tirs », « 6 matchs · 3 720 tirs », « 14 matchs »). */
   sub: string
-  line: PrecisionZonedLine
+  line: PrecisionLine
   off?: undefined
 }
 
@@ -93,7 +92,7 @@ export function matchesShotsLabel(matches: number, shots: number, locale: Locale
 
 /** Ligne à barre ; défauts : clé = arme, libellé = celui de l'API, petit texte = nombre de tirs. */
 export function precisionLineRow(
-  line: PrecisionZonedLine,
+  line: PrecisionLine,
   locale: Locale,
   opts: { key?: string; label?: string; sub?: string } = {},
 ): PrecisionLineRow {

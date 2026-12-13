@@ -1,6 +1,5 @@
-/** Types du bloc « Précision » décomposé par zone : une ligne de l'API et ses zones (contrat de `lib/api/types.ts`). */
+/** Clés du bloc « Précision » décomposé par zone : les huit termes d'une ligne de l'API (contrat de `lib/api/types.ts`). */
 import type { HitZoneKey } from '@/components/hitzones/spartanShape'
-import type { PrecisionLine } from '@/lib/api/types'
 
 /** Les huit termes d'une ligne, dans l'ordre du contrat (3.1) : les sept zones du corps, puis « sans zone ». */
 export type PrecisionZoneKey = HitZoneKey | 'none'
@@ -16,5 +15,3 @@ export const PRECISION_ZONE_ORDER: readonly PrecisionZoneKey[] = [
   'none',
 ]
 
-/** Une ligne du bloc : la ligne de l'API, qui porte ses zones. */
-export type PrecisionZonedLine = PrecisionLine

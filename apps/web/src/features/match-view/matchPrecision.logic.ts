@@ -8,7 +8,8 @@ import {
   precisionRowsFromBlock,
   type PrecisionLineRow,
 } from '@/components/precision/precisionBlock.logic'
-import type { PrecisionBlock } from '@/lib/api/types'
+import { showsZonesCard } from '@/components/precision/precisionZoneLink.logic'
+import type { MatchScoreboardRow, PrecisionBlock } from '@/lib/api/types'
 import { normalizeModeLabel } from '@/lib/halo/modeLabel'
 import type { Locale } from '@/lib/i18n/locale'
 
@@ -37,4 +38,14 @@ export function matchPrecisionView(block: PrecisionBlock, locale: Locale): Match
   const { total, rows } = precisionRowsFromBlock(block, DEFAULT_PRECISION_SORT, locale)
   const notice = precisionNoticeText(block.detail, locale)
   return { total, rows: notice ? [] : rows, notice }
+}
+
+/** Nom du joueur de la page pour le contexte de la carte compacte : sa ligne du tableau des scores, sinon son identifiant de page. */
+export function matchPrecisionPlayerName(scoreboard: readonly MatchScoreboardRow[], playerSlug: string): string {
+  return scoreboard.find((r) => r.is_me)?.gamertag || playerSlug
+}
+
+/** Carte compacte « Zones touchées » : le titre a les zones et le film a donné le détail (pas de cadre d'état). */
+export function matchShowsZonesCard(block: PrecisionBlock, view: MatchPrecisionView): boolean {
+  return showsZonesCard(block) && view.notice === null
 }

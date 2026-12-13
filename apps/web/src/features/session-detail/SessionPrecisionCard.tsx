@@ -40,7 +40,7 @@ export function SessionPrecisionCard({ block, binding, startTime, compact, local
   return (
     <div data-testid="session-precision" className="h-full">
       <PrecisionBlock
-        headCapable={block.zones_capable}
+        zonesCapable={block.zones_capable}
         total={view.total}
         rows={view.rows}
         context={sessionPrecisionContext(startTime, locale)}

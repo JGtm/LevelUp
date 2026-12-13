@@ -110,3 +110,35 @@ describe('SquadPrecisionBlock', () => {
     expect(screen.getByText('From Nov 12, 2026 to Dec 12, 2026')).toBeTruthy()
   })
 })
+
+describe('Z22 / Z23 — barre décomposée, pas de silhouette', () => {
+  const zoned = (id: string | undefined, label: string, shots: number, hits: number) => ({
+    ...line(id, label, shots, hits),
+    zones: { state: 'known', hits, head: hits / 2, chest: hits / 4, pelvis: hits / 8, none: hits / 8 },
+  })
+  const withZones = (hitsA: number): SquadPrecision => ({
+    weapons: [{ label: 'Toutes armes' }, { weapon_id: 'br75', label: 'BR75' }],
+    players: [
+      { gamertag: 'Main', match_count: 14, block: { ...block('available', [zoned('br75', 'BR75', 200, hitsA)]), total: zoned(undefined, '', 400, 160) } },
+      { gamertag: 'Zed', match_count: 9, block: { ...block('available', [zoned('br75', 'BR75', 200, 90)]), total: zoned(undefined, '', 400, 160) } },
+    ],
+  })
+
+  it('zones lues : segments par zone sur chaque joueur, aucune carte ni ligne cliquable', () => {
+    renderBlock(withZones(100))
+    const kinds = [...screen.getByTestId('precision-bar-Main').querySelectorAll<HTMLElement>('[data-segment]')].map((s) => s.dataset.segment)
+    expect(kinds).toEqual(['head', 'chest', 'pelvis', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'none'])
+    expect(screen.queryByTestId('hit-zones-card')).toBeNull()
+    expect(document.querySelectorAll('[aria-pressed]')).toHaveLength(0)
+  })
+
+  it('titre sans zones : barre bleue, aucune carte', () => {
+    const h5: SquadPrecision = {
+      weapons: [{ label: 'Toutes armes' }],
+      players: [{ gamertag: 'Main', match_count: 3, block: block('available', [], 'unavailable') }],
+    }
+    renderBlock(h5)
+    expect(document.querySelector('[data-segment="hit"]')).not.toBeNull()
+    expect(screen.queryByTestId('hit-zones-card')).toBeNull()
+  })
+})

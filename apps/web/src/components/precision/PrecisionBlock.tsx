@@ -32,7 +32,7 @@ import { PrecisionBarRow, PrecisionOffRowView } from './PrecisionRow'
 
 export interface PrecisionBlockProps {
   /** Capacité du titre : les zones touchées existent (Halo Infinite ; `zones_capable` de l'API). Faux : précision seule (Halo 5). */
-  headCapable: boolean
+  zonesCapable: boolean
   /** Ligne « Toutes armes » posée en tête ; absente (Escouade) : `null` ou omise. */
   total?: PrecisionLineRow | null
   /** Lignes déjà rangées : barres et lignes grisées. */
@@ -59,7 +59,7 @@ export interface PrecisionBlockProps {
 export const PRECISION_TOTAL_KEY = 'total'
 
 export function PrecisionBlock({
-  headCapable,
+  zonesCapable,
   total,
   rows,
   context,
@@ -84,7 +84,7 @@ export function PrecisionBlock({
     <SectionCard
       title={t.title}
       label={t.title}
-      titleAdornment={titleWithInfo(precisionInfoText(headCapable, locale), { trailing })}
+      titleAdornment={titleWithInfo(precisionInfoText(zonesCapable, locale), { trailing })}
     >
       <div className="@container/precision px-4 pb-3 pt-3">
         {total && (
@@ -125,7 +125,7 @@ export function PrecisionBlock({
             {footnote}
           </div>
         )}
-        <PrecisionLegend keys={precisionLegendKeys(all, headCapable)} locale={locale} />
+        <PrecisionLegend keys={precisionLegendKeys(all, zonesCapable)} locale={locale} />
       </div>
     </SectionCard>
   )
