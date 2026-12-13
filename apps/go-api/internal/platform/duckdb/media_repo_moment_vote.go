@@ -68,7 +68,7 @@ func NewMomentVoteRepo(pdb *PlayerDB) *MomentVoteRepo {
 // liste, sans écrire de vote contraire. Une base
 // absente n'est pas une erreur. La lecture passe par `OpenReadForQuery` : la base est tenue RW par le processus.
 func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) (domain.RejectedMoments, error) {
-	out := domain.RejectedMoments{Exact: map[string]struct{}{}}
+	out := domain.RejectedMoments{Exact: map[string]struct{}{}, Alive: map[string]struct{}{}}
 	if r == nil || r.sharedSocialDBPath == "" || domain.MomentVoter(voterSlug) == "" {
 		return out, nil
 	}
@@ -102,7 +102,37 @@ func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) 
 			})
 		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return domain.RejectedMoments{}, err
+	}
+	if err := liveClipMoments(ctx, db, domain.MomentVoter(voterSlug), out.Alive); err != nil {
+		return domain.RejectedMoments{}, err
+	}
+	return out, nil
+}
+
+// liveClipMoments range dans `alive` les moments que porte un clip vivant du joueur, sous la clé de [domain.MomentVoteKey] :
+// un clip refait rend son moment à la liste, quelle que soit la fenêtre d'un autre rejet qui le recouvre.
+func liveClipMoments(ctx context.Context, db *sql.DB, voter string, alive map[string]struct{}) error {
+	rows, err := db.QueryContext(ctx, `
+		SELECT mma.match_id, mf.clip_moment_id, mf.clip_xuid
+		FROM media_files mf
+		JOIN media_match_associations_latest mma ON mma.media_file_id = mf.id
+		WHERE mf.origin = ? AND mf.clip_moment_id IS NOT NULL AND mf.clip_xuid IS NOT NULL
+		  AND lower(trim(mf.player_slug)) = ? AND `+MediaVisiblePredicate("mf"),
+		domain.MediaOriginReplay3DClip, voter)
+	if err != nil {
+		return fmt.Errorf("moments portés par un clip vivant: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var matchID, momentID, xuid string
+		if err := rows.Scan(&matchID, &momentID, &xuid); err != nil {
+			return fmt.Errorf("moments portés par un clip vivant, lecture d'une ligne: %w", err)
+		}
+		alive[domain.MomentVoteKey(title.FilmShortMatchID(matchID), momentID, xuid)] = struct{}{}
+	}
+	return rows.Err()
 }
 
 // rejectedMomentsSQL : les rejets courants (vue `_latest`) que ne contredit aucun clip vivant du même moment, avec leur
