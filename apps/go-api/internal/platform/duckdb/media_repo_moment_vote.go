@@ -92,11 +92,22 @@ func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) 
 		return domain.RejectedMoments{}, fmt.Errorf("moments écartés: %w", err)
 	}
 	defer rows.Close()
+	if err := scanRejectedVotes(rows, &out); err != nil {
+		return domain.RejectedMoments{}, err
+	}
+	if err := liveClipMoments(ctx, db, domain.MomentVoter(voterSlug), out.Alive); err != nil {
+		return domain.RejectedMoments{}, err
+	}
+	return out, nil
+}
+
+// scanRejectedVotes range chaque vote « nul » lu dans `out.Exact`, et sa fenêtre dans `out.Windows` quand le rejet en porte une.
+func scanRejectedVotes(rows *sql.Rows, out *domain.RejectedMoments) error {
 	for rows.Next() {
 		var matchID, momentID, xuid, voter string
 		var start, end sql.NullInt64
 		if err := rows.Scan(&matchID, &momentID, &xuid, &start, &end, &voter); err != nil {
-			return domain.RejectedMoments{}, fmt.Errorf("moments écartés, lecture d'une ligne: %w", err)
+			return fmt.Errorf("moments écartés, lecture d'une ligne: %w", err)
 		}
 		short := title.FilmShortMatchID(matchID)
 		out.Exact[domain.MomentVoteKey(short, momentID, xuid)] = struct{}{}
@@ -106,13 +117,7 @@ func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) 
 			})
 		}
 	}
-	if err := rows.Err(); err != nil {
-		return domain.RejectedMoments{}, err
-	}
-	if err := liveClipMoments(ctx, db, domain.MomentVoter(voterSlug), out.Alive); err != nil {
-		return domain.RejectedMoments{}, err
-	}
-	return out, nil
+	return rows.Err()
 }
 
 // liveClipMoments range dans `alive` les moments que porte un clip vivant du joueur, sous la clé de [domain.MomentVoteKey] :
