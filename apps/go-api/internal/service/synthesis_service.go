@@ -467,7 +467,7 @@ func (s *SynthesisService) loadPrecision(
 		Slug:   s.titleSlug,
 		Filter: port.WeaponAccuracyFilters{MatchIDs: weaponprecisionload.MatchIDs(scope), Gamertag: s.gamertag},
 		Caller: "synthesis",
-	}, scope, synthesisWeaponChartTopN)
+	}, scope, weaponprecisionload.BlockOptions{MaxWeapons: synthesisWeaponChartTopN})
 }
 
 // =============================================================================

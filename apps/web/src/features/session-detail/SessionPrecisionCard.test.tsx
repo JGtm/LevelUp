@@ -19,7 +19,6 @@ afterEach(() => useAppShellStore.setState({ locale: 'fr' }))
 const known = (hits: number, heads: number) => ({
   state: 'known',
   head_hits: heads,
-  base_hits: hits,
   share: heads / hits,
   bar_share: heads / hits,
 })
@@ -75,7 +74,7 @@ describe('pleine page', () => {
   })
 
   it('C14 : note des films incomplets sous les lignes', () => {
-    const b = block(A.weapons ?? [], { incomplete_matches: [{ match_id: 'm1', map_label: 'Streets' }, { match_id: 'm2', map_label: 'Live Fire' }] })
+    const b = block(A.weapons ?? [], { incomplete_matches: [{ map_label: 'Streets' }, { map_label: 'Live Fire' }] })
     render(<Column block={b} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: true }} />)
     expect(screen.getByTestId('precision-footnote').textContent).toBe(
       'Streets, Live Fire : film incomplet, compté dans « Toutes armes » seulement.',
@@ -164,7 +163,8 @@ describe('C20 — Halo 5', () => {
 describe('anglais', () => {
   it('contexte et note en anglais américain', () => {
     useAppShellStore.setState({ locale: 'en' })
-    const b = block(A.weapons ?? [], { incomplete_matches: [{ match_id: 'm1', map_label: 'Streets' }] })
+    const b0 = block(A.weapons ?? [], { incomplete_matches: [{ map_label: 'Streets' }] })
+    const b = { ...b0, total: { ...b0.total, label: 'All weapons' } }
     render(<SessionPrecisionCard block={b} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: true }} startTime={START} compact={false} locale="en" />)
     expect(screen.getByText('session on December 10')).toBeInTheDocument()
     expect(screen.getByTestId('precision-footnote').textContent).toBe('Streets: incomplete film, counted in “All weapons” only.')

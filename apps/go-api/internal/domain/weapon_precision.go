@@ -34,8 +34,6 @@ const (
 type PrecisionHead struct {
 	State    PrecisionHeadState `json:"state"`
 	HeadHits int64              `json:"head_hits,omitempty"`
-	// BaseHits : touches des armes à tête, sur les seuls matchs aux têtes connues (dénominateur).
-	BaseHits float64 `json:"base_hits,omitempty"`
 	// Share : HeadHits / BaseHits, 0..1.
 	Share *float64 `json:"share,omitempty"`
 	// BarShare : part rose de la partie touchée de la barre, 0..1 (têtes / touches de toutes les armes).
@@ -57,9 +55,8 @@ type PrecisionLine struct {
 	Head        PrecisionHead `json:"head"`
 }
 
-// PrecisionMatchRef nomme un match du périmètre dans une note du bloc.
+// PrecisionMatchRef nomme un match du périmètre dans une note du bloc : la note écrit le nom de la carte.
 type PrecisionMatchRef struct {
-	MatchID  string `json:"match_id"`
 	MapLabel string `json:"map_label"`
 }
 
@@ -144,14 +141,13 @@ type TrendsWeaponMonthCell struct {
 // TrendsWeaponHorizonCell est une case d'horizon : valeur dès 1 match, comparaison (PrevValue, Z) dès
 // 10 matchs de part et d'autre.
 type TrendsWeaponHorizonCell struct {
-	Days        int      `json:"days"`
-	Value       *float64 `json:"value,omitempty"`
-	Z           *float64 `json:"z,omitempty"`
-	PrevValue   *float64 `json:"prev_value,omitempty"`
-	Matches     int      `json:"matches"`
-	PrevMatches int      `json:"prev_matches"`
-	Shots       int64    `json:"shots"`
-	Hits        float64  `json:"hits"`
+	Days      int      `json:"days"`
+	Value     *float64 `json:"value,omitempty"`
+	Z         *float64 `json:"z,omitempty"`
+	PrevValue *float64 `json:"prev_value,omitempty"`
+	Matches   int      `json:"matches"`
+	Shots     int64    `json:"shots"`
+	Hits      float64  `json:"hits"`
 }
 
 // TrendsWeaponCells regroupe les 12 mois puis les 4 horizons d'une grille.

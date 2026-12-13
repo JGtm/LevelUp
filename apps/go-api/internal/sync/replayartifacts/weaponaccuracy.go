@@ -76,9 +76,10 @@ type DocumentPrecision struct {
 // vide) quand il n'y a rien a ecrire : document sans bilan par arme (schema anterieur a 130, film sans
 // tir lu) ; ce n'est pas un defaut.
 //
-// EXPORTEE : le rattrapage CLI rejoue EXACTEMENT cette projection sur les artefacts deja ranges.
-func ProjeterPrecisionParArme(matchID string, doc *replay.ReplayDocument) persist.WeaponAccuracyBatch {
-	return ProjeterPrecision(matchID, DocumentPrecision{SchemaVersion: doc.SchemaVersion, Hits: doc.Hits, ShotStats: doc.ShotStats})
+// EXPORTEE : le rattrapage CLI rejoue EXACTEMENT cette projection sur les artefacts deja ranges. `tetes` dit si
+// le titre porte `film.weapon_head_hits` (voir ProjeterPrecision).
+func ProjeterPrecisionParArme(matchID string, doc *replay.ReplayDocument, tetes bool) persist.WeaponAccuracyBatch {
+	return ProjeterPrecision(matchID, DocumentPrecision{SchemaVersion: doc.SchemaVersion, Hits: doc.Hits, ShotStats: doc.ShotStats}, tetes)
 }
 
 // ProjeterPrecision est la projection sur les trois champs que le rattrapage lit.
@@ -87,9 +88,16 @@ func ProjeterPrecisionParArme(matchID string, doc *replay.ReplayDocument) persis
 // porte au moins une touche categorisee (n'importe quelle categorie : le document n'a aucun indicateur de lecture
 // des categories, et un build sans categorie n'en porte aucune) ; sinon les tetes sont inconnues (nil), jamais 0.
 // Connues, une arme sans tete vaut 0. Les tetes d'une arme sont bornees par ses touches du bilan.
-func ProjeterPrecision(matchID string, doc DocumentPrecision) persist.WeaponAccuracyBatch {
+//
+// `tetes` est la capability `film.weapon_head_hits` du titre (games.CapFilmWeaponHeadHits), lue par l'appelant : un
+// titre qui ne l'a pas n'ecrit aucune tete (colonne NULL), comme un document sans categorie.
+func ProjeterPrecision(matchID string, doc DocumentPrecision, tetes bool) persist.WeaponAccuracyBatch {
 	out := persist.WeaponAccuracyBatch{MatchID: matchID, DocSchema: doc.SchemaVersion, ProjectionRev: weaponprecision.ProjectionRev}
-	tetes, connues := compterTetes(doc.Hits)
+	var parAuteur map[string]map[uint64]int64
+	connues := false
+	if tetes {
+		parAuteur, connues = compterTetes(doc.Hits)
+	}
 	vus := map[string]bool{}
 	for i := range doc.ShotStats {
 		s := &doc.ShotStats[i]
@@ -102,7 +110,7 @@ func ProjeterPrecision(matchID string, doc DocumentPrecision) persist.WeaponAccu
 		}
 		vus[s.XUID] = true
 		if connues {
-			attribuerTetes(armes, tetes[s.XUID])
+			attribuerTetes(armes, parAuteur[s.XUID])
 		}
 		out.Players = append(out.Players, persist.WeaponAccuracyPlayer{XUID: s.XUID, Sufficient: s.Sufficient, Weapons: armes})
 	}
@@ -212,9 +220,10 @@ func persisterPrecisionParArme(ctx context.Context, d Deps, b *bilanDerivations,
 		}
 		return
 	}
+	tetes, _ := porteCapability(ctx, d, games.CapFilmWeaponHeadHits, "precision par arme (tetes)", nil)
 	prets := make([]passePrecisionPrete, 0, len(lus))
 	for _, a := range lus {
-		batch := ProjeterPrecisionParArme(a.matchID, a.doc)
+		batch := ProjeterPrecisionParArme(a.matchID, a.doc, tetes)
 		if batch.MatchID == "" {
 			slog.DebugContext(ctx, "post-sync: precision par arme — artefact sans bilan par arme", "match_id", a.matchID,
 				"schema", a.doc.SchemaVersion)

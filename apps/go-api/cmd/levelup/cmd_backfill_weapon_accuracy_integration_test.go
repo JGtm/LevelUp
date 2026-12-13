@@ -86,7 +86,7 @@ func TestBackfillWeaponAccuracy_EcritReprendForceEtDryRun(t *testing.T) {
 	waArtefact(t, racine, waMatchA, bilan)
 	waArtefact(t, racine, waMatchB, bilan)
 	waArtefact(t, racine, waSansBilan, []replay.ShotStat{{XUID: "111", Sufficient: true}})
-	o := weaponAccuracyOptions{titleSlug: titlePkg.DefaultSlug}
+	o := weaponAccuracyOptions{titleSlug: titlePkg.DefaultSlug, heads: true}
 	run := func(o weaponAccuracyOptions) bilanWeaponAccuracyBackfill {
 		b, err := executerWeaponAccuracy(ctx, db, pr, o)
 		if err != nil {

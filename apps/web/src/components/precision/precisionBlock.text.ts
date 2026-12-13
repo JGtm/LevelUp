@@ -12,7 +12,6 @@ import { FR_PRECISION_TEXT } from './i18n/fr'
 
 export interface PrecisionText {
   title: string
-  allWeapons: string
   /** Aide (i) : titre qui fournit la tête (Halo Infinite), titre qui ne la fournit pas (Halo 5). */
   infoHeadCapable: string
   infoNoHead: string

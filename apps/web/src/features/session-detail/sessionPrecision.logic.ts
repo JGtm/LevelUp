@@ -9,7 +9,6 @@ import {
   type PrecisionRow,
   type PrecisionSort,
 } from '@/components/precision/precisionBlock.logic'
-import { PRECISION_TEXT } from '@/components/precision/precisionBlock.text'
 import type { PrecisionBlock } from '@/lib/api/types'
 import { formatDate } from '@/lib/formatters/date'
 import { intlLocale } from '@/lib/formatters/intlLocale'
@@ -35,7 +34,7 @@ export function sessionPrecisionNote(block: PrecisionBlock, locale: Locale): str
   const refs = block.incomplete_matches ?? []
   if (refs.length === 0) return null
   const text = SESSION_PRECISION_TEXT[locale]
-  const allWeapons = PRECISION_TEXT[locale].allWeapons
+  const allWeapons = block.total.label
   if (refs.length > MAX_INCOMPLETE_MAP_NAMES) return text.noteCount(refs.length, allWeapons)
   const names = [...new Set(refs.map((r) => r.map_label))]
   return text.noteNames(names.join(', '), allWeapons)

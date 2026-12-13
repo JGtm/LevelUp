@@ -6,7 +6,6 @@ const frPlural = (n: number, one: string, many: string) => (n < 2 ? one : many)
 
 export const FR_PRECISION_TEXT: PrecisionText = {
   title: 'Précision',
-  allWeapons: 'Toutes armes',
   infoHeadCapable:
     'Précision : touches sur tirs, toutes armes d’après le compteur du jeu. Part des têtes : touches à la tête sur touches des armes qui peuvent toucher la tête ; un peu sous-estimée (environ 7 % des têtes ne sont pas vues), jamais gonflée.',
   infoNoHead: 'Précision : touches sur tirs, d’après le compteur du jeu.',

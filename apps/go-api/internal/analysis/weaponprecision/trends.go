@@ -173,7 +173,7 @@ func (g gridBuilder) grid(mds []*matchData, vals map[string]rowVal) domain.Trend
 		s := sumVals(cur, vals)
 		out.Horizons[i] = domain.TrendsWeaponHorizonCell{
 			Days: c.Days, Value: c.Value, Z: clampZ(c.Z), PrevValue: c.PrevValue,
-			Matches: c.Matches, PrevMatches: c.PrevMatches, Shots: s.shots, Hits: s.hit,
+			Matches: c.Matches, Shots: s.shots, Hits: s.hit,
 		}
 	}
 	return out

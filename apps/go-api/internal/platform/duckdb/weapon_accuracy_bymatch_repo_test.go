@@ -202,3 +202,48 @@ func TestWeaponAccuracyRepo_ShotCounters(t *testing.T) {
 		}
 	}
 }
+
+// totauxDeTetesParCle somme les touches et têtes servies par arme.
+func totauxDeTetesParCle(t *testing.T, repo *WeaponAccuracyRepo) (hits map[string]float64, heads map[string]int64) {
+	t.Helper()
+	totals, err := repo.LoadWeaponHeadTotals(context.Background(), "halo_infinite")
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	hits, heads = map[string]float64{}, map[string]int64{}
+	for _, tt := range totals {
+		hits[tt.WeaponID] += tt.Hits
+		heads[tt.WeaponID] += tt.HeadHits
+	}
+	return hits, heads
+}
+
+// TestWeaponAccuracyRepo_HeadTotals_UneLectureParInvalidation : deux requêtes de suite ne lisent la table
+// qu'une fois (une ligne écrite entre les deux, sans invalidation, n'est pas vue) ; après l'invalidation que
+// pose l'écriture d'une passe, la table est relue. Une base sans chemin connu ne se met jamais en cache.
+func TestWeaponAccuracyRepo_HeadTotals_UneLectureParInvalidation(t *testing.T) {
+	repo, pdb := bmRepoFilm(t)
+	pdb.sharedDBPath = t.TempDir() + "/shared_matches_v2.duckdb" // identité de la base : sans elle, aucun cache
+	InvalidateWeaponHeadTotals(context.Background())
+	t.Cleanup(func() { InvalidateWeaponHeadTotals(context.Background()) })
+
+	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", pTestXUID, bmBanditA, 10, 5, intPtr(2), true)
+	if hits, _ := totauxDeTetesParCle(t, repo); hits["hinf_bandit"] != 5 {
+		t.Fatalf("première lecture : Bandit = %v touches, attendu 5", hits["hinf_bandit"])
+	}
+	ecrirePasseAvecTetes(t, pdb, "mf2", "p1", pTestXUID, bmBanditA, 10, 4, intPtr(1), true)
+	if hits, heads := totauxDeTetesParCle(t, repo); hits["hinf_bandit"] != 5 || heads["hinf_bandit"] != 2 {
+		t.Errorf("seconde lecture : Bandit = %v touches, %d têtes ; attendu 5 et 2 (la table ne se relit pas sans invalidation)",
+			hits["hinf_bandit"], heads["hinf_bandit"])
+	}
+	InvalidateWeaponHeadTotals(context.Background())
+	if hits, heads := totauxDeTetesParCle(t, repo); hits["hinf_bandit"] != 9 || heads["hinf_bandit"] != 3 {
+		t.Errorf("après invalidation : Bandit = %v touches, %d têtes ; attendu 9 et 3 (table relue)", hits["hinf_bandit"], heads["hinf_bandit"])
+	}
+
+	pdb.sharedDBPath = ""
+	ecrirePasseAvecTetes(t, pdb, "mf3", "p1", pTestXUID, bmBanditA, 10, 1, intPtr(1), true)
+	if hits, _ := totauxDeTetesParCle(t, repo); hits["hinf_bandit"] != 10 {
+		t.Errorf("sans chemin de base : Bandit = %v touches, attendu 10 (aucun cache)", hits["hinf_bandit"])
+	}
+}

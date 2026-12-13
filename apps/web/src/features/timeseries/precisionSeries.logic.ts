@@ -71,7 +71,7 @@ function headOf(
   if (headState === 'unavailable' || headState === 'no_head') return { state: headState }
   if (noBaseWeapon) return { state: 'no_head' }
   if (!known) return { state: 'unknown' }
-  return { state: 'known', head_hits: p.head_hits ?? 0, base_hits: p.base_hits ?? 0, share: headShare ?? undefined }
+  return { state: 'known', head_hits: p.head_hits ?? 0, share: headShare ?? undefined }
 }
 
 function chartPoint(

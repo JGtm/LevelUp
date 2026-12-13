@@ -42,14 +42,14 @@ const BR75: PrecisionLine = {
   shots: 212,
   hits: 91,
   accuracy: 91 / 212,
-  head: { state: 'known', head_hits: 26, base_hits: 91, share: 26 / 91, bar_share: 26 / 91 },
+  head: { state: 'known', head_hits: 26, share: 26 / 91, bar_share: 26 / 91 },
 }
 const TOTAL: PrecisionLine = {
-  label: '',
+  label: 'Toutes armes',
   shots: 1840,
   hits: 758,
   accuracy: 758 / 1840,
-  head: { state: 'known', head_hits: 98, base_hits: 98 / 0.17, share: 0.17, bar_share: 98 / 758 },
+  head: { state: 'known', head_hits: 98, share: 0.17, bar_share: 98 / 758 },
 }
 const SENTINEL: PrecisionLine = {
   weapon_id: 'sentinel',
@@ -289,6 +289,11 @@ describe('C9 — tri', () => {
     expect(total.line).toBe(TOTAL)
     expect(rows.map((r) => r.label)).toEqual(['Needler', 'BR75', 'Rayon de Sentinelle'])
   })
+
+  it('« Toutes armes » porte le libellé résolu par le serveur, dans la langue de la requête', () => {
+    const served = { ...block(lines), total: { ...TOTAL, label: 'All weapons (served)' } }
+    expect(precisionRowsFromBlock(served, { key: 'shots', dir: 'desc' }, 'fr').total.label).toBe('All weapons (served)')
+  })
 })
 
 describe('C10 — infobulles exactes (4.8)', () => {
@@ -307,7 +312,7 @@ describe('C10 — infobulles exactes (4.8)', () => {
       `Précision 41,2${PS}% (758 touches)`,
       `Têtes 17${PS}% des touches d’armes à tête (98)`,
     ])
-    const en = precisionTooltipLines(precisionRowsFromBlock(block([]), DEFAULT_PRECISION_SORT, 'en').total, 'en')
+    const en = precisionTooltipLines(precisionRowsFromBlock({ ...block([]), total: { ...TOTAL, label: 'All weapons' } }, DEFAULT_PRECISION_SORT, 'en').total, 'en')
     expect(en).toEqual([
       'All weapons · 1,840 shots',
       'Accuracy 41.2% (758 hits)',

@@ -52,6 +52,8 @@ type weaponAccuracyOptions struct {
 	force     bool
 	dryRun    bool
 	match     string
+	// heads : le titre porte film.weapon_head_hits ; faux, aucune tete n'est ecrite.
+	heads bool
 }
 
 // bilanWeaponAccuracyBackfill : ce que la passe a fait, et pourquoi elle a saute ce qu elle a saute.
@@ -83,6 +85,8 @@ func runBackfillWeaponAccuracy(cfg *config.AppConfig, args []string) error {
 			o.titleSlug, string(games.CapFilmWeaponAccuracy))
 		return nil
 	}
+
+	o.heads = caps.Has(games.CapFilmWeaponHeadHits)
 
 	pr := cfg.PathResolver()
 	sharedPath := pr.SharedDBPath(o.titleSlug)
@@ -129,6 +133,7 @@ func executerWeaponAccuracy(ctx context.Context, db *sql.DB, pr *titlePkg.PathRe
 	segment := func(context.Context) (*sql.DB, func(), error) { return db, func() {}, nil }
 	opts := weaponprecision.Options{
 		TitleSlug:    o.titleSlug,
+		Heads:        o.heads,
 		ArtifactPath: func(id string) string { return pr.ReplayArtifactPath(o.titleSlug, id) },
 		Force:        o.force,
 		DryRun:       o.dryRun,

@@ -194,7 +194,9 @@ NULLABLES (migration `shared_match_weapon_accuracy_head_hits_v1`) :
   le joueur, bornées par les touches du bilan. **NULL = têtes inconnues** (document sans aucune touche catégorisée, ou ligne d'avant
   la colonne), jamais 0 ; 0 = mesuré, aucune tête. Une part des têtes se divise par les touches du BILAN, jamais par le nombre de `hits[]`.
 - `projection_rev VARCHAR` : révision de la projection (`analysis/weaponprecision.ProjectionRev`) ; NULL = passe d'avant la colonne.
-  Le rattrapage au démarrage saute un match dont la dernière passe la porte.
+  Le rattrapage au démarrage saute un match dont la dernière passe la porte ; la révision de la dernière passe complète est rangée dans
+  le `sync_meta` partagé sous la clé `weapon_accuracy_revision` (`weaponprecision.SyncMetaKey`), comparée par « différent » au démarrage.
+  Les têtes ne s'écrivent que pour un titre qui porte la capability fine `film.weapon_head_hits` ; sans elle, `head_hits` reste NULL.
 **Lecture : vue `match_weapon_accuracy_latest` UNIQUEMENT** (dernière passe ENTIÈRE par match ; la vue est recréée par la migration
 des têtes, DuckDB fige son `SELECT *`). Le lecteur filtre `sufficient`.
 

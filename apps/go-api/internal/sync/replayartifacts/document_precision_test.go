@@ -30,8 +30,8 @@ func TestLireDocumentPrecision_MemePasseQueLeDocumentEntier(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LireDocumentPrecision: %v", err)
 	}
-	attendu := ProjeterPrecisionParArme("m1", &doc)
-	if got := ProjeterPrecision("m1", *lu); !reflect.DeepEqual(got, attendu) {
+	attendu := ProjeterPrecisionParArme("m1", &doc, true)
+	if got := ProjeterPrecision("m1", *lu, true); !reflect.DeepEqual(got, attendu) {
 		t.Errorf("passe réduite %+v, attendu %+v", got, attendu)
 	}
 	if _, err := LireDocumentPrecision(t.TempDir() + "/absent.json.gz"); !errors.Is(err, os.ErrNotExist) {

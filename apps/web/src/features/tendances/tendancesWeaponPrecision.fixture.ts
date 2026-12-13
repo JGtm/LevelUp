@@ -28,7 +28,6 @@ export function weaponHorizons(
   return [365, 90, 30, 7].map((days) => ({
     days,
     matches: 40,
-    prev_matches: 38,
     shots: 400,
     hits: 160,
     ...overrides[days],

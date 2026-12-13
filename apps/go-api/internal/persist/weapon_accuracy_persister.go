@@ -31,6 +31,8 @@ import (
 	"math"
 	"strconv"
 	"time"
+
+	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 )
 
 // WeaponAccuracyWeapon : le bilan d UNE arme d un joueur.
@@ -128,6 +130,9 @@ func (p *WeaponAccuracyPersister) PersistPass(ctx context.Context, in WeaponAccu
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("persist: Commit match_weapon_accuracy %s: %w", in.MatchID, err)
 	}
+	// Les totaux de tetes par arme (lus par toutes les pages de precision) sont gardes en memoire : la passe
+	// ecrite les rend perimes (ADR 0036, I3).
+	duckdbpkg.InvalidateWeaponHeadTotals(ctx)
 	return nil
 }
 

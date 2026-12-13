@@ -67,7 +67,7 @@ func TestBuildTrendsRows_HorizonSousDixMatchs(t *testing.T) {
 	if week.Value == nil || week.Matches != 3 || week.PrevValue != nil || week.Z != nil {
 		t.Errorf("7 jours (sous 10 matchs) : %+v", week)
 	}
-	if month.Matches != 15 || month.PrevMatches != 12 || month.PrevValue == nil || month.Z == nil {
+	if month.Matches != 15 || month.PrevValue == nil || month.Z == nil {
 		t.Fatalf("30 jours : %+v", month)
 	}
 	near(t, "valeur d'avant", *month.PrevValue, 0.3)

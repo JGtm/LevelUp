@@ -64,6 +64,9 @@ type Options struct {
 	HeavyAllowed func() bool
 	// PollEvery : délai entre deux consultations de HeavyAllowed ; <= 0 vaut DefaultPollEvery.
 	PollEvery time.Duration
+	// Heads : le titre porte `film.weapon_head_hits` (games.CapFilmWeaponHeadHits), lue par l'appelant ; faux, la
+	// projection n'écrit aucune tête (colonne NULL).
+	Heads bool
 	// Force réécrit aussi les matchs déjà à la révision courante.
 	Force bool
 	// DryRun projette et compte sans écrire (segment de lecture seulement).
@@ -170,7 +173,7 @@ func projectMatch(ctx context.Context, o Options, id string, rep *Report) (persi
 		rep.Unreadable++
 		return persist.WeaponAccuracyBatch{}, false
 	}
-	batch := replayartifacts.ProjeterPrecision(id, *doc)
+	batch := replayartifacts.ProjeterPrecision(id, *doc, o.Heads)
 	if batch.MatchID == "" {
 		rep.NoBreakdown++
 		return persist.WeaponAccuracyBatch{}, false

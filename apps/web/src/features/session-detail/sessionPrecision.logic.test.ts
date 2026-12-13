@@ -45,7 +45,7 @@ describe('C22 — contexte d’en-tête de la session', () => {
 })
 
 describe('C14 — note des films incomplets', () => {
-  const ref = (id: string, map: string) => ({ match_id: id, map_label: map })
+  const ref = (_id: string, map: string) => ({ map_label: map })
 
   it('aucun match incomplet : pas de note', () => {
     expect(sessionPrecisionNote(block([]), 'fr')).toBeNull()
@@ -74,9 +74,13 @@ describe('C14 — note des films incomplets', () => {
   })
 
   it('anglais', () => {
-    const b = block([], { incomplete_matches: [ref('1', 'Streets')] })
+    const en = (over: Partial<PrecisionBlock>) => {
+      const b = block([], over)
+      return { ...b, total: { ...b.total, label: 'All weapons' } }
+    }
+    const b = en({ incomplete_matches: [ref('1', 'Streets')] })
     expect(sessionPrecisionNote(b, 'en')).toBe('Streets: incomplete film, counted in “All weapons” only.')
-    const many = block([], { incomplete_matches: [ref('1', 'A'), ref('2', 'B'), ref('3', 'C'), ref('4', 'D')] })
+    const many = en({ incomplete_matches: [ref('1', 'A'), ref('2', 'B'), ref('3', 'C'), ref('4', 'D')] })
     expect(sessionPrecisionNote(many, 'en')).toBe('4 matches with an incomplete film, counted in “All weapons” only.')
   })
 })

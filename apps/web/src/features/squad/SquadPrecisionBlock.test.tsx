@@ -10,7 +10,7 @@ import { useSquadFilterStore } from '@/stores/squadFilterStore'
 import { getSquadText } from './i18n'
 import { SquadPrecisionBlock } from './SquadPrecisionBlock'
 
-const head = { state: 'known', head_hits: 26, base_hits: 91, share: 26 / 91, bar_share: 26 / 91 }
+const head = { state: 'known', head_hits: 26, share: 26 / 91, bar_share: 26 / 91 }
 const line = (id: string | undefined, label: string, shots: number, hits: number, state = 'known') => ({
   weapon_id: id,
   label,

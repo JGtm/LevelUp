@@ -64,7 +64,7 @@ func BuildBlock(in Input, maxWeapons int) domain.PrecisionBlock {
 		}
 		if in.HeadsAvailable && !md.sufficient {
 			blk.IncompleteMatches = append(blk.IncompleteMatches,
-				domain.PrecisionMatchRef{MatchID: md.ref.ID, MapLabel: md.ref.MapLabel})
+				domain.PrecisionMatchRef{MapLabel: md.ref.MapLabel})
 		}
 	}
 	blk.Weapons = weaponLines(mds, in, maxWeapons)
@@ -145,7 +145,7 @@ func weaponHead(a *weaponAgg, in Input) domain.PrecisionHead {
 // knownHead range une part de têtes connue : têtes sur touches des armes à tête (base) ; la part de la
 // barre rapporte les têtes aux touches de toutes les armes (all).
 func knownHead(head, base, all float64) domain.PrecisionHead {
-	h := domain.PrecisionHead{State: domain.PrecisionHeadKnown, HeadHits: int64(math.Round(head)), BaseHits: base}
+	h := domain.PrecisionHead{State: domain.PrecisionHeadKnown, HeadHits: int64(math.Round(head))}
 	h.Share = pointers.Ptr(analysis.SafeRatio(head, base))
 	h.BarShare = pointers.Ptr(analysis.SafeRatio(head, all))
 	return h

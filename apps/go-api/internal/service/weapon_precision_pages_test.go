@@ -304,3 +304,48 @@ func TestPrecision_LibellesDeLaLangueDeLaRequete(t *testing.T) {
 		}
 	}
 }
+
+// D-5 : Sessions sert une ligne par arme, sans plafond (D-13 ne plafonne que la Synthèse).
+func TestSessionPrecision_SansPlafondDArmes(t *testing.T) {
+	n := synthesisWeaponChartTopN + 5
+	rows := make([]port.WeaponAccuracyMatchRow, 0, n)
+	for i := 0; i < n; i++ {
+		rows = append(rows, precRow("m1", "0xW"+string(rune('A'+i)), "W"+string(rune('A'+i)), int64(100+i), 50, nil))
+	}
+	repo := &fakePrecisionRepo{rows: rows, counters: []domain.MatchShotCounter{precCounter("m1", 5000, 2000)}}
+	svc := &SessionPageService{titleSlug: "halo_5", gamertag: "GT", weaponAccuracyRepo: repo}
+	entry := &domain.SessionCompareEntry{}
+	svc.attachSessionFragDistribution(context.Background(), entry, nil, precStatsRows()[:1])
+	if entry.Precision == nil || len(entry.Precision.Weapons) != n {
+		t.Fatalf("session : %d armes attendues, got %+v", n, entry.Precision)
+	}
+}
+
+// Les matchs au film incomplet ne se servent qu'en Sessions, seule page qui en écrit la note : les autres
+// pages (Synthèse, vue du match) ne portent pas la liste.
+func TestPrecision_MatchsIncompletsSeulementEnSessions(t *testing.T) {
+	insuffisant := precRow("m2", precBR75, "BR75", 100, 50, nil)
+	insuffisant.Sufficient = false
+	build := func() *fakePrecisionRepo {
+		r := precRepo(true)
+		r.rows = []port.WeaponAccuracyMatchRow{precRow("m1", precBR75, "BR75", 100, 40, nil), insuffisant}
+		return r
+	}
+	ctx := context.Background()
+
+	sess := &SessionPageService{titleSlug: "halo_infinite", gamertag: "GT", weaponAccuracyRepo: build()}
+	entry := &domain.SessionCompareEntry{}
+	sess.attachSessionFragDistribution(ctx, entry, nil, precStatsRows())
+	if entry.Precision == nil || len(entry.Precision.IncompleteMatches) != 1 {
+		t.Fatalf("Sessions : un match incomplet attendu, got %+v", entry.Precision)
+	}
+
+	syn := &SynthesisService{titleSlug: "halo_infinite", gamertag: "GT", weaponAccuracyRepo: build()}
+	if p := syn.loadPrecision(ctx, precCanonRows()); p == nil || p.IncompleteMatches != nil {
+		t.Errorf("Synthèse : aucune liste de matchs incomplets attendue, got %+v", p)
+	}
+	mv := &MatchViewService{titleSlug: "halo_infinite", xuid: precXUID, weaponAccuracyRepo: build()}
+	if p := mv.matchPrecision(ctx, "m2"); p == nil || p.IncompleteMatches != nil {
+		t.Errorf("Vue du match : aucune liste de matchs incomplets attendue, got %+v", p)
+	}
+}

@@ -8,13 +8,24 @@ import (
 	"levelup/go-api/internal/port"
 )
 
-// Block calcule le bloc « Précision » d'un joueur sur un périmètre ; maxWeapons borne les lignes d'armes
-// (0 = sans limite). « Toutes armes » porte son libellé dans la langue de la requête.
+// BlockOptions règle ce qu'une page sert du bloc « Précision ».
+type BlockOptions struct {
+	// MaxWeapons borne les lignes d'armes ; 0 = sans limite.
+	MaxWeapons int
+	// IncompleteMatches sert la liste des matchs au film incomplet ; seule la note des Sessions la lit.
+	IncompleteMatches bool
+}
+
+// Block calcule le bloc « Précision » d'un joueur sur un périmètre. « Toutes armes » porte son libellé dans la
+// langue de la requête.
 func (d *Data) Block(
-	ctx context.Context, xuid string, matches []weaponprecision.ScopeMatch, maxWeapons int,
+	ctx context.Context, xuid string, matches []weaponprecision.ScopeMatch, opts BlockOptions,
 ) domain.PrecisionBlock {
-	b := weaponprecision.BuildBlock(d.Input(xuid, matches), maxWeapons)
+	b := weaponprecision.BuildBlock(d.Input(xuid, matches), opts.MaxWeapons)
 	b.Total.Label = AllWeaponsLabel(ctx)
+	if !opts.IncompleteMatches {
+		b.IncompleteMatches = nil
+	}
 	return b
 }
 
@@ -53,7 +64,7 @@ func LoadBlock(
 	repo port.WeaponAccuracyRepository,
 	sc Scope,
 	matches []weaponprecision.ScopeMatch,
-	maxWeapons int,
+	opts BlockOptions,
 ) *domain.PrecisionBlock {
 	if len(matches) == 0 {
 		return nil
@@ -62,6 +73,6 @@ func LoadBlock(
 	if d == nil {
 		return nil
 	}
-	b := d.Block(ctx, "", matches, maxWeapons)
+	b := d.Block(ctx, "", matches, opts)
 	return &b
 }

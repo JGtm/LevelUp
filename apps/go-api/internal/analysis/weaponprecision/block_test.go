@@ -1,6 +1,8 @@
 package weaponprecision
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"levelup/go-api/internal/domain"
@@ -33,7 +35,6 @@ func TestBuildBlock_CasMaquetteBR75(t *testing.T) {
 	if blk.Total.Shots != 300 || blk.Total.Approximate {
 		t.Errorf("total : %+v", blk.Total)
 	}
-	near(t, "base totale", blk.Total.Head.BaseHits, 91)
 	near(t, "part totale", *blk.Total.Head.Share, 26.0/91.0)
 	near(t, "part de barre", *blk.Total.Head.BarShare, 26.0/111.0)
 }
@@ -194,5 +195,31 @@ func TestHeadCapableWeapons(t *testing.T) {
 		if got[id] != want {
 			t.Errorf("%s : %v, attendu %v", id, got[id], want)
 		}
+	}
+}
+
+// Règle 18 : un champ servi a un lecteur. Le web ne lit ni le dénominateur des têtes d'une ligne (il lit la part),
+// ni l'identifiant d'un match incomplet (il en lit le nom de carte), ni le compte du match d'avant d'un horizon.
+func TestBuildBlock_ChampsSansLecteurNonServis(t *testing.T) {
+	bad := row("m1", br75, 100, 40, nil)
+	bad.Sufficient = false
+	in := infinite(scope("m1", "m2"),
+		[]domain.WeaponPrecisionRow{bad, row("m2", br75, 212, 91, i64(26))},
+		[]domain.MatchShotCounter{counter("m1", 120, 50), counter("m2", 300, 130)})
+	raw, err := json.Marshal(BuildBlock(in, 0))
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	for _, key := range []string{`"base_hits"`, `"match_id"`} {
+		if strings.Contains(string(raw), key) {
+			t.Errorf("le bloc sert %s, que le web ne lit pas : %s", key, raw)
+		}
+	}
+	if !strings.Contains(string(raw), `"incomplete_matches"`) {
+		t.Errorf("la liste des matchs incomplets reste servie par le calcul : %s", raw)
+	}
+	cell, _ := json.Marshal(domain.TrendsWeaponHorizonCell{Days: 7})
+	if strings.Contains(string(cell), `"prev_matches"`) {
+		t.Errorf("l'horizon sert prev_matches, que le web ne lit pas : %s", cell)
 	}
 }

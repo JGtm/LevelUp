@@ -79,8 +79,18 @@ func (r *WeaponAccuracyRepo) LoadWeaponAccuracyByMatch(
 	return foldMatchWeaponRows(ctx, raw, meta), nil
 }
 
-// LoadWeaponHeadTotals charge les totaux de touches et de têtes par arme sur toute la base du titre.
+// LoadWeaponHeadTotals rend les totaux de touches et de têtes par arme sur toute la base du titre. Ils se
+// lisent une fois puis se gardent (weapon_head_totals_cache.go) : une page ne relit pas la table entière.
 func (r *WeaponAccuracyRepo) LoadWeaponHeadTotals(
+	ctx context.Context, slug string,
+) ([]weaponprecision.WeaponHeadTotal, error) {
+	return cachedHeadTotals(ctx, r.pdb, slug, func(ctx context.Context) ([]weaponprecision.WeaponHeadTotal, error) {
+		return r.queryWeaponHeadTotals(ctx, slug)
+	})
+}
+
+// queryWeaponHeadTotals lit les totaux de touches et de têtes par arme sur toute la base du titre.
+func (r *WeaponAccuracyRepo) queryWeaponHeadTotals(
 	ctx context.Context, slug string,
 ) ([]weaponprecision.WeaponHeadTotal, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)

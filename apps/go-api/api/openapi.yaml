@@ -25575,9 +25575,6 @@ components:
         bar_share:
           format: double
           type: number
-        base_hits:
-          format: double
-          type: number
         head_hits:
           format: int64
           type: integer
@@ -25621,10 +25618,7 @@ components:
       properties:
         map_label:
           type: string
-        match_id:
-          type: string
       required:
-        - match_id
         - map_label
       type: object
     PrecisionSeries:
@@ -35252,9 +35246,6 @@ components:
         matches:
           format: int64
           type: integer
-        prev_matches:
-          format: int64
-          type: integer
         prev_value:
           format: double
           type: number
@@ -35270,7 +35261,6 @@ components:
       required:
         - days
         - matches
-        - prev_matches
         - shots
         - hits
       type: object

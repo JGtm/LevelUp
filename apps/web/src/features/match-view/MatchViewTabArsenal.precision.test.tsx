@@ -29,7 +29,6 @@ afterEach(() => useAppShellStore.setState({ locale: 'fr' }))
 const known = (hits: number, heads: number, base = hits) => ({
   state: 'known',
   head_hits: heads,
-  base_hits: base,
   share: heads / base,
   bar_share: heads / hits,
 })

@@ -12029,8 +12029,6 @@ export interface components {
         PrecisionHead: {
             /** Format: double */
             bar_share?: number;
-            /** Format: double */
-            base_hits?: number;
             /** Format: int64 */
             head_hits?: number;
             /** Format: double */
@@ -12051,7 +12049,6 @@ export interface components {
         };
         PrecisionMatchRef: {
             map_label: string;
-            match_id: string;
         };
         PrecisionSeries: {
             points: components["schemas"]["PrecisionSeriesPoint"][] | null;
@@ -15918,8 +15915,6 @@ export interface components {
             hits: number;
             /** Format: int64 */
             matches: number;
-            /** Format: int64 */
-            prev_matches: number;
             /** Format: double */
             prev_value?: number;
             /** Format: int64 */

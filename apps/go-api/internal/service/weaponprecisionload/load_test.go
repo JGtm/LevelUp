@@ -89,7 +89,7 @@ func TestLoad_DegradeSansPerdreLeBloc(t *testing.T) {
 	if d == nil {
 		t.Fatal("le bloc doit survivre aux pannes du compteur et des totaux")
 	}
-	b := d.Block(ctx, "", matches(), 0)
+	b := d.Block(ctx, "", matches(), BlockOptions{})
 	if b.HeadCapable || b.Total.Head.State != domain.PrecisionHeadUnavailable {
 		t.Errorf("totaux illisibles : têtes indisponibles attendues, got %+v", b.Total.Head)
 	}
@@ -107,7 +107,7 @@ func TestLoad_ClasseSansPrecisionEcartee(t *testing.T) {
 		row("m1", "x1", "0xINCONNUE", "", domain.FragClassShoulder, 10, 5, nil),
 	}}
 	d := Load(ctx, repo, scope())
-	b := d.Block(ctx, "x1", matches(), 0)
+	b := d.Block(ctx, "x1", matches(), BlockOptions{})
 	if len(b.Weapons) != 1 || b.Weapons[0].WeaponID != "0xBR75" {
 		t.Errorf("une seule arme attendue : %+v", b.Weapons)
 	}
@@ -131,7 +131,7 @@ func TestPrimaryXUID(t *testing.T) {
 }
 
 func TestLoadBlock_PerimetreVide(t *testing.T) {
-	if LoadBlock(context.Background(), &fakeRepo{}, scope(), nil, 0) != nil {
+	if LoadBlock(context.Background(), &fakeRepo{}, scope(), nil, BlockOptions{}) != nil {
 		t.Error("périmètre vide : nil attendu")
 	}
 }

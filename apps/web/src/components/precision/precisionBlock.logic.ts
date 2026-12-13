@@ -112,7 +112,7 @@ export function precisionOffRow(key: string, label: string, off: PrecisionOffRea
 }
 
 /**
- * Les lignes d'un bloc : « Toutes armes » (libellé du dictionnaire) puis les armes triées. Le tri ne
+ * Les lignes d'un bloc : « Toutes armes » (libellé résolu par le serveur, `total.label`) puis les armes triées. Le tri ne
  * range que les armes. `totalWithMatches` : petit texte « 6 matchs · 3 720 tirs » (session, Escouade).
  */
 export function precisionRowsFromBlock(
@@ -125,7 +125,7 @@ export function precisionRowsFromBlock(
     ? matchesShotsLabel(block.match_count, block.total.shots, locale)
     : shotsLabel(block.total.shots, locale)
   return {
-    total: precisionLineRow(block.total, locale, { key: 'total', label: PRECISION_TEXT[locale].allWeapons, sub: totalSub }),
+    total: precisionLineRow(block.total, locale, { key: 'total', sub: totalSub }),
     rows: sortPrecisionLines(block.weapons ?? [], sort).map((w) => precisionLineRow(w, locale)),
   }
 }

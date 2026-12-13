@@ -81,8 +81,15 @@ func (r *ServiceRegistry) applyWeaponPrecision(ctx context.Context, slug string)
 		Read:  provider.Get,
 		Write: syncpkg.NewSharedWriterAcquirer(provider, path, "weapon_precision_revision", acquireWriterTimeout),
 	}
+	heads := false
+	if caps, err := games.LoadCapabilityMap(r.cfg.Roots().Resources, slug); err != nil {
+		slog.WarnContext(ctx, "précision par arme : capacités du titre illisibles, têtes non comptées", "title_slug", slug, "err", err)
+	} else {
+		heads = caps.Has(games.CapFilmWeaponHeadHits)
+	}
 	opts := weaponprecision.Options{
 		TitleSlug:    slug,
+		Heads:        heads,
 		ArtifactPath: func(matchID string) string { return paths.ReplayArtifactPath(slug, matchID) },
 		HeavyAllowed: gameproc.Default().HeavyWorkAllowed,
 	}

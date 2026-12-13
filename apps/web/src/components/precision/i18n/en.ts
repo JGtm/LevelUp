@@ -6,7 +6,6 @@ const enPlural = (n: number, one: string, many: string) => (n === 1 ? one : many
 
 export const EN_PRECISION_TEXT: PrecisionText = {
   title: 'Accuracy',
-  allWeapons: 'All weapons',
   infoHeadCapable:
     'Accuracy: hits over shots, all weapons from the game’s counter. Head share: headshot hits over hits from weapons that can headshot; slightly underestimated (about 7% of headshots are not seen), never inflated.',
   infoNoHead: 'Accuracy: hits over shots, from the game’s counter.',

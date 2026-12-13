@@ -125,8 +125,8 @@ func (s *SessionPageService) loadSessionWeaponKillRows(
 	return rows
 }
 
-// loadSessionPrecision calcule le bloc « Précision » du joueur sur les matchs de la session (au plus
-// synthesisWeaponChartTopN armes, comme Synthèse). Best-effort : nil si le dépôt manque, le gamertag ou la
+// loadSessionPrecision calcule le bloc « Précision » du joueur sur les matchs de la session : une ligne par
+// arme, sans plafond (D-5), et la liste des matchs au film incomplet pour la note de la page. Best-effort : nil si le dépôt manque, le gamertag ou la
 // session est vide, ou le titre n'a aucune source de précision par arme.
 func (s *SessionPageService) loadSessionPrecision(
 	ctx context.Context, matches []legacymatch.StatsMatchRow,
@@ -140,7 +140,7 @@ func (s *SessionPageService) loadSessionPrecision(
 		Slug:   s.titleSlug,
 		Filter: port.WeaponAccuracyFilters{MatchIDs: weaponprecisionload.MatchIDs(scope), Gamertag: s.gamertag},
 		Caller: "session page",
-	}, scope, synthesisWeaponChartTopN)
+	}, scope, weaponprecisionload.BlockOptions{IncompleteMatches: true})
 }
 
 // matchIDsFromStatsRows projette les match_id d'un lot de StatsMatchRow (scope d'une

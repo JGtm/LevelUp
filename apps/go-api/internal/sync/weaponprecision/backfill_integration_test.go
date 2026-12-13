@@ -69,6 +69,7 @@ func nouvelleFixture(t *testing.T) *fixture {
 	}
 	f.options = Options{
 		TitleSlug:    titlePkg.DefaultSlug,
+		Heads:        true,
 		ArtifactPath: func(id string) string { return f.pr.ReplayArtifactPath(titlePkg.DefaultSlug, id) },
 	}
 	return f
@@ -184,6 +185,24 @@ func TestApplyRevision_RevisionDifferente_PasseEnsuiteRevisionRangee(t *testing.
 	}
 	if f.passes(t, matchA) != 1 {
 		t.Errorf("%d passes, attendu 1", f.passes(t, matchA))
+	}
+}
+
+// Un titre sans `film.weapon_head_hits` (Options.Heads faux) est rattrape sans tete : la colonne reste NULL.
+func TestBackfill_TitreSansCapabilityDeTetes_LaisseLesTetesNULL(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.options.Heads = false
+	f.registre(t, matchA)
+	f.artefact(t, matchA, docAvecTetes(matchA))
+	if _, rep, err := ApplyRevision(context.Background(), f.acc, f.options); err != nil || rep.Written != 1 {
+		t.Fatalf("rep=%+v err=%v", rep, err)
+	}
+	var tetes sql.NullInt64
+	if err := f.db.QueryRow(`SELECT head_hits FROM match_weapon_accuracy_latest WHERE match_id = ?`, matchA).Scan(&tetes); err != nil {
+		t.Fatal(err)
+	}
+	if tetes.Valid {
+		t.Errorf("têtes = %d, attendu NULL sans la capability", tetes.Int64)
 	}
 }
 

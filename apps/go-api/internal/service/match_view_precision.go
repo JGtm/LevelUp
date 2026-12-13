@@ -29,5 +29,5 @@ func (s *MatchViewService) matchPrecision(ctx context.Context, matchID string) *
 		Slug:   s.titleSlug,
 		Filter: port.WeaponAccuracyFilters{MatchIDs: []string{matchID}, XUIDs: []string{s.xuid}},
 		Caller: "match view",
-	}, []weaponprecision.ScopeMatch{{ID: matchID}}, 0)
+	}, []weaponprecision.ScopeMatch{{ID: matchID}}, weaponprecisionload.BlockOptions{})
 }

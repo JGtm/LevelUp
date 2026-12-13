@@ -34,7 +34,7 @@ func docPrecision() replay.ReplayDocument {
 
 func TestProjeterPrecisionParArme_LitLeBilanSansBotNiOrphelin(t *testing.T) {
 	doc := docPrecision()
-	b := ProjeterPrecisionParArme("m1", &doc)
+	b := ProjeterPrecisionParArme("m1", &doc, true)
 	if b.MatchID != "m1" || b.DocSchema != 130 {
 		t.Fatalf("en-tete de passe : %+v", b)
 	}
@@ -60,7 +60,7 @@ func TestProjeterPrecisionParArme_LitLeBilanSansBotNiOrphelin(t *testing.T) {
 
 func TestProjeterPrecisionParArme_UnDocumentSansBilanRendUnePasseVide(t *testing.T) {
 	doc := replay.ReplayDocument{SchemaVersion: 120, ShotStats: []replay.ShotStat{{XUID: "111", Sufficient: true}}}
-	if b := ProjeterPrecisionParArme("m1", &doc); b.MatchID != "" {
+	if b := ProjeterPrecisionParArme("m1", &doc, true); b.MatchID != "" {
 		t.Errorf("passe non vide pour un document sans bilan par arme : %+v", b)
 	}
 }
@@ -117,7 +117,7 @@ func TestProjeterPrecisionParArme_CompteLesTetesDuJoueurParArme(t *testing.T) {
 		hit("222", "0x9D6AAED242C9679F", "Headshot"),
 		hit("bid(3.0)", "0x9D6AAED242C9679F", "Headshot"), // tireur bot : aucune ligne
 	})
-	b := ProjeterPrecisionParArme("m1", &doc)
+	b := ProjeterPrecisionParArme("m1", &doc, true)
 	if t1 := tetesDe(t, b, "111", br); t1 == nil || *t1 != 2 {
 		t.Errorf("tetes du BR du joueur 111 : %v, attendu 2", t1)
 	}
@@ -132,14 +132,34 @@ func TestProjeterPrecisionParArme_CompteLesTetesDuJoueurParArme(t *testing.T) {
 	}
 }
 
+// `film.weapon_head_hits` gouverne la production de la colonne : un titre qui ne l'a pas laisse toutes les tetes
+// NULL, meme quand le document porte des touches categorisees ; avec elle, les tetes sont comptees.
+func TestProjeterPrecisionParArme_SansCapabilityDeTetesLesTetesRestentNULL(t *testing.T) {
+	const br = uint64(0x9D6AAED242C9679F)
+	doc := docTetes([]replay.Hit{
+		hit("111", "0x9D6AAED242C9679F", "Headshot"),
+		hit("111", "0x9D6AAED242C9679F", "Headshot"),
+	})
+	if t1 := tetesDe(t, ProjeterPrecisionParArme("m1", &doc, true), "111", br); t1 == nil || *t1 != 2 {
+		t.Errorf("titre avec la capability : %v tetes, attendu 2", t1)
+	}
+	sans := ProjeterPrecisionParArme("m1", &doc, false)
+	if t1 := tetesDe(t, sans, "111", br); t1 != nil {
+		t.Errorf("titre sans la capability : %d tetes, attendu NULL", *t1)
+	}
+	if len(sans.Players) == 0 || sans.Players[0].Weapons[0].Hits == 0 {
+		t.Errorf("les tirs et touches restent ecrits sans les tetes : %+v", sans.Players)
+	}
+}
+
 func TestProjeterPrecisionParArme_SansCategorieLesTetesSontInconnues(t *testing.T) {
 	doc := docTetes([]replay.Hit{hit("111", "0x9D6AAED242C9679F", ""), hit("222", "0x9D6AAED242C9679F", "")})
-	b := ProjeterPrecisionParArme("m1", &doc)
+	b := ProjeterPrecisionParArme("m1", &doc, true)
 	if h := tetesDe(t, b, "111", 0x9D6AAED242C9679F); h != nil {
 		t.Errorf("document sans aucune categorie : tetes %d, attendu NULL (D-10)", *h)
 	}
 	doc = docTetes(nil) // aucune touche
-	b = ProjeterPrecisionParArme("m1", &doc)
+	b = ProjeterPrecisionParArme("m1", &doc, true)
 	if h := tetesDe(t, b, "222", 0x9D6AAED242C9679F); h != nil {
 		t.Errorf("document sans touche : tetes %d, attendu NULL", *h)
 	}
@@ -148,7 +168,7 @@ func TestProjeterPrecisionParArme_SansCategorieLesTetesSontInconnues(t *testing.
 func TestProjeterPrecisionParArme_UneCategorieSuffitAConnaitreLesTetes(t *testing.T) {
 	// Le seul indice de lecture des categories : une touche categorisee quelconque, d un autre joueur par exemple.
 	doc := docTetes([]replay.Hit{hit("222", "0x9D6AAED242C9679F", "WeakSpot")})
-	b := ProjeterPrecisionParArme("m1", &doc)
+	b := ProjeterPrecisionParArme("m1", &doc, true)
 	if h := tetesDe(t, b, "111", 0x9D6AAED242C9679F); h == nil || *h != 0 {
 		t.Errorf("tetes %v, attendu 0 (categories lues, aucune tete)", h)
 	}
@@ -160,7 +180,7 @@ func TestProjeterPrecisionParArme_LesTetesSontBorneesParLesTouches(t *testing.T)
 		hits = append(hits, hit("111", "0x9D6AAED242C9679F", "Headshot"))
 	}
 	doc := docTetes(hits)
-	b := ProjeterPrecisionParArme("m1", &doc)
+	b := ProjeterPrecisionParArme("m1", &doc, true)
 	if h := tetesDe(t, b, "111", 0x9D6AAED242C9679F); h == nil || *h != 15 {
 		t.Errorf("tetes %v, attendu 15 (arrondi superieur des touches du bilan)", h)
 	}

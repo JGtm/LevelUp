@@ -24,14 +24,14 @@ const BR75: PrecisionLine = {
   shots: 212,
   hits: 91,
   accuracy: 91 / 212,
-  head: { state: 'known', head_hits: 26, base_hits: 91, share: 26 / 91, bar_share: 26 / 91 },
+  head: { state: 'known', head_hits: 26, share: 26 / 91, bar_share: 26 / 91 },
 }
 const TOTAL: PrecisionLine = {
   label: '',
   shots: 1840,
   hits: 758,
   accuracy: 758 / 1840,
-  head: { state: 'known', head_hits: 98, base_hits: 576, share: 0.17, bar_share: 98 / 758 },
+  head: { state: 'known', head_hits: 98, share: 0.17, bar_share: 98 / 758 },
 }
 const NEEDLER: PrecisionLine = {
   weapon_id: 'needler',

@@ -42,7 +42,7 @@ func (s *TeammatesService) buildSquadPrecision(
 	}
 	out := &domain.SquadPrecision{Players: make([]domain.SquadPrecisionPlayer, 0, len(sc.playersOrdered))}
 	for i, gt := range sc.playersOrdered {
-		block := d.Block(ctx, sc.xuids[i], scope, 0)
+		block := d.Block(ctx, sc.xuids[i], scope, weaponprecisionload.BlockOptions{})
 		out.Players = append(out.Players, domain.SquadPrecisionPlayer{
 			Gamertag: gt, MatchCount: block.MatchCount, Block: block,
 		})
