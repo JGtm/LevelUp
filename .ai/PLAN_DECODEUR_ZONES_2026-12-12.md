@@ -1,6 +1,6 @@
 # Plan : zone du corps et os de chaque touche dans le décodeur (v1.12.0)
 
-Statut : complété le 2026-12-12 pour notre part ; restent la fusion et le tag v1.12.0 (session du rejeu 3D), puis la montée du require dans LevelUp. Demande du user du 2026-12-12 (« On met tout dans le décodeur » ; « tu peux me faire le travail du
+Statut : complété le 2026-12-12. v1.12.0 publiée (squash 5d0fe99, tag annoté posé par la session du rejeu 3D) ; require monté dans release/v8.3.0. Demande du user du 2026-12-12 (« On met tout dans le décodeur » ; « tu peux me faire le travail du
 décodeur »). Entrée de backlog `[décodeur/zones]` (section 3 de `.ai/BACKLOG.md`).
 
 ## Objectif
@@ -44,6 +44,8 @@ Gate de chaque étape : `go build ./...`, `go vet ./...`, `go vet -tags=research
 - Une touche de `hits[]` peut porter `Headshot` avec une autre zone que `head` (8 sur 3 993 sur 119 films) : catégorie et zone viennent de messages différents du groupe. Voir E4.
 - Lignes `damage[]` avec un os et sans zone : 5 915 sur 324 600 (zone 0 écrite avec un os) ; conforme à la décision « une ligne garde son os ».
 
+- Décodeur, prochaine version : `replay/filmfacts_schemas.go:149`, la note « SCHEMA 38 » est collée au bout du commentaire du schéma 36 (retour à la ligne manquant ; relevé par la session du rejeu 3D).
+
 ## Journal
 
 - 2026-12-12 : plan écrit, worktree `halo-infinite-film-decoder-wt-zones` créé sur 894555e.
@@ -51,3 +53,4 @@ Gate de chaque étape : `go build ./...`, `go vet ./...`, `go vet -tags=research
 - 2026-12-12 : E3 sur 119 films (instrument jetable non commité) : `Headshot` 4 047/4 047 et `HeadshotMultiplier` 2 093/2 093 en zone tête sur `damage[]` ; somme des zones + `zoneUnknown` = `hits` sur les 12 167 bilans d arme ; Fusil électrique bouclier tenant : tête médiane 57,3 (608), corps 23,3 (1 704) ; aucune paire zone-os incohérente au-dessus de 50 touches. Revue Fable lancée.
 - 2026-12-12 : revue Fable (une ronde) : 3 constats recevables, 11 conditions tenues (bits consommés, codec, somme par arme, révisions...). P1 retenu : fixtures de dégâts figées avant le reclassement des touches à multiplicateur -> régénération, goldens d assemblage (au schéma 154, périmés avant ce lot) régénérés avec. P2 tranchés par le pilote : zone gardée sur les bots (le film en écrit ; décision D-2 corrigée, plus de « bot = sans zone ») ; partage à parts égales d un même instant accepté et annoncé dans la chronique. Règle de zone d une touche affinée : zone du message qui donne la catégorie s il en a une (les 8 touches Headshot hors tête). Corrections confiées à l agent Sonnet.
 - 2026-12-12 : corrections b329c22 (zone du message de la catégorie, bots gardent la zone, partage annoncé) et 24827c8 (fixtures de dégâts et goldens d assemblage régénérés : 68 touches à multiplicateur changent de montant, 5 autres messages sur 12 625 par le partage). Pilote : suite complète 39 ok, vet research propre ; E3 rejouée : `Headshot` de `hits[]` 3 993/3 993 en tête. Avance rapide de `fix/chute-drapeau-crane` 894555e -> 24827c8 poussée, titre et description de la PR #52 mis à jour, CI verte (6 jobs). Messages envoyés aux sessions du rejeu 3D (relecture, fusion, tag) et de la précision (noms définitifs). Entrée `[décodeur/zones]` du backlog complétée ; gardée après le tag, la session de la précision en repartira pour la morphologie (son message du 12/12).
+- 2026-12-12 : tag v1.12.0 vérifié (annoté, 5d0fe99, contenu identique à 24827c8). Require de LevelUp monté de v1.11.2 à v1.12.0 (go.mod, go.sum), build et vet verts, suite Go de LevelUp jouée. Worktrees `-wt-zones` et `-wt-etude-tete` retirés (aucune jonction vérifiée avant), branches locales supprimées. Parc non régénéré (règle 19).

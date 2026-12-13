@@ -286,6 +286,9 @@ var couchesDuDecodeur = map[string]coucheFilm{
 	"libs/film/damagetag": horsCoucheFilm,
 	"libs/film/killicon":  horsCoucheFilm,
 	"libs/film/medalname": horsCoucheFilm,
+	// `bonename` : la table des noms d os du modele du Spartan (index -> nom), comme `medalname` : un catalogue, il ne
+	// lit aucun octet de film.
+	"libs/film/bonename": horsCoucheFilm,
 	// `reponsesdejeu` : la table des reponses de jeu (nom, genre et points de chaque rang de l arbre des scripts d un
 	// mode), reprise de libfilmshell, comme `medalname` : un catalogue, il ne lit aucun octet de film.
 	"libs/film/reponsesdejeu": horsCoucheFilm,
