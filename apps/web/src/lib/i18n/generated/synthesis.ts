@@ -32,8 +32,6 @@ export const synthesisManifest = {
   "synthesis.charts.top_weeks_rate": { fr: "Taux de victoire", en: "Win rate" },
   "synthesis.charts.top_weeks_rate_axis": { fr: "Taux de victoire (%)", en: "Win rate (%)" },
   "synthesis.charts.top_weeks_wins": { fr: "Victoires", en: "Wins" },
-  "synthesis.charts.weapon_accuracy_shots_unit": { fr: "tirs", en: "shots" },
-  "synthesis.charts.weapon_accuracy_title": { fr: "Précision par arme", en: "Accuracy by weapon" },
   "synthesis.charts.weapon_kills_title": { fr: "Frags par arme", en: "Kills by weapon" },
   "synthesis.coach.blind_spot_power": { fr: "Tu n'exploites quasiment jamais les armes lourdes. En prendre le contrôle (lance-roquettes, sniper, empaleur…) fait souvent basculer le match — priorise-les quand elles apparaissent.", en: "You almost never use power weapons. Taking control of them (rockets, sniper, skewer…) often decides the match — prioritise them when they spawn." },
   "synthesis.coach.label": { fr: "Coach", en: "Coach" },

@@ -166,31 +166,6 @@ func TestWeaponAccuracyRepo_HeadTotals(t *testing.T) {
 	}
 }
 
-// TestWeaponAccuracyRepo_Aggregated_PorteLesTetes : la lecture agrégée porte les têtes et leur dénominateur.
-func TestWeaponAccuracyRepo_Aggregated_PorteLesTetes(t *testing.T) {
-	repo, pdb := bmRepoFilm(t)
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", pTestXUID, bmBanditA, 10, 5, intPtr(2), true)
-	ecrirePasseAvecTetes(t, pdb, "mf2", "p1", pTestXUID, bmBanditB, 10, 4, nil, true)
-	ecrirePasseAvecTetes(t, pdb, "mf1", "p1", pTestXUID, bmBR75, 10, 4, nil, true)
-	rows, err := repo.LoadWeaponAccuracyAggregated(context.Background(), "halo_infinite",
-		port.WeaponAccuracyFilters{MatchIDs: []string{"mf1", "mf2"}, XUIDs: []string{pTestXUID}})
-	if err != nil {
-		t.Fatalf("load: %v", err)
-	}
-	for _, r := range rows {
-		switch r.Label {
-		case "Bandit EVO":
-			if r.HeadHits == nil || *r.HeadHits != 2 || r.HeadKnownHits != 5 || r.ShotsFired != 20 {
-				t.Errorf("Bandit = %+v, attendu 2 têtes sur 5 touches aux têtes connues (le match sans têtes n'y compte pas)", r)
-			}
-		default:
-			if r.HeadHits != nil || r.HeadKnownHits != 0 {
-				t.Errorf("%+v : têtes inconnues attendues (nil, 0)", r)
-			}
-		}
-	}
-}
-
 // TestWeaponAccuracyRepo_ShotCounters : le compteur du jeu par (match, joueur) ; une valeur absente reste nil.
 func TestWeaponAccuracyRepo_ShotCounters(t *testing.T) {
 	pdb := newTestPlayerDB(t)

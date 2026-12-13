@@ -232,15 +232,6 @@ en = "Kills by weapon"
 fr = "Frags par type d'arme"
 en = "Kills by weapon role"
 
-[synthesis.charts.weapon_accuracy_title]
-fr = "Précision par arme"
-en = "Accuracy by weapon"
-
-# Unité du décompte « touchés / tirés » de l'infobulle du graphe (précision par arme).
-[synthesis.charts.weapon_accuracy_shots_unit]
-fr = "tirs"
-en = "shots"
-
 [synthesis.charts.role_automatic]
 fr = "Automatique"
 en = "Automatic"

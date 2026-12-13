@@ -2565,6 +2565,18 @@ en = "Period: {label}"
 fr = "Période : personnalisée"
 en = "Period: custom"
 
+[common.period.context_session]
+fr = "Session : {label}"
+en = "Session: {label}"
+
+[common.period.context_sessions]
+fr = "{count} sessions"
+en = "{count} sessions"
+
+[common.period.context_range]
+fr = "Du {start} au {end}"
+en = "From {start} to {end}"
+
 [common.period.dialog_aria]
 fr = "Période"
 en = "Period"

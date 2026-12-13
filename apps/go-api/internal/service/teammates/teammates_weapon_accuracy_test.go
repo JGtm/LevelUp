@@ -40,12 +40,6 @@ func (f *fakePrecisionRepo) LoadMatchShotCounters(
 	return f.counters, nil
 }
 
-func (f *fakePrecisionRepo) LoadWeaponAccuracyAggregated(
-	context.Context, string, port.WeaponAccuracyFilters,
-) ([]port.WeaponAccuracyRow, error) {
-	return nil, games.ErrCapabilityNotSupported
-}
-
 func teammateWithXUID(gt, xuid string) domain.TeammateRow {
 	x := xuid
 	return domain.TeammateRow{Gamertag: gt, XUID: &x}

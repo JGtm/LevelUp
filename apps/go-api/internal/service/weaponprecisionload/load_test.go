@@ -38,12 +38,6 @@ func (f *fakeRepo) LoadMatchShotCounters(
 	return f.counters, f.countersErr
 }
 
-func (f *fakeRepo) LoadWeaponAccuracyAggregated(
-	context.Context, string, port.WeaponAccuracyFilters,
-) ([]port.WeaponAccuracyRow, error) {
-	return nil, games.ErrCapabilityNotSupported
-}
-
 func row(match, xuid, weapon, label, class string, shots int64, hits float64, head *int64) port.WeaponAccuracyMatchRow {
 	return port.WeaponAccuracyMatchRow{
 		WeaponPrecisionRow: domain.WeaponPrecisionRow{

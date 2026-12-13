@@ -334,3 +334,19 @@ func foldMatchWeaponRows(
 	}
 	return out
 }
+
+// sumHeadHits somme deux nombres de têtes dont l'absence veut dire « inconnues » : nil + nil reste nil, une
+// valeur connue d'un côté seulement est gardée telle quelle. Jamais de nil pris pour 0.
+func sumHeadHits(a, b *int64) *int64 {
+	if a == nil && b == nil {
+		return nil
+	}
+	var sum int64
+	if a != nil {
+		sum += *a
+	}
+	if b != nil {
+		sum += *b
+	}
+	return &sum
+}

@@ -6,17 +6,15 @@
  * « Toutes armes ». Pour une arme choisie, un joueur sans cette arme est grisé : « film incomplet » si
  * son détail par arme n'est pas lu en entier, « arme non utilisée » sinon.
  */
-import { intlLocale } from '@/lib/formatters/intlLocale'
+import { periodContextLabel } from '@/components/shell/_filter_pills/periodLabel'
 import type { Locale } from '@/lib/i18n/locale'
 import type { SquadPrecision, SquadPrecisionPlayer } from '@/lib/api/types'
-import type { PrecisionBlock, PrecisionLine } from '@/components/precision/precision.types'
 import {
   matchesLabel,
   precisionLineRow,
   precisionOffRow,
   type PrecisionRow,
 } from '@/components/precision/precisionBlock.logic'
-import type { SquadText } from './i18n'
 
 /** Valeur de la liste « Arme » pour « Toutes armes » (identifiant vide de l'API). */
 export const ALL_WEAPONS_ID = ''
@@ -56,10 +54,6 @@ export function orderSquadPrecisionPlayers(
     .map(({ p }) => p)
 }
 
-/** Le contrat sert `detail` et l'état des têtes en chaîne ; le composant les lit en union fermée. */
-const asBlock = (block: SquadPrecisionPlayer['block']): PrecisionBlock => block as PrecisionBlock
-const asLine = (line: PrecisionLine): PrecisionLine => line
-
 /** Les lignes du bloc : une par joueur. */
 export function squadPrecisionRows(
   precision: SquadPrecision | null | undefined,
@@ -68,12 +62,12 @@ export function squadPrecisionRows(
   locale: Locale,
 ): PrecisionRow[] {
   return orderSquadPrecisionPlayers(precision?.players, order).map((player) => {
-    const block = asBlock(player.block)
+    const block = player.block
     const sub = matchesLabel(player.match_count, locale)
     const opts = { key: player.gamertag, label: player.gamertag, sub }
-    if (weaponId === ALL_WEAPONS_ID) return precisionLineRow(asLine(block.total), locale, opts)
+    if (weaponId === ALL_WEAPONS_ID) return precisionLineRow(block.total, locale, opts)
     const line = (block.weapons ?? []).find((w) => (w.weapon_id ?? ALL_WEAPONS_ID) === weaponId)
-    if (line) return precisionLineRow(asLine(line), locale, opts)
+    if (line) return precisionLineRow(line, locale, opts)
     const reason = block.detail === 'available' ? 'weapon_unused' : 'film_incomplete'
     return precisionOffRow(player.gamertag, player.gamertag, reason, sub)
   })
@@ -89,23 +83,10 @@ export interface SquadPrecisionFilters {
   sessions?: { picked_sessions?: readonly string[] | null } | null
 }
 
-function formatRangeDate(iso: string, locale: Locale): string {
-  const d = new Date(`${iso}T00:00:00Z`)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString(intlLocale(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-}
-
 /** Contexte de l'en-tête : le libellé de la période (ou des sessions) des filtres de l'Escouade. */
-export function squadPrecisionContext(
-  filters: SquadPrecisionFilters | null | undefined,
-  locale: Locale,
-  t: SquadText['precision'],
-): string {
-  const picked = filters?.sessions?.picked_sessions ?? []
-  if (picked.length === 1) return t.contextSession(picked[0])
-  if (picked.length > 1) return t.contextSessions(picked.length)
-  const start = filters?.period?.start_date
-  const end = filters?.period?.end_date
-  if (start && end) return t.contextRange(formatRangeDate(start, locale), formatRangeDate(end, locale))
-  return t.contextAllTime
+export function squadPrecisionContext(filters: SquadPrecisionFilters | null | undefined, locale: Locale): string {
+  return periodContextLabel(filters?.period, locale, {
+    sessions: filters?.sessions?.picked_sessions,
+    boundedAsDates: true,
+  })
 }

@@ -49,12 +49,6 @@ func (f *fakePrecisionRepo) LoadMatchShotCounters(
 	return f.counters, nil
 }
 
-func (f *fakePrecisionRepo) LoadWeaponAccuracyAggregated(
-	context.Context, string, port.WeaponAccuracyFilters,
-) ([]port.WeaponAccuracyRow, error) {
-	return nil, games.ErrCapabilityNotSupported
-}
-
 const (
 	precXUID   = "x1"
 	precBR75   = "0xBR75"

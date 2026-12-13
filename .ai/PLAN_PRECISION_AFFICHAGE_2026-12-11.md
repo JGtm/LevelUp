@@ -613,6 +613,13 @@ Modèle : Sonnet au lieu de Haiku (motif : corrections d'intégration Go et fron
 Gate ajouté : `go test ./internal/domain/title/... ./internal/archlint/...`, `go build ./...`, `npm run lint:fields`,
 `npm run lint:colors`, imports entre features.
 
+
+- [x] F6.1 Retraits : `WeaponAccuracyChart`, `ApproximateLegend`, `SquadWeaponAccuracyBars*` déjà retirés par B5 ; la ligne 12 du catalogue des graphes (README) est retirée ; clés `synthesis.charts.weapon_accuracy_title` et `weapon_accuracy_shots_unit` retirées (sans lecteur). `weapon_accuracy` de `capabilities.ts` gardée (lue par la Synthèse). Anciens noms : 0 résultat hors `.ai/`.
+- [x] F6.2 Import cassé de `squadPrecision.logic.ts` : types de `@/lib/api/types`, casts retirés ; l'appel de `precisionTooltipLines` de Séries corrigé (`share` non nul).
+- [x] F6.3 Un seul libellé de période : `periodContextLabel` étendu (sessions, dates d'une période bornée) ; `squadPrecisionContext` s'y appuie ; trois clés `common.period.context_*` ; textes rendus inchangés.
+- [x] F6.4 `lint:fields` : textes du bloc Précision en un fichier par langue (`components/precision/i18n/{fr,en}.ts`, forme admise par le linter) ; aucune exception ajoutée.
+- [x] F6.5 Exception `weapon_accuracy` de `orphanCapabilityAllowlist` retirée ; `port.WeaponAccuracyRow`, `LoadWeaponAccuracyAggregated`, leurs requêtes et le fichier `weapon_accuracy_film_repo.go` retirés avec leurs tests (aucun appelant de production, vérifié par grep).
+
 Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau 4.9 en contrat.
 
 ## 8. Clôture (pilote)
@@ -696,6 +703,7 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   dans `orphanCapabilityAllowlist` (test de parité des capacités), à retirer dès que F2 à F5 la relisent.
 - 2026-12-12 — Tendances : les libellés d'armes suivent la langue de l'en-tête de la requête (contexte), pas le champ `locale` du corps.
 - 2026-12-12 — Gate de B1 : le MA40 passe le seuil D-11 de justesse (0,059 %, 242 têtes, lignes suffisantes). Seuil inchangé.
+- 2026-12-13 — F6 : clés de manifeste sans lecteur littéral, hors précision par arme, laissées (hors périmètre) : `squad.kpi.avg_accuracy`, `squad.contrib.accuracy_title`, `session.compare.radar_axis_accuracy`, `timeseries.distributions.accuracy_title`, `match_view.team.scoreboard_col_accuracy`, `synthesis.kpi.raw_accuracy`, `synthesis.kpi.top_accuracy` (lecteur dynamique possible, non vérifié). Les tests des fakes de `LoadWeaponAccuracyAggregated` ont été retirés avec la méthode.
 
 - 2026-12-12 — Zone du corps dans le film (session du décodeur, non revérifié par le pilote) : la tête sur bouclier
   actif est lisible (zone 3) ; le décodeur publiera `zone` par touche et `zones` par arme. Décision du user (relayée) : ce
@@ -756,3 +764,4 @@ puis `ListAgents`. Reprendre au premier item non coché du chemin critique.
 - 2026-12-12 — Maquette des zones touchées validée par le user (silhouette Mark VII, quatre palettes, taille fixe) ; elle servira au chantier des zones, hors de ce plan.
 - 2026-12-12 — F2 close (branche `feat/precision-affichage-pages`) : bloc « Précision » branché sur l'onglet Arsenal du match, Sessions
   (pleine page et comparaison) et Synthèse ; types provisoires remplacés par les réexports ; C12 à C16, C20, C22 prouvés par tests.
+- 2026-12-13 — F6 close (worktree d'intégration) : retraits, import de l'Escouade, libellé de période unique, textes par langue, exception de capacité et code mort Go retirés ; gates : vitest (598 fichiers, 6 012 tests), `tsc -b`, `lint:fields`, `lint:colors`, imports entre features, Go `domain`/`port`/`service`/`platform/duckdb` (unitaires et `-tags=integration`), `archlint`, `make go-api-lint` (0 issue).

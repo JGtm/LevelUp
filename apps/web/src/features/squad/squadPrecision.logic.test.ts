@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { SquadPrecision } from '@/lib/api/types'
-import { getSquadText } from './i18n'
 import {
   orderSquadPrecisionPlayers,
   resolveWeaponChoice,
@@ -101,15 +100,13 @@ describe('squadPrecisionHeadCapable (C20)', () => {
 })
 
 describe('squadPrecisionContext (C22)', () => {
-  const tfr = getSquadText('fr').precision
-  const ten = getSquadText('en').precision
   it('période bornée, session, sessions, sans borne', () => {
     const range = { period: { start_date: '2026-11-12', end_date: '2026-12-12' } }
-    expect(squadPrecisionContext(range, 'fr', tfr)).toBe('Du 12 nov. 2026 au 12 déc. 2026')
-    expect(squadPrecisionContext(range, 'en', ten)).toBe('From Nov 12, 2026 to Dec 12, 2026')
-    expect(squadPrecisionContext({ sessions: { picked_sessions: ['Soirée du 10'] } }, 'fr', tfr)).toBe('Session : Soirée du 10')
-    expect(squadPrecisionContext({ sessions: { picked_sessions: ['a', 'b'] } }, 'en', ten)).toBe('2 sessions')
-    expect(squadPrecisionContext({}, 'fr', tfr)).toBe('Toutes les périodes')
-    expect(squadPrecisionContext({}, 'en', ten)).toBe('All periods')
+    expect(squadPrecisionContext(range, 'fr')).toBe('Du 12 nov. 2026 au 12 déc. 2026')
+    expect(squadPrecisionContext(range, 'en')).toBe('From Nov 12, 2026 to Dec 12, 2026')
+    expect(squadPrecisionContext({ sessions: { picked_sessions: ['Soirée du 10'] } }, 'fr')).toBe('Session : Soirée du 10')
+    expect(squadPrecisionContext({ sessions: { picked_sessions: ['a', 'b'] } }, 'en')).toBe('2 sessions')
+    expect(squadPrecisionContext({}, 'fr')).toBe('Toutes les périodes')
+    expect(squadPrecisionContext({}, 'en')).toBe('All periods')
   })
 })

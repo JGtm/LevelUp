@@ -37,7 +37,7 @@ export function SquadPrecisionBlock({ precision, playerOrder, locale, t }: Squad
     () => squadPrecisionRows(precision, weaponId, playerOrder, locale),
     [precision, weaponId, playerOrder, locale],
   )
-  const context = squadPrecisionContext(filterContext, locale, t.precision)
+  const context = squadPrecisionContext(filterContext, locale)
   const tools =
     options.length > 1 ? (
       <Select

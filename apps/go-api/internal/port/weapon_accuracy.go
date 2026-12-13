@@ -46,40 +46,6 @@ func (f WeaponAccuracyFilters) Validate() error {
 	return nil
 }
 
-// WeaponAccuracyRow est une ligne agrégat (xuid, weapon_id, Σ shots_fired,
-// Σ shots_landed). L'agrégation est faite côté DuckDB (GROUP BY xuid, weapon_id).
-// La précision (shots_landed/shots_fired) et le Label EN/FR sont calculés/résolus
-// côté service après chargement (le repo reste agnostique).
-type WeaponAccuracyRow struct {
-	XUID        string `json:"xuid"`
-	WeaponID    int64  `json:"weapon_id"`
-	ShotsFired  int    `json:"shots_fired"`
-	ShotsLanded int    `json:"shots_landed"`
-	// Label EN ou FR résolu côté service. Vide côté repo.
-	Label string `json:"label,omitempty"`
-	// Class = classe d'arme (registre, axe manipulation) résolue côté repo via
-	// resolveWeaponMeta. Sert à EXCLURE du graphe « Précision par arme » les classes sans
-	// précision pertinente (grenade/mêlée/capacités : pas de « tir au but »). Vide si non résolue.
-	Class string `json:"class,omitempty"`
-	// Role = rôle d'arme du registre (precision/automatic/sniper/…) résolu côté repo via
-	// resolveWeaponMeta. Sert à AGRÉGER PAR RÔLE la précision de l'Escouade (les ~30 armes
-	// sont regroupées par rôle pour la lisibilité). Vide si non résolue.
-	Role string `json:"role,omitempty"`
-	// Approximate : la précision de cette arme vient, en tout ou partie, d'une règle ajustée ou d'un
-	// repli du décodeur de film (précision par arme d'Infinite, lue du rejeu). Toujours faux sur une
-	// lecture native (Halo 5 : compteurs de tirs du jeu). Lu par les services, qui le servent dans les
-	// entrées de précision par arme ; l'affichage de la Synthèse, des sessions et de l'Escouade le lit
-	// pour marquer la valeur comme approximative.
-	Approximate bool `json:"approximate,omitempty"`
-	// HeadHits : touches à la tête, sommées sur les seules lignes aux têtes connues (colonne
-	// head_hits non nulle) ; nil quand aucune ligne de la somme n'a de têtes connues. Toujours nil
-	// sur une lecture native (Halo 5 : aucune catégorie de touche).
-	HeadHits *int64 `json:"head_hits,omitempty"`
-	// HeadKnownHits : touches (plafonnées aux tirs, ligne par ligne) de ces mêmes lignes aux têtes
-	// connues — le dénominateur de HeadHits ; 0 quand HeadHits est nil.
-	HeadKnownHits float64 `json:"head_known_hits,omitempty"`
-}
-
 // WeaponAccuracyMatchRow est une ligne par (match, joueur, arme) de la précision par arme : la ligne
 // d'entrée du calcul de analysis/weaponprecision (WeaponPrecisionRow), plus le libellé et la classe que
 // le dépôt résout au registre. WeaponID porte la clé de l'arme (clé du registre quand elle existe, sinon
@@ -102,8 +68,7 @@ type WeaponAccuracyMatchRow struct {
 // Capability gating : retourne games.ErrCapabilityNotSupported si AUCUNE des deux sources n'existe
 // dans la base → dégradation gracieuse côté service (best-effort nil).
 type WeaponAccuracyRepository interface {
-	// LoadWeaponAccuracyByMatch charge les lignes (match, joueur, arme) du périmètre, mêmes filtres que
-	// LoadWeaponAccuracyAggregated, identifiants d'une même arme réunis. Aucun plafond ni arrondi : le
+	// LoadWeaponAccuracyByMatch charge les lignes (match, joueur, arme) du périmètre, identifiants d'une même arme réunis. Aucun plafond ni arrondi : le
 	// calcul plafonne et somme. Le service appelant doit appeler filters.Validate() avant.
 	LoadWeaponAccuracyByMatch(
 		ctx context.Context,
@@ -123,13 +88,4 @@ type WeaponAccuracyRepository interface {
 		slug string,
 		filters WeaponAccuracyFilters,
 	) ([]domain.MatchShotCounter, error)
-
-	// LoadWeaponAccuracyAggregated charge la précision agrégée par (xuid,
-	// weapon_id) du titre indiqué, filtrée par WeaponAccuracyFilters. Le service
-	// appelant doit appeler filters.Validate() avant.
-	LoadWeaponAccuracyAggregated(
-		ctx context.Context,
-		slug string,
-		filters WeaponAccuracyFilters,
-	) ([]WeaponAccuracyRow, error)
 }

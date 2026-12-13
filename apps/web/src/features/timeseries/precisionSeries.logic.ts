@@ -88,7 +88,7 @@ function chartPoint(
           headState === 'unavailable' || headState === 'no_head'
             ? { state: headState }
             : known
-              ? { state: 'known', head_hits: p.head_hits ?? 0, base_hits: p.base_hits ?? 0, share: headShare }
+              ? { state: 'known', head_hits: p.head_hits ?? 0, base_hits: p.base_hits ?? 0, share: headShare ?? undefined }
               : { state: 'unknown' },
       },
     },

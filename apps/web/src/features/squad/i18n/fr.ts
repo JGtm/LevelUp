@@ -328,10 +328,6 @@ export const FR_TEXT = {
   },
   precision: {
     weaponListLabel: 'Arme',
-    contextAllTime: 'Toutes les périodes',
-    contextSession: (label) => `Session : ${label}`,
-    contextSessions: (count) => `${count} sessions`,
-    contextRange: (start, end) => `Du ${start} au ${end}`,
   },
   killMechanics: {
     title: 'Mécaniques de frag',

@@ -345,14 +345,6 @@ export interface SquadText {
   precision: {
     /** Libellé accessible de la liste « Arme ». */
     weaponListLabel: string
-    /** Contexte de l'en-tête : période sans bornes. */
-    contextAllTime: string
-    /** Contexte : une session choisie (libellé de la session). */
-    contextSession: (label: string) => string
-    /** Contexte : plusieurs sessions choisies. */
-    contextSessions: (count: number) => string
-    /** Contexte : période bornée. */
-    contextRange: (start: string, end: string) => string
   }
   killMechanics: {
     title: string

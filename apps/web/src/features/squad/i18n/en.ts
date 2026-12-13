@@ -327,10 +327,6 @@ export const EN_TEXT = {
   },
   precision: {
     weaponListLabel: 'Weapon',
-    contextAllTime: 'All periods',
-    contextSession: (label) => `Session: ${label}`,
-    contextSessions: (count) => `${count} sessions`,
-    contextRange: (start, end) => `From ${start} to ${end}`,
   },
   killMechanics: {
     title: 'Kill mechanics',
