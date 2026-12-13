@@ -1,4 +1,4 @@
-// Package weaponprecision rattrape la précision par arme et les têtes (`match_weapon_accuracy`) des matchs dont
+// Package weaponprecision rattrape la précision par arme et ses zones (`match_weapon_accuracy`) des matchs dont
 // l'artefact de rejeu est déjà rangé. Une seule fonction, [Backfill], sert le démarrage du serveur
 // ([ApplyRevision], quand la révision rangée diffère de la projection du binaire) et la commande
 // `levelup backfill-weapon-accuracy`.
@@ -16,7 +16,7 @@
 // `sync_meta` partagé ne se range qu'une fois toute la passe réussie : sans échec d'écriture ni artefact illisible
 // (un match sans artefact n'a rien à rattraper et ne la retient pas). Un artefact sans bilan par arme (schéma
 // ancien) n'écrit aucune ligne : il se relit à un redémarrage qui reprendrait une passe interrompue, jamais
-// après une passe complète.
+// après une passe complète. Il en va de même d'un artefact d'un schéma sans zone (compté `OldSchema`).
 package weaponprecision
 
 import (
@@ -64,9 +64,9 @@ type Options struct {
 	HeavyAllowed func() bool
 	// PollEvery : délai entre deux consultations de HeavyAllowed ; <= 0 vaut DefaultPollEvery.
 	PollEvery time.Duration
-	// Heads : le titre porte `film.weapon_head_hits` (games.CapFilmWeaponHeadHits), lue par l'appelant ; faux, la
-	// projection n'écrit aucune tête (colonne NULL).
-	Heads bool
+	// Zones : le titre porte `film.weapon_hit_zones` (games.CapFilmWeaponHitZones), lue par l'appelant ; faux, la
+	// projection n'écrit aucune zone (colonnes NULL).
+	Zones bool
 	// Force réécrit aussi les matchs déjà à la révision courante.
 	Force bool
 	// DryRun projette et compte sans écrire (segment de lecture seulement).
@@ -89,6 +89,10 @@ type Report struct {
 	NoArtifact int
 	// NoBreakdown : artefact lu, sans bilan par arme (schéma antérieur à 130, film sans tir lu) : rien d'écrit.
 	NoBreakdown int
+	// OldSchema : artefact d'un schéma antérieur à replayartifacts.SchemaZonesMin : il n'a aucune zone, rien
+	// n'est écrit (les lignes en place se lisent déjà « zones inconnues »). Ce n'est pas un défaut : il ne retient pas la
+	// révision, et une régénération du rejeu écrit ses zones par la chaîne de génération.
+	OldSchema int
 	// Unreadable : artefact présent mais illisible après une seconde lecture ; il est compté et journalisé, et
 	// retient la révision ([ErrUnreadable]) : le prochain passage ne relit que les matchs en retard.
 	Unreadable int
@@ -173,7 +177,11 @@ func projectMatch(ctx context.Context, o Options, id string, rep *Report) (persi
 		rep.Unreadable++
 		return persist.WeaponAccuracyBatch{}, false
 	}
-	batch := replayartifacts.ProjeterPrecision(id, *doc, o.Heads)
+	if o.Zones && doc.SchemaVersion < replayartifacts.SchemaZonesMin {
+		rep.OldSchema++
+		return persist.WeaponAccuracyBatch{}, false
+	}
+	batch := replayartifacts.ProjeterPrecision(ctx, id, *doc, o.Zones)
 	if batch.MatchID == "" {
 		rep.NoBreakdown++
 		return persist.WeaponAccuracyBatch{}, false

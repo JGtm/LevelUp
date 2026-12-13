@@ -118,7 +118,7 @@ func TestWeaponHeads_HaloInfiniteListeFigee(t *testing.T) {
 	}
 }
 
-// Un titre qui sert la part des têtes (capability fine film.weapon_head_hits) déclare la liste de ses armes
+// Un titre qui sert la part des têtes (capability fine film.weapon_hit_zones) déclare la liste de ses armes
 // sans tête : sans elle, toutes ses armes seraient à tête sans que personne l'ait décidé.
 func TestWeaponHeads_TitreAvecTetesDeclareSaListe(t *testing.T) {
 	root := repoRootForWeaponHeads()
@@ -135,7 +135,7 @@ func TestWeaponHeads_TitreAvecTetesDeclareSaListe(t *testing.T) {
 		if err != nil {
 			continue // titre sans capabilities.toml : rien ne s'y déclare
 		}
-		status, _ := caps.Status("film.weapon_head_hits")
+		status, _ := caps.Status("film.weapon_hit_zones")
 		if status != "supported" && status != "degraded" {
 			continue
 		}

@@ -46,9 +46,29 @@ type WeaponAccuracyWeapon struct {
 	// repli. Zero : le compte de l arme n en depend pas. Chacune est bornee par son compte.
 	ShotsApprox int
 	HitsApprox  float64
-	// HeadHits : touches a la tete de l arme pour ce joueur. Nil = tetes INCONNUES (colonne NULL) ; une valeur,
-	// zero compris, est une mesure. Au plus l arrondi superieur de Hits (le bilan plafonne les tetes).
-	HeadHits *int64
+	// Zones : touches de l arme par zone du corps. Nil = zones INCONNUES (les huit colonnes NULL) ; une valeur,
+	// zeros compris, est une mesure.
+	Zones *WeaponZones
+}
+
+// WeaponZonesTolerance : l ecart admis entre la somme des zones et les touches d une ligne (arrondi au centieme
+// de chaque terme du bilan du decodeur).
+const WeaponZonesTolerance = 0.05
+
+// WeaponZones : les touches d une arme rangees par zone du corps de la cible (gauche et droite sont celles de la
+// cible), valeurs brutes du bilan du decodeur, non plafonnees comme `Hits`. Unknown : touches dont le film ne
+// donne pas la zone.
+type WeaponZones struct {
+	Head, Chest, Pelvis, LeftArm, RightArm, LeftLeg, RightLeg, Unknown float64
+}
+
+// Sum rend la somme des huit termes.
+func (z *WeaponZones) Sum() float64 {
+	return z.Head + z.Chest + z.Pelvis + z.LeftArm + z.RightArm + z.LeftLeg + z.RightLeg + z.Unknown
+}
+
+func (z *WeaponZones) terms() [8]float64 {
+	return [8]float64{z.Head, z.Chest, z.Pelvis, z.LeftArm, z.RightArm, z.LeftLeg, z.RightLeg, z.Unknown}
 }
 
 // WeaponAccuracyPlayer : les armes d un joueur humain et le verdict de suffisance de ses donnees.
@@ -98,9 +118,10 @@ func (p *WeaponAccuracyPersister) Persist(ctx context.Context, batch *MatchBatch
 const insertWeaponAccuracySQL = `
 	INSERT INTO match_weapon_accuracy (
 		match_id, decode_pass, written_at, xuid, weapon_id,
-		shots, hits, shots_approx, hits_approx, sufficient, doc_schema, head_hits, projection_rev
-	) VALUES (?, ?, ?, ?, CAST(? AS UBIGINT), CAST(? AS INTEGER), ?, CAST(? AS INTEGER), ?, ?, CAST(? AS INTEGER),
-		CAST(? AS INTEGER), ?)`
+		shots, hits, shots_approx, hits_approx, sufficient, doc_schema, projection_rev,
+		zone_head, zone_chest, zone_pelvis, zone_left_arm, zone_right_arm, zone_left_leg, zone_right_leg, zone_unknown
+	) VALUES (?, ?, ?, ?, CAST(? AS UBIGINT), CAST(? AS INTEGER), ?, CAST(? AS INTEGER), ?, ?, CAST(? AS INTEGER), ?,
+		?, ?, ?, ?, ?, ?, ?, ?)`
 
 // PersistPass ecrit UNE passe en 1 transaction, en INSERT purs. Toutes les lignes portent le MEME
 // `decode_pass` et le MEME `written_at`, ce qui rend la vue `_latest` capable de retenir une
@@ -144,20 +165,29 @@ func insertWeaponAccuracyRows(ctx context.Context, tx *sql.Tx, in WeaponAccuracy
 	for i := range in.Players {
 		pl := &in.Players[i]
 		for _, w := range pl.Weapons {
-			var tetes any // NULL = tetes inconnues
-			if w.HeadHits != nil {
-				tetes = *w.HeadHits
-			}
+			args := append([]any{in.MatchID, pass, now, pl.XUID,
+				strconv.FormatUint(w.WeaponID, 10), int64(w.Shots), w.Hits, int64(w.ShotsApprox), w.HitsApprox,
+				pl.Sufficient, int64(in.DocSchema), rev}, zoneArgs(w.Zones)...)
 			// L identifiant passe en chaine decimale : plus de la moitie du catalogue a son bit de poids
 			// fort a 1, un int64 le rendrait negatif et le CAST AS UBIGINT echouerait (cf. `ubigintArg`).
-			if _, err := stmt.ExecContext(ctx, in.MatchID, pass, now, pl.XUID,
-				strconv.FormatUint(w.WeaponID, 10), int64(w.Shots), w.Hits, int64(w.ShotsApprox), w.HitsApprox,
-				pl.Sufficient, int64(in.DocSchema), tetes, rev); err != nil {
+			if _, err := stmt.ExecContext(ctx, args...); err != nil {
 				return fmt.Errorf("persist: INSERT match_weapon_accuracy %s/%s/%d: %w", in.MatchID, pl.XUID, w.WeaponID, err)
 			}
 		}
 	}
 	return nil
+}
+
+// zoneArgs : les huit arguments des colonnes de zone ; huit NULL quand les zones sont inconnues.
+func zoneArgs(z *WeaponZones) []any {
+	out := make([]any, 8)
+	if z == nil {
+		return out
+	}
+	for i, v := range z.terms() {
+		out[i] = v
+	}
+	return out
 }
 
 func countWeaponAccuracyRows(in WeaponAccuracyBatch) int {
@@ -176,7 +206,7 @@ func countWeaponAccuracyRows(in WeaponAccuracyBatch) int {
 //	    filmshell), ou en double pour un joueur (un SUM la compterait deux fois) ;
 //	(4) un compte negatif ou non fini, une arme a zero tir ET zero touche (pas une mesure), ou une
 //	    part approximative superieure a son compte ;
-//	(5) des tetes negatives ou superieures a l arrondi superieur des touches.
+//	(5) des zones negatives ou non finies, ou dont la somme depasse les touches de plus de WeaponZonesTolerance.
 func validateWeaponAccuracyBatch(in WeaponAccuracyBatch) error {
 	if in.MatchID == "" {
 		return errors.New("persist: WeaponAccuracyBatch.MatchID vide")
@@ -234,8 +264,21 @@ func validateWeaponAccuracyCounts(w WeaponAccuracyWeapon) error {
 	if w.ShotsApprox > w.Shots || w.HitsApprox > w.Hits+1e-9 {
 		return fmt.Errorf("part approximative superieure au compte pour l arme %d", w.WeaponID)
 	}
-	if w.HeadHits != nil && (*w.HeadHits < 0 || float64(*w.HeadHits) > math.Ceil(w.Hits-1e-9)) {
-		return fmt.Errorf("tetes incoherentes (%d) pour l arme %d (%.2f touches)", *w.HeadHits, w.WeaponID, w.Hits)
+	return validateWeaponZones(w)
+}
+
+// validateWeaponZones : la regle (5) de validateWeaponAccuracyBatch, pour une arme.
+func validateWeaponZones(w WeaponAccuracyWeapon) error {
+	if w.Zones == nil {
+		return nil
+	}
+	for _, v := range w.Zones.terms() {
+		if !finiteNonNegative(v) {
+			return fmt.Errorf("zone negative ou non finie pour l arme %d", w.WeaponID)
+		}
+	}
+	if sum := w.Zones.Sum(); sum > w.Hits+WeaponZonesTolerance {
+		return fmt.Errorf("zones incoherentes (somme %.2f) pour l arme %d (%.2f touches)", sum, w.WeaponID, w.Hits)
 	}
 	return nil
 }

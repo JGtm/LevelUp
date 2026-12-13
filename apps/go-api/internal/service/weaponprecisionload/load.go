@@ -40,10 +40,10 @@ type Data struct {
 	filterXUIDs    []string
 }
 
-// HeadsAvailable dit si le titre sert la part des têtes (capacité de titre `weapon_head_hits`).
+// HeadsAvailable dit si le titre sert la part des têtes (capacité de titre `weapon_hit_zones`, la tête étant une zone).
 func HeadsAvailable(slug string) bool {
 	d := titlePkg.DefaultRegistry().Get(slug)
-	return d != nil && d.HasCapability(titlePkg.CapWeaponHeadHits)
+	return d != nil && d.HasCapability(titlePkg.CapWeaponHitZones)
 }
 
 // Load charge le périmètre. Retourne nil, sans erreur, quand le dépôt manque, que le périmètre est vide, que

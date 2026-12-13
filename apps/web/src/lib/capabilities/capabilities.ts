@@ -50,9 +50,9 @@ export const TITLE_CAPABILITIES = [
   // Temps forts des matchs (détecteur et fichier par match). Miroir de title.CapHighlights (registry.go),
   // pendant title-level de la capability de donnée `highlights` : le bootstrap ne sert que celles-ci.
   'highlights',
-  // Part des touches à la tête du bloc « Précision ». Miroir de title.CapWeaponHeadHits (registry.go), pendant
-  // title-level de la capability de donnée `film.weapon_head_hits` : le bootstrap ne sert que celles-ci.
-  'weapon_head_hits',
+  // Zones touchées du bloc « Précision » (tête comprise). Miroir de title.CapWeaponHitZones (registry.go), pendant
+  // title-level de la capability de donnée `film.weapon_hit_zones` : le bootstrap ne sert que celles-ci.
+  'weapon_hit_zones',
 ] as const
 
 export type TitleCapability = (typeof TITLE_CAPABILITIES)[number]

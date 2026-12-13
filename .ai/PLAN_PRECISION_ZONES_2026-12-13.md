@@ -424,26 +424,26 @@ Gates communs Go (dans le worktree de la piste, cache dédié) :
 
 ### B1 — migration, persistance, projection, rattrapage, capacité (Sonnet ; piste données)
 
-- [ ] B1.1 Migration 3.2, inscrite dans `order.go` ; test sur DuckDB : huit colonnes, vue recréée (les colonnes y
+- [x] B1.1 Migration 3.2, inscrite dans `order.go` ; test sur DuckDB : huit colonnes, vue recréée (les colonnes y
   sont), lignes anciennes à `NULL`, seconde application sans effet.
-- [ ] B1.2 Persister : `WeaponZones` (3.3), `INSERT` des huit colonnes, validation ; `HeadHits` retiré du type et de
+- [x] B1.2 Persister : `WeaponZones` (3.3), `INSERT` des huit colonnes, validation ; `HeadHits` retiré du type et de
   l'`INSERT` (la colonne reçoit `NULL`). Tests unitaires et d'intégration : zones écrites, zones `nil`, zones
   incohérentes refusées.
-- [ ] B1.3 Projection (`sync/replayartifacts/weaponaccuracy.go`) : zones lues dans le bilan, correspondance 3.1,
+- [x] B1.3 Projection (`sync/replayartifacts/weaponaccuracy.go`) : zones lues dans le bilan, correspondance 3.1,
   règle D-3, somme de deux entrées de même arme, mise à `nil` d'une ligne incohérente (journal et compteur).
   `DocumentPrecision` perd `Hits` ; `compterTetes` et `attribuerTetes` sont supprimés avec leurs tests.
   `killscope.IsHeadshotCategory` reste (autres lecteurs). Tests sur documents construits : zones connues ; schéma 155 ;
   schéma 156 sans aucune zone dans le match ; arme à 100 % `zoneUnknown` dans un match à zones ; bot ; touches sans
   arme ; nom de zone inconnu.
-- [ ] B1.4 `ProjectionRev` à la date du jour ; commentaire du contrat réécrit (ce que la projection lit, règle D-3).
-- [ ] B1.5 Rattrapage (`sync/weaponprecision`) : un rejeu au schéma inférieur à 156 est compté (`Report.OldSchema`) et
+- [x] B1.4 `ProjectionRev` à la date du jour ; commentaire du contrat réécrit (ce que la projection lit, règle D-3).
+- [x] B1.5 Rattrapage (`sync/weaponprecision`) : un rejeu au schéma inférieur à 156 est compté (`Report.OldSchema`) et
   n'écrit rien ; il ne retient pas la révision. Tests d'intégration : rejeu ancien = aucune passe, révision rangée ;
   rejeu à zones = passe écrite ; reprise sans refaire.
-- [ ] B1.6 Capacité renommée (D-10) : `capabilities.toml`, `games/capabilities.go`, pendant de titre, test miroir,
+- [x] B1.6 Capacité renommée (D-10) : `capabilities.toml`, `games/capabilities.go`, pendant de titre, test miroir,
   projection, rattrapage, commande, démarrage. Recherche de l'ancien nom = 0 résultat hors `.ai/`.
-- [ ] B1.7 Aide de `levelup backfill-weapon-accuracy` (zones), `docs/COMMANDS.md` et `docs/FR/COMMANDS.md`.
-- [ ] B1.8 Skill `db-schema` : huit colonnes, `head_hits` marquée « sans écrivain ni lecteur depuis le 2026-12 ».
-- [ ] B1.9 `archlint/film_facade_surface_test.go` vert sans monter de plafond (sinon : Découverte, décision du pilote).
+- [x] B1.7 Aide de `levelup backfill-weapon-accuracy` (zones), `docs/COMMANDS.md` et `docs/FR/COMMANDS.md`.
+- [x] B1.8 Skill `db-schema` : huit colonnes, `head_hits` marquée « sans écrivain ni lecteur depuis le 2026-12 ».
+- [x] B1.9 `archlint/film_facade_surface_test.go` vert sans monter de plafond (sinon : Découverte, décision du pilote).
 
 Gate B1 : gates communs. Puis contrôle du pilote sur une copie (D-18), dans le worktree de la piste, serveur de dev
 arrêté :
@@ -620,6 +620,12 @@ Capturés avant B1 sur la copie (D-18), comparés en 8.3 :
 
 (Une ligne par découverte : date, constat, preuve, décision. Aucun correctif hors périmètre.)
 
+- 2026-12-13, B1 : le web lit encore la capacité de titre `weapon_head_hits` (`apps/web/src/lib/capabilities/capabilities.ts`, `FeatureUnavailable.tsx`) ; le bootstrap sert désormais `weapon_hit_zones` : le web ne verra plus la capacité avant F3.5. Non touché (hors périmètre B1).
+- 2026-12-13, B1 : la phrase de B1.5 « il ne retient pas la révision » et le test « révision rangée » se contredisent ; appliqué : un rejeu de schéma ancien ne retient PAS la révision en arrière (comme `NoBreakdown`), la révision se range donc après la passe.
+- 2026-12-13, B1 : les constantes de zones « dans `internal/domain` » (3.1) ne sont pas créées par B1 (le persister a des champs nommés, la correspondance avec le décodeur est dans `weaponaccuracy_zones.go`) : elles appartiennent à B2.1, qui possède `domain/weapon_precision.go`.
+- 2026-12-13, B1 : `internal/platform/duckdb/weapon_accuracy_bymatch_repo.go` lit encore `head_hits` (B3.1) ; la colonne n'a plus d'écrivain, donc les passes neuves la servent `NULL`. Entre B1 et B3 le dépôt ne sert plus aucune tête pour un match écrit après B1.
+- 2026-12-13, B1 : `ProjeterPrecision` et `ProjeterPrecisionParArme` prennent un `ctx` en premier paramètre (journal et compteur d'incohérence) ; compteur neuf `postsync_replay_weapon_accuracy_zones_incoherentes_total`.
+
 ## 13. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones` et de chaque branche de piste, puis
@@ -628,3 +634,5 @@ Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones
 ## 14. Journal d'exécution
 
 (Une ligne par étape close : date, étape, commit, gate.)
+
+- 2026-12-13, B1 (piste données, branche `feat/precision-zones-donnees`) : items B1.1 à B1.9 faits, voir le commit de la piste. Gates : `go test` des paquets touchés, `-tags=integration` (persist, migration, sync/weaponprecision, sync/replayartifacts, cmd/levelup, platform/duckdb), `archlint`, golangci-lint ; contrôle sur la copie par le pilote (gate de B1) restant.

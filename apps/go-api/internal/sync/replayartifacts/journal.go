@@ -152,6 +152,9 @@ const (
 	// L AUTRE : rien a projeter, dit en DEBUG.
 	CompteurPrecisionArmeEcrits = "postsync_replay_weapon_accuracy_ecrites_total"
 	CompteurPrecisionArmeEchecs = "postsync_replay_weapon_accuracy_echecs_total"
+	// CompteurPrecisionArmeZonesIncoherentes : lignes dont la somme des zones s ecarte des touches du bilan ; leurs
+	// zones restent inconnues (NULL), le reste de la passe s ecrit.
+	CompteurPrecisionArmeZonesIncoherentes = "postsync_replay_weapon_accuracy_zones_incoherentes_total"
 	// Positions joueurs projetees des artefacts ranges, ecrites dans `match_player_positions`
 	// (cf. positions.go, decision utilisateur 1). CompteurPositionsEcrites : passes persistees ;
 	// CompteurPositionsEchecs : writer indisponible, absent du cablage, ou INSERT refuse — un

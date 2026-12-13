@@ -1,3 +1,9 @@
+## [2026-12-13] Zones touchées, B1 : migration, persistance, projection, rattrapage, capacité - Complété (gate du pilote restant)
+
+- **Décision technique** : huit colonnes `zone_*` de `match_weapon_accuracy` (migration `shared_match_weapon_accuracy_zones_v1`, ALTER seul, vue `_latest` recréée), lues du bilan `shotStats[].weapons[].zones` (plus de `hits[]`) ; zones connues pour tout le match ou aucune (schéma 156 et plus, au moins une zone nommée), NULL sinon, jamais de repli sur `head_hits` (colonne sans écrivain ni lecteur, gardée en base) ; ligne incohérente (somme à plus de 0,05 des touches) = zones NULL avec avertissement et compteur ; capacité renommée `film.weapon_hit_zones` / `weapon_hit_zones` ; `ProjectionRev` = `2026-12-13.1` ; rattrapage : un rejeu de schéma ancien est compté et n'écrit rien.
+- **Résultats observés** : tests ciblés verts (voir le journal du plan, section 14).
+- **Conclusion / prochaine étape** : contrôle du pilote sur la copie (gate de B1), puis B3.
+
 ## [2026-12-13] Zones touchées : étape 0 et plan - En cours
 
 - **Décision technique** (user, 13/12 : « vas y go ») : les zones du corps se codent dans la 8.3.0, branche `feat/precision-zones`. Le user ne les avait jamais repoussées ; le report venait d'une session tierce, noté à tort comme sa décision dans le plan précédent. Réponses du user : la tête = là où vont les touches, bonus ou non (liste figée des armes sans tête retirée) ; barre découpée par zone partout.

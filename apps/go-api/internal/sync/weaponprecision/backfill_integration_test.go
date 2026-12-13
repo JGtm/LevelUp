@@ -21,7 +21,6 @@ import (
 	_ "github.com/duckdb/duckdb-go/v2"
 
 	"levelup/go-api/internal/analysis/weaponprecision"
-	"levelup/go-api/internal/domain/killscope"
 	titlePkg "levelup/go-api/internal/domain/title"
 	halomigrations "levelup/go-api/internal/games/halo_infinite/migrations"
 	"levelup/go-api/internal/migration"
@@ -69,7 +68,7 @@ func nouvelleFixture(t *testing.T) *fixture {
 	}
 	f.options = Options{
 		TitleSlug:    titlePkg.DefaultSlug,
-		Heads:        true,
+		Zones:        true,
 		ArtifactPath: func(id string) string { return f.pr.ReplayArtifactPath(titlePkg.DefaultSlug, id) },
 	}
 	return f
@@ -107,16 +106,18 @@ func (f *fixture) ecrire(t *testing.T, id string, doc any) {
 	}
 }
 
-func docAvecTetes(id string) replay.ReplayDocument {
+// docAvecZones : un document au schema des zones, avec un bilan de 30 tirs et 12,5 touches au BR rangees par zone.
+func docAvecZones(id string) replay.ReplayDocument {
+	return docDeSchema(id, 156)
+}
+
+func docDeSchema(id string, schema int) replay.ReplayDocument {
 	return replay.ReplayDocument{
-		SchemaVersion: 153, MatchID: id, FrameIntervalMS: 100, FrameCount: 100,
-		Hits: []replay.Hit{
-			{Shooter: "111", Victim: "9", Weapon: armeBR, Category: "Headshot"},
-			{Shooter: "111", Victim: "9", Weapon: armeBR, Category: "Headshot"},
-			{Shooter: "111", Victim: "9", Weapon: armeBR, Category: killscope.CategoryHeadshot + "Multiplier"},
-		},
+		SchemaVersion: schema, MatchID: id, FrameIntervalMS: 100, FrameCount: 100,
 		ShotStats: []replay.ShotStat{{XUID: "111", Sufficient: true, Weapons: []replay.WeaponStat{
-			{Weapon: armeBR, Shots: 30, Hits: 12.5},
+			{Weapon: armeBR, Shots: 30, Hits: 12.5,
+				Zones:       map[string]float64{"head": 4, "chest": 3.5, "leftArm": 2, "rightLeg": 1},
+				ZoneUnknown: 2},
 		}}},
 	}
 }
@@ -143,7 +144,7 @@ func (f *fixture) revisionRangee(t *testing.T) string {
 func TestApplyRevision_RevisionEgale_NeFaitRien(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA)
-	f.artefact(t, matchA, docAvecTetes(matchA))
+	f.artefact(t, matchA, docAvecZones(matchA))
 	if err := persist.NewKickoffPersister(f.db).StoreRevision(context.Background(), weaponprecision.SyncMetaKey, weaponprecision.ProjectionRev); err != nil {
 		t.Fatal(err)
 	}
@@ -159,8 +160,8 @@ func TestApplyRevision_RevisionEgale_NeFaitRien(t *testing.T) {
 func TestApplyRevision_RevisionDifferente_PasseEnsuiteRevisionRangee(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA, matchB, matchSans)
-	f.artefact(t, matchA, docAvecTetes(matchA))
-	f.artefact(t, matchB, docAvecTetes(matchB))
+	f.artefact(t, matchA, docAvecZones(matchA))
+	f.artefact(t, matchB, docAvecZones(matchB))
 	ctx := context.Background()
 
 	applied, rep, err := ApplyRevision(ctx, f.acc, f.options)
@@ -170,13 +171,19 @@ func TestApplyRevision_RevisionDifferente_PasseEnsuiteRevisionRangee(t *testing.
 	if got := f.revisionRangee(t); got != weaponprecision.ProjectionRev {
 		t.Errorf("révision rangée %q, attendu %q", got, weaponprecision.ProjectionRev)
 	}
-	var tetes sql.NullInt64
+	var tete, sansZone sql.NullFloat64
 	var rev string
-	if err := f.db.QueryRow(`SELECT head_hits, projection_rev FROM match_weapon_accuracy_latest WHERE match_id = ?`, matchA).Scan(&tetes, &rev); err != nil {
+	if err := f.db.QueryRow(`SELECT zone_head, zone_unknown, projection_rev FROM match_weapon_accuracy_latest WHERE match_id = ?`, matchA).
+		Scan(&tete, &sansZone, &rev); err != nil {
 		t.Fatal(err)
 	}
-	if !tetes.Valid || tetes.Int64 != 2 || rev != weaponprecision.ProjectionRev {
-		t.Errorf("têtes=%v rev=%q, attendu 2 (Headshot seule) et la révision courante", tetes, rev)
+	if !tete.Valid || tete.Float64 != 4 || !sansZone.Valid || sansZone.Float64 != 2 || rev != weaponprecision.ProjectionRev {
+		t.Errorf("zone tete=%v sans zone=%v rev=%q, attendu 4, 2 et la révision courante", tete, sansZone, rev)
+	}
+	var sommeZones, touches float64
+	if err := f.db.QueryRow(`SELECT zone_head + zone_chest + zone_pelvis + zone_left_arm + zone_right_arm + zone_left_leg + zone_right_leg + zone_unknown, hits
+		FROM match_weapon_accuracy_latest WHERE match_id = ?`, matchA).Scan(&sommeZones, &touches); err != nil || sommeZones != touches {
+		t.Errorf("somme des zones %v, touches %v (err=%v)", sommeZones, touches, err)
 	}
 
 	// Une seconde passe est à jour : ni appliquée, ni nouvelle passe.
@@ -188,21 +195,49 @@ func TestApplyRevision_RevisionDifferente_PasseEnsuiteRevisionRangee(t *testing.
 	}
 }
 
-// Un titre sans `film.weapon_head_hits` (Options.Heads faux) est rattrape sans tete : la colonne reste NULL.
-func TestBackfill_TitreSansCapabilityDeTetes_LaisseLesTetesNULL(t *testing.T) {
+// Un titre sans `film.weapon_hit_zones` (Options.Zones faux) est rattrape sans zone : les huit colonnes restent NULL.
+func TestBackfill_TitreSansCapabilityDeZones_LaisseLesZonesNULL(t *testing.T) {
 	f := nouvelleFixture(t)
-	f.options.Heads = false
+	f.options.Zones = false
 	f.registre(t, matchA)
-	f.artefact(t, matchA, docAvecTetes(matchA))
+	f.artefact(t, matchA, docAvecZones(matchA))
 	if _, rep, err := ApplyRevision(context.Background(), f.acc, f.options); err != nil || rep.Written != 1 {
 		t.Fatalf("rep=%+v err=%v", rep, err)
 	}
-	var tetes sql.NullInt64
-	if err := f.db.QueryRow(`SELECT head_hits FROM match_weapon_accuracy_latest WHERE match_id = ?`, matchA).Scan(&tetes); err != nil {
+	var tete sql.NullFloat64
+	if err := f.db.QueryRow(`SELECT zone_head FROM match_weapon_accuracy_latest WHERE match_id = ?`, matchA).Scan(&tete); err != nil {
 		t.Fatal(err)
 	}
-	if tetes.Valid {
-		t.Errorf("têtes = %d, attendu NULL sans la capability", tetes.Int64)
+	if tete.Valid {
+		t.Errorf("zone tete = %v, attendu NULL sans la capability", tete.Float64)
+	}
+}
+
+// Un rejeu d'un schema sans zone n'ecrit aucune passe, est compte, et ne retient pas la revision ; un rejeu a zones
+// du meme parc ecrit sa passe.
+func TestApplyRevision_SchemaSansZone_AucunePasseEtRevisionRangee(t *testing.T) {
+	f := nouvelleFixture(t)
+	f.registre(t, matchA, matchB)
+	f.artefact(t, matchA, docDeSchema(matchA, 155))
+	f.artefact(t, matchB, docAvecZones(matchB))
+	ctx := context.Background()
+	applied, rep, err := ApplyRevision(ctx, f.acc, f.options)
+	if err != nil || !applied || rep.OldSchema != 1 || rep.Written != 1 {
+		t.Fatalf("applied=%v rep=%+v err=%v, attendu 1 schema ancien et 1 ecrit", applied, rep, err)
+	}
+	if f.passes(t, matchA) != 0 {
+		t.Errorf("%d passes ecrites pour le rejeu d'un schema sans zone, attendu 0", f.passes(t, matchA))
+	}
+	if f.passes(t, matchB) != 1 {
+		t.Errorf("le rejeu a zones doit ecrire sa passe : %d", f.passes(t, matchB))
+	}
+	if got := f.revisionRangee(t); got != weaponprecision.ProjectionRev {
+		t.Errorf("révision rangée %q, attendu %q (un schema ancien ne la retient pas)", got, weaponprecision.ProjectionRev)
+	}
+	// Reprise : le match a zones est a jour, le schema ancien est relu sans rien ecrire.
+	rep, err = Backfill(ctx, f.acc, f.options)
+	if err != nil || rep.Current != 1 || rep.OldSchema != 1 || rep.Written != 0 || f.passes(t, matchB) != 1 {
+		t.Fatalf("reprise : %+v err=%v passes=%d", rep, err, f.passes(t, matchB))
 	}
 }
 
@@ -210,7 +245,7 @@ func TestBackfill_ReprendSansRefaireLesMatchsDejaALaRevision(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA, matchB, matchC)
 	for _, id := range []string{matchA, matchB, matchC} {
-		f.artefact(t, id, docAvecTetes(id))
+		f.artefact(t, id, docAvecZones(id))
 	}
 	ctx := context.Background()
 	o := f.options
@@ -232,8 +267,8 @@ func TestBackfill_ReprendSansRefaireLesMatchsDejaALaRevision(t *testing.T) {
 func TestApplyRevision_EchecPartiel_LaRevisionNEstPasRangee(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA, matchB)
-	f.artefact(t, matchA, docAvecTetes(matchA))
-	mauvais := docAvecTetes(matchB)
+	f.artefact(t, matchA, docAvecZones(matchA))
+	mauvais := docAvecZones(matchB)
 	mauvais.ShotStats[0].Weapons[0].Shots = -5 // refusé par le persister (compte négatif)
 	f.artefact(t, matchB, mauvais)
 
@@ -252,7 +287,7 @@ func TestApplyRevision_EchecPartiel_LaRevisionNEstPasRangee(t *testing.T) {
 func TestApplyRevision_ArtefactIllisible_RetientLaRevisionEtSeuleLaReprendreLeRetard(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA, matchB)
-	f.artefact(t, matchA, docAvecTetes(matchA))
+	f.artefact(t, matchA, docAvecZones(matchA))
 	f.ecrire(t, matchB, "pas un document") // JSON valide, forme illisible pour le document
 	ctx := context.Background()
 
@@ -265,7 +300,7 @@ func TestApplyRevision_ArtefactIllisible_RetientLaRevisionEtSeuleLaReprendreLeRe
 	}
 
 	// L'artefact est réparé : le passage suivant ne relit que le match en retard, puis range la révision.
-	f.artefact(t, matchB, docAvecTetes(matchB))
+	f.artefact(t, matchB, docAvecZones(matchB))
 	applied, rep, err = ApplyRevision(ctx, f.acc, f.options)
 	if err != nil || !applied || rep.Current != 1 || rep.Written != 1 || rep.Unreadable != 0 {
 		t.Fatalf("passage suivant : applied=%v rep=%+v err=%v, attendu 1 à jour et 1 écrit", applied, rep, err)
@@ -281,7 +316,7 @@ func TestApplyRevision_ArtefactIllisible_RetientLaRevisionEtSeuleLaReprendreLeRe
 func TestApplyRevision_ArtefactAbsent_NeRetientPasLaRevision(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA, matchSans)
-	f.artefact(t, matchA, docAvecTetes(matchA))
+	f.artefact(t, matchA, docAvecZones(matchA))
 	applied, rep, err := ApplyRevision(context.Background(), f.acc, f.options)
 	if err != nil || !applied || rep.NoArtifact != 1 {
 		t.Fatalf("applied=%v rep=%+v err=%v", applied, rep, err)
@@ -294,7 +329,7 @@ func TestApplyRevision_ArtefactAbsent_NeRetientPasLaRevision(t *testing.T) {
 func TestBackfill_AttendLaFinDeLaPartie(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA)
-	f.artefact(t, matchA, docAvecTetes(matchA))
+	f.artefact(t, matchA, docAvecZones(matchA))
 	var sondages atomic.Int32
 	o := f.options
 	o.PollEvery = 5 * time.Millisecond
@@ -322,7 +357,7 @@ func TestBackfill_AttendLaFinDeLaPartie(t *testing.T) {
 func TestBackfill_AttendLaFinDeLaPartieAvantDEcrire(t *testing.T) {
 	f := nouvelleFixture(t)
 	f.registre(t, matchA)
-	f.artefact(t, matchA, docAvecTetes(matchA))
+	f.artefact(t, matchA, docAvecZones(matchA))
 	var sondages atomic.Int32
 	o := f.options
 	o.PollEvery = 5 * time.Millisecond

@@ -319,18 +319,18 @@ const (
 	// gouverne le STOCKAGE des tirs bruts du decodage (autre table, autre producteur, aucune touche).
 	CapFilmWeaponAccuracy CapabilityKey = "film.weapon_accuracy"
 
-	// CapFilmWeaponHeadHits — le titre porte, par ligne de précision par arme, LES TOUCHES A LA TETE (colonne
-	// `head_hits` de `shared.match_weapon_accuracy`, catégorie `Headshot` des touches du rejeu) : elle gouverne
-	// la production de la colonne et l EXPOSITION de la part des têtes (états `known` / `unknown` / `no_head`
-	// du bloc « Précision »). Sans elle, le bloc est servi sans tête (état `unavailable`).
+	// CapFilmWeaponHitZones — le titre porte, par ligne de précision par arme, LES TOUCHES PAR ZONE DU CORPS
+	// (colonnes `zone_*` de `shared.match_weapon_accuracy`, lues du bilan par arme du rejeu ; la tête est une
+	// zone) : elle gouverne la production des colonnes et l EXPOSITION des zones et de la part des têtes dans le
+	// bloc « Précision ». Sans elle, le bloc est servi sans zones (état `unavailable`).
 	//
-	// Halo Infinite : supported. Halo 5 : ABSENTE, ses touches n ont aucune catégorie.
+	// Halo Infinite : supported. Halo 5 : ABSENTE, ses touches n ont aucune zone.
 	//
-	// Pendant title-level : `weapon_head_hits` (title.CapWeaponHeadHits), seul visible du web par le
-	// bootstrap ; leur égalité est verrouillée par TestWeaponHeadHitsCoarseFineMirror.
+	// Pendant title-level : `weapon_hit_zones` (title.CapWeaponHitZones), seul visible du web par le
+	// bootstrap ; leur égalité est verrouillée par TestWeaponHitZonesCoarseFineMirror.
 	//
 	// ⚠ Clé FINE, même doctrine que `film.weapon_accuracy` dont elle est une colonne : ne pas l élargir.
-	CapFilmWeaponHeadHits CapabilityKey = "film.weapon_head_hits"
+	CapFilmWeaponHitZones CapabilityKey = "film.weapon_hit_zones"
 
 	// CapFilmReplayArtifact — le titre produit L'ARTEFACT DE REJEU 2D lui-même
 	// (`data/cache/replays/{slug}/{match}.json`) : trame de positions, kill-feed recalé,

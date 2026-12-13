@@ -36,10 +36,10 @@ func TestHighlightsCapability_ParTitre(t *testing.T) {
 	}
 }
 
-// TestWeaponHeadHitsCoarseFineMirror — la capability de titre `weapon_head_hits` (title.CapWeaponHeadHits : ce que
-// le bootstrap donne au web) et la capability de donnée `film.weapon_head_hits` (games.CapFilmWeaponHeadHits : ce
+// TestWeaponHitZonesCoarseFineMirror — la capability de titre `weapon_hit_zones` (title.CapWeaponHitZones : ce que
+// le bootstrap donne au web) et la capability de donnée `film.weapon_hit_zones` (games.CapFilmWeaponHitZones : ce
 // que le service de précision exige) sont LA MÊME question, pour tous les titres du dépôt.
-func TestWeaponHeadHitsCoarseFineMirror(t *testing.T) {
+func TestWeaponHitZonesCoarseFineMirror(t *testing.T) {
 	root := mirrorRepoRoot(t)
 	attendu := map[string]bool{title.DefaultSlug: true, "halo_5": false, "synthetic_title_b": false}
 	for slug, want := range attendu {
@@ -48,10 +48,10 @@ func TestWeaponHeadHitsCoarseFineMirror(t *testing.T) {
 			if err != nil {
 				t.Fatalf("LoadCapabilityMap(%s): %v", slug, err)
 			}
-			coarse := loadCoarseCapability(t, root, slug, title.CapWeaponHeadHits)
-			fine := caps.Has(games.CapFilmWeaponHeadHits)
+			coarse := loadCoarseCapability(t, root, slug, title.CapWeaponHitZones)
+			fine := caps.Has(games.CapFilmWeaponHitZones)
 			if fine != coarse || fine != want {
-				t.Errorf("titre %q : film.weapon_head_hits=%v, weapon_head_hits=%v, attendu %v des deux", slug, fine, coarse, want)
+				t.Errorf("titre %q : film.weapon_hit_zones=%v, weapon_hit_zones=%v, attendu %v des deux", slug, fine, coarse, want)
 			}
 		})
 	}

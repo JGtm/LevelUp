@@ -185,22 +185,27 @@ ranked_ms` (fraction 0..1, ADR 0006 ; sur plusieurs matchs, somme des durées su
 `platform/duckdb.RoleTimelineRepo` derrière `port.RoleTimelineRepository`. **Lecture : vue
 `match_role_timeline_latest` UNIQUEMENT.**
 
-### match_weapon_accuracy — précision par arme lue du film, avec les têtes (append-only, 2026-12-12)
-Écrite par la dérivation post-rangement `sync/replayartifacts/weaponaccuracy.go` et par `levelup backfill-weapon-accuracy`, depuis le
-bilan `shotStats[].weapons[]` et les touches `hits[]` du document de rejeu. Une ligne par (match, joueur humain, arme) et par passe
-(`decode_pass`) : `shots`, `hits` (au centième), `shots_approx`, `hits_approx`, `sufficient`, `doc_schema`, puis deux colonnes
-NULLABLES (migration `shared_match_weapon_accuracy_head_hits_v1`) :
-- `head_hits INTEGER` : touches à la tête de l'arme (catégorie `Headshot` seule ; `HeadshotMultiplier` n'en est pas une), auteur =
-  le joueur, bornées par les touches du bilan. **NULL = têtes inconnues** (document sans aucune touche catégorisée, ou ligne d'avant
-  la colonne), jamais 0 ; 0 = mesuré, aucune tête. Une part des têtes se divise par les touches du BILAN, jamais par le nombre de `hits[]`.
+### match_weapon_accuracy — précision par arme lue du film, avec les zones touchées (append-only, 2026-12-12 ; zones 2026-12-13)
+Écrite par la dérivation post-rangement `sync/replayartifacts/weaponaccuracy.go` (+ `weaponaccuracy_zones.go`) et par `levelup backfill-weapon-accuracy`,
+depuis le bilan `shotStats[].weapons[]` du document de rejeu (`hits[]` n'est plus lu). Une ligne par (match, joueur humain, arme) et par passe
+(`decode_pass`) : `shots`, `hits` (au centième), `shots_approx`, `hits_approx`, `sufficient`, `doc_schema`, `projection_rev`, puis huit colonnes
+`DOUBLE` NULLABLES de zones (migration `shared_match_weapon_accuracy_zones_v1`) :
+- `zone_head`, `zone_chest`, `zone_pelvis`, `zone_left_arm`, `zone_right_arm`, `zone_left_leg`, `zone_right_leg`, `zone_unknown` : touches de la
+  ligne par zone du corps de la cible (gauche et droite = celles de la cible), valeurs brutes du bilan du décodeur, non plafonnées comme `hits` ;
+  `zone_unknown` = touches sans zone. **NULL sur les huit = zones inconnues**, jamais 0 : document d'un schéma < 156 (`replayartifacts.SchemaZonesMin`),
+  film sans aucune zone nommée dans le match, ligne dont la somme s'écarte de `hits` de plus de 0,05, titre sans la capability fine
+  `film.weapon_hit_zones`, ou ligne d'avant les colonnes. Connues, la somme des huit = `hits` à 0,05 près (le persister refuse une passe dont une
+  ligne dépasse). Un match est aux zones connues pour toutes ses lignes ou pour aucune. Une part de zone se divise par les touches du BILAN.
 - `projection_rev VARCHAR` : révision de la projection (`analysis/weaponprecision.ProjectionRev`) ; NULL = passe d'avant la colonne.
   Le rattrapage au démarrage saute un match dont la dernière passe la porte ; la révision de la dernière passe complète est rangée dans
   le `sync_meta` partagé sous la clé `weapon_accuracy_revision` (`weaponprecision.SyncMetaKey`), comparée par « différent » au démarrage.
-  Les têtes ne s'écrivent que pour un titre qui porte la capability fine `film.weapon_head_hits` ; sans elle, `head_hits` reste NULL.
-  La liste des armes SANS tête n'est PAS déduite de cette table : elle est figée dans `config/titles/{slug}/mappings/weapon_names.toml`
-  (table `[weapons_without_head]`, clés du registre ou identifiant de film `0x…`), arme absente = à tête ; la lecture de la base ne sert plus à la décider.
-**Lecture : vue `match_weapon_accuracy_latest` UNIQUEMENT** (dernière passe ENTIÈRE par match ; la vue est recréée par la migration
-des têtes, DuckDB fige son `SELECT *`). Le lecteur filtre `sufficient`.
+  Un rejeu d'un schéma < 156 n'écrit aucune passe au rattrapage (compté `OldSchema`) : ses lignes restent « zones inconnues » jusqu'à sa régénération.
+- **`head_hits INTEGER` : SANS ÉCRIVAIN NI LECTEUR depuis 2026-12** (ancienne catégorie `Headshot` ; la tête est désormais `zone_head`, qui vaut environ
+  8,5 fois la catégorie). La colonne reste en base (DuckDB 1.5.6 refuse `DROP COLUMN` sur une table à index) : ne pas la lire, ne pas l'écrire, ne
+  jamais la mêler aux zones.
+La liste des armes SANS tête figée dans `config/titles/{slug}/mappings/weapon_names.toml` (`[weapons_without_head]`) n'est plus décidée par cette table.
+**Lecture : vue `match_weapon_accuracy_latest` UNIQUEMENT** (dernière passe ENTIÈRE par match ; la vue est recréée par chaque migration qui ajoute
+des colonnes, DuckDB fige son `SELECT *`). Le lecteur filtre `sufficient`.
 
 ### match_usage_players / match_usage_films — mesures de LevelUp sur le film et vue `v_medals_earned`
 Trois colonnes NULLABLES de `match_usage_players` (NULL = non mesuré, distinct de zéro) : `shield_breaks`,

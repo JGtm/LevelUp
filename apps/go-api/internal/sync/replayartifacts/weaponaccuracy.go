@@ -10,12 +10,15 @@ package replayartifacts
 // (decisions D-9, D-11 et D-15 du plan de precision de la Fiesta). La precision d une arme est
 // `hits / shots`, calculee a la lecture.
 //
-// # LES TETES
+// # LES ZONES
 //
-// Elle compte aussi, dans `hits[]`, les touches de categorie `Headshot` dont le joueur est l'auteur, par arme
-// (`killscope.IsHeadshotCategory`), et les range dans `head_hits`. Elles ne sont connues que si le document porte au moins une
-// touche categorisee ; sinon NULL, jamais 0. Elles sont bornees par les touches du bilan, et c'est le bilan, non le
-// nombre de `hits[]`, qui sert de denominateur a la lecture. Chaque passe porte `weaponprecision.ProjectionRev`.
+// Elle lit aussi, dans le meme bilan (`shotStats[].weapons[].zones` et `zoneUnknown`), les touches de chaque arme par
+// zone du corps de la cible, et les range dans les huit colonnes `zone_*` (cf. weaponaccuracy_zones.go). Le bilan est
+// le denominateur de la precision ; `hits[]` est un autre compte et n'est plus lu. La tete est la zone tete : elle
+// compte la tete sur bouclier actif, que la categorie `Headshot` ne marquait pas. Les zones ne sont connues que pour
+// un document au schema `SchemaZonesMin` ou plus dont une arme au moins porte une zone nommee ; sinon NULL pour tout
+// le match, jamais 0, et jamais de repli sur l'ancienne colonne `head_hits`. Chaque passe porte
+// `weaponprecision.ProjectionRev`.
 //
 // # LA FORME, CALQUEE SUR flaggrabsnet.go
 //
@@ -39,14 +42,12 @@ package replayartifacts
 import (
 	"context"
 	"log/slog"
-	"math"
 	"strconv"
 	"strings"
 
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/ctxkeys"
-	"levelup/go-api/internal/domain/killscope"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/persist"
@@ -64,11 +65,14 @@ type passePrecisionPrete struct {
 	batch   persist.WeaponAccuracyBatch
 }
 
+// SchemaZonesMin est le premier schema de document de rejeu qui porte les zones par arme du bilan de tirs. Un
+// document d'un schema inferieur n'a aucune zone : ses lignes restent « zones inconnues ».
+const SchemaZonesMin = 156
+
 // DocumentPrecision est la part d'un document de rejeu que la projection de la precision par arme lit : sa
-// version de schema, ses touches et le bilan de tirs. Le rattrapage ne decode que ces trois champs.
+// version de schema et le bilan de tirs. Le rattrapage ne decode que ces deux champs.
 type DocumentPrecision struct {
 	SchemaVersion int               `json:"schemaVersion"`
-	Hits          []replay.Hit      `json:"hits"`
 	ShotStats     []replay.ShotStat `json:"shotStats"`
 }
 
@@ -76,95 +80,46 @@ type DocumentPrecision struct {
 // vide) quand il n'y a rien a ecrire : document sans bilan par arme (schema anterieur a 130, film sans
 // tir lu) ; ce n'est pas un defaut.
 //
-// EXPORTEE : le rattrapage CLI rejoue EXACTEMENT cette projection sur les artefacts deja ranges. `tetes` dit si
-// le titre porte `film.weapon_head_hits` (voir ProjeterPrecision).
-func ProjeterPrecisionParArme(matchID string, doc *replay.ReplayDocument, tetes bool) persist.WeaponAccuracyBatch {
-	return ProjeterPrecision(matchID, DocumentPrecision{SchemaVersion: doc.SchemaVersion, Hits: doc.Hits, ShotStats: doc.ShotStats}, tetes)
+// EXPORTEE : le rattrapage CLI rejoue EXACTEMENT cette projection sur les artefacts deja ranges. `zones` dit si
+// le titre porte `film.weapon_hit_zones` (voir ProjeterPrecision).
+func ProjeterPrecisionParArme(ctx context.Context, matchID string, doc *replay.ReplayDocument, zones bool) persist.WeaponAccuracyBatch {
+	return ProjeterPrecision(ctx, matchID, DocumentPrecision{SchemaVersion: doc.SchemaVersion, ShotStats: doc.ShotStats}, zones)
 }
 
-// ProjeterPrecision est la projection sur les trois champs que le rattrapage lit.
+// ProjeterPrecision est la projection sur les deux champs que le rattrapage lit.
 //
-// TETES : le nombre de touches `Headshot` dont le joueur est l'auteur, par arme. Il n'est connu que si le document
-// porte au moins une touche categorisee (n'importe quelle categorie : le document n'a aucun indicateur de lecture
-// des categories, et un build sans categorie n'en porte aucune) ; sinon les tetes sont inconnues (nil), jamais 0.
-// Connues, une arme sans tete vaut 0. Les tetes d'une arme sont bornees par ses touches du bilan.
-//
-// `tetes` est la capability `film.weapon_head_hits` du titre (games.CapFilmWeaponHeadHits), lue par l'appelant : un
-// titre qui ne l'a pas n'ecrit aucune tete (colonne NULL), comme un document sans categorie.
-func ProjeterPrecision(matchID string, doc DocumentPrecision, tetes bool) persist.WeaponAccuracyBatch {
+// ZONES : les touches de chaque arme par zone du corps, lues dans le bilan du joueur (cf. weaponaccuracy_zones.go
+// pour la regle de leur connaissance). `zones` est la capability `film.weapon_hit_zones` du titre
+// (games.CapFilmWeaponHitZones), lue par l'appelant : un titre qui ne l'a pas n'ecrit aucune zone (colonnes NULL).
+func ProjeterPrecision(ctx context.Context, matchID string, doc DocumentPrecision, zones bool) persist.WeaponAccuracyBatch {
 	out := persist.WeaponAccuracyBatch{MatchID: matchID, DocSchema: doc.SchemaVersion, ProjectionRev: weaponprecision.ProjectionRev}
-	var parAuteur map[string]map[uint64]int64
-	connues := false
-	if tetes {
-		parAuteur, connues = compterTetes(doc.Hits)
-	}
+	lecture := lectureDesZones{}
 	vus := map[string]bool{}
 	for i := range doc.ShotStats {
 		s := &doc.ShotStats[i]
 		if s.Bot || s.XUID == "" || analysis.IsBot(s.XUID) || vus[s.XUID] {
 			continue
 		}
-		armes := armesDuBilan(s.Weapons)
+		armes := armesDuBilan(s.Weapons, &lecture)
 		if len(armes) == 0 {
 			continue
 		}
 		vus[s.XUID] = true
-		if connues {
-			attribuerTetes(armes, parAuteur[s.XUID])
-		}
 		out.Players = append(out.Players, persist.WeaponAccuracyPlayer{XUID: s.XUID, Sufficient: s.Sufficient, Weapons: armes})
 	}
 	if len(out.Players) == 0 {
 		return persist.WeaponAccuracyBatch{}
 	}
+	appliquerLesZones(ctx, &out, &lecture, zones)
 	return out
-}
-
-// compterTetes rend, par auteur puis par arme, les touches `Headshot`, et si le document porte une categorie.
-// Une touche sans arme lisible n'est rattachee a aucune ligne du bilan.
-func compterTetes(hits []replay.Hit) (map[string]map[uint64]int64, bool) {
-	out := map[string]map[uint64]int64{}
-	connues := false
-	for i := range hits {
-		h := &hits[i]
-		if h.Category == "" {
-			continue
-		}
-		connues = true
-		if !killscope.IsHeadshotCategory(h.Category) || h.Shooter == "" {
-			continue
-		}
-		id, ok := identifiantDArme(h.Weapon)
-		if !ok {
-			continue
-		}
-		if out[h.Shooter] == nil {
-			out[h.Shooter] = map[uint64]int64{}
-		}
-		out[h.Shooter][id]++
-	}
-	return out, connues
-}
-
-// attribuerTetes pose sur chaque arme du bilan ses tetes (0 quand le joueur n'en a pas), plafonnees par les
-// touches du bilan (arrondi superieur) et par les tirs.
-func attribuerTetes(armes []persist.WeaponAccuracyWeapon, parArme map[uint64]int64) {
-	for i := range armes {
-		a := &armes[i]
-		n := min(parArme[a.WeaponID], int64(math.Ceil(a.Hits-1e-9)))
-		if a.Shots > 0 {
-			n = min(n, int64(a.Shots))
-		}
-		n = max(n, 0)
-		a.HeadHits = &n
-	}
 }
 
 // armesDuBilan convertit le bilan d'un joueur. Les entrees sans `w` (touches sans arme), a identifiant
 // illisible ou sentinelle, et celles sans tir ni touche, sont ecartees ; deux entrees de meme arme se
-// somment. La part approximative est bornee par son compte (un arrondi au centieme ne doit pas la
-// faire depasser).
-func armesDuBilan(ws []replay.WeaponStat) []persist.WeaponAccuracyWeapon {
+// somment, zones comprises. La part approximative est bornee par son compte (un arrondi au centieme ne doit
+// pas la faire depasser). Les zones de chaque ligne sont posees telles que lues ; `lecture` retient ce que le
+// match en dit (appliquerLesZones decide ensuite si elles sont connues).
+func armesDuBilan(ws []replay.WeaponStat, lecture *lectureDesZones) []persist.WeaponAccuracyWeapon {
 	par := map[uint64]*persist.WeaponAccuracyWeapon{}
 	var ordre []uint64
 	for _, w := range ws {
@@ -174,10 +129,11 @@ func armesDuBilan(ws []replay.WeaponStat) []persist.WeaponAccuracyWeapon {
 		}
 		a, vu := par[id]
 		if !vu {
-			a = &persist.WeaponAccuracyWeapon{WeaponID: id}
+			a = &persist.WeaponAccuracyWeapon{WeaponID: id, Zones: &persist.WeaponZones{}}
 			par[id] = a
 			ordre = append(ordre, id)
 		}
+		lecture.ajouter(a.Zones, &w)
 		a.Shots += w.Shots
 		a.Hits += w.Hits
 		a.ShotsApprox += w.ShotsApprox
@@ -220,10 +176,10 @@ func persisterPrecisionParArme(ctx context.Context, d Deps, b *bilanDerivations,
 		}
 		return
 	}
-	tetes, _ := porteCapability(ctx, d, games.CapFilmWeaponHeadHits, "precision par arme (tetes)", nil)
+	zones, _ := porteCapability(ctx, d, games.CapFilmWeaponHitZones, "precision par arme (zones)", nil)
 	prets := make([]passePrecisionPrete, 0, len(lus))
 	for _, a := range lus {
-		batch := ProjeterPrecisionParArme(a.matchID, a.doc, tetes)
+		batch := ProjeterPrecisionParArme(ctx, a.matchID, a.doc, zones)
 		if batch.MatchID == "" {
 			slog.DebugContext(ctx, "post-sync: precision par arme — artefact sans bilan par arme", "match_id", a.matchID,
 				"schema", a.doc.SchemaVersion)

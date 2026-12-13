@@ -43,7 +43,7 @@ func AllCapabilityKeys() []CapabilityKey {
 		CapFilmLeadShare,
 		CapFilmRoleTimeline,
 		CapFilmWeaponAccuracy,
-		CapFilmWeaponHeadHits,
+		CapFilmWeaponHitZones,
 		CapFilmReplayArtifact,
 		CapFilmSpawnForecast,
 		CapFilmReplay3D,
