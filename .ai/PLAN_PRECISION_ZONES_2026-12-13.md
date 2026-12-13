@@ -568,24 +568,24 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 
 ## 8. Clôture (pilote)
 
-- [ ] 8.1 Intégration des pistes dans `feat/precision-zones` (avant chaque fusion : tête du worktree = la branche ;
+- [x] 8.1 Intégration des pistes dans `feat/precision-zones` (avant chaque fusion : tête du worktree = la branche ;
   gardes du front, contrat Go).
-- [ ] 8.2 Gates du pilote, en série, journaux lus en entier : `go test ./...` ; `-tags=integration` des paquets
+- [x] 8.2 Gates du pilote, en série, journaux lus en entier : `go test ./...` ; `-tags=integration` des paquets
   touchés ; `make go-api-lint` ; `npx vitest run` complet une fois ; `make check-types` ; imports entre features ;
   `lint:colors` ; `lint:fields`. `make gate-push` n'est pas lancé ici (seulement avant `main`).
-- [ ] 8.3 Témoins avant / après (section 9).
-- [ ] 8.4 Contrôle sur la copie (D-18) : serveur lancé sur le worktree (chemins des réglages neutralisés d'abord,
+- [x] 8.3 Témoins avant / après (section 9).
+- [x] 8.4 Contrôle sur la copie (D-18) : serveur lancé sur le worktree (chemins des réglages neutralisés d'abord,
   aucun dossier réel du user touché), révision neuve rangée au démarrage ; réponses réelles contrôlées pour : un match
   à zones, une session du 13 décembre, la Synthèse sur 7 jours, l'Escouade, un match sans zone, un profil Halo 5.
   « Bon » seulement sur preuve complète ; sinon laissé au user.
-- [ ] 8.5 Lignes de vérification à l'écran ajoutées à l'artefact des vérifications du user (collection `verifs`,
+- [x] 8.5 Lignes de vérification à l'écran ajoutées à l'artefact des vérifications du user (collection `verifs`,
   préfixe `zones-`), une par page et par état de 4.1 à 4.4 ; celles qui exigent le parc régénéré (Tendances, périodes
   longues) sont marquées « après la régénération de la 8.3.0 ».
 - [ ] 8.6 Revue finale (Fable) sur le diff cumulé contre `release/v8.3.0` ; chaque champ servi a son lecteur.
 - [ ] 8.7 Fusion dans `release/v8.3.0`, CI verte, branches des pistes supprimées, caches dédiés nettoyés.
 - [ ] 8.8 `.ai/thought_log.md` (entrée de clôture), `.ai/BACKLOG.md` (puce « Morphologie » retirée, ligne dans
   « Récemment complété »), `.ai/REGISTRE_REPORTS.md`, `.ai/project_map.md` (dossier `components/hitzones/`).
-- [ ] 8.9 `.ai/gestes_prod_8_3_0.md` : les zones et les têtes n'apparaissent qu'après la régénération du parc ; après
+- [x] 8.9 `.ai/gestes_prod_8_3_0.md` : les zones et les têtes n'apparaissent qu'après la régénération du parc ; après
   elle, rejouer la requête « matchs à têtes connues avant, zones inconnues après » (attendu : 0 ligne, ou des films
   sans touche lue).
 
@@ -674,6 +674,8 @@ Capturés avant B1 sur la copie (D-18), comparés en 8.3 :
 
 - 2026-12-13 (F3) `src/lib/functionSize.guard.test.ts` : 233 fonctions de plus de 80 lignes pour un plafond de 232 ; la première listée est `stores/createFilterStore.ts:273`, aucune des fichiers de F3 (la découverte de F2 sur `HitZonesCardBody` et `SpartanFigure` reste à traiter à la clôture). Non corrigé (hors périmètre). Autres gardes de `src/lib/api` et `src/lib/capabilities` : verts (16 fichiers).
 
+- 2026-12-13 (clôture, 8.3) : l'ordre des médailles de même compte change d'un appel à l'autre (tableau des scores et résumé d'un match : mêmes médailles, ordre différent) ; antérieur au chantier, non traité.
+
 ## 13. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones` et de chaque branche de piste, puis
@@ -697,3 +699,9 @@ Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones
 - 2026-12-13 F5 (retraits) : `feat/precision-zones-retraits`, commit `chore(zones/F5)` ; retraits web : état `no_head` et textes `noHeadShare` (fr, en) supprimés, note des Séries retirée (`view.note`, `precision-series-note`), `headCapable` renommé `zonesCapable` ; base nulle des Séries rendue `unavailable` (infobulle identique, aucune ligne de tête) ; test « arme sans tête » et test de carte C18 retirés (couverts par le test « base_hits = 0 ») ; fixtures `no_head` remplacées par `unavailable` dans sept fichiers (sans effet sur le rendu, `tooltip` ne rend rien pour ces deux états) ; commentaires de `precisionSeriesOption.ts`, `semantic-tokens.ts` et `precisionSeries.logic.ts` corrigés. Gardés, hors motif retiré : garde-rail `block_test.go` (clés `head_capable`, `no_head` absentes du JSON), fixture `weaponRowsNoHeads` (titre Halo 5), tests dont le titre nomme « sans tête » (titre sans tête, ADR 0039), `HeadHits` des contrats et du calcul par zone, `head_hits` des migrations et de la documentation, `load_test.go` (assertions valides, messages historiques). Gates : `npx tsc -b` vert ; vitest des dossiers touchés (components/charts, components/precision, features/session-detail, features/synthesis, features/timeseries, lib/accessibility, features/tendances) : 218 fichiers, 2211 tests verts, 14 ignorés ; `npm run lint:fields` vert ; `go build ./...` et `go test ./internal/domain/title/... ./internal/games/...` verts. Recherches rejouées : `no_head` 1 (garde-rail), `head_capable` 1 (garde-rail), reste 0 pour `headCapable`, `weapon_head_hits`, `WeaponsWithoutHead`, `PrecisionHeadNone`, « Arme sans tir à la tête », « Tête ou corps inconnu », « Pas de part des têtes avec cette arme », `noHeadShare`, `tip_no_head`. Conclusion : F5 clos ; revue adversariale du diff cumulé reste à la 8.6.
 - 2026-12-13 — Correctifs de revue du front (`feat/precision-zones-revue`) : P1-1 infobulle et nom accessible d une ligne toute « sans zone » disent « Têtes : sans zone » au lieu de « 0 % » (D-13) ; P1-2 Tendances : `zonesWeaponOf` retombe sur « Toutes armes », l arme se remet à vide au changement de vue ou de type de partie et quand la réponse la recopie sans la lister (une requête de plus, pas de boucle) ; P2 Séries : base nulle avec zones = « Têtes inconnues », titre sans zones sans ligne de tête (ajuste F5 : base nulle n est plus `unavailable`) ; P3 indentation de `MatchViewTabArsenal`. Gates : voir le compte rendu.
 - 2026-12-13 — Correctifs de revue vérifiés sur pièces et fusionnés en avance rapide (`8c32bd6c0a`). Aide : deux entrées du glossaire (8.10) ; vitest `features/help` rejoué avec la suite complète (8.2), le worktree d'intégration n'a pas de `node_modules`.
+- 2026-12-13 — 8.1 : toutes les pistes fusionnées dans `feat/precision-zones` (tête `6539cf07ee` avant la revue finale).
+- 2026-12-13 — 8.2 : `go test ./...` vert (257 paquets, avant F5 et correctifs : seul du web a changé depuis, plus `go build` vert) ; `-tags=integration` des paquets touchés vert ; golangci-lint 0 issue (relancé avec un délai de 40 min, le premier passage avait dépassé 15 min sous la charge de vitest) ; vitest complet 1 703 fichiers, 18 558 tests verts ; `tsc -b`, `lint:colors`, `lint:fields`, imports entre features verts.
+- 2026-12-13 — 8.3 : témoins comparés (`Downloads/Scripts/zones-temoins-apres`). Hors bloc précision, réponses identiques (ordre des médailles et 9e décimale mis à part). Dans le bloc, seuls `head`, `zones` et le renommage `head_capable` -> `zones_capable` changent ; match à zones : têtes 4 -> 26 sur 107 touches ; match sans zone : `head` known -> unknown. `openapi.yaml` : diff limité aux schémas des zones. Blocs D-4 du plan précédent intacts. Base : 83 896 lignes au schéma 154 sans zone, 373 au schéma 156 toutes à zones.
+- 2026-12-13 — 8.4 : serveur sur la copie (aucun réglage ni jeton copié) ; révision `2026-12-13.1` rangée au démarrage, `illisibles` 0. Match à zones, session du 10/11 (les 10 matchs à zones de la copie sont du 10/11, pas du 13/12), Synthèse 7 jours (périmètre mêlé : parts sur les seuls matchs à zones), Escouade avec Madina97294 (deux joueurs à zones, sommes justes), match sans zone (unknown), Halo 5 (unavailable) : bons. Tendances solo : grille « zones inconnues », attendu car les 10 matchs à zones sont joués en groupe (vue solo = matchs sans amis) ; à vérifier après la régénération.
+- 2026-12-13 — 8.5 : cinq lignes `zones-*` ajoutées à l'artefact des vérifications ; quatre lignes `prec-*` mises à jour (barre tête/corps et « arme sans tête » remplacées).
+- 2026-12-13 — 8.9 : section « Zones touchées » ajoutée à `.ai/gestes_prod_8_3_0.md` (commit `6539cf07ee`).
