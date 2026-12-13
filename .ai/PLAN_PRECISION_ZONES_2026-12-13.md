@@ -465,14 +465,14 @@ Revue adversariale de B1 (Sonnet, une ronde, skills `adversarial-review` et `lev
 
 `internal/analysis/weaponprecision/` et `internal/domain/weapon_precision.go`.
 
-- [ ] B2.1 Types 3.4 ; constantes des zones ; `WeaponPrecisionRow.Zones`.
-- [ ] B2.2 `prepare` et `addRow` : `zonesKnown` par match (au moins une ligne suffisante à zones non nulles), plafond
+- [x] B2.1 Types 3.4 ; constantes des zones ; `WeaponPrecisionRow.Zones`.
+- [x] B2.2 `prepare` et `addRow` : `zonesKnown` par match (au moins une ligne suffisante à zones non nulles), plafond
   et réduction D-5, cumul par arme. `Headless`, `headKnown`, `PrecisionHeadNone` et `headBase` retirés (Q1).
-- [ ] B2.3 `BuildBlock` : `zones` de chaque ligne et de « Toutes armes » (D-7, D-8), `head` dérivé, `zones_capable`.
-- [ ] B2.4 `BuildSeries` : têtes et base lues dans les zones.
-- [ ] B2.5 `BuildTrendsRows` : têtes lues dans les zones. `BuildTrendsZoneRows(in, weaponID)` : huit lignes, cadre de
+- [x] B2.3 `BuildBlock` : `zones` de chaque ligne et de « Toutes armes » (D-7, D-8), `head` dérivé, `zones_capable`.
+- [x] B2.4 `BuildSeries` : têtes et base lues dans les zones.
+- [x] B2.5 `BuildTrendsRows` : têtes lues dans les zones. `BuildTrendsZoneRows(in, weaponID)` : huit lignes, cadre de
   `analysis/trends` réutilisé (mois, horizons, z, seuils), jamais recopié.
-- [ ] B2.6 Tests de table : cas BR75 de l'annexe (2 067,2 touches, 34,0 % en tête) ; ligne aux touches supérieures aux
+- [x] B2.6 Tests de table : cas BR75 de l'annexe (2 067,2 touches, 34,0 % en tête) ; ligne aux touches supérieures aux
   tirs (somme des zones = touches plafonnées, proportions gardées) ; périmètre mêlé (parts sur les matchs connus
   seulement) ; aucun match connu ; arme à 100 % sans zone ; titre sans zones ; mois sous 5 matchs ; horizon sous 10.
 
@@ -630,6 +630,18 @@ Capturés avant B1 sur la copie (D-18), comparés en 8.3 :
 - 2026-12-13 (F2) Sélection : propriétés `selectedKey` (défaut `PRECISION_TOTAL_KEY` = `total`, clé de la ligne « Toutes armes ») et `onSelect(key)`. Les infobulles du libellé et de la valeur (ligne), d'un segment et de la piste (manqué) sont trois infobulles distinctes ; la barre garde le nom accessible de la ligne. Hachures et trait net lisent `var(--card)` (jeton de thème, aucune couleur en dur). Entrée « Tête ou corps inconnu » et « Corps » retirées de la légende.
 - 2026-12-13 (F2) `src/lib/functionSize.guard.test.ts` échoue sur cette base : 234 fonctions de plus de 80 lignes pour un plafond de 232 ; les deux en trop sont `HitZonesCardBody` et `SpartanFigure` (F1, `components/hitzones/`), aucune du bloc Précision. Non corrigé (hors périmètre F2) : à traiter par la piste silhouette ou à la clôture.
 - 2026-12-13 (F2) Conséquence de Q1 sur Séries : trois tests de `features/timeseries/precisionSeries.logic.test.ts` attendaient la ligne « Arme sans tir à la tête » et « des touches d’armes à tête » ; mis à jour au plus court (deux lignes d’infobulle, texte des têtes sans « armes à tête »).
+- 2026-12-13 (B2) : `BuildTrendsZoneRows` prend un 3e paramètre `TrendsOptions` (instant, fuseau), absent du contrat
+  3.4 mais nécessaire au cadre de Tendances. Ajout de `BuildTrendsZones(in, weaponID, opts)` qui assemble l'objet
+  `domain.TrendsWeaponZones` (liste des armes, sélection, état, huit lignes) pour B3.3. Les noms de types ajoutés
+  (`TrendsZonesWeapon`, `TrendsZoneRow`, `TrendsWeaponZones`) ne figuraient pas en 3.4 : à confirmer par B3.
+- 2026-12-13 (B2) : `Input.HeadsAvailable` est renommé `ZonesAvailable` (B3.2 : « la capacité des zones »). Dans
+  une case de Tendances, rien ne distingue « arme non utilisée » de « zones inconnues » : le web les sépare par
+  `weapon_zones.state` et `matches` (contrat 4.5, F4).
+- 2026-12-13 (B2) : hors périmètre, corrigés au plus court pour que le build et les tests compilent :
+  `platform/duckdb/weapon_accuracy_bymatch_repo.go` (+ test) ne lit plus `head_hits` ; `service/weaponprecisionload/load.go`
+  (champs de l'entrée) ; trois tests de service (`load_test.go`, `weapon_precision_pages_test.go`,
+  `teammates_weapon_accuracy_test.go`) fabriquent des zones à la place de `HeadHits`. B3.1 lira les huit colonnes ;
+  B3.5 retire la liste des armes sans tête (le chargement `WeaponsWithoutHead` reste lu mais n'alimente plus rien).
 
 ## 13. Reprise de session
 
@@ -643,3 +655,5 @@ Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones
 - 2026-12-13 — Témoins avant (section 9) capturés par le pilote sur la copie (`data/` du worktree d intégration ; serveur bâti sur 604d4c7e1e, sans réglages, auth coupée) , rangés hors dépôt dans `C:\Users\Guillaume\Downloads\Scripts\zones-temoins-avant` : match à zones `03e99543` (Toutes armes : 211 tirs, 108 touches, tête connue 4), session courante (7 armes), Synthèse `{"period":"7d"}` (20 armes), match sans zone `521c5c38` (tête connue 20, 3 armes), hash d `openapi.yaml` `f1f3de12…`, vue `_latest` : 83 896 lignes au schéma 154 (1 447 matchs) et 373 au 156 (10 matchs).
 - 2026-12-13 F1 (silhouette) : F1.1 `4dbd7fb260` (rampe), F1.2 à F1.5 dans le commit suivant de `feat/precision-zones-silhouette` ; gates : vitest hitzones + lib/accessibility (664 tests des dossiers touchés et des gardes liés, verts), `npx tsc -b`, eslint, `lint:colors`, `lint:fields`, `lint-cross-feature-imports` verts.
 - 2026-12-13 F2 (barre décomposée) : `feat/precision-zones-barre`, commit `feat(zones/F2)` ; gates : vitest precision + hitzones (142 tests) et pages du bloc, `npx tsc -b`, eslint, `lint:colors`, `lint:fields`, `lint-cross-feature-imports` verts.
+- 2026-12-13 — B2 (calcul pur) : commit voir `git log feat/precision-zones-calcul` ; gates : `go build ./...`, tests de
+  `analysis/weaponprecision`, `domain`, services et dépôt touchés, `archlint`, golangci-lint sur les paquets touchés.

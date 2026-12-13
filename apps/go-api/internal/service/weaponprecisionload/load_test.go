@@ -38,10 +38,18 @@ func (f *fakeRepo) LoadMatchShotCounters(
 func row(match, xuid, weapon, label, class string, shots int64, hits float64, head *int64) port.WeaponAccuracyMatchRow {
 	return port.WeaponAccuracyMatchRow{
 		WeaponPrecisionRow: domain.WeaponPrecisionRow{
-			MatchID: match, XUID: xuid, WeaponID: weapon, Shots: shots, Hits: hits, HeadHits: head, Sufficient: true,
+			MatchID: match, XUID: xuid, WeaponID: weapon, Shots: shots, Hits: hits, Zones: zonesFromHead(head, hits), Sufficient: true,
 		},
 		Label: label, Class: class,
 	}
+}
+
+// zonesFromHead range les touches à la tête d'une ligne de test en zones : tête, le reste au torse.
+func zonesFromHead(head *int64, hits float64) *domain.WeaponZoneHits {
+	if head == nil {
+		return nil
+	}
+	return &domain.WeaponZoneHits{Head: float64(*head), Chest: hits - float64(*head)}
 }
 
 func scope() Scope {
@@ -86,7 +94,7 @@ func TestLoad_DegradeSansPerdreLeBloc(t *testing.T) {
 		t.Fatal("le bloc doit survivre à la panne du compteur")
 	}
 	b := d.Block(ctx, "", matches(), BlockOptions{})
-	if !b.HeadCapable || b.Total.Head.State != domain.PrecisionHeadKnown {
+	if !b.ZonesCapable || b.Total.Head.State != domain.PrecisionHeadKnown {
 		t.Errorf("la panne du compteur ne touche pas les têtes : têtes connues attendues, got %+v", b.Total.Head)
 	}
 	if b.Total.Shots != 100 {
@@ -132,9 +140,8 @@ func TestLoadBlock_PerimetreVide(t *testing.T) {
 	}
 }
 
-// Sur une base presque vide (un match, une tête), une arme de la liste « à tête » s'affiche à tête : la liste
-// est figée dans le manifeste du titre, elle ne se déduit plus des totaux de la base de la machine. Une arme
-// de la liste des armes sans tête reste « sans tête ».
+// Sur une base presque vide (un match, une tête), toute arme aux zones connues affiche sa part des têtes, y
+// compris celle que l'ancienne liste des armes sans tête rangeait à part.
 func TestLoad_BasePresqueVide_ArmePeuJoueeATete(t *testing.T) {
 	ctx := context.Background()
 	head, none := int64(1), int64(0)
@@ -153,8 +160,8 @@ func TestLoad_BasePresqueVide_ArmePeuJoueeATete(t *testing.T) {
 	if got["hinf_vestige_carbine"] != domain.PrecisionHeadKnown {
 		t.Errorf("arme peu jouée, absente de la liste sans tête : %v, attendu known", got["hinf_vestige_carbine"])
 	}
-	if got["hinf_needler"] != domain.PrecisionHeadNone {
-		t.Errorf("arme de la liste sans tête : %v, attendu none", got["hinf_needler"])
+	if got["hinf_needler"] != domain.PrecisionHeadKnown {
+		t.Errorf("arme de l'ancienne liste sans tête : %v, attendu known", got["hinf_needler"])
 	}
 	if b.Total.Head.State != domain.PrecisionHeadKnown {
 		t.Errorf("total : %+v, attendu known", b.Total.Head)

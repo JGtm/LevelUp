@@ -9,8 +9,8 @@ import (
 func seriesInput() Input {
 	return infinite(scope("m1", "m2", "m3"),
 		[]domain.WeaponPrecisionRow{
-			row("m1", br75, 100, 40, i64(8)), row("m2", br75, 50, 20, nil),
-			row("m3", needler, 30, 10, i64(0)),
+			row("m1", br75, 100, 40, zh(8, 24, 8)), row("m2", br75, 50, 20, nil),
+			row("m3", needler, 30, 10, zh(1, 8, 1)),
 		},
 		[]domain.MatchShotCounter{counter("m1", 120, 50), counter("m2", 60, 25), counter("m3", 0, 0)})
 }
@@ -18,7 +18,7 @@ func seriesInput() Input {
 func TestBuildSeries_ToutesArmes(t *testing.T) {
 	s := BuildSeries(seriesInput(), "")
 	if len(s.Weapons) != 2 || s.Weapons[0].WeaponID != br75 || s.Weapons[0].HeadState != domain.PrecisionHeadKnown ||
-		s.Weapons[1].HeadState != domain.PrecisionHeadNone {
+		s.Weapons[1].HeadState != domain.PrecisionHeadKnown {
 		t.Errorf("armes : %+v", s.Weapons)
 	}
 	// m3 : compteur à zéro tir, pas de point.
@@ -30,7 +30,7 @@ func TestBuildSeries_ToutesArmes(t *testing.T) {
 		t.Errorf("point m1 : %+v", p)
 	}
 	if q := s.Points[1]; q.HeadHits != nil || q.BaseHits != nil {
-		t.Errorf("têtes inconnues sur m2 : %+v", q)
+		t.Errorf("zones inconnues sur m2 : %+v", q)
 	}
 }
 
@@ -39,17 +39,19 @@ func TestBuildSeries_ArmeChoisie(t *testing.T) {
 	if s.SelectedWeaponID != br75 || len(s.Points) != 2 || s.Points[0].Shots != 100 {
 		t.Errorf("série BR75 : %+v", s)
 	}
-	if n := BuildSeries(seriesInput(), needler).Points; len(n) != 1 || n[0].HeadHits != nil {
-		t.Errorf("arme sans tête : %+v", n)
+	// L'arme sans bonus de tête a sa part comme les autres.
+	if n := BuildSeries(seriesInput(), needler).Points; len(n) != 1 || n[0].HeadHits == nil || *n[0].HeadHits != 1 ||
+		*n[0].BaseHits != 10 {
+		t.Errorf("Needler : %+v", n)
 	}
 	if got := BuildSeries(seriesInput(), "0xABSENT"); len(got.Points) != 0 || got.Points == nil {
 		t.Errorf("arme hors périmètre : %+v", got)
 	}
 }
 
-func TestBuildSeries_Halo5SansTete(t *testing.T) {
+func TestBuildSeries_Halo5SansZones(t *testing.T) {
 	in := seriesInput()
-	in.HeadsAvailable = false
+	in.ZonesAvailable = false
 	s := BuildSeries(in, "")
 	if s.Weapons[0].HeadState != domain.PrecisionHeadUnavailable || s.Points[0].HeadHits != nil {
 		t.Errorf("Halo 5 : %+v", s)

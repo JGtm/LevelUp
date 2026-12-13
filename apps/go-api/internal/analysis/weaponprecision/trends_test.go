@@ -17,7 +17,7 @@ func matchesDaysAgo(days ...int) ([]ScopeMatch, []domain.WeaponPrecisionRow) {
 	for i, d := range days {
 		id := matchID(i)
 		ms[i] = ScopeMatch{ID: id, MapLabel: id, Start: trendsNow.AddDate(0, 0, -d)}
-		rows[i] = row(id, br75, 100, 40, i64(4))
+		rows[i] = row(id, br75, 100, 40, zh(4, 30, 6))
 	}
 	return ms, rows
 }
@@ -76,11 +76,11 @@ func TestBuildTrendsRows_HorizonSousDixMatchs(t *testing.T) {
 	}
 }
 
-func TestBuildTrendsRows_TetesEtLignesOmises(t *testing.T) {
+func TestBuildTrendsRows_TetesLuesDansLesZonesEtLignesOmises(t *testing.T) {
 	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5)
 	for i := range rows {
-		rows[i] = row(rows[i].MatchID, br75, 100, 40, i64(4))
-		rows = append(rows, row(rows[i].MatchID, needler, 20, 5, i64(0)))
+		rows[i] = row(rows[i].MatchID, br75, 100, 40, zh(4, 30, 6))
+		rows = append(rows, row(rows[i].MatchID, needler, 20, 5, zh(1, 3, 1)))
 	}
 	in := infinite(ms, rows, nil)
 	got := BuildTrendsRows(in, TrendsOptions{Now: trendsNow, MaxWeapons: 1})
@@ -97,12 +97,13 @@ func TestBuildTrendsRows_TetesEtLignesOmises(t *testing.T) {
 	}
 
 	all := BuildTrendsRows(in, TrendsOptions{Now: trendsNow})
-	if len(all) != 3 || all[2].Heads != nil || all[2].HeadState != domain.PrecisionHeadNone {
-		t.Errorf("arme sans tête : %+v", all)
+	if len(all) != 3 || all[2].Heads == nil || all[2].HeadState != domain.PrecisionHeadKnown {
+		t.Fatalf("Needler : %+v", all)
 	}
+	near(t, "part des têtes du Needler", *all[2].Heads.Months[11].Value, 0.2)
 
 	h5 := infinite(ms, rows, nil)
-	h5.HeadsAvailable = false
+	h5.ZonesAvailable = false
 	for _, r := range BuildTrendsRows(h5, TrendsOptions{Now: trendsNow}) {
 		if r.Heads != nil || r.HeadState != domain.PrecisionHeadUnavailable {
 			t.Errorf("Halo 5 : %+v", r)

@@ -42,7 +42,6 @@ type matchWeaponRow struct {
 	shots      int64
 	hits       float64
 	approx     bool
-	headHits   *int64
 	sufficient bool
 }
 
@@ -178,7 +177,7 @@ WHERE wa.match_id IN (`)
 	return r.scanMatchWeaponRows(ctx, sb.String(), args, false)
 }
 
-// scanMatchWeaponRows exécute une des deux lectures ; film = true : colonnes approx, head_hits, sufficient.
+// scanMatchWeaponRows exécute une des deux lectures ; film = true : colonnes approx, sufficient.
 func (r *WeaponAccuracyRepo) scanMatchWeaponRows(
 	ctx context.Context, q string, args []any, film bool,
 ) ([]matchWeaponRow, error) {
@@ -195,12 +194,11 @@ func (r *WeaponAccuracyRepo) scanMatchWeaponRows(
 	var out []matchWeaponRow
 	for dbRows.Next() {
 		var (
-			row  matchWeaponRow
-			id   UBigint
-			head sql.NullInt64
+			row matchWeaponRow
+			id  UBigint
 		)
 		if film {
-			err = dbRows.Scan(&row.matchID, &row.xuid, &id, &row.shots, &row.hits, &row.approx, &head, &row.sufficient)
+			err = dbRows.Scan(&row.matchID, &row.xuid, &id, &row.shots, &row.hits, &row.approx, &row.sufficient)
 		} else {
 			var landed int64
 			err = dbRows.Scan(&row.matchID, &row.xuid, &id, &row.shots, &landed)
@@ -210,9 +208,6 @@ func (r *WeaponAccuracyRepo) scanMatchWeaponRows(
 			return nil, fmt.Errorf("scan by match: %w", err)
 		}
 		row.weaponID = id.Int64()
-		if head.Valid {
-			row.headHits = &head.Int64
-		}
 		out = append(out, row)
 	}
 	if err := dbRows.Err(); err != nil {
@@ -269,23 +264,6 @@ func foldMatchWeaponRows(
 		o.Hits += r.hits
 		o.Approx = o.Approx || r.approx
 		o.Sufficient = o.Sufficient && r.sufficient
-		o.HeadHits = sumHeadHits(o.HeadHits, r.headHits)
 	}
 	return out
-}
-
-// sumHeadHits somme deux nombres de têtes dont l'absence veut dire « inconnues » : nil + nil reste nil, une
-// valeur connue d'un côté seulement est gardée telle quelle. Jamais de nil pris pour 0.
-func sumHeadHits(a, b *int64) *int64 {
-	if a == nil && b == nil {
-		return nil
-	}
-	var sum int64
-	if a != nil {
-		sum += *a
-	}
-	if b != nil {
-		sum += *b
-	}
-	return &sum
 }

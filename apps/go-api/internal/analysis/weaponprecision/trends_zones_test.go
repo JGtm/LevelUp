@@ -1,0 +1,123 @@
+package weaponprecision
+
+import (
+	"testing"
+
+	"levelup/go-api/internal/domain"
+)
+
+func zoneRow(t *testing.T, rows []domain.TrendsZoneRow, zone string) domain.TrendsZoneRow {
+	t.Helper()
+	for _, r := range rows {
+		if r.Zone == zone {
+			return r
+		}
+	}
+	t.Fatalf("zone %q absente", zone)
+	return domain.TrendsZoneRow{}
+}
+
+func TestBuildTrendsZoneRows_HuitLignesEtParts(t *testing.T) {
+	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5)
+	got := BuildTrendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow})
+	if len(got) != 8 {
+		t.Fatalf("lignes : %d", len(got))
+	}
+	for i, key := range domain.PrecisionZoneKeys {
+		if got[i].Zone != key || len(got[i].Cells.Months) != 12 || len(got[i].Cells.Horizons) != 4 {
+			t.Errorf("ligne %d : %q, %d mois", i, got[i].Zone, len(got[i].Cells.Months))
+		}
+	}
+	// 5 matchs de 40 touches : tête 4, torse 30, sans zone 6.
+	head := zoneRow(t, got, domain.PrecisionZoneHead).Cells.Months[11]
+	if head.Value == nil || head.Matches != 5 || head.Hits != 20 || head.Shots != 500 {
+		t.Fatalf("case tête : %+v", head)
+	}
+	near(t, "part de la tête", *head.Value, 0.1)
+	near(t, "part du torse", *zoneRow(t, got, domain.PrecisionZoneChest).Cells.Months[11].Value, 0.75)
+	near(t, "part sans zone", *zoneRow(t, got, domain.PrecisionZoneNone).Cells.Months[11].Value, 0.15)
+	if v := zoneRow(t, got, domain.PrecisionZoneLeftArm).Cells.Months[11].Value; v == nil || *v != 0 {
+		t.Errorf("zone mesurée à 0 : %v", v)
+	}
+	sum := 0.0
+	for _, r := range got {
+		sum += *r.Cells.Months[11].Value
+	}
+	near(t, "somme des parts", sum, 1)
+}
+
+func TestBuildTrendsZoneRows_MoisSousCinqMatchsEtHorizonSousDix(t *testing.T) {
+	// Novembre : 5 matchs ; décembre : 4 matchs.
+	ms, rows := matchesDaysAgo(20, 21, 22, 23, 24, 1, 2, 3, 4)
+	got := zoneRow(t, BuildTrendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow}),
+		domain.PrecisionZoneHead).Cells
+	if dec, nov := got.Months[11], got.Months[10]; dec.Matches != 4 || dec.Value != nil || nov.Matches != 5 || nov.Value == nil {
+		t.Errorf("seuil de 5 matchs : déc. %+v, nov. %+v", dec, nov)
+	}
+	// 7 jours : 4 matchs, aucun avant : valeur sans comparaison (moins de 10 de part et d'autre).
+	if week := got.Horizons[3]; week.Value == nil || week.Matches != 4 || week.PrevValue != nil || week.Z != nil {
+		t.Errorf("horizon sous 10 matchs : %+v", week)
+	}
+}
+
+func TestBuildTrendsZoneRows_PerimetreMelePartsSurMatchsConnus(t *testing.T) {
+	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5, 6)
+	rows[5].Zones = nil // un match sans zone : hors des cases de zones
+	got := zoneRow(t, BuildTrendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow}),
+		domain.PrecisionZoneHead).Cells.Months[11]
+	if got.Matches != 5 || got.Hits != 20 {
+		t.Errorf("seuls les matchs aux zones connues comptent : %+v", got)
+	}
+}
+
+func TestBuildTrendsZoneRows_ArmeChoisieEtSansAucuneZone(t *testing.T) {
+	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5)
+	m41 := "0xM41"
+	for i := range ms {
+		rows = append(rows, row(ms[i].ID, m41, 20, 10, zh(0, 0, 10)), row(ms[i].ID, needler, 20, 5, zh(1, 3, 1)))
+	}
+	in := infinite(ms, rows, nil)
+	m := BuildTrendsZoneRows(in, m41, TrendsOptions{Now: trendsNow})
+	near(t, "100 % sans zone", *zoneRow(t, m, domain.PrecisionZoneNone).Cells.Months[11].Value, 1)
+	near(t, "tête à 0", *zoneRow(t, m, domain.PrecisionZoneHead).Cells.Months[11].Value, 0)
+	n := BuildTrendsZoneRows(in, needler, TrendsOptions{Now: trendsNow})
+	near(t, "tête du Needler", *zoneRow(t, n, domain.PrecisionZoneHead).Cells.Months[11].Value, 0.2)
+	// Arme jamais utilisée : huit lignes aux cases sans valeur, jamais 0.
+	for _, r := range BuildTrendsZoneRows(in, "0xABSENT", TrendsOptions{Now: trendsNow}) {
+		if hasValue(r.Cells) || r.Cells.Months[11].Matches != 0 {
+			t.Errorf("arme absente : %+v", r)
+		}
+	}
+}
+
+func TestBuildTrendsZones_EtatsEtListeDArmes(t *testing.T) {
+	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5)
+	for i := range ms {
+		rows = append(rows, row(ms[i].ID, needler, 20, 5, zh(1, 3, 1)))
+	}
+	got := BuildTrendsZones(infinite(ms, rows, nil), needler, TrendsOptions{Now: trendsNow})
+	if got.State != domain.PrecisionZonesKnown || got.SelectedWeaponID != needler || len(got.Rows) != 8 ||
+		len(got.Weapons) != 2 || got.Weapons[0].WeaponID != br75 || got.Weapons[0].Label != br75 {
+		t.Errorf("carte : %+v", got)
+	}
+
+	// Aucun match aux zones connues : état « unknown », huit lignes vides.
+	for i := range rows {
+		rows[i].Zones = nil
+	}
+	none := BuildTrendsZones(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow})
+	if none.State != domain.PrecisionZonesUnknown || len(none.Rows) != 8 || zoneRowsHaveValue(none.Rows) {
+		t.Errorf("zones inconnues : %+v", none)
+	}
+
+	// Titre sans zones.
+	in := infinite(ms, rows, nil)
+	in.ZonesAvailable = false
+	if h5 := BuildTrendsZones(in, "", TrendsOptions{Now: trendsNow}); h5.State != domain.PrecisionZonesUnavailable {
+		t.Errorf("Halo 5 : %+v", h5)
+	}
+	if empty := BuildTrendsZones(infinite(nil, nil, nil), "", TrendsOptions{Now: trendsNow}); empty.Weapons == nil ||
+		empty.State != domain.PrecisionZonesUnknown {
+		t.Errorf("périmètre vide : %+v", empty)
+	}
+}

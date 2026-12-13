@@ -39,30 +39,25 @@ func BuildSeries(in Input, selectedWeaponID string) domain.PrecisionSeries {
 // seriesPoint retourne le point d'un match pour la ligne choisie ; false sans tir.
 func seriesPoint(md *matchData, in Input, weaponID string) (domain.PrecisionSeriesPoint, bool) {
 	p := domain.PrecisionSeriesPoint{MatchID: md.ref.ID, StartTime: md.ref.Start, MapLabel: md.ref.MapLabel}
-	var head, base float64
 	if weaponID == "" {
 		t := md.totals()
 		if !t.ok {
 			return p, false
 		}
 		p.Shots, p.Hits = t.shots, t.hits
-		head, base, _ = md.headBase(in.Headless)
 	} else {
 		c := md.weapons[weaponID]
 		if c == nil {
 			return p, false
 		}
 		p.Shots, p.Hits = c.shots, c.hits
-		if !in.Headless[weaponID] {
-			head, base = c.head, c.hits
-		}
 	}
 	if p.Shots <= 0 {
 		return p, false
 	}
-	if in.HeadsAvailable && md.headKnown && base > 0 {
-		p.HeadHits = pointers.Ptr(int64(math.Round(head)))
-		p.BaseHits = pointers.Ptr(base)
+	if v := md.zoneSum(weaponID); in.ZonesAvailable && v.sum() > 0 {
+		p.HeadHits = pointers.Ptr(int64(math.Round(v[zHead])))
+		p.BaseHits = pointers.Ptr(v.sum())
 	}
 	return p, true
 }

@@ -7,12 +7,10 @@ type PrecisionHeadState string
 
 // États de tête d'une ligne de précision.
 const (
-	// PrecisionHeadKnown : les têtes sont connues (au moins un match au film lu avec catégories).
+	// PrecisionHeadKnown : les têtes sont connues (au moins un match dont le film donne les zones).
 	PrecisionHeadKnown PrecisionHeadState = "known"
-	// PrecisionHeadUnknown : film incomplet ou sans catégorie de touche ; jamais 0.
+	// PrecisionHeadUnknown : film incomplet ou sans zone ; jamais 0.
 	PrecisionHeadUnknown PrecisionHeadState = "unknown"
-	// PrecisionHeadNone : arme sans tir à la tête (ou, pour « Toutes armes », aucune touche d'arme à tête).
-	PrecisionHeadNone PrecisionHeadState = "no_head"
 	// PrecisionHeadUnavailable : le titre ne fournit pas la tête (Halo 5).
 	PrecisionHeadUnavailable PrecisionHeadState = "unavailable"
 )
@@ -30,13 +28,60 @@ const (
 	PrecisionDetailUnread PrecisionDetail = "unread"
 )
 
-// PrecisionHead porte la part des têtes d'une ligne de précision.
+// PrecisionZoneState dit ce que le bloc « Précision » sait des zones touchées d'une ligne.
+type PrecisionZoneState string
+
+// États des zones d'une ligne de précision.
+const (
+	// PrecisionZonesKnown : au moins un match du périmètre a ses zones connues.
+	PrecisionZonesKnown PrecisionZoneState = "known"
+	// PrecisionZonesUnknown : aucun match du périmètre aux zones connues ; jamais 0.
+	PrecisionZonesUnknown PrecisionZoneState = "unknown"
+	// PrecisionZonesUnavailable : le titre ne fournit pas les zones (Halo 5).
+	PrecisionZonesUnavailable PrecisionZoneState = "unavailable"
+)
+
+// Clés des zones touchées, dans l'ordre des colonnes, du JSON, de la légende et de la grille.
+// PrecisionZoneNone désigne les touches dont le film ne donne pas la zone.
+const (
+	PrecisionZoneHead     = "head"
+	PrecisionZoneChest    = "chest"
+	PrecisionZonePelvis   = "pelvis"
+	PrecisionZoneLeftArm  = "left_arm"
+	PrecisionZoneRightArm = "right_arm"
+	PrecisionZoneLeftLeg  = "left_leg"
+	PrecisionZoneRightLeg = "right_leg"
+	PrecisionZoneNone     = "none"
+)
+
+// PrecisionZoneKeys liste les huit zones dans leur ordre d'affichage.
+var PrecisionZoneKeys = [8]string{
+	PrecisionZoneHead, PrecisionZoneChest, PrecisionZonePelvis, PrecisionZoneLeftArm,
+	PrecisionZoneRightArm, PrecisionZoneLeftLeg, PrecisionZoneRightLeg, PrecisionZoneNone,
+}
+
+// PrecisionZones porte les touches par zone d'une ligne, sur les matchs aux zones connues, après le
+// plafond aux tirs. Hits est la somme des huit termes ; les parts se calculent côté web (terme / Hits).
+type PrecisionZones struct {
+	State    PrecisionZoneState `json:"state"`
+	Hits     float64            `json:"hits,omitempty"`
+	Head     float64            `json:"head,omitempty"`
+	Chest    float64            `json:"chest,omitempty"`
+	Pelvis   float64            `json:"pelvis,omitempty"`
+	LeftArm  float64            `json:"left_arm,omitempty"`
+	RightArm float64            `json:"right_arm,omitempty"`
+	LeftLeg  float64            `json:"left_leg,omitempty"`
+	RightLeg float64            `json:"right_leg,omitempty"`
+	None     float64            `json:"none,omitempty"`
+}
+
+// PrecisionHead porte la part des têtes d'une ligne de précision, lue dans la zone tête.
 type PrecisionHead struct {
 	State    PrecisionHeadState `json:"state"`
 	HeadHits int64              `json:"head_hits,omitempty"`
-	// Share : HeadHits / BaseHits, 0..1.
+	// Share : zone tête / touches aux zones connues, 0..1.
 	Share *float64 `json:"share,omitempty"`
-	// BarShare : part rose de la partie touchée de la barre, 0..1 (têtes / touches de toutes les armes).
+	// BarShare : identique à Share (une seule part des têtes pour le bloc et la silhouette).
 	BarShare *float64 `json:"bar_share,omitempty"`
 }
 
@@ -50,9 +95,10 @@ type PrecisionLine struct {
 	Shots int64   `json:"shots"`
 	Hits  float64 `json:"hits"` // peut être fractionnaire (parts estimées du décodeur)
 	// Accuracy : touches / tirs, 0..1 (ADR 0006).
-	Accuracy    float64       `json:"accuracy"`
-	Approximate bool          `json:"approximate,omitempty"`
-	Head        PrecisionHead `json:"head"`
+	Accuracy    float64        `json:"accuracy"`
+	Approximate bool           `json:"approximate,omitempty"`
+	Head        PrecisionHead  `json:"head"`
+	Zones       PrecisionZones `json:"zones"`
 }
 
 // PrecisionMatchRef nomme un match du périmètre dans une note du bloc : la note écrit le nom de la carte.
@@ -64,9 +110,9 @@ type PrecisionMatchRef struct {
 type PrecisionBlock struct {
 	Total   PrecisionLine   `json:"total"`
 	Weapons []PrecisionLine `json:"weapons"`
-	// HeadCapable : capacité du titre à fournir la tête.
-	HeadCapable bool            `json:"head_capable"`
-	Detail      PrecisionDetail `json:"detail"`
+	// ZonesCapable : capacité du titre à fournir les zones touchées (la tête est une zone).
+	ZonesCapable bool            `json:"zones_capable"`
+	Detail       PrecisionDetail `json:"detail"`
 	// MatchCount : matchs du périmètre comptés dans « Toutes armes ».
 	MatchCount int `json:"match_count"`
 	// IncompleteMatches : matchs sans film lu entièrement, comptés dans « Toutes armes » seulement.
@@ -84,10 +130,17 @@ type WeaponPrecisionRow struct {
 	Hits float64
 	// Approx : tirs ou touches d'origine approximative (règle ajustée ou repli du décodeur).
 	Approx bool
-	// HeadHits : touches à la tête ; nil = têtes inconnues (jamais 0).
-	HeadHits *int64
+	// Zones : touches par zone, brutes du décodeur (non plafonnées, comme Hits) ; nil = zones inconnues
+	// (jamais 0).
+	Zones *WeaponZoneHits
 	// Sufficient : verdict du décodeur sur la lecture du joueur ; une ligne insuffisante ne sert pas.
 	Sufficient bool
+}
+
+// WeaponZoneHits porte les touches d'une ligne par zone du corps de la cible ; Unknown = touches dont le
+// film ne donne pas la zone.
+type WeaponZoneHits struct {
+	Head, Chest, Pelvis, LeftArm, RightArm, LeftLeg, RightLeg, Unknown float64
 }
 
 // MatchShotCounter est le compteur du jeu d'un joueur pour un match (tirs et touches de la feuille du
@@ -113,8 +166,8 @@ type PrecisionSeriesPoint struct {
 	MapLabel  string    `json:"map_label"`
 	Shots     int64     `json:"shots"`
 	Hits      float64   `json:"hits"`
-	// HeadHits et BaseHits : présents seulement quand les têtes du match sont connues et qu'au moins
-	// une touche d'arme à tête existe.
+	// HeadHits et BaseHits : présents seulement quand les zones du match sont connues et qu'au moins une
+	// touche porte une zone ; HeadHits = zone tête, BaseHits = touches du match aux zones connues.
 	HeadHits *int64   `json:"head_hits,omitempty"`
 	BaseHits *float64 `json:"base_hits,omitempty"`
 }
@@ -128,8 +181,8 @@ type PrecisionSeries struct {
 }
 
 // TrendsWeaponMonthCell est une case de mois de la carte « Précision par arme » de Tendances.
-// Value existe dès 5 matchs ; Shots et Hits décrivent les matchs du mois (pour une case de têtes :
-// tirs de ces matchs et touches des armes à tête).
+// Value existe dès 5 matchs ; Shots et Hits décrivent les matchs du mois (pour une case de têtes ou de
+// zone : tirs de ces matchs et touches de la zone).
 type TrendsWeaponMonthCell struct {
 	Value   *float64 `json:"value,omitempty"`
 	Z       *float64 `json:"z,omitempty"`
@@ -157,11 +210,33 @@ type TrendsWeaponCells struct {
 }
 
 // TrendsWeaponRow est une ligne de la carte « Précision par arme » (WeaponID vide = « Toutes armes »).
-// Heads est absent quand HeadState vaut no_head ou unavailable.
+// Heads est absent quand HeadState vaut unavailable.
 type TrendsWeaponRow struct {
 	WeaponID  string             `json:"weapon_id,omitempty"`
 	Label     string             `json:"label"`
 	HeadState PrecisionHeadState `json:"head_state"`
 	Accuracy  TrendsWeaponCells  `json:"accuracy"`
 	Heads     *TrendsWeaponCells `json:"heads,omitempty"`
+}
+
+// TrendsZonesWeapon est une arme proposée par la liste « Arme » de la carte « Zones touchées ».
+type TrendsZonesWeapon struct {
+	WeaponID string `json:"weapon_id"`
+	Label    string `json:"label"`
+}
+
+// TrendsZoneRow est la ligne d'une zone (clé de PrecisionZoneKeys) : la case porte la part de la zone
+// dans les touches des matchs aux zones connues de la période (Hits = touches de la zone).
+type TrendsZoneRow struct {
+	Zone  string            `json:"zone"`
+	Cells TrendsWeaponCells `json:"cells"`
+}
+
+// TrendsWeaponZones est la carte « Zones touchées » de Tendances pour une arme (WeaponID vide = « Toutes
+// armes »). State vaut « unknown » quand aucune case n'a de valeur faute de zones.
+type TrendsWeaponZones struct {
+	Weapons          []TrendsZonesWeapon `json:"weapons"`
+	SelectedWeaponID string              `json:"selected_weapon_id"`
+	State            PrecisionZoneState  `json:"state"`
+	Rows             []TrendsZoneRow     `json:"rows"`
 }

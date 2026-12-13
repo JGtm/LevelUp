@@ -106,8 +106,7 @@ func (d *Data) Input(xuid string, matches []weaponprecision.ScopeMatch) weaponpr
 		Matches:        matches,
 		Rows:           d.rows,
 		Counters:       d.counters,
-		Headless:       d.headless,
-		HeadsAvailable: d.headsAvailable,
+		ZonesAvailable: d.headsAvailable,
 		Label: func(id string) (string, bool) {
 			l, ok := d.labels[id]
 			return l, ok

@@ -55,10 +55,18 @@ const (
 func precRow(match, weapon, label string, shots int64, hits float64, head *int64) port.WeaponAccuracyMatchRow {
 	return port.WeaponAccuracyMatchRow{
 		WeaponPrecisionRow: domain.WeaponPrecisionRow{
-			MatchID: match, XUID: precXUID, WeaponID: weapon, Shots: shots, Hits: hits, HeadHits: head, Sufficient: true,
+			MatchID: match, XUID: precXUID, WeaponID: weapon, Shots: shots, Hits: hits, Zones: zonesFromHead(head, hits), Sufficient: true,
 		},
 		Label: label, Class: domain.FragClassShoulder,
 	}
+}
+
+// zonesFromHead range les touches à la tête d'une ligne de test en zones : tête, le reste au torse.
+func zonesFromHead(head *int64, hits float64) *domain.WeaponZoneHits {
+	if head == nil {
+		return nil
+	}
+	return &domain.WeaponZoneHits{Head: float64(*head), Chest: hits - float64(*head)}
 }
 
 func precCounter(match string, shots, hits int64) domain.MatchShotCounter {
@@ -116,8 +124,8 @@ func TestSessionPrecision_Halo5(t *testing.T) {
 	if p.MatchCount != 2 || p.Total.Shots != 270 || p.Detail != domain.PrecisionDetailAvailable {
 		t.Errorf("bloc inattendu : %+v", p)
 	}
-	if p.HeadCapable || p.Total.Head.State != domain.PrecisionHeadUnavailable {
-		t.Errorf("Halo 5 : têtes indisponibles attendues, got %+v / %v", p.HeadCapable, p.Total.Head.State)
+	if p.ZonesCapable || p.Total.Head.State != domain.PrecisionHeadUnavailable {
+		t.Errorf("Halo 5 : têtes indisponibles attendues, got %+v / %v", p.ZonesCapable, p.Total.Head.State)
 	}
 	if len(p.Weapons) != 2 || p.Weapons[0].Label != "BR75" {
 		t.Errorf("armes par volume de tirs : %+v", p.Weapons)
@@ -133,7 +141,7 @@ func TestSessionPrecision_HaloInfiniteTetes(t *testing.T) {
 	svc.attachSessionFragDistribution(context.Background(), entry, nil, precStatsRows())
 
 	p := entry.Precision
-	if p == nil || !p.HeadCapable {
+	if p == nil || !p.ZonesCapable {
 		t.Fatalf("bloc à têtes attendu : %+v", p)
 	}
 	var br *domain.PrecisionLine

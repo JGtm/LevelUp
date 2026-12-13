@@ -75,12 +75,12 @@ func TestWeaponAccuracyRepo_ByMatch_ReunitLesIdentifiantsEtGardeLesTetes(t *test
 		t.Fatalf("%d lignes, attendu 3 (Bandit et arme hors registre de mf1, arme hors registre de mf2) : %+v", len(rows), rows)
 	}
 	b := by[k{"mf1", "hinf_bandit"}]
-	if b.Shots != 40 || b.Hits != 20.25 || b.HeadHits == nil || *b.HeadHits != 5 || !b.Sufficient || b.Label != "Bandit EVO" {
-		t.Errorf("Bandit mf1 = %+v, attendu 40 tirs, 20,25 touches, 5 têtes, suffisant, libellé résolu", b)
+	if b.Shots != 40 || b.Hits != 20.25 || !b.Sufficient || b.Label != "Bandit EVO" {
+		t.Errorf("Bandit mf1 = %+v, attendu 40 tirs, 20,25 touches, suffisant, libellé résolu", b)
 	}
 	br := by[k{"mf1", "0x1234567890ABCDEF"}]
-	if br.Shots != 20 || br.HeadHits != nil || br.Label != "" {
-		t.Errorf("Arme hors registre mf1 = %+v, attendu 20 tirs, têtes inconnues (nil), sans libellé (hors registre)", br)
+	if br.Shots != 20 || br.Label != "" {
+		t.Errorf("Arme hors registre mf1 = %+v, attendu 20 tirs, sans libellé (hors registre)", br)
 	}
 	if ins := by[k{"mf2", "0x1234567890ABCDEF"}]; ins.Sufficient || ins.Shots != 12 {
 		t.Errorf("Arme hors registre mf2 = %+v, attendu transmise et insuffisante", ins)
@@ -101,7 +101,7 @@ func TestWeaponAccuracyRepo_ByMatch_LigneNativeSansTetes(t *testing.T) {
 		t.Fatalf("%d lignes, attendu 2 (armes 42 et 100 de m1) : %+v", len(rows), rows)
 	}
 	for _, r := range rows {
-		if r.HeadHits != nil || !r.Sufficient || r.Approx || r.XUID != pTestXUID || r.MatchID != "m1" {
+		if !r.Sufficient || r.Approx || r.XUID != pTestXUID || r.MatchID != "m1" {
 			t.Errorf("ligne native = %+v, attendu sans têtes, suffisante, exacte", r)
 		}
 	}

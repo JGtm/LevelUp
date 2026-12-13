@@ -22,11 +22,8 @@ type Input struct {
 	Matches  []ScopeMatch
 	Rows     []domain.WeaponPrecisionRow
 	Counters []domain.MatchShotCounter
-	// Headless : armes SANS tête du titre (liste figée de son manifeste), mêmes clés que
-	// WeaponPrecisionRow.WeaponID. Toute arme absente est à tête : une arme neuve montre la part des têtes.
-	Headless map[string]bool
-	// HeadsAvailable : le titre fournit la tête (faux pour Halo 5).
-	HeadsAvailable bool
+	// ZonesAvailable : le titre fournit les zones touchées, donc la tête (faux pour Halo 5).
+	ZonesAvailable bool
 	// Label résout le libellé d'une arme dans la langue de la requête ; false écarte l'arme (sans
 	// libellé, ou classe sans précision). nil = l'identifiant sert de libellé.
 	Label func(weaponID string) (string, bool)
@@ -34,9 +31,13 @@ type Input struct {
 
 // weaponCell est le cumul d'une arme sur un match, touches déjà plafonnées.
 type weaponCell struct {
-	shots  int64
-	hits   float64
-	head   float64
+	shots int64
+	hits  float64
+	// zones : touches par zone, réduites du même facteur que les touches plafonnées (D-5) ; seules les
+	// lignes à zones y comptent.
+	zones zoneVec
+	// zoned : au moins une ligne cumulée porte des zones.
+	zoned  bool
 	approx bool
 }
 
@@ -47,10 +48,10 @@ type matchData struct {
 	hasRows bool
 	// sufficient : au moins une ligne d'arme suffisante.
 	sufficient bool
-	// headKnown : au moins une ligne suffisante porte une valeur de têtes.
-	headKnown bool
-	counter   *domain.MatchShotCounter
-	weapons   map[string]*weaponCell
+	// zonesKnown : au moins une ligne suffisante porte des zones.
+	zonesKnown bool
+	counter    *domain.MatchShotCounter
+	weapons    map[string]*weaponCell
 	// ids : armes dans l ordre de première apparition (sommes à ordre fixe).
 	ids []string
 }
@@ -98,8 +99,8 @@ func (md *matchData) addRow(r *domain.WeaponPrecisionRow, label func(string) (st
 		return
 	}
 	md.sufficient = true
-	if r.HeadHits != nil {
-		md.headKnown = true
+	if r.Zones != nil {
+		md.zonesKnown = true
 	}
 	if label != nil {
 		if _, ok := label(r.WeaponID); !ok {
@@ -117,8 +118,9 @@ func (md *matchData) addRow(r *domain.WeaponPrecisionRow, label func(string) (st
 	c.shots += shots
 	c.hits += capped
 	c.approx = c.approx || r.Approx || r.Hits > float64(shots)
-	if r.HeadHits != nil {
-		c.head += math.Min(float64(max(*r.HeadHits, 0)), capped)
+	if r.Zones != nil {
+		c.zoned = true
+		c.zones = c.zones.plus(vecOf(r.Zones).scaled(capFactor(r.Hits, capped)))
 	}
 }
 
@@ -140,16 +142,23 @@ func (md *matchData) totals() matchTotals {
 	return t
 }
 
-// headBase retourne, pour un match aux têtes connues, les têtes et les touches des armes à tête (toute arme
-// hors de `headless`), puis les touches de toutes les armes.
-func (md *matchData) headBase(headless map[string]bool) (head, base, all float64) {
+// zoneSum retourne les touches par zone du match pour une arme (weaponID vide = toutes les armes à
+// libellé), sur les seules lignes à zones ; zéro si le match n'a pas ses zones connues.
+func (md *matchData) zoneSum(weaponID string) zoneVec {
+	var v zoneVec
+	if !md.zonesKnown {
+		return v
+	}
+	if weaponID != "" {
+		if c := md.weapons[weaponID]; c != nil && c.zoned {
+			v = c.zones
+		}
+		return v
+	}
 	for _, id := range md.ids {
-		c := md.weapons[id]
-		all += c.hits
-		if !headless[id] {
-			head += c.head
-			base += c.hits
+		if c := md.weapons[id]; c.zoned {
+			v = v.plus(c.zones)
 		}
 	}
-	return head, base, all
+	return v
 }

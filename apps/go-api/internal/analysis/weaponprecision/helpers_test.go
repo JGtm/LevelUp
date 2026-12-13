@@ -32,10 +32,15 @@ func scope(ids ...string) []ScopeMatch {
 	return out
 }
 
-func row(match, weapon string, shots int64, hits float64, head *int64) domain.WeaponPrecisionRow {
+func row(match, weapon string, shots int64, hits float64, zones *domain.WeaponZoneHits) domain.WeaponPrecisionRow {
 	return domain.WeaponPrecisionRow{
-		MatchID: match, XUID: testXUID, WeaponID: weapon, Shots: shots, Hits: hits, HeadHits: head, Sufficient: true,
+		MatchID: match, XUID: testXUID, WeaponID: weapon, Shots: shots, Hits: hits, Zones: zones, Sufficient: true,
 	}
+}
+
+// zh range des zones : tête, torse, puis le reste en « sans zone ».
+func zh(head, chest, none float64) *domain.WeaponZoneHits {
+	return &domain.WeaponZoneHits{Head: head, Chest: chest, Unknown: none}
 }
 
 func counter(match string, shots, hits int64) domain.MatchShotCounter {
@@ -45,7 +50,7 @@ func counter(match string, shots, hits int64) domain.MatchShotCounter {
 func infinite(matches []ScopeMatch, rows []domain.WeaponPrecisionRow, counters []domain.MatchShotCounter) Input {
 	return Input{
 		XUID: testXUID, Matches: matches, Rows: rows, Counters: counters,
-		Headless: map[string]bool{needler: true}, HeadsAvailable: true,
+		ZonesAvailable: true,
 	}
 }
 
