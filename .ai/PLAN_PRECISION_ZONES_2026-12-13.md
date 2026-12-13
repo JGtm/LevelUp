@@ -1,8 +1,7 @@
 # Plan : zones touchées (silhouette, barre décomposée, tête lue dans les zones)
 
-Date : 2026-12-13. Étape 0 faite le même jour (annexe `.ai/annexes_precision_zones/etape0.md`). Plan à valider par le
-user avant le lancement des pistes ; les trois questions de la section 1.3 ont une réponse par défaut qui s'applique
-sans contre-ordre.
+Date : 2026-12-13. Étape 0 faite le même jour (annexe `.ai/annexes_precision_zones/etape0.md`). Plan accepté par le user le
+2026-12-13 (« vas y go », réponses à Q1 et Q3 en section 1.3).
 Contrat d'exécution : skill `plan-execution` (avec `levelup-plan`). Ce plan fait foi sur la maquette pour tout ce
 qu'il écrit ; pour le reste, la maquette fait foi.
 
@@ -122,6 +121,8 @@ Branche d'intégration : `feat/precision-zones` (worktree `LevelUp-wt-zones`), t
 
 ### 1.3 Questions au user
 
+**Réponses du user (2026-12-13)** : Q1 = liste retirée (« on cherche juste à dire où vont les touches, bonus ou non. Si ça touche la tête ça touche la tête ») ; Q3 = barre découpée partout. Q2 : réponse par défaut. D-6, D-7 et D-12 sont donc tranchées.
+
 Aucune ne bloque le lancement : la réponse par défaut s'applique. Une réponse contraire avant B2 et F2 ne coûte rien ;
 après, elle coûte la reprise indiquée.
 
@@ -181,7 +182,7 @@ F5, les intégrations et la clôture se font dans `LevelUp-wt-zones`. Caches Go 
 worktree : vérifier qu'il ne contient aucune jonction (règle de la mémoire du projet), dans un tour à part.
 
 Coût annoncé : 7 agents Sonnet, 1 Haiku, 2 relecteurs Sonnet, 1 Fable (revue finale). Aucun workflow multi-agents.
-Accord du user à demander avant le lancement.
+Accord du user donné le 2026-12-13.
 
 ## 3. Contrats fixés avant de coder
 

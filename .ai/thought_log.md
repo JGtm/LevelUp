@@ -1,3 +1,9 @@
+## [2026-12-13] Zones touchées : étape 0 et plan - En cours
+
+- **Décision technique** (user, 13/12 : « vas y go ») : les zones du corps se codent dans la 8.3.0, branche `feat/precision-zones`. Le user ne les avait jamais repoussées ; le report venait d'une session tierce, noté à tort comme sa décision dans le plan précédent. Réponses du user : la tête = là où vont les touches, bonus ou non (liste figée des armes sans tête retirée) ; barre découpée par zone partout.
+- **Résultats observés** : étape 0 par Fable (`.ai/annexes_precision_zones/etape0.md`) : dix rejeux à zones sur le poste ; 91,4 % des touches ont une zone ; zone tête = 8,5 fois la catégorie `Headshot` (BR75 34,0 % contre 4,6 %) ; aucun repli sur `Headshot`.
+- **Conclusion / prochaine étape** : pistes B1 (données), B2 (calcul) et F1 (silhouette) lancées en parallèle.
+
 ## [2026-12-13] Précision : l'Avenger compte la tête - Complété
 
 - **Décision technique** (user, 13/12 : « c'est une SMG donc des têtes sont possibles ») : le MA5K Avenger quitte la liste figée des armes sans tête, sous ses deux clés (registre et identifiant de film). Le Mutilateur reste sans tête (arme explosive, comme le M41, le Crémateur et l'Hydra).
