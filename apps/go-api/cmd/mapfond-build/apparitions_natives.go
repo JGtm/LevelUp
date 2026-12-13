@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
-	"os"
 	"sort"
 	"strings"
 
@@ -26,12 +25,6 @@ import (
 // rayon de rattachement d'une vie à un point que le rejeu utilise (`SPAWN_ATTACH_RADIUS_M`).
 const rayonMemePointApparition = 2.0
 
-// apparitionsNativesRefusees : les cartes natives dont les points ont été mesurés faux, avec le motif. Une carte
-// listée reste sans point. L'entrée porte la date de la mesure ; la retirer quand une nouvelle mesure la contredit.
-var apparitionsNativesRefusees = map[string]string{
-	"forest": "points mesurés faux le 2026-12-13 : 12 points, 4 % des vies rattachées à un point, cap médian écarté de 64° (ADR 0048)",
-}
-
 // varianteNativeLue : une variante lisible d'un asset de la carte, avec ses points et son compte de fermants étiquetés.
 type varianteNativeLue struct {
 	id       string
@@ -40,7 +33,7 @@ type varianteNativeLue struct {
 }
 
 // ajouteApparitionsNative pose, dans le sidecar publié d'une carte native, les points de ses variantes. Une carte
-// sans variante lisible, ou refusée, est laissée intacte avec sa raison dans le bilan.
+// sans variante lisible est laissée intacte avec sa raison dans le bilan.
 func (e *environnement) ajouteApparitionsNative(ctx context.Context, c cible, b *bilanSeul) {
 	pts, err := e.apparitionsDeNative(ctx, c)
 	if err == nil {
@@ -62,11 +55,8 @@ func (e *environnement) apparitionsDeCuisson(ctx context.Context, c cible) []map
 }
 
 // apparitionsDeNative rend les points de la carte native `c`. Une erreur qui satisfait os.ErrNotExist dit pourquoi la
-// carte reste sans point (carte refusée, ou aucune variante lisible : chaque asset est nommé avec sa raison).
+// carte reste sans point (aucune variante lisible : chaque asset est nommé avec sa raison).
 func (e *environnement) apparitionsDeNative(ctx context.Context, c cible) ([]mapfondsidecar.MapBackgroundSpawn, error) {
-	if motif, refusee := apparitionsNativesRefusees[c.cle]; refusee {
-		return nil, fmt.Errorf("points d'apparition refusés pour %s, %s : %w", c.cle, motif, os.ErrNotExist)
-	}
 	lues, raisons := e.lisVariantesDeNative(ctx, c)
 	if len(lues) == 0 {
 		return nil, fmt.Errorf("%w : aucune variante lisible (%s)", errVarianteNativeIllisible, strings.Join(raisons, " ; "))

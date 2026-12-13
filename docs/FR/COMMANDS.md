@@ -1038,8 +1038,8 @@ CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --forge=false --maps
   porte le plus de fermants étiquetés par mode sert de base (celle du plan par mode), complétée des points des autres
   variantes qui ne sont pas à moins de 2 m d'un point déjà gardé (règle mesurée sur les rejeux, ADR 0048). Une carte
   sans sidecar, ou dont aucun asset ne publie de variante, est laissée intacte et le journal nomme chaque asset avec sa
-  raison (7 des 35 assets natifs ne publient pas de `map.mvar` : la carte `btb_engine` reste sans point) ; `forest` est
-  refusée (ses points ont été mesurés faux). Une variante sans point d'apparition retire le champ.
+  raison (7 des 35 assets natifs ne publient pas de `map.mvar` : la carte `btb_engine` reste sans point). Une
+  variante sans point d'apparition retire le champ.
 - Crédit : le type et l'axe sont lus comme le fait libfilmshell (Den Delimarsky, OpenSpartan, MIT), voir l'ADR 0048.
 - Lancer `go run ./cmd/mapfond-webp -convertir` ensuite seulement si des images ont été cuites ; ce geste ne change aucune image.
 

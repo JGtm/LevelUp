@@ -123235,3 +123235,10 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 - **Colonnes** : gardées en base sans écrivain ni lecteur. DuckDB 1.5.6 refuse `DROP COLUMN` (Dependency Error) sur une table à clé primaire et index, ce que sont `match_usage_players` et `match_usage_films`.
 - **Révisions** : `UsageLevelUpRev` lu4, `roletimeline.Rev` 3 ; les valeurs lu3 et 2 ont été rangées en base, donc ne sont pas réutilisées. Rattrapage : `levelup backfill-usage-summary` et `backfill-role-timeline`.
 - **A2** : le constat (film illisible après recuisson, retombée sur l'ancien compte) ne concernait que les éliminations parfaites du film ; éteint par A1.
+
+## [2026-12-13] Points d'apparition de Forest servis malgré la mesure - Complété
+
+- **Décision** : le user veut les points de Forest (message du 13/12, « Oui » à la question). Le refus par carte (`apparitionsNativesRefusees`) est retiré avec son test : la liste devenait vide.
+- **Résultat** : `forest.json` gagne 12 points, seul le champ `spawns` change (vérifié par comparaison des champs). Variantes rapatriées sans jeton (`mapnav-fetch -fichier map.mvar`, 2 assets). Mesure du matin inchangée : 4 % des vies rattachées, cap médian écarté de 64°.
+- **Gates** : tests `cmd/mapfond-build` et `internal/mapfondsidecar` verts, golangci 0.
+- **Suite** : vérification à l'écran (ligne des points d'apparition), le user juge Forest.
