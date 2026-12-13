@@ -3,6 +3,7 @@ package importstore
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/persist"
@@ -127,41 +128,44 @@ func (s *postImportSession) RecomputeLUSR(ctx context.Context, xuid string) (int
 		sync.MedalExploitOption(s.paths.Metadata, xuid))
 }
 
-// ComputePerfScores calcule les notes de performance du joueur.
+// ComputePerfScores calcule les notes de performance du joueur. Le verrou du joueur n'est tenu que pour la
+// rafale d'écriture finale : la lecture de l'historique et le calcul se font sans lui (sync.ComputePerformanceScoresEntreRafales).
 func (s *postImportSession) ComputePerfScores(ctx context.Context, xuid string, force bool) (int, error) {
 	hold, err := s.holdPlayerWrite(ctx, "perf_scores")
 	if err != nil {
 		return 0, err
 	}
 	defer hold.Release()
-	shared, release, err := s.acquireShared(ctx, "perf_scores")
-	if err != nil {
-		return 0, err
+	n, err := sync.ComputePerformanceScoresEntreRafales(ctx, sync.PerfScoresEntreRafales{
+		Provider: s.provider, SharedPath: s.paths.Shared, PlayerDB: s.player, Hold: hold, Xuid: xuid, Force: force,
+	})
+	var lecture *sync.ErreurLectureShared
+	if errors.As(err, &lecture) {
+		return 0, &port.OpenSpartanStageError{Stage: "perf_scores_acquire", Err: err}
 	}
-	defer release()
-	return sync.BatchComputePerformanceScores(ctx, s.player, shared, xuid, force)
+	return n, err
 }
 
-// BackfillCitations recalcule les citations des matchs donnés. shared_pve est ouvert en lecture seule et
-// passé au pipeline pour que les citations pve_stat (Firefight) soient calculées ; absent, l'étape est
-// dégradée.
+// BackfillCitations recalcule les citations des matchs donnés, une rafale d'écriture par match : le verrou du
+// joueur est rendu pendant la lecture et le calcul, repris pour écrire un match, puis rendu
+// (sync.BackfillMatchCitationsEntreRafales). shared_pve est ouvert en lecture seule et passé au pipeline pour que
+// les citations pve_stat (Firefight) soient calculées ; absent, l'étape est dégradée.
 func (s *postImportSession) BackfillCitations(ctx context.Context, xuid string, matchIDs []string) error {
 	hold, err := s.holdPlayerWrite(ctx, "citations")
 	if err != nil {
 		return err
 	}
 	defer hold.Release()
+	hold.Yield(ctx, "citations_preparation")
 	meta, releaseMeta, err := sync.AcquireMetadataWriterStandalone(ctx, s.paths.Metadata)
 	if err != nil {
 		return &port.OpenSpartanStageError{Stage: "open_metadata", Err: err}
 	}
 	defer releaseMeta()
-	shared, release, err := s.acquireShared(ctx, "citations")
-	if err != nil {
-		return err
-	}
-	defer release()
 	pve := sync.OpenPveReadForCitations(ctx, s.paths.PVE)
 	defer pve.Close()
-	return sync.BackfillMatchCitations(ctx, meta, shared, s.player, pve, xuid, matchIDs)
+	return sync.BackfillMatchCitationsEntreRafales(ctx, sync.CitationsEntreRafales{
+		MetadataDB: meta, PlayerDB: s.player, Provider: s.provider, SharedPath: s.paths.Shared,
+		PVE: pve, Xuid: xuid, MatchIDs: matchIDs, Hold: hold,
+	})
 }

@@ -18,10 +18,12 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/persist"
 	"levelup/go-api/internal/platform/dblease"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
@@ -260,4 +262,94 @@ func (e *SyncEngine) reopenForPostSync(ctx context.Context, result *domain.SyncR
 	return postDrainHandles{
 		playerDB: postPH.SQLDb(), hold: hold, shared: NewPinnedSharedAccess(postSDB), pinnedShared: postSDB,
 	}, closeAll
+}
+
+// ── Notes de performance par rafales d'écriture ────────────────────────────────────────────
+
+// perfRun : les entrées d'un calcul des notes de performance d'un joueur.
+type perfRun struct {
+	xuid  string
+	medal map[string]float64
+	force bool
+	// avantEcriture, quand il n'est pas nil, est appelé avant chaque écriture de la base du joueur ; il peut
+	// rendre l'accès à la base partagée et reprendre le verrou du joueur. Une erreur arrête le calcul : rien
+	// n'est écrit. Idempotent : appelé plus d'une fois par calcul.
+	avantEcriture func(ctx context.Context) error
+}
+
+// ecrire appelle avantEcriture s'il existe.
+func (r perfRun) ecrire(ctx context.Context) error {
+	if r.avantEcriture == nil {
+		return nil
+	}
+	return r.avantEcriture(ctx)
+}
+
+// BatchComputePerformanceScores calcule les notes de performance du joueur sur un handle partagé et un
+// handle joueur déjà tenus par l'appelant (voir batchComputePerformanceScores).
+func BatchComputePerformanceScores(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string, force bool) (int, error) {
+	return batchComputePerformanceScores(ctx, playerDB, sharedDB, xuid, nil, force)
+}
+
+// ErreurLectureShared : la base partagée n'a pas pu être ouverte en lecture pour une étape. L'appelant la
+// reconnaît par errors.As pour nommer l'étape ; le texte est celui de la cause.
+type ErreurLectureShared struct{ Err error }
+
+func (e *ErreurLectureShared) Error() string { return e.Err.Error() }
+func (e *ErreurLectureShared) Unwrap() error { return e.Err }
+
+// PerfScoresEntreRafales : les entrées du calcul des notes de performance d'un joueur dont le verrou
+// d'écriture est tenu par Hold.
+type PerfScoresEntreRafales struct {
+	Provider   sharedprovider.Provider // nil : lecture du fichier partagé par OpenReadForQuery
+	SharedPath string
+	PlayerDB   *sql.DB
+	Hold       *playerhold.Hold // tenue du verrou du joueur, prise par l'appelant ; rendue par lui à la fin
+	Xuid       string
+	Force      bool
+}
+
+// ComputePerformanceScoresEntreRafales calcule les notes de performance en rendant le verrou du joueur pendant
+// la lecture et le calcul, qui n'écrivent pas sa base : un autre écrivain passe pendant ce temps. Le verrou est
+// repris, derrière ceux qui attendaient, pour la seule rafale d'écriture (notes, puis nettoyage des notes
+// orphelines) ; la base partagée est alors déjà rendue, ce qui garde l'ordre de prise (verrou du joueur, puis
+// base partagée) et évite l'attente croisée. Une reprise refusée n'écrit rien et rend l'erreur.
+func ComputePerformanceScoresEntreRafales(ctx context.Context, in PerfScoresEntreRafales) (int, error) {
+	in.Hold.Yield(ctx, "perf_scores_lecture")
+	shared, release, err := acquireSharedReaderStandalone(ctx, in.Provider, in.SharedPath)
+	if err != nil {
+		return 0, &ErreurLectureShared{Err: err}
+	}
+	rendre := sync.OnceFunc(release)
+	defer rendre()
+	return runPerfBatch(ctx, in.PlayerDB, shared, perfRun{
+		xuid: in.Xuid, force: in.Force,
+		avantEcriture: func(ctx context.Context) error {
+			rendre()
+			return in.Hold.Resume(ctx, "perf_scores_ecriture")
+		},
+	})
+}
+
+// perfUpdate : la note et la chaîne d'un match, accumulées en mémoire avant l'écriture.
+type perfUpdate struct {
+	MatchID string
+	Score   float64
+	Chain   string
+}
+
+// flushPerfUpdates écrit les notes accumulées en une instruction (PostSyncEnrichmentPersister, ADR 0019).
+func flushPerfUpdates(ctx context.Context, playerDB *sql.DB, updates []perfUpdate) error {
+	rows := make([]persist.EnrichmentMultiColumnUpdate, 0, len(updates))
+	for _, u := range updates {
+		rows = append(rows, persist.EnrichmentMultiColumnUpdate{
+			MatchID: u.MatchID,
+			Fields:  map[string]any{"performance_score": u.Score, "performance_chain": u.Chain},
+		})
+	}
+	if _, err := persist.NewPostSyncEnrichmentPersister(playerDB).BatchUpdateMulti(ctx, rows); err != nil {
+		slog.ErrorContext(ctx, "batchComputePerformanceScores: BatchUpdateMulti échoué", "batch_size", len(rows), "err", err)
+		return fmt.Errorf("batchComputePerformanceScores: écriture des notes: %w", err)
+	}
+	return nil
 }
