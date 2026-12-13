@@ -295,8 +295,9 @@ go run ./cmd/levelup backfill-flag-grabs-net [--force] [--match ID] [--limit N] 
 #    Gated on the film.weapon_accuracy capability; the hits per body zone (zone_* columns, head included) are
 #    written only when the title also has film.weapon_hit_zones, otherwise they stay NULL ("unknown", never 0).
 #    Zones come from the per-weapon breakdown (schema 156 onwards): an artifact of an older schema writes
-#    nothing (counted "old schema"; its rows already read as "zones unknown"), and a regenerated replay writes
-#    its zones through the generation chain. The old head_hits column has no writer and no reader.
+#    nothing when its match already has rows (counted "old schema"; they already read as "zones unknown"), and
+#    is written WITHOUT zones when the match has none yet (so a match without a film keeps its per-weapon
+#    breakdown); a regenerated replay writes its zones through the generation chain. The old head_hits column has no writer and no reader.
 #    Resume is by PROJECTION REVISION: every row carries the revision that wrote it (projection_rev), a match
 #    whose latest pass already carries the current revision is skipped, and a full pass stores the revision
 #    in the shared sync_meta (key weapon_accuracy_revision). The same catch-up runs by itself when the server

@@ -306,8 +306,9 @@ go run ./cmd/levelup backfill-flag-grabs-net [--force] [--match ID] [--limit N] 
 #    jamais écrit à zéro. Conditionnée par la capability film.weapon_accuracy ; les touches par ZONE du
 #    corps (colonnes zone_*, tête comprise) ne sont écrites que si le titre porte aussi film.weapon_hit_zones,
 #    sinon elles restent NULL (« inconnues », jamais 0). Les zones viennent du bilan par arme (schéma 156 et
-#    plus) : un artefact d'un schéma plus ancien n'écrit rien (compté « schéma ancien » ; ses lignes se
-#    lisent déjà « zones inconnues »), et un rejeu régénéré écrit ses zones par la chaîne de génération.
+#    plus) : un artefact d'un schéma plus ancien n'écrit rien quand son match a déjà des lignes (compté
+#    « schéma ancien » ; elles se lisent déjà « zones inconnues »), et s'écrit SANS zones quand le match n'en a
+#    aucune (un match sans film garde son détail par arme) ; un rejeu régénéré écrit ses zones par la chaîne de génération.
 #    L'ancienne colonne head_hits n'a plus d'écrivain ni de lecteur.
 #    La reprise se fait par RÉVISION DE PROJECTION : chaque ligne porte la révision qui l'a écrite
 #    (projection_rev), un match dont la dernière passe porte déjà la révision courante est sauté, et une
