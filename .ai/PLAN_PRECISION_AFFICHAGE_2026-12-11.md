@@ -638,11 +638,11 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
   laissé au user.
 - [x] 8.6 Lignes de vérification à l'écran ajoutées à l'artefact des vérifications du user (collection `verifs`), une
   par page et par état de 4.2 à 4.7.
-- [ ] 8.7 Revue finale (Fable) sur le diff cumulé contre `release/v8.3.0`.
+- [x] 8.7 Revue finale (Fable) sur le diff cumulé contre `release/v8.3.0`.
 - [ ] 8.8 Fusion dans `release/v8.3.0` (D-14), branches des pistes supprimées, caches dédiés nettoyés.
-- [ ] 8.9 `.ai/thought_log.md` (entrée de clôture), `.ai/BACKLOG.md` (entrée retirée, ligne dans « Récemment
+- [x] 8.9 `.ai/thought_log.md` (entrée de clôture), `.ai/BACKLOG.md` (entrée retirée, ligne dans « Récemment
   complété »), `.ai/REGISTRE_REPORTS.md` (reports éventuels), `.ai/project_map.md` si un paquet neuf.
-- [ ] 8.10 Gestes de production : aucun propre à ce chantier (rattrapage automatique au démarrage) ; à noter dans
+- [x] 8.10 Gestes de production : aucun propre à ce chantier (rattrapage automatique au démarrage) ; à noter dans
   `.ai/gestes_prod_8_3_0.md` que le premier démarrage en production relit les artefacts de rejeu (durée mesurée en
   0.12).
 
@@ -731,6 +731,7 @@ Revue adversariale du diff cumulé du front (Sonnet, une ronde), avec le tableau
 
 - 2026-12-13 — Revue adversariale du front (une ronde, Sonnet) : aucun P0 ; 20 lignes sur 22 tenues, C10 et C18 partielles. Corrigés (41146fed8e) : carte des Séries grisée après retour sur « Toutes armes », ligne grisée « film incomplet » dans la comparaison, infobulle des Séries quand `base_hits` vaut 0, nombres de l aide de Tendances, clé `approximate_hint` sans lecteur. Notés sans traitement (cas que le serveur ne sert pas, ou sans effet visible) : `RangeError` sur une date de match invalide (`precisionSeries.logic.ts`), carte des Séries vide pendant le premier chargement d une arme, capacité web `weapon_head_hits` sans `useCapability` (le bloc lit `head_capable`), « têtes 0 % » si `known` arrive sans `share`.
 - 2026-12-13 — Contrôle 8.5 sur les réponses réelles : les tirs par arme (film) additionnés dépassent le compteur du jeu sur 349 matchs « détail disponible » sur 944 (médiane 1 %, pire 14 %, ex. CTF `8b512df2`), et `base_hits` peut dépasser les touches du compteur. Conforme à D-12 (total = compteur, lignes d armes = film estimé, part et barre en rapports du film), aucune somme affichée : pas de correctif dans ce plan ; écart du décodeur à étudier hors plan. Vu aussi : `incomplete_matches[].map_label` vide dans la vue du match (non exigé) ; 29 sessions de la liste rendent 404 au détail (hors précision, non étudié).
+- 2026-12-13 — Revue finale (Fable) : aucun P0 ; P1-1 (lecture de toute la table à chaque page) et P1-2 (plafond de 20 armes en Sessions) corrigés avec P2-3, P2-4 et P2-5 (8c9f0482e9). Notés sans traitement : P2-1 seuil de 50 têtes, une arme peu jouée d'une petite base (bureau neuf, démo) s'affiche « sans tête » puis bascule quand la base grossit (décision du user demandée le 13/12 : liste figée dans la configuration ou calcul gardé) ; P2-2 les Séries recalculent toute la page au choix d'une arme (perf non mesurée) ; P2-6 seule la Synthèse lit `useCapability('weapon_accuracy')`, `MIN_WEAPON_MONTH_MATCHES` recopie le seuil Go ; P3 passe ancienne écrite après une neuve si un rejeu est régénéré pendant une rafale du rattrapage, Halo 5 sans ligne d'arme dirait « film non lu », case de Tendances identifiée par le libellé, films incomplets décidés par la capacité des têtes.
 ## 12. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-affichage` et de chaque branche de piste,

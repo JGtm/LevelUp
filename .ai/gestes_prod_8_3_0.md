@@ -399,3 +399,12 @@ Avant le déploiement sur l'instance hébergée : vérifier que le compte qui se
 mise en commun enregistré (`docker compose exec -T -u appuser levelup levelup pool-sharing list`, depuis `/opt/levelup`,
 lecture seule : état « granted » attendu pour ce compte). Sans accord, le suivi s'arrête au démarrage (l'accord est relu à
 chaque démarrage). Si l'accord manque : le demander au propriétaire du compte, jamais le poser à sa place.
+
+## Affichage de la précision (plan du 11 décembre, fusionné le 13 décembre)
+
+Aucun geste à faire. Au premier démarrage de la 8.3.0, le serveur ajoute la colonne des touches à la tête
+(migration au schéma 254), puis relit en tâche de fond les artefacts de rejeu du parc pour compter les têtes par arme.
+Ce rattrapage se fait par rafales de 100 matchs, s'arrête pendant une partie en cours et reprend au démarrage suivant
+s'il est interrompu. Sur le poste de développement : 2 050 matchs examinés au démarrage ; le remplissage initial de
+1 457 matchs avait pris 3 min 18 s. Surveiller dans le journal la ligne « précision par arme : rattrapage de révision
+terminé » (`illisibles` doit valoir 0). Rien ne s'affiche pour les têtes d'un match tant que le rattrapage ne l'a pas lu.
