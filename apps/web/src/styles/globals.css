@@ -227,6 +227,9 @@
   --animate-session-slide-down: session-slide-down 0.18s ease-out;
   --animate-session-slide-up: session-slide-up 0.18s ease-out;
   --animate-precision-reveal: precision-reveal 0.7s ease-out both;
+  --animate-zone-in: zone-in 0.55s ease-out both;
+  --animate-zone-swap: zone-swap 0.3s ease-out;
+  --animate-zone-fade: zone-fade 0.5s ease-out 0.4s both;
 }
 
 /* Seuils de colonnes des grilles de page : une grille lit la largeur de son conteneur, pas celle de
@@ -555,6 +558,18 @@
 @keyframes precision-reveal {
   from { clip-path: inset(-12px 100% -12px -12px); }
   to   { clip-path: inset(-12px -12px -12px -12px); }
+}
+
+/* Silhouette « Zones touchées » : fondu des zones à l'apparition, fondu court au changement d'arme, fondu des libellés
+   (aucune sous prefers-reduced-motion, classe motion-reduce:animate-none posée par le composant). */
+@keyframes zone-in {
+  from { opacity: 0; transform: scale(0.94); }
+}
+@keyframes zone-swap {
+  from { opacity: 0.5; }
+}
+@keyframes zone-fade {
+  from { opacity: 0; }
 }
 
 /*
