@@ -8,7 +8,7 @@ import {
   orderSquadPrecisionPlayers,
   resolveWeaponChoice,
   squadPrecisionContext,
-  squadPrecisionHeadCapable,
+  squadPrecisionZonesCapable,
   squadPrecisionRows,
   squadWeaponOptions,
 } from './squadPrecision.logic'
@@ -22,10 +22,10 @@ const line = (id: string | undefined, label: string, shots: number, hits: number
   zones: { state: 'unknown' },
   head: { state: 'known', head_hits: 5, share: 5 / hits, bar_share: 5 / hits },
 })
-const block = (detail: string, weapons: ReturnType<typeof line>[], headCapable = true) => ({
+const block = (detail: string, weapons: ReturnType<typeof line>[], zonesCapable = true) => ({
   total: line(undefined, '', 400, 160),
   weapons,
-  zones_capable: headCapable,
+  zones_capable: zonesCapable,
   detail,
   match_count: 14,
 })
@@ -88,15 +88,15 @@ describe('squadPrecisionRows (C17)', () => {
   })
 })
 
-describe('squadPrecisionHeadCapable (C20)', () => {
+describe('squadPrecisionZonesCapable (C20)', () => {
   it('Halo Infinite : la part des têtes existe ; Halo 5 : non', () => {
-    expect(squadPrecisionHeadCapable(PRECISION)).toBe(true)
+    expect(squadPrecisionZonesCapable(PRECISION)).toBe(true)
     const h5: SquadPrecision = {
       weapons: [{ label: 'Toutes armes' }],
       players: [{ gamertag: 'A', match_count: 3, block: block('available', [], false) }],
     }
-    expect(squadPrecisionHeadCapable(h5)).toBe(false)
-    expect(squadPrecisionHeadCapable(null)).toBe(false)
+    expect(squadPrecisionZonesCapable(h5)).toBe(false)
+    expect(squadPrecisionZonesCapable(null)).toBe(false)
   })
 })
 

@@ -15,7 +15,7 @@ import type { SquadText } from './i18n'
 import {
   resolveWeaponChoice,
   squadPrecisionContext,
-  squadPrecisionHeadCapable,
+  squadPrecisionZonesCapable,
   squadPrecisionRows,
   squadWeaponOptions,
 } from './squadPrecision.logic'
@@ -54,6 +54,6 @@ export function SquadPrecisionBlock({ precision, playerOrder, locale, t }: Squad
       </Select>
     ) : undefined
   return (
-    <PrecisionBlock headCapable={squadPrecisionHeadCapable(precision)} rows={rows} context={context} tools={tools} />
+    <PrecisionBlock zonesCapable={squadPrecisionZonesCapable(precision)} rows={rows} context={context} tools={tools} />
   )
 }

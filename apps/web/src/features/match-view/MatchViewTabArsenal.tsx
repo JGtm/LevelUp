@@ -58,6 +58,7 @@ import { MatchPositionsHeatmap } from './MatchPositionsHeatmap'
 import { arsenalPendingSlots, hasMatchFragData, hasPositions, useHasKillDistanceSection } from './blockPredicates'
 import type { MatchViewText } from './i18n'
 import { hasEquipmentEmpriseCard } from './matchEmprise.logic'
+import { matchPrecisionPlayerName } from './matchPrecision.logic'
 import { useMatchEmprise } from './useMatchEmprise'
 
 interface Props {
@@ -163,7 +164,13 @@ export function MatchViewTabArsenal({
       {showKillsWeaponsSection && (
         <DetailSection title={t.sectionKillsWeapons}>
           <MatchFragCard distribution={fragDistribution} tools={weaponTools} locale={locale} />
-          {hasPrecisionBlock(precision) && <MatchPrecisionCard block={precision} mapUI={mapUI} modeUI={modeUI} locale={locale} />}
+          {hasPrecisionBlock(precision) && <MatchPrecisionCard
+              block={precision}
+              mapUI={mapUI}
+              modeUI={modeUI}
+              playerName={matchPrecisionPlayerName(scoreboard, playerSlug)}
+              locale={locale}
+            />}
           {pending.killsWeapons ? (
             <AnalysisPendingSlot label={slotLabel} />
           ) : (

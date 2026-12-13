@@ -74,7 +74,7 @@ export function squadPrecisionRows(
 }
 
 /** La part des têtes existe pour le titre : au moins un joueur la porte (Halo Infinite). */
-export function squadPrecisionHeadCapable(precision: SquadPrecision | null | undefined): boolean {
+export function squadPrecisionZonesCapable(precision: SquadPrecision | null | undefined): boolean {
   return (precision?.players ?? []).some((p) => p.block.zones_capable)
 }
 

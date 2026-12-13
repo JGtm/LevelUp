@@ -12,13 +12,14 @@
 import type { CSSProperties } from 'react'
 
 import type { PrecisionZones } from '@/components/hitzones/hitZones.types'
+import type { PrecisionLine } from '@/lib/api/types'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import { zoneRampColor, type ZonePaletteKey, type ZoneStep, type ZoneTheme } from '@/lib/accessibility/zoneRamp'
 import type { Locale } from '@/lib/i18n/locale'
 
 import { clamp01, formatCount, formatPct, type PrecisionLineRow, type PrecisionRow } from './precisionBlock.logic'
 import { PRECISION_TEXT } from './precisionBlock.text'
-import { PRECISION_ZONE_ORDER, type PrecisionZonedLine, type PrecisionZoneKey } from './precisionZones.types'
+import { PRECISION_ZONE_ORDER, type PrecisionZoneKey } from './precisionZones.types'
 
 // ── État d'une ligne ────────────────────────────────────────────────────────
 
@@ -33,10 +34,9 @@ export type PrecisionZoneView =
 /** Marge d'arrondi des touches fractionnaires du décodeur : sous elle, « sans zone » vaut toutes les touches. */
 const HITS_EPSILON = 0.005
 
-/** Ce que la barre montre pour une ligne ; sans `zones` (API qui ne les sert pas), l'état de la tête décide. */
-export function precisionZoneView(line: PrecisionZonedLine): PrecisionZoneView {
+/** Ce que la barre montre pour une ligne : l'état de ses zones, avec leurs touches quand elles sont lues. */
+export function precisionZoneView(line: PrecisionLine): PrecisionZoneView {
   const zones = line.zones
-  if (!zones) return { state: line.head.state === 'unavailable' ? 'unavailable' : 'unknown' }
   if (zones.state === 'unavailable') return { state: 'unavailable' }
   const hits = zones.hits ?? 0
   if (zones.state !== 'known' || hits <= 0) return { state: 'unknown' }
@@ -60,7 +60,7 @@ export interface PrecisionBarSegment {
 }
 
 /** Segments de la barre, de gauche à droite ; le reste de la piste est le manqué. */
-export function precisionBarSegments(line: PrecisionZonedLine): PrecisionBarSegment[] {
+export function precisionBarSegments(line: PrecisionLine): PrecisionBarSegment[] {
   const accuracyPct = clamp01(line.accuracy) * 100
   const view = precisionZoneView(line)
   if (view.state === 'unavailable') return [{ kind: 'hit', widthPct: accuracyPct, separator: false }]
@@ -121,7 +121,7 @@ export const PRECISION_SEPARATOR_SHADOW = 'inset 2px 0 0 var(--card)'
 // ── Petit texte sous la valeur ──────────────────────────────────────────────
 
 /** Petit texte sous la valeur ; `dot` : carré de la couleur de tête devant. Titre sans zones : rien. */
-export function precisionCaption(line: PrecisionZonedLine, locale: Locale): { dot: boolean; text: string } | null {
+export function precisionCaption(line: PrecisionLine, locale: Locale): { dot: boolean; text: string } | null {
   const t = PRECISION_TEXT[locale]
   const view = precisionZoneView(line)
   switch (view.state) {

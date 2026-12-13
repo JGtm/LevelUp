@@ -14,7 +14,7 @@ import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
 import { PrecisionBlock } from './PrecisionBlock'
 import { precisionLineRow, precisionOffRow, type PrecisionRow } from './precisionBlock.logic'
-import type { PrecisionZonedLine } from './precisionZones.types'
+import type { PrecisionLine } from '@/lib/api/types'
 
 afterEach(() => useAppShellStore.setState({ locale: 'fr' }))
 
@@ -22,7 +22,7 @@ const PS = '\u00a0'
 const NB = '\u202f'
 
 /** BR75 du match classique de la maquette : 212 tirs, 91 touches, 26 à la tête, 8 sans zone. */
-const BR75: PrecisionZonedLine = {
+const BR75: PrecisionLine = {
   weapon_id: 'br75',
   label: 'BR75',
   shots: 212,
@@ -31,7 +31,7 @@ const BR75: PrecisionZonedLine = {
   head: { state: 'known', head_hits: 26, share: 26 / 91, bar_share: 26 / 91 },
   zones: { state: 'known', hits: 91, head: 26, chest: 30, pelvis: 5, left_arm: 6, right_arm: 6, left_leg: 5, right_leg: 5, none: 8 },
 }
-const TOTAL: PrecisionZonedLine = {
+const TOTAL: PrecisionLine = {
   label: '',
   shots: 1840,
   hits: 758,
@@ -40,7 +40,7 @@ const TOTAL: PrecisionZonedLine = {
   zones: { state: 'known', hits: 758, head: 129, chest: 300, pelvis: 60, left_arm: 50, right_arm: 50, left_leg: 50, right_leg: 50, none: 69 },
 }
 /** Arme dont toutes les touches sont « sans zone » (D-13). */
-const M41: PrecisionZonedLine = {
+const M41: PrecisionLine = {
   weapon_id: 'm41',
   label: 'M41',
   shots: 100,
@@ -50,7 +50,7 @@ const M41: PrecisionZonedLine = {
   head: { state: 'known', head_hits: 0, share: 0, bar_share: 0 },
   zones: { state: 'known', hits: 40, none: 40 },
 }
-const UNKNOWN_TOTAL: PrecisionZonedLine = {
+const UNKNOWN_TOTAL: PrecisionLine = {
   label: '',
   shots: 540,
   hits: 228,
@@ -58,7 +58,7 @@ const UNKNOWN_TOTAL: PrecisionZonedLine = {
   head: { state: 'unknown' },
   zones: { state: 'unknown' },
 }
-const H5_TOTAL: PrecisionZonedLine = {
+const H5_TOTAL: PrecisionLine = {
   label: '',
   shots: 1840,
   hits: 758,
@@ -66,16 +66,16 @@ const H5_TOTAL: PrecisionZonedLine = {
   head: { state: 'unavailable' },
   zones: { state: 'unavailable' },
 }
-const H5_BR: PrecisionZonedLine = { ...BR75, weapon_id: 'h5-br', label: 'BR', head: { state: 'unavailable' }, zones: { state: 'unavailable' } }
+const H5_BR: PrecisionLine = { ...BR75, weapon_id: 'h5-br', label: 'BR', head: { state: 'unavailable' }, zones: { state: 'unavailable' } }
 
-const totalRow = (line: PrecisionZonedLine, locale: 'fr' | 'en' = 'fr') =>
+const totalRow = (line: PrecisionLine, locale: 'fr' | 'en' = 'fr') =>
   precisionLineRow(line, locale, { key: 'total', label: locale === 'fr' ? 'Toutes armes' : 'All weapons' })
-const row = (line: PrecisionZonedLine) => precisionLineRow(line, 'fr')
+const row = (line: PrecisionLine) => precisionLineRow(line, 'fr')
 
 function renderBlock(opts: {
   rows?: PrecisionRow[]
-  total?: PrecisionZonedLine | null
-  headCapable?: boolean
+  total?: PrecisionLine | null
+  zonesCapable?: boolean
   layout?: 'full' | 'compare'
   notice?: string
   selectedKey?: string
@@ -84,7 +84,7 @@ function renderBlock(opts: {
   const total = opts.total === null ? null : totalRow(opts.total ?? TOTAL)
   return render(
     <PrecisionBlock
-      headCapable={opts.headCapable ?? true}
+      zonesCapable={opts.zonesCapable ?? true}
       total={total}
       rows={opts.rows ?? [row(BR75), row(M41)]}
       layout={opts.layout}
@@ -240,7 +240,7 @@ describe('Z15 — barre grise (inconnu), bleue (titre sans zones), grise « sans
   })
 
   it('titre sans zones (Halo 5) : un seul segment bleu', () => {
-    renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], headCapable: false })
+    renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], zonesCapable: false })
     for (const key of ['total', 'h5-br']) {
       const segs = segments(key)
       expect(segs).toHaveLength(1)
@@ -279,7 +279,7 @@ describe('Z16 — petit texte sous la valeur', () => {
   })
 
   it('Halo 5 : rien sous la valeur', () => {
-    renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], headCapable: false })
+    renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], zonesCapable: false })
     expect(screen.queryByTestId('precision-caption-total')).toBeNull()
     expect(screen.queryByTestId('precision-caption-h5-br')).toBeNull()
   })
@@ -323,7 +323,7 @@ describe('Z17 — légende', () => {
   })
 
   it('titre sans zones : « Touché », « Manqué »', () => {
-    renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], headCapable: false })
+    renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], zonesCapable: false })
     expect(legend()).toEqual(['Touché', 'Manqué'])
   })
 
@@ -359,7 +359,7 @@ describe('C8 — aide (i)', () => {
   })
 
   it('Halo 5, texte exact', () => {
-    renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], headCapable: false })
+    renderBlock({ total: H5_TOTAL, rows: [row(H5_BR)], zonesCapable: false })
     expect(openInfo()).toBe('Précision : touches sur tirs, d’après le compteur du jeu.')
   })
 
@@ -381,7 +381,7 @@ describe('C10 et Z18 — infobulles', () => {
 
   it('« Toutes armes » en anglais : la ligne des têtes ne parle plus d’armes à tête', () => {
     act(() => useAppShellStore.setState({ locale: 'en' }))
-    render(<PrecisionBlock headCapable total={totalRow(TOTAL, 'en')} rows={[]} />)
+    render(<PrecisionBlock zonesCapable total={totalRow(TOTAL, 'en')} rows={[]} />)
     fireEvent.mouseEnter(screen.getByTestId('precision-value-total'))
     expect(tipLines()).toEqual(['All weapons · 1,840 shots', 'Accuracy 41.2% (758 hits)', 'Heads 17% of hits (129)'])
   })
@@ -537,7 +537,7 @@ describe('cadre pointillé et pied', () => {
   })
 
   it('le pied (note des films incomplets d’une session) se pose sous les lignes', () => {
-    render(<PrecisionBlock headCapable total={totalRow(TOTAL)} rows={[]} footnote="Streets : film incomplet." />)
+    render(<PrecisionBlock zonesCapable total={totalRow(TOTAL)} rows={[]} footnote="Streets : film incomplet." />)
     expect(screen.getByTestId('precision-footnote').textContent).toBe('Streets : film incomplet.')
   })
 })

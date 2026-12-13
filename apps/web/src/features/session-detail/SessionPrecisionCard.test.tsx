@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_PRECISION_SORT, type PrecisionSort } from '@/components/precision/precisionBlock.logic'
+import { NO_ZONES_BLOCK, ZONED_BLOCK } from '@/components/precision/precisionZones.testutil'
 import type { PrecisionBlock, PrecisionLine } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 
@@ -168,5 +169,33 @@ describe('anglais', () => {
     render(<SessionPrecisionCard block={b} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: true }} startTime={START} compact={false} locale="en" />)
     expect(screen.getByText('session on December 10')).toBeInTheDocument()
     expect(screen.getByTestId('precision-footnote').textContent).toBe('Streets: incomplete film, counted in “All weapons” only.')
+  })
+})
+
+describe('Z22 / Z23 — barre décomposée, pas de silhouette', () => {
+  const noSilhouette = () => {
+    expect(screen.queryByTestId('hit-zones-card')).toBeNull()
+    expect(document.querySelectorAll('[aria-pressed]')).toHaveLength(0)
+  }
+
+  it.each([false, true])('zones lues (comparaison : %s) : segments par zone dans l’ordre, aucune carte ni sélection', (compact) => {
+    render(<Column block={ZONED_BLOCK} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: true }} compact={compact} />)
+    const kinds = [...screen.getByTestId('precision-bar-br75').querySelectorAll<HTMLElement>('[data-segment]')].map((s) => s.dataset.segment)
+    expect(kinds).toEqual(['head', 'chest', 'pelvis', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'none'])
+    noSilhouette()
+  })
+
+  it('comparaison : l’ordre commun et les lignes grisées restent', () => {
+    const b = block([w('br75', 'BR75', 200, 90)])
+    render(<Column block={b} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: false, counterpart: A }} compact />)
+    expect(rowIds(screen.getByTestId('session-precision'))).toEqual(['precision-row-total', 'precision-row-br75', 'precision-row-sidekick'])
+    expect(screen.getByTestId('precision-row-sidekick').getAttribute('data-off')).not.toBeNull()
+    noSilhouette()
+  })
+
+  it('titre sans zones : barre bleue, aucune carte', () => {
+    render(<Column block={NO_ZONES_BLOCK} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: true }} />)
+    expect(document.querySelector('[data-segment="hit"]')).not.toBeNull()
+    noSilhouette()
   })
 })

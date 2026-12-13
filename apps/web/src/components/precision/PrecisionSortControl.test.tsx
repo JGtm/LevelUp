@@ -38,7 +38,7 @@ function Page() {
   const { total, rows } = precisionRowsFromBlock(DATA, sort, useAppShellStore.getState().locale)
   return (
     <PrecisionBlock
-      headCapable
+      zonesCapable
       total={total}
       rows={rows}
       tools={<PrecisionSortControl value={sort} onChange={setSort} />}

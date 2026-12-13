@@ -403,6 +403,15 @@ cochée sans preuve.
 | Z26 | Tendances : absente en vue Escouade | F4 | test **[x] fait (F4, TendancesZones.test.tsx, corps de page en vue Escouade)** |
 | Z27 | Couleurs par jetons ou rampe, aucune valeur hexadécimale hors `lib/accessibility` | F1 à F4 | `npm run lint:colors` |
 | Z28 | Largeur étroite (conteneur de 520 px) : cartes l'une sous l'autre, grille de Tendances défilante à colonne des noms fixe | F3, F4 | test de classes **[~] Tendances : grille défilante faite (F4, `overflow-x-auto` + `min-w-[40rem]`), colonne des noms NON fixe : voir Découvertes F4 ; pages de F3 à faire** |
+| Z20 | Synthèse : deux cartes liées, liste et clic synchrones, épingle retirée au changement | F3 | test **[x] fait (F3, SynthesisPrecisionCard.zones.test.tsx + precisionZoneLink.logic.test.ts)** |
+| Z21 | Match : carte compacte à droite, absente si film incomplet ou non lu | F3 | test **[x] fait (F3, MatchPrecisionCard.zones.test.tsx)** |
+| Z22 | Sessions, comparaison, Escouade : barre décomposée, pas de silhouette | F3 | test par page **[x] fait (F3, SessionPrecisionCard.test.tsx + SquadPrecisionBlock.test.tsx)** |
+| Z23 | Titre sans zones sur chaque page : pas de carte, bloc pleine largeur, barre bleue | F3, F4 | test par page **[x] fait pour F3 (Synthèse, match, Sessions, Escouade) ; Tendances : F4** |
+| Z24 | Tendances : huit lignes, colonnes, liste « Arme », clic sur la première carte | F4 | test |
+| Z25 | Tendances : cases vides et leurs trois raisons, message « zones inconnues », légende | F4 | test |
+| Z26 | Tendances : absente en vue Escouade | F4 | test |
+| Z27 | Couleurs par jetons ou rampe, aucune valeur hexadécimale hors `lib/accessibility` | F1 à F4 | `npm run lint:colors` |
+| Z28 | Largeur étroite (conteneur de 520 px) : cartes l'une sous l'autre, grille de Tendances défilante à colonne des noms fixe | F3, F4 | test de classes **[x] fait pour F3 (Synthèse et match, classes) ; Tendances : F4** |
 
 ## 5. Étape 0 — instruction sur pièces (Fable) — faite
 
@@ -540,14 +549,12 @@ de navigateur. Skills à invoquer : `frontend-patterns`, `color-tokens`, `founda
 
 ### F3 — pages (Sonnet ; piste pages ; après B3, F1 et F2)
 
-- [ ] F3.1 Synthèse : grille à deux cartes, état de l'arme choisie dans la page, liste et clic synchrones (Z20, Z23).
-- [ ] F3.2 Match : carte compacte à droite du bloc (Z21, Z23).
-- [ ] F3.3 Sessions (pleine page et comparaison) et Escouade : barre décomposée (Z22) ; ordre commun et lignes grisées
-  de la comparaison inchangés.
-- [ ] F3.4 Interfaces provisoires de F1 et F2 remplacées par les réexports de `lib/api/types.ts` ; entrées datées de
-  `response-types.guard.test.ts` retirées.
-- [ ] F3.5 Capacité web `weapon_hit_zones` (liste, `FEATURE_LABEL`, test de parité Go des capacités).
-- [ ] Ligne Z28 pour ces pages.
+- [x] F3.1 Synthèse : grille à deux cartes, état de l'arme choisie dans la page (`usePrecisionZoneLink`), liste et clic synchrones (Z20, Z23).
+- [x] F3.2 Match : carte compacte à droite du bloc (Z21, Z23).
+- [x] F3.3 Sessions (pleine page et comparaison) et Escouade : barre décomposée (Z22), déjà portée par le bloc ; ordre commun et lignes grisées de la comparaison inchangés (test) ; propriété `headCapable` renommée `zonesCapable`.
+- [x] F3.4 Interfaces provisoires remplacées par les réexports de `lib/api/types.ts` : alias `PrecisionZonedLine` retiré, repli mort de `precisionZoneView` retiré. Aucune entrée datée de zones dans `response-types.guard.test.ts` (recherche : 0), donc rien à y retirer.
+- [x] F3.5 Capacité web `weapon_hit_zones` : déjà en place dans `capabilities.ts` et `FeatureUnavailable.tsx` (aucune lecture de `weapon_head_hits` dans le web) ; tests Go de parité verts (`TestWeaponHitZonesCoarseFineMirror`, `TestCapabilitiesGoTSMirror`, `TestCapabilityLiteralsInFrontAreDeclaredInGo`).
+- [x] Ligne Z28 pour ces pages (test de classes, Synthèse et match).
 
 ### F4 — Tendances (Sonnet ; piste tendances ; après B3 et F1.1)
 
@@ -663,6 +670,13 @@ Capturés avant B1 sur la copie (D-18), comparés en 8.3 :
 - 2026-12-13 (F4) Choix de l'arme = état de `TendancesTab` (`zonesWeapon`), envoyé dans le corps (`zones_weapon`, absent pour « Toutes armes » et en vue Escouade) et dans la clé (`queryKeys.trends`, 9e segment `zonesWeapon`). Changer d'arme relit toute la page (réponse unique, B3) ; la réponse précédente reste affichée pendant la relecture (même joueur, titre, vue, composition). Le parcours « 12 mois + espace + horizons » est partagé par les deux cartes dans `tendancesGridPoints.logic.ts` (3e copie évitée).
 - 2026-12-13 (F4) Texte de l'aide de « Précision par arme » : « Les têtes sont comptées sur les touches des armes qui peuvent toucher la tête » devenait faux (D-7) ; remplacé par « des matchs dont le film donne les zones » (fr et en). `tip_no_head` (« Arme sans tir à la tête ») et `weaponsTipNoHead` retirés avec la raison de case vide `no_head` (F4.2) ; fixture : le Disrupteur a sa part de têtes. Le champ `head_state` du contrat n'est plus lu par Tendances.
 
+- 2026-12-13 (F3) Le conteneur nommé `page` n'existait que dans le rejeu : l'onglet Arsenal le pose lui-même (`@container/page` sur `match-precision`), la rangée passe à deux colonnes dès 35 rem de conteneur et la liste des sept zones à quatre colonnes en dessous (classes testées, pas de mesure de largeur en jsdom).
+- 2026-12-13 (F3) La capacité web `weapon_hit_zones` était déjà renommée dans le web au démarrage de F3 (les deux découvertes de B1 et B3 sont donc closes) ; F3.5 s'est réduit à la preuve par le test de parité Go.
+- 2026-12-13 (F3) `response-types.guard.test.ts` ne portait aucune entrée datée pour les types provisoires (ils étaient des alias de `lib/api/types.ts` depuis B3) : rien à retirer. `precisionZones.types.ts` reste pour `PrecisionZoneKey` et `PRECISION_ZONE_ORDER` (clés, pas types d'API).
+- 2026-12-13 (F3) Nom du joueur de la carte compacte : ligne `is_me` du tableau des scores, sinon l'identifiant de page (`matchPrecisionPlayerName`). Un gate du dossier complet `features/match-view` dépasse 5 minutes sous la charge des autres pistes ; vérifié par les fichiers touchés et liés (266 tests).
+
+- 2026-12-13 (F3) `src/lib/functionSize.guard.test.ts` : 233 fonctions de plus de 80 lignes pour un plafond de 232 ; la première listée est `stores/createFilterStore.ts:273`, aucune des fichiers de F3 (la découverte de F2 sur `HitZonesCardBody` et `SpartanFigure` reste à traiter à la clôture). Non corrigé (hors périmètre). Autres gardes de `src/lib/api` et `src/lib/capabilities` : verts (16 fichiers).
+
 ## 13. Reprise de session
 
 Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones` et de chaque branche de piste, puis
@@ -682,3 +696,4 @@ Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones
 - 2026-12-13 — Revue adversariale de B1 (Sonnet, une ronde) : aucun P0 ni P1, verdict fusionnable ; noms de zone vérifiés dans le décodeur v1.12.2. P2-1 (têtes non servies entre B1 et B3) : couvert, B1 ne part pas dans la release sans B3. P3-1 (une zone négative compensée passe la projection puis fait refuser la passe par le persister ; aucun cas réel, le décodeur n en émet pas) : noté, non traité.
 - 2026-12-13 — B3 (dépôt, services, API, types générés) : `feat/precision-zones-api`, commit `feat(zones/B3)` ; gates : `go build ./...`, `go test` des paquets `service`, `analysis/weaponprecision`, `domain`, `games/mappings`, `api`, `port` (TestOpenAPIYAMLIsUpToDate vert après `openapi-gen`), `-tags=integration` `platform/duckdb` (WeaponAccuracy|Precision|Zone), archlint, golangci-lint, `npx tsc -b`, vitest des dossiers touchés.
 - 2026-12-13 F4 (Tendances) : `feat/precision-zones-tendances`, commit `feat(zones/F4)` ; gates : vitest `features/tendances` + `components/charts` + `lib/query`, `npx tsc -b`, `lint-cross-feature-imports`, vitest `src/lib` (gardes), `lint:colors`, `lint:fields` (résultats dans le compte rendu de la piste).
+- 2026-12-13 F3 (pages) : `feat/precision-zones-pages`, commit `feat(zones/F3)` ; gates : vitest des fichiers de Précision (synthèse, match, sessions, escouade, `components/precision`, `components/hitzones` : 22 fichiers, 266 tests), `npx tsc -b`, `lint-cross-feature-imports`, `lint:colors`, `lint:fields`, gardes de `src/lib` (voir compte rendu), tests Go de parité des capacités.
