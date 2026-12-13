@@ -141,6 +141,11 @@ func (s *MediaService) rejectClipMoment(ctx context.Context, repo any, target do
 	if s.momentWindows != nil {
 		vote.WindowStartMs, vote.WindowEndMs, vote.HasWindow = s.momentWindows.MomentWindow(ctx, target.ClipMatchID, target.ClipMomentID)
 	}
+	// Le moment n'est plus dans les temps forts (une révision du détecteur a changé son identité) : la fenêtre rangée avec le clip
+	// retrouve le moment sous sa nouvelle identité.
+	if !vote.HasWindow && target.ClipWindowStartMs != nil && target.ClipWindowEndMs != nil {
+		vote.WindowStartMs, vote.WindowEndMs, vote.HasWindow = *target.ClipWindowStartMs, *target.ClipWindowEndMs, true
+	}
 	if err := rejecter.RejectClipMoment(ctx, vote); err != nil {
 		slog.ErrorContext(ctx, "media_delete: rejet du moment non rangé, il reste listé",
 			"err", err, "moment_id", target.ClipMomentID, "match_id", target.ClipMatchID)

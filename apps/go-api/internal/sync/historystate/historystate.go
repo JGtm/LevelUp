@@ -35,6 +35,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"levelup/go-api/internal/domain"
@@ -55,10 +56,25 @@ const (
 	MaxDepth = 50_000
 )
 
+// passBudgetOverride : le budget posé par [PassBudgetForTest] ; 0 = aucun.
+var passBudgetOverride atomic.Int64
+
 // PassBudget est le nombre de matchs inconnus qu'une passe de rattrapage range au plus : le
 // plafond par défaut d'une passe de synchronisation, sans valeur propre.
 func PassBudget() int {
+	if n := passBudgetOverride.Load(); n > 0 {
+		return int(n)
+	}
 	return domain.DefaultSyncOptions().MaxMatches
+}
+
+// PassBudgetForTest pose le budget d'une passe de rattrapage (n > 0) pour un test d'intégration qui rejoue
+// plusieurs passes sur un petit parc : la persistance d'un match coûte une fraction de seconde, et les passes
+// de 200 matchs font des tests de plusieurs minutes. Rend la fonction qui rétablit le budget par défaut. Jamais
+// appelée hors des tests.
+func PassBudgetForTest(n int) (restore func()) {
+	prev := passBudgetOverride.Swap(int64(n))
+	return func() { passBudgetOverride.Store(prev) }
 }
 
 // ErrNoPlayerDB : Complete a reçu une base joueur absente (handle nil).

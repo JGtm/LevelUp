@@ -22,21 +22,25 @@ const momentVoteReadTimeout = 5 * time.Second
 
 // loadClipMoment lit le moment, le joueur et le match d'un média de clip. Un média qui n'est pas un clip, ou une base
 // sans ces colonnes, rend des chaînes vides : la suppression ne rejette alors aucun moment.
-func (r *MediaRepo) loadClipMoment(ctx context.Context, mediaID int64) (momentID, xuid, matchID string) {
+func (r *MediaRepo) loadClipMoment(ctx context.Context, mediaID int64) (momentID, xuid, matchID string, winStart, winEnd *int64) {
 	var mom, xu, match sql.NullString
+	var start, end sql.NullInt64
 	err := r.socialDB().QueryRow(ctx, `
-		SELECT mf.clip_moment_id, mf.clip_xuid, mma.match_id
+		SELECT mf.clip_moment_id, mf.clip_xuid, mma.match_id, mf.clip_window_start_ms, mf.clip_window_end_ms
 		FROM media_files mf
 		LEFT JOIN media_match_associations_latest mma ON mma.media_file_id = mf.id
 		WHERE mf.id = ? AND mf.origin = ? AND `+MediaNotDeletedPredicate("mf")+`
-		LIMIT 1`, mediaID, domain.MediaOriginReplay3DClip).Scan(&mom, &xu, &match)
+		LIMIT 1`, mediaID, domain.MediaOriginReplay3DClip).Scan(&mom, &xu, &match, &start, &end)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			slog.DebugContext(ctx, "media_delete: moment du clip indisponible", "err", err, "media_id", mediaID)
 		}
-		return "", "", ""
+		return "", "", "", nil, nil
 	}
-	return mom.String, xu.String, match.String
+	if start.Valid && end.Valid {
+		winStart, winEnd = &start.Int64, &end.Int64
+	}
+	return mom.String, xu.String, match.String, winStart, winEnd
 }
 
 // RejectClipMoment range le vote d'un joueur qui écarte un moment. Sans SocialPersister (tests), rien n'est écrit et
@@ -68,7 +72,7 @@ func NewMomentVoteRepo(pdb *PlayerDB) *MomentVoteRepo {
 // liste, sans écrire de vote contraire. Une base
 // absente n'est pas une erreur. La lecture passe par `OpenReadForQuery` : la base est tenue RW par le processus.
 func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) (domain.RejectedMoments, error) {
-	out := domain.RejectedMoments{Exact: map[string]struct{}{}}
+	out := domain.RejectedMoments{Exact: map[string]struct{}{}, Alive: map[string]struct{}{}}
 	if r == nil || r.sharedSocialDBPath == "" || domain.MomentVoter(voterSlug) == "" {
 		return out, nil
 	}
@@ -102,7 +106,37 @@ func (r *MomentVoteRepo) RejectedMoments(ctx context.Context, voterSlug string) 
 			})
 		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return domain.RejectedMoments{}, err
+	}
+	if err := liveClipMoments(ctx, db, domain.MomentVoter(voterSlug), out.Alive); err != nil {
+		return domain.RejectedMoments{}, err
+	}
+	return out, nil
+}
+
+// liveClipMoments range dans `alive` les moments que porte un clip vivant du joueur, sous la clé de [domain.MomentVoteKey] :
+// un clip refait rend son moment à la liste, quelle que soit la fenêtre d'un autre rejet qui le recouvre.
+func liveClipMoments(ctx context.Context, db *sql.DB, voter string, alive map[string]struct{}) error {
+	rows, err := db.QueryContext(ctx, `
+		SELECT mma.match_id, mf.clip_moment_id, mf.clip_xuid
+		FROM media_files mf
+		JOIN media_match_associations_latest mma ON mma.media_file_id = mf.id
+		WHERE mf.origin = ? AND mf.clip_moment_id IS NOT NULL AND mf.clip_xuid IS NOT NULL
+		  AND lower(trim(mf.player_slug)) = ? AND `+MediaVisiblePredicate("mf"),
+		domain.MediaOriginReplay3DClip, voter)
+	if err != nil {
+		return fmt.Errorf("moments portés par un clip vivant: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var matchID, momentID, xuid string
+		if err := rows.Scan(&matchID, &momentID, &xuid); err != nil {
+			return fmt.Errorf("moments portés par un clip vivant, lecture d'une ligne: %w", err)
+		}
+		alive[domain.MomentVoteKey(title.FilmShortMatchID(matchID), momentID, xuid)] = struct{}{}
+	}
+	return rows.Err()
 }
 
 // rejectedMomentsSQL : les rejets courants (vue `_latest`) que ne contredit aucun clip vivant du même moment, avec leur

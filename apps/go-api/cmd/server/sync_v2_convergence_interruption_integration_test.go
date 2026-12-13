@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"levelup/go-api/internal/observability"
+	"levelup/go-api/internal/sync/historystate"
 	"testing"
 	"time"
 )
@@ -99,7 +100,7 @@ func TestDifficile_Interruption_ArretPendantRecuperation(t *testing.T) {
 // 2. Arrêt brutal pendant la persistance (file en cours d'écriture).
 // ---------------------------------------------------------------------------------------------
 
-// Le worker de la file écrit une partie des 200 matchs de la passe puis la porte le retient : le cycle est
+// Le worker de la file écrit une partie des matchs de la passe (passeInterruption matchs) puis la porte le retient : le cycle est
 // annulé en plein vidage. Trois fins :
 //   - arret_ordonne_petit_reste : peu de journaux restent ; la séquence d'arrêt du serveur (runShutdown) vide
 //     la file dans son délai (5 s) : arrêt propre, journal vide ;
@@ -109,27 +110,45 @@ func TestDifficile_Interruption_ArretPendantRecuperation(t *testing.T) {
 //     acquitté.
 //
 // Dans les trois cas le démarrage suivant rejoue le journal (RecoverPending) et le test attend la fin du
-// rejeu avant le premier cycle (un cycle lancé pendant le rejeu : défaut gardé à part) : 450 matchs, aucun
-// doublon, aucun trou, journal vide à la fin.
+// rejeu avant le premier cycle (un cycle lancé pendant le rejeu : défaut gardé à part) : aucun doublon, aucun
+// trou, journal vide à la fin.
+//
+// TAILLE : la passe est réduite à passeInterruption matchs (historystate.PassBudgetForTest) et l'historique à
+// deux passes pleines plus un reste. Ce que le test prouve (reprise après un arrêt entre l'écriture et
+// l'acquittement) ne dépend pas du nombre de matchs, et la persistance d'un match coûte une fraction de seconde :
+// au budget de production (200), le test durait plus de quatre minutes, presque toutes passées à écrire des
+// matchs.
+const (
+	// passeInterruption : le budget d'une passe de rattrapage pendant ce test, et le nombre de matchs que la passe
+	// interrompue soumet à la file.
+	passeInterruption = 40
+	// resteInterruption : les matchs de la dernière passe, après les deux passes pleines.
+	resteInterruption = 10
+)
+
 func TestDifficile_Interruption_ArretPendantPersistance(t *testing.T) {
+	defer historystate.PassBudgetForTest(passeInterruption)()
 	cas := []struct {
 		nom     string
 		laisses int // matchs de la passe écrits avant que la porte retienne le suivant
 		brutal  bool
+		// porteFermee : la porte reste fermée pendant toute la séquence d'arrêt, qui ne peut donc pas vider la file dans son
+		// délai : le journal d'écriture garde le reste, quelle que soit la vitesse de la machine. Rouverte ensuite.
+		porteFermee bool
 	}{
-		{"arret_ordonne_petit_reste", 190, false},
-		{"arret_ordonne_gros_reste", 60, false},
-		{"coupure_brutale", 60, true},
+		{"arret_ordonne_petit_reste", passeInterruption - 4, false, false},
+		{"arret_ordonne_gros_reste", passeInterruption / 3, false, true},
+		{"coupure_brutale", passeInterruption / 3, true, false},
 	}
 	for _, c := range cas {
 		t.Run(c.nom, func(t *testing.T) {
 			monde := newDifficileMonde()
-			fa := monde.ajouter(difficileA, 0, 450)
+			fa := monde.ajouter(difficileA, 0, 2*passeInterruption+resteInterruption)
 			e := newDifficileEnv(t, monde, difficileTous, difficileTous)
 			b := e.start(difficileTous, true)
 
 			c1 := b.cycle()
-			if out := c1.player(difficileA); out.Status != "ok" || out.MatchesInserted != 200 {
+			if out := c1.player(difficileA); out.Status != "ok" || out.MatchesInserted != passeInterruption {
 				t.Fatalf("cycle 1 : %+v", out)
 			}
 			_, cur1 := b.historyState(difficileA)
@@ -158,14 +177,20 @@ func TestDifficile_Interruption_ArretPendantPersistance(t *testing.T) {
 					t.Errorf("après la coupure : %d journaux, attendu les %d d'avant (rien n'est acquitté après la mort)", n, enAttente)
 				}
 			} else {
-				b.gate.letGo()
+				if !c.porteFermee {
+					b.gate.letGo()
+				}
 				clean := b.shutdownOrderly()
+				b.gate.letGo() // libère le worker retenu, dont les bases sont fermées : son écriture échoue sans rien acquitter
 				propre = fmt.Sprint(clean)
-				if n, _ := e.walState(); c.laisses == 190 && (!clean || n != 0) {
+				if n, _ := e.walState(); c.laisses == passeInterruption-4 && (!clean || n != 0) {
 					t.Errorf("petit reste : arrêt propre=%v, %d journaux en attente ; attendu propre et vide", clean, n)
 				}
 			}
 			restants, _ := e.walState()
+			if c.porteFermee && restants == 0 {
+				t.Errorf("porte fermée pendant l'arrêt : aucun journal ne reste, le reste de la file devait y rester")
+			}
 
 			b2 := e.start(difficileTous, false)
 			// Le journal rejoué finit AVANT le premier cycle : lire l'état d'une base pendant qu'un worker

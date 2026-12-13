@@ -281,7 +281,7 @@ func (m clipMedia) Ingest(ctx context.Context, c port.ClipMedia) (port.ClipMedia
 		CapturesDir:        paths.ResolveCapturesDir(c.TitleSlug, pdb.Gamertag, base),
 		CapturesBase:       base, Gamertag: pdb.Gamertag, Timezone: r.timezone,
 		TempPath: c.TempPath, Stem: c.Stem, MatchID: c.MatchID, MomentID: c.MomentID, XUID: c.XUID,
-		CapturedAt: r.clipCapturedAt(ctx, c),
+		CapturedAt: r.clipCapturedAt(ctx, c), StartReplayMs: c.StartReplayMs, EndReplayMs: c.EndReplayMs,
 	})
 	if err != nil {
 		return port.ClipMediaResult{}, err

@@ -40,3 +40,22 @@ func TestRejectedMoments_Rejects(t *testing.T) {
 		t.Errorf("Len : %d", r.Len())
 	}
 }
+
+// Un moment porté par un clip vivant reste listé, même quand l'ancre tombe dans la fenêtre d'un autre rejet : le clip refait
+// rend le moment à la liste (D-10), aucune fenêtre ne le recache.
+func TestRejectedMoments_ClipVivantEmportesurUneFenetre(t *testing.T) {
+	r := RejectedMoments{
+		Exact:   map[string]struct{}{MomentVoteKey("aaaa1111", "id-rejete", "1001"): {}},
+		Windows: []RejectedWindow{{ShortMatchID: "aaaa1111", XUID: "1001", StartMs: 10_000, EndMs: 20_000}},
+		Alive:   map[string]struct{}{MomentVoteKey("aaaa1111", "id-voisin", "1001"): {}},
+	}
+	if r.Rejects("AAAA1111", "id-voisin", "1001", ptr(15_000)) {
+		t.Error("le moment d'un clip vivant ne doit pas être écarté par la fenêtre d'un autre rejet")
+	}
+	if !r.Rejects("aaaa1111", "id-sans-clip", "1001", ptr(15_000)) {
+		t.Error("un moment sans clip, ancre dans la fenêtre, reste écarté")
+	}
+	if !r.Rejects("aaaa1111", "id-rejete", "1001", nil) {
+		t.Error("le moment rejeté lui-même reste écarté")
+	}
+}
