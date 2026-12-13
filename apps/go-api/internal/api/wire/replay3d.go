@@ -12,6 +12,7 @@ import (
 	"levelup/go-api/internal/api/middleware"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/platform/groupstore"
 	settings_platform "levelup/go-api/internal/platform/settings"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/scene3d"
@@ -38,9 +39,9 @@ var _ port.Scene3DShared = scene3d.Shared{}
 
 // NewReplay3DService assemble le service de la scène 3D. Sous un profil sans la capacité
 // `UseGameInstall` (tout sauf le bureau), il n'ouvre jamais rien.
-func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store) *replay3d.Service {
+func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store, groups *groupstore.GroupStore) *replay3d.Service {
 	return replay3d.New(replay3d.Config{
-		Open:    sceneOpener(middleware.OriginAllowed(cfg.CORSOrigins)),
+		Open:    sceneOpener(middleware.OriginAllowed(cfg.CORSOrigins), habilleVraiment(cfg.HasDeclaredProfile, groupsOf(groups))),
 		Capable: cfg.Capabilities.UseGameInstall,
 		Settings: func() (domain.Replay3DSettings, error) {
 			s, err := store.Load()
@@ -64,13 +65,15 @@ func NewReplay3DService(cfg *config.AppConfig, store *settings_platform.Store) *
 }
 
 // sceneOpener rend l'ouverture d'un hôte de la scène : la règle d'origine de LevelUp pour les requêtes mutatrices ;
+// `dresses` dit qui porte sa vraie armure ([habilleVraiment]) ;
 // le réseau (client gardé par netguard) et les jetons du joueur de l'appel sont ceux que `scene3d` prête à la scène.
-func sceneOpener(allow func(*http.Request) bool) port.Scene3DOpener {
+func sceneOpener(allow func(*http.Request) bool, dresses func(xuid string) bool) port.Scene3DOpener {
 	return func(ctx context.Context, at port.Scene3DPlacement) (port.Scene3D, error) {
 		h, err := scene3d.Open(ctx, scene3d.Config{
-			DataDir:     at.DataDir,
-			GameRoot:    at.GameRoot,
-			AllowOrigin: allow,
+			DataDir:          at.DataDir,
+			GameRoot:         at.GameRoot,
+			AllowOrigin:      allow,
+			DressesRealArmor: dresses,
 		})
 		if err != nil {
 			return nil, err

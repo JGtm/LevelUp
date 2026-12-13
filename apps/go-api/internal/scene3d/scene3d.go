@@ -30,6 +30,11 @@ type Config struct {
 	// AllowOrigin décide si une requête qui change un état peut venir de l'origine qu'elle déclare. Nil :
 	// la règle de l'application autonome de la scène (aucune origine, ou une origine de la boucle locale).
 	AllowOrigin func(*http.Request) bool
+	// DressesRealArmor dit si un joueur (xuid décimal) porte sa vraie armure et ses vrais motifs d'armes dans le
+	// rejeu. Les autres reçoivent une armure basique, la même pour un même xuid, et le motif d'arme par défaut :
+	// leurs pièces et leurs peintures ne se chargent pas. Appelée à chaque lecture des armures d'un match, elle
+	// reflète la liste du moment. Nil : tout le monde porte sa vraie armure.
+	DressesRealArmor func(xuid string) bool
 }
 
 var (

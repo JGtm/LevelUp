@@ -37,10 +37,11 @@ func Open(ctx context.Context, cfg Config) (*Host, error) {
 	}
 	tokens := cfg.Tokens
 	tc := theater.Config{
-		DataDir:     cfg.DataDir,
-		GameRoot:    cfg.GameRoot,
-		AllowOrigin: cfg.AllowOrigin,
-		HTTPClient:  NewHTTPClient(cfg.HTTP),
+		DataDir:          cfg.DataDir,
+		GameRoot:         cfg.GameRoot,
+		AllowOrigin:      cfg.AllowOrigin,
+		DressesRealArmor: cfg.DressesRealArmor,
+		HTTPClient:       NewHTTPClient(cfg.HTTP),
 		Credentials: func(ctx context.Context) (theater.Credentials, error) {
 			jetons, err := jetonsDuJoueur(ctx, tokens)
 			if err != nil {
