@@ -628,3 +628,5 @@ Lire ce fichier (statuts), puis `git log --oneline -10` de `feat/precision-zones
 ## 14. Journal d'exécution
 
 (Une ligne par étape close : date, étape, commit, gate.)
+
+- 2026-12-13 — Témoins avant (section 9) capturés par le pilote sur la copie (`data/` du worktree d intégration ; serveur bâti sur 604d4c7e1e, sans réglages, auth coupée) , rangés hors dépôt dans `C:\Users\Guillaume\Downloads\Scripts\zones-temoins-avant` : match à zones `03e99543` (Toutes armes : 211 tirs, 108 touches, tête connue 4), session courante (7 armes), Synthèse `{"period":"7d"}` (20 armes), match sans zone `521c5c38` (tête connue 20, 3 armes), hash d `openapi.yaml` `f1f3de12…`, vue `_latest` : 83 896 lignes au schéma 154 (1 447 matchs) et 373 au 156 (10 matchs).
