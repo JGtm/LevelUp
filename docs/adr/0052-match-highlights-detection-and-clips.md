@@ -98,7 +98,10 @@ Everything is written again in Go and React, for Halo.
   The vote also stores the window of the dismissed moment (`window_start_ms`, `window_end_ms`, replay axis, read from the
   highlights file when the clip is deleted). A moment whose anchor act (`anchor_frame` in the file) falls inside that window
   stays dismissed even if a detector revision gave it another identity; a vote stored without a window (earlier votes, or a
-  moment already gone from the file) keeps the exact-identity rule.
+  moment already gone from the file) keeps the exact-identity rule. Amended 2026-12-13: a rendered clip stores its moment's window
+  in the library (`media_files.clip_window_start_ms` / `clip_window_end_ms`, shared_social), so a dismissal whose moment a
+  revision removed from the file still gets a window from the clip; the file window wins when both exist. A moment carried by a
+  live clip stays listed even when another dismissal's window covers it.
   The dismissals feed the calibration (`levelup calibrate-highlights`): each current one (view `_latest`, no live clip of the
   moment) is poured into `testdata/verite_terrain.json` as a **negative** (`negatifs`: anonymous match and player keys, window
   on the match clock when the vote has one). The key table (`M31` to the real match, `J02` to the real player) is a local
