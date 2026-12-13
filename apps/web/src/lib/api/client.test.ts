@@ -13,7 +13,7 @@
  * resolveTitleSlug côté backend : header > session > défaut.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, API_BASE_URL, NetworkFailure, setApiTitleSlug, TITLE_MISMATCH_CODE } from './client'
+import { api, API_BASE_URL, fetchOrNetworkFailure, NetworkFailure, setApiTitleSlug, TITLE_MISMATCH_CODE } from './client'
 import { classifyApiError } from './dbBusy'
 
 describe('api client — header X-LevelUp-Title', () => {
@@ -432,6 +432,16 @@ describe('api client — échec réseau de fetch', () => {
     expect(err).toBeInstanceOf(TypeError)
     expect((err as Error).cause).toBe(origine)
     expect(classifyApiError(err)).toBe('transient')
+  })
+
+  it('le fetch hors client (fichier statique, tiers) marque aussi l\'échec réseau et laisse passer l\'annulation', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    const err = await fetchOrNetworkFailure('https://exemple.test/a.json').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetworkFailure)
+    expect(classifyApiError(err)).toBe('transient')
+    const abort = new DOMException('aborted', 'AbortError')
+    spy.mockRejectedValue(abort)
+    expect(await fetchOrNetworkFailure('/x', { signal: new AbortController().signal }).catch((e: unknown) => e)).toBe(abort)
   })
 
   it('l\'envoi de formulaire marque lui aussi l\'échec réseau', async () => {

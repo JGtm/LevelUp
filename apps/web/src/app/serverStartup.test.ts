@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { NetworkFailure } from '@/lib/api/client'
 import { commonManifest } from '@/lib/i18n/generated/common'
 import {
   BOOTSTRAP_OTHER_ERROR_RETRIES,
@@ -40,7 +41,7 @@ const failed = (state?: string) => ({
 
 describe('isServerStartingError', () => {
   it('erreur réseau, 502 du proxy et 503 server_starting : le serveur démarre', () => {
-    expect(isServerStartingError(new TypeError('Failed to fetch'))).toBe(true)
+    expect(isServerStartingError(new NetworkFailure('Failed to fetch'))).toBe(true)
     expect(isServerStartingError({ code: 'unknown_error', status: 502, retryable: true })).toBe(true)
     expect(isServerStartingError(starting('databases'))).toBe(true)
   })
@@ -52,6 +53,8 @@ describe('isServerStartingError', () => {
     expect(isServerStartingError({ code: 'auth_required', status: 401, retryable: false })).toBe(false)
     expect(isServerStartingError(new DOMException('aborted', 'AbortError'))).toBe(false)
     expect(isServerStartingError(new SyntaxError('Unexpected token <'))).toBe(false)
+    // Une TypeError de programmation n'est pas un échec réseau : le serveur n'est pas « en démarrage ».
+    expect(isServerStartingError(new TypeError("Cannot read properties of undefined (reading 'x')"))).toBe(false)
     expect(isServerStartingError(null)).toBe(false)
     expect(isServerStartingError(undefined)).toBe(false)
   })
@@ -215,7 +218,7 @@ describe('createBootstrapRetryPolicy', () => {
   })
 
   it('réseau et 502 comptent aussi comme démarrage', () => {
-    const errors = [new TypeError('Failed to fetch'), { status: 502 }, starting('migrations')]
+    const errors = [new NetworkFailure('Failed to fetch'), { status: 502 }, starting('migrations')]
     expect(runRetryLoop(errors).delays).toEqual([1000, 1000, 1000])
   })
 
