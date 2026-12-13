@@ -1,12 +1,10 @@
 package weaponprecision
 
 import (
-	"math"
 	"sort"
 
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/util/pointers"
 )
 
 // weaponAgg est le cumul d'une arme sur le périmètre.
@@ -15,10 +13,10 @@ type weaponAgg struct {
 	shots  int64
 	hits   float64
 	approx bool
-	// knownMatches : matchs aux têtes connues où l'arme a tiré.
-	knownMatches int
-	// head et base : têtes et touches de l'arme sur ces matchs.
-	head, base float64
+	// zoneMatches : matchs aux zones connues où l'arme a tiré.
+	zoneMatches int
+	// zones : touches par zone de l'arme sur ces matchs.
+	zones zoneVec
 }
 
 // aggregateWeapons cumule les armes des matchs, dans l'ordre de première apparition.
@@ -37,10 +35,9 @@ func aggregateWeapons(mds []*matchData) []*weaponAgg {
 			a.shots += c.shots
 			a.hits += c.hits
 			a.approx = a.approx || c.approx
-			if md.headKnown {
-				a.knownMatches++
-				a.head += c.head
-				a.base += c.hits
+			if c.zoned {
+				a.zoneMatches++
+				a.zones = a.zones.plus(c.zones)
 			}
 		}
 	}
@@ -53,16 +50,16 @@ func aggregateWeapons(mds []*matchData) []*weaponAgg {
 func BuildBlock(in Input, maxWeapons int) domain.PrecisionBlock {
 	mds := prepare(in)
 	blk := domain.PrecisionBlock{
-		HeadCapable: in.HeadsAvailable,
-		Detail:      detail(mds),
-		Weapons:     []domain.PrecisionLine{},
-		Total:       totalLine(mds, in),
+		ZonesCapable: in.ZonesAvailable,
+		Detail:       detail(mds),
+		Weapons:      []domain.PrecisionLine{},
+		Total:        totalLine(mds, in),
 	}
 	for _, md := range mds {
 		if md.totals().ok {
 			blk.MatchCount++
 		}
-		if in.HeadsAvailable && !md.sufficient {
+		if in.ZonesAvailable && !md.sufficient {
 			blk.IncompleteMatches = append(blk.IncompleteMatches,
 				domain.PrecisionMatchRef{MapLabel: md.ref.MapLabel})
 		}
@@ -106,6 +103,7 @@ func weaponLines(mds []*matchData, in Input, maxWeapons int) []domain.PrecisionL
 
 // weaponLine retourne la ligne d'une arme.
 func weaponLine(a *weaponAgg, in Input) domain.PrecisionLine {
+	zones := weaponZones(a, in)
 	return domain.PrecisionLine{
 		WeaponID:    a.id,
 		Label:       labelOf(a.id, in.Label),
@@ -113,7 +111,8 @@ func weaponLine(a *weaponAgg, in Input) domain.PrecisionLine {
 		Hits:        a.hits,
 		Accuracy:    analysis.SafeRatio(a.hits, float64(a.shots)),
 		Approximate: a.approx,
-		Head:        weaponHead(a, in),
+		Head:        headOf(zones),
+		Zones:       zones,
 	}
 }
 
@@ -128,27 +127,16 @@ func labelOf(id string, label func(string) (string, bool)) string {
 	return id
 }
 
-// weaponHead retourne l'état de tête d'une arme : indisponible sous un titre sans tête, « sans tête »
-// dans la liste des armes sans tête du titre, inconnu sans match aux têtes connues.
-func weaponHead(a *weaponAgg, in Input) domain.PrecisionHead {
-	switch {
-	case !in.HeadsAvailable:
-		return domain.PrecisionHead{State: domain.PrecisionHeadUnavailable}
-	case in.Headless[a.id]:
-		return domain.PrecisionHead{State: domain.PrecisionHeadNone}
-	case a.knownMatches == 0:
-		return domain.PrecisionHead{State: domain.PrecisionHeadUnknown}
+// weaponZones retourne les zones d'une arme : indisponibles sous un titre sans zones, inconnues sans match
+// aux zones connues.
+func weaponZones(a *weaponAgg, in Input) domain.PrecisionZones {
+	if !in.ZonesAvailable {
+		return unavailableZones()
 	}
-	return knownHead(a.head, a.base, a.base)
-}
-
-// knownHead range une part de têtes connue : têtes sur touches des armes à tête (base) ; la part de la
-// barre rapporte les têtes aux touches de toutes les armes (all).
-func knownHead(head, base, all float64) domain.PrecisionHead {
-	h := domain.PrecisionHead{State: domain.PrecisionHeadKnown, HeadHits: int64(math.Round(head))}
-	h.Share = pointers.Ptr(analysis.SafeRatio(head, base))
-	h.BarShare = pointers.Ptr(analysis.SafeRatio(head, all))
-	return h
+	if a.zoneMatches == 0 {
+		return domain.PrecisionZones{State: domain.PrecisionZonesUnknown}
+	}
+	return zonesLine(a.zones)
 }
 
 // totalLine retourne la ligne « Toutes armes » : compteur du jeu match par match, somme des armes du
@@ -162,32 +150,29 @@ func totalLine(mds []*matchData, in Input) domain.PrecisionLine {
 		line.Approximate = line.Approximate || t.approx
 	}
 	line.Accuracy = analysis.SafeRatio(line.Hits, float64(line.Shots))
-	line.Head = totalHead(mds, in)
+	line.Zones = totalZones(mds, in)
+	line.Head = headOf(line.Zones)
 	return line
 }
 
-// totalHead retourne la tête de « Toutes armes » sur les seuls matchs aux têtes connues.
-func totalHead(mds []*matchData, in Input) domain.PrecisionHead {
-	if !in.HeadsAvailable {
-		return domain.PrecisionHead{State: domain.PrecisionHeadUnavailable}
+// totalZones retourne les zones de « Toutes armes » (D-7, D-8) : toutes les armes à libellé, sur les seuls
+// matchs aux zones connues.
+func totalZones(mds []*matchData, in Input) domain.PrecisionZones {
+	if !in.ZonesAvailable {
+		return unavailableZones()
 	}
-	var head, base, all float64
+	var v zoneVec
 	known := false
 	for _, md := range mds {
-		if !md.headKnown {
-			continue
+		if md.zonesKnown {
+			known = true
+			v = v.plus(md.zoneSum(""))
 		}
-		known = true
-		h, b, a := md.headBase(in.Headless)
-		head, base, all = head+h, base+b, all+a
 	}
-	switch {
-	case !known:
-		return domain.PrecisionHead{State: domain.PrecisionHeadUnknown}
-	case base <= 0:
-		return domain.PrecisionHead{State: domain.PrecisionHeadNone}
+	if !known {
+		return domain.PrecisionZones{State: domain.PrecisionZonesUnknown}
 	}
-	return knownHead(head, base, all)
+	return zonesLine(v)
 }
 
 // sortByShots range les armes par tirs décroissants, puis par identifiant.

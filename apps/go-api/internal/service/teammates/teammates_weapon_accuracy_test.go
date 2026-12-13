@@ -133,9 +133,8 @@ func TestBuildSquadPrecision_CapabiliteAbsente(t *testing.T) {
 
 // Halo Infinite : la part des têtes se sert pour une arme à tête, sur le joueur qui l'a.
 func TestBuildSquadPrecision_TetesHaloInfinite(t *testing.T) {
-	head := int64(30)
 	r := precisionRow("m1", "x_main", "0xBR75", "BR75", 100, 50)
-	r.HeadHits = &head
+	r.Zones = &domain.WeaponZoneHits{Head: 30, Chest: 20}
 	repo := &fakePrecisionRepo{
 		rows:     []port.WeaponAccuracyMatchRow{r},
 		counters: []domain.MatchShotCounter{shotCounter("m1", "x_main", 110, 55)},

@@ -11,7 +11,8 @@ import (
 // TrendsZLimit : borne du z servi à la carte de Tendances (couleur = écart à la moyenne des mois).
 const TrendsZLimit = 2.5
 
-// betterHigher : plus haut est mieux, pour la précision comme pour la part des têtes.
+// betterHigher : plus haut est mieux, pour la précision comme pour la part des têtes ; une zone se colore
+// par son écart à la moyenne, le sens ne change que le signe de z.
 const betterHigher = 1
 
 // TrendsOptions paramètre BuildTrendsRows.
@@ -25,7 +26,8 @@ type TrendsOptions struct {
 }
 
 // rowVal est la valeur d'un match pour une grille : num / den, avec les tirs du match et les touches
-// montrées dans l'infobulle (touches pour la précision, touches des armes à tête pour les têtes).
+// montrées dans l'infobulle (touches pour la précision, touches aux zones connues pour les têtes et les
+// zones).
 type rowVal struct {
 	shots         int64
 	num, den, hit float64
@@ -95,11 +97,11 @@ func totalRow(mds []*matchData, in Input, g gridBuilder) *domain.TrendsWeaponRow
 			continue
 		}
 		acc[md.ref.ID] = rowVal{shots: t.shots, num: t.hits, den: float64(t.shots), hit: t.hits}
-		if h, b, _ := md.headBase(in.Headless); in.HeadsAvailable && md.headKnown && b > 0 {
-			heads[md.ref.ID] = rowVal{shots: t.shots, num: h, den: b, hit: b}
+		if v := md.zoneSum(""); in.ZonesAvailable && v.sum() > 0 {
+			heads[md.ref.ID] = rowVal{shots: t.shots, num: v[zHead], den: v.sum(), hit: v.sum()}
 		}
 	}
-	state := totalHead(mds, in).State
+	state := headOf(totalZones(mds, in)).State
 	return g.row("", "", state, mds, acc, heads)
 }
 
@@ -107,18 +109,17 @@ func totalRow(mds []*matchData, in Input, g gridBuilder) *domain.TrendsWeaponRow
 func weaponRow(a *weaponAgg, mds []*matchData, in Input, g gridBuilder) *domain.TrendsWeaponRow {
 	acc := map[string]rowVal{}
 	heads := map[string]rowVal{}
-	capable := in.HeadsAvailable && !in.Headless[a.id]
 	for _, md := range mds {
 		c := md.weapons[a.id]
 		if c == nil || c.shots <= 0 {
 			continue
 		}
 		acc[md.ref.ID] = rowVal{shots: c.shots, num: c.hits, den: float64(c.shots), hit: c.hits}
-		if capable && md.headKnown && c.hits > 0 {
-			heads[md.ref.ID] = rowVal{shots: c.shots, num: c.head, den: c.hits, hit: c.hits}
+		if v := md.zoneSum(a.id); in.ZonesAvailable && v.sum() > 0 {
+			heads[md.ref.ID] = rowVal{shots: c.shots, num: v[zHead], den: v.sum(), hit: v.sum()}
 		}
 	}
-	return g.row(a.id, labelOf(a.id, in.Label), weaponHead(a, in).State, mds, acc, heads)
+	return g.row(a.id, labelOf(a.id, in.Label), headOf(weaponZones(a, in)).State, mds, acc, heads)
 }
 
 // gridBuilder bâtit les grilles d'une ligne sur le cadre de Tendances.
