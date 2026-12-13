@@ -19,7 +19,7 @@
 ## [2026-12-13] Montée du décodeur v1.12.0 dans LevelUp - Complété
 
 - **Décision** : require monté de v1.11.2 à v1.12.0 dans release/v8.3.0. Les champs neufs sans lecteur dans LevelUp ne sont pas servis (règle 18) : `Hit.Zone`, `Hit.Bone`, `Damage.Zone`, `Damage.Bone` (la morphologie les servira avec son lecteur), `FlagSpan.Path` et `ObjectiveObjectPoint.Z` (lus par la scène 3D dans le décodeur, pas dans le rejeu servi) ; `bonename` rangé hors couche (catalogue). Instantané web de la chronique régénéré.
-- **Résultats** : suite Go de LevelUp : 4 paquets rouges à la montée (couche de `bonename`, décisions de non-publication, jumeaux de forme, instantané web), verts après correction ; test web de la chronique vert. Parc non régénéré (règle 19).
+- **Résultats** : suite Go de LevelUp : 4 paquets rouges à la montée (couche de `bonename`, décisions de non-publication, jumeaux de forme, instantané web), verts après correction ; test web de la chronique vert. Parc non régénéré (règle 19). CI de la release ROUGE ensuite : les tests du décodeur que la CI joue avec la racine de LevelUp (pas `./...` de LevelUp) exigent les fixtures de contrat web au schéma courant ; régénérées (8 fixtures 154 -> 156, manifeste) avec les fixtures en colonnes, voie film de la CI rejouée en local verte. Leçon : une montée du décodeur se vérifie aussi par la voie film de la CI (`go test` des paquets du décodeur avec `DECODEUR_FILM_RACINE_DONNEES`).
 - **Suite** : régénération unique du parc à la publication de la 8.3.0 ; morphologie des touches dans un chantier de la session de la précision.
 
 ## [2026-12-12] Zone du corps et os de chaque touche publiés par le décodeur (v1.12.0) - Complété
