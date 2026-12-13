@@ -149,7 +149,7 @@ func (r *WeaponAccuracyRepo) queryFilmByMatch(
 	}
 	sb.WriteString(`
 SELECT a.match_id, a.xuid, a.weapon_id, a.shots, a.hits,
-       (a.shots_approx > 0 OR a.hits_approx > 0) AS approx, a.head_hits, a.sufficient
+       (a.shots_approx > 0 OR a.hits_approx > 0) AS approx, a.sufficient
 FROM match_weapon_accuracy_latest a
 WHERE a.match_id IN (`)
 	sb.WriteString(Placeholders(len(f.MatchIDs)))
