@@ -1,3 +1,9 @@
+## [2026-12-13] README : remerciements mis à jour (rejeu 3D crédité) - Complété
+
+- **Décision technique** (user, 13/12) : la courte section des remerciements des deux README (EN et FR) retire Andy Curtis, qui reste crédité dans `docs/ACKNOWLEDGMENTS.md`, et ajoute Jordan Hewitt (llampwall) pour la scène du rejeu 3D (Installation 08, intégrée par le fork public Hindsight, AGPL-3.0). La phrase « pas du code embarqué » ne couvre plus que les références, puisque la scène est livrée dans le bureau.
+- **Résultats observés** : nom et liens repris de `apps/desktop/THIRD_PARTY_NOTICES.md` et de `docs/ACKNOWLEDGMENTS.md` ; liens non ouverts en ligne.
+- **Conclusion / prochaine étape** : aucune.
+
 ## [2026-12-13] Précision : l'Avenger compte la tête - Complété
 
 - **Décision technique** (user, 13/12 : « c'est une SMG donc des têtes sont possibles ») : le MA5K Avenger quitte la liste figée des armes sans tête, sous ses deux clés (registre et identifiant de film). Le Mutilateur reste sans tête (arme explosive, comme le M41, le Crémateur et l'Hydra).

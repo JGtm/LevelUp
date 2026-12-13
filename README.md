@@ -400,9 +400,12 @@ published before 2026-10-16 were released under MIT and remain so for those who 
 
 ## Acknowledgements
 
-LevelUp talks to the Halo services through its own Go client — no third-party Halo API library. The work below is prior art we learned from, not code we ship:
+LevelUp talks to the Halo services through its own Go client — no third-party Halo API library.
 
-- **Andy Curtis** ([acurtis166](https://github.com/acurtis166)) for [SPNKr](https://github.com/acurtis166/SPNKr) — endpoints and Theater film format
+- **Jordan Hewitt** ([llampwall](https://github.com/llampwall)) for [Installation 08](https://github.com/llampwall/installation-08) — the 3D replay scene of the desktop app, built in through our public fork [Hindsight](https://github.com/JGtm/installation-08) (AGPL-3.0)
+
+The work below is prior art we learned from, not code we ship:
+
 - **Den Delimarsky** ([dend](https://github.com/dend)) for [Grunt](https://github.com/dend/grunt) and [OpenSpartan](https://github.com/OpenSpartan) — community documentation and the OpenSpartan import path
 - **Gravemind2401** ([Gravemind2401](https://github.com/Gravemind2401)) for [Reclaimer](https://github.com/Gravemind2401/Reclaimer) — Halo map file formats, the reference behind our geometry decoder
 
