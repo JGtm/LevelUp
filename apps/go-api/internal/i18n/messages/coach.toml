@@ -73,26 +73,30 @@ fr = "Améliore {metric} sur {window}"
 en = "Improve {metric} over {window}"
 
 [coach.synth.description]
-fr = "Pousse ton {metric} au-dessus de ta moyenne personnelle sur {window}."
-en = "Push your {metric} above your personal baseline over {window}."
+fr = "{metric} : viser au-dessus de la moyenne personnelle sur {window}."
+en = "{metric}: aim above the personal baseline over {window}."
 
-# Noms de métrique : la sortie historique ne les traduit pas en français (mêmes mots dans les
-# deux langues) ; une nouvelle langue les traduit.
-[coach.metric.kda]
-fr = "KDA"
-en = "KDA"
-
-[coach.metric.kills_vs_expected]
-fr = "kills vs expected"
-en = "kills vs expected"
-
-[coach.metric.deaths_vs_expected]
-fr = "deaths vs expected"
-en = "deaths vs expected"
-
+# Noms de métrique des défis synthétisés. Une métrique qui a déjà un libellé ailleurs (composantes de la
+# note, mesures du profil, métriques du Parcours) le réutilise : voir humanMetric.
 [coach.metric.assists_per_kill]
-fr = "assists per kill"
-en = "assists per kill"
+fr = "Assistances par frag"
+en = "Assists per kill"
+
+[coach.metric.win_rate]
+fr = "Taux de victoire"
+en = "Win rate"
+
+[coach.metric.headshots_total]
+fr = "Tirs à la tête"
+en = "Headshots"
+
+[coach.metric.kills_total]
+fr = "Frags"
+en = "Kills"
+
+[coach.metric.avg_damage_dealt]
+fr = "Dégâts infligés par match"
+en = "Damage dealt per match"
 
 # Fenêtre d'évaluation du défi.
 [coach.window.session]

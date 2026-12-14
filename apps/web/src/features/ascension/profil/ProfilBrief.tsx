@@ -44,6 +44,34 @@ interface FactListProps {
   lead?: ReactNode
 }
 
+interface FactRowProps {
+  token: SemanticToken
+  label: string
+  value: string
+  note: string
+}
+
+/**
+ * Une ligne de fait : pastille, nom, valeur et mention. Le nom garde une largeur minimale ; quand la colonne
+ * est étroite, la valeur et la mention passent sous le nom au lieu de le casser mot par mot ou d'être rognées.
+ */
+function FactRow({ token, label, value, note }: FactRowProps) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
+      <span
+        className="inline-block h-2 w-2 shrink-0 rounded-full"
+        style={{ backgroundColor: tokenCssVar(token) }}
+        aria-hidden
+      />
+      <span className="min-w-[10rem] flex-1 text-foreground">{label}</span>
+      <span className="ml-auto flex items-baseline gap-x-3 pl-5">
+        <span className="font-medium tabular-nums text-foreground">{value}</span>
+        {note !== '' && <span className="text-xs text-muted-foreground">{note}</span>}
+      </span>
+    </div>
+  )
+}
+
 function FactList({ title, facts, emptyText, token, t, testId, lead }: FactListProps) {
   return (
     <div data-testid={testId}>
@@ -54,21 +82,19 @@ function FactList({ title, facts, emptyText, token, t, testId, lead }: FactListP
       ) : facts.length === 0 ? null : (
         <ul className="space-y-1">
           {facts.map((f) => (
-            <li key={f.key} className="grid grid-cols-[auto_1fr_auto_auto] items-baseline gap-x-3 text-sm">
-              <span
-                className="inline-block h-2 w-2 rounded-full"
-                style={{ backgroundColor: tokenCssVar(token) }}
-                aria-hidden
+            <li key={f.key}>
+              <FactRow
+                token={token}
+                label={f.label}
+                value={f.valueText}
+                note={
+                  f.kind === 'trend'
+                    ? t(token === 'outcome-win' ? 'ascension_profil.brief.trend_up' : 'ascension_profil.brief.trend_down')
+                    : f.referenceText != null
+                      ? t('ascension_profil.brief.reference', { value: f.referenceText })
+                      : ''
+                }
               />
-              <span className="text-foreground">{f.label}</span>
-              <span className="font-medium tabular-nums text-foreground">{f.valueText}</span>
-              <span className="text-xs text-muted-foreground">
-                {f.kind === 'trend'
-                  ? t(token === 'outcome-win' ? 'ascension_profil.brief.trend_up' : 'ascension_profil.brief.trend_down')
-                  : f.referenceText != null
-                    ? t('ascension_profil.brief.reference', { value: f.referenceText })
-                    : ''}
-              </span>
             </li>
           ))}
         </ul>
@@ -92,37 +118,29 @@ function LeverList({ model, t, intlTag }: LeverListProps) {
       </p>
       <ul className="space-y-1">
         {model.facts.map((f) => (
-          <li key={f.key} className="grid grid-cols-[auto_1fr_auto_auto] items-baseline gap-x-3 text-sm">
-            <span
-              className="inline-block h-2 w-2 rounded-full"
-              style={{ backgroundColor: tokenCssVar('warning') }}
-              aria-hidden
+          <li key={f.key}>
+            <FactRow
+              token="warning"
+              label={f.label}
+              value={t('ascension_profil.brief.lever_gain', { n: formatNumber(f.gain, intlTag, f.gain < 10 ? 1 : 0) })}
+              note={f.matches != null ? t('ascension_profil.brief.lever_matches', { n: f.matches }) : ''}
             />
-            <span className="text-foreground">{f.label}</span>
-            <span className="font-medium tabular-nums text-foreground">
-              {t('ascension_profil.brief.lever_gain', { n: formatNumber(f.gain, intlTag, f.gain < 10 ? 1 : 0) })}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {f.matches != null ? t('ascension_profil.brief.lever_matches', { n: f.matches }) : ''}
-            </span>
             {f.subs.length > 0 && (
-              <ul className="col-span-4 mt-1 space-y-1 pl-5" data-testid={`profil-sub-levers-${f.key}`}>
+              <ul className="mt-1 space-y-1 pl-5" data-testid={`profil-sub-levers-${f.key}`}>
                 {f.subs.map((s) => (
-                  <li key={s.key} className="grid grid-cols-[auto_1fr_auto_auto] items-baseline gap-x-3 text-sm">
-                    <span
-                      className="inline-block h-2 w-2 rounded-full"
-                      style={{ backgroundColor: tokenCssVar('warning') }}
-                      aria-hidden
+                  <li key={s.key}>
+                    <FactRow
+                      token="warning"
+                      label={s.label}
+                      value={s.valueText}
+                      note={
+                        s.kind === 'trend'
+                          ? t('ascension_profil.brief.trend_down')
+                          : s.referenceText != null
+                            ? t('ascension_profil.brief.reference', { value: s.referenceText })
+                            : ''
+                      }
                     />
-                    <span className="text-foreground">{s.label}</span>
-                    <span className="font-medium tabular-nums text-foreground">{s.valueText}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {s.kind === 'trend'
-                        ? t('ascension_profil.brief.trend_down')
-                        : s.referenceText != null
-                          ? t('ascension_profil.brief.reference', { value: s.referenceText })
-                          : ''}
-                    </span>
                   </li>
                 ))}
               </ul>

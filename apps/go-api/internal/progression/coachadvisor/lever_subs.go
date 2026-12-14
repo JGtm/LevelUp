@@ -16,6 +16,7 @@ func subLeverSignals(l LeverRef) []Signal {
 		if !ok {
 			continue
 		}
+		tgt = leverTarget(l.Component, m.Key, tgt)
 		metric := tgt.metric
 		if metric == "" {
 			metric = m.Key
@@ -32,4 +33,19 @@ func subLeverSignals(l LeverRef) []Signal {
 		})
 	}
 	return out
+}
+
+// leverTarget rend où se mesure la proposition d'un sous-levier. Une mesure dont l'objectif est elle-même
+// (dégâts par frag) garde sa cible. Une mesure qui ne se mesure que par la métrique d'une AUTRE composante (les
+// frags parfaits par les frags rapportés aux attendus, alors que le levier est la conversion offensive) prend
+// la métrique du levier servi (leverMetrics), pour que le titre, le motif et la portée parlent de l'objectif
+// réellement proposé. Un levier sans métrique directe laisse la cible de la mesure.
+func leverTarget(lever, measureKey string, tgt measureTarget) measureTarget {
+	if tgt.metric == measureKey {
+		return tgt
+	}
+	if metric, ok := leverMetrics[lever]; ok {
+		return measureTarget{component: lever, metric: metric}
+	}
+	return tgt
 }

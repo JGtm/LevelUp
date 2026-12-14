@@ -64,3 +64,38 @@ func TestEvaluate_RuptureApresLongueAbsence_SerieHebdoDateeAuLundi(t *testing.T)
 		t.Errorf("évaluateur %s et lecture périmée %s doivent donner la même date", got, stale)
 	}
 }
+
+// La période en cours n'est pas terminée : le lundi qui ouvre une semaine vide, une série hebdomadaire dont
+// la dernière semaine réussie est la précédente n'est pas rompue, même sans protection restante.
+func TestEvaluate_SemaineEnCoursVideNeRompPas(t *testing.T) {
+	repo := newFakeRepo()
+	ev := newEvaluator(repo)
+	last := fixedDate(2026, 12, 9, 20) // mercredi, semaine du lundi 7 décembre
+	if err := repo.Upsert(t.Context(), Streak{
+		ID: "s1", UserID: "u1", TitleSlug: "halo_infinite", Type: StreakTypeWeeklyPlay,
+		StartedAt: fixedDate(2026, 12, 1, 0), LastIncrementAt: &last, CurrentLength: 2, BestLength: 2,
+		ShieldsUsed: MaxShieldsPerMonth, ShieldsAvailable: MaxShieldsPerMonth, Status: StreakStatusActive,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	monday := fixedDate(2026, 12, 14, 9)
+	res := evalOnce(t, ev, EvaluateInput{
+		UserID: "u1", TitleSlug: "halo_infinite", Now: monday,
+		Thresholds: map[StreakType]float64{StreakTypeWeeklyPlay: 0},
+	})
+	if res.Transition != TransitionNone {
+		t.Fatalf("transition = %s, attendu aucune (semaine en cours, pas encore manquée)", res.Transition)
+	}
+	if res.Streak.Status == StreakStatusBroken || res.Streak.BrokenAt != nil || res.Streak.CurrentLength != 2 {
+		t.Errorf("série = %+v, attendu active et intacte", res.Streak)
+	}
+	// Une fois la semaine finie sans match qualifiant, elle est bien manquée, datée du lundi de cette semaine.
+	res = evalOnce(t, ev, EvaluateInput{
+		UserID: "u1", TitleSlug: "halo_infinite", Now: fixedDate(2026, 12, 21, 9),
+		Thresholds: map[StreakType]float64{StreakTypeWeeklyPlay: 0},
+	})
+	want := fixedDate(2026, 12, 14, 0)
+	if res.Transition != TransitionBroken || res.Streak.BrokenAt == nil || !res.Streak.BrokenAt.Equal(want) {
+		t.Errorf("rupture = %s %v, attendu à %s", res.Transition, res.Streak.BrokenAt, want)
+	}
+}

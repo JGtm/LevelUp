@@ -201,6 +201,9 @@ func nonEmptyList(s string) []string {
 	return []string{s}
 }
 
+// synthesizedIDPrefix préfixe l'identifiant d'un modèle synthétisé par le coach.
+const synthesizedIDPrefix = "syn_"
+
 // templateIDFromComponents calcule un ID déterministe préfixé "syn_" suivi
 // d'un hash FNV-64 hex (16 chars). Le hash garantit la dédup cross-joueurs :
 // deux signaux qui produisent les mêmes composantes → même ID → UPSERT
@@ -219,7 +222,7 @@ func templateIDFromComponents(metric, windowType, windowValue, cadence, evalType
 		_, _ = h.Write([]byte(s))
 		_, _ = h.Write([]byte{0}) // séparateur pour éviter les collisions de concaténation
 	}
-	return "syn_" + hex.EncodeToString(h.Sum(nil))
+	return synthesizedIDPrefix + hex.EncodeToString(h.Sum(nil))
 }
 
 func joinPipe(items []string) string {
@@ -250,18 +253,46 @@ func synthParams(metric, windowType, windowValue string) func(i18n.Locale) i18n.
 	}
 }
 
-// humanMetric retourne le nom de la métrique dans la langue `l` ; une métrique inconnue garde son
-// identifiant (basique, suffisant pour des libellés neutres).
+// humanMetric retourne le nom de la métrique dans la langue `l` : le libellé existant d'une composante de la
+// note, d'une mesure du profil ou d'une métrique du Parcours quand il y en a un, sinon un nom du catalogue du
+// coach (coach.metric.*). Une métrique inconnue garde son identifiant (basique, suffisant pour des libellés
+// neutres).
 func humanMetric(l i18n.Locale, m string) string {
 	switch m {
 	case "kda":
-		return i18n.Msg(l, "coach.metric.kda", nil)
+		return i18n.Msg(l, "ascension.journey.metric.kda", nil)
+	case "kills_per_min":
+		return i18n.Msg(l, "ascension.journey.metric.kpm", nil)
 	case "kills_vs_expected":
-		return i18n.Msg(l, "coach.metric.kills_vs_expected", nil)
+		return i18n.Msg(l, "ascension.component.kills_vs_expected", nil)
 	case "deaths_vs_expected":
-		return i18n.Msg(l, "coach.metric.deaths_vs_expected", nil)
+		return i18n.Msg(l, "ascension.component.deaths_vs_expected", nil)
+	case componentOffensiveConversion:
+		return i18n.Msg(l, "ascension.component.offensive_conversion", nil)
+	case componentDefensiveResistance:
+		return i18n.Msg(l, "ascension.component.defensive_resistance", nil)
+	case "accuracy":
+		return i18n.Msg(l, "ascension.measure.accuracy", nil)
+	case "damage_per_kill":
+		return i18n.Msg(l, "ascension.measure.damage_per_kill", nil)
+	}
+	return coachMetricName(l, m)
+}
+
+// coachMetricName nomme les métriques de la grammaire qui n'ont de libellé que dans le catalogue du coach ;
+// une métrique inconnue garde son identifiant.
+func coachMetricName(l i18n.Locale, m string) string {
+	switch m {
 	case "assists_per_kill":
 		return i18n.Msg(l, "coach.metric.assists_per_kill", nil)
+	case "win_rate":
+		return i18n.Msg(l, "coach.metric.win_rate", nil)
+	case "headshots_total":
+		return i18n.Msg(l, "coach.metric.headshots_total", nil)
+	case "kills_total":
+		return i18n.Msg(l, "coach.metric.kills_total", nil)
+	case "avg_damage_dealt":
+		return i18n.Msg(l, "coach.metric.avg_damage_dealt", nil)
 	}
 	return m
 }

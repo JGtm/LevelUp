@@ -20,6 +20,15 @@ interface DialogProps {
 
 const FIELD_CLASS = 'w-full rounded-md border border-border bg-background px-3 py-2 text-sm'
 
+/** Clé du message d'un refus d'adoption : un refus du serveur (400 : étape irréalisable) ou une panne. `null` sans erreur. */
+function adoptErrorKey(error: unknown) {
+  if (error == null) return null
+  const status = typeof error === 'object' && 'status' in error ? (error as { status?: unknown }).status : undefined
+  return status === 400
+    ? ('ascension_progresser.arc.adopt_refused' as const)
+    : ('ascension_progresser.arc.adopt_error' as const)
+}
+
 export function ArcPresetDialog({ playerSlug, titleSlug, open, onOpenChange }: DialogProps) {
   const { t } = useProgresserI18n()
   const { data, isLoading, isError } = useArcPresets(playerSlug, titleSlug, open)
@@ -27,12 +36,12 @@ export function ArcPresetDialog({ playerSlug, titleSlug, open, onOpenChange }: D
   const [picked, setPicked] = useState<string | null>(null)
   const presets = data?.presets ?? []
   const selected = picked ?? presets[0]?.id ?? null
+  const adoptError = adoptErrorKey(adopt.error)
 
   const confirm = () => {
     if (!selected) return
     adopt.mutate(selected, {
       onSuccess: () => onOpenChange(false),
-      onError: () => toast.error(t('ascension_progresser.arc.adopt_error')),
     })
   }
 
@@ -51,7 +60,10 @@ export function ArcPresetDialog({ playerSlug, titleSlug, open, onOpenChange }: D
                 name="arc-preset"
                 className="mt-1"
                 checked={selected === p.id}
-                onChange={() => setPicked(p.id)}
+                onChange={() => {
+                  setPicked(p.id)
+                  adopt.reset()
+                }}
               />
               <span className="min-w-0">
                 <span className="block font-medium text-foreground">{p.title}</span>
@@ -79,6 +91,11 @@ export function ArcPresetDialog({ playerSlug, titleSlug, open, onOpenChange }: D
       onConfirm={confirm}
     >
       {body}
+      {adoptError && (
+        <p role="alert" data-testid="arc-adopt-error" className="mt-2 text-xs text-destructive">
+          {t(adoptError)}
+        </p>
+      )}
     </AlertDialog>
   )
 }

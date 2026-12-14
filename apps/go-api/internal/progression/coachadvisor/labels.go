@@ -2,6 +2,7 @@ package coachadvisor
 
 import (
 	"encoding/json"
+	"strings"
 
 	"levelup/go-api/internal/i18n"
 )
@@ -117,4 +118,29 @@ func ArcTextsFromParams(reasonParams string) (titles, descriptions i18n.Text, ok
 		}
 	}
 	return titles, descriptions, len(titles) > 0
+}
+
+// ResolveProposalParams fait comme ResolveReasonParams pour une proposition, avec un libellé de défi
+// synthétisé recomposé à la lecture depuis sa métrique et sa fenêtre (rangées dans les paramètres) : le titre
+// affiché ne dépend pas de la chaîne rangée à la génération, qui a pu être écrite avec un ancien catalogue.
+func ResolveProposalParams(p Proposal, l i18n.Locale) (string, error) {
+	resolved, err := ResolveReasonParams(p.ReasonParams, l)
+	if err != nil || resolved == "" || p.Kind != ProposalKindChallenge || !strings.HasPrefix(p.TemplateID, synthesizedIDPrefix) {
+		return resolved, err
+	}
+	var params map[string]any
+	if json.Unmarshal([]byte(resolved), &params) != nil {
+		return resolved, nil
+	}
+	metric, windowType := stringFromMap(params, "metric"), stringFromMap(params, "window_type")
+	if metric == "" || windowType == "" {
+		return resolved, nil
+	}
+	windowValue := stringFromMap(params, "window_value")
+	params[ReasonParamLabel] = i18n.Msg(l, "coach.synth.label", synthParams(metric, windowType, windowValue)(l))
+	out, err := json.Marshal(params)
+	if err != nil {
+		return resolved, nil
+	}
+	return string(out), nil
 }

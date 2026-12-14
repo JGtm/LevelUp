@@ -67,6 +67,7 @@ vi.mock('./profile/queries', () => ({
 }))
 
 const adopt = vi.fn()
+const adoptState: { error: unknown } = { error: null }
 const createArc = vi.fn()
 const deleteArc = vi.fn()
 const presets = {
@@ -77,7 +78,7 @@ const presets = {
 }
 vi.mock('@/features/prestige/hooks/useArcs', () => ({
   useArcPresets: () => ({ data: { presets: presets.value, count: presets.value.length }, isLoading: false, isError: false }),
-  useAdoptArcPreset: () => ({ mutate: adopt, isPending: false }),
+  useAdoptArcPreset: () => ({ mutate: adopt, isPending: false, error: adoptState.error, reset: vi.fn() }),
   useCreateArc: () => ({ mutate: createArc, isPending: false }),
   useDeleteArc: () => ({ mutate: deleteArc, isPending: false }),
 }))
@@ -247,6 +248,18 @@ describe('Arc', () => {
     fireEvent.click(within(dialog).getByRole('radio', { name: /Tireur/ }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Adopter' }))
     expect(adopt).toHaveBeenCalledWith('p2', expect.anything())
+  })
+
+  it('sans arc : un refus d\'adoption (400) s\'écrit dans la fenêtre des arcs prédéfinis', () => {
+    adoptState.error = Object.assign(new Error('refus'), { status: 400, code: 'invalid_input' })
+    try {
+      render(<AscensionProgresserTab />)
+      fireEvent.click(screen.getByRole('button', { name: 'Choisir un arc' }))
+      const dialog = screen.getByRole('alertdialog')
+      expect(within(dialog).getByTestId('arc-adopt-error')).toHaveTextContent(/ne peut pas être adopté/)
+    } finally {
+      adoptState.error = null
+    }
   })
 
   it('sans arc : créer un arc libre avec son titre et sa description', () => {

@@ -202,3 +202,17 @@ func TestLevelFromPP_MaxLevel(t *testing.T) {
 		t.Errorf("max level should have NextThresholdPP=-1, got %d", got.NextThresholdPP)
 	}
 }
+
+// Une métrique bornée à référence négative ou nulle reste comparable : une cible qui la dépasse a un écart
+// supérieur à 1, une cible qui ne la dépasse pas reste à 0 (trop facile).
+func TestComputeStretchRatio_RatioMetricReferenceNonPositive(t *testing.T) {
+	if got := ComputeStretchRatio(1.2, -0.4, 0, MetricRatio); got <= 1.0 {
+		t.Errorf("cible 1,2 sur référence -0,4 : écart %.4f, attendu > 1", got)
+	}
+	if got := ComputeStretchRatio(1.2, 0, 0, MetricRatio); got <= 1.0 {
+		t.Errorf("cible 1,2 sur référence 0 : écart %.4f, attendu > 1", got)
+	}
+	if got := ComputeStretchRatio(-0.5, -0.4, 0, MetricRatio); got != 0 {
+		t.Errorf("cible sous la référence : écart %.4f, attendu 0", got)
+	}
+}

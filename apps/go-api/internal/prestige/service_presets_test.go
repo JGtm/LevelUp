@@ -284,3 +284,38 @@ func TestService_AdoptPresetArc_EtapeTropFacileMonteDePalier(t *testing.T) {
 		t.Errorf("étape 1 : cible %v, attendu 1,35 (palier héroïque, le normal est déjà battu)", got)
 	}
 }
+
+// negativeKDABaseline : un joueur dont la FDA par match (frags + assistances/3 - morts) est négative.
+type negativeKDABaseline struct{ fakeBaselineProvider }
+
+func (*negativeKDABaseline) RecentMatches(_ context.Context, _, _ string, _ int) ([]MatchData, error) {
+	out := make([]MatchData, 10)
+	for i := range out {
+		out[i] = MatchData{MatchID: "m", MetricValue: -0.4, StartedAt: time.Now()}
+	}
+	return out, nil
+}
+
+// Une référence négative (FDA par match d'un joueur qui meurt plus qu'il ne frague) n'est pas « trop
+// facile » : toutes les cibles du modèle la dépassent, l'arc s'adopte.
+func TestService_AdoptPresetArc_ReferenceNegativeNEstPasTropFacile(t *testing.T) {
+	preset := &stubPresetArcRepo{
+		byID: map[string]PresetArc{"p1": {ID: "p1", TitleSlug: "halo_infinite", Titles: i18n.FromColumns("", "Régulier")}},
+		stepsByID: map[string][]PresetArcStep{
+			"p1": {{PresetArcID: "p1", Position: 1, TemplateID: "t-kda", TargetTier: TierNormal}},
+		},
+	}
+	svc, chRepo, _, tplRepo := buildPresetService(preset)
+	svc.deps.BaselineProvider = &negativeKDABaseline{}
+	tplRepo.templates = []Template{
+		{ID: "t-kda", TitleSlug: "halo_infinite", Metric: "FieldKDA",
+			WindowType: WindowSession, Cadence: CadenceFree, EvalType: EvalThreshold,
+			NormalTarget: 1.2, HeroicTarget: 1.5, LegendaryTarget: 1.8, MythicTarget: 2.2},
+	}
+	if _, err := svc.AdoptPresetArc(context.Background(), "u1", "halo_infinite", "p1"); err != nil {
+		t.Fatalf("adoption refusée : %v", err)
+	}
+	if chRepo.createCount != 1 || chRepo.createdChallenges[0].Target != 1.2 {
+		t.Errorf("objectifs créés %d, cible %v, attendu 1 à 1,2 (le palier du modèle)", chRepo.createCount, chRepo.createdChallenges[0].Target)
+	}
+}
