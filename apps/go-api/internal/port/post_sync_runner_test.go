@@ -14,3 +14,13 @@ func TestSyncFailedMarqueLeContexte(t *testing.T) {
 		t.Fatal("WithSyncFailed doit marquer le contexte")
 	}
 }
+
+func TestDeltasDeferredMarqueLeContexte(t *testing.T) {
+	ctx := context.Background()
+	if DeltasDeferred(ctx) || DeltasDeferred(WithSyncFailed(ctx)) {
+		t.Fatal("seul WithDeltasDeferred marque le report")
+	}
+	if !DeltasDeferred(WithDeltasDeferred(ctx)) {
+		t.Fatal("WithDeltasDeferred doit marquer le contexte")
+	}
+}

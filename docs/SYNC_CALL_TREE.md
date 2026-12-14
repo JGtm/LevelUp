@@ -148,8 +148,19 @@ CycleOrchestratorImpl.Run(ctx, players)            (sync/v2/cycle.go)
   ├─ Phase 2  RunDedup       — single, pure: union of unknown match ids
   ├─ Phase 3  RunFetchShared — errgroup(FetchSharedParallelism, default 8): GetMatchStats/unique match
   ├─ Phase 4  RunFetchPlayer — parallel per player (FetchPlayerParallelism, default 4): awards/scores
+  ├─ PostSyncRunner.BeforeSync(playerSlug) per player — "before" snapshot + notification scope
+  │     (WithPostSyncDeltas, sync/v2/cycle_nouveautes.go)
   ├─ Phase 5  RunPersist     — single writer: one mega-batch (shared + player) → CycleBatchPersister
-  └─ Phase 6  RunPostSync    — parallel per player: heals / films / citations / dominance
+  ├─ Phase 6  RunPostSync    — parallel per player: heals / films / citations / dominance
+  ├─ prestigeHook(playerSlug) per successful player — nested notification scope
+  ├─ finalizer per successful player — deltas, progression, coach (same scope as Prestige:
+  │     at most 3 notifications + one digest line per player and cycle)
+  │     — player with matches still in the write queue (drain timeout): finalizer in deferred mode
+  │       (port.WithDeltasDeferred) — scope closes, the runner keeps the "before" snapshot and the
+  │       next BeforeSync of that player reuses it (api/wire/post_sync_pending.go, 24 h max)
+  ├─ deferred: finalizer in failed mode for every player not finished (failure, early return,
+  │     panic) — closes the scope, emits no delta
+  └─ Phase 6bis cutSnapshot
         → CycleResult { PerPlayer, UniqueMatches, PhaseDurations }
 ```
 

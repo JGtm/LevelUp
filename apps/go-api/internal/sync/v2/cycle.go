@@ -20,6 +20,7 @@ import (
 
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/observability"
+	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/sync/knownset"
 )
 
@@ -56,6 +57,9 @@ type CycleOrchestratorImpl struct {
 	// invoqué explicitement après RunPostSync, hors fenêtre RW (write-lease relâché en
 	// fin de Phase 6), par PlayerSlug (= user_id des défis). nil = no-op.
 	prestigeHook func(ctx context.Context, playerSlug, titleSlug string)
+	// postSyncDeltas (câblé par WithPostSyncDeltas) : nouveautés d'après synchronisation de chaque joueur
+	// (cycle_nouveautes.go). nil : aucune.
+	postSyncDeltas port.PostSyncRunner
 	// historyWriter (câblé par WithHistoryWriter) ouvre la base joueur en écriture sous le bail du
 	// joueur pour ranger la fin d'historique et le marque-page après la persistance (history.go).
 	historyWriter PlayerDBOpener
@@ -235,6 +239,12 @@ func (o *CycleOrchestratorImpl) Run(
 		"enriched_players", len(enrichments.Enrichments),
 	)
 
+	// Nouveautés d'après synchronisation : état d'avant et portée de notifications de chaque joueur,
+	// ouverts avant la persistance ; toute portée non fermée par un succès l'est en mode échec.
+	nouveautes := newCycleNouveautes()
+	defer nouveautes.closeFailed(ctx)
+	nouveautes.open(ctx, o.postSyncDeltas, players)
+
 	// ─── Phase 5 — Persist ──────────────────────────────────────────────
 	persistRes := RunPersist(ctx, fetched, enrichments, playerBySlug, o.persister)
 	var proof persistProof
@@ -315,15 +325,20 @@ func (o *CycleOrchestratorImpl) Run(
 	// relâché en fin de RunPostSync) → instance directe non-lease, aucun deadlock
 	// (invariant wire/prestige_setup.go). Best-effort : RunPostSync (côté hook) log et
 	// n'échoue jamais le cycle. Identifiant = PlayerSlug (= user_id des défis).
+	succeeded := func(slug string) bool { return playerSucceeded(res.PerPlayer, postRes, slug) }
 	if o.prestigeHook != nil {
 		for _, p := range players {
-			pr, ok := postRes.PerPlayer[p.PlayerSlug]
-			if !ok || pr.Err != nil {
-				continue // post-sync joueur en échec → pas de ré-éval sur snapshot incohérent
+			if !succeeded(p.PlayerSlug) {
+				continue // joueur en échec → pas de ré-éval sur snapshot incohérent
 			}
 			o.prestigeHook(ctx, p.PlayerSlug, p.TitleSlug)
 		}
 	}
+
+	// Fin des nouveautés des joueurs réussis, après le hook Prestige : sa portée, imbriquée dans celle du
+	// joueur, est déjà ouverte ; deltas et Prestige partent ensemble sous le même plafond. Avant le
+	// snapshot, qui voit ainsi la progression écrite par la fin.
+	nouveautes.finishSucceeded(ctx, succeeded, deferQueued(ctx, players, disc, proof.queued, succeeded))
 
 	// ─── Phase 6bis — Cut snapshot immuable ─────────────────────────────
 	// Hors fenêtre RW (le write-lease shared est relâché à la fin de RunPostSync) →
@@ -340,7 +355,7 @@ func (o *CycleOrchestratorImpl) Run(
 	// dans le snapshot diag (players:[]) et un échec récurrent restait invisible
 	// dans les logs (incident 2026-06-01 : 3 joueurs "failed" sans aucune trace).
 	for slug, out := range res.PerPlayer {
-		if out.Status == "failed" {
+		if out.Status == outcomeFailed {
 			slog.WarnContext(ctx, "sync.v2: joueur en échec",
 				"event", "sync.v2.cycle.player_failed",
 				"player", slug,
@@ -402,7 +417,7 @@ func (o *CycleOrchestratorImpl) markFailed(
 		out.Gamertag = p.Gamertag
 		out.XUID = p.XUID
 	}
-	out.Status = "failed"
+	out.Status = outcomeFailed
 	if out.FirstError == "" {
 		out.FirstError = fmt.Sprintf("%s: %v", phase, err)
 	}

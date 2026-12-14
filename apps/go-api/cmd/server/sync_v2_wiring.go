@@ -48,17 +48,19 @@ import (
 // — toute nouvelle option WithX sur SyncEngine doit être ajoutée ici
 // ET dans engineFactory ci-dessous pour préserver la parité V1↔V2.
 type SyncV2WiringDeps struct {
-	Cfg            *config.AppConfig
-	PathResolver   *titlePkg.PathResolver
-	TitleSlug      string
-	TokenPool      pool.Pool
-	BatchQueue     *persist.BatchQueue
-	MetaDB         *sql.DB
-	SharedDB       *sql.DB
-	TokenProvider  auth.TokenProvider
-	Settings       *settingsplatform.Store  // pour MediaScanHook + rejeux
-	Friends        *friendstore.FriendStore // amis PAR JOUEUR (FriendsLoader du cycle)
-	PostSyncRunner port.PostSyncRunner      // pour WithPostSyncRunner (progression V2)
+	Cfg           *config.AppConfig
+	PathResolver  *titlePkg.PathResolver
+	TitleSlug     string
+	TokenPool     pool.Pool
+	BatchQueue    *persist.BatchQueue
+	MetaDB        *sql.DB
+	SharedDB      *sql.DB
+	TokenProvider auth.TokenProvider
+	Settings      *settingsplatform.Store  // pour MediaScanHook + rejeux
+	Friends       *friendstore.FriendStore // amis PAR JOUEUR (FriendsLoader du cycle)
+	// PostSyncRunner : nouveautés d'après synchronisation de chaque joueur (deltas, progression, coach),
+	// appelées par l'orchestrateur (WithPostSyncDeltas) : le cycle ne passe pas par SyncEngine.run.
+	PostSyncRunner port.PostSyncRunner
 	// PrestigeHook (optionnel) ré-évalue les défis Prestige actifs après le post-sync
 	// de chaque joueur (Phase 6). = PrestigeBundle.RunPostSync. Nil → no-op.
 	PrestigeHook func(ctx context.Context, playerSlug, titleSlug string)
@@ -186,7 +188,8 @@ func buildSyncV2Orchestrator(deps SyncV2WiringDeps) syncv2.CycleOrchestrator {
 		syncv2.CycleConfig{},
 	).WithSnapshotProducer(snapshotCutter).
 		WithHistoryWriter(playerDBOpenerRW).
-		WithPrestigeHook(deps.PrestigeHook)
+		WithPrestigeHook(deps.PrestigeHook).
+		WithPostSyncDeltas(deps.PostSyncRunner)
 }
 
 // knownSetSharedBorrower rend l'emprunt de la base partagée de l'ensemble connu (cf.
@@ -210,7 +213,6 @@ func knownSetSharedBorrower(deps SyncV2WiringDeps, cached func() *sql.DB) syncv2
 //   - WithSharedProvider (mode B-swap si activé)
 //   - WithFriendsLoader (recalcul sessions / is_with_friends)
 //   - SetCustomClient (pool token pinned)
-//   - WithPostSyncRunner (notifications delta + progression V2 Ascension)
 //   - WithMediaScanHook (indexation captures)
 //   - WithBatchPersistMode + WithBatchQueue (path INSERT-only Phase 2.3)
 //   - WithCSRSeasonID (CSR snapshot)
@@ -278,11 +280,8 @@ func buildSyncEngineFactoryParityComplete(deps SyncV2WiringDeps) syncv2.SyncEngi
 			engine.SetCustomClient(pooledClient)
 		}
 
-		// 4. PostSyncRunner V1 (notifications delta + progression V2 Ascension)
-		// PlayerSlug = gamertag (cf. config.go:284 — gamertag dans db_profiles.json)
-		if deps.PostSyncRunner != nil {
-			engine.WithPostSyncRunner(deps.PostSyncRunner, p.Gamertag)
-		}
+		// 4. Nouveautés d'après synchronisation : pas sur le moteur (le cycle n'appelle pas SyncEngine.run),
+		// câblées sur l'orchestrateur (WithPostSyncDeltas, buildSyncV2Orchestrator).
 
 		// 5. MediaScanHook (indexation captures post-sync)
 		if deps.Settings != nil {
