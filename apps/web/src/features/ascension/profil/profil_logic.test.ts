@@ -149,6 +149,22 @@ describe('palier suivant', () => {
     expect(buildTierModel(t)).toMatchObject({ scale: 'csr', gap: 100, gains: [], currentLabel: 'Or', nextLabel: 'Platine' })
   })
 
+  it('écarte les gains qui s affichent +0,0 : trois zéros n informent pas', () => {
+    const m = buildTierModel({
+      scale: 'lusr',
+      current: { label: 'Or V', value: 1 },
+      next: { label: 'Or VI', value: 2 },
+      gap: 18,
+      components: [
+        { key: 'a', label: 'A', gain: 0.004 },
+        { key: 'b', label: 'B', gain: 0.03 },
+        { key: 'c', label: 'C', gain: 0.2 },
+      ],
+    })
+    expect(m.gains.map((g) => g.key)).toEqual(['c'])
+    expect(m.maxGain).toBe(0.2)
+  })
+
   it('reprend les gains par composante et le plus grand', () => {
     const m = buildTierModel({
       scale: 'csr',

@@ -23,8 +23,10 @@ import (
 //   - 1 défi hebdomadaire forcé (cadence=weekly)
 //   - 3 défis hebdomadaires proposés (le joueur en accepte au moins 1)
 //
-// L'activation est idempotente : si le joueur a déjà des défis pilotes
-// actifs sur les cadences daily/weekly, ils sont conservés.
+// L'activation est idempotente : si le joueur a déjà un défi PILOTÉ actif sur
+// une cadence (daily ou weekly), il est conservé et rien n'est attribué pour
+// cette cadence. Seuls les défis pilotés comptent : un défi libre ou d'arc de même
+// cadence n'occupe pas la place du pilote.
 func (s *service) EnablePilotMode(ctx context.Context, userID, titleSlug string) (PilotModeAttribution, error) {
 	if userID == "" || titleSlug == "" {
 		return PilotModeAttribution{}, fmt.Errorf("%w: user_id/title_slug requis", ErrInvalidInput)
@@ -32,8 +34,8 @@ func (s *service) EnablePilotMode(ctx context.Context, userID, titleSlug string)
 
 	out := PilotModeAttribution{}
 
-	// Quotidien : créer si pas déjà 1 actif sur la cadence daily.
-	dailyCount, err := s.deps.Challenges.CountActiveByCadence(ctx, userID, titleSlug, CadenceDaily)
+	// Quotidien : créer si pas déjà 1 défi piloté actif sur la cadence daily.
+	dailyCount, err := s.deps.Challenges.CountActiveByCadence(ctx, userID, titleSlug, CadenceDaily, ModePilote)
 	if err != nil {
 		return out, fmt.Errorf("count daily: %w", err)
 	}
@@ -46,8 +48,8 @@ func (s *service) EnablePilotMode(ctx context.Context, userID, titleSlug string)
 		}
 	}
 
-	// Hebdomadaire forcé : créer si pas déjà 1 actif sur la cadence weekly.
-	weeklyCount, err := s.deps.Challenges.CountActiveByCadence(ctx, userID, titleSlug, CadenceWeekly)
+	// Hebdomadaire forcé : créer si pas déjà 1 défi piloté actif sur la cadence weekly.
+	weeklyCount, err := s.deps.Challenges.CountActiveByCadence(ctx, userID, titleSlug, CadenceWeekly, ModePilote)
 	if err != nil {
 		return out, fmt.Errorf("count weekly: %w", err)
 	}

@@ -90,7 +90,7 @@ func (r *stubChallengeRepo) UpdateTarget(_ context.Context, _ string, target flo
 	r.updateTarget = append(r.updateTarget, target)
 	return nil
 }
-func (r *stubChallengeRepo) CountActiveByCadence(_ context.Context, _, _ string, c Cadence) (int, error) {
+func (r *stubChallengeRepo) CountActiveByCadence(_ context.Context, _, _ string, c Cadence, _ ChallengeMode) (int, error) {
 	return r.activeByCad[c], nil
 }
 func (r *stubChallengeRepo) CountActiveTotal(_ context.Context, _, _ string) (int, error) {

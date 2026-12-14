@@ -189,8 +189,8 @@ func (s *service) ListArcPresets(ctx context.Context, _ /*userID*/, titleSlug st
 
 // AdoptPresetArc matérialise un arc preset pour le joueur : crée l'arc
 // (IsPreset=true, PresetID) puis un objectif libre par étape (template + palier
-// cible). Best-effort par étape : un objectif refusé (cible trop facile, etc.)
-// n'annule pas l'adoption — on log et on poursuit.
+// cible). Une cible trop facile monte de palier (createPresetStep) ; tout autre
+// refus (période de repos) n'annule pas l'adoption : on log et on poursuit.
 func (s *service) AdoptPresetArc(ctx context.Context, userID, titleSlug, presetID string) (Arc, error) {
 	if userID == "" || titleSlug == "" || presetID == "" {
 		return Arc{}, fmt.Errorf("%w: user_id/title_slug/preset_id requis", ErrInvalidInput)
@@ -238,24 +238,7 @@ func (s *service) AdoptPresetArc(ctx context.Context, userID, titleSlug, presetI
 				"template_id", st.TemplateID, "preset_id", presetID)
 			continue
 		}
-		if _, err := s.CreateChallenge(ctx, CreateChallengeRequest{
-			UserID:      userID,
-			TitleSlug:   titleSlug,
-			ArcID:       arc.ID,
-			Position:    st.Position,
-			TemplateID:  tmpl.ID,
-			Metric:      tmpl.Metric,
-			Target:      targetForTier(tmpl, st.TargetTier),
-			WindowType:  tmpl.WindowType,
-			WindowValue: tmpl.WindowValue,
-			Cadence:     tmpl.Cadence,
-			EvalType:    tmpl.EvalType,
-			Mode:        ModeLibre,
-			Label:       tmpl.StoredLabel(),
-			// Adoption d'un preset arc = action initiée par le joueur → origine user
-			// (le coach a sa propre voie via coach_advisor). Calage coach, ADR 0020.
-			Source: ChallengeSourceUser,
-		}); err != nil {
+		if err := s.createPresetStep(ctx, arc.ID, userID, titleSlug, tmpl, st); err != nil {
 			slog.WarnContext(ctx, "prestige: preset step skipped",
 				"template_id", tmpl.ID, "preset_id", presetID, "err", err)
 			continue
@@ -270,6 +253,50 @@ func (s *service) AdoptPresetArc(ctx context.Context, userID, titleSlug, presetI
 		"arc_id", arc.ID, "preset_id", presetID, "user_id", userID,
 		"steps_created", created, "steps_total", len(steps))
 	return s.localizeArc(ctx, arc), nil
+}
+
+// presetStepTiers : les paliers d'un modèle du plus facile au plus dur.
+var presetStepTiers = []Tier{TierNormal, TierHeroic, TierLegendary, TierMythic}
+
+// createPresetStep crée l'objectif d'une étape d'arc. Le palier du preset est un point de départ : si la
+// cible est déjà battue par la moyenne du joueur (refus « trop facile »), l'étape monte au palier suivant du
+// même modèle plutôt que de disparaître de l'arc. Tout autre refus (période de repos, quota) est rendu tel quel.
+func (s *service) createPresetStep(ctx context.Context, arcID, userID, titleSlug string, tmpl Template, st PresetArcStep) error {
+	var err error
+	for _, tier := range presetStepTiers {
+		if tierRank(tier) < tierRank(st.TargetTier) {
+			continue
+		}
+		target := targetForTier(tmpl, tier)
+		if target <= 0 {
+			break // le modèle n'a pas ce palier ni les suivants
+		}
+		_, err = s.CreateChallenge(ctx, CreateChallengeRequest{
+			UserID:      userID,
+			TitleSlug:   titleSlug,
+			ArcID:       arcID,
+			Position:    st.Position,
+			TemplateID:  tmpl.ID,
+			Metric:      tmpl.Metric,
+			Target:      target,
+			WindowType:  tmpl.WindowType,
+			WindowValue: tmpl.WindowValue,
+			Cadence:     tmpl.Cadence,
+			EvalType:    tmpl.EvalType,
+			Mode:        ModeLibre,
+			Label:       tmpl.StoredLabel(),
+			// Adoption d'un preset arc = action initiée par le joueur : origine user (le coach a sa
+			// propre voie via coach_advisor). Calage coach, ADR 0020.
+			Source: ChallengeSourceUser,
+		})
+		if !errors.Is(err, ErrTargetTooEasy) {
+			return err
+		}
+	}
+	if err == nil {
+		err = fmt.Errorf("%w: aucun palier du modèle %s", ErrInvalidInput, tmpl.ID)
+	}
+	return err
 }
 
 // targetForTier sélectionne la cible du template correspondant au palier.

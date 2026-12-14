@@ -17,7 +17,7 @@ const STATUS_TOKEN: Record<string, SemanticToken> = {
 
 export function ParcoursActivity({ journey }: { journey: AscensionJourney }) {
   const { t, intlTag } = useParcoursI18n()
-  const { since, until } = calendarWindow(new Date())
+  const { until } = calendarWindow(new Date())
   const streaks = buildStreakRows(journey.streaks ?? [])
   const streakText = (s: StreakRow) => {
     if (s.status === 'broken') {
@@ -29,7 +29,7 @@ export function ParcoursActivity({ journey }: { journey: AscensionJourney }) {
   }
   return (
     <ChartCard testId="parcours-activity" title={t('ascension_parcours.activity.title')} info={t('ascension_parcours.activity.info')}>
-      <ActivityCalendarChart bare since={since} until={until} days={journey.calendar ?? []} />
+      <ActivityCalendarChart bare until={until} days={journey.calendar ?? []} />
       {streaks.length === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">{t('ascension_parcours.activity.no_streak')}</p>
       ) : (

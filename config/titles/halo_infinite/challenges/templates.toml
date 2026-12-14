@@ -29,7 +29,7 @@ cadence         = "monthly"
 eval_type       = "threshold"
 mode_filter     = "pvp"
 label           = { en = "Death below expectations", fr = "Meurs moins que prévu" }
-description     = { en = "Die less often than your MMR predicts over 30 days.", fr = "Meurs moins souvent que prévu pour ton MMR sur 30 jours." }
+description     = { en = "Die less often than the MMR predicts over 30 days.", fr = "Mourir moins souvent que ne le prévoit le MMR, sur 30 jours." }
 normal_target   = 1.05
 heroic_target   = 1.15
 legendary_target = 1.25
@@ -46,8 +46,8 @@ window_value    = "3"
 cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "pvp"
-label           = { en = "Stay alive (3 sessions)", fr = "Reste en vie (3 sessions)" }
-description     = { en = "Die less often than expected across 3 sessions.", fr = "Meurs moins souvent que prévu sur 3 sessions." }
+label           = { en = "Stay alive (3 sessions)", fr = "Rester en vie (3 sessions)" }
+description     = { en = "Die less often than expected across 3 sessions.", fr = "Mourir moins souvent que prévu, sur 3 sessions." }
 normal_target   = 1.05
 heroic_target   = 1.15
 legendary_target = 1.25
@@ -64,8 +64,8 @@ window_value    = "30"
 cadence         = "monthly"
 eval_type       = "threshold"
 mode_filter     = "pvp"
-label           = { en = "Tank it (30 days)", fr = "Encaisse les coups (30 jours)" }
-description     = { en = "Absorb more damage per death than the average.", fr = "Absorbe plus de dégâts par mort que la moyenne." }
+label           = { en = "Tank it (30 days)", fr = "Encaisser les coups (30 jours)" }
+description     = { en = "Absorb more damage per death than the average.", fr = "Absorber plus de dégâts par mort que la moyenne." }
 normal_target   = 1.05
 heroic_target   = 1.20
 legendary_target = 1.40
@@ -83,7 +83,7 @@ cadence         = "monthly"
 eval_type       = "threshold"
 mode_filter     = "universal"
 label           = { en = "Marksman habit (30 days)", fr = "Précision tenue (30 jours)" }
-description     = { en = "Maintain strong accuracy over 30 days.", fr = "Maintiens une précision élevée sur 30 jours." }
+description     = { en = "Maintain strong accuracy over 30 days.", fr = "Maintenir une précision élevée sur 30 jours." }
 normal_target   = 0.45
 heroic_target   = 0.52
 legendary_target = 0.59
@@ -101,7 +101,7 @@ cadence         = "monthly"
 eval_type       = "threshold"
 mode_filter     = "pvp"
 label           = { en = "Above expectations (30 days)", fr = "Au-dessus des attentes (30 jours)" }
-description     = { en = "Outperform your MMR's predicted kill rate for 30 days.", fr = "Dépasse le taux de kills attendu sur 30 jours." }
+description     = { en = "Outperform the MMR-predicted kill rate for 30 days.", fr = "Dépasser le taux de frags attendu, sur 30 jours." }
 normal_target   = 1.10
 heroic_target   = 1.25
 legendary_target = 1.40
@@ -119,7 +119,7 @@ cadence         = "daily"
 eval_type       = "threshold"
 mode_filter     = "universal"
 label           = { en = "Score machine", fr = "Machine à score" }
-description     = { en = "Stack personal score across one session.", fr = "Empile du score perso sur une session." }
+description     = { en = "Stack personal score across one session.", fr = "Cumuler du score personnel sur une session." }
 normal_target   = 800.0
 heroic_target   = 1200.0
 legendary_target = 1600.0
@@ -137,7 +137,7 @@ cadence         = "daily"
 eval_type       = "threshold"
 mode_filter     = "universal"
 label           = { en = "Trade up", fr = "Troc favorable" }
-description     = { en = "Keep deaths low and kills up over one session.", fr = "Garde un ratio kills/morts solide sur une session." }
+description     = { en = "Keep deaths low and kills up over one session.", fr = "Garder un ratio frags/morts solide sur une session." }
 normal_target   = 1.05
 heroic_target   = 1.30
 legendary_target = 1.55
@@ -155,7 +155,7 @@ cadence         = "daily"
 eval_type       = "threshold"
 mode_filter     = "pvp"
 label           = { en = "Up close", fr = "Au corps à corps" }
-description     = { en = "Land melee kills throughout the session.", fr = "Place des kills mêlée sur la session." }
+description     = { en = "Land melee kills throughout the session.", fr = "Placer des éliminations au corps à corps sur la session." }
 normal_target   = 1.0
 heroic_target   = 3.0
 legendary_target = 5.0
@@ -173,7 +173,7 @@ cadence         = "daily"
 eval_type       = "threshold"
 mode_filter     = "pvp"
 label           = { en = "Cooked perfectly", fr = "Cuisson parfaite" }
-description     = { en = "Convert grenades into eliminations this session.", fr = "Convertis les grenades en éliminations cette session." }
+description     = { en = "Convert grenades into eliminations this session.", fr = "Convertir les grenades en éliminations sur cette session." }
 normal_target   = 2.0
 heroic_target   = 4.0
 legendary_target = 6.0
@@ -190,8 +190,8 @@ window_value    = "1"
 cadence         = "daily"
 eval_type       = "threshold"
 mode_filter     = "universal"
-label           = { en = "On a roll", fr = "Sur ta lancée" }
-description     = { en = "Reach a high killing spree in one session.", fr = "Atteins une grosse série de kills sur une session." }
+label           = { en = "On a roll", fr = "En pleine série" }
+description     = { en = "Reach a high killing spree in one session.", fr = "Atteindre une longue série d'éliminations sur une session." }
 normal_target   = 4.0
 heroic_target   = 7.0
 legendary_target = 10.0
@@ -211,7 +211,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "pvp"
 label           = { en = "Winning streak", fr = "Série gagnante" }
-description     = { en = "Keep a strong win rate across 3 sessions.", fr = "Garde un bon taux de victoire sur 3 sessions." }
+description     = { en = "Keep a strong win rate across 3 sessions.", fr = "Garder un bon taux de victoire sur 3 sessions." }
 normal_target   = 50.0
 heroic_target   = 60.0
 legendary_target = 70.0
@@ -229,7 +229,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "pvp"
 label           = { en = "Above expectations", fr = "Au-dessus des attentes" }
-description     = { en = "Outperform your MMR's predicted kill rate.", fr = "Dépasse le taux de kills attendu pour ton MMR." }
+description     = { en = "Outperform the MMR-predicted kill rate.", fr = "Dépasser le taux de frags attendu d'après le MMR." }
 normal_target   = 1.10
 heroic_target   = 1.25
 legendary_target = 1.40
@@ -247,7 +247,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "universal"
 label           = { en = "Consistent slayer", fr = "Slayer constant" }
-description     = { en = "Sustain a high KDA across 3 sessions.", fr = "Tiens un KDA élevé sur 3 sessions." }
+description     = { en = "Sustain a high KDA across 3 sessions.", fr = "Tenir une FDA élevée sur 3 sessions." }
 normal_target   = 1.20
 heroic_target   = 1.50
 legendary_target = 1.80
@@ -265,7 +265,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "universal"
 label           = { en = "Pressure cooker", fr = "Cocotte-minute" }
-description     = { en = "Deal sustained damage per minute over 3 sessions.", fr = "Inflige des dégâts par minute soutenus sur 3 sessions." }
+description     = { en = "Deal sustained damage per minute over 3 sessions.", fr = "Infliger des dégâts par minute soutenus sur 3 sessions." }
 normal_target   = 600.0
 heroic_target   = 800.0
 legendary_target = 1000.0
@@ -283,7 +283,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "universal"
 label           = { en = "Headhunter", fr = "Chasseur de têtes" }
-description     = { en = "Maintain a high headshot rate across 3 sessions.", fr = "Tiens un taux de headshots élevé sur 3 sessions." }
+description     = { en = "Maintain a high headshot rate across 3 sessions.", fr = "Tenir un taux de tirs à la tête élevé sur 3 sessions." }
 normal_target   = 5.0
 heroic_target   = 9.0
 legendary_target = 14.0
@@ -301,7 +301,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "universal"
 label           = { en = "Sharpshooter", fr = "Tireur d'élite" }
-description     = { en = "Sustain high accuracy across 3 sessions.", fr = "Tiens une précision élevée sur 3 sessions." }
+description     = { en = "Sustain high accuracy across 3 sessions.", fr = "Tenir une précision élevée sur 3 sessions." }
 normal_target   = 0.45
 heroic_target   = 0.52
 legendary_target = 0.60
@@ -319,7 +319,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "pvp"
 label           = { en = "Heavy hitter", fr = "Frappeur lourd" }
-description     = { en = "Convert power weapons consistently over 3 sessions.", fr = "Convertis les armes lourdes sur 3 sessions." }
+description     = { en = "Convert power weapons consistently over 3 sessions.", fr = "Convertir les armes lourdes en éliminations, sur 3 sessions." }
 normal_target   = 4.0
 heroic_target   = 8.0
 legendary_target = 13.0
@@ -337,7 +337,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "universal"
 label           = { en = "Steady contributor", fr = "Contributeur régulier" }
-description     = { en = "Hold a high personal score average over 3 sessions.", fr = "Garde une moyenne de score perso élevée sur 3 sessions." }
+description     = { en = "Hold a high personal score average over 3 sessions.", fr = "Garder une moyenne de score personnel élevée sur 3 sessions." }
 normal_target   = 900.0
 heroic_target   = 1200.0
 legendary_target = 1500.0
@@ -357,7 +357,7 @@ cadence         = "monthly"
 eval_type       = "cumulative"
 mode_filter     = "universal"
 label           = { en = "Killtacular hunter", fr = "Chasseur de Killtacular" }
-description     = { en = "Earn Killtacular medals over the month.", fr = "Obtiens des médailles Killtacular sur le mois." }
+description     = { en = "Earn Killtacular medals over the month.", fr = "Obtenir des médailles Killtacular sur le mois." }
 normal_target   = 3.0
 heroic_target   = 7.0
 legendary_target = 12.0
@@ -375,7 +375,7 @@ cadence         = "monthly"
 eval_type       = "cumulative"
 mode_filter     = "universal"
 label           = { en = "Cartographer", fr = "Cartographe" }
-description     = { en = "Play matches on different maps over the month.", fr = "Joue sur des maps différentes sur le mois." }
+description     = { en = "Play matches on different maps over the month.", fr = "Jouer sur des cartes différentes sur le mois." }
 normal_target   = 5.0
 heroic_target   = 8.0
 legendary_target = 12.0
@@ -393,7 +393,7 @@ cadence         = "monthly"
 eval_type       = "cumulative"
 mode_filter     = "universal"
 label           = { en = "Versatility", fr = "Polyvalence" }
-description     = { en = "Play different game modes over the month.", fr = "Joue à différents modes de jeu sur le mois." }
+description     = { en = "Play different game modes over the month.", fr = "Jouer à différents modes de jeu sur le mois." }
 normal_target   = 3.0
 heroic_target   = 5.0
 legendary_target = 7.0
@@ -410,8 +410,8 @@ window_value    = "30"
 cadence         = "monthly"
 eval_type       = "cumulative"
 mode_filter     = "ranked"
-label           = { en = "Ranked grinder", fr = "Grinder classé" }
-description     = { en = "Accumulate ranked wins over the month.", fr = "Accumule des victoires classées sur le mois." }
+label           = { en = "Ranked grinder", fr = "Assidu du classé" }
+description     = { en = "Accumulate ranked wins over the month.", fr = "Accumuler des victoires classées sur le mois." }
 normal_target   = 8.0
 heroic_target   = 16.0
 legendary_target = 25.0
@@ -429,7 +429,7 @@ cadence         = "monthly"
 eval_type       = "cumulative"
 mode_filter     = "universal"
 label           = { en = "Overkill collector", fr = "Collectionneur d'Overkill" }
-description     = { en = "Earn Overkill medals throughout the month.", fr = "Obtiens des médailles Overkill ce mois." }
+description     = { en = "Earn Overkill medals throughout the month.", fr = "Obtenir des médailles Overkill sur le mois." }
 normal_target   = 5.0
 heroic_target   = 12.0
 legendary_target = 22.0
@@ -447,7 +447,7 @@ cadence         = "monthly"
 eval_type       = "cumulative"
 mode_filter     = "universal"
 label           = { en = "Engagement", fr = "Engagement" }
-description     = { en = "Stay engaged across the month.", fr = "Reste engagé ce mois." }
+description     = { en = "Stay engaged across the month.", fr = "Rester engagé sur le mois." }
 normal_target   = 20.0
 heroic_target   = 40.0
 legendary_target = 70.0
@@ -465,7 +465,7 @@ cadence         = "monthly"
 eval_type       = "cumulative"
 mode_filter     = "universal"
 label           = { en = "Killtrocity rare", fr = "Killtrocity rare" }
-description     = { en = "Earn the rare Killtrocity medal this month.", fr = "Obtiens la rare médaille Killtrocity ce mois." }
+description     = { en = "Earn the rare Killtrocity medal this month.", fr = "Obtenir la rare médaille Killtrocity sur le mois." }
 normal_target   = 1.0
 heroic_target   = 3.0
 legendary_target = 6.0
@@ -643,7 +643,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "pvp"
 label           = { en = "Distance to teammates", fr = "Distance au coéquipier" }
-description     = { en = "Keep the median distance to the nearest teammate under the target, over 3 sessions.", fr = "Garde la distance médiane au coéquipier le plus proche sous la cible, sur 3 sessions." }
+description     = { en = "Keep the median distance to the nearest teammate under the target, over 3 sessions.", fr = "Garder la distance médiane au coéquipier le plus proche sous la cible, sur 3 sessions." }
 normal_target   = 27.0
 heroic_target   = 25.0
 legendary_target = 23.0
@@ -662,7 +662,7 @@ cadence         = "weekly"
 eval_type       = "threshold"
 mode_filter     = "pvp"
 label           = { en = "Damage per kill", fr = "Dégâts par frag" }
-description     = { en = "Keep the average damage dealt per kill under the target, over 3 sessions.", fr = "Garde les dégâts infligés par frag, en moyenne, sous la cible, sur 3 sessions." }
+description     = { en = "Keep the average damage dealt per kill under the target, over 3 sessions.", fr = "Garder les dégâts infligés par frag, en moyenne, sous la cible, sur 3 sessions." }
 normal_target   = 340.0
 heroic_target   = 320.0
 legendary_target = 300.0

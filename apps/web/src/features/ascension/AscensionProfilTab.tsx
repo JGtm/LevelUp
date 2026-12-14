@@ -93,7 +93,7 @@ export function AscensionProfilTab() {
           <div className="grid gap-4 @grille-md/page:grid-cols-2">
             <ProfilTier tier={profile.next_tier} />
             <ProfilContexts contexts={profile.contexts} />
-            {profile.next_tier_ranked && <ProfilTier tier={rankedTierAsTier(profile.next_tier_ranked)} ranked />}
+            <ProfilTier tier={profile.next_tier_ranked ? rankedTierAsTier(profile.next_tier_ranked) : undefined} ranked />
             <ProfilSession curve={profile.session_curve} />
           </div>
         </>

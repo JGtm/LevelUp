@@ -103,8 +103,9 @@ func plainColumn(col string) metricSpec {
 
 // staticMetricSpecs : les métriques qui ne dépendent ni du titre ni d'un nom de médaille.
 var staticMetricSpecs = map[string]metricSpec{
-	metricKDA:            plainColumn("kda"),
-	metricKDR:            plainColumn("kd"),
+	metricKDA: plainColumn("kda"),
+	// KDR = frags / morts (ADR 0006), plancher d'une mort comme analysis.KDR : la base réelle n'a pas de colonne `kd`.
+	metricKDR:            {expr: "CAST(mp.kills AS DOUBLE) / GREATEST(1, mp.deaths)"},
 	metricColAccuracy:    plainColumn("accuracy"),
 	metricKills:          plainColumn("kills"),
 	metricDeaths:         plainColumn("deaths"),

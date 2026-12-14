@@ -197,3 +197,36 @@ func TestService_AdoptPresetArc_RequiresArgs(t *testing.T) {
 		}
 	}
 }
+
+// Un palier du modèle que le joueur dépasse déjà (cible sous sa moyenne) n'efface pas l'étape : elle est
+// créée au palier suivant du même modèle, et toutes les étapes de l'arc existent.
+func TestService_AdoptPresetArc_EtapeTropFacileMonteDePalier(t *testing.T) {
+	preset := &stubPresetArcRepo{
+		byID: map[string]PresetArc{"p1": {ID: "p1", TitleSlug: "halo_infinite", Titles: i18n.FromColumns("", "Régulier")}},
+		stepsByID: map[string][]PresetArcStep{
+			"p1": {
+				{PresetArcID: "p1", Position: 1, TemplateID: "t-kda", TargetTier: TierNormal},
+				{PresetArcID: "p1", Position: 2, TemplateID: "t-kills", TargetTier: TierHeroic},
+			},
+		},
+	}
+	svc, chRepo, _, tplRepo := buildPresetService(preset)
+	tplRepo.templates = []Template{
+		// Le joueur de la base de test a une moyenne de 1,0 : la cible normale (0,9) est déjà battue.
+		{ID: "t-kda", TitleSlug: "halo_infinite", Metric: "FieldKDA",
+			WindowType: WindowSession, Cadence: CadenceFree, EvalType: EvalThreshold,
+			NormalTarget: 0.9, HeroicTarget: 1.35, LegendaryTarget: 1.6, MythicTarget: 2.0},
+		{ID: "t-kills", TitleSlug: "halo_infinite", Metric: "FieldKills",
+			WindowType: WindowSession, Cadence: CadenceFree, EvalType: EvalThreshold,
+			NormalTarget: 1, HeroicTarget: 1.4, LegendaryTarget: 1.8, MythicTarget: 2.4},
+	}
+	if _, err := svc.AdoptPresetArc(context.Background(), "u1", "halo_infinite", "p1"); err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if chRepo.createCount != 2 {
+		t.Fatalf("objectifs créés %d, attendu 2 (une par étape de l'arc)", chRepo.createCount)
+	}
+	if got := chRepo.createdChallenges[0].Target; got != 1.35 {
+		t.Errorf("étape 1 : cible %v, attendu 1,35 (palier héroïque, le normal est déjà battu)", got)
+	}
+}

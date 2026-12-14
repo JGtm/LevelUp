@@ -34,7 +34,6 @@ const FIXED_SCOPE = [
   /^\/src\/features\/session-detail\//,
   /^\/src\/features\/synthesis\//,
   /^\/src\/features\/timeseries\//,
-  /^\/src\/features\/ascension\/ActivityCalendarChart\.tsx$/,
 ]
 
 /** Un fichier qui construit un graphe ECharts. */

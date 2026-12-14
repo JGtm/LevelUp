@@ -286,8 +286,13 @@ export interface TierModel {
   maxGain: number
 }
 
+/** Sous ce gain (en points de note), l affichage à une décimale écrit « +0,0 » : le gain n informe pas. */
+export const MIN_DISPLAYED_GAIN = 0.05
+
 export function buildTierModel(tier: AscensionNextTier): TierModel {
-  const gains = (tier.components ?? []).map((c) => ({ key: c.key, label: c.label, gain: c.gain }))
+  const gains = (tier.components ?? [])
+    .filter((c) => c.gain >= MIN_DISPLAYED_GAIN)
+    .map((c) => ({ key: c.key, label: c.label, gain: c.gain }))
   return {
     scale: tier.scale === 'csr' ? 'csr' : 'lusr',
     currentLabel: tier.current.label,
