@@ -1,7 +1,8 @@
 # scripts/disk-hygiene.ps1
 #
 # Hygiene du disque du poste de dev : rend la place que les caches de compilation Go dedies,
-# les dossiers de travail des sessions Claude et les TMP courts des gates ne rendent jamais.
+# les dossiers de travail des sessions Claude, les dossiers temporaires que Go laisse dans %TEMP%
+# et les TMP courts des gates ne rendent jamais.
 #
 # Pourquoi : Go ne retire de son cache que les entrees inutilisees depuis 5 jours, et seulement
 # quand une commande `go` reutilise CE cache. Un GOCACHE dedie a un lot (`go-build-<lot>`)
@@ -13,7 +14,10 @@
 # Regles de securite (aucune n'est desactivable) :
 #   1. Racines autorisees seulement : %LOCALAPPDATA%\go-build-* et golangci-* (hors le cache
 #      par defaut golangci-lint), %USERPROFILE%\gocache-*, C:\*-gocache, les dossiers de session
-#      sous %TEMP%\claude, et C:\t\*. Jamais data\, un worktree, .git ni le cache des modules.
+#      sous %TEMP%\claude (identifiant UUID sous un dossier de projet, ou identifiant a 12 chiffres
+#      sous %TEMP%\claude\s), les dossiers temporaires de Go directement sous %TEMP% (go-build<n>,
+#      go-build-<nom>, go-link-<n>, b<n>-build), et C:\t\*. Jamais data\, un worktree, .git ni le
+#      cache des modules.
 #   2. Si un processus go, compile, link, *.test, golangci-lint, gate, replay-* ou levelup*
 #      tourne, la passe globale ne supprime rien (rapport seul). -Lot n'est pas concerne : il
 #      refuse a la place un cache qui a recu une ecriture dans les 10 dernieres minutes.
@@ -34,8 +38,9 @@
 #
 # Seuils : cache dedie inactif depuis 48 h supprime ; cache partage vide par `go clean -cache`
 # au-dela de 25 Go ; dossier de session supprime quand son transcript et son contenu n'ont pas
-# bouge depuis 72 h ; dans une session active, sous-dossiers gate_work*, gocache*, golangci*,
-# parc* supprimes apres 24 h d'inactivite ; C:\t\* apres 72 h.
+# bouge depuis 72 h (une session a identifiant numerique n'a pas de transcript a son nom : seul son
+# contenu compte) ; dans une session active, sous-dossiers gate_work*, gocache*, golangci*, parc*
+# supprimes apres 24 h d'inactivite ; temporaire Go de %TEMP% apres 72 h ; C:\t\* apres 72 h.
 #
 # Usage :
 #   powershell -File scripts/disk-hygiene.ps1                 # simulation, rapport complet
@@ -44,6 +49,8 @@
 #                      # cloture d'un lot : supprime go-build-cg3-vuea et golangci-cg3-vuea
 #   powershell -File scripts/disk-hygiene.ps1 -Scope Tmp -TmpRoot <dossier>
 #                      # balaie <dossier> a la place de C:\t (defaut) ; sert aux essais sur arborescence jetable
+#   powershell -File scripts/disk-hygiene.ps1 -Scope GoTemp -GoTempRoot <dossier>
+#                      # temporaires Go seuls ; -GoTempRoot remplace %TEMP% (defaut), pour les essais
 #   powershell -File scripts/disk-hygiene.ps1 -BaseRef origin/release/v8.3.0
 #                      # force la base du controle "fusionne" du rapport des worktrees ; par defaut :
 #                      # amont de la branche courante du depot, sinon branche par defaut du depot
@@ -56,9 +63,10 @@
 param(
   [switch]$Apply,
   [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$Lot,
-  [ValidateSet('All', 'Caches', 'Sessions', 'Tmp', 'Worktrees')][string]$Scope = 'All',
+  [ValidateSet('All', 'Caches', 'Sessions', 'GoTemp', 'Tmp', 'Worktrees')][string]$Scope = 'All',
   [string]$BaseRef,
   [string]$SessionRoot = (Join-Path $env:TEMP 'claude'),
+  [string]$GoTempRoot = $env:TEMP,
   [string]$TranscriptRoot = (Join-Path $env:USERPROFILE '.claude\projects'),
   [string]$TmpRoot = 'C:\t',
   [string]$LogPath = (Join-Path $env:LOCALAPPDATA 'levelup-disk-hygiene\disk-hygiene.log')
@@ -70,12 +78,19 @@ $CacheIdleHours = 48
 $SessionIdleHours = 72
 $GateIdleHours = 24
 $TmpIdleHours = 72
+$GoTempIdleHours = 72
 $SharedCacheMaxGB = 25
 $AlertFreeGB = 60
 $LotBusyMinutes = 10
 $GatePattern = '^(gate_work|gocache|golangci|parc)'
 $BlockingPattern = '^(go|compile|link|golangci-lint|gate|asm|cgo)$|\.test$|^replay-|^levelup'
 $SessionPattern = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+# Sessions a identifiant numerique : %TEMP%\claude\s\<12 chiffres>\scratchpad.
+$NumericSessionProject = 's'
+$NumericSessionPattern = '^[0-9]{12}$'
+# Dossiers de travail de go build / go test (go-build<n>), de l'editeur de liens (go-link-<n>),
+# GOCACHE dedie pose par erreur sous %TEMP% (go-build-<nom>), binaires de gate (b<n>-build).
+$GoTempPattern = '^(go-build[0-9]+|go-build-[A-Za-z0-9._-]+|go-link-[0-9]+|b[0-9]+-build)$'
 $ReparseFlag = [IO.FileAttributes]::ReparsePoint
 
 $script:DoDelete = [bool]$Apply
@@ -92,6 +107,7 @@ $UserProfile = Get-FullPath $env:USERPROFILE
 $SessionRoot = Get-FullPath $SessionRoot
 $TranscriptRoot = Get-FullPath $TranscriptRoot
 $ShortTmpRoot = Get-FullPath $TmpRoot
+$GoTempRoot = Get-FullPath $GoTempRoot
 $GitMarkerMaxDepth = 3
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 
@@ -170,6 +186,7 @@ function Test-Deletable([string]$path) {
   if ((& $eq $parent $UserProfile) -and ($name -like 'gocache-*')) { return $true }
   if ((& $eq $parent 'C:\') -and ($name -like '*-gocache')) { return $true }
   if (& $eq $parent $ShortTmpRoot) { return $true }
+  if ((& $eq $parent $GoTempRoot) -and ($name -match $GoTempPattern)) { return $true }
   if (Test-StrictChild $path $SessionRoot) { return $true }
   return $false
 }
@@ -273,6 +290,8 @@ function Find-GateDirs([string]$root) {
   return $found
 }
 
+# Activite d'une session : ecriture la plus recente de son dossier et de son transcript. Une session
+# a identifiant numerique n'a pas de transcript a son nom : seul son dossier compte.
 function Get-SessionActivityUtc([string]$sessionDir) {
   $project = Split-Path -Leaf (Split-Path -Parent $sessionDir)
   $id = Split-Path -Leaf $sessionDir
@@ -289,8 +308,10 @@ function Invoke-SessionSweep {
   if (-not (Test-Path -LiteralPath $SessionRoot)) { Write-Log "sessions : $SessionRoot absent"; return }
   foreach ($project in (Get-ChildItem -LiteralPath $SessionRoot -Directory -Force)) {
     if ($project.Attributes -band $ReparseFlag) { continue }
+    $numeric = [string]::Equals($project.Name, $NumericSessionProject, [StringComparison]::OrdinalIgnoreCase)
     foreach ($s in (Get-ChildItem -LiteralPath $project.FullName -Directory -Force)) {
-      if ($s.Name -notmatch $SessionPattern -or ($s.Attributes -band $ReparseFlag)) { continue }
+      $isSession = ($s.Name -match $SessionPattern) -or ($numeric -and ($s.Name -match $NumericSessionPattern))
+      if (-not $isSession -or ($s.Attributes -band $ReparseFlag)) { continue }
       try {
         $idle = Get-IdleHours (Get-SessionActivityUtc $s.FullName)
         if ($idle -ge $SessionIdleHours) {
@@ -304,6 +325,23 @@ function Invoke-SessionSweep {
         Write-Log ("ERREUR session {0} : {1} ; ignoree" -f $s.FullName, $_.Exception.Message)
         $script:Refused++
       }
+    }
+  }
+}
+
+# Dossiers temporaires de Go directement sous %TEMP% : go et ses outils les retirent en fin de
+# commande, sauf quand la commande est interrompue ; ils restent alors pour toujours.
+function Invoke-GoTempSweep {
+  if (-not (Test-Path -LiteralPath $GoTempRoot)) { Write-Log "temporaires Go : $GoTempRoot absent"; return }
+  $dirs = @(Get-ChildItem -LiteralPath $GoTempRoot -Directory -Force | Where-Object { $_.Name -match $GoTempPattern })
+  foreach ($d in $dirs) {
+    try {
+      $script:Freed += Remove-Tree $d.FullName $GoTempIdleHours 'temporaire Go'
+    } catch {
+      # Une commande go en cours retire elle-meme son dossier : disparu n'est pas un refus.
+      if (-not (Test-Path -LiteralPath $d.FullName)) { Write-Log "temporaire Go disparu pendant le balayage : $($d.FullName)"; continue }
+      Write-Log ("ERREUR temporaire Go {0} : {1} ; ignore" -f $d.FullName, $_.Exception.Message)
+      $script:Refused++
     }
   }
 }
@@ -395,6 +433,7 @@ if ($Lot) {
   }
   if ($Scope -in 'All', 'Caches') { Invoke-CacheSweep }
   if ($Scope -in 'All', 'Sessions') { Invoke-SessionSweep }
+  if ($Scope -in 'All', 'GoTemp') { Invoke-GoTempSweep }
   if ($Scope -in 'All', 'Tmp') { Invoke-TmpSweep }
   if ($Scope -in 'All', 'Worktrees') { Write-WorktreeReport }
 }
