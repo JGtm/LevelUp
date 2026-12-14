@@ -12,6 +12,7 @@ package wire
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"levelup/go-api/internal/notifications"
 	"levelup/go-api/internal/port"
@@ -24,20 +25,27 @@ type postSyncRunnerAdapter struct {
 }
 
 // BeforeSync ouvre la portée de notifications du joueur (plafond par synchronisation, voir
-// notifications/budget.go) puis délègue à BuildPostSyncDeltaHook(reg) qui capture le snapshot before via
+// notifications/budget.go), puis reprend l'état d'avant gardé par un report (post_sync_pending.go) ou, à
+// défaut, délègue à BuildPostSyncDeltaHook(reg) qui capture le snapshot before via
 // ServiceRegistry.resolve(slug) et retourne la closure after. Le finalizer rendu ferme la portée, qui écrit
-// alors les notifications retenues : après les deltas sur un succès, seul sur un échec (port.SyncFailed).
+// alors les notifications retenues : après les deltas sur un succès, seul sur un report
+// (port.DeltasDeferred) ou un échec (port.SyncFailed).
 func (a *postSyncRunnerAdapter) BeforeSync(ctx context.Context, slug string) port.PostSyncFinalizer {
 	end := a.openNotificationScope(ctx, slug)
-	// On recrée la closure à chaque appel pour capturer correctement la
-	// snapshot par invocation (state machine du hook = capture+emit).
-	hook := BuildPostSyncDeltaHook(a.reg)
-	after := hook(ctx, slug)
-	if after == nil {
-		end(ctx)
-		return nil
+	key := pendingKey(ctx, slug)
+	now := time.Now()
+	pb, reused := a.reg.postSyncPending.take(ctx, key, now)
+	if !reused {
+		// On recrée la closure à chaque appel pour capturer correctement la
+		// snapshot par invocation (state machine du hook = capture+emit).
+		after := BuildPostSyncDeltaHook(a.reg)(ctx, slug)
+		if after == nil {
+			end(ctx)
+			return nil
+		}
+		pb = pendingBefore{after: after, at: now}
 	}
-	return closingFinalizer(end, after)
+	return deferringFinalizer(&a.reg.postSyncPending, key, end, pb, reused)
 }
 
 // closingFinalizer compose le finalizer : after (deltas, progression, notifications) ne tourne que sur un

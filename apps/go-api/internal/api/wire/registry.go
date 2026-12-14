@@ -143,6 +143,7 @@ type ServiceRegistry struct {
 	actionJournal        *adminstate.ActionJournal            // dashboard monitoring : journal JSON des actions globales (dernière exécution/issue/déclencheur — survit au reboot, C2) — nil → non journalisé, endpoint sert un journal vide
 	backupScheduler      *duckdbbackup.Scheduler              // fraîcheur A4.2 : âge du dernier backup (nil → section absente)
 	startedAt            time.Time                            // boot du process (uptime overview — posé par NewServiceRegistry)
+	postSyncPending      pendingBefores                       // états d'avant des nouveautés reportées, partagés par tous les runners d'après synchronisation (post_sync_pending.go)
 	metaHandles          []*duckdb.DB                         // handles RW "annexes" sur metadata.duckdb (seasons/playlists catalog, ouverts hors pool joueur dans NewRouter) fermés au shutdown via Close() — sinon fuite de refCount sur le cache duckdb.openDBs (cf. INCIDENT_2026-05-21)
 	highlightsOnce       sync.Once                            // construit highlightsSet une fois (registry_highlights.go)
 	highlightsSet        *highlights.Set                      // services de temps forts par titre, partagés par la tâche de fond et les routes
