@@ -69,18 +69,22 @@ type RoleTime struct {
 	Matches int `json:"matches" doc:"Nombre de matchs mesurés sommés."`
 }
 
-// RolesOverTime : le temps dans chaque rôle par période, aux périodes de OutcomesOverTime.
+// RolesOverTime : le temps dans chaque rôle sur tout l'historique du joueur, par session ; par
+// semaine ISO puis par mois quand les sessions sont trop nombreuses (l'échelle de SoloSessionPerfBlock).
 type RolesOverTime struct {
-	Granularity string `json:"granularity" enum:"day,week,month" doc:"Largeur d'une période : jour, semaine ISO ou mois."`
-	// Points : une période par élément, du plus ancien au plus récent ; une période sans match
+	Granularity string `json:"granularity" enum:"session,week,month" doc:"Largeur d'une période : session, semaine ISO ou mois."`
+	// Points : une période par élément, de la plus ancienne à la plus récente ; une période sans match
 	// mesuré est absente.
-	Points []RolePeriodPoint `json:"points" doc:"Une période mesurée par élément, du plus ancien au plus récent."`
+	Points []RolePeriodPoint `json:"points" doc:"Une période mesurée par élément, de la plus ancienne à la plus récente."`
 }
 
 // RolePeriodPoint : le temps dans chaque rôle sur les matchs mesurés d'une période.
 type RolePeriodPoint struct {
-	// PeriodLabel : le libellé de la période, celui de OutcomesPeriodPoint.PeriodLabel.
-	PeriodLabel string `json:"period_label" doc:"Libellé de la période, le même que celui des issues par période."`
+	// PeriodLabel : l'identifiant de la session, la semaine ISO (« 2026-S45 ») ou le mois (« 2026-11 »).
+	PeriodLabel string `json:"period_label" doc:"Identifiant de la période : session, semaine ISO ou mois."`
+	// StartedAtUTC : le début de la période (premier match mesuré d'une session, lundi d'une semaine,
+	// premier jour d'un mois), d'où le client tire la date affichée.
+	StartedAtUTC string `json:"started_at_utc" doc:"Début de la période, RFC 3339."`
 	RoleTime
 }
 

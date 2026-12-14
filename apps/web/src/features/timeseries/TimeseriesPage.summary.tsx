@@ -317,7 +317,7 @@ export function TimeseriesSummaryTab({
       {/* Mainmise par mois : juste apres « Performance solo », meme population solo complete. */}
       {hasFilmDecoder && <TimeseriesLeadShareByMonth months={data.lead_share_by_month} />}
 
-      {/* Rôles MVP / LVP par période : sous la Mainmise par mois, même population. */}
+      {/* Rôles MVP / LVP par session : sous la Mainmise par mois, même population. */}
       {hasFilmDecoder && <TimeseriesRoles roles={data.roles_over_time} />}
 
       {/* Taux de victoire (gauche) | Performance par carte (droite) —

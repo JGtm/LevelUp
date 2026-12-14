@@ -179,22 +179,41 @@ func buildSoloSessionPerf(rows []legacymatch.StatsMatchRow) *domain.SoloSessionP
 	if len(rows) == 0 {
 		return nil
 	}
-	const sessionCap = 30
-	const weekCap = 30
-
 	sessionPts := aggregateSessions(rows)
 	if len(sessionPts) == 0 {
 		return nil
 	}
-	if len(sessionPts) <= sessionCap {
-		return &domain.SoloSessionPerfBlock{Granularity: "session", Points: sessionPts}
+	if len(sessionPts) <= sessionSeriesCap {
+		return &domain.SoloSessionPerfBlock{Granularity: sessionSeriesBySession, Points: sessionPts}
 	}
-	weekPts := rollupSessionPoints(sessionPts, "week")
-	if len(weekPts) <= weekCap {
-		return &domain.SoloSessionPerfBlock{Granularity: "week", Points: weekPts}
+	weekPts := rollupSessionPoints(sessionPts, sessionSeriesByWeek)
+	if len(weekPts) <= sessionSeriesCap {
+		return &domain.SoloSessionPerfBlock{Granularity: sessionSeriesByWeek, Points: weekPts}
 	}
-	monthPts := rollupSessionPoints(sessionPts, "month")
-	return &domain.SoloSessionPerfBlock{Granularity: "month", Points: monthPts}
+	monthPts := rollupSessionPoints(sessionPts, sessionSeriesByMonth)
+	return &domain.SoloSessionPerfBlock{Granularity: sessionSeriesByMonth, Points: monthPts}
+}
+
+// Les séries par session de la page (performance, rôles) : une barre par session jusqu'à
+// sessionSeriesCap sessions, puis par semaine ISO jusqu'à sessionSeriesCap semaines, puis par mois.
+const (
+	sessionSeriesCap       = 30
+	sessionSeriesBySession = "session"
+	sessionSeriesByWeek    = "week"
+	sessionSeriesByMonth   = "month"
+)
+
+// sessionSeriesBucket rend la période de `t` pour un regroupement par semaine ISO ou par mois : sa clé
+// (« 2026-S45 », « 2026-11 ») et son premier instant.
+func sessionSeriesBucket(mode string, t time.Time) (string, time.Time) {
+	if mode == sessionSeriesByMonth {
+		d := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
+		return d.Format("2006-01"), d
+	}
+	y, w := t.ISOWeek()
+	// Le lundi de la semaine ISO : on recule du nombre de jours écoulés depuis lundi (dimanche = 6).
+	start := time.Date(t.Year(), t.Month(), t.Day()-(int(t.Weekday())+6)%7, 0, 0, 0, 0, time.UTC)
+	return fmt.Sprintf("%d-S%02d", y, w), start
 }
 
 // aggregateSessions agrège les rows par session_label (granularité finest).
@@ -267,28 +286,16 @@ func rollupSessionPoints(points []domain.SoloSessionPerfPoint, mode string) []do
 		count, wins, perfWeightedN, mmrWeightedN int
 		perfWeightedSum, mmrWeightedSum          float64
 	}
-	keyFn := func(t time.Time) (string, string, time.Time) {
-		switch mode {
-		case "month":
-			d := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
-			return d.Format("2006-01"), d.Format(time.RFC3339), d
-		default: // "week"
-			y, w := t.ISOWeek()
-			jan4 := time.Date(y, 1, 4, 0, 0, 0, 0, time.UTC)
-			start := jan4.AddDate(0, 0, -int(jan4.Weekday()-time.Monday)+(w-1)*7)
-			return fmt.Sprintf("%d-S%02d", y, w), start.Format(time.RFC3339), start
-		}
-	}
 	buckets := make(map[string]*acc)
 	for _, p := range points {
 		t, err := time.Parse(time.RFC3339, p.StartedAtUTC)
 		if err != nil {
 			continue
 		}
-		key, startISO, start := keyFn(t)
+		key, start := sessionSeriesBucket(mode, t)
 		a, ok := buckets[key]
 		if !ok {
-			a = &acc{label: key, startISO: startISO, earliest: start}
+			a = &acc{label: key, startISO: start.Format(time.RFC3339), earliest: start}
 			buckets[key] = a
 		}
 		a.count += p.MatchCount

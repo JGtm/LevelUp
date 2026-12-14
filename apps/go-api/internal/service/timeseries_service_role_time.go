@@ -1,12 +1,12 @@
 package service
 
 // timeseries_service_role_time.go : LES RÔLES MVP ET LVP DES SÉRIES TEMPORELLES — le temps passé dans
-// chaque rôle par période, aux périodes des issues par période (OutcomesOverTime).
+// chaque rôle par session, par semaine ou par mois, sur l'historique solo du joueur.
 
 import (
 	"context"
+	"time"
 
-	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/analysis/roletimeline"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/legacymatch"
@@ -21,23 +21,50 @@ func (s *TimeseriesService) WithRoleTimeline(repo port.RoleTimelineRepository) *
 	return s
 }
 
-// attachRolesOverTime pose `roles_over_time` sur la réponse : UNE lecture bornée par les matchs du
-// périmètre filtré et le joueur de la page (ADR 0036), regroupée par [analysis.PeriodOf] sur la durée
-// du périmètre, comme buildOutcomesOverTime. Aucun match mesuré : champ absent, jamais un zéro.
+// attachRolesOverTime pose `roles_over_time` sur la réponse : UNE lecture bornée par les matchs de
+// l'historique solo et le joueur de la page (ADR 0036), regroupée par session puis, quand les sessions
+// sont trop nombreuses, par semaine ou par mois : la population et l'échelle de buildSoloSessionPerf.
+// Le filtre de période de la page n'y entre pas. Aucun match mesuré : champ absent, jamais un zéro.
 func (s *TimeseriesService) attachRolesOverTime(
-	ctx context.Context, resp *domain.TimeseriesPageResponse, matches []legacymatch.StatsMatchRow,
+	ctx context.Context, resp *domain.TimeseriesPageResponse, historical []legacymatch.StatsMatchRow,
 ) {
-	if s.roleTimelineRepo == nil || s.playerXUID == "" || len(matches) == 0 {
+	if s.roleTimelineRepo == nil || s.playerXUID == "" || len(historical) == 0 {
 		return
 	}
-	got, ok := roletimeload.LoadTime(ctx, s.roleTimelineRepo, idsDesMatchs(matches), []string{s.playerXUID}, "timeseries")
+	got, ok := roletimeload.LoadTime(ctx, s.roleTimelineRepo, idsDesMatchs(historical), []string{s.playerXUID}, "timeseries")
 	if !ok {
 		return
 	}
-	periods := make([]roletimeline.PeriodMatch, 0, len(matches))
-	for i := range matches {
-		periods = append(periods, roletimeline.PeriodMatch{ID: matches[i].MatchID, Start: matches[i].StartTime})
+	matches := make([]roletimeline.SessionMatch, 0, len(historical))
+	for i := range historical {
+		label := historical[i].SessionLabel
+		if label == nil || *label == "" {
+			continue
+		}
+		matches = append(matches, roletimeline.SessionMatch{ID: historical[i].MatchID, Session: *label, Start: historical[i].StartTime})
 	}
-	totalDays := analysis.ScopeSpanDays(matches[0].StartTime, matches[len(matches)-1].StartTime)
-	resp.RolesOverTime = roletimeline.ByPeriod(periods, got, s.playerXUID, totalDays)
+	resp.RolesOverTime = rolesOverTime(roletimeline.BySession(matches, got, s.playerXUID))
+}
+
+// rolesOverTime choisit la largeur des périodes : les sessions telles quelles jusqu'à sessionSeriesCap,
+// sinon les semaines, sinon les mois. Nil sans session mesurée.
+func rolesOverTime(sessions []roletimeline.TimePoint) *domain.RolesOverTime {
+	if len(sessions) == 0 {
+		return nil
+	}
+	granularity, pts := sessionSeriesBySession, sessions
+	for _, mode := range []string{sessionSeriesByWeek, sessionSeriesByMonth} {
+		if len(pts) <= sessionSeriesCap {
+			break
+		}
+		granularity = mode
+		pts = roletimeline.Rollup(sessions, func(t time.Time) (string, time.Time) { return sessionSeriesBucket(mode, t) })
+	}
+	out := &domain.RolesOverTime{Granularity: granularity, Points: make([]domain.RolePeriodPoint, 0, len(pts))}
+	for _, p := range pts {
+		out.Points = append(out.Points, domain.RolePeriodPoint{
+			PeriodLabel: p.Label, StartedAtUTC: p.Start.UTC().Format(time.RFC3339), RoleTime: p.Time,
+		})
+	}
+	return out
 }

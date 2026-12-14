@@ -306,7 +306,7 @@ func (s *TimeseriesService) GetPage(
 	}
 	stop()
 	s.attachLeadShare(ctx, &resp, matches, historicalSolo, mapgroups.Load(ctx, s.mapGroups))
-	s.attachRolesOverTime(ctx, &resp, matches)
+	s.attachRolesOverTime(ctx, &resp, historicalSolo)
 
 	s.attachObjectiveStats(ctx, &resp, matches)
 

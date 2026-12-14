@@ -108,12 +108,12 @@ describe('Séries temporelles — les Rôles', () => {
     renderSummary(page())
     const t = titres()
     const mois = t.findIndex((x) => x.includes(LEAD_SHARE_TEXT.fr.perMonthTitle))
-    expect(t.findIndex((x) => x.includes('MVP / LVP par période'))).toBe(mois + 1)
+    expect(t.findIndex((x) => x.includes('MVP / LVP par session'))).toBe(mois + 1)
   })
 
   it('titre sans décodeur de film : aucune carte', () => {
     setTitle(['analytics.timeseries'])
     renderSummary(page())
-    expect(titres().join('|')).not.toContain('MVP / LVP par période')
+    expect(titres().join('|')).not.toContain('MVP / LVP par session')
   })
 })

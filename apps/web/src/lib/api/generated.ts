@@ -12882,13 +12882,15 @@ export interface components {
              * @description Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
              */
             mvp_ms: number;
-            /** @description Libellé de la période, le même que celui des issues par période. */
+            /** @description Identifiant de la période : session, semaine ISO ou mois. */
             period_label: string;
             /**
              * Format: int64
              * @description Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
              */
             ranked_ms: number;
+            /** @description Début de la période, RFC 3339. */
+            started_at_utc: string;
         };
         RoleTime: {
             /**
@@ -12914,11 +12916,11 @@ export interface components {
         };
         RolesOverTime: {
             /**
-             * @description Largeur d'une période : jour, semaine ISO ou mois.
+             * @description Largeur d'une période : session, semaine ISO ou mois.
              * @enum {string}
              */
-            granularity: "day" | "week" | "month";
-            /** @description Une période mesurée par élément, du plus ancien au plus récent. */
+            granularity: "session" | "week" | "month";
+            /** @description Une période mesurée par élément, de la plus ancienne à la plus récente. */
             points: components["schemas"]["RolePeriodPoint"][] | null;
         };
         RosterEntry: {

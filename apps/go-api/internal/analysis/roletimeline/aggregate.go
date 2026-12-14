@@ -8,7 +8,6 @@ import (
 	"sort"
 	"time"
 
-	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/domain"
 )
 
@@ -40,49 +39,75 @@ func addPlayerTime(out *domain.RoleTime, p PlayerTime) {
 	out.Matches++
 }
 
-// PeriodMatch est un match du périmètre vu par la série par période : son identifiant et son début.
-type PeriodMatch struct {
-	ID    string
-	Start time.Time
+// SessionMatch est un match vu par la série par session : son identifiant, son début et sa session.
+type SessionMatch struct {
+	ID, Session string
+	Start       time.Time
 }
 
-// ByPeriod regroupe les matchs par période ([analysis.PeriodOf] pour `totalDays`, la granularité des
-// issues par période de la même page) et rend, par période, le temps de `xuid` dans chaque rôle sur
-// les matchs mesurés. Une période sans match mesuré est absente ; nil quand aucune ne l'est.
-func ByPeriod(matches []PeriodMatch, byMatch map[string]map[string]PlayerTime, xuid string, totalDays int) *domain.RolesOverTime {
-	type periode struct {
-		start time.Time
-		point domain.RolePeriodPoint
-	}
-	byKey := map[string]*periode{}
-	granularity := ""
+// TimePoint est le temps dans chaque rôle d'un regroupement de matchs mesurés (une session, une
+// semaine, un mois), daté par son début.
+type TimePoint struct {
+	Label string
+	Start time.Time
+	Time  domain.RoleTime
+}
+
+// BySession regroupe les matchs par session et rend, par session, le temps de `xuid` dans chaque
+// rôle sur les matchs mesurés, de la plus ancienne à la plus récente. Une session est datée par son
+// premier match mesuré ; une session sans match mesuré est absente.
+func BySession(matches []SessionMatch, byMatch map[string]map[string]PlayerTime, xuid string) []TimePoint {
+	bySession := map[string]*TimePoint{}
 	for _, m := range matches {
 		p, ok := byMatch[m.ID][xuid]
 		if !ok {
 			continue
 		}
-		b := analysis.PeriodOf(m.Start, totalDays)
-		granularity = b.Granularity
-		cur := byKey[b.Key]
+		cur := bySession[m.Session]
 		if cur == nil {
-			cur = &periode{start: b.Start, point: domain.RolePeriodPoint{PeriodLabel: b.Label}}
-			byKey[b.Key] = cur
+			cur = &TimePoint{Label: m.Session, Start: m.Start}
+			bySession[m.Session] = cur
 		}
-		addPlayerTime(&cur.point.RoleTime, p)
+		if m.Start.Before(cur.Start) {
+			cur.Start = m.Start
+		}
+		addPlayerTime(&cur.Time, p)
 	}
-	if len(byKey) == 0 {
-		return nil
+	return orderedPoints(bySession)
+}
+
+// Rollup regroupe des points par la période que `bucket` donne à leur début (sa clé, qui devient le
+// libellé, et son premier instant), du plus ancien au plus récent. Les durées s'additionnent.
+func Rollup(points []TimePoint, bucket func(time.Time) (string, time.Time)) []TimePoint {
+	byKey := map[string]*TimePoint{}
+	for _, p := range points {
+		key, start := bucket(p.Start)
+		cur := byKey[key]
+		if cur == nil {
+			cur = &TimePoint{Label: key, Start: start}
+			byKey[key] = cur
+		}
+		cur.Time.MVPMS += p.Time.MVPMS
+		cur.Time.LVPMS += p.Time.LVPMS
+		cur.Time.RankedMS += p.Time.RankedMS
+		cur.Time.Matches += p.Time.Matches
 	}
-	ordered := make([]*periode, 0, len(byKey))
+	return orderedPoints(byKey)
+}
+
+// orderedPoints rend les points par début croissant, à égalité par libellé.
+func orderedPoints(byKey map[string]*TimePoint) []TimePoint {
+	out := make([]TimePoint, 0, len(byKey))
 	for _, p := range byKey {
-		ordered = append(ordered, p)
+		out = append(out, *p)
 	}
-	sort.Slice(ordered, func(i, j int) bool { return ordered[i].start.Before(ordered[j].start) })
-	points := make([]domain.RolePeriodPoint, 0, len(ordered))
-	for _, p := range ordered {
-		points = append(points, p.point)
-	}
-	return &domain.RolesOverTime{Granularity: granularity, Points: points}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].Start.Equal(out[j].Start) {
+			return out[i].Start.Before(out[j].Start)
+		}
+		return out[i].Label < out[j].Label
+	})
+	return out
 }
 
 // Member est un membre de l'escouade : son identifiant et son nom affiché.
