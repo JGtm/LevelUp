@@ -12,6 +12,7 @@ import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 import type { Replay3dPreparation } from './useReplay3dPreparation'
 import type { PageAction } from './scene3dAction'
 import { setClipRenderMode } from '../export/clipRenderBridge'
+import { setDimensionOpening } from '../settings/dimensionOpening'
 import { useReplay3dLayer, type Replay3dLayerInput } from './useReplay3dLayer'
 
 const dimension = vi.hoisted(() => ({ value: { available: true, value: '3d' as '2d' | '3d', onChange: () => {} } }))
@@ -244,6 +245,44 @@ describe('useReplay3dLayer', () => {
     act(() => result.current.dimension.onChange('3d'))
     rerender(input({ matchId: 'm-2' }))
     expect(result.current.stage).toBeNull() // le choix fait sur un match ne vaut pas pour le suivant
+  })
+
+  it('lien 3D sur un match pas prêt : le bandeau s’ouvre et la lecture automatique attend, quel que soit son état ; elle attend encore la scène quand le rejeu 3D devient prêt', () => {
+    setDimensionOpening('3d')
+    try {
+      const bands = [
+        { kind: 'absent' }, { kind: 'queued', waiting: false, position: 1 }, { kind: 'building', preparing: false, progress: 0.4 },
+        { kind: 'failed', retryable: false, message: '' },
+      ] as const
+      prep.value = preparation({ state: NOT_READY, view: { kind: 'band', band: bands[0] }, document: undefined, high: null })
+      const { result, rerender } = renderHook((p: Replay3dLayerInput) => useReplay3dLayer(p), { initialProps: input() })
+      for (const band of bands) {
+        prep.value = preparation({ state: NOT_READY, view: { kind: 'band', band }, document: undefined, high: null })
+        rerender(input())
+        expect(result.current.stage?.view.kind).toBe('band')
+        expect(result.current.holdsAutoplay).toBe(true)
+      }
+      // Le rejeu 3D devient prêt : la scène se monte et charge, la lecture attend toujours.
+      prep.value = preparation()
+      rerender(input())
+      expect(result.current.stage?.view.kind).toBe('scene')
+      expect(result.current.holdsAutoplay).toBe(true)
+      // Retour en 2D au segment : l'attente se lève.
+      prep.value = preparation({ state: NOT_READY, view: { kind: 'band', band: bands[2] }, document: undefined, high: null })
+      rerender(input())
+      act(() => result.current.dimension.onChange('2d'))
+      expect(result.current.stage).toBeNull()
+      expect(result.current.holdsAutoplay).toBe(false)
+    } finally {
+      setDimensionOpening(null)
+    }
+  })
+
+  it('3D retenue sans lien, match pas prêt : la 2D est la vue et sa lecture automatique n’attend pas', () => {
+    prep.value = preparation({ state: NOT_READY, view: { kind: 'band', band: { kind: 'building', preparing: false, progress: 0.4 } }, document: undefined, high: null })
+    const { result } = renderHook(() => useReplay3dLayer(input()))
+    expect(result.current.stage).toBeNull()
+    expect(result.current.holdsAutoplay).toBe(false)
   })
 
   it('3D non offerte : toujours rien, même si le choix retenu est la 3D', () => {

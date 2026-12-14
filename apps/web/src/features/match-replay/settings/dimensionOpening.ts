@@ -23,6 +23,14 @@ export function setDimensionOpening(next: ReplayDimension | null): void {
   for (const fn of listeners) fn()
 }
 
+/**
+ * Pose la dimension demandée par le lien SANS prévenir les abonnés : pour le premier rendu de la page, avant ses effets.
+ * Ce qui se monte dans ce même rendu la lit déjà ; `setDimensionOpening`, dans l'effet, prévient les autres.
+ */
+export function primeDimensionOpening(next: ReplayDimension): void {
+  opening = next
+}
+
 /** La dimension demandée par le lien, ou `null` : la préférence mémorisée vaut. */
 export function useDimensionOpening(): ReplayDimension | null {
   return useSyncExternalStore(subscribe, () => opening, () => null)

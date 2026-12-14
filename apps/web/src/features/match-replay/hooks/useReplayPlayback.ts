@@ -223,7 +223,7 @@ export interface ReplayPlaybackOptions {
    */
   onAdvance?: (from: number, to: number) => void
   /**
-   * LA LECTURE AUTOMATIQUE ATTEND : vrai tant que la vue 3D retenue charge (`autoplayHeldBy3d`). Une lecture automatique
+   * LA LECTURE AUTOMATIQUE ATTEND : vrai tant que la vue 3D demandée charge ou se prépare (`autoplayHeldBy3d`). Une lecture automatique
    * part quand il retombe, pas avant ; « Lecture » reste permis pendant l'attente (`useHeldAutoplay`). Absent = faux.
    */
   holdAutoplay?: boolean

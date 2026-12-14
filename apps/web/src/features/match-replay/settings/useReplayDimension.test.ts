@@ -78,6 +78,16 @@ describe('useOpenInDimension (lien ?view=3d)', () => {
     expect(canvas.result.current.value).toBe('2d')
   })
 
+  it('la demande du lien est lue dès le premier rendu de la page, avant ses effets', () => {
+    offer(true)
+    const seen: string[] = []
+    renderHook(() => {
+      useOpenInDimension('3d')
+      seen.push(useReplayDimension().value)
+    })
+    expect(seen[0]).toBe('3d')
+  })
+
   it('le choix du joueur au segment remplace la demande du lien et se mémorise', () => {
     offer(true)
     renderHook(() => useOpenInDimension('3d'))

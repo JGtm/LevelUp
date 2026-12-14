@@ -1,3 +1,10 @@
+## [2026-12-15] Rejeu 3D : la 2D ne se lit plus d'elle-même derrière le bandeau d'une 3D demandée - Complété
+
+- **Demande du user** : un lien qui ouvre un rejeu en 3D sur un match pas prêt montrait le bandeau de préparation, et la 2D se lisait derrière. Rien ne doit se lire tant que la vue demandée n'est pas prête, échec de génération compris (message du 15/12).
+- **Décision** : `autoplayHeldBy3d` retient la lecture automatique dès qu'un bandeau tient la place de la scène demandée sur ce match (lien ou segment 3D), quel que soit son état. Elle part quand la scène est prête ; « Lecture » reste permis ; revenir en 2D au segment lève l'attente. Une 3D retenue mais non ouverte sur le match (pas prête, ni lien ni choix) laisse la 2D se lire comme avant. Second défaut : la demande du lien n'était posée que dans un effet de la page, donc inconnue d'une toile montée au premier rendu (rejeu en cache, 2D mémorisée) ; `useOpenInDimension` la pose dès le premier rendu (`primeDimensionOpening`).
+- **Résultats** : trois tests neufs, rouges sans les correctifs (retrait rejoué), verts avec ; suite web entière, typage purgé, lint et imports entre features verts.
+- **Suite** : vérification à l'écran par le user dans l'application de bureau (lien 3D sur un match sans rejeu 3D).
+
 ## [2026-12-14] Escouade › Emprise : retrait des blocs par joueur sous « Éliminations liées à l’objectif » - Complété
 
 - **Décision technique** : sous le graphe de la carte, la moyenne « Par match à objectif » et les tuiles de cumul de chaque joueur faisaient doublon avec les fiches « Répartition de l’objectif dans l’escouade » (avis de l’utilisateur à l’écran : « nul et redondant »). Prop `playerTotals` sur `ObjectiveKillsCard` (défaut : affichés) ; l’Escouade passe `false` et garde le graphe seul. Sessions › Emprise inchangée (choix de l’utilisateur : Escouade seulement), donc `objective_kills[].per_match` et `totals` gardent un lecteur.
