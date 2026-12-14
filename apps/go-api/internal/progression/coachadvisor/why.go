@@ -144,3 +144,19 @@ func formatMeasureValue(unit string, v float64, l i18n.Locale) string {
 	}
 	return s
 }
+
+// ObjectiveMeasure rend la mesure à montrer sous « Mesure et portée » quand la proposition naît d'un
+// sous-levier dont l'objectif n'est pas la mesure elle-même : la métrique de l'objectif proposé (clé et nom dans
+// la langue `l`), pas la mesure du profil, dont la portée (« atteinte H fois sur N ») ne parle pas. ok est faux
+// pour toute autre proposition : la mesure du profil se montre alors telle quelle.
+func ObjectiveMeasure(p Proposal, l i18n.Locale) (key, label string, ok bool) {
+	m, found := MeasureFromParams(p.ReasonParams)
+	if !found || leverFromParams(p.ReasonParams) == "" || p.SourceMetric == "" || p.SourceMetric == m.Key {
+		return "", "", false
+	}
+	label = humanMetric(l, p.SourceMetric)
+	if label == p.SourceMetric {
+		return "", "", false
+	}
+	return p.SourceMetric, label, true
+}

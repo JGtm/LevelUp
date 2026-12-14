@@ -262,6 +262,12 @@ describe('AscensionProgresserTab', () => {
     const s = screen.getByTestId('suggestion-p1')
     expect(s).toHaveTextContent('Le taux de victoire y est 9 points sous le taux global.')
     expect(screen.getByTestId('suggestion-reach-p1')).toHaveTextContent('Taux de victoire · atteinte 3 fois sur 8')
+    // Le palier et les points forment une ligne à part, pas la suite de la phrase du titre.
+    const meta = screen.getByTestId('suggestion-meta-p1')
+    expect(meta).toHaveTextContent(/points$/)
+    expect(meta.tagName).toBe('P')
+    expect(meta.previousElementSibling).toHaveTextContent(/\S/)
+    expect(meta.previousElementSibling).not.toContainElement(meta)
     fireEvent.click(within(s).getByRole('button', { name: 'Accepter' }))
     expect(accept).toHaveBeenCalledWith('p1', expect.anything())
     fireEvent.click(within(s).getByRole('button', { name: 'Ignorer' }))
@@ -298,6 +304,7 @@ describe('AscensionProgresserTab', () => {
     render(<AscensionProgresserTab />)
     expect(screen.getByText('Aucun objectif en cours')).toBeInTheDocument()
     expect(screen.getByText('Aucune suggestion')).toBeInTheDocument()
+    expect(screen.getByText(/dès qu'un levier de la note a une cible atteignable/)).toBeInTheDocument()
     expect(screen.getByText('Aucun arc en cours')).toBeInTheDocument()
   })
 

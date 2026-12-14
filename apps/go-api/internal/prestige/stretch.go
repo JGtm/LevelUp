@@ -28,12 +28,16 @@ const (
 // headroom restant que l'objectif vise à conquérir" (ramené à 1+x pour
 // rester comparable aux thresholds 1.08/1.25/1.50/1.85).
 //
-// Précondition : baseline > 0. Si baseline ≤ 0, retourne 0 (rejet implicite).
+// Une baseline nulle ou négative ne se divise pas : pour un compteur (MetricCount) le ratio n'existe pas
+// (retourne 0). Pour une métrique bornée (MetricRatio), la valeur nulle ou négative est une vraie valeur (la
+// FDA par match est un écart frags + assistances/3 - morts, négatif pour un joueur qui meurt plus qu'il ne
+// fait de frags) : la forme sur le headroom s'applique, et une cible qui ne dépasse pas la baseline retourne 0.
 func ComputeStretchRatio(target, baseline, ceiling float64, kind MetricKind) float64 {
 	if baseline <= 0 {
-		return 0
-	}
-	if target <= baseline {
+		if kind != MetricRatio || target <= baseline {
+			return 0
+		}
+	} else if target <= baseline {
 		return target / baseline // < 1, rejeté plus en aval
 	}
 	switch kind {

@@ -38,11 +38,9 @@ function SuggestionLine({ proposal: p, t, tierLabel, readOnly, accepting, dismis
       className="grid gap-3 border-t border-border px-3 py-3 first:border-t-0 @grille-md/page:grid-cols-[minmax(0,1fr)_auto]"
     >
       <div className="min-w-0 space-y-1">
-        <p className="text-sm font-medium text-foreground">
-          {p.label}{' '}
-          <span className="text-xs font-normal text-muted-foreground">
-            {t('ascension_progresser.suggestions.meta', { tier: tierLabel(p.tier), points: p.points })}
-          </span>
+        <p className="text-sm font-medium text-foreground">{p.label}</p>
+        <p className="text-xs text-muted-foreground" data-testid={`suggestion-meta-${p.id}`}>
+          {t('ascension_progresser.suggestions.meta', { tier: tierLabel(p.tier), points: p.points })}
         </p>
         <p className="text-xs text-muted-foreground">
           <span className="font-medium text-foreground">{t('ascension_progresser.suggestions.why')} : </span>

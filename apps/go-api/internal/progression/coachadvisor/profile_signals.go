@@ -51,7 +51,7 @@ var measureTargets = map[string]measureTarget{
 	playerdims.MeasureDamagePerKill:       {"", playerdims.MeasureDamagePerKill},
 	playerdims.MeasurePerfectKills:        {analysis.PerfMetricKillsVsExpected, analysis.PerfMetricKillsVsExpected},
 	playerdims.MeasureLifeDuration:        {analysis.PerfMetricDeathsVsExpected, analysis.PerfMetricDeathsVsExpected},
-	playerdims.MeasureDamageTakenPerDeath: {"defensive_resistance", ""},
+	playerdims.MeasureDamageTakenPerDeath: {componentDefensiveResistance, ""},
 	playerdims.MeasureShieldRecharges:     {analysis.PerfMetricDeathsVsExpected, analysis.PerfMetricDeathsVsExpected},
 	playerdims.MeasureIsolatedDeathShare:  {analysis.PerfMetricDeathsVsExpected, analysis.PerfMetricDeathsVsExpected},
 	playerdims.MeasureFirstBloodBalance:   {analysis.PerfMetricKillsVsExpected, analysis.PerfMetricKillsVsExpected},
@@ -132,4 +132,7 @@ const (
 	metricAccuracy         = "accuracy"
 	componentWinFactor     = "win_factor"
 	componentAccuracyDelta = "accuracy_delta"
+	// Composantes de la note qui sont aussi des métriques d'objectif du même nom.
+	componentOffensiveConversion = "offensive_conversion"
+	componentDefensiveResistance = "defensive_resistance"
 )

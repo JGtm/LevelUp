@@ -3,7 +3,7 @@
  * changement de période porté par l'adresse, blocs facultatifs.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import type { AscensionProfile } from './types'
 
 const mockShellState = {
@@ -159,6 +159,11 @@ describe('AscensionProfilTab', () => {
     const subs = screen.getByTestId('profil-sub-levers-kills_vs_expected')
     expect(subs).toHaveTextContent('Premier sang')
     expect(subs).toHaveTextContent('autres joueurs')
+    // Colonne étroite : le nom garde une largeur minimale (pas de coupure mot par mot) et la valeur, avec sa
+    // mention, passe sous le nom au lieu d'être rognée.
+    const name = within(block).getByText('Frags attendus')
+    expect(name.className).toContain('min-w-[10rem]')
+    expect(name.parentElement?.className).toContain('flex-wrap')
     expect(screen.queryByTestId('profil-sub-levers-deaths_vs_expected')).not.toBeInTheDocument()
     expect(block).not.toHaveTextContent(/Aucun point à travailler/)
   })

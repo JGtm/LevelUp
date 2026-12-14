@@ -225,7 +225,7 @@ func toProposalDTO(ctx context.Context, p coachadvisor.Proposal, loc i18n.Locale
 	// Les libellés stockés une fois par langue (`label_fr`, `title_en`...) sortent en une seule clé,
 	// dans la langue de la requête. Un JSON illisible est journalisé et servi tel quel : mieux vaut
 	// un motif brut qu'une liste de propositions vide.
-	reasonParams, err := coachadvisor.ResolveReasonParams(p.ReasonParams, loc)
+	reasonParams, err := coachadvisor.ResolveProposalParams(p, loc)
 	if err != nil {
 		slog.WarnContext(ctx, "coach_proposals: reason_params illisibles, servis bruts",
 			"err", err, "proposal_id", p.ID)

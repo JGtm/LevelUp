@@ -180,7 +180,8 @@ func (e *Evaluator) evaluateOne(ctx context.Context, input EvaluateInput, st Str
 // le break est total et increments deviennent inutiles (rebranchement
 // downstream de cette fonction).
 //
-// firstMissed est le début de la première période manquée (zéro sans période manquée).
+// firstMissed est le début de la première période manquée (zéro sans période manquée). La période de `now`
+// compte comme satisfaite si elle l'est déjà, sinon elle est ignorée : elle n'est pas finie.
 //
 // Cas particulier : si ref est dans le même bucket que now, retourne (0, 0, zéro).
 func walkBuckets(matches []MatchActivity, ref, now time.Time, st StreakType, threshold float64) (increments, missed int, firstMissed time.Time) {
@@ -189,7 +190,9 @@ func walkBuckets(matches []MatchActivity, ref, now time.Time, st StreakType, thr
 	for !cur.After(nowBucketStart) {
 		if IsBucketSatisfied(matches, cur, BucketEnd(cur, st), st, threshold) {
 			increments++
-		} else {
+		} else if !cur.Equal(nowBucketStart) {
+			// La période en cours n'est pas terminée : sans match qualifiant elle n'est pas manquée,
+			// le joueur peut encore la remplir (un lundi, la semaine qui commence est vide).
 			if missed == 0 {
 				firstMissed = cur
 			}

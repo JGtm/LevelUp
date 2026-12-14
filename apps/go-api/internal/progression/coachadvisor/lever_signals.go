@@ -45,8 +45,8 @@ var leverMetrics = map[string]string{
 	analysis.PerfMetricDeathsVsExpected: analysis.PerfMetricDeathsVsExpected,
 	componentAccuracyDelta:              metricAccuracy,
 	componentWinFactor:                  metricWinRate,
-	"offensive_conversion":              "offensive_conversion",
-	"defensive_resistance":              "defensive_resistance",
+	componentOffensiveConversion:        componentOffensiveConversion,
+	componentDefensiveResistance:        componentDefensiveResistance,
 }
 
 // leverSignalStrength : force d'un signal de levier. Le levier est choisi par la formule de la note, pas par

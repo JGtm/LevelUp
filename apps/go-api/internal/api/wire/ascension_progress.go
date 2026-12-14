@@ -333,7 +333,7 @@ func (s progressProposalsSource) proposalOf(ctx context.Context, p coachadvisor.
 	out := domain.AscensionProposal{
 		ID: p.ID, Tier: string(p.SuggestedTier), Why: coachadvisor.Why(p, loc), Points: s.points(ctx, p),
 	}
-	if resolved, err := coachadvisor.ResolveReasonParams(p.ReasonParams, loc); err == nil {
+	if resolved, err := coachadvisor.ResolveProposalParams(p, loc); err == nil {
 		var params map[string]any
 		if json.Unmarshal([]byte(resolved), &params) == nil {
 			label, _ := params[coachadvisor.ReasonParamLabel].(string)
@@ -345,7 +345,9 @@ func (s progressProposalsSource) proposalOf(ctx context.Context, p coachadvisor.
 	} else {
 		slog.WarnContext(ctx, "ascension progress: motif de suggestion illisible", "proposal_id", p.ID, "err", err)
 	}
-	if m, ok := coachadvisor.MeasureFromParams(p.ReasonParams); ok {
+	if key, label, ok := coachadvisor.ObjectiveMeasure(p, loc); ok {
+		out.Measure = &domain.AscensionLabeled{Key: key, Label: label}
+	} else if m, ok := coachadvisor.MeasureFromParams(p.ReasonParams); ok {
 		out.Measure = &domain.AscensionLabeled{Key: m.Key, Label: coachadvisor.MeasureLabel(m.Key, loc)}
 	}
 	if r, ok := coachadvisor.ReachFromParams(p.ReasonParams); ok {
