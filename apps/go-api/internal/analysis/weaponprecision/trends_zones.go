@@ -6,7 +6,7 @@ import (
 
 // BuildTrendsZones calcule la carte « Zones touchées » de Tendances pour une arme (weaponID vide =
 // « Toutes armes ») : la liste « Arme » (les armes de la carte « Précision par arme »), la sélection et
-// les huit lignes de zones. Mois, horizons, z et seuils viennent du cadre de analysis/trends, comme pour
+// les six lignes de zones (bras réunis, jambes réunies). Mois, horizons, z et seuils viennent du cadre de analysis/trends, comme pour
 // BuildTrendsRows : un match compte pour une case dès qu'il a ses zones connues et que l'arme y a touché ; la
 // case porte la part de la zone dans les touches de ces matchs. L'appelant ne l'appelle que pour un titre qui
 // sert les zones (le service rend une carte absente sinon) : l'état est donc known ou unknown.
@@ -40,13 +40,14 @@ func zoneRows(mds []*matchData, weaponID string, g gridBuilder) []domain.TrendsZ
 		vecs[md.ref.ID] = v
 		shots[md.ref.ID] = zoneShots(md, weaponID)
 	}
-	out := make([]domain.TrendsZoneRow, len(domain.PrecisionZoneKeys))
-	for z, key := range domain.PrecisionZoneKeys {
+	out := make([]domain.TrendsZoneRow, len(domain.TrendsZoneKeys))
+	for row, key := range domain.TrendsZoneKeys {
 		vals := make(map[string]rowVal, len(vecs))
 		for id, v := range vecs {
-			vals[id] = rowVal{shots: shots[id], num: v[z], den: v.sum(), hit: v[z]}
+			hits := v.group(row)
+			vals[id] = rowVal{shots: shots[id], num: hits, den: v.sum(), hit: hits}
 		}
-		out[z] = domain.TrendsZoneRow{Zone: key, Cells: g.grid(mds, vals, false)}
+		out[row] = domain.TrendsZoneRow{Zone: key, Cells: g.grid(mds, vals, false)}
 	}
 	return out
 }

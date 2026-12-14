@@ -1,5 +1,5 @@
 /**
- * Jeu de données de la carte « Zones touchées » : les huit lignes de zones d'une arme (le BR75 de
+ * Jeu de données de la carte « Zones touchées » : les six lignes de zones d'une arme (le BR75 de
  * `tendancesWeaponPrecision.fixture`), avec un mois sous le seuil, un mois sans match et un horizon
  * comparé. `weapon_zones` complet, ou à l'état « zones inconnues ».
  */
@@ -7,7 +7,7 @@ import type { TrendsWeaponCells, TrendsWeaponZones, TrendsZoneRow } from '@/lib/
 
 import { weaponCells, weaponHorizons, weaponMonths } from './tendancesWeaponPrecision.fixture'
 
-const ZONE_KEYS = ['head', 'chest', 'pelvis', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'none'] as const
+const ZONE_KEYS = ['head', 'chest', 'pelvis', 'arms', 'legs', 'none'] as const
 
 /** Une ligne de zone : mois 0 et 11 renseignés, mois 1 sous le seuil (3 matchs), les autres sans match. */
 function zoneCells(value: number): TrendsWeaponCells {
@@ -33,7 +33,7 @@ function emptyCells(): TrendsWeaponCells {
 }
 
 export function zoneRows(known = true): TrendsZoneRow[] {
-  const values = [0.34, 0.28, 0.12, 0.05, 0.06, 0.04, 0.05, 0.06]
+  const values = [0.34, 0.28, 0.12, 0.11, 0.09, 0.06]
   return ZONE_KEYS.map((zone, i) => ({ zone, cells: known ? zoneCells(values[i]) : emptyCells() }))
 }
 

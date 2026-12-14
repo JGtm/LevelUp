@@ -452,8 +452,8 @@ func titleHasNativeKillMechanics(slug string) bool {
 	return d != nil && d.HasCapability(titlePkg.CapNativeKillMechanics)
 }
 
-// loadPrecision calcule le bloc « Précision » du joueur sur le scope filtré (au plus
-// synthesisWeaponChartTopN armes, comme « Frags par arme »). Best-effort : nil si le dépôt manque, le
+// loadPrecision calcule le bloc « Précision » du joueur sur le scope filtré, avec TOUTES ses armes (pas de
+// plafond : le bloc est un tableau, pas un graphe de barres). Best-effort : nil si le dépôt manque, le
 // gamertag ou le scope est vide, ou le titre n'a aucune source de précision par arme.
 func (s *SynthesisService) loadPrecision(
 	ctx context.Context, filteredCanon []canonical.PlayerMatchRow,
@@ -467,7 +467,7 @@ func (s *SynthesisService) loadPrecision(
 		Slug:   s.titleSlug,
 		Filter: port.WeaponAccuracyFilters{MatchIDs: weaponprecisionload.MatchIDs(scope), Gamertag: s.gamertag},
 		Caller: "synthesis",
-	}, scope, weaponprecisionload.BlockOptions{MaxWeapons: synthesisWeaponChartTopN})
+	}, scope, weaponprecisionload.BlockOptions{MaxWeapons: 0})
 }
 
 // =============================================================================

@@ -26320,7 +26320,11 @@ components:
         shots:
           format: int64
           type: integer
+        weapon_class:
+          type: string
         weapon_id:
+          type: string
+        weapon_role:
           type: string
         zones:
           $ref: '#/components/schemas/PrecisionZones'

@@ -1311,7 +1311,7 @@ export type TrendsWeaponRow = components['schemas']['TrendsWeaponRow']
 export type TrendsWeaponCells = components['schemas']['TrendsWeaponCells']
 export type TrendsWeaponMonthCell = components['schemas']['TrendsWeaponMonthCell']
 export type TrendsWeaponHorizonCell = components['schemas']['TrendsWeaponHorizonCell']
-// Carte « Zones touchées » de Tendances (vue Solo, titre à zones) : huit lignes de zone, une arme à la fois.
+// Carte « Zones touchées » de Tendances (vue Solo, titre à zones) : six lignes de zone (bras réunis, jambes réunies), une arme à la fois.
 export type TrendsWeaponZones = components['schemas']['TrendsWeaponZones']
 export type TrendsZoneRow = components['schemas']['TrendsZoneRow']
 export type TrendsZonesWeapon = components['schemas']['TrendsZonesWeapon']

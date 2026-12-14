@@ -127,7 +127,7 @@ describe('Z22 / Z23 — barre décomposée, pas de silhouette', () => {
   it('zones lues : segments par zone sur chaque joueur, aucune carte ni ligne cliquable', () => {
     renderBlock(withZones(100))
     const kinds = [...screen.getByTestId('precision-bar-Main').querySelectorAll<HTMLElement>('[data-segment]')].map((s) => s.dataset.segment)
-    expect(kinds).toEqual(['head', 'chest', 'pelvis', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'none'])
+    expect(kinds).toEqual(['head', 'chest', 'pelvis', 'arms', 'legs', 'none'])
     expect(screen.queryByTestId('hit-zones-card')).toBeNull()
     expect(document.querySelectorAll('[aria-pressed]')).toHaveLength(0)
   })

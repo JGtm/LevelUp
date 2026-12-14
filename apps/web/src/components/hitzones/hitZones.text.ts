@@ -6,7 +6,7 @@
  */
 import type { Locale } from '@/lib/i18n/locale'
 
-import type { HitZoneKey } from './spartanShape'
+import type { HitZoneGroup } from './spartanShape'
 import { EN_HIT_ZONES_TEXT } from './i18n/en'
 import { FR_HIT_ZONES_TEXT } from './i18n/fr'
 
@@ -25,7 +25,6 @@ export interface HitZonesText {
   noneLabel: string
   /** Infobulle de « Sans zone » : deux lignes. */
   noneTip: (pct: string, count: string) => string
-  frontCaption: string
   rampLabel: string
   /** Infobulle d'une zone : nom, part des touches, touches. */
   zoneTip: (zone: string, pct: string, count: string) => string
@@ -34,7 +33,7 @@ export interface HitZonesText {
   stepBelow: (edge: string) => string
   stepBetween: (from: string, to: string) => string
   stepFrom: (edge: string) => string
-  zones: Record<HitZoneKey, string>
+  zones: Record<HitZoneGroup, string>
 }
 
 export const HIT_ZONES_TEXT: Record<Locale, HitZonesText> = {

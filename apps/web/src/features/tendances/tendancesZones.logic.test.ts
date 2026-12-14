@@ -63,14 +63,14 @@ describe('buildZonesGrid : raison d une case vide', () => {
 })
 
 describe('buildZonesGrid : structure (Z24)', () => {
-  it('huit lignes, dans l ordre du contrat, avec les libellés de la langue', () => {
+  it('six lignes, dans l ordre du contrat, avec les libellés de la langue', () => {
     expect(grid('fr').labels).toEqual([
-      'Tête', 'Torse', 'Bassin', 'Bras gauche', 'Bras droit', 'Jambe gauche', 'Jambe droite', 'Sans zone',
+      'Tête', 'Torse', 'Bassin', 'Bras', 'Jambes', 'Sans zone',
     ])
     expect(grid('en').labels).toEqual([
-      'Head', 'Torso', 'Pelvis', 'Left arm', 'Right arm', 'Left leg', 'Right leg', 'No zone',
+      'Head', 'Torso', 'Pelvis', 'Arms', 'Legs', 'No zone',
     ])
-    expect(grid('fr').rows).toBe(8)
+    expect(grid('fr').rows).toBe(6)
   })
 
   it('colonnes : 12 mois, un espace, puis 365, 90, 30 et 7 j', () => {

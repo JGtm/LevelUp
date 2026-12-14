@@ -195,7 +195,7 @@ func TestPrecision_SansSource(t *testing.T) {
 	}
 }
 
-func TestSynthesisPrecision_PlafondDArmes(t *testing.T) {
+func TestSynthesisPrecision_ToutesLesArmes(t *testing.T) {
 	rows := make([]port.WeaponAccuracyMatchRow, 0, synthesisWeaponChartTopN+5)
 	for i := 0; i < synthesisWeaponChartTopN+5; i++ {
 		id := "0xW" + string(rune('A'+i))
@@ -204,8 +204,8 @@ func TestSynthesisPrecision_PlafondDArmes(t *testing.T) {
 	repo := &fakePrecisionRepo{rows: rows, counters: []domain.MatchShotCounter{precCounter("m1", 5000, 2000)}}
 	svc := &SynthesisService{titleSlug: "halo_5", gamertag: "GT", weaponAccuracyRepo: repo}
 	p := svc.loadPrecision(context.Background(), precCanonRows()[:1])
-	if p == nil || len(p.Weapons) != synthesisWeaponChartTopN {
-		t.Fatalf("armes plafonnées à %d, got %+v", synthesisWeaponChartTopN, p)
+	if p == nil || len(p.Weapons) != synthesisWeaponChartTopN+5 {
+		t.Fatalf("toutes les armes attendues (%d), got %+v", synthesisWeaponChartTopN+5, p)
 	}
 	if len(repo.filters.MatchIDs) != 1 || repo.filters.Gamertag != "GT" {
 		t.Errorf("filtre : %+v", repo.filters)
@@ -293,7 +293,7 @@ func TestTrendsZones_ArmeDemandeeEtListe(t *testing.T) {
 	if repo.calls != 1 {
 		t.Errorf("un seul chargement attendu, got %d", repo.calls)
 	}
-	if z == nil || z.SelectedWeaponID != precBR75 || z.State != domain.PrecisionZonesKnown || len(z.Rows) != len(domain.PrecisionZoneKeys) {
+	if z == nil || z.SelectedWeaponID != precBR75 || z.State != domain.PrecisionZonesKnown || len(z.Rows) != len(domain.TrendsZoneKeys) {
 		t.Fatalf("zones du BR75 : %+v", z)
 	}
 	if len(z.Weapons) < 2 || z.Weapons[0].WeaponID != "" || z.Weapons[0].Label != allWeaponsLabel(i18n.Default) {
@@ -340,7 +340,7 @@ func TestPrecision_LibellesDeLaLangueDeLaRequete(t *testing.T) {
 	}
 }
 
-// D-5 : Sessions sert une ligne par arme, sans plafond (D-13 ne plafonne que la Synthèse).
+// D-5 : Sessions sert une ligne par arme, sans plafond.
 func TestSessionPrecision_SansPlafondDArmes(t *testing.T) {
 	n := synthesisWeaponChartTopN + 5
 	rows := make([]port.WeaponAccuracyMatchRow, 0, n)

@@ -180,7 +180,7 @@ describe('Z22 / Z23 — barre décomposée, pas de silhouette', () => {
   it.each([false, true])('zones lues (comparaison : %s) : segments par zone dans l’ordre, aucune carte ni sélection', (compact) => {
     render(<Column block={ZONED_BLOCK} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: true }} compact={compact} />)
     const kinds = [...screen.getByTestId('precision-bar-br75').querySelectorAll<HTMLElement>('[data-segment]')].map((s) => s.dataset.segment)
-    expect(kinds).toEqual(['head', 'chest', 'pelvis', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'none'])
+    expect(kinds).toEqual(['head', 'chest', 'pelvis', 'arms', 'legs', 'none'])
     noSilhouette()
   })
 

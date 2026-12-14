@@ -271,3 +271,27 @@ func TestBuildBlock_ChampsSansLecteurNonServis(t *testing.T) {
 		t.Errorf("l'horizon sert prev_matches, que le web ne lit pas : %s", cell)
 	}
 }
+
+// La classe et le rôle du registre arrivent sur la ligne d'arme ; « Toutes armes » les laisse vides, et sans
+// résolveur la ligne ne porte ni l'un ni l'autre.
+func TestBuildBlock_ClasseEtRoleSurLArme(t *testing.T) {
+	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{row("m1", br75, 100, 40, nil)},
+		[]domain.MatchShotCounter{counter("m1", 100, 40)})
+	in.Kind = func(id string) (string, string) {
+		if id == br75 {
+			return domain.FragClassShoulder, "precision"
+		}
+		return "", ""
+	}
+	blk := BuildBlock(in, 0)
+	if l := blk.Weapons[0]; l.WeaponClass != domain.FragClassShoulder || l.WeaponRole != "precision" {
+		t.Errorf("classe et rôle de l'arme : %+v", l)
+	}
+	if blk.Total.WeaponClass != "" || blk.Total.WeaponRole != "" {
+		t.Errorf("« Toutes armes » sans classe ni rôle : %+v", blk.Total)
+	}
+	in.Kind = nil
+	if l := BuildBlock(in, 0).Weapons[0]; l.WeaponClass != "" || l.WeaponRole != "" {
+		t.Errorf("sans résolveur : %+v", l)
+	}
+}

@@ -1,7 +1,7 @@
 /**
  * HitZonesCard — la carte « Zones touchées » : la silhouette du Spartan, ses libellés, la part « sans zone »,
  * la zone épinglée et la légende des paliers. Deux variantes : la carte pleine (Synthèse) et la carte compacte
- * du match (figure de 170 px sans libellés, sept zones listées dessous).
+ * du match (figure de 170 px sans libellés, cinq zones listées dessous).
  *
  * Contrôlée par la page : elle lui passe les zones de la ligne choisie, la liste des armes et l'arme choisie
  * (`''` = « Toutes armes »). Le choix d'une arme (liste ou ligne du bloc « Précision ») change `selectedKey` ;
@@ -32,7 +32,7 @@ import {
 import { HIT_ZONES_TEXT, type HitZonesText } from './hitZones.text'
 import type { PrecisionZones } from './hitZones.types'
 import { SpartanFigure } from './SpartanFigure'
-import { HIT_ZONE_KEYS, type HitZoneKey } from './spartanShape'
+import { HIT_ZONE_GROUPS, type HitZoneGroup } from './spartanShape'
 import { useZonePaint, type ZonePaint } from './useZonePaint'
 
 /** Clé de « Toutes armes » dans la liste et dans `selectedKey`. */
@@ -58,7 +58,7 @@ export interface HitZonesCardProps {
 interface CardState {
   key: string
   swapped: boolean
-  pin: HitZoneKey | null
+  pin: HitZoneGroup | null
 }
 
 export function HitZonesCard(props: HitZonesCardProps) {
@@ -71,7 +71,7 @@ function useCardState(selectedKey: string) {
   const [state, setState] = useState<CardState>({ key: selectedKey, swapped: false, pin: null })
   const current = state.key === selectedKey ? state : { key: selectedKey, swapped: true, pin: null }
   if (current !== state) setState(current)
-  const toggle = (key: HitZoneKey) => setState({ ...current, pin: nextPin(current.pin, key) })
+  const toggle = (key: HitZoneGroup) => setState({ ...current, pin: nextPin(current.pin, key) })
   return { current, toggle }
 }
 
@@ -115,11 +115,11 @@ interface ZoneRowsProps {
   rows: ReturnType<typeof hitZoneRows>
 }
 
-/** Variante compacte : les sept zones listées sous la figure. */
+/** Variante compacte : les cinq zones listées sous la figure. */
 function CompactZoneList({ t, locale, rows }: ZoneRowsProps) {
   return (
     <ul className="mt-2 grid grid-cols-2 gap-x-3.5 gap-y-0.5 text-[13px] @max-[35rem]/page:grid-cols-4" data-testid="hit-zones-list">
-      {HIT_ZONE_KEYS.map((key) => {
+      {HIT_ZONE_GROUPS.map((key) => {
         const row = rows?.find((r) => r.key === key)
         return (
           <li key={key} className="flex justify-between gap-1.5 text-muted-foreground" data-zone-li={key} title={hitZoneTip(key, rows, locale)}>
@@ -226,8 +226,7 @@ function HitZonesCardBody({ zones, weapons, selectedKey, onSelectWeapon, compact
         />
         <CardNotes t={t} locale={locale} known={known} none={none} />
         {known && compact && <CompactZoneList t={t} locale={locale} rows={rows} />}
-        {!compact && <p className="mt-0.5 text-center text-xs text-muted-foreground">{t.frontCaption}</p>}
-        {/* Carte compacte : la ligne ne prend de place que zone épinglée (la liste des sept zones dit déjà les parts). */}
+        {/* Carte compacte : la ligne ne prend de place que zone épinglée (la liste des cinq zones dit déjà les parts). */}
         <p
           className={`whitespace-pre-line text-center text-[13px] ${compact ? (current.pin ? 'mt-1.5' : '') : 'mt-1.5 min-h-6'}`}
           aria-live="polite"

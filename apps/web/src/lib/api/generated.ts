@@ -12282,7 +12282,9 @@ export interface components {
             label: string;
             /** Format: int64 */
             shots: number;
+            weapon_class?: string;
             weapon_id?: string;
+            weapon_role?: string;
             zones: components["schemas"]["PrecisionZones"];
         };
         PrecisionMatchRef: {

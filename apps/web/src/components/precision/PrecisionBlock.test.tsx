@@ -167,31 +167,24 @@ describe('C2 — ligne « Toutes armes »', () => {
   })
 })
 
-describe('Z13 — huit segments dans l’ordre, largeurs sur les tirs', () => {
+describe('Z13 — six segments dans l’ordre, largeurs sur les tirs', () => {
   it('212 tirs, 91 touches : tête, torse, bassin, bras, jambes, sans zone ; piste bg-muted', () => {
     renderBlock({})
     const bar = screen.getByTestId('precision-bar-br75')
     expect(bar.className).toContain('bg-muted')
     expect(bar.className).toContain('rounded')
     const segs = segments('br75')
-    expect(segs.map((s) => s.dataset.segment)).toEqual([
-      'head',
-      'chest',
-      'pelvis',
-      'left_arm',
-      'right_arm',
-      'left_leg',
-      'right_leg',
-      'none',
-    ])
+    expect(segs.map((s) => s.dataset.segment)).toEqual(['head', 'chest', 'pelvis', 'arms', 'legs', 'none'])
     const accuracyPct = (91 / 212) * 100
     expect(parseFloat(segs[0].style.width)).toBeCloseTo((accuracyPct * 26) / 91, 4)
     expect(parseFloat(segs[1].style.width)).toBeCloseTo((accuracyPct * 30) / 91, 4)
+    expect(parseFloat(segs[3].style.width)).toBeCloseTo((accuracyPct * 12) / 91, 4)
+    expect(parseFloat(segs[4].style.width)).toBeCloseTo((accuracyPct * 10) / 91, 4)
     expect(segs.reduce((n, s) => n + parseFloat(s.style.width), 0)).toBeCloseTo(accuracyPct, 4)
   })
 })
 
-describe('Z14 — couleurs par palier, hachures à droite, trait de 2 px, hauteurs', () => {
+describe('Z14 — couleurs par palier, sans hachures, trait de 2 px, hauteurs', () => {
   it('tête au jeton de tête, sans zone au jeton gris, les autres sur la rampe de la palette', () => {
     renderBlock({})
     const segs = segments('br75')
@@ -200,8 +193,8 @@ describe('Z14 — couleurs par palier, hachures à droite, trait de 2 px, hauteu
     expect(by('none').style.backgroundColor).toBe('var(--ac-precision-unknown)')
     expect(by('chest').style.backgroundColor).toBe(asCssColor(rampColor(4)))
     expect(by('pelvis').style.backgroundColor).toBe(asCssColor(rampColor(2)))
-    expect(by('left_arm').style.backgroundColor).toBe(asCssColor(rampColor(0)))
-    expect(by('left_leg').style.backgroundColor).toBe(asCssColor(rampColor(3)))
+    expect(by('arms').style.backgroundColor).toBe(asCssColor(rampColor(0)))
+    expect(by('legs').style.backgroundColor).toBe(asCssColor(rampColor(3)))
   })
 
   it('le trait net de 2 px de la couleur de la carte sépare deux segments, pas avant le premier', () => {
@@ -211,15 +204,13 @@ describe('Z14 — couleurs par palier, hachures à droite, trait de 2 px, hauteu
     for (const seg of segs.slice(1)) expect(seg.style.boxShadow).toBe('inset 2px 0 0 var(--card)')
   })
 
-  it('le côté droit d’un membre est hachuré à 135°, le gauche est plein', () => {
+  it('aucun segment n’est hachuré : bras et jambes sont pleins, sans image de fond', () => {
     renderBlock({})
-    const segs = segments('br75')
-    const by = (kind: string) => segs.find((s) => s.dataset.segment === kind) as HTMLElement
-    expect(by('right_arm').style.backgroundColor).toBe('')
-    expect(by('right_arm').getAttribute('style')).toContain('repeating-linear-gradient(135deg')
-    expect(by('right_leg').getAttribute('style')).toContain('repeating-linear-gradient(135deg')
-    expect(by('left_arm').getAttribute('style')).not.toContain('repeating-linear-gradient')
-    expect(by('left_leg').getAttribute('style')).not.toContain('repeating-linear-gradient')
+    for (const seg of segments('br75')) {
+      expect(seg.style.backgroundImage).toBe('')
+      expect(seg.getAttribute('style')).not.toContain('repeating-linear-gradient')
+      expect(seg.style.backgroundColor).not.toBe('')
+    }
   })
 
   it('16 px pour une arme, 20 px pour « Toutes armes »', () => {
@@ -289,16 +280,14 @@ describe('Z17 — légende', () => {
   const legend = () =>
     Array.from(screen.getByTestId('precision-legend').querySelectorAll('[data-legend-key]')).map((n) => n.textContent)
 
-  it('neuf entrées, centrée sous un filet ; « ≈ estimé » seulement si une ligne est approximative', () => {
+  it('sept entrées, centrée sous un filet ; « ≈ estimé » seulement si une ligne est approximative', () => {
     renderBlock({ rows: [row(BR75)] })
     expect(legend()).toEqual([
       'Tête',
       'Torse',
       'Bassin',
-      'Bras gauche',
-      'Bras droit',
-      'Jambe gauche',
-      'Jambe droite',
+      'Bras',
+      'Jambes',
       'Sans zone',
       'Manqué',
     ])
@@ -309,17 +298,18 @@ describe('Z17 — légende', () => {
 
   it('plus « ≈ estimé » quand une ligne est approximative', () => {
     renderBlock({})
-    expect(legend()).toHaveLength(10)
+    expect(legend()).toHaveLength(8)
     expect(legend().at(-1)).toBe('≈ estimé')
   })
 
-  it('les pastilles reprennent la couleur du segment, hachures comprises', () => {
+  it('les pastilles reprennent la couleur du segment', () => {
     renderBlock({ rows: [row(BR75)] })
     const swatch = (key: string) =>
       screen.getByTestId('precision-legend').querySelector(`[data-legend-key="${key}"] span`) as HTMLElement
     expect(swatch('head').style.backgroundColor).toBe('var(--ac-precision-head)')
     expect(swatch('chest').style.backgroundColor).toBe(asCssColor(rampColor(4)))
-    expect(swatch('right_leg').getAttribute('style')).toContain('repeating-linear-gradient(135deg')
+    expect(swatch('legs').style.backgroundColor).toBe(asCssColor(rampColor(3)))
+    expect(swatch('legs').getAttribute('style')).not.toContain('repeating-linear-gradient')
   })
 
   it('titre sans zones : « Touché », « Manqué »', () => {
@@ -334,10 +324,8 @@ describe('Z17 — légende', () => {
       'Head',
       'Torso',
       'Pelvis',
-      'Left arm',
-      'Right arm',
-      'Left leg',
-      'Right leg',
+      'Arms',
+      'Legs',
       'No zone',
       'Missed',
       '≈ estimated',
@@ -413,7 +401,7 @@ describe('C10 et Z18 — infobulles', () => {
   it('la barre porte les mêmes lignes en nom accessible, puis chaque zone touchée avec sa part', () => {
     renderBlock({})
     expect(screen.getByTestId('precision-bar-br75').getAttribute('aria-label')).toBe(
-      `BR75 · 212 tirs. Précision 42,9${PS}% (91 touches). Têtes 29${PS}% des touches (26). Zones touchées : Tête 29${PS}%, Torse 33${PS}%, Bassin 5${PS}%, Bras gauche 7${PS}%, Bras droit 7${PS}%, Jambe gauche 5${PS}%, Jambe droite 5${PS}%, Sans zone 9${PS}%`,
+      `BR75 · 212 tirs. Précision 42,9${PS}% (91 touches). Têtes 29${PS}% des touches (26). Zones touchées : Tête 29${PS}%, Torse 33${PS}%, Bassin 5${PS}%, Bras 13${PS}%, Jambes 11${PS}%, Sans zone 9${PS}%`,
     )
   })
 

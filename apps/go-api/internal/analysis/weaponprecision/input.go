@@ -27,6 +27,8 @@ type Input struct {
 	// Label résout le libellé d'une arme dans la langue de la requête ; false écarte l'arme (sans
 	// libellé, ou classe sans précision). nil = l'identifiant sert de libellé.
 	Label func(weaponID string) (string, bool)
+	// Kind résout la classe et le rôle d'une arme au registre (clés, vides si inconnus). nil = vides.
+	Kind func(weaponID string) (class, role string)
 }
 
 // weaponCell est le cumul d'une arme sur un match, touches déjà plafonnées.

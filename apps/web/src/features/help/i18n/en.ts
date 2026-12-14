@@ -103,7 +103,7 @@ export const EN_TEXT = {
           {
             term: 'Hit zones',
             definition:
-              "The silhouette shows where hits land: each body zone of the target is colored by its share of hits, in five steps (under 10%, 10 to 20%, 20 to 30%, 30 to 40%, 40% and above). The view is from the front: the target's right is on the left of the screen. Choosing a weapon in the Accuracy block shows its zones.\n\nHits whose zone the film does not give, often from explosions, are counted apart under \"No zone\". Zones come from the film: a match whose replay predates zone reading has unknown zones. Over a period that mixes both, shares are computed on the matches with known zones only.\n\nIn Trends, the \"Hit zones\" grid follows these shares month by month, then by horizon, for the chosen weapon.",
+              "The silhouette shows where hits land: each body zone of the target is colored by its share of hits, in five steps (under 10%, 10 to 20%, 20 to 30%, 30 to 40%, 40% and above). Both arms count together, and so do both legs. Choosing a weapon in the Accuracy block shows its zones.\n\nHits whose zone the film does not give, often from explosions, are counted apart under \"No zone\". Zones come from the film: a match whose replay predates zone reading has unknown zones. Over a period that mixes both, shares are computed on the matches with known zones only.\n\nIn Trends, the \"Hit zones\" grid follows these shares month by month, then by horizon, for the chosen weapon.",
           },
         ],
       },

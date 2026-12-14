@@ -43,10 +43,10 @@ describe('Z21 — carte compacte à droite du bloc', () => {
     expect(screen.getByTestId('precision-row-needler').getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('compacte : sans légende, sept zones listées', () => {
+  it('compacte : sans légende, cinq zones listées', () => {
     show(ZONED_BLOCK)
     expect(screen.queryByTestId('hit-zones-legend')).toBeNull()
-    expect(within(screen.getByTestId('hit-zones-list')).getAllByRole('listitem')).toHaveLength(7)
+    expect(within(screen.getByTestId('hit-zones-list')).getAllByRole('listitem')).toHaveLength(5)
   })
 
   it.each(['incomplete', 'unread'])('film %s : pas de carte compacte, le bloc garde son message', (detail) => {

@@ -104,9 +104,15 @@ func weaponLines(mds []*matchData, in Input, maxWeapons int) []domain.PrecisionL
 // weaponLine retourne la ligne d'une arme.
 func weaponLine(a *weaponAgg, in Input) domain.PrecisionLine {
 	zones := weaponZones(a, in)
+	var class, role string
+	if in.Kind != nil {
+		class, role = in.Kind(a.id)
+	}
 	return domain.PrecisionLine{
 		WeaponID:    a.id,
 		Label:       labelOf(a.id, in.Label),
+		WeaponClass: class,
+		WeaponRole:  role,
 		Shots:       a.shots,
 		Hits:        a.hits,
 		Accuracy:    analysis.SafeRatio(a.hits, float64(a.shots)),
