@@ -4,6 +4,7 @@ import {
   nextPPTier,
   formatMultiplier,
   formatMetricValue,
+  formatRecordValue,
   formatValue,
   STREAK_PP_TIERS,
 } from './format'
@@ -98,6 +99,14 @@ describe('formatMetricValue', () => {
 
   it('métrique inconnue → 2 décimales par défaut', () => {
     expect(formatMetricValue('custom_metric', 3.14159)).toBe('3.14')
+  })
+})
+
+describe('formatRecordValue', () => {
+  it('lit une part en pourcentage, un autre record en nombre', () => {
+    expect(formatRecordValue(0.7312, true, 'en-US')).toBe('73.1%')
+    expect(formatRecordValue(0.73, true, 'fr-FR').replace(/\s/g, ' ')).toBe('73 %')
+    expect(formatRecordValue(465.73, false, 'fr-FR')).toBe('465,73')
   })
 })
 

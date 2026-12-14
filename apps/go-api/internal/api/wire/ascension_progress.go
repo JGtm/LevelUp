@@ -28,6 +28,9 @@ import (
 // progressSeriesMax borne la série lissée du cap : les derniers points seulement.
 const progressSeriesMax = 200
 
+// freshFocusAge : âge sous lequel un cap jamais évalué montre son départ comme valeur du jour.
+const freshFocusAge = 24 * time.Hour
+
 // NewAscensionProgressService assemble le service de l'onglet Progresser. Le module Prestige
 // (`prestigeEnabled` et un bundle) nourrit les objectifs, l'arc et les suggestions ; le cap lit la campagne.
 func NewAscensionProgressService(
@@ -83,6 +86,12 @@ func (s progressFocusSource) Focus(ctx context.Context, playerSlug, titleSlug st
 	if c.StartMeasured() {
 		v := c.SnapshotValue
 		f.Start = &v
+		if f.Current == nil && now.Sub(c.StartedAt) < freshFocusAge {
+			// Cap du jour, pas encore évalué : aucun match évalué depuis le départ, la valeur du jour est
+			// celle du départ (même mesure) ; sans cela le bloc affiche « pas de mesure » à côté d'un départ.
+			cur := v
+			f.Current = &cur
+		}
 	}
 	samples, err := loadFocusSeries(ctx, sc, titleSlug, c, now)
 	if err != nil {

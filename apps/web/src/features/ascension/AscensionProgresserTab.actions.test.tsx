@@ -135,8 +135,9 @@ describe('Changer de cap', () => {
     render(<AscensionProgresserTab />)
     fireEvent.click(screen.getByRole('button', { name: 'Changer de cap' }))
     const dialog = screen.getByRole('alertdialog')
+    expect(within(dialog).getByText('Changer de cap')).toBeInTheDocument()
     fireEvent.change(within(dialog).getByLabelText('Dimension'), { target: { value: 'survival' } })
-    fireEvent.change(within(dialog).getByLabelText('Sélection cible'), { target: { value: 'ranked' } })
+    fireEvent.change(within(dialog).getByLabelText('Périmètre des matchs'), { target: { value: 'ranked' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Démarrer' }))
     expect(changeFocus).toHaveBeenCalledWith(
       { axis: 'survival', playlist_group: 'ranked' },
@@ -148,7 +149,10 @@ describe('Changer de cap', () => {
     query.data = data({ focus: undefined })
     render(<AscensionProgresserTab />)
     fireEvent.click(screen.getByRole('button', { name: 'Choisir un cap' }))
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Démarrer' }))
+    const dialog = screen.getByRole('alertdialog')
+    expect(within(dialog).getByText('Choisir un cap')).toBeInTheDocument()
+    expect(within(dialog).queryByText('Changer de cap')).not.toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Démarrer' }))
     expect(changeFocus).toHaveBeenCalledWith(
       { axis: 'shooting', playlist_group: 'all' },
       expect.anything(),
@@ -226,7 +230,7 @@ describe('Mode pilote', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Mode pilote' }))
     const options = enablePilot.mock.calls[0][1] as { onSuccess: (a: unknown) => void }
     options.onSuccess({ weekly_choices: [] })
-    expect(toastInfo).toHaveBeenCalledWith(expect.stringContaining('existent déjà'))
+    expect(toastInfo).toHaveBeenCalledWith(expect.stringContaining('objectif piloté quotidien et un objectif piloté hebdomadaire sont déjà en cours'))
     toastInfo.mockClear()
     options.onSuccess({ daily: { id: 'c1' }, weekly_choices: [] })
     expect(toastInfo).not.toHaveBeenCalled()

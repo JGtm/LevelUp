@@ -27,8 +27,8 @@ fr = "Cap du moment"
 en = "Current focus"
 
 [ascension_progresser.focus.info]
-fr = "Un seul axe travaillé à la fois, choisi par le joueur parmi les points à travailler du profil ; il se clôt à tout moment."
-en = "One axis worked on at a time, chosen by the player among the profile's points to work on; it can be closed at any time."
+fr = "Une seule dimension travaillée à la fois, choisi par le joueur parmi les points à travailler du profil ; il se clôt à tout moment."
+en = "One dimension worked on at a time, chosen by the player among the profile's points to work on; it can be closed at any time."
 
 [ascension_progresser.focus.axis]
 fr = "Dimension"
@@ -95,8 +95,8 @@ fr = "Courbe non disponible"
 en = "Curve unavailable"
 
 [ascension_progresser.focus.curve_empty_description]
-fr = "La série lissée apparaît après quelques matchs joués sur l'axe."
-en = "The smoothed series appears after a few matches played on the axis."
+fr = "La série lissée apparaît après quelques matchs joués sur la dimension."
+en = "The smoothed series appears after a few matches played on the dimension."
 
 [ascension_progresser.focus.legend_series]
 fr = "Série lissée"
@@ -316,8 +316,8 @@ fr = "Dimension"
 en = "Dimension"
 
 [ascension_progresser.focus.change_playlist]
-fr = "Sélection cible"
-en = "Target selection"
+fr = "Périmètre des matchs"
+en = "Match scope"
 
 [ascension_progresser.focus.change_confirm]
 fr = "Démarrer"
@@ -364,8 +364,8 @@ fr = "Le mode pilote n'a pas pu être changé"
 en = "Pilot mode could not be changed"
 
 [ascension_progresser.objectives.pilot_nothing]
-fr = "Aucun objectif attribué : un objectif quotidien et un objectif hebdomadaire existent déjà."
-en = "No objective assigned: a daily and a weekly objective already exist."
+fr = "Aucun objectif attribué : un objectif piloté quotidien et un objectif piloté hebdomadaire sont déjà en cours."
+en = "No objective assigned: a daily piloted objective and a weekly piloted objective are already in progress."
 
 [ascension_progresser.objectives.pilot_off_title]
 fr = "Désactiver le mode pilote ?"

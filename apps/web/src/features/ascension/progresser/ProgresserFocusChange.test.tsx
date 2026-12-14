@@ -36,7 +36,7 @@ function renderChange(open: boolean, client = new QueryClient({ defaultOptions: 
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  const view = render(<ProgresserFocusChange playerSlug="demo" open={open} onOpenChange={vi.fn()} />, { wrapper })
+  const view = render(<ProgresserFocusChange playerSlug="demo" hasFocus open={open} onOpenChange={vi.fn()} />, { wrapper })
   return { client, view, wrapper }
 }
 

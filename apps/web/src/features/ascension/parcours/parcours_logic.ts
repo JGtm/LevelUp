@@ -307,14 +307,20 @@ export interface RecordRow {
   label: string
   recent: number | null
   career: number | null
+  /** La mesure est une part 0..1 (précision) : elle se lit en pourcentage. */
+  isRatio: boolean
   /** Borne de l'échelle commune de la ligne : le plus haut des deux. */
   scale: number
 }
+
+/** Métriques de record servies en part 0..1 (clés du serveur). */
+const RATIO_RECORD_METRICS: ReadonlySet<string> = new Set(['accuracy'])
 
 export function buildRecordRows(records: readonly AscensionJourneyRecord[]): RecordRow[] {
   return records.map((r) => ({
     key: r.metric,
     label: r.label,
+    isRatio: RATIO_RECORD_METRICS.has(r.metric),
     recent: r.recent_best ?? null,
     career: r.career_best ?? null,
     scale: Math.max(r.recent_best ?? 0, r.career_best ?? 0, 1e-9),

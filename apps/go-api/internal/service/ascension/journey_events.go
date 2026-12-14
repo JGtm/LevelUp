@@ -1,6 +1,8 @@
 package ascension
 
 import (
+	"context"
+	"log/slog"
 	"sort"
 	"strconv"
 	"strings"
@@ -99,11 +101,16 @@ func journeyArcEvents(arcs []port.JourneyArc, loc i18n.Locale) []domain.Ascensio
 	return out
 }
 
-// journeyRecordEvents rend un événement par record battu depuis `since`.
-func journeyRecordEvents(history []records.RecordHistory, since time.Time, loc i18n.Locale) []domain.AscensionJourneyEvent {
+// journeyRecordEvents rend un événement par record battu depuis `since`. Une valeur hors des bornes de vraisemblance de sa métrique
+// (ligne d'historique écrite avant ces bornes, précision en 0..100) n'entre pas au journal.
+func journeyRecordEvents(ctx context.Context, history []records.RecordHistory, since time.Time, loc i18n.Locale) []domain.AscensionJourneyEvent {
 	out := make([]domain.AscensionJourneyEvent, 0, len(history))
 	for _, h := range history {
 		if h.AchievedAt.IsZero() || h.AchievedAt.Before(since) {
+			continue
+		}
+		if !records.IsPlausibleValue(records.TrackedMetric(h.Metric), h.Value) {
+			slog.WarnContext(ctx, "ascension journey: valeur de record hors bornes ignorée", "metric", h.Metric, "value", h.Value)
 			continue
 		}
 		out = append(out, domain.AscensionJourneyEvent{
@@ -112,7 +119,7 @@ func journeyRecordEvents(history []records.RecordHistory, since time.Time, loc i
 			Date: h.AchievedAt,
 			Label: i18n.Msg(loc, "ascension.journey.record.broken", i18n.Params{
 				"metric": journeyMetricLabel(h.Metric, loc),
-				"value":  formatJourneyValue(h.Metric, h.Value),
+				"value":  formatJourneyValue(h.Metric, h.Value, loc),
 			}),
 			Detail: journeyPeriodLabel(string(h.Period), loc),
 		})
@@ -142,14 +149,15 @@ func journeyMilestoneEvents(list []port.MilestoneStatus, since time.Time, loc i1
 
 // journeyStreakEvents rend un événement par série : l'interruption d'une série rompue, ou le palier de bonus
 // d'une série en cours (à partir du premier multiplicateur). Une seule ligne par série : l'historique des
-// longueurs successives n'est pas lu.
+// longueurs successives n'est pas lu. L'interruption d'une série plus courte que `journeyMinBrokenLength` n'est pas listée.
 func journeyStreakEvents(list []streaks.Streak, since time.Time, loc i18n.Locale) []domain.AscensionJourneyEvent {
 	out := make([]domain.AscensionJourneyEvent, 0, len(list))
 	for _, s := range list {
 		name := journeyStreakName(s.Type, loc)
 		length := strconv.Itoa(s.CurrentLength)
 		switch {
-		case s.Status == streaks.StreakStatusBroken && s.BrokenAt != nil && !s.BrokenAt.Before(since):
+		case s.Status == streaks.StreakStatusBroken && s.BrokenAt != nil && !s.BrokenAt.Before(since) &&
+			s.CurrentLength >= journeyMinBrokenLength(s.Type):
 			out = append(out, domain.AscensionJourneyEvent{
 				ID:     s.ID,
 				Kind:   domain.JourneyKindStreak,
@@ -237,14 +245,22 @@ func journeyPeriodLabel(period string, loc i18n.Locale) string {
 	return i18n.Msg(loc, "ascension.journey.period."+period, nil)
 }
 
-// formatJourneyValue écrit la valeur d'un record : une part (précision) en pourcentage, le reste avec deux
-// décimales au plus.
-func formatJourneyValue(metric string, v float64) string {
+// formatJourneyValue écrit la valeur d un record dans la langue `loc` : une part (précision, 0..1 selon l ADR 0006)
+// en pourcentage, le reste avec deux décimales au plus.
+func formatJourneyValue(metric string, v float64, loc i18n.Locale) string {
 	if metric == string(records.MetricAccuracy) {
-		return strconv.FormatFloat(v*100, 'f', 1, 64) + " %"
+		return i18n.FormatDecimal(loc, v*journeyPercentScale, journeyPercentDecimals) + " %"
 	}
-	return strconv.FormatFloat(v, 'f', 2, 64)
+	return i18n.FormatDecimal(loc, v, journeyValueDecimals)
 }
+
+const (
+	// journeyPercentScale passe une part 0..1 en pourcentage.
+	journeyPercentScale = 100
+	// journeyPercentDecimals et journeyValueDecimals : décimales au plus des valeurs de record.
+	journeyPercentDecimals = 1
+	journeyValueDecimals   = 2
+)
 
 // journeyMilestoneLabel rend le titre d'un jalon du catalogue dans la langue `loc`.
 func journeyMilestoneLabel(e milestones.CatalogEntry, loc i18n.Locale) string {

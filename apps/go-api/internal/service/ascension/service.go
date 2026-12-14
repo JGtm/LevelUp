@@ -86,7 +86,7 @@ func (s *Service) ProfileInScope(ctx context.Context, playerSlug, window, scope 
 	}
 	out := &domain.AscensionProfile{
 		Scope:        string(sco),
-		ScopeMatches: scopeCounts(all, rng, now, selAll),
+		ScopeMatches: scopeCounts(all, rng, now),
 		Window:       domain.AscensionWindow{From: sel.Range.From, To: sel.Range.To, Matches: len(sel.Matches), Widened: sel.Widened},
 		EnoughData:   sel.EnoughData,
 		Dimensions:   []domain.AscensionDimension{},
@@ -121,13 +121,13 @@ func (s *Service) ProfileInScope(ctx context.Context, playerSlug, window, scope 
 	return out, nil
 }
 
-// scopeCounts compte, par périmètre, les matchs que retiendrait son profil sur la fenêtre. `selAll` est la
-// sélection déjà faite du périmètre « all ».
-func scopeCounts(all []playerdims.MatchRef, rng playerdims.Range, now time.Time, selAll playerdims.Selection) domain.AscensionScopeCounts {
+// scopeCounts compte, par périmètre, les matchs de la période choisie, sans élargissement : les trois comptes
+// du sélecteur portent sur la même période. L'élargissement ne s'applique qu'au contenu du profil ouvert.
+func scopeCounts(all []playerdims.MatchRef, rng playerdims.Range, now time.Time) domain.AscensionScopeCounts {
 	count := func(s playerdims.Scope) int {
-		return len(playerdims.SelectMatches(playerdims.FilterByScope(all, s), rng, now).Matches)
+		return playerdims.CountInRange(playerdims.FilterByScope(all, s), rng, now)
 	}
-	return domain.AscensionScopeCounts{All: len(selAll.Matches), Ranked: count(playerdims.ScopeRanked), Social: count(playerdims.ScopeSocial)}
+	return domain.AscensionScopeCounts{All: count(playerdims.ScopeAll), Ranked: count(playerdims.ScopeRanked), Social: count(playerdims.ScopeSocial)}
 }
 
 func (s *Service) seasonStart(ctx context.Context, sc Scope, kind playerdims.WindowKind) *time.Time {

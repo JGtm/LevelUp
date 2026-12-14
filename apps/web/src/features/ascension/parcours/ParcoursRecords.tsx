@@ -8,14 +8,14 @@ import { tokenCssVar } from '@/lib/accessibility'
 import { ChartCard } from '@/components/ui/chart-card'
 import type { AscensionJourneyRecord } from '../types'
 import { buildRecordRows } from './parcours_logic'
-import { formatValue } from '../format'
+import { formatRecordValue } from '../format'
 import { useParcoursI18n } from './useParcoursI18n'
 
 export function ParcoursRecords({ records }: { records: readonly AscensionJourneyRecord[] }) {
   const { t, intlTag } = useParcoursI18n()
   const rows = buildRecordRows(records)
   const none = t('ascension_parcours.records.none')
-  const text = (v: number | null) => (v == null ? none : formatValue(v, intlTag))
+  const text = (v: number | null, isRatio: boolean) => (v == null ? none : formatRecordValue(v, isRatio, intlTag))
   return (
     <ChartCard
       testId="parcours-records"
@@ -48,8 +48,8 @@ export function ParcoursRecords({ records }: { records: readonly AscensionJourne
                     label: r.label,
                     value: r.recent ?? 0,
                     reference: r.career,
-                    valueText: `${text(r.recent)} / ${text(r.career)}`,
-                    tooltip: t('ascension_parcours.records.tip', { label: r.label, recent: text(r.recent), career: text(r.career) }),
+                    valueText: `${text(r.recent, r.isRatio)} / ${text(r.career, r.isRatio)}`,
+                    tooltip: t('ascension_parcours.records.tip', { label: r.label, recent: text(r.recent, r.isRatio), career: text(r.career, r.isRatio) }),
                   },
                 ]}
               />

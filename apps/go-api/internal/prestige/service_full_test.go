@@ -624,3 +624,52 @@ func TestService_SuggestTemplates_DefaultCount(t *testing.T) {
 		t.Errorf("expected 3 suggestions, got %d", len(out))
 	}
 }
+
+// pilotTemplates : un modèle quotidien et un hebdomadaire attribuables.
+func pilotTemplates() []Template {
+	return []Template{
+		{ID: "t1", Cadence: CadenceDaily, WindowType: WindowSession, EvalType: EvalThreshold,
+			Metric: "FieldKDA", Labels: i18n.FromColumns("", "Stay sharp"),
+			NormalTarget: 1.1, HeroicTarget: 1.35, LegendaryTarget: 1.6, MythicTarget: 2.0},
+		{ID: "t2", Cadence: CadenceWeekly, WindowType: WindowSession, EvalType: EvalThreshold,
+			Metric: "FieldKDA", Labels: i18n.FromColumns("", "Constant"),
+			NormalTarget: 1.2, HeroicTarget: 1.5, LegendaryTarget: 1.8, MythicTarget: 2.2},
+	}
+}
+
+// Un objectif libre (ou d'arc) de cadence quotidienne ou hebdomadaire n'occupe
+// pas la place du pilote : seuls les objectifs pilotés comptent.
+func TestService_EnablePilotMode_IgnoreLesObjectifsNonPilotes(t *testing.T) {
+	svc, chRepo, _, _, _, tplRepo := buildFullService()
+	tplRepo.templates = pilotTemplates()
+	chRepo.activeFreeByCad = map[Cadence]int{CadenceDaily: 1, CadenceWeekly: 1}
+
+	out, err := svc.EnablePilotMode(context.Background(), "u1", "halo_infinite")
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if out.Daily == nil || out.WeeklyForced == nil {
+		t.Fatalf("attendu un quotidien et un hebdomadaire pilotés, got daily=%v weekly=%v", out.Daily, out.WeeklyForced)
+	}
+	if chRepo.createCount != 2 {
+		t.Errorf("createCount=%d want 2", chRepo.createCount)
+	}
+}
+
+// Avec un objectif piloté quotidien et un hebdomadaire déjà actifs, rien n'est créé.
+func TestService_EnablePilotMode_RienSiPilotesDejaActifs(t *testing.T) {
+	svc, chRepo, _, _, _, tplRepo := buildFullService()
+	tplRepo.templates = pilotTemplates()
+	chRepo.activeByCadence = map[Cadence]int{CadenceDaily: 1, CadenceWeekly: 1}
+
+	out, err := svc.EnablePilotMode(context.Background(), "u1", "halo_infinite")
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if out.Daily != nil || out.WeeklyForced != nil {
+		t.Errorf("rien ne doit être attribué, got daily=%v weekly=%v", out.Daily, out.WeeklyForced)
+	}
+	if chRepo.createCount != 0 {
+		t.Errorf("createCount=%d want 0", chRepo.createCount)
+	}
+}

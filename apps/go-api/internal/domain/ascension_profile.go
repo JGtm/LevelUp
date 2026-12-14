@@ -64,7 +64,7 @@ type AscensionTierRef struct {
 	Value float64 `json:"value"`
 }
 
-// AscensionComponentGain est le gain de note attendu en rejoignant le haut de ses propres résultats sur
+// AscensionComponentGain est le gain de note attendu, en points de note par match, en rejoignant le haut de ses propres résultats sur
 // une composante de la note.
 type AscensionComponentGain struct {
 	Key   string  `json:"key"`
@@ -106,10 +106,10 @@ type AscensionSessionPoint struct {
 	FDA  float64 `json:"fda"`
 }
 
-// AscensionScopeCounts donne, pour chaque périmètre, le nombre de matchs sur lesquels son profil serait
-// calculé : ceux de la fenêtre, ou, quand elle en compte trop peu, les derniers matchs du périmètre (même
-// règle d'élargissement que la fenêtre servie). Un nombre sous le seuil de profil dit un périmètre en
-// construction.
+// AscensionScopeCounts donne, pour chaque périmètre, le nombre de matchs de la période choisie, sans
+// élargissement : les trois comptes portent sur la même période. Un périmètre à 0 est grisé ; un nombre sous
+// le seuil de profil dit un périmètre en construction (son profil peut alors s'ouvrir sur une période
+// élargie, voir AscensionWindow.Widened).
 type AscensionScopeCounts struct {
 	All    int `json:"all"`
 	Ranked int `json:"ranked"`

@@ -182,6 +182,42 @@ describe('AscensionProfilTab', () => {
     expect(screen.getByRole('button', { name: 'Classé' })).toBeEnabled()
   })
 
+  it('sans palier classé, le bloc du palier classé reste, en état vide', () => {
+    query.data = ready()
+    render(<AscensionProfilTab />)
+    const bloc = screen.getByTestId('profil-tier-ranked')
+    expect(bloc).toHaveTextContent('Ce qui sépare du palier suivant, parties classées')
+    expect(bloc).toHaveTextContent('Aucun palier classé à afficher')
+  })
+
+  it('avec un palier classé, le bloc le montre', () => {
+    query.data = ready({
+      next_tier_ranked: { playlist_label: 'Arène', current: { label: 'Or V', value: 1 }, next: { label: 'Or VI', value: 2 }, gap: 12 },
+    })
+    render(<AscensionProfilTab />)
+    expect(screen.getByTestId('profil-tier-ranked')).toHaveTextContent('12 pts de CSR')
+  })
+
+  it('composantes toutes nulles : état vide dans le bloc du palier, jamais trois zéros', () => {
+    query.data = ready({
+      next_tier: {
+        scale: 'lusr',
+        current: { label: 'Or V', value: 1 },
+        next: { label: 'Or VI', value: 2 },
+        gap: 18,
+        components: [
+          { key: 'a', label: 'Facteur de victoire', gain: 0.01 },
+          { key: 'b', label: 'Frags par rapport à l attendu', gain: 0.02 },
+        ],
+      },
+    })
+    render(<AscensionProfilTab />)
+    const bloc = screen.getByTestId('profil-tier')
+    expect(bloc).toHaveTextContent('18 pts')
+    expect(bloc).not.toHaveTextContent('+0,0')
+    expect(screen.getByTestId('profil-tier-components-empty')).toBeInTheDocument()
+  })
+
   it('profil prêt : le bloc d évolution est affiché, y compris sans tranche', () => {
     query.data = ready({ dimension_history: [{ dimension: { key: 'combat', label: 'Combat' }, points: [] }] })
     render(<AscensionProfilTab />)

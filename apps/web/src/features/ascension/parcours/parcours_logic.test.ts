@@ -165,6 +165,11 @@ describe('modèles de la page', () => {
     expect(m.map((x) => x.ratio)).toEqual([0.4, 0, 1])
   })
 
+  it('records : une précision est une part 0..1 lue en pourcentage', () => {
+    const r = buildRecordRows([{ metric: 'accuracy', label: 'Précision', recent_best: 0.73 }, { metric: 'kpm', label: 'KPM', recent_best: 0.73 }])
+    expect(r.map((x) => x.isRatio)).toEqual([true, false])
+  })
+
   it('calendrier : treize semaines, jour suivant', () => {
     expect(calendarWindow(new Date('2026-12-13T10:00:00Z'))).toEqual({ since: '2026-09-14', until: '2026-12-13' })
   })

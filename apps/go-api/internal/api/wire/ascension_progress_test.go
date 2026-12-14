@@ -384,3 +384,39 @@ func TestProgressFocus_SerieParLeCacheDuJoueur(t *testing.T) {
 		t.Errorf("lecture en échec : %+v, %v ; attendu le cap servi sans série", f, err)
 	}
 }
+
+// Un cap créé aujourd'hui n'est pas encore évalué : sa valeur du jour est celle de son départ (même mesure,
+// aucun match évalué depuis). Un cap plus ancien jamais évalué, ou au départ non mesuré, n'en tire aucune.
+func TestProgressFocus_CapDuJourAfficheSonDepart(t *testing.T) {
+	cases := []struct {
+		name      string
+		startedAt time.Time
+		sample    int
+		wantNow   bool
+	}{
+		{"créé aujourd'hui, départ mesuré", tNow.Add(-2 * time.Hour), 40, true},
+		{"créé il y a trois jours, jamais évalué", tNow.AddDate(0, 0, -3), 40, false},
+		{"créé aujourd'hui, départ non mesuré", tNow.Add(-2 * time.Hour), 0, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := fakeCampaignRepo{c: campaign.ImprovementCampaign{
+				ID: "k1", Status: campaign.StatusActive, Axis: "duels", AxisKind: campaign.AxisKindDimension,
+				StartedAt: tc.startedAt, SnapshotValue: 53.5, SnapshotSample: tc.sample,
+			}}
+			src := progressFocusSource{scope: func(context.Context, string) (port.CampaignScope, error) {
+				return port.CampaignScope{XUID: "x", Repo: repo, Samples: fakeSamples{}}, nil
+			}}
+			f, err := src.Focus(context.Background(), "jgtm", "halo_infinite", tNow)
+			if err != nil || f == nil {
+				t.Fatalf("got %v %v", f, err)
+			}
+			if tc.wantNow && (f.Current == nil || *f.Current != 53.5) {
+				t.Errorf("valeur du jour %v, attendu le départ 53,5", f.Current)
+			}
+			if !tc.wantNow && f.Current != nil {
+				t.Errorf("valeur du jour %v, attendu aucune", *f.Current)
+			}
+		})
+	}
+}

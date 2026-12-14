@@ -22,11 +22,12 @@ export function ProfilTier({ tier, ranked = false }: ProfilTierProps) {
   const title = t(ranked ? 'ascension_profil.tier.title_ranked' : 'ascension_profil.tier.title')
   const info = t(ranked ? 'ascension_profil.tier.info_ranked' : 'ascension_profil.tier.info')
   if (!tier) {
+    const suffix = ranked ? '_ranked' : ''
     return (
-      <ChartCard testId="profil-tier" title={title} info={info}>
+      <ChartCard testId={ranked ? 'profil-tier-ranked' : 'profil-tier'} title={title} info={info}>
         <EmptyStateNotice
-          title={t('ascension_profil.tier.empty_title')}
-          description={t('ascension_profil.tier.empty_description')}
+          title={t(`ascension_profil.tier.empty_title${suffix}`)}
+          description={t(`ascension_profil.tier.empty_description${suffix}`)}
           size="compact"
         />
       </ChartCard>
@@ -57,8 +58,18 @@ export function ProfilTier({ tier, ranked = false }: ProfilTierProps) {
         <Figure large label={t('ascension_profil.tier.next')} value={model.nextLabel} />
         <Figure large label={t('ascension_profil.tier.gap')} value={gapText} />
       </div>
-      {rows.length > 0 && (
+      {rows.length > 0 ? (
         <ReferenceBars rows={rows} max={model.maxGain > 0 ? model.maxGain : 1} ariaLabel={title} />
+      ) : (
+        !ranked && (
+          <div data-testid="profil-tier-components-empty">
+            <EmptyStateNotice
+              title={t('ascension_profil.tier.components_empty_title')}
+              description={t('ascension_profil.tier.components_empty_description')}
+              size="compact"
+            />
+          </div>
+        )
       )}
     </ChartCard>
   )
