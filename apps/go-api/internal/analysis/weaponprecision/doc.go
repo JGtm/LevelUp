@@ -23,6 +23,4 @@ package weaponprecision
 const (
 	// MinWeaponShots : tirs requis dans le périmètre pour qu'une arme ait sa ligne (D-13).
 	MinWeaponShots = 5
-	// TrendsMaxWeapons : armes au plus dans la carte de Tendances (D-13).
-	TrendsMaxWeapons = 12
 )

@@ -26353,6 +26353,14 @@ components:
           type:
             - array
             - "null"
+        roles:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        selected_role:
+          type: string
         selected_weapon_id:
           type: string
         weapons:
@@ -26363,7 +26371,9 @@ components:
             - "null"
       required:
         - weapons
+        - roles
         - selected_weapon_id
+        - selected_role
         - points
       type: object
     PrecisionSeriesPoint:
@@ -26401,6 +26411,8 @@ components:
         head_state:
           type: string
         label:
+          type: string
+        role:
           type: string
         weapon_id:
           type: string

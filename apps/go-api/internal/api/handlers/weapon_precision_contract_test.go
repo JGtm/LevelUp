@@ -37,7 +37,7 @@ func TestTimeseriesHandler_PrecisionWeaponEtPrecisionSeries(t *testing.T) {
 		},
 	}}
 	r := newTimeseriesRouter(func(_ context.Context, _ string) (port.TimeseriesService, error) { return mock, nil })
-	body := strings.NewReader(`{"filters":{},"precision_weapon":"0xBR75"}`)
+	body := strings.NewReader(`{"filters":{},"precision_weapon":"0xBR75","precision_role":"sniper"}`)
 	req := httptest.NewRequest(http.MethodPost, "/players/test-player/pages/timeseries", body)
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -48,6 +48,9 @@ func TestTimeseriesHandler_PrecisionWeaponEtPrecisionSeries(t *testing.T) {
 	}
 	if mock.got.PrecisionWeapon != "0xBR75" {
 		t.Errorf("precision_weapon transmis = %q, attendu 0xBR75", mock.got.PrecisionWeapon)
+	}
+	if mock.got.PrecisionRole != "sniper" {
+		t.Errorf("precision_role transmis = %q, attendu sniper", mock.got.PrecisionRole)
 	}
 	var out map[string]json.RawMessage
 	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {

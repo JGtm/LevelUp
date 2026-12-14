@@ -1653,6 +1653,9 @@ export interface TimeseriesQueryRequest {
   /** Clé de l'arme dont la série de précision est servie (`weapon_id` de `precision_series.weapons`) ;
    *  absente ou vide = « Toutes armes ». */
   precision_weapon?: string
+  /** Clé du rôle (`precision_series.roles`) dont la série de précision est servie : somme par match des armes
+   *  de ce rôle. Avec `precision_weapon`, l'arme prime et le rôle est ignoré. */
+  precision_role?: string
 }
 
 /** RankDelta — delta de skill rating sur le scope. Miroir Go domain.RankDelta.

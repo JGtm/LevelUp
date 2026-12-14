@@ -22,7 +22,9 @@ const ALL: PrecisionSeries = {
     { weapon_id: '', label: 'Toutes armes', head_state: 'known' },
     { weapon_id: 'br75', label: 'BR75', head_state: 'known' },
   ],
+  roles: ['sniper'],
   selected_weapon_id: '',
+  selected_role: '',
   points: [PT],
 }
 

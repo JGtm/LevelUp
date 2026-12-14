@@ -21,8 +21,6 @@ type TrendsOptions struct {
 	Now time.Time
 	// Loc : fuseau du joueur ; nil = UTC.
 	Loc *time.Location
-	// MaxWeapons : armes au plus (TrendsMaxWeapons) ; 0 = sans limite.
-	MaxWeapons int
 }
 
 // rowVal est la valeur d'un match pour une grille : num / den, avec les tirs du match et les touches
@@ -34,19 +32,19 @@ type rowVal struct {
 }
 
 // BuildTrendsRows calcule les lignes de la carte « Précision par arme » : « Toutes armes » puis les
-// armes (au moins MinWeaponShots tirs sur 365 jours, par tirs décroissants, au plus MaxWeapons). Mois,
+// armes (au moins MinWeaponShots tirs sur 365 jours, par tirs décroissants, sans plafond). Mois,
 // horizons et z viennent du cadre de analysis/trends (mêmes seuils que la matrice) ; z est borné à
 // TrendsZLimit. Une ligne sans aucune valeur de précision est omise. Une arme compte pour un match dès
 // qu'elle y a tiré ; « Toutes armes » dès que le match a des tirs.
 func BuildTrendsRows(in Input, opts TrendsOptions) []domain.TrendsWeaponRow {
 	mds := prepare(in)
 	g := gridBuilder{now: opts.Now, loc: opts.Loc}
-	out := make([]domain.TrendsWeaponRow, 0, trendsRowsCap(opts))
+	out := make([]domain.TrendsWeaponRow, 0, 1+len(mds))
 	total := totalRow(mds, in, g)
 	if total != nil {
 		out = append(out, *total)
 	}
-	for _, a := range trendsWeapons(mds, g, opts.MaxWeapons) {
+	for _, a := range trendsWeapons(mds, g) {
 		if row := weaponRow(a, mds, in, g); row != nil {
 			out = append(out, *row)
 		}
@@ -54,16 +52,9 @@ func BuildTrendsRows(in Input, opts TrendsOptions) []domain.TrendsWeaponRow {
 	return out
 }
 
-func trendsRowsCap(opts TrendsOptions) int {
-	if opts.MaxWeapons > 0 {
-		return opts.MaxWeapons + 1
-	}
-	return TrendsMaxWeapons + 1
-}
-
 // trendsWeapons retourne les armes de la carte : au moins MinWeaponShots tirs sur l'horizon le plus
 // long du cadre, par tirs décroissants puis par identifiant.
-func trendsWeapons(mds []*matchData, g gridBuilder, maxWeapons int) []*weaponAgg {
+func trendsWeapons(mds []*matchData, g gridBuilder) []*weaponAgg {
 	scope := make([]trends.Match, 0, len(mds))
 	byID := make(map[string]*matchData, len(mds))
 	for _, md := range mds {
@@ -79,7 +70,7 @@ func trendsWeapons(mds []*matchData, g gridBuilder, maxWeapons int) []*weaponAgg
 	sortByShots(aggs)
 	out := make([]*weaponAgg, 0, len(aggs))
 	for _, a := range aggs {
-		if a.shots < MinWeaponShots || (maxWeapons > 0 && len(out) >= maxWeapons) {
+		if a.shots < MinWeaponShots {
 			continue
 		}
 		out = append(out, a)

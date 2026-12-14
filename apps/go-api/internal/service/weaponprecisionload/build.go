@@ -30,12 +30,13 @@ func (d *Data) Block(
 }
 
 // Series calcule la série de précision des Séries temporelles : la liste des armes, « Toutes armes »
-// d'abord (identifiant vide, libellé de la langue de la requête), puis les points de la ligne choisie.
+// d'abord (identifiant vide, libellé de la langue de la requête), les rôles, puis les points de la ligne
+// choisie (une arme, un rôle ou « Toutes armes »).
 func (d *Data) Series(
-	ctx context.Context, xuid string, matches []weaponprecision.ScopeMatch, selectedWeaponID string,
+	ctx context.Context, xuid string, matches []weaponprecision.ScopeMatch, choice weaponprecision.SeriesChoice,
 ) domain.PrecisionSeries {
 	in := d.Input(xuid, matches)
-	s := weaponprecision.BuildSeries(in, selectedWeaponID)
+	s := weaponprecision.BuildSeries(in, choice)
 	total := weaponprecision.BuildBlock(in, 1).Total
 	all := domain.PrecisionSeriesWeapon{Label: AllWeaponsLabel(ctx), HeadState: total.Head.State}
 	s.Weapons = append([]domain.PrecisionSeriesWeapon{all}, s.Weapons...)

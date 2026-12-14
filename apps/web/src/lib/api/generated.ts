@@ -12292,6 +12292,8 @@ export interface components {
         };
         PrecisionSeries: {
             points: components["schemas"]["PrecisionSeriesPoint"][] | null;
+            roles: string[] | null;
+            selected_role: string;
             selected_weapon_id: string;
             weapons: components["schemas"]["PrecisionSeriesWeapon"][] | null;
         };
@@ -12312,6 +12314,7 @@ export interface components {
         PrecisionSeriesWeapon: {
             head_state: string;
             label: string;
+            role?: string;
             weapon_id: string;
         };
         PrecisionZones: {

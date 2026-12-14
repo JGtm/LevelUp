@@ -32,6 +32,7 @@ import (
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/analysis/narrative"
 	"levelup/go-api/internal/analysis/timeline"
+	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
@@ -343,7 +344,8 @@ func (s *TimeseriesService) GetPage(
 	resp.FragDistribution = s.buildTimeseriesFragDistribution(ctx, weaponRows, resp.KillTypes)
 
 	// Précision par match : best-effort, découplée du gate frags ; dépôt nil ou titre sans source → nil.
-	resp.PrecisionSeries = s.loadPrecisionSeries(ctx, matches, req.PrecisionWeapon)
+	resp.PrecisionSeries = s.loadPrecisionSeries(ctx, matches,
+		weaponprecision.SeriesChoice{WeaponID: req.PrecisionWeapon, Role: req.PrecisionRole})
 
 	// First events (chart .11) + Intensity : RÉUTILISE les events déjà chargés et les
 	// participants lus UNE fois (`equipes`, partagés avec la coordination). Correction T0 ici,
@@ -411,10 +413,10 @@ func (s *TimeseriesService) buildTimeseriesFragDistribution(
 }
 
 // loadPrecisionSeries calcule la série de précision du joueur sur le scope filtré : la liste des armes
-// (« Toutes armes » d'abord) et les points de l'arme choisie. Best-effort : nil si le dépôt manque, le
+// (« Toutes armes » d'abord), les rôles et les points de l'arme ou du rôle choisi. Best-effort : nil si le dépôt manque, le
 // gamertag ou le scope est vide, ou le titre n'a aucune source de précision par arme.
 func (s *TimeseriesService) loadPrecisionSeries(
-	ctx context.Context, matches []legacymatch.StatsMatchRow, selectedWeaponID string,
+	ctx context.Context, matches []legacymatch.StatsMatchRow, choice weaponprecision.SeriesChoice,
 ) *domain.PrecisionSeries {
 	defer timing.FromContext(ctx).Section("weapon_accuracy")()
 	if s.weaponAccuracyRepo == nil || s.gamertag == "" || len(matches) == 0 {
@@ -429,6 +431,6 @@ func (s *TimeseriesService) loadPrecisionSeries(
 	if d == nil {
 		return nil
 	}
-	series := d.Series(ctx, "", scope, selectedWeaponID)
+	series := d.Series(ctx, "", scope, choice)
 	return &series
 }

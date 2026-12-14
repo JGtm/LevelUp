@@ -4,9 +4,12 @@ import { MONTHS } from './tendances.fixture'
 import {
   buildWeaponGrids,
   formatWeaponTooltip,
+  otherWeaponIds,
+  VISIBLE_WEAPON_ROWS,
   WEAPON_GAP_X,
 } from './tendancesWeaponPrecision.logic'
 import { weaponRows, weaponRowsNoHeads } from './tendancesWeaponPrecision.fixture'
+import { precisionRowOfWeapon } from './tendancesZones.logic'
 
 const NBSP = ' '
 
@@ -135,5 +138,47 @@ describe('C10 : infobulles', () => {
   it('une case d espacement n a aucune infobulle', () => {
     const sp = grids('fr')[0].series[0].datapoints.find((d) => d.x === WEAPON_GAP_X)!
     expect(formatWeaponTooltip(sp)).toBe('')
+  })
+})
+
+describe('« Autres armes » : huit armes puis le reste', () => {
+  /** « Toutes armes » puis `n` armes `w1`... `wn`. */
+  function manyRows(n: number) {
+    const base = weaponRows()
+    const toutes = base[0]
+    const modele = base[1]
+    return [toutes, ...Array.from({ length: n }, (_, i) => ({ ...modele, weapon_id: `w${i + 1}`, label: `Arme ${i + 1}` }))]
+  }
+
+  it('replié : « Toutes armes » et les huit premières armes dans l ordre servi', () => {
+    const g = buildWeaponGrids({ rows: manyRows(11) }, MONTHS, 'fr', false)
+    expect(g[0].labels).toEqual(['Toutes armes', ...Array.from({ length: VISIBLE_WEAPON_ROWS }, (_, i) => `Arme ${i + 1}`)])
+    expect(g[1].labels).toEqual(g[0].labels)
+  })
+
+  it('déplié : toutes les armes servies', () => {
+    expect(buildWeaponGrids({ rows: manyRows(11) }, MONTHS, 'fr', true)[0].labels).toHaveLength(12)
+  })
+
+  it('huit armes ou moins : rien à déplier', () => {
+    expect(otherWeaponIds({ rows: manyRows(VISIBLE_WEAPON_ROWS) })).toEqual([])
+    expect(buildWeaponGrids({ rows: manyRows(VISIBLE_WEAPON_ROWS) }, MONTHS, 'fr', false)[0].labels).toHaveLength(9)
+  })
+
+  it('les autres armes sont celles après la huitième', () => {
+    expect(otherWeaponIds({ rows: manyRows(11) })).toEqual(['w9', 'w10', 'w11'])
+  })
+
+  it('sans ligne « Toutes armes » servie, huit armes restent montrées', () => {
+    const rows = manyRows(10).slice(1)
+    expect(buildWeaponGrids({ rows }, MONTHS, 'fr', false)[0].labels).toHaveLength(VISIBLE_WEAPON_ROWS)
+  })
+
+  it('deux armes de même libellé se départagent sur toutes les lignes, même repliées', () => {
+    const rows = manyRows(9)
+    rows[9] = { ...rows[9], label: 'Arme 1' }
+    const g = buildWeaponGrids({ rows }, MONTHS, 'fr', false)[0]
+    expect(g.labels[1]).toBe('Arme 1 (w1)')
+    expect(precisionRowOfWeapon({ rows }, 'w1')).toBe(g.labels[1])
   })
 })

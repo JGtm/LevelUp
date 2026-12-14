@@ -1,6 +1,7 @@
 package weaponprecision
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -83,9 +84,9 @@ func TestBuildTrendsRows_TetesLuesDansLesZonesEtLignesOmises(t *testing.T) {
 		rows = append(rows, row(rows[i].MatchID, needler, 20, 5, zh(1, 3, 1)))
 	}
 	in := infinite(ms, rows, nil)
-	got := BuildTrendsRows(in, TrendsOptions{Now: trendsNow, MaxWeapons: 1})
-	if len(got) != 2 {
-		t.Fatalf("limite d'une arme : %d lignes", len(got))
+	got := BuildTrendsRows(in, TrendsOptions{Now: trendsNow})
+	if len(got) != 3 {
+		t.Fatalf("lignes : %d", len(got))
 	}
 	br := got[1]
 	if br.Heads == nil {
@@ -96,11 +97,10 @@ func TestBuildTrendsRows_TetesLuesDansLesZonesEtLignesOmises(t *testing.T) {
 		t.Errorf("touches de la case de têtes : %+v", br.Heads.Months[11])
 	}
 
-	all := BuildTrendsRows(in, TrendsOptions{Now: trendsNow})
-	if len(all) != 3 || all[2].Heads == nil {
-		t.Fatalf("Needler : %+v", all)
+	if got[2].Heads == nil {
+		t.Fatalf("Needler : %+v", got[2])
 	}
-	near(t, "part des têtes du Needler", *all[2].Heads.Months[11].Value, 0.2)
+	near(t, "part des têtes du Needler", *got[2].Heads.Months[11].Value, 0.2)
 
 	h5 := infinite(ms, rows, nil)
 	h5.ZonesAvailable = false
@@ -136,5 +136,23 @@ func TestBuildTrendsRows_ArmeSansAucuneZoneNommee_TetesVides(t *testing.T) {
 		if hasValue(*r.Heads) {
 			t.Errorf("%q : têtes sans zone nommée, aucune valeur attendue : %+v", r.Label, r.Heads.Months[11])
 		}
+	}
+}
+
+// Aucun plafond : toutes les armes à MinWeaponShots tirs ou plus ont leur ligne, celles en dessous n'en ont pas.
+func TestBuildTrendsRows_SansPlafondDArmes(t *testing.T) {
+	ms, base := matchesDaysAgo(1, 2, 3, 4, 5)
+	var rows []domain.WeaponPrecisionRow
+	for i, r := range base {
+		for w := range 20 {
+			rows = append(rows, row(r.MatchID, fmt.Sprintf("0xW%02d", w), 10, 4, nil))
+		}
+		if i < MinWeaponShots-1 {
+			rows = append(rows, row(r.MatchID, "0xRARE", 1, 1, nil))
+		}
+	}
+	got := BuildTrendsRows(infinite(ms, rows, nil), TrendsOptions{Now: trendsNow})
+	if len(got) != 1+20 {
+		t.Fatalf("lignes : %d, attendu 21 (Toutes armes et 20 armes, sans l'arme sous le seuil)", len(got))
 	}
 }
