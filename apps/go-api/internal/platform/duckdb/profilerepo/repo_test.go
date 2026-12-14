@@ -137,89 +137,8 @@ func TestRepo_LecturesDuJoueur(t *testing.T) {
 		t.Errorf("CountWindowMatches(autre) = %d, attendu 1", n)
 	}
 
-	base, err := r.RadarBase(ctx, testXUID, day0.AddDate(0, 0, -10), day0)
-	if err != nil || base.MatchCount != 3 || base.AvgKills == nil || *base.AvgKills != 10 || base.AvgKillingSpree == nil || *base.AvgKillingSpree != 3 {
-		t.Errorf("RadarBase = %+v (err %v)", base, err)
-	}
-
-	all, err := r.WindowMatchIDs(ctx, day0.AddDate(0, 0, -10), day0)
-	if err != nil || len(all) != 3 {
-		t.Errorf("WindowMatchIDs = %v (err %v), attendu les 3 matchs du registre", all, err)
-	}
-	mine, err := r.PlayerWindowMatchIDs(ctx, testOther, day0.AddDate(0, 0, -10), day0)
-	if err != nil || len(mine) != 1 || mine[0] != "m-2" {
-		t.Errorf("PlayerWindowMatchIDs(autre) = %v (err %v), attendu [m-2]", mine, err)
-	}
-
-	times, err := r.MatchStartTimes(ctx, testXUID, day0.AddDate(0, 0, -10), day0)
-	if err != nil || len(times) != 3 || !times[0].Before(times[1]) || !times[1].Before(times[2]) {
-		t.Errorf("MatchStartTimes = %v (err %v), attendu 3 instants croissants", times, err)
-	}
 	days, err := r.MatchDays(ctx, testXUID, day0.AddDate(0, 0, -10), day0)
 	if err != nil || len(days) != 3 {
 		t.Errorf("MatchDays = %v (err %v), attendu 3 lignes", days, err)
-	}
-
-	// Fenêtre sans match : listes vides, pas d'erreur.
-	if empty, err := r.WindowMatchIDs(ctx, day0.AddDate(1, 0, 0), day0.AddDate(1, 0, 1)); err != nil || len(empty) != 0 {
-		t.Errorf("fenêtre vide : %v (err %v)", empty, err)
-	}
-}
-
-func TestRepo_AwardTotals(t *testing.T) {
-	pdb := repoEnv(t, false)
-	ctx := context.Background()
-	for _, row := range []struct {
-		match, xuid, award string
-		count              int
-	}{{"m-1", testXUID, "flag_captured", 2}, {"m-2", testXUID, "flag_captured", 1}, {"m-2", testXUID, "zero", 0}, {"m-2", testOther, "flag_captured", 9}} {
-		if _, err := pdb.Player.Exec(ctx, `INSERT INTO personal_score_awards (match_id, xuid, award_name, award_count) VALUES (?, ?, ?, ?)`,
-			row.match, row.xuid, row.award, row.count); err != nil {
-			t.Fatalf("insert award: %v", err)
-		}
-	}
-	totals, err := New(pdb).AwardTotals(ctx, testXUID, []string{"m-1", "m-2"})
-	if err != nil {
-		t.Fatalf("AwardTotals: %v", err)
-	}
-	if len(totals) != 1 || totals[0].Name != "flag_captured" || totals[0].Total != 3 {
-		t.Errorf("AwardTotals = %+v, attendu un seul cumul flag_captured = 3 (cumul nul omis, autre joueur ignoré)", totals)
-	}
-}
-
-func TestRepo_SuggestionTemplates(t *testing.T) {
-	ctx := context.Background()
-
-	_, available, err := New(repoEnv(t, false)).SuggestionTemplates(ctx, testTitle)
-	if err != nil || available {
-		t.Errorf("sans référentiels : available=%v err=%v, attendu indisponible sans erreur", available, err)
-	}
-
-	pdb := repoEnv(t, true)
-	if _, err := pdb.Metadata.Exec(ctx, `
-		INSERT INTO challenge_template (id, title_slug, metric, window_type, cadence, eval_type,
-			normal_target, heroic_target, legendary_target, mythic_target, lusr_components, is_long_term, schema_version)
-		VALUES ('t1', ?, 'kills', 'matches', 'daily', 'sum', 1, 2, 3, 4, 'win_factor,accuracy_delta', TRUE, 1)`, testTitle); err != nil {
-		t.Fatalf("insert template: %v", err)
-	}
-	templates, available, err := New(pdb).SuggestionTemplates(ctx, testTitle)
-	if err != nil || !available || len(templates) != 1 || templates[0].ID != "t1" ||
-		len(templates[0].LUSRComponents) != 2 || !templates[0].IsLongTerm {
-		t.Errorf("SuggestionTemplates = %+v available=%v err=%v", templates, available, err)
-	}
-	if other, _, _ := New(pdb).SuggestionTemplates(ctx, "halo_5"); len(other) != 0 {
-		t.Errorf("les modèles d'un autre titre ne doivent pas sortir : %+v", other)
-	}
-}
-
-func TestForPlayer_NilQuandLesBasesSontInutilisables(t *testing.T) {
-	if ForPlayer(nil) != nil {
-		t.Error("ForPlayer(nil) doit rendre un magasin nil")
-	}
-	if ForPlayer(&duckdb.PlayerDB{}) != nil {
-		t.Error("ForPlayer sans base joueur doit rendre un magasin nil")
-	}
-	if ForPlayer(repoEnv(t, false)) == nil {
-		t.Error("ForPlayer d'un joueur complet ne doit pas être nil")
 	}
 }

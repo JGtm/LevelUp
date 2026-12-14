@@ -62,8 +62,6 @@ const ALLOWLIST = new Set<string>([
   'MediaUploadResponse',        // POST /media/upload — non migré Huma
   // --- fichiers feature-locaux ---
   'StreaksResponse',            // features/ascension/types.ts — Ascension V2
-  'RecordsResponse',            // features/ascension/types.ts
-  'ProposalsListResponse',      // features/coach/types.ts — coach proactif
   'NotificationsListResponse',  // features/notifications/queries.ts — alias NotificationListResult
   'ImportStartResponse',        // features/onboarding/queries.ts — OpenSpartan import
   'FieldMappingsResponse',      // lib/i18n/fieldMappings.ts — mappings TOML backend-driven
@@ -214,12 +212,6 @@ const NEXT_DECLARATION_RE = /\n(?:export\s+|type\s|interface\s|const\s|function\
 const KEPT_MANUAL_HOMONYMS_OUTSIDE_TYPES: Readonly<Record<string, string>> = {
   'features/ascension/types.ts:StreaksResponse':
     "porte Streak, view-model dont type et statut sont des unions de littéraux que le contrat sert en chaînes",
-  'features/ascension/types.ts:RecordsResponse':
-    "porte PersonalBest et RecordHistory, view-models à période en union de littéraux",
-  'features/ascension/types.ts:PatternReport':
-    "porte ContextualPattern, BehavioralPattern et PatternLever, view-models à unions de littéraux",
-  'features/coach/types.ts:ProposalsListResponse':
-    "porte Proposal, view-model à genre et origine en unions de littéraux",
   'features/media/queries.ts:PlayerMediaAudioConfig':
     "corps du PUT : le front n'envoie ni updated_at (fixé par le serveur) ni les rôles hors mode manuel, le contrat les exige",
 }

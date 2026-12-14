@@ -10,7 +10,7 @@ import (
 )
 
 // campaign_rebaseline_repo.go — lecture des campagnes en cours et remplacement de leur point de départ
-// (recalage au démarrage, campaign.Service.ApplyObjectiveAxisRev).
+// (recalage au démarrage, campaign.Service.ApplyMeasureRev).
 
 // ListOpen liste les campagnes en cours (active ou paused) du joueur sur un titre, les plus récentes
 // d'abord. Scopé user_id + title_slug ; l'index idx_campaign_user_title couvre le filtre.
@@ -37,6 +37,22 @@ func (r *CampaignRepo) ListOpen(ctx context.Context, userID, titleSlug string) (
 	return out, rows.Err()
 }
 
+// acquireWriter prend le verrou d'écriture de la base joueur (lease KindPlayer, ADR 0013), seul chemin
+// d'écriture des campagnes : attend au plus dblease.PlayerLeaseTimeout (ou l'annulation de ctx) et échoue
+// avec dblease.ErrDBLocked si une synchronisation du joueur le tient. Rend le contexte borné par `timeout`
+// pour l'écriture elle-même (le délai d'attente du verrou n'en fait pas partie) et la fonction qui relâche
+// verrou et délai.
+func (r *CampaignRepo) acquireWriter(ctx context.Context, timeout time.Duration) (context.Context, func(), error) {
+	wait, cancelWait := context.WithTimeout(ctx, dblease.PlayerLeaseTimeout)
+	w, err := dblease.AcquireWriterCtx(wait, r.db.db.SQLDb(), r.db.db.Path(), dblease.KindPlayer)
+	cancelWait()
+	if err != nil {
+		return ctx, func() {}, err
+	}
+	wctx, cancel := context.WithTimeout(ctx, timeout)
+	return wctx, func() { cancel(); w.Release() }, nil
+}
+
 // RestartMeasure remplace le point de départ d'une campagne en cours (valeur, échantillons, matchs
 // depuis le départ) et remet son évaluation à vide : valeur courante brute et lissée, test de
 // progression, date d'évaluation, confirmation et suggestion de clôture. Une campagne close (statut
@@ -46,13 +62,11 @@ func (r *CampaignRepo) ListOpen(ctx context.Context, userID, titleSlug string) (
 // le sync. UPDATE de colonnes non indexées, filtré par la clé primaire (même motif que
 // UpdateEvaluation) : ni UPSERT ni index touché (ADR 0019).
 func (r *CampaignRepo) RestartMeasure(ctx context.Context, id string, start campaign.MeasureStart) error {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	w, err := dblease.AcquireWriter(r.db.db.SQLDb(), r.db.db.Path(), dblease.KindPlayer, dblease.PlayerLeaseTimeout)
+	ctx, release, err := r.acquireWriter(ctx, 10*time.Second)
 	if err != nil {
 		return fmt.Errorf("CampaignRepo.RestartMeasure: lease: %w", err)
 	}
-	defer w.Release()
+	defer release()
 	_, err = r.db.ExecRecovered(ctx, `
 		UPDATE improvement_campaign
 		SET snapshot_value = ?, snapshot_sample = ?, matches_since_start = ?,

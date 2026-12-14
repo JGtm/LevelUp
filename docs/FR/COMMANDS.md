@@ -283,6 +283,18 @@ go run ./cmd/levelup backfill-replay [--dry-run] [--force] [--limit N] [--only-e
 
 # 2. Usages d'équipement et de socles -> match_usage_players + match_usage_films.
 go run ./cmd/levelup backfill-usage-summary [--dry-run] [--force] [--match ID] [--limit N] [--title S]
+#    Sur une COPIE de la base partagée (refusée si c'est la vraie) : ajouter `--base <COPIE> --artifacts-dir <DOSSIER> [--months N]` ;
+#    la copie est migrée, les artefacts du dossier sont lus sans écriture, rien d'autre n'est écrit.
+#    Les mesures de LevelUp de cette table (bris et recharges de bouclier, vengeances,
+#    bouclier au début d'un duel perdu, part des frags isolés) portent une révision
+#    (`UsageLevelUpRev`) : la changer fait re-projeter tous les matchs à cette passe, sans décoder de film.
+
+# 2 bis. Garde-fou de validité (D-14) des mesures nouvelles du profil Ascension. LECTURE SEULE, sur une
+#    COPIE de la base partagée (refusée si c'est la base vivante) : pour chaque mesure gardée,
+#    corrélation des moyennes pairs/impairs entre joueurs et signe constant de l'écart
+#    victoires moins défaites ; imprime les chiffres et la ligne de verdict à consigner dans
+#    `playerdims/validity.go`. Une mesure gardée sans verdict consigné n'est jamais servie.
+go run ./cmd/levelup ascension-validity --base <COPIE de la base partagée> [--title S] [--months 12] [--measures K[,K]] [--players XUID[,XUID]] [--batch N]
 
 # 3. Statistiques d'Assaut -> match_bomb_stats (append-only) + faits datés dans
 #    match_objective_events. Répétition à blanc D'ABORD : elle imprime les compteurs par
@@ -1331,6 +1343,9 @@ go run ./cmd/prestige-tuning-analyze --player JGtm --format json
 go run ./cmd/prestige-tuning-analyze --min-completion 0.30 --min-sample 50 --source coach
 # flags : --format text|json  --player SLUG|GAMERTAG  --title SLUG
 #         --min-completion 0..1  --min-sample N  --source coach|user|pilot_mode  --grammar PATH
+#         --tracking-period 30d|90d|12m   ajoute le suivi des propositions du coach (entonnoir, une ligne
+#         par mesure, part écartée par la règle de portée) au rapport ; même comptage que la route
+#         d administration `GET /admin/monitoring/coach-tracking` ; vide = sans suivi ; autre valeur refusée
 ```
 
 Sous `--min-sample` : « données insuffisantes » (aucune reco sur du bruit). Une métrique

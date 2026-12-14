@@ -39,8 +39,6 @@ const EXEMPTIONS: Record<string, string> = {
     "2026-11-17 : Échap est lu par le gestionnaire clavier du volet lui-même et ne ferme que le volet ; un écouteur de document le ferait réagir hors du volet.",
   'features/tactical/TacticalPlanTueurs.tsx':
     "2026-11-17 : appui sur la toile capté pour distinguer un clic d'un glisser ; aucune couche ne se ferme.",
-  'features/squad/SquadFocusStrip.tsx':
-    "2026-11-17 : Échap annule le renommage dans son champ de saisie ; aucune couche ne se ferme.",
   'features/squad/useSquadPresets.tsx':
     "2026-11-17 : Échap annule le renommage d'un préréglage dans son champ de saisie ; aucune couche ne se ferme.",
   'components/ui/titleTooltip.controller.ts':

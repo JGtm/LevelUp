@@ -3,9 +3,9 @@ package prestigetuning
 import "sort"
 
 // grammar.go — vue introspectable de la grammaire de synthèse, découplée du
-// format TOML et du package coach_advisor. Permet d'écrire l'analyse (analyze.go)
+// format TOML et du package coachadvisor. Permet d'écrire l'analyse (analyze.go)
 // et ses tests sans dépendre du filesystem : les tests construisent une
-// GrammarView directement, le cmd la dérive de coach_advisor.SynthesisGrammar.
+// GrammarView directement, le cmd la dérive de coachadvisor.SynthesisGrammar.
 
 // GrammarView expose les métriques et fenêtres autorisées de la grammaire, en
 // lecture seule.

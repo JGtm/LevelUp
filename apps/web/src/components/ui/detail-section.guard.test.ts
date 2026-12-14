@@ -62,7 +62,6 @@ const ALLOWLIST: Record<string, number> = {
   '/src/features/media/MediaPickerDialog.tsx': 1, // coquille extraite de MediaMatchPicker, même compte
   '/src/features/palmares/RelationsMomentsSection.tsx': 2,
   '/src/features/palmares/SeasonPassPage.tsx': 2,
-  '/src/features/prestige/components/MomentCard.tsx': 1,
   '/src/features/synthesis/SynthesisPage.tsx': 3,
 }
 

@@ -69,7 +69,7 @@ func TestSyncEngine_PostSyncRunner_Contract(t *testing.T) {
 		name            string
 		runner          *recordingRunner
 		slug            string
-		simulateError   error // si != nil, finalizer NE doit PAS être appelé
+		simulateError   error // si != nil, finalizer appelé avec port.WithSyncFailed (clôture seule)
 		wantBeforeCalls int
 		wantFinalCalls  int
 	}{
@@ -81,12 +81,12 @@ func TestSyncEngine_PostSyncRunner_Contract(t *testing.T) {
 			wantFinalCalls:  1,
 		},
 		{
-			name:            "sync échoué : finalizer skip",
+			name:            "sync échoué : finalizer appelé en mode échec",
 			runner:          &recordingRunner{},
 			slug:            "Joueur90001",
 			simulateError:   errors.New("simulated sync failure"),
 			wantBeforeCalls: 1,
-			wantFinalCalls:  0,
+			wantFinalCalls:  1,
 		},
 		{
 			name:            "BeforeSync retourne nil finalizer : pas d'appel après",
@@ -116,8 +116,11 @@ func TestSyncEngine_PostSyncRunner_Contract(t *testing.T) {
 			// Simuler le sync work.
 			syncErr := tc.simulateError
 
-			// Invoque finalizer uniquement en succès (cf. engine.go).
-			if syncErr == nil && postSyncFinalizer != nil {
+			// Finalizer toujours invoqué ; sur échec il porte port.WithSyncFailed (cf. engine.go).
+			if postSyncFinalizer != nil {
+				if syncErr != nil {
+					ctx = port.WithSyncFailed(ctx)
+				}
 				postSyncFinalizer(ctx)
 			}
 

@@ -62,14 +62,13 @@ const SHOTS: { id: string; suffix: string }[] = [
   { id: '10-citations', suffix: 'career/citations' },
   { id: '11-season-pass', suffix: 'career/season-pass' },
   { id: '12-ascension-profil', suffix: 'ascension' },
-  { id: '13-ascension-objectifs', suffix: 'ascension/objectifs' },
+  { id: '13-ascension-progresser', suffix: 'ascension/progresser' },
   { id: '14-tactique', suffix: 'ascension/tactique' },
   { id: '15-community-relations', suffix: 'community/relations' },
   { id: '16-community-leaderboard', suffix: 'community' },
   { id: '17-media', suffix: 'media' },
   { id: '20-prestige', suffix: 'community/prestige' },
-  { id: '21-coaching', suffix: 'ascension/coaching' },
-  { id: '22-realisations', suffix: 'ascension/realisations' },
+  { id: '22-parcours', suffix: 'ascension/parcours' },
   { id: '23-squad-contributions', suffix: 'squad/contributions' },
 ]
 

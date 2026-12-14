@@ -87,6 +87,10 @@ export const FR_TEXT = {
     title_ready: 'Titre prêt',
     rival_encounter: 'Rival croisé',
     medal_first_earned: 'Médaille inédite',
+    levelup_objective_succeeded: 'Objectif LevelUp réussi',
+    arc_completed: 'Arc terminé',
+    prestige_level_gained: 'Niveau de prestige gagné',
+    sync_digest: 'Autres nouveautés',
   },
   categoryDescription: {
     app_release: 'Une nouvelle version de LevelUp est disponible.',
@@ -119,6 +123,10 @@ export const FR_TEXT = {
     title_ready: 'Un titre fraîchement activé a terminé sa première synchronisation.',
     rival_encounter: 'Une sync a ramené un nouveau duel contre un de tes principaux rivaux.',
     medal_first_earned: 'Tu as décroché une médaille que tu n\'avais jamais obtenue.',
+    levelup_objective_succeeded: 'Un de tes objectifs LevelUp vient d\'être réussi.',
+    arc_completed: 'Tu viens de terminer tous les objectifs d\'un arc.',
+    prestige_level_gained: 'Ton niveau de prestige vient de monter.',
+    sync_digest: 'Après une synchronisation, au plus trois notifications ; le reste est regroupé en une ligne qui ouvre le Parcours.',
   },
 
   // metricLabel : mapping des clés métriques (envoyées par le backend dans
@@ -209,6 +217,15 @@ export const FR_TEXT = {
     'notif.medal_first_earned.body': 'Tu as décroché {medal_name} pour la première fois — bravo !',
     'notif.medal_first_earned.recap.title': 'Médailles inédites',
     'notif.medal_first_earned.recap.body': '{count} médailles décrochées pour la première fois.',
+    'notif.levelup_objective_succeeded.title': 'Objectif réussi',
+    'notif.levelup_objective_succeeded.body': '« {title} » est réussi : +{pp} PP.',
+    'notif.arc_completed.title': 'Arc terminé',
+    'notif.arc_completed.body': 'Tu as terminé l\'arc « {title} » : +{pp} PP de bonus.',
+    'notif.prestige_level_gained.title': 'Niveau de prestige gagné',
+    'notif.prestige_level_gained.body': 'Tu passes au niveau {level_name} ({pp} PP au total).',
+    'notif.sync_digest.title': '{count} autres nouveautés',
+    'notif.sync_digest.title_one': '1 autre nouveauté',
+    'notif.sync_digest.body': 'Retrouve-les dans le journal du Parcours.',
   },
 
   relJustNow: 'à l’instant',

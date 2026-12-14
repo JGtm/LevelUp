@@ -293,6 +293,7 @@ func (p *SharedSocialPersister) CreateNotification(ctx context.Context, n any) e
 				ActorName:    nd.GetActorName(),
 				Source:       nd.GetSource(),
 				CreatedAt:    nd.GetCreatedAt(),
+				ReadAt:       nd.GetReadAt(),
 			},
 		},
 	})
@@ -314,6 +315,7 @@ type notificationDataLike interface {
 	GetActorName() *string
 	GetSource() string
 	GetCreatedAt() time.Time
+	GetReadAt() *time.Time
 }
 
 // MarkNotificationRead implémente duckdb.SocialPersister.MarkNotificationRead.

@@ -233,7 +233,7 @@ func projeterResumesUsage(lus []artefactLu) []resumeUsagePret {
 	for _, a := range lus {
 		s := replay.BuildUsageSummary(a.doc)
 		replay.AttachShieldlessKills(&s, a.doc, a.frags)
-		lu := AttacherMesuresLevelUp(&s, a.doc, EntreesMesuresUsage{Frags: a.frags, Equipes: a.equipes})
+		lu := AttacherMesuresLevelUp(&s, a.doc, EntreesMesuresUsage{Frags: a.frags, Equipes: a.equipes, RayonRadarM: a.rayonM, RayonLu: a.rayonLu})
 		prets = append(prets, resumeUsagePret{matchID: a.matchID, summary: s, levelUp: lu})
 	}
 	return prets

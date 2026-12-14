@@ -13,7 +13,6 @@ export interface PrestigeText {
   // ── Objectif (ObjectiveRow) ──
   objectiveSquadBadge: string
   objectivePPTooltip: string
-  objectiveBadgeAlt: string
   // ── Arc (ArcSummary) ──
   arcCompleted: string
   arcPreset: string
@@ -62,40 +61,15 @@ export interface PrestigeText {
   tooEasyErrorMessage: string
   /** Refus 400 invalid_input. */
   invalidInputErrorMessage: string
+  /** Message affiché si l'arc visé n'accepte plus d'objectif (409 arc_not_open). */
+  arcNotOpenErrorMessage: string
   /** Tout autre refus de création : jamais le texte du serveur. */
   createErrorGeneric: string
-  // ── Suppression d'arc (MyArcsSection) ──
-  arcDeleteButton: string
-  /** Titre du dialogue. Interpolé : `{title}`. */
-  arcDeleteTitle: string
-  /** Option cascade. Interpolé : `{n}` (nombre d'objectifs). */
-  arcDeleteWithObjectives: string
-  arcDeleteKeepObjectives: string
-  arcDeleteCancel: string
-  // ── Formulaire de création d'arc (CreateArcForm) ──
-  arcFormNew: string
-  arcFormTitle: string
-  arcFormTitlePlaceholder: string
-  arcFormDescription: string
-  arcFormDescriptionPlaceholder: string
-  arcFormCreate: string
-  // ── MomentCard ──
-  momentAchieved: string
-  momentBaseline: string
-  momentDelta: string
-  momentMatches: string
-  // ── Stats globales (StatsGlobales) ──
-  statsGlobalesTitle: string
-  /** Filtre « toutes les catégories ». */
-  statsFilterAll: string
-  /** Filtre « objectifs pilotés ». */
-  statsFilterPiloted: string
 }
 
 const FR: PrestigeText = {
   objectiveSquadBadge: 'Escouade',
   objectivePPTooltip: 'Points de Prestige gagnés à la complétion',
-  objectiveBadgeAlt: 'Objectif',
   arcCompleted: 'Accompli',
   arcPreset: 'Préréglage',
   arcTotalPPTooltip: "Points de Prestige cumulés des objectifs de l'arc",
@@ -136,31 +110,13 @@ const FR: PrestigeText = {
   cooldownErrorMessage: 'Métrique en repos (cooldown) — réessaie plus tard.',
   tooEasyErrorMessage: 'Objectif trop facile pour ton niveau : vise plus haut.',
   invalidInputErrorMessage: 'Vérifie les valeurs saisies.',
+  arcNotOpenErrorMessage: "Cet arc n'accepte plus d'objectif : il est terminé ou introuvable.",
   createErrorGeneric: 'Création impossible. Réessaie dans un instant.',
-  arcDeleteButton: 'Supprimer',
-  arcDeleteTitle: 'Supprimer l\'arc « {title} » ?',
-  arcDeleteWithObjectives: 'Supprimer aussi les {n} objectifs',
-  arcDeleteKeepObjectives: 'Garder les objectifs (les détacher)',
-  arcDeleteCancel: 'Annuler',
-  arcFormNew: 'Nouvel arc',
-  arcFormTitle: 'Titre',
-  arcFormTitlePlaceholder: 'Ex. Ascension du Spartan',
-  arcFormDescription: 'Description (optionnelle)',
-  arcFormDescriptionPlaceholder: 'Ex. Enchaîne les objectifs pour gravir les paliers.',
-  arcFormCreate: "Créer l'arc",
-  momentAchieved: 'Atteint',
-  momentBaseline: 'Référence',
-  momentDelta: 'Évolution',
-  momentMatches: 'matchs',
-  statsGlobalesTitle: 'Stats globales',
-  statsFilterAll: 'Tous',
-  statsFilterPiloted: 'Pilote',
 }
 
 const EN: PrestigeText = {
   objectiveSquadBadge: 'Squad',
   objectivePPTooltip: 'Prestige Points earned on completion',
-  objectiveBadgeAlt: 'Objective',
   arcCompleted: 'Completed',
   arcPreset: 'Preset',
   arcTotalPPTooltip: "Total Prestige Points from the arc's objectives",
@@ -201,25 +157,8 @@ const EN: PrestigeText = {
   cooldownErrorMessage: 'Metric on cooldown — try again later.',
   tooEasyErrorMessage: 'Target too easy for your level: aim higher.',
   invalidInputErrorMessage: 'Check the values entered.',
+  arcNotOpenErrorMessage: 'This arc no longer accepts objectives: it is finished or cannot be found.',
   createErrorGeneric: 'Could not create. Try again in a moment.',
-  arcDeleteButton: 'Delete',
-  arcDeleteTitle: 'Delete the arc “{title}”?',
-  arcDeleteWithObjectives: 'Also delete the {n} objectives',
-  arcDeleteKeepObjectives: 'Keep the objectives (detach them)',
-  arcDeleteCancel: 'Cancel',
-  arcFormNew: 'New arc',
-  arcFormTitle: 'Title',
-  arcFormTitlePlaceholder: 'e.g. Spartan Ascension',
-  arcFormDescription: 'Description (optional)',
-  arcFormDescriptionPlaceholder: 'e.g. Chain objectives to climb the tiers.',
-  arcFormCreate: 'Create arc',
-  momentAchieved: 'Achieved',
-  momentBaseline: 'Baseline',
-  momentDelta: 'Delta',
-  momentMatches: 'matches',
-  statsGlobalesTitle: 'Global stats',
-  statsFilterAll: 'All',
-  statsFilterPiloted: 'Piloted',
 }
 
 const TEXT: Record<ManifestLocale, PrestigeText> = { fr: FR, en: EN }

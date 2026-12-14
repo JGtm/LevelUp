@@ -117,7 +117,7 @@ func TestPlayerProgressionStore_LitLesTablesDuJoueurEtDuTitre(t *testing.T) {
 func TestNewCampaignScope_LieLeJoueur(t *testing.T) {
 	_, pdb := newProgressionStoreFixture(t)
 	sc := NewCampaignScope(pdb)
-	if sc.XUID != storeTestXUID || sc.Repo == nil || sc.Samples == nil {
-		t.Fatalf("scope = %+v ; attendu XUID %s et deux dépôts", sc, storeTestXUID)
+	if sc.XUID != storeTestXUID || sc.Repo == nil || sc.Series == nil {
+		t.Fatalf("scope = %+v ; attendu XUID %s, le dépôt et le cache de la série (la mesure se pose au câblage)", sc, storeTestXUID)
 	}
 }

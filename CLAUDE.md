@@ -553,7 +553,16 @@ git commit -m "refactor(phase2): ..."
   dans le fichier, rattrapage au démarrage ; fenêtre de clip de 8 à 20 s ; file des clips d'un rendu à la fois, groupée par
   match, clip = média de la bibliothèque (ADR 0046) ; supprimer un clip écarte son moment par un vote « nul » append-only,
   rendu à la liste si un clip vivant le porte ; capacité `RenderClips` du bureau seul, aucune route de clips en démo ; limites
-  nommées : bombe, crâne, véhicules, table des médailles sans empreinte ; idée venue de csstat, créditée).
+  nommées : bombe, crâne, véhicules, table des médailles sans empreinte ; idée venue de csstat, créditée) ·
+  `0053` **Ascension : profil par dimensions, coach à cibles atteignables, objectifs d'escouade** (six dimensions de mesures
+  de `analysis/playerdims`, chacune classée par son rang en pourcentage parmi les joueurs humains des mêmes matchs,
+  calculé à la lecture, aucune table ; fenêtres 30 j / 90 j / saison / 12 mois, 30 matchs au moins sinon élargie à 50 ;
+  mesure nouvelle servie seulement avec un verdict de validité favorable, `levelup ascension-validity` sur une copie ;
+  une suggestion du coach n'est émise que si sa cible a été atteinte 3 à 12 fois sur les 20 dernières unités, cibles
+  « au moins » seulement ; objectif d'escouade réussi quand tous les INSCRITS ont atteint la cible, crédité une seule fois
+  par membre, portée des cumulatifs jugée par session commune, évaluation qui écrit après la synchronisation d'un membre,
+  lecture sans écriture ; bonus de série crédité dans un événement `streak` séparé ; Parcours = union en lecture seule ;
+  `progression/profile` et `GET .../profile` supprimés ; amende 0014, 0015, 0020).
 
 READMEs catalogues : `apps/go-api/internal/analysis/{temporal,breakdown,narrative}/README.md`,
 `apps/web/src/components/charts/README.md` (wrappers ECharts).

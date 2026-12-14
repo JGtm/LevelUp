@@ -82,7 +82,7 @@ func (s *SyncJobService) StartInitialSync(ctx context.Context, caller port.SyncC
 	job := s.createSyncJob(req.PlayerSlug, titleSlug)
 	// Instantané avant le lancement : le job du registre est modifié en place par la goroutine.
 	snapshot := *job
-	s.launchSyncJob(job.JobID, req.PlayerSlug, release, func(runCtx context.Context) (domain.SyncResult, error) {
+	s.launchSyncJob(job.JobID, req.PlayerSlug, titleSlug, release, func(runCtx context.Context) (domain.SyncResult, error) {
 		opts := domain.DefaultSyncOptions()
 		opts.MaxMatches = req.MaxMatches
 		// Un titre en suivi live seul (Halo 5) a son runner dédié ; sinon le moteur de Halo Infinite.

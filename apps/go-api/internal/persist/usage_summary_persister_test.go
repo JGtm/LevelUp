@@ -386,3 +386,32 @@ func TestUsageSummaryPersistPass_MesuresDeLevelUp(t *testing.T) {
 		t.Errorf("levelup_rev de la passe B = %+v, attendu NULL", rev)
 	}
 }
+
+// TestUsageSummaryPersistPass_MesuresDeDuel — le bouclier au début d'un duel perdu et la part des frags isolés se
+// rangent avec la passe et se relisent par la vue `_latest` ; une mesure absente lit NULL, un zéro mesuré reste un zéro.
+func TestUsageSummaryPersistPass_MesuresDeDuel(t *testing.T) {
+	db := openUsageSummaryTestDB(t)
+	ctx := context.Background()
+	f := func(v float64) *float64 { return &v }
+	lu := UsageLevelUp{Rev: "lu-test", Players: map[string]UsageLevelUpPlayer{
+		"111": {LostDuelShield: f(0.625), IsolatedKillShare: f(0)},
+		"222": {IsolatedKillShare: f(0.5)},
+	}}
+	if err := NewUsageSummaryPersister(db).PersistPass(ctx, "m7", resumeUsageDeTest(), lu); err != nil {
+		t.Fatalf("passe: %v", err)
+	}
+	read := func(xuid string) (shield, isolated sql.NullFloat64) {
+		t.Helper()
+		if err := db.QueryRow(`SELECT lost_duel_shield, isolated_kill_share FROM match_usage_players_latest
+			WHERE match_id = 'm7' AND xuid = ?`, xuid).Scan(&shield, &isolated); err != nil {
+			t.Fatalf("lecture %s: %v", xuid, err)
+		}
+		return shield, isolated
+	}
+	if s, i := read("111"); !s.Valid || s.Float64 != 0.625 || !i.Valid || i.Float64 != 0 {
+		t.Errorf("111 = %+v %+v, attendu 0,625 et le zéro mesuré", s, i)
+	}
+	if s, i := read("222"); s.Valid || !i.Valid || i.Float64 != 0.5 {
+		t.Errorf("222 = %+v %+v, attendu NULL et 0,5", s, i)
+	}
+}

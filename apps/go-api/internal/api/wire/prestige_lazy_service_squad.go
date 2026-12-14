@@ -176,8 +176,8 @@ func (l *LazyPrestigeService) SquadUsualContexts(ctx context.Context, rosterXUID
 	return svc.SquadUsualContexts(ctx, rosterXUIDs)
 }
 
-func (l *LazyPrestigeService) EvaluateSquadChallenge(ctx context.Context, squadChallengeID, requestedBy string) ([]prestige.SquadParticipantProgress, error) {
-	pdb, svc, err := l.resolveWithPlayerDBByUserID(ctx, requestedBy)
+func (l *LazyPrestigeService) EvaluateSquadChallengesForUser(ctx context.Context, userID, titleSlug string) ([]prestige.SquadCredit, error) {
+	pdb, svc, err := l.resolveWithPlayerDBByUserID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -186,13 +186,21 @@ func (l *LazyPrestigeService) EvaluateSquadChallenge(ctx context.Context, squadC
 		return nil, err
 	}
 	defer w.Release()
-	return svc.EvaluateSquadChallenge(ctx, squadChallengeID, requestedBy)
+	return svc.EvaluateSquadChallengesForUser(ctx, userID, titleSlug)
 }
 
-func (l *LazyPrestigeService) SquadOrientation(ctx context.Context, squadID, requestedBy string) (string, error) {
+func (l *LazyPrestigeService) SquadProposals(ctx context.Context, squadID, requestedBy string) ([]prestige.SquadProposal, error) {
 	svc, err := l.resolveByUserID(ctx, requestedBy)
 	if err != nil {
-		return "", err
+		return nil, err
+	}
+	return svc.SquadProposals(ctx, squadID, requestedBy)
+}
+
+func (l *LazyPrestigeService) SquadOrientation(ctx context.Context, squadID, requestedBy string) (prestige.SquadOrientation, error) {
+	svc, err := l.resolveByUserID(ctx, requestedBy)
+	if err != nil {
+		return prestige.SquadOrientation{}, err
 	}
 	return svc.SquadOrientation(ctx, squadID, requestedBy)
 }

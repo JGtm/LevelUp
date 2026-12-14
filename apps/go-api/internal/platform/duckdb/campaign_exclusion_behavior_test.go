@@ -5,14 +5,11 @@ package duckdb
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"testing"
-	"time"
 
 	_ "github.com/duckdb/duckdb-go/v2"
 
 	"levelup/go-api/internal/analysis"
-	"levelup/go-api/internal/campaign"
 )
 
 // TestCampaignExclusion_FiltersCampaignMatch — preuve COMPORTEMENTALE (item H1) :
@@ -201,22 +198,6 @@ func TestCampaignExclusion_GetEncounterStats(t *testing.T) {
 		}
 		if want := b4Attendu(tc.masquee, 1, 2); enc.TotalEncounters != want {
 			t.Errorf("%s : %d rencontres, attendu %d (Campagne masquée : %v)", tc.slug, enc.TotalEncounters, want, tc.masquee)
-		}
-	}
-}
-
-// B4.2.2 — CampaignSampleProvider.LoadAxisSamples (axe radar « combat » = frags).
-func TestCampaignExclusion_LoadAxisSamples(t *testing.T) {
-	since := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
-	until := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	for _, tc := range b4Titres {
-		got, err := NewCampaignSampleProvider(newB4PlayerDB(t, tc.slug)).LoadAxisSamples(context.Background(),
-			b4XUIDA, tc.slug, "combat", campaign.AxisKindRadar, "all", since, until)
-		if err != nil {
-			t.Fatalf("%s : LoadAxisSamples : %v", tc.slug, err)
-		}
-		if want := b4Attendu(tc.masquee, []float64{5}, []float64{5, 50}); fmt.Sprint(got) != fmt.Sprint(want) {
-			t.Errorf("%s : échantillons %v, attendu %v", tc.slug, got, want)
 		}
 	}
 }

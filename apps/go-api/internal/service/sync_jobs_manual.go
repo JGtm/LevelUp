@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"time"
 
-	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability/logging"
 	"levelup/go-api/internal/port"
@@ -36,14 +35,18 @@ func (s *SyncJobService) StartDeltaSync(ctx context.Context, caller port.SyncCal
 		return nil, &port.SyncJobError{Kind: port.SyncErrPlayerNotFound, PlayerSlug: playerSlug}
 	}
 
-	release, claimed := s.syncGate.TryClaimT(ctxkeys.TitleSlug(ctx), prof.Gamertag)
+	// Le titre de la sync est celui de la requête ; sans titre dans le contexte (appel hors requête), celui
+	// du profil trouvé. Jamais le titre par défaut quand le profil en porte un : il ferait lire et écrire la
+	// base d'un autre titre.
+	titleSlug := syncTitle(ctx, prof)
+	release, claimed := s.syncGate.TryClaimT(titleSlug, prof.Gamertag)
 	if !claimed {
 		return nil, &port.SyncJobError{Kind: port.SyncErrAlreadyRunning}
 	}
 
-	job := s.createSyncJob(playerSlug, ctxkeys.TitleSlug(ctx))
+	job := s.createSyncJob(playerSlug, titleSlug)
 	snapshot := *job
-	s.launchSyncJob(job.JobID, playerSlug, release, func(runCtx context.Context) (domain.SyncResult, error) {
+	s.launchSyncJob(job.JobID, playerSlug, titleSlug, release, func(runCtx context.Context) (domain.SyncResult, error) {
 		return s.pooledRunnerFor(runCtx, prof.Gamertag, prof.XUID).RunDelta(runCtx, domain.DefaultSyncOptions())
 	})
 	return &snapshot, nil

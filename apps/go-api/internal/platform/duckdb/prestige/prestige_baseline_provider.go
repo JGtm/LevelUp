@@ -1,7 +1,8 @@
 // Package duckdb — BaselineProvider pour le titre Halo Infinite.
 //
 // Implémente prestige.BaselineProvider en lisant les match_participants
-// existants depuis shared_matches_v2.duckdb et la métrique demandée.
+// existants depuis shared_matches_v2.duckdb et la métrique demandée. La mesure de chaque
+// métrique (expression SQL et genre) vient de la table de prestige_metric_expr.go.
 
 package prestige
 
@@ -10,7 +11,6 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"levelup/go-api/internal/platform/duckdb"
@@ -18,47 +18,38 @@ import (
 	"levelup/go-api/internal/prestige"
 )
 
-// Noms de colonnes match_participants utilisés par mapMetricToColumn.
-// Centralisés pour éviter la duplication littérale (lint goconst).
-const (
-	metricColAccuracy = "accuracy"
-	metricColKills    = "kills"
-	metricColDeaths   = "deaths"
-)
+// Nom de colonne match_participants partagé par la table des métriques (lint goconst).
+const metricColAccuracy = "accuracy"
 
-// HaloBaselineProvider lit les matchs récents d'UN joueur Halo Infinite
-// pour fournir baseline + percentile au module Prestige.
+// defaultRecentWindow : nombre de matchs lus quand l'appelant ne donne pas de fenêtre.
+const defaultRecentWindow = 20
+
+// HaloBaselineProvider lit les matchs d'UN joueur Halo Infinite pour fournir baseline,
+// percentile et mesures au module Prestige.
 //
-// La complexité réelle (filtres mode/playlist, jointures avec medals) est
-// gardée minimale pour Phase 4. Phase 5/6 affineront selon les besoins UI.
+// Il reçoit un duckdb.SharedReader (pas un *duckdb.DB) pour coordonner avec le
+// SharedDBProvider (cycle RO↔RW).
 //
-// reçoit un duckdb.SharedReader (pas un *duckdb.DB) pour coordonner
-// avec le SharedDBProvider (cycle RO↔RW).
-//
-// ─── IDENTITÉ LIÉE À LA CONSTRUCTION (correctif 2026-07-26) ───
+// ─── IDENTITÉ LIÉE À LA CONSTRUCTION ───
 //
 // Le provider est LIÉ à un joueur : son xuid est figé au moment où le composition
 // root le construit, à partir de PlayerDB.XUID (déjà résolu par
 // config.ResolvePlayer depuis db_profiles.json / DemoRoster). Aucune méthode ne
-// prend d'identité en paramètre.
-//
-// C'est la correction structurelle du défaut qui rendait tout le module muet :
-// `RecentMatches` prenait un `userID string` que ses trois appelants
-// (computeBaselineFor, computeCurrentValue, evaluateOne) remplissaient avec
-// `Challenge.UserID` — un **player_slug** applicatif ("JGtm", "Joueur90001"),
-// jamais un **xuid** Xbox ("2603225103667623"). Le `WHERE mp.xuid = ?` ne
-// ramenait donc JAMAIS une ligne : baseline vide, jauges à 0, objectifs figés,
-// silencieusement, en production. Deux identités distinctes voyageaient dans le
-// même type `string` ; supprimer le paramètre supprime le transport, donc
-// l'inversion — elle n'est plus exprimable à la compilation.
+// prend d'identité en paramètre : un player_slug applicatif ("JGtm") ne ramène jamais une
+// ligne de `WHERE mp.xuid = ?` (identité Xbox), et deux identités dans un même type `string`
+// s'intervertissent sans erreur. Supprimer le paramètre supprime le transport, donc
+// l'inversion.
 //
 // Garde-rail : xuid_identity_ratchet_test.go (une requête sur `xuid` dans une
-// fonction qui prend un paramètre d'identité applicative = échec CI).
+// fonction qui prend un paramètre d'identité applicative = échec CI). Le prédicat joueur
+// `WHERE mp.xuid = ?` reste donc écrit DANS chacune des fonctions de lecture publiques, et le
+// constructeur de requête (measureBase) le reçoit en argument.
 type HaloBaselineProvider struct {
 	reader duckdb.SharedReader
 	// xuid — identité XBOX du joueur servi par ce provider. C'est la SEULE
 	// identité que `match_participants.xuid` accepte. Jamais un player_slug.
-	xuid string
+	xuid     string
+	resolver metricResolver
 }
 
 // NewHaloBaselineProvider construit le provider pour UN joueur, depuis un
@@ -74,69 +65,61 @@ func NewHaloBaselineProvider(reader duckdb.SharedReader, playerXUID string) *Hal
 	return &HaloBaselineProvider{reader: reader, xuid: playerXUID}
 }
 
+// WithMedalIDResolver injecte la résolution des noms de médailles (`medal:Overkill`) vers leur
+// identifiant, lue dans le référentiel metadata. Sans elle, une métrique de médaille n'est pas
+// mesurable (aucun match servi, trace d'avertissement). Chaînable.
+func (p *HaloBaselineProvider) WithMedalIDResolver(fn MedalIDResolver) *HaloBaselineProvider {
+	p.resolver = metricResolver{medalIDs: fn}
+	return p
+}
+
 // Compile-time assertion.
 var _ prestige.BaselineProvider = (*HaloBaselineProvider)(nil)
 
+// missingXUID trace et signale l'absence de xuid : sans xuid aucun match n'est attribuable,
+// dégradation VISIBLE avant de rendre « rien » (CLAUDE.md n°3).
+func (p *HaloBaselineProvider) missingXUID(ctx context.Context, metric, impact string) bool {
+	if p.xuid != "" {
+		return false
+	}
+	slog.ErrorContext(ctx, "prestige_baseline_provider_missing_xuid",
+		"metric", metric, "impact", impact,
+		"fix", "vérifier le xuid du joueur dans db_profiles.json (PlayerDB.XUID vide)")
+	return true
+}
+
 // RecentMatches retourne les N derniers matchs PvP du joueur LIÉ à ce provider,
-// avec la métrique demandée. Aucun paramètre d'identité (cf. doc du type) : le
-// premier paramètre string est le titleSlug : la base partagée est déjà isolée PAR
-// CHEMIN pour le titre (ADR 0008), le slug ne sert qu'à exclure la Campagne (D-5,
-// backlog B4 ; no-op pour un titre sans variante de Campagne).
+// avec la valeur de la métrique demandée (une ligne par match mesuré, du plus récent au plus
+// ancien). Aucun paramètre d'identité (cf. doc du type) : le premier paramètre string est le
+// titleSlug : la base partagée est déjà isolée PAR CHEMIN pour le titre (ADR 0008), le slug
+// ne sert qu'à exclure la Campagne et à résoudre les constantes du titre.
 //
-// Mapping des FieldKey canoniques vers les colonnes de match_participants.
-// Les métriques SANS équivalent colonne (medal:*, maps_played_distinct,
-// matches_played, wins, win_rate, *_vs_expected…) : mapMetricToColumn renvoie ""
-// et cette méthode renvoie 0 match.
-//
-// Le chemin CUMULATIF, lui, n'est plus un trou : depuis le 2026-07-26 il passe
-// par CumulativeSince (somme SQL non plafonnée bornée par created_at), branché
-// sur EvaluateCumulative. Reste ouverte la COUVERTURE de mapMetricToColumn : une
-// métrique agrégat (`matches_played` = COUNT(*), `wins` = COUNT filtré sur le
-// résultat) n'est pas une colonne par match et demande une expression dédiée —
-// manque FONCTIONNEL distinct, non traité ici.
+// Une métrique hors de la table de prestige_metric_expr.go rend 0 match, sans erreur. Un match
+// où la valeur n'existe pas (attendus inconnus, aucune mort) n'est pas mesuré : il ne compte ni
+// dans la fenêtre ni dans la moyenne. Pour un agrégat (cartes, modes distincts), la valeur d'un
+// match est 1 à la première apparition de la clé dans la fenêtre lue.
 func (p *HaloBaselineProvider) RecentMatches(ctx context.Context, titleSlug, metric string, window int) ([]prestige.MatchData, error) {
-	if p.xuid == "" {
-		// Dégradation VISIBLE : sans xuid, aucun match n'est attribuable. C'est
-		// exactement le silence qui a laissé le défaut d'identité survivre en prod
-		// — on log AVANT de dégrader (CLAUDE.md n°3).
-		slog.ErrorContext(ctx, "prestige_baseline_provider_missing_xuid",
-			"metric", metric,
-			"impact", "baseline vide, jauge à 0 et objectif figé pour ce joueur",
-			"fix", "vérifier le xuid du joueur dans db_profiles.json (PlayerDB.XUID vide)")
+	if p.missingXUID(ctx, metric, "baseline vide, jauge à 0 et objectif figé pour ce joueur") {
 		return nil, nil
 	}
-	col := mapMetricToColumn(metric)
-	if col == "" {
-		// Métrique non mappée : pas d'erreur, juste pas de matchs.
-		// L'evaluator interprétera les []MatchData vides comme "pas de progrès".
+	spec, ok := p.resolver.resolve(ctx, titleSlug, metric)
+	if !ok {
 		return nil, nil
 	}
 	if window <= 0 {
-		window = 20
+		window = defaultRecentWindow
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	// Le littéral SQL reste INLINE ici (et non extrait dans un helper) : le
-	// garde-rail xuid_identity_ratchet_test.go corrèle « paramètre d'identité
-	// applicative » et « requête xuid » DANS UNE MÊME fonction — déplacer la
-	// requête ailleurs le rendrait aveugle à une réintroduction du paramètre.
-	//
-	// CAST … AS DOUBLE : les colonnes métriques sont hétérogènes (kills INTEGER,
-	// accuracy DOUBLE, headshot_kills SMALLINT) et MatchData.MetricValue est un
-	// float64 — même normalisation que participantsWithMetric du provider
-	// d'escouade. Timestamp : fragment canonique partagé (CLAUDE.md n°8), jamais
-	// `start_time` brut, ni en projection ni en tri.
-	startTime := duckdb.StartTimeCanonicalSQL("mr")
-	q := fmt.Sprintf(`
-		SELECT mp.match_id, %s, COALESCE(CAST(%s AS DOUBLE), 0)
-		FROM match_participants mp
-		JOIN match_registry mr ON mr.match_id = mp.match_id
-		WHERE mp.xuid = ?%s
-		ORDER BY %s DESC
-		LIMIT ?
-	`, startTime, col, sqlfrag.SQLExcludeCampaignVariants(titleSlug, "mr"), startTime)
+	// Timestamp : fragment canonique partagé (CLAUDE.md n°8), jamais `start_time` brut.
+	value := spec.valueSQL()
+	if spec.aggregate() {
+		value = spec.firstSeenSQL("b.st", "")
+	}
+	q := "WITH " + spec.filmCTE() + measureBase(spec, titleSlug, " WHERE mp.xuid = ?", measureBounds{limit: true}) +
+		" SELECT b.match_id, b.st, " + value + measureFrom(spec) + " ORDER BY b.st DESC"
 
 	db, release, err := p.reader.Get(ctx)
 	if err != nil {
@@ -144,7 +127,11 @@ func (p *HaloBaselineProvider) RecentMatches(ctx context.Context, titleSlug, met
 	}
 	defer release()
 
-	rows, err := db.QueryContext(ctx, q, p.xuid, window)
+	scope, err := filmScope(ctx, db, spec, p.xuid, titleSlug, time.Time{}, filmCandidateCap)
+	if err != nil {
+		return nil, fmt.Errorf("HaloBaselineProvider.RecentMatches: %w", err)
+	}
+	rows, err := db.QueryContext(ctx, q, append(spec.filmArgs(scope), p.xuid, window)...)
 	if err != nil {
 		return nil, fmt.Errorf("HaloBaselineProvider.RecentMatches: %w", err)
 	}
@@ -159,37 +146,30 @@ func (p *HaloBaselineProvider) RecentMatches(ctx context.Context, titleSlug, met
 		// (xuid, métrique) rend un futur défaut d'attribution diagnosticable
 		// sans instrumentation ad hoc.
 		slog.DebugContext(ctx, "prestige_baseline_provider_no_matches",
-			"xuid", p.xuid, "metric", metric, "column", col)
+			"xuid", p.xuid, "metric", metric)
 	}
 	return out, nil
 }
 
-// CumulativeSince retourne la SOMME de `metric` sur les matchs du joueur LIÉ à ce
-// provider dont le début est >= since, et le nombre de matchs sommés.
+// CumulativeSince retourne le CUMUL de `metric` sur les matchs du joueur LIÉ à ce
+// provider dont le début est >= since, et le nombre de matchs mesurés : la somme des valeurs
+// par match, ou le nombre de valeurs distinctes pour un agrégat (cartes, modes).
 //
 // Aucun plafond de fenêtre — c'est la raison d'être de la méthode. Un objectif
-// cumulatif (« 220 tirs à la tête ») porte sur un total dont la profondeur n'a
-// pas de raison de tenir dans les 20 matchs de la fenêtre baseline ; passer par
-// RecentMatches tronquerait la somme sans le dire. La seule borne est `since`
-// (created_at du défi) : elle interdit qu'un défi se complète rétroactivement
-// avec l'historique antérieur à sa création.
+// cumulatif (« 220 tirs à la tête ») porte sur un total dont la profondeur n'a pas de raison
+// de tenir dans les 20 matchs de la fenêtre baseline ; passer par RecentMatches tronquerait
+// la somme sans le dire. La seule borne est `since` (created_at du défi) : elle interdit
+// qu'un défi se complète rétroactivement avec l'historique antérieur à sa création.
 //
-// Aucun paramètre d'identité (cf. doc du type) ; le premier string est le
-// titleSlug : base partagée isolée par chemin (ADR 0008), le slug ne sert qu'à exclure la
-// Campagne (D-5, backlog B4 ; no-op pour un titre sans variante de Campagne).
+// Aucun paramètre d'identité (cf. doc du type) ; le premier string est le titleSlug : base
+// partagée isolée par chemin (ADR 0008), le slug ne sert qu'à exclure la Campagne et à
+// résoudre les constantes du titre.
 func (p *HaloBaselineProvider) CumulativeSince(ctx context.Context, titleSlug, metric string, since time.Time) (float64, int, error) {
-	if p.xuid == "" {
-		slog.ErrorContext(ctx, "prestige_baseline_provider_missing_xuid",
-			"metric", metric,
-			"impact", "cumul à 0, jauge figée pour ce joueur",
-			"fix", "vérifier le xuid du joueur dans db_profiles.json (PlayerDB.XUID vide)")
+	if p.missingXUID(ctx, metric, "cumul à 0, jauge figée pour ce joueur") {
 		return 0, 0, nil
 	}
-	col := mapMetricToColumn(metric)
-	if col == "" {
-		// Métrique sans équivalent colonne (medal:*, wins, matches_played…) :
-		// pas d'erreur, pas de progrès mesurable. Tracé pour que l'absence de
-		// jauge soit diagnosticable au lieu d'être un zéro muet.
+	spec, ok := p.resolver.resolve(ctx, titleSlug, metric)
+	if !ok {
 		slog.DebugContext(ctx, "prestige_cumulative_metric_unmapped", "metric", metric)
 		return 0, 0, nil
 	}
@@ -197,29 +177,28 @@ func (p *HaloBaselineProvider) CumulativeSince(ctx context.Context, titleSlug, m
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	// Littéral SQL INLINE, comme RecentMatches : le garde-rail
-	// xuid_identity_ratchet_test.go corrèle « paramètre d'identité applicative »
-	// et « requête xuid » DANS UNE MÊME fonction — extraire la requête le
-	// rendrait aveugle. Timestamp : fragment canonique partagé (CLAUDE.md n°8).
-	startTime := duckdb.StartTimeCanonicalSQL("mr")
-	where := "mp.xuid = ?" + sqlfrag.SQLExcludeCampaignVariants(titleSlug, "mr")
-	args := []any{p.xuid}
-	if !since.IsZero() {
-		where += " AND " + startTime + " >= ?"
-		args = append(args, since.UTC())
+	bounds := measureBounds{since: !since.IsZero()}
+	sel := "COALESCE(SUM(" + spec.valueSQL() + "), 0), COUNT(*)"
+	if spec.aggregate() {
+		sel = "COUNT(DISTINCT " + spec.distinct + "), COUNT(*)"
 	}
-	q := fmt.Sprintf(`
-		SELECT COALESCE(SUM(CAST(%s AS DOUBLE)), 0), COUNT(*)
-		FROM match_participants mp
-		JOIN match_registry mr ON mr.match_id = mp.match_id
-		WHERE %s
-	`, col, where)
+	q := "WITH " + spec.filmCTE() + measureBase(spec, titleSlug, " WHERE mp.xuid = ?", bounds) +
+		" SELECT " + sel + measureFrom(spec)
 
 	db, release, err := p.reader.Get(ctx)
 	if err != nil {
 		return 0, 0, fmt.Errorf("HaloBaselineProvider.CumulativeSince: shared reader: %w", err)
 	}
 	defer release()
+
+	scope, err := filmScope(ctx, db, spec, p.xuid, titleSlug, since, 0)
+	if err != nil {
+		return 0, 0, fmt.Errorf("HaloBaselineProvider.CumulativeSince: %w", err)
+	}
+	args := append(spec.filmArgs(scope), p.xuid)
+	if bounds.since {
+		args = append(args, since.UTC())
+	}
 
 	var (
 		total float64
@@ -229,6 +208,127 @@ func (p *HaloBaselineProvider) CumulativeSince(ctx context.Context, titleSlug, m
 		return 0, 0, fmt.Errorf("HaloBaselineProvider.CumulativeSince: %w", err)
 	}
 	return total, n, nil
+}
+
+// SliceValues découpe les `slices` dernières périodes de `sliceDays` jours (la plus récente
+// d'abord, la dernière finissant à `now`) et rend la valeur de `metric` sur chacune : le cumul
+// (somme, ou valeurs distinctes d'un agrégat) quand cumulative est vrai, la moyenne des
+// matchs mesurés sinon. Une période sans match mesuré vaut 0. Sert la preuve d'atteignabilité
+// du coach (« cette cible a déjà été atteinte »), qui compte des périodes de même durée.
+//
+// Aucun paramètre d'identité (cf. doc du type).
+func (p *HaloBaselineProvider) SliceValues(ctx context.Context, titleSlug, metric string, cumulative bool, sliceDays, slices int, now time.Time) ([]float64, error) {
+	if sliceDays <= 0 || slices <= 0 {
+		return nil, nil
+	}
+	if p.missingXUID(ctx, metric, "preuve d'atteignabilité vide pour ce joueur") {
+		return nil, nil
+	}
+	spec, ok := p.resolver.resolve(ctx, titleSlug, metric)
+	if !ok {
+		return nil, nil
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	sliceSeconds := float64(sliceDays) * 24 * 3600
+	oldest := now.Add(-time.Duration(slices) * time.Duration(sliceDays) * 24 * time.Hour)
+	agg := sliceAggregateSQL(spec, cumulative)
+	q := "WITH " + spec.filmCTE() + measureBase(spec, titleSlug, " WHERE mp.xuid = ?", measureBounds{since: true}) +
+		" SELECT CAST(FLOOR((? - epoch(b.st)) / ?) AS INTEGER) AS k, " + agg +
+		measureFrom(spec) + " GROUP BY k"
+
+	db, release, err := p.reader.Get(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("HaloBaselineProvider.SliceValues: shared reader: %w", err)
+	}
+	defer release()
+
+	scope, err := filmScope(ctx, db, spec, p.xuid, titleSlug, oldest, 0)
+	if err != nil {
+		return nil, fmt.Errorf("HaloBaselineProvider.SliceValues: %w", err)
+	}
+	rows, err := db.QueryContext(ctx, q, append(spec.filmArgs(scope), p.xuid, oldest.UTC(), float64(now.Unix()), sliceSeconds)...)
+	if err != nil {
+		return nil, fmt.Errorf("HaloBaselineProvider.SliceValues: %w", err)
+	}
+	defer rows.Close()
+
+	return scanSliceValues(rows, slices)
+}
+
+// sliceAggregateSQL rend l agrégat d une période : valeurs distinctes pour un agrégat, somme pour un cumul,
+// moyenne des matchs mesurés sinon.
+func sliceAggregateSQL(spec metricSpec, cumulative bool) string {
+	switch {
+	case spec.aggregate():
+		return "COUNT(DISTINCT " + spec.distinct + ")"
+	case cumulative:
+		return "SUM(" + spec.valueSQL() + ")"
+	}
+	return "AVG(" + spec.valueSQL() + ")"
+}
+
+// scanSliceValues range les valeurs (indice de période, valeur) ; un indice hors des périodes est ignoré.
+func scanSliceValues(rows *sql.Rows, slices int) ([]float64, error) {
+	out := make([]float64, slices)
+	for rows.Next() {
+		var (
+			k int
+			v sql.NullFloat64
+		)
+		if err := rows.Scan(&k, &v); err != nil {
+			return nil, fmt.Errorf("HaloBaselineProvider.SliceValues: scan: %w", err)
+		}
+		if k >= 0 && k < slices && v.Valid {
+			out[k] = v.Float64
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("HaloBaselineProvider.SliceValues: rows: %w", err)
+	}
+	return out, nil
+}
+
+// measureBounds : bornes optionnelles du jeu de matchs mesuré (since = `AND début >= ?`,
+// limit = `ORDER BY début DESC LIMIT ?`), dans l'ordre des paramètres de la requête.
+type measureBounds struct {
+	since bool
+	limit bool
+}
+
+// measureBase construit le CTE `base` : les matchs mesurés du joueur désigné par playerWhere
+// (le prédicat `WHERE mp.xuid = ?` du caller, premier paramètre), sans la Campagne du titre,
+// où la valeur existe (garde de la métrique), éventuellement bornés. Il porte l'identifiant du
+// match, le joueur et le début canonique `st`. Paramètres dans l'ordre : joueur, since, limit.
+func measureBase(spec metricSpec, titleSlug, playerWhere string, bounds measureBounds) string {
+	st := duckdb.StartTimeCanonicalSQL("mr")
+	where := playerWhere + sqlfrag.SQLExcludeCampaignVariants(titleSlug, "mr")
+	if spec.guard != "" {
+		where += " AND (" + spec.guard + ")"
+	}
+	if bounds.since {
+		where += " AND " + st + " >= ?"
+	}
+	q := "base AS (SELECT mp.match_id AS match_id, mp.xuid AS xuid, " + st + " AS st" +
+		" FROM match_participants mp JOIN match_registry mr ON mr.match_id = mp.match_id" +
+		spec.filmJoinSQL("mp.match_id", "mp.xuid") + where
+	if bounds.limit {
+		q += " ORDER BY st DESC LIMIT ?"
+	}
+	return q + ")"
+}
+
+// measureFrom : la suite des requêtes de mesure — les lignes de `base` retrouvées dans
+// match_participants (valeur du match) et match_registry (carte, mode, classé), avec les
+// totaux de médailles quand la mesure en compte.
+func measureFrom(spec metricSpec) string {
+	return " FROM base b" +
+		" JOIN match_participants mp ON mp.match_id = b.match_id AND mp.xuid = b.xuid" +
+		" JOIN match_registry mr ON mr.match_id = b.match_id" +
+		spec.filmJoinSQL("b.match_id", "b.xuid") +
+		spec.medalJoinSQL("SELECT match_id FROM base", "b.match_id", "b.xuid")
 }
 
 // scanRecentMatches matérialise les lignes de RecentMatches.
@@ -259,27 +359,28 @@ func scanRecentMatches(rows *sql.Rows) ([]prestige.MatchData, error) {
 // PopulationPercentile renvoie la position approximative de la cible
 // dans la population active sur la métrique.
 //
-// Phase 4 : implémentation simpliste qui retourne (0.5, 0). popSize=0
-// désactive le cap population côté palier, ce qui est cohérent tant
-// qu'on n'a pas un vrai calcul agrégé. Phase 5/6 : remplacer par une
-// vraie agrégation (peut-être via un rollup périodique).
-func (p *HaloBaselineProvider) PopulationPercentile(ctx context.Context, _ string, metric string, target float64) (float64, int, error) {
-	col := mapMetricToColumn(metric)
-	if col == "" {
+// Approximation : la part des joueurs (au moins 5 matchs mesurés sur 30 jours) dont la moyenne
+// de la métrique est sous la cible. Une métrique d'agrégat ou de médailles n'a pas de moyenne par
+// match : valeurs neutres (0.5, 0), le plafond de population est alors désactivé côté palier.
+func (p *HaloBaselineProvider) PopulationPercentile(ctx context.Context, titleSlug, metric string, target float64) (float64, int, error) {
+	spec, ok := p.resolver.resolve(ctx, titleSlug, metric)
+	if !ok || !spec.populationReadable() {
 		return 0.5, 0, nil
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	// Approximation : compter combien de joueurs ont une moyenne ≥ target
-	// sur la métrique demandée (sur les 30 derniers jours).
+	guard := ""
+	if spec.guard != "" {
+		guard = " AND (" + spec.guard + ")"
+	}
 	q := fmt.Sprintf(`
 		WITH player_avgs AS (
 			SELECT mp.xuid, AVG(%s) AS avg_metric, COUNT(*) AS n
 			FROM match_participants mp
 			JOIN match_registry mr ON mr.match_id = mp.match_id
-			WHERE mr.start_time > NOW() - INTERVAL 30 DAY
+			WHERE mr.start_time > NOW() - INTERVAL 30 DAY%s
 			GROUP BY mp.xuid
 			HAVING COUNT(*) >= 5
 		)
@@ -287,59 +388,23 @@ func (p *HaloBaselineProvider) PopulationPercentile(ctx context.Context, _ strin
 			COALESCE(SUM(CASE WHEN avg_metric < ? THEN 1 ELSE 0 END), 0) AS below,
 			COUNT(*) AS total
 		FROM player_avgs
-	`, col)
+	`, spec.valueSQL(), guard)
 
 	db, release, err := p.reader.Get(ctx)
 	if err != nil {
 		// Erreur non bloquante : retourner valeurs neutres (cap désactivé).
+		slog.WarnContext(ctx, "prestige_population_percentile_unavailable", "err", err, "metric", metric)
 		return 0.5, 0, nil
 	}
 	defer release()
 
 	var below, total int
 	if err := db.QueryRowContext(ctx, q, target).Scan(&below, &total); err != nil {
-		// Erreur non bloquante : retourner valeurs neutres (cap désactivé).
+		slog.WarnContext(ctx, "prestige_population_percentile_unavailable", "err", err, "metric", metric)
 		return 0.5, 0, nil
 	}
 	if total == 0 {
 		return 0.5, 0, nil
 	}
 	return float64(below) / float64(total), total, nil
-}
-
-// mapMetricToColumn convertit un FieldKey canonique en nom de colonne
-// match_participants. Retourne "" si la métrique n'a pas d'équivalent
-// direct (cas cumulative qui demandent une autre source).
-func mapMetricToColumn(metric string) string {
-	// Normalisation : accepte aussi les noms en lowercase
-	m := strings.TrimSpace(metric)
-	switch m {
-	case "FieldKDA", "kda":
-		return "kda"
-	case "FieldKDR", "kd":
-		return "kd"
-	case "FieldAccuracy", metricColAccuracy:
-		return metricColAccuracy
-	case "FieldKills", metricColKills:
-		return metricColKills
-	case "FieldDeaths", metricColDeaths:
-		return metricColDeaths
-	case "FieldAssists", "assists":
-		return "assists"
-	case "FieldHeadshotKills", "headshot_kills":
-		return "headshot_kills"
-	case "FieldMeleeKills", "melee_kills":
-		return "melee_kills"
-	case "FieldGrenadeKills", "grenade_kills":
-		return "grenade_kills"
-	case "FieldPowerWeaponKills", "power_weapon_kills":
-		return "power_weapon_kills"
-	case "FieldDamageDealt", "damage_dealt":
-		return "damage_dealt"
-	case "FieldPersonalScore", "personal_score":
-		return "personal_score"
-	case "FieldMaxKillingSpree", "max_killing_spree":
-		return "max_killing_spree"
-	}
-	return ""
 }

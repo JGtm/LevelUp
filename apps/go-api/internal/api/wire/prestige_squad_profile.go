@@ -1,17 +1,10 @@
-// Package api — SquadProfileProvider basé sur les axes de PERFORMANCE.
+// SquadProfileProvider des objectifs d'escouade : les six dimensions du profil de chaque membre suivi.
 //
-// Source = composite de PERFORMANCE par dimension (lusr_component_history /
-// CompositeWeights) : 8 composantes calculées live, normalisées 0..1. C'est la
-// décomposition par axe utilisée pour le coaching — le rating LUSR v2 est un
-// (μ, σ) win/loss SANS axes (et ne se décomposera pas), donc ce composite de
-// perf est la source PÉRENNE du coaching. La perf est le bon levier ACTIONNABLE
-// (« renforce tel axe » > « monte ton μ ») ; le lien vers le sous-tier suivant
-// est un proxy (meilleure perf → plus de victoires → μ). Cohérent avec le coach
-// SOLO qui utilise déjà ces composantes (axisForLUSRComponent).
-//
-// Implémente prestige.SquadProfileProvider : par membre-user, agrège les
-// composantes de performance par axe (moyenne des CurrentAvg). L'axe le plus
-// faible de l'escouade = le levier de progression collectif.
+// Chaque membre est lu par le service du profil (le même que la page Profil : fenêtre par défaut,
+// périmètre « tout »), jamais recalculé ici. Un membre sans profil suivi (ami hors application), au profil
+// en construction ou illisible n'est pas dans le résultat : il se sert « non mesuré » et ne compte pas dans
+// la moyenne d'escouade. Le coût d'une lecture est une lecture de profil par membre suivi (une escouade
+// compte quelques membres) ; chaque appel du fournisseur lit chaque membre une fois.
 
 package wire
 
@@ -21,117 +14,69 @@ import (
 	"time"
 
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/platform/duckdb/profilerepo"
+	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/prestige"
-	"levelup/go-api/internal/progression/profile"
 )
 
-// profileWindowDaysSquad : fenêtre d'analyse pour le profil de perf d'escouade.
-const profileWindowDaysSquad = 30
-
-// squadPerfProfileProvider source les axes de performance par membre.
-type squadPerfProfileProvider struct {
-	players   func() ([]domain.PlayerSummary, error) // annuaire (xuid → slug)
-	resolve   PlayerResolver                         // slug → PlayerDB
-	titleSlug string
+// squadDimensionsProvider lit les dimensions des membres par le service du profil.
+type squadDimensionsProvider struct {
+	players func() ([]domain.PlayerSummary, error) // annuaire (xuid -> slug)
+	profile port.PlayerAscensionService
+	now     func() time.Time
 }
 
-// NewSquadPerfProfileProvider construit le provider.
-func NewSquadPerfProfileProvider(players func() ([]domain.PlayerSummary, error), resolve PlayerResolver, titleSlug string) *squadPerfProfileProvider {
-	return &squadPerfProfileProvider{players: players, resolve: resolve, titleSlug: titleSlug}
+// NewSquadDimensionsProvider construit le fournisseur.
+func NewSquadDimensionsProvider(players func() ([]domain.PlayerSummary, error), profile port.PlayerAscensionService) *squadDimensionsProvider {
+	return &squadDimensionsProvider{players: players, profile: profile, now: time.Now}
 }
 
-var _ prestige.SquadProfileProvider = (*squadPerfProfileProvider)(nil)
+var _ prestige.SquadProfileProvider = (*squadDimensionsProvider)(nil)
 
-// SquadAxes retourne, pour chaque membre-user ayant assez de données, son profil
-// de performance par axe. Les membres hors-app (pas de slug) ou sans données
-// sont ignorés (best-effort).
-func (p *squadPerfProfileProvider) SquadAxes(ctx context.Context, rosterXUIDs []string, _ string) ([]map[string]float64, error) {
-	if len(rosterXUIDs) == 0 || p.players == nil || p.resolve == nil {
+// MemberDimensions rend, par xuid de membre mesuré, la position de chacune de ses dimensions mesurées.
+func (p *squadDimensionsProvider) MemberDimensions(ctx context.Context, rosterXUIDs []string, _ string) (map[string]prestige.SquadDimensionValues, error) {
+	if len(rosterXUIDs) == 0 || p.players == nil || p.profile == nil {
 		return nil, nil
 	}
-	slugByXUID, err := p.slugByXUID()
-	if err != nil {
-		return nil, nil // annuaire indisponible → pas de biais (best-effort)
-	}
-	now := time.Now().UTC()
-	var out []map[string]float64
-	for _, xuid := range rosterXUIDs {
-		slug := slugByXUID[xuid]
-		if slug == "" {
-			continue // membre hors-app : pas de profil
-		}
-		if axes := p.memberAxes(ctx, slug, now); len(axes) > 0 {
-			out = append(out, axes)
-		}
-	}
-	slog.DebugContext(ctx, "prestige: squad profile axes",
-		"roster", len(rosterXUIDs), "with_profile", len(out))
-	return out, nil
-}
-
-// slugByXUID construit la map xuid → player_slug depuis l'annuaire db_profiles.
-func (p *squadPerfProfileProvider) slugByXUID() (map[string]string, error) {
 	players, err := p.players()
 	if err != nil {
 		return nil, err
 	}
-	m := make(map[string]string, len(players))
+	slugByXUID := make(map[string]string, len(players))
 	for _, pl := range players {
 		if pl.XUID != "" {
-			m[pl.XUID] = pl.PlayerSlug
+			slugByXUID[pl.XUID] = pl.PlayerSlug
 		}
 	}
-	return m, nil
-}
-
-// memberAxes construit le profil de perf par axe d'un membre via son profil.
-// Best-effort : nil sur résolution/build/données insuffisantes.
-func (p *squadPerfProfileProvider) memberAxes(ctx context.Context, slug string, now time.Time) map[string]float64 {
-	pdb, err := p.resolve(ctx, slug)
-	if err != nil || pdb == nil || pdb.Player == nil {
-		return nil
-	}
-	prof, err := profile.NewService(profilerepo.ForPlayer(pdb)).BuildProfile(ctx, pdb.XUID, p.titleSlug, profileWindowDaysSquad, now)
-	if err != nil || !prof.HasEnoughData {
-		return nil
-	}
-	return componentsToAxes(prof.LUSRComponents)
-}
-
-// componentsToAxes agrège les composantes de performance d'un membre par axe
-// (moyenne des CurrentAvg des composantes mappées sur le même axe).
-func componentsToAxes(comps []domain.LUSRComponentBreakdown) map[string]float64 {
-	sums := make(map[string]float64)
-	counts := make(map[string]int)
-	for _, c := range comps {
-		axis := perfComponentAxis(c.Name)
-		if axis == "" {
+	now := p.now()
+	out := make(map[string]prestige.SquadDimensionValues, len(rosterXUIDs))
+	for _, xuid := range rosterXUIDs {
+		slug := slugByXUID[xuid]
+		if slug == "" {
+			continue // membre hors application : pas de profil
+		}
+		prof, err := p.profile.Profile(ctx, slug, "", now)
+		if err != nil {
+			slog.WarnContext(ctx, "prestige: profil d'un membre d'escouade illisible, servi non mesuré", "slug", slug, "err", err)
 			continue
 		}
-		sums[axis] += c.CurrentAvg
-		counts[axis]++
+		if vals := measuredDimensions(prof); len(vals) > 0 {
+			out[xuid] = vals
+		}
 	}
-	out := make(map[string]float64, len(sums))
-	for axis, s := range sums {
-		out[axis] = s / float64(counts[axis])
-	}
-	return out
+	slog.DebugContext(ctx, "prestige: squad member dimensions", "roster", len(rosterXUIDs), "measured", len(out))
+	return out, nil
 }
 
-// perfComponentAxis mappe une des 8 composantes de performance (CompositeWeights,
-// sync/skill_config.go) vers un axe radar. Couvre les 8 réellement stockées.
-// support/objective n'ont pas de composante directe → absents.
-func perfComponentAxis(name string) string {
-	switch name {
-	case "kills_vs_expected", "accuracy_delta", "offensive_conversion":
-		return "combat"
-	case "deaths_vs_expected", "defensive_resistance":
-		return "survival"
-	case "win_factor":
-		return "score"
-	case "damage_efficiency", "medal_exploit":
-		return "impact"
+// measuredDimensions garde les dimensions positionnées d'un profil qui a assez de matchs.
+func measuredDimensions(prof *domain.AscensionProfile) prestige.SquadDimensionValues {
+	if prof == nil || !prof.EnoughData {
+		return nil
 	}
-	return ""
+	vals := prestige.SquadDimensionValues{}
+	for _, d := range prof.Dimensions {
+		if d.Position != nil {
+			vals[d.Key] = *d.Position
+		}
+	}
+	return vals
 }

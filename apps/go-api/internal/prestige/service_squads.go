@@ -233,53 +233,6 @@ func (s *service) membersIfMember(ctx context.Context, squadID, userID string) (
 	return members, nil
 }
 
-// EvaluateSquadChallenge recalcule la progression d'un défi d'escouade : résout
-// la métrique (via le template), le roster, les coéquipiers connus (no-overlap),
-// récupère les matchs comptants et agrège, puis persiste la progression des
-// membres-users. requestedBy doit être membre-user de l'escouade.
-func (s *service) EvaluateSquadChallenge(ctx context.Context, squadChallengeID, requestedBy string) ([]SquadParticipantProgress, error) {
-	if squadChallengeID == "" {
-		return nil, fmt.Errorf("%w: squad_challenge_id requis", ErrInvalidInput)
-	}
-	if s.deps.SquadMatches == nil {
-		return nil, fmt.Errorf("%w: provider de matchs d'escouade indisponible", ErrInvalidInput)
-	}
-	sc, err := s.deps.SquadChallenges.Get(ctx, squadChallengeID)
-	if err != nil {
-		return nil, fmt.Errorf("get squad challenge: %w", err)
-	}
-	if err := s.assertMemberUser(ctx, sc.SquadID, requestedBy); err != nil {
-		return nil, err
-	}
-	metric, err := s.squadChallengeMetric(ctx, sc)
-	if err != nil {
-		return nil, err
-	}
-	members, err := s.deps.Squads.ListMembers(ctx, sc.SquadID)
-	if err != nil {
-		return nil, fmt.Errorf("list members: %w", err)
-	}
-	roster := rosterXUIDs(members)
-	if len(roster) == 0 {
-		return nil, fmt.Errorf("%w: escouade sans membre", ErrInvalidInput)
-	}
-	other := s.otherKnownTeammates(ctx, sc.SquadID, members, roster)
-	limit := squadWindowLimit(sc.WindowType, sc.WindowValue)
-	// Borne basse temporelle : jamais avant created_at (fin de la complétion
-	// rétroactive, Lot 4) ; resserrée par la fenêtre pour rolling_days.
-	since := squadEvalSince(sc, s.deps.Now())
-	matches, err := s.deps.SquadMatches.SquadMatchMetrics(ctx, roster, sc.TitleSlug, metric, limit, since)
-	if err != nil {
-		return nil, fmt.Errorf("squad match metrics: %w", err)
-	}
-	progress := AggregateSquadProgress(roster, other, matches, sc.TargetPerMember)
-	s.persistSquadProgress(ctx, squadChallengeID, members, progress)
-	slog.InfoContext(ctx, "prestige: squad challenge evaluated",
-		"squad_challenge_id", squadChallengeID, "roster", len(roster),
-		"candidate_matches", len(matches), "members", len(progress), "since", since)
-	return progress, nil
-}
-
 // squadEvalSince calcule la borne basse temporelle des matchs comptés pour un
 // défi d'escouade (Lot 4) :
 //   - JAMAIS avant created_at → un défi ne se complète pas rétroactivement avec
@@ -298,24 +251,23 @@ func squadEvalSince(sc SquadChallenge, now time.Time) time.Time {
 	return evalSince(sc.CreatedAt, sc.WindowType, sc.WindowValue, now)
 }
 
-// SquadOrientation retourne l'axe focal de l'escouade (le plus faible du profil
-// de perf agrégé des membres). "" si aucun profil membre exploitable (→ pas
-// d'orientation affichée). requestedBy doit être membre-user.
-func (s *service) SquadOrientation(ctx context.Context, squadID, requestedBy string) (string, error) {
+// SquadOrientation rend l'orientation de l'escouade sur les six dimensions du profil (voir
+// squad_dimensions.go). requestedBy doit être membre-user.
+func (s *service) SquadOrientation(ctx context.Context, squadID, requestedBy string) (SquadOrientation, error) {
 	if squadID == "" {
-		return "", fmt.Errorf("%w: squad_id requis", ErrInvalidInput)
+		return SquadOrientation{}, fmt.Errorf("%w: squad_id requis", ErrInvalidInput)
 	}
 	if err := s.assertMemberUser(ctx, squadID, requestedBy); err != nil {
-		return "", err
+		return SquadOrientation{}, err
 	}
 	members, err := s.deps.Squads.ListMembers(ctx, squadID)
 	if err != nil {
-		return "", fmt.Errorf("list members: %w", err)
+		return SquadOrientation{}, fmt.Errorf("list members: %w", err)
 	}
-	axis := s.squadFocusAxis(ctx, members, "")
+	orient := s.squadOrientation(ctx, members, s.deps.TitleSlug)
 	slog.DebugContext(ctx, "prestige: squad orientation",
-		"squad_id", squadID, "axis", axis, "members", len(members))
-	return axis, nil
+		"squad_id", squadID, "axis", orient.Axis, "strongest", orient.Strongest, "members", len(members))
+	return orient, nil
 }
 
 // squadChallengeMetric résout la métrique canonique d'un défi via son template.
@@ -366,33 +318,6 @@ func (s *service) otherKnownTeammates(ctx context.Context, squadID string, membe
 		}
 	}
 	return other
-}
-
-// persistSquadProgress écrit la progression des membres-users (ceux ayant un
-// user_id, donc une ligne squad_challenge_participant). Les amis hors-app ont
-// compté pour le no-overlap mais ne sont pas persistés.
-func (s *service) persistSquadProgress(ctx context.Context, squadChallengeID string, members []SquadMember, progress []SquadParticipantProgress) {
-	userIDByXUID := make(map[string]string, len(members))
-	for _, m := range members {
-		if m.UserID != "" {
-			userIDByXUID[m.Xuid] = m.UserID
-		}
-	}
-	for _, p := range progress {
-		userID := userIDByXUID[p.Xuid]
-		if userID == "" {
-			continue
-		}
-		var completedAt *time.Time
-		if p.Completed {
-			now := s.deps.Now()
-			completedAt = &now
-		}
-		if err := s.deps.SquadChallenges.UpdateParticipantProgress(ctx, squadChallengeID, userID, p.Value, completedAt); err != nil {
-			slog.WarnContext(ctx, "prestige: update squad progress failed",
-				"squad_challenge_id", squadChallengeID, "user_id", userID, "err", err)
-		}
-	}
 }
 
 // rosterXUIDs extrait les xuids (non vides) d'une liste de membres.

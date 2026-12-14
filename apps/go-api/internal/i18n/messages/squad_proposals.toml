@@ -1,0 +1,10 @@
+# Messages des défis suggérés aux escouades (catalogue Go, ADR 0040) : une feuille par message,
+# une valeur par langue de config/locales.toml, variables `{nom}`.
+
+[prestige.squad.proposal.why.axis]
+fr = "Point faible de l'escouade : {axis}, à {value} sur 100 en moyenne"
+en = "Squad weak spot: {axis}, averaging {value} out of 100"
+
+[prestige.squad.proposal.why.default]
+fr = "Un défi mesurable à plusieurs, adapté à votre escouade"
+en = "A measurable group challenge that fits your squad"

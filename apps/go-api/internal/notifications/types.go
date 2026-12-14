@@ -22,7 +22,9 @@ const (
 	// — n'est PLUS émise depuis 2026-07 (DP2 : doublon exact de objective_completed,
 	// les deux étaient branchés sur PersonalAwardCount).
 	// Modèle : CategorySeasonPassLevel.
-	CategoryObjectiveAssigned  Category = "objective_assigned"
+	CategoryObjectiveAssigned Category = "objective_assigned"
+	// CategoryObjectiveCompleted : même traitement, plus émise post-sync (garde-rail
+	// TestPostSyncNeverEmitsObjectiveCompleted) ; les notifications stockées restent affichables.
 	CategoryObjectiveCompleted Category = "objective_completed"
 	CategoryChallengeAdded     Category = "challenge_added"
 	CategoryChallengeCompleted Category = "challenge_completed"
@@ -76,6 +78,15 @@ const (
 	// sans médaille = seed silencieux) + anti-rafale (> 3 inédites → 1 récap).
 	// Best-effort — jamais bloquant pour la sync.
 	CategoryMedalFirstEarned Category = "medal_first_earned"
+	// Parcours (Ascension) : événements de Prestige, émis par l'évaluation d'après-sync.
+	// Distincts des compteurs du jeu (objective_completed, challenge_completed...) : ceux-ci
+	// comptent les objectifs OFFICIELS de Halo, ceux-là les objectifs LevelUp du joueur.
+	CategoryLevelUpObjectiveSucceeded Category = "levelup_objective_succeeded"
+	CategoryArcCompleted              Category = "arc_completed"
+	CategoryPrestigeLevelGained       Category = "prestige_level_gained"
+	// CategorySyncDigest : la ligne « N autres nouveautés » qui remplace, à la fin d'une synchronisation,
+	// les nouveautés au-delà du plafond (voir budget.go). Elle ouvre le journal du Parcours.
+	CategorySyncDigest Category = "sync_digest"
 )
 
 // AllCategories retourne toutes les catégories MVP (utilisée par les tests).
@@ -87,7 +98,7 @@ func AllCategories() []Category {
 		CategoryChallengeAdded, CategoryChallengeCompleted,
 		CategorySeasonPassLevel, CategorySyncError,
 		CategoryPersonalRecord, CategoryThresholdCrossed,
-		CategoryFriendAdded, CategoryFriendSyncCompleted,
+		CategoryFriendAdded, CategoryFriendSyncCompleted, CategoryDataHealthWarning,
 		CategoryCareerRank, CategorySkillTier,
 		CategoryBattlepassCompleted,
 		CategoryCitationTier, CategoryCitationMastery,
@@ -104,6 +115,10 @@ func AllCategories() []Category {
 		CategoryRivalEncounter,
 		// V72-20 : médaille inédite post-sync.
 		CategoryMedalFirstEarned,
+		// Parcours : Prestige.
+		CategoryLevelUpObjectiveSucceeded, CategoryArcCompleted, CategoryPrestigeLevelGained,
+		// Plafond par synchronisation : ligne de synthèse.
+		CategorySyncDigest,
 	}
 }
 
@@ -149,7 +164,8 @@ type Notification struct {
 	Actor        *Actor          `json:"actor,omitempty"`
 	Source       string          `json:"source"`
 	CreatedAt    time.Time       `json:"created_at"`
-	ReadAt       *time.Time      `json:"read_at,omitempty"`
+	// ReadAt : non nil, la notification est écrite déjà lue (nouveauté rangée sous la synthèse).
+	ReadAt *time.Time `json:"read_at,omitempty"`
 }
 
 // Preference représente l'état stocké d'une catégorie dans notification_preferences.

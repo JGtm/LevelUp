@@ -2,6 +2,9 @@
 package service
 
 import (
+	"context"
+
+	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/port"
 )
@@ -21,4 +24,16 @@ func (s *SyncJobService) findPlayerProfile(playerSlug string, titles ...string) 
 		}
 	}
 	return domain.PlayerSummary{}, false, nil
+}
+
+// syncTitle rend le titre d'une sync : celui de la requête quand le contexte en porte un, sinon celui du
+// profil synchronisé (appel hors requête, le contexte ne porte alors aucun titre).
+func syncTitle(ctx context.Context, p domain.PlayerSummary) string {
+	if slug, ok := ctxkeys.TitleSlugIfSet(ctx); ok {
+		return slug
+	}
+	if p.TitleSlug != "" {
+		return p.TitleSlug
+	}
+	return ctxkeys.TitleSlug(ctx)
 }

@@ -129,11 +129,13 @@ func TestAttacherMesuresLevelUp_EntreesNilesNeProduisentRien(t *testing.T) {
 
 // La révision du calcul ne se pose que si le fil des morts ET les équipes ont été lus : sans eux les
 // vengeances ne sont pas mesurées, et poser la révision ferait sauter le match au rattrapage, qui le
-// croirait à jour pour toujours.
+// croirait à jour pour toujours. Une panne de lecture de la portée du radar ne retire que ce qui en dépend :
+// la révision est posée sous sa forme « sans portée », que le rattrapage ne prend pas pour à jour.
 func TestAttacherMesuresLevelUp_RevisionSeulementSiLecturesCompletes(t *testing.T) {
 	complet := EntreesMesuresUsage{
 		Frags:   replay.ShieldlessKillsInput{Read: true},
 		Equipes: map[string]int{"A": 0, "B": 1},
+		RayonLu: true,
 	}
 	cas := []struct {
 		nom string
@@ -143,6 +145,7 @@ func TestAttacherMesuresLevelUp_RevisionSeulementSiLecturesCompletes(t *testing.
 		{"lectures complètes", complet, UsageLevelUpRev},
 		{"fil des morts non lu", EntreesMesuresUsage{Equipes: complet.Equipes}, ""},
 		{"équipes non lues", EntreesMesuresUsage{Frags: complet.Frags}, ""},
+		{"portées du radar non lues", EntreesMesuresUsage{Frags: complet.Frags, Equipes: complet.Equipes}, UsageLevelUpRevSansPortee},
 		{"rien de lu", EntreesMesuresUsage{}, ""},
 	}
 	for _, c := range cas {
@@ -152,5 +155,23 @@ func TestAttacherMesuresLevelUp_RevisionSeulementSiLecturesCompletes(t *testing.
 				t.Fatalf("Rev = %q, attendu %q", lu.Rev, c.rev)
 			}
 		})
+	}
+}
+
+// Sans la portée du radar, la part des frags isolés reste vide mais les mesures qui n'en dépendent pas
+// (vengeances) sont rendues, et la révision posée diffère de celle d'une lecture complète.
+func TestAttacherMesuresLevelUp_PanneDePorteeNeRetireQueLesFragsIsoles(t *testing.T) {
+	in := EntreesMesuresUsage{Frags: replay.ShieldlessKillsInput{Read: true}, Equipes: map[string]int{"A": 0, "B": 1}}
+	s := &replay.UsageSummary{Players: []replay.UsagePlayerSummary{{XUID: "A"}}}
+	lu := AttacherMesuresLevelUp(s, docBouclier(), in)
+	if lu.Rev == "" || lu.Rev == UsageLevelUpRev {
+		t.Fatalf("révision = %q, attendue non vide et différente de %q", lu.Rev, UsageLevelUpRev)
+	}
+	p, ok := lu.Players["A"]
+	if !ok || p.RevengeKills == nil {
+		t.Fatalf("vengeances non mesurées malgré le fil des morts et les équipes lus : %+v", lu.Players)
+	}
+	if p.IsolatedKillShare != nil {
+		t.Errorf("part des frags isolés = %v, attendue vide sans portée", *p.IsolatedKillShare)
 	}
 }

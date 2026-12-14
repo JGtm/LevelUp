@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -21,29 +22,30 @@ import (
 
 // mockPrestigeService est l'implémentation in-memory pour tester le handler.
 type mockPrestigeService struct {
-	createResp       prestige.Challenge
-	createErr        error
-	getResp          prestige.Challenge
-	getErr           error
-	listResp         []prestige.Challenge
-	listErr          error
-	lastListStatuses []prestige.ChallengeStatus
-	updateResp       prestige.Challenge
-	updateErr        error
-	abandonErr       error
-	suggestNextResp  []prestige.Template
-	suggestNextErr   error
-	mePrestige       prestige.UserPrestige
-	meErr            error
-	suggestTplResp   []prestige.Template
-	suggestTplErr    error
-	createSquadErr   error
-	joinSquadErr     error
-	deleteArcErr     error
-	listPresetsResp  []prestige.PresetArc
-	listPresetsErr   error
-	adoptResp        prestige.Arc
-	adoptErr         error
+	createResp              prestige.Challenge
+	createErr               error
+	getResp                 prestige.Challenge
+	getErr                  error
+	listResp                []prestige.Challenge
+	listErr                 error
+	lastListStatuses        []prestige.ChallengeStatus
+	updateResp              prestige.Challenge
+	updateErr               error
+	abandonErr              error
+	suggestNextResp         []prestige.Template
+	suggestNextErr          error
+	mePrestige              prestige.UserPrestige
+	meErr                   error
+	suggestTplResp          []prestige.Template
+	suggestTplErr           error
+	createSquadErr          error
+	lastCreateSquadChallReq prestige.CreateSquadChallengeRequest
+	joinSquadErr            error
+	deleteArcErr            error
+	listPresetsResp         []prestige.PresetArc
+	listPresetsErr          error
+	adoptResp               prestige.Arc
+	adoptErr                error
 
 	lastCreate       prestige.CreateChallengeRequest
 	lastUpdate       prestige.UpdateChallengePatch
@@ -56,15 +58,14 @@ type mockPrestigeService struct {
 	lastAdoptID      string
 	lastAdoptUID     string
 
-	lastCreateSquad    prestige.CreateSquadRequest
-	listSquadsResp     []prestige.Squad
-	lastAddSquadID     string
-	lastAddSquadMember prestige.SquadMember
-	lastAddSquadReqBy  string
-	evalSquadResp      []prestige.SquadParticipantProgress
-	lastEvalSquadID    string
-	lastEvalSquadReqBy string
-	orientationResp    string
+	lastCreateSquad      prestige.CreateSquadRequest
+	listSquadsResp       []prestige.Squad
+	lastAddSquadID       string
+	lastAddSquadMember   prestige.SquadMember
+	lastAddSquadReqBy    string
+	proposalsResp        []prestige.SquadProposal
+	lastProposalsSquadID string
+	orientationResp      prestige.SquadOrientation
 
 	listSquadChallResp      []prestige.SquadChallengeView
 	listSquadChallErr       error
@@ -155,7 +156,8 @@ func (m *mockPrestigeService) DeleteArc(ctx context.Context, userID, id string, 
 	m.lastDeleteArcCsc = opts.CascadeObjectives
 	return m.deleteArcErr
 }
-func (m *mockPrestigeService) CreateSquadChallenge(ctx context.Context, _ prestige.CreateSquadChallengeRequest) (prestige.SquadChallenge, error) {
+func (m *mockPrestigeService) CreateSquadChallenge(ctx context.Context, req prestige.CreateSquadChallengeRequest) (prestige.SquadChallenge, error) {
+	m.lastCreateSquadChallReq = req
 	return prestige.SquadChallenge{}, m.createSquadErr
 }
 func (m *mockPrestigeService) JoinSquadChallenge(ctx context.Context, _, _ string, _ prestige.Tier, _ bool) error {
@@ -213,12 +215,14 @@ func (m *mockPrestigeService) DeleteSquad(ctx context.Context, squadID, requeste
 func (m *mockPrestigeService) SquadUsualContexts(ctx context.Context, _ []string) ([]string, []string, error) {
 	return m.usualPlaylistsResp, m.usualModesResp, nil
 }
-func (m *mockPrestigeService) EvaluateSquadChallenge(ctx context.Context, squadChallengeID, requestedBy string) ([]prestige.SquadParticipantProgress, error) {
-	m.lastEvalSquadID = squadChallengeID
-	m.lastEvalSquadReqBy = requestedBy
-	return m.evalSquadResp, nil
+func (m *mockPrestigeService) EvaluateSquadChallengesForUser(ctx context.Context, _, _ string) ([]prestige.SquadCredit, error) {
+	return nil, nil
 }
-func (m *mockPrestigeService) SquadOrientation(ctx context.Context, _, _ string) (string, error) {
+func (m *mockPrestigeService) SquadProposals(ctx context.Context, squadID, requestedBy string) ([]prestige.SquadProposal, error) {
+	m.lastProposalsSquadID = squadID
+	return m.proposalsResp, nil
+}
+func (m *mockPrestigeService) SquadOrientation(ctx context.Context, _, _ string) (prestige.SquadOrientation, error) {
 	return m.orientationResp, nil
 }
 func (m *mockPrestigeService) EnablePilotMode(ctx context.Context, _, _ string) (prestige.PilotModeAttribution, error) {
@@ -248,7 +252,7 @@ func newRouter(svc prestige.Service) *chi.Mux {
 // ─────────── Tests ───────────
 
 func TestPrestigeHandler_SquadOrientation_OK(t *testing.T) {
-	mock := &mockPrestigeService{orientationResp: "combat"}
+	mock := &mockPrestigeService{orientationResp: prestige.SquadOrientation{Axis: "survival", Strongest: "shooting", Dimensions: []prestige.SquadOrientationDimension{{Key: "survival", Label: "Survie", Members: []prestige.SquadOrientationMember{{Xuid: "x1"}}}}}}
 	r := newRouter(mock)
 	req := httptest.NewRequest(http.MethodGet, "/squads/sq1/orientation?requested_by=alice", nil)
 	w := httptest.NewRecorder()
@@ -256,12 +260,15 @@ func TestPrestigeHandler_SquadOrientation_OK(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status=%d, want 200; body=%s", w.Code, w.Body.String())
 	}
-	var resp map[string]string
+	var resp prestige.SquadOrientation
 	if err := json.NewDecoder(w.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if resp["axis"] != "combat" {
-		t.Errorf("axis=%q, want combat", resp["axis"])
+	if resp.Axis != "survival" || resp.Strongest != "shooting" || len(resp.Dimensions) != 1 {
+		t.Errorf("resp=%+v, want axis survival, strongest shooting, 1 dimension", resp)
+	}
+	if v := resp.Dimensions[0].Members[0].Value; v != nil {
+		t.Errorf("membre non mesuré servi avec une valeur : %v", *v)
 	}
 }
 
@@ -269,33 +276,6 @@ func TestPrestigeHandler_SquadOrientation_RequiresRequestedBy(t *testing.T) {
 	mock := &mockPrestigeService{}
 	r := newRouter(mock)
 	req := httptest.NewRequest(http.MethodGet, "/squads/sq1/orientation", nil)
-	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
-	if w.Code != http.StatusBadRequest {
-		t.Errorf("status=%d, want 400 (requested_by requis)", w.Code)
-	}
-}
-
-func TestPrestigeHandler_EvaluateSquadChallenge_OK(t *testing.T) {
-	mock := &mockPrestigeService{
-		evalSquadResp: []prestige.SquadParticipantProgress{{Xuid: "xAlice", Value: 12, Completed: true}},
-	}
-	r := newRouter(mock)
-	req := httptest.NewRequest(http.MethodPost, "/squad-challenges/sc1/evaluate", bytes.NewBufferString(`{"requested_by":"alice"}`))
-	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("status=%d, want 200; body=%s", w.Code, w.Body.String())
-	}
-	if mock.lastEvalSquadID != "sc1" || mock.lastEvalSquadReqBy != "alice" {
-		t.Errorf("capturé: id=%q by=%q", mock.lastEvalSquadID, mock.lastEvalSquadReqBy)
-	}
-}
-
-func TestPrestigeHandler_EvaluateSquadChallenge_RequiresRequestedBy(t *testing.T) {
-	mock := &mockPrestigeService{}
-	r := newRouter(mock)
-	req := httptest.NewRequest(http.MethodPost, "/squad-challenges/sc1/evaluate", bytes.NewBufferString(`{}`))
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusBadRequest {
@@ -559,7 +539,6 @@ func TestPrestigeHandler_SquadActorGuard_DeniesForeignActor(t *testing.T) {
 		{"remove_member", http.MethodDelete, "/squads/sq1/members/xBob?requested_by=bob", ""},
 		{"rename_squad", http.MethodPatch, "/squads/sq1", `{"name":"X","requested_by":"bob"}`},
 		{"delete_squad", http.MethodDelete, "/squads/sq1?requested_by=bob", ""},
-		{"evaluate", http.MethodPost, "/squad-challenges/sc1/evaluate", `{"requested_by":"bob"}`},
 		{"orientation", http.MethodGet, "/squads/sq1/orientation?requested_by=bob", ""},
 	}
 	for _, tc := range cases {
@@ -584,7 +563,7 @@ func TestPrestigeHandler_SquadActorGuard_DeniesForeignActor(t *testing.T) {
 // la garde (la route s'exécute normalement).
 func TestPrestigeHandler_SquadActorGuard_AllowsOwnActor(t *testing.T) {
 	onlyAlice := func(_ context.Context, slug string) bool { return slug == "alice" }
-	r := newRouterGuarded(&mockPrestigeService{orientationResp: "combat"}, onlyAlice)
+	r := newRouterGuarded(&mockPrestigeService{orientationResp: prestige.SquadOrientation{Axis: "survival"}}, onlyAlice)
 	req := httptest.NewRequest(http.MethodGet, "/squads/sq1/orientation?requested_by=alice", nil)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
@@ -729,6 +708,23 @@ func TestPrestigeHandler_CreateChallenge_TooEasy(t *testing.T) {
 
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("expected 400, got %d", w.Code)
+	}
+}
+
+func TestPrestigeHandler_CreateChallenge_ArcNotOpen(t *testing.T) {
+	mock := &mockPrestigeService{createErr: prestige.ErrArcNotOpen}
+	router := newRouter(mock)
+
+	body := `{"user_id":"u1","title_slug":"halo_infinite","arc_id":"arc_x","metric":"FieldKDA","target":1.5,"window_type":"session","cadence":"weekly","eval_type":"threshold","mode":"libre"}`
+	req := httptest.NewRequest(http.MethodPost, "/prestige/challenges", bytes.NewBufferString(body))
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusConflict {
+		t.Fatalf("expected 409, got %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "arc_not_open") {
+		t.Errorf("code arc_not_open absent: %s", w.Body.String())
 	}
 }
 
@@ -1210,5 +1206,33 @@ func TestPrestigeHandler_JoinSquadChallenge_DBLocked_Returns503(t *testing.T) {
 	}
 	if got := w.Header().Get("Retry-After"); got != "5" {
 		t.Errorf("Retry-After header = %q, want %q", got, "5")
+	}
+}
+
+// TestPrestigeHandler_ListSquadChallenges_ServesMembersAndProposals : la liste porte la progression par
+// membre de chaque défi et les suggestions du service.
+func TestPrestigeHandler_ListSquadChallenges_ServesMembersAndProposals(t *testing.T) {
+	mock := &mockPrestigeService{
+		listSquadChallResp: []prestige.SquadChallengeView{{
+			SquadChallenge: prestige.SquadChallenge{ID: "sc1"},
+			Members:        []prestige.SquadMemberProgress{{Gamertag: "Alice", Value: 4, Target: 10}},
+		}},
+		proposalsResp: []prestige.SquadProposal{{TemplateID: "t1", Label: "L", Why: "W", Points: 30}},
+	}
+	r := newRouterAtPlayer(mock)
+	req := httptest.NewRequest(http.MethodGet, "/players/alice/squads/sq1/challenges", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status=%d, want 200; body=%s", w.Code, w.Body.String())
+	}
+	body := w.Body.String()
+	for _, want := range []string{`"gamertag":"Alice"`, `"target":10`, `"proposals"`, `"template_id":"t1"`, `"points":30`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("réponse sans %s : %s", want, body)
+		}
+	}
+	if mock.lastProposalsSquadID != "sq1" {
+		t.Errorf("suggestions demandées pour %q, want sq1", mock.lastProposalsSquadID)
 	}
 }

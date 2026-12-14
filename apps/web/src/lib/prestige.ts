@@ -12,6 +12,7 @@
 import { api } from './api/client'
 
 import type { components } from '@/lib/api/generated'
+import type { SquadOrientation } from '@/lib/api/types'
 // ──────────────────────── Enums ────────────────────────
 
 export type ChallengeStatus =
@@ -28,11 +29,10 @@ export type Cadence = 'daily' | 'weekly' | 'monthly' | 'free'
 
 export type EvalType = 'threshold' | 'cumulative'
 
-export type WindowType = 'session' | 'rolling_days' | 'deadline' | 'matches_internal'
+export type WindowType = 'session' | 'rolling_days' | 'last_n_matches' | 'deadline' | 'matches_internal'
 
 export type ChallengeMode = 'libre' | 'pilote'
 
-export type DataTier = 'full' | 'estimated' | 'tracking'
 
 export type SquadMode = 'collective' | 'competitive'
 
@@ -59,21 +59,19 @@ export const TIER_COLORS: Record<Tier, string> = {
 
 // ──────────────────────── Domaine ────────────────────────
 
-export type Challenge = Omit<components['schemas']['Challenge'], 'window_type' | 'cadence' | 'eval_type' | 'mode' | 'tier' | 'data_tier' | 'status' | 'is_squad'> & {
+export type Challenge = Omit<components['schemas']['Challenge'], 'window_type' | 'cadence' | 'eval_type' | 'mode' | 'tier' | 'status' | 'is_squad'> & {
   window_type: WindowType
   cadence: Cadence
   eval_type: EvalType
   mode: ChallengeMode
   tier?: Tier
-  data_tier: DataTier
   status: ChallengeStatus
   is_squad?: boolean
 }
 
 export type Arc = components['schemas']['Arc']
 
-// Non exporté : référencé via PresetArc.steps (exposé structurellement), aucun
-// consommateur ne l'importe par son nom → évite un export inutilisé (knip).
+/** Étape d'un arc préconstruit ; non exportée : atteinte par `PresetArc.steps`. */
 interface PresetArcStep {
   preset_arc_id: string
   position: number
@@ -81,6 +79,7 @@ interface PresetArcStep {
   target_tier: Tier
 }
 
+/** Arc préconstruit du catalogue du titre, à adopter. */
 export interface PresetArc {
   id: string
   title_slug: string
@@ -89,15 +88,17 @@ export interface PresetArc {
   description?: string
   schema_version: number
   updated_at: string
-  /** Étapes hydratées par le backend (aperçu du picker). */
   steps?: PresetArcStep[]
 }
 
-export interface MomentCard {
-  id: string
-  challenge_id: string
-  blob_path?: string
-  created_at: string
+/** Réponse de POST /pilot-mode/enable (auto-attribution du mode pilote). */
+export type PilotModeAttribution = components['schemas']['PilotModeAttribution']
+
+export interface CreateArcBody {
+  user_id: string
+  title_slug: string
+  title: string
+  description?: string
 }
 
 export interface PrestigeLevel {
@@ -109,9 +110,6 @@ export interface PrestigeLevel {
 }
 
 export type UserPrestige = components['schemas']['UserPrestige']
-
-/** Réponse de POST /pilot-mode/enable (auto-attribution mode pilote). */
-export type PilotModeAttribution = components['schemas']['PilotModeAttribution']
 
 export type Template = Omit<components['schemas']['Template'], 'window_type' | 'cadence' | 'eval_type'> & {
   window_type: WindowType
@@ -138,13 +136,28 @@ export interface SquadChallengeParticipant {
 }
 
 /** Défi d'escouade enrichi pour l'affichage : libellés localisés (depuis le
- *  template, dans la langue de la requête ; vide si défi sans template) + participants courants. Sur-ensemble
+ *  template, dans la langue de la requête ; vide si défi sans template) et progression de chaque membre. Sur-ensemble
  *  strict de SquadChallenge (le backend aplatit le défi de base dans la vue). */
 export interface SquadChallengeView extends SquadChallenge {
   label?: string
   /** true si expires_at est dépassé (le défi reste listé mais non rejoignable). */
   expired: boolean
+  /** Progression de chaque membre de l'escouade, calculée par le serveur à chaque lecture. */
+  members: SquadMemberProgress[]
+  /** Participants courants ; sert à savoir si le joueur a déjà rejoint l'objectif. */
   participants: SquadChallengeParticipant[]
+  /** Points de prestige gagnés par le membre qui lit à la réussite (palier choisi, héroïque à défaut). */
+  points: number
+}
+
+/** Progression d'un membre sur un défi d'escouade : valeur, cible par membre, atteinte. */
+export interface SquadMemberProgress {
+  gamertag: string
+  value: number
+  target: number
+  reached: boolean
+  /** Inscrit à l'objectif : seuls les inscrits comptent pour la réussite ; absent = inscrit (ancienne réponse). */
+  enrolled?: boolean
 }
 
 /** Escouade (roster) — entité Squad côté backend (clé xuid). */
@@ -172,14 +185,6 @@ export interface SquadWithMembers {
   usual_modes?: string[]
 }
 
-/** Progression d'un membre sur un défi d'escouade (mode cumulatif). */
-export interface SquadParticipantProgress {
-  xuid: string
-  value: number
-  matches: number
-  completed: boolean
-}
-
 /** Membre initial fourni à la création d'une escouade. */
 export interface SquadMemberInput {
   xuid: string
@@ -204,18 +209,6 @@ export interface CreateChallengeBody {
   is_private?: boolean
   target_per_member?: number
   position?: number
-}
-
-export interface UpdateChallengeBody {
-  target?: number
-  label?: string
-}
-
-export interface CreateArcBody {
-  user_id: string
-  title_slug: string
-  title: string
-  description?: string
 }
 
 // ──────────────────────── API client ────────────────────────
@@ -261,33 +254,14 @@ export const prestigeApi = {
       `${scopedToPlayer(userId)}/prestige/challenges?user_id=${encodeURIComponent(userId)}&title_slug=${encodeURIComponent(titleSlug)}`,
     ),
 
-  /**
-   * Liste les défis filtrés par statut(s). `statuses` est sérialisé en CSV
-   * (`status=completed,abandoned`, convention Huma form/explode=false). Vide →
-   * le backend applique le défaut `active`. Sert la surface Historique (défis
-   * terminaux) de l'onglet Réalisations.
-   */
-  listChallenges: (userId: string, titleSlug: string, statuses: ChallengeStatus[]) => {
-    const statusQs = statuses.length
-      ? `&status=${statuses.map(encodeURIComponent).join(',')}`
-      : ''
-    return api.get<{ challenges: Challenge[]; count: number }>(
-      `${scopedToPlayer(userId)}/prestige/challenges?user_id=${encodeURIComponent(userId)}&title_slug=${encodeURIComponent(titleSlug)}${statusQs}`,
-    )
-  },
-
-  updateChallenge: (id: string, body: UpdateChallengeBody, actorSlug: string) =>
-    api.patch<Challenge>(`${scopedToPlayer(actorSlug)}/prestige/challenges/${id}`, body),
-
   abandonChallenge: (id: string, actorSlug: string) =>
     api.delete<void>(`${scopedToPlayer(actorSlug)}/prestige/challenges/${id}`),
 
   suggestNext: (id: string, actorSlug: string) =>
     api.post<{ suggestions: Template[] }>(`${scopedToPlayer(actorSlug)}/prestige/challenges/${id}/suggest-next`),
 
-  // Mode pilote (auto-attribution). enable auto-attribue 1 quotidien + 1 hebdo ;
-  // disable archive les défis pilote actifs (statut `archived`). L'état ON/OFF
-  // est dérivé côté client de la présence de défis `mode === 'pilote'` actifs.
+  // Mode pilote : enable attribue des objectifs, disable archive les objectifs pilotés actifs ; l'état se lit
+  // sur la source `pilot_mode` des objectifs de `ascension/progress`.
   enablePilotMode: (userId: string, titleSlug: string) =>
     api.post<PilotModeAttribution>(`${scopedToPlayer(userId)}/pilot-mode/enable`, {
       user_id: userId,
@@ -300,25 +274,15 @@ export const prestigeApi = {
       title_slug: titleSlug,
     }),
 
-  // Arcs. Le body (createArc) porte user_id ; getArc reçoit le slug de l'acteur.
   createArc: (body: CreateArcBody) => api.post<Arc>(`${scopedToPlayer(body.user_id)}/arcs`, body),
 
-  listArcs: (userId: string, titleSlug: string) =>
-    api.get<{ arcs: Arc[]; count: number }>(
-      `${scopedToPlayer(userId)}/arcs?user_id=${encodeURIComponent(userId)}&title_slug=${encodeURIComponent(titleSlug)}`,
-    ),
-
-  getArc: (id: string, actorSlug: string) =>
-    api.get<Arc>(`${scopedToPlayer(actorSlug)}/arcs/${id}`),
-
-  /** Supprime un arc. cascade=true supprime aussi les objectifs (abandon, ou
-   *  hard delete si l'arc a < 1h) ; cascade=false les détache (gardés, libres). */
+  /** Supprime un arc. cascade=true supprime aussi les objectifs (abandon, ou hard delete si l'arc a
+   *  moins d'une heure) ; cascade=false les détache (gardés, libres). */
   deleteArc: (id: string, userId: string, cascade: boolean) =>
     api.delete<void>(
       `${scopedToPlayer(userId)}/arcs/${id}?user_id=${encodeURIComponent(userId)}&objectives=${cascade ? 'delete' : 'detach'}`,
     ),
 
-  // Presets d'arc (catalogue + adoption)
   listArcPresets: (userId: string, titleSlug: string) =>
     api.get<{ presets: PresetArc[]; count: number }>(
       `${scopedToPlayer(userId)}/arcs/presets?user_id=${encodeURIComponent(userId)}&title_slug=${encodeURIComponent(titleSlug)}`,
@@ -329,6 +293,11 @@ export const prestigeApi = {
       user_id: userId,
       title_slug: titleSlug,
     }),
+
+  listArcs: (userId: string, titleSlug: string) =>
+    api.get<{ arcs: Arc[]; count: number }>(
+      `${scopedToPlayer(userId)}/arcs?user_id=${encodeURIComponent(userId)}&title_slug=${encodeURIComponent(titleSlug)}`,
+    ),
 
   // Prestige (PP + niveau)
   getMyPrestige: (userId: string, titleSlug?: string) => {
@@ -360,7 +329,11 @@ export const prestigeApi = {
   ) => api.post<SquadChallenge>(`${scopedToPlayer(body.created_by)}/squads/${squadId}/challenges`, body),
 
   listSquadChallenges: (squadId: string, requestedBy: string) =>
-    api.get<{ squad_challenges: SquadChallengeView[]; count: number }>(
+    api.get<{
+      squad_challenges: SquadChallengeView[]
+      count: number
+      proposals: SquadProposal[]
+    }>(
       `${scopedToPlayer(requestedBy)}/squads/${squadId}/challenges`,
     ),
 
@@ -382,16 +355,6 @@ export const prestigeApi = {
       `${scopedToPlayer(userId)}/squads?user_id=${encodeURIComponent(userId)}`,
     ),
 
-  addSquadMember: (
-    squadId: string,
-    body: { xuid: string; gamertag?: string; requested_by: string },
-  ) => api.post<void>(`${scopedToPlayer(body.requested_by)}/squads/${encodeURIComponent(squadId)}/members`, body),
-
-  removeSquadMember: (squadId: string, xuid: string, requestedBy: string) =>
-    api.delete<void>(
-      `${scopedToPlayer(requestedBy)}/squads/${encodeURIComponent(squadId)}/members/${encodeURIComponent(xuid)}?requested_by=${encodeURIComponent(requestedBy)}`,
-    ),
-
   // Renommer une escouade (membre-user requis côté backend).
   renameSquad: (squadId: string, body: { name: string; requested_by: string }) =>
     api.patch<void>(`${scopedToPlayer(body.requested_by)}/squads/${encodeURIComponent(squadId)}`, body),
@@ -402,23 +365,24 @@ export const prestigeApi = {
       `${scopedToPlayer(requestedBy)}/squads/${encodeURIComponent(squadId)}?requested_by=${encodeURIComponent(requestedBy)}`,
     ),
 
-  // Évaluation de progression d'un défi d'escouade (recalcule + persiste).
-  evaluateSquadChallenge: (id: string, requestedBy: string) =>
-    api.post<{ progress: SquadParticipantProgress[] }>(
-      `${scopedToPlayer(requestedBy)}/squad-challenges/${encodeURIComponent(id)}/evaluate`,
-      { requested_by: requestedBy },
-    ),
-
-  // Pool de défis suggérés pour l'escouade (biaisé coach). À consommer pour créer.
-  refreshSquadPool: (squadId: string, body: { title_slug: string; requested_by: string }) =>
-    api.post<{ pool: Template[]; count: number }>(
-      `${scopedToPlayer(body.requested_by)}/squads/${encodeURIComponent(squadId)}/challenges/pool/refresh`,
-      body,
-    ),
-
-  // Orientation coach de l'escouade : axe focal (le plus faible) à renforcer.
+  // Orientation de l'escouade sur les six dimensions du Profil (libellés dans la langue de la requête).
   squadOrientation: (squadId: string, requestedBy: string) =>
-    api.get<{ axis: string }>(
+    api.get<SquadOrientation>(
       `${scopedToPlayer(requestedBy)}/squads/${encodeURIComponent(squadId)}/orientation?requested_by=${encodeURIComponent(requestedBy)}`,
     ),
+}
+
+/** Défi suggéré à une escouade sans objectif en cours : modèle, raison citant la mesure de l'escouade, points. */
+export interface SquadProposal {
+  template_id: string
+  label: string
+  why: string
+  points: number
+  /** Preuve de portée : la cible a été atteinte `hits` fois sur les `of` dernières unités ; `unit` = match commun, ou session commune pour un modèle cumulatif. */
+  reach: { hits: number; of: number; unit: 'match' | 'session' }
+  /** Règle du modèle, renvoyée telle quelle à la création de l'objectif d'escouade avec `template_id`. */
+  eval_type: EvalType
+  window_type: WindowType
+  window_value?: string
+  target_per_member: number
 }

@@ -68,7 +68,8 @@ func (s *service) evaluateThresholdNow(ctx context.Context, c Challenge, now tim
 	}
 	samples := make([]MatchSample, len(matches))
 	for i, m := range matches {
-		samples[i] = MatchSample{StartedAt: m.StartedAt, MetricValue: m.MetricValue}
+		// Pour le taux de victoire, la valeur par match vaut 100 (victoire) ou 0 : IsWin la relit.
+		samples[i] = MatchSample{StartedAt: m.StartedAt, MetricValue: m.MetricValue, IsWin: m.MetricValue > 0}
 	}
 	return EvaluateThreshold(s.deps.Tuning, c, samples, now), nil
 }
@@ -165,6 +166,10 @@ func (s *service) creditCompletion(ctx context.Context, c Challenge, now time.Ti
 		}
 		if err := s.deps.Prestige.EmitEvent(ctx, ev); err != nil {
 			slog.WarnContext(ctx, "prestige: emit event failed", "err", err)
+		} else {
+			out.PPCredited += s.creditStreakBonus(ctx, streakBonusCredit{
+				UserID: c.UserID, TitleSlug: c.TitleSlug, SourceKey: streakBonusChallenge + c.ID, Base: pp, At: now,
+			})
 		}
 	}
 	s.emitter.EmitTransition(ctx, updated, TelemetryCompleted)
@@ -222,6 +227,10 @@ func (s *service) maybeCompleteArc(ctx context.Context, arcID, userID, titleSlug
 		}
 		if err := s.deps.Prestige.EmitEvent(ctx, ev); err != nil {
 			slog.WarnContext(ctx, "prestige: emit arc event failed", "arc_id", arcID, "err", err)
+		} else {
+			out.ArcPPCredited += s.creditStreakBonus(ctx, streakBonusCredit{
+				UserID: userID, TitleSlug: titleSlug, SourceKey: streakBonusArc + arcID, Base: bonus, At: now,
+			})
 		}
 	}
 	slog.InfoContext(ctx, "prestige: arc completed",

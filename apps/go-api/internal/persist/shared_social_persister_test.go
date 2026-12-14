@@ -420,6 +420,45 @@ func TestSharedSocialPersister_MultipleMediaFiles_AllInserted(t *testing.T) {
 	}
 }
 
+func TestSharedSocialPersister_Notification_InsereeDejaLue(t *testing.T) {
+	_, db := setupSocialDB(t)
+	p := NewSharedSocialPersister(db)
+	ctx := context.Background()
+
+	now := time.Now().UTC()
+	readAt := now.Add(time.Second)
+	batch := &SharedSocialBatch{
+		BatchID: "notif-already-read",
+		Source:  "unit_test",
+		Notifications: []NotificationInsert{
+			{XUID: "x1", ID: 1, Category: "c", Severity: "info", TitleKey: "t", Source: "s", CreatedAt: now, ReadAt: &readAt},
+			{XUID: "x1", ID: 2, Category: "c", Severity: "info", TitleKey: "t", Source: "s", CreatedAt: now},
+		},
+	}
+	if err := p.Persist(ctx, batch); err != nil {
+		t.Fatalf("Persist: %v", err)
+	}
+	var history, readRows int
+	if err := db.QueryRow("SELECT COUNT(*) FROM player_notifications_history WHERE xuid = 'x1' AND id = 1").Scan(&history); err != nil {
+		t.Fatal(err)
+	}
+	if history != 1 {
+		t.Errorf("la notification déjà lue doit tenir en UNE ligne d'historique, obtenu %d", history)
+	}
+	if err := db.QueryRow("SELECT COUNT(*) FROM player_notifications_latest WHERE xuid = 'x1' AND id = 1 AND read_at IS NOT NULL").Scan(&readRows); err != nil {
+		t.Fatal(err)
+	}
+	if readRows != 1 {
+		t.Errorf("notification 1 : read_at attendu renseigné, lignes=%d", readRows)
+	}
+	if err := db.QueryRow("SELECT COUNT(*) FROM player_notifications_latest WHERE xuid = 'x1' AND id = 2 AND read_at IS NULL").Scan(&readRows); err != nil {
+		t.Fatal(err)
+	}
+	if readRows != 1 {
+		t.Errorf("notification 2 : read_at attendu NULL, lignes=%d", readRows)
+	}
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Atomicité : 1 INSERT échoue → rollback complet
 // ─────────────────────────────────────────────────────────────────────────────

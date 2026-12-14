@@ -2435,8 +2435,8 @@ fr = "Progression de rang, citations, médailles et pass saisonnier."
 en = "Rank progression, citations, medals and season pass."
 
 [common.page_lead.ascension]
-fr = "Profil de performance, objectifs, entraînement et réalisations."
-en = "Performance profile, objectives, training and achievements."
+fr = "Profil de jeu par dimensions, objectifs à travailler et parcours accompli."
+en = "Play profile by dimension, goals to work on and the path so far."
 
 [common.page_lead.community]
 fr = "Classements, relations entre joueurs et comparaisons en face-à-face."
@@ -2495,17 +2495,13 @@ en = "Season pass"
 fr = "Profil"
 en = "Profile"
 
-[common.nav.tab_objectives]
-fr = "Objectifs"
-en = "Objectives"
+[common.nav.tab_progress]
+fr = "Progresser"
+en = "Progress"
 
-[common.nav.tab_coaching]
-fr = "Entraînement"
-en = "Coaching"
-
-[common.nav.tab_realisations]
-fr = "Réalisations"
-en = "Achievements"
+[common.nav.tab_journey]
+fr = "Parcours"
+en = "Journey"
 
 [common.nav.tab_tactique]
 fr = "Tactique"

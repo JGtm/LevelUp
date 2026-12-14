@@ -53,10 +53,13 @@ export function useSetMatchExclusion(playerSlug: string) {
           useAppShellStore.getState().locale,
         ),
       })
-      // Le match exclu sort aussi du graphe de carrière (LUSR) et des composantes du profil.
+      // Le match exclu sort aussi du graphe de carrière (LUSR) et des composantes du profil d'Ascension.
       void queryClient.invalidateQueries({ queryKey: queryKeys.careerAll(playerSlug) })
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.playerProfile.profileAll(playerSlug),
+        queryKey: queryKeys.ascensionProfileAll(
+          playerSlug,
+          useAppShellStore.getState().currentTitleSlug,
+        ),
       })
     },
   })

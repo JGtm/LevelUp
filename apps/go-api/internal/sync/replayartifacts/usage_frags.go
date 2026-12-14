@@ -16,6 +16,8 @@ import (
 	"strings"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
+
+	"levelup/go-api/internal/domain/title"
 )
 
 // LireFragsDuFilDesMorts lit, pour un lot de matchs, les frags de `match_kill_events_latest`, triés par
@@ -71,7 +73,8 @@ func preparerFragsDuResume(ctx context.Context, d Deps, lus []artefactLu) {
 	}
 	var frags map[string]replay.ShieldlessKillsInput
 	var equipes map[string]map[string]int
-	var lecture error
+	var rayons map[string]float64
+	var lecture, lectureRayons error
 	ouvert := false
 	d.WithRead(ctx, "fil des morts du résumé d'usage", func(sharedDB *sql.DB) {
 		ouvert = true
@@ -79,8 +82,15 @@ func preparerFragsDuResume(ctx context.Context, d Deps, lus []artefactLu) {
 		if frags, lecture = LireFragsDuFilDesMorts(ctx, sharedDB, ids); lecture != nil {
 			return
 		}
-		equipes, lecture = LireEquipesDesMatchs(ctx, sharedDB, ids)
+		if equipes, lecture = LireEquipesDesMatchs(ctx, sharedDB, ids); lecture != nil {
+			return
+		}
+		rayons, lectureRayons = LireRayonsDesMatchs(ctx, sharedDB, title.NewPathResolver(d.RepoRoot).TitleMappingsDir(d.TitleSlug), d.TitleSlug, ids)
 	})
+	if lectureRayons != nil {
+		slog.ErrorContext(ctx, "post-sync: résumé d'usage — portées du radar illisibles, part des frags isolés non mesurée "+
+			"(backfill-usage-summary la rejouera)", "titleSlug", d.TitleSlug, "matchs", len(lus), "err", lectureRayons)
+	}
 	if !ouvert || lecture != nil {
 		slog.ErrorContext(ctx, "post-sync: résumé d'usage — fil des morts ou équipes illisibles, frags sans bouclier "+
 			"et vengeances non mesurés (backfill-usage-summary les rejouera)",
@@ -90,5 +100,7 @@ func preparerFragsDuResume(ctx context.Context, d Deps, lus []artefactLu) {
 	for i := range lus {
 		lus[i].frags = frags[lus[i].matchID]
 		lus[i].equipes = equipes[lus[i].matchID]
+		lus[i].rayonM = rayons[lus[i].matchID]
+		lus[i].rayonLu = lectureRayons == nil
 	}
 }

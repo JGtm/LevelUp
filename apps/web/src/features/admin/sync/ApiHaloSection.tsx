@@ -34,7 +34,7 @@ export function ApiHaloSection({ perf }: { perf: AdminPerfStats | undefined }) {
     <section className="space-y-3">
       <SectionHeader title={tA('admin.api.section')} />
       {!perf || (perf.api_calls?.length ?? 0) === 0 ? (
-        <EmptyStateNotice title={tA('admin.api.empty')} description="" />
+        <EmptyStateNotice title={tA('admin.api.empty')} />
       ) : (
         <>
           <div className="flex flex-wrap gap-2">

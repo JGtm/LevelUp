@@ -8,7 +8,8 @@ import (
 
 // Mock minimal de Service pour valider que le hook respecte le feature flag.
 type mockService struct {
-	called bool
+	called         bool
+	squadEvalCalls int
 }
 
 func (m *mockService) CreateChallenge(ctx context.Context, _ CreateChallengeRequest) (Challenge, error) {
@@ -109,11 +110,15 @@ func (m *mockService) DeleteSquad(ctx context.Context, _, _ string) error {
 func (m *mockService) SquadUsualContexts(ctx context.Context, _ []string) ([]string, []string, error) {
 	return nil, nil, nil
 }
-func (m *mockService) EvaluateSquadChallenge(ctx context.Context, _, _ string) ([]SquadParticipantProgress, error) {
+func (m *mockService) EvaluateSquadChallengesForUser(ctx context.Context, _, _ string) ([]SquadCredit, error) {
+	m.squadEvalCalls++
 	return nil, nil
 }
-func (m *mockService) SquadOrientation(ctx context.Context, _, _ string) (string, error) {
-	return "", nil
+func (m *mockService) SquadProposals(ctx context.Context, _, _ string) ([]SquadProposal, error) {
+	return nil, nil
+}
+func (m *mockService) SquadOrientation(ctx context.Context, _, _ string) (SquadOrientation, error) {
+	return SquadOrientation{}, nil
 }
 func (m *mockService) EnablePilotMode(ctx context.Context, _, _ string) (PilotModeAttribution, error) {
 	return PilotModeAttribution{}, nil
@@ -126,7 +131,7 @@ func TestRunPostSyncHook_EnabledCallsService(t *testing.T) {
 	// C7 : le hook ne re-lit plus le flag (gate unique chez l'appelant) ;
 	// il appelle toujours le service non-nil.
 	mock := &mockService{}
-	RunPostSyncHook(context.Background(), mock, "u1", "halo_infinite")
+	RunPostSyncHook(context.Background(), mock, "u1", "halo_infinite", nil)
 	if !mock.called {
 		t.Error("service should be called when flag is on")
 	}
@@ -139,7 +144,7 @@ func TestRunPostSyncHook_NilServiceSurvives(t *testing.T) {
 			t.Errorf("hook panicked with nil service: %v", r)
 		}
 	}()
-	RunPostSyncHook(context.Background(), nil, "u1", "halo_infinite")
+	RunPostSyncHook(context.Background(), nil, "u1", "halo_infinite", nil)
 }
 
 // Mock qui retourne une erreur pour vérifier que le hook log mais ne propage pas.
@@ -153,5 +158,13 @@ func (f *failingService) EvaluateForUser(ctx context.Context, _, _ string) ([]Ev
 
 func TestRunPostSyncHook_ServiceErrorIsLoggedNotPropagated(t *testing.T) {
 	// Pas de retour d'erreur — RunPostSyncHook est void par design (best-effort).
-	RunPostSyncHook(context.Background(), &failingService{}, "u1", "halo_infinite")
+	RunPostSyncHook(context.Background(), &failingService{}, "u1", "halo_infinite", nil)
+}
+
+func TestRunPostSyncHook_EvaluatesSquadChallengesEvenWhenObjectivesFail(t *testing.T) {
+	svc := &failingService{}
+	RunPostSyncHook(context.Background(), svc, "u1", "halo_infinite", nil)
+	if svc.squadEvalCalls != 1 {
+		t.Errorf("squadEvalCalls=%d, want 1 (évaluation d'escouade indépendante de celle des objectifs)", svc.squadEvalCalls)
+	}
 }

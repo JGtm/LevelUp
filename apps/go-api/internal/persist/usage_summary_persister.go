@@ -187,7 +187,8 @@ func insertUsagePlayerRows(
 			deployed, r.DroppedObjects, r.GrenadesThrown,
 			r.PadPickups, padPickups,
 			issues.taken, issues.spent, issues.kept, issues.dropped, r.ShieldlessKills,
-			lu.ShieldBreaks, lu.ShieldRecharges, lu.RevengeKills); err != nil {
+			lu.ShieldBreaks, lu.ShieldRecharges, lu.RevengeKills,
+			lu.LostDuelShield, lu.IsolatedKillShare); err != nil {
 			return fmt.Errorf("persist: INSERT match_usage_players %s/%s: %w", matchID, r.XUID, err)
 		}
 	}
@@ -264,5 +265,6 @@ const insertMatchUsagePlayerSQL = `
 		 deployed_json, dropped_objects, grenades_thrown,
 		 pad_pickups, pad_pickups_json,
 		 taken_json, spent_json, kept_json, dropped_json, shieldless_kills,
-		 shield_breaks, shield_recharges, revenge_kills)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+		 shield_breaks, shield_recharges, revenge_kills,
+		 lost_duel_shield, isolated_kill_share)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`

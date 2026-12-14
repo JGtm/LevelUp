@@ -1,7 +1,6 @@
 package coach
 
 import (
-	"encoding/json"
 	"time"
 
 	"levelup/go-api/internal/notifications"
@@ -57,7 +56,7 @@ func FilterRecent(alerts []Alert, recent []notifications.Notification, now time.
 	// Index : (category, dedup_key) → date d'émission la plus récente.
 	latest := make(map[string]time.Time, len(recent))
 	for _, n := range recent {
-		dedupKey := extractDedupKey(n.Params)
+		dedupKey := notifications.DedupKeyFromJSON(n.Params)
 		k := notifKey(n.Category, dedupKey)
 		if t, ok := latest[k]; !ok || n.CreatedAt.After(t) {
 			latest[k] = n.CreatedAt
@@ -88,23 +87,7 @@ func AnnotateDedupKey(a *Alert) {
 	if a.Params == nil {
 		a.Params = map[string]any{}
 	}
-	a.Params["dedup_key"] = a.DedupKey
-}
-
-// extractDedupKey lit le champ `dedup_key` d'un payload JSON de notification.
-// Retourne "" si absent ou parsing échoue (cas dégradé : pas de dédup).
-func extractDedupKey(raw json.RawMessage) string {
-	if len(raw) == 0 {
-		return ""
-	}
-	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return ""
-	}
-	if v, ok := m["dedup_key"].(string); ok {
-		return v
-	}
-	return ""
+	a.Params[notifications.ParamDedupKey] = a.DedupKey
 }
 
 // notifKey construit la clé d'index unique pour la dédup.

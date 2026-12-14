@@ -137,7 +137,7 @@ describe('matchArea — toutes les routes', () => {
     ['/players/Foo/notifications', 'notifications'],
     ['/players/Foo/objectifs', 'objectifs'],
     ['/players/Foo/ascension', 'objectifs'],
-    ['/players/Foo/ascension/realisations', 'objectifs'],
+    ['/players/Foo/ascension/parcours', 'objectifs'],
     ['/players/Foo/citations', 'citations'],
     ['/setup', 'settings'],
     ['/settings', 'settings'],

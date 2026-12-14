@@ -51,6 +51,7 @@ func writeDemoPrestigeSocial(ctx context.Context, socialDBPath string,
 	}{
 		{"prestige_events", insertDemoPrestigeEvents},
 		{"user_prestige_history", insertDemoUserPrestige},
+		{"user_prestige_history_friends", insertDemoFriendTotals},
 		{"squad", insertDemoSquad},
 		{"squad_member_history", insertDemoSquadMembers},
 		{"squad_challenge", insertDemoSquadChallenge},

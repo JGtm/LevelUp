@@ -106,6 +106,14 @@ type CampaignScope struct {
 	XUID    string
 	Repo    campaign.Repo
 	Samples campaign.SampleProvider
+	// Series garde la série du cap servie à l'onglet Progresser ; nil : lue à chaque requête.
+	Series CapSeriesCache
+}
+
+// CapSeriesCache garde, par joueur suivi, la série d'un cap : `variant` désigne le cap, son état et la borne de
+// lecture ; la série est relue en fin de synchronisation, et jamais gardée sur une lecture en échec.
+type CapSeriesCache interface {
+	Load(ctx context.Context, variant string, load func(context.Context) ([]float64, error)) ([]float64, error)
 }
 
 // CampaignScopeResolver résout un slug de joueur en ses dépôts de campagne ; une erreur = joueur
@@ -113,23 +121,17 @@ type CampaignScope struct {
 type CampaignScopeResolver func(ctx context.Context, playerSlug string) (CampaignScope, error)
 
 // CampaignService : ce que consomme le handler des routes /campaigns. Les refus métier sont ceux du
-// paquet `campaign` (ErrNotFound, ErrAlreadyActive, ErrInvalidAxis, ErrInvalidStatus) ; un joueur
+// paquet `campaign` (ErrNotFound, ErrInvalidAxis, ErrInvalidStatus) ; un joueur
 // introuvable est un *ProgressionError de nature ProgErrPlayerNotFound.
 type CampaignService interface {
-	// Start crée une campagne sur l'axe demandé ; UserID de `p` est ignoré (c'est le joueur résolu).
+	// Start crée une campagne sur l'axe demandé et abandonne le cap ouvert qu'elle remplace ; UserID de `p` est ignoré (c'est le joueur résolu).
 	Start(ctx context.Context, playerSlug string, p campaign.StartParams, now time.Time) (campaign.ImprovementCampaign, error)
-	// Active rend la campagne active du joueur pour le titre (campaign.ErrNotFound si aucune).
-	Active(ctx context.Context, playerSlug, titleSlug string) (campaign.ImprovementCampaign, error)
 	// Ended rend les campagnes closes du joueur pour le titre, les plus récentes d'abord.
 	Ended(ctx context.Context, playerSlug, titleSlug string) ([]campaign.ImprovementCampaign, error)
-	// ByID rend une campagne et ses défis liés.
-	ByID(ctx context.Context, playerSlug, id string) (campaign.ImprovementCampaign, error)
 	// Pause met une campagne active en pause.
 	Pause(ctx context.Context, playerSlug, id string) error
 	// Resume reprend une campagne en pause.
 	Resume(ctx context.Context, playerSlug, id string) error
 	// Close clôture une campagne (terminée).
 	Close(ctx context.Context, playerSlug, id string, now time.Time) error
-	// Abandon abandonne une campagne, sans pénalité.
-	Abandon(ctx context.Context, playerSlug, id string, now time.Time) error
 }

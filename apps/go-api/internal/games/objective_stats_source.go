@@ -31,10 +31,3 @@ func ProvidesObjectiveStatsFromResolver(res EndpointResolver, slug string) bool 
 	}
 	return caps.Has(CapMatchObjectiveStats)
 }
-
-// ProvidesObjectiveStats résout via le resolver partagé posé au boot
-// (DefaultEndpointResolver). Point d'entrée des callers qui disposent du slug
-// du titre mais pas du resolver (progression/profile).
-func ProvidesObjectiveStats(slug string) bool {
-	return ProvidesObjectiveStatsFromResolver(DefaultEndpointResolver(), slug)
-}

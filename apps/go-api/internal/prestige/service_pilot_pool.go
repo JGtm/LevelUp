@@ -234,14 +234,15 @@ func (s *service) RefreshSquadPool(ctx context.Context, squadID, titleSlug, requ
 	}
 
 	// Mélange, puis biais coach : si un profil d'escouade est disponible, on place
-	// en tête les templates ciblant l'axe le plus faible de l'escouade (au lieu du
-	// shuffle pur). Sans provider/profil, focusAxis == "" → shuffle inchangé.
+	// en tête les templates qui font progresser la dimension à travailler de l'escouade
+	// (au lieu du shuffle pur). Sans provider ni dimension à travailler : shuffle inchangé.
 	shuffled := make([]Template, len(eligible))
 	copy(shuffled, eligible)
 	rand.Shuffle(len(shuffled), func(i, j int) {
 		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 	})
-	shuffled = BiasTemplatesByAxis(shuffled, s.squadFocusAxis(ctx, members, titleSlug))
+	metrics, components := s.dimensionTargets(s.squadOrientation(ctx, members, titleSlug).Axis)
+	shuffled = BiasTemplatesByDimension(shuffled, metrics, components)
 	pool := LocalizeTemplates(shuffled[:size], i18n.FromContext(ctx))
 
 	slog.InfoContext(ctx, "prestige: squad pool refreshed",
@@ -285,23 +286,4 @@ func isMember(members []SquadMember, userID string) bool {
 		}
 	}
 	return false
-}
-
-// squadFocusAxis dérive l'axe focal de l'escouade (le plus faible) depuis le
-// profil 6-axes agrégé des membres, via le SquadProfile provider. Retourne ""
-// (pas de biais) si le provider est absent ou si le profil est indisponible.
-func (s *service) squadFocusAxis(ctx context.Context, members []SquadMember, titleSlug string) string {
-	if s.deps.SquadProfile == nil {
-		return ""
-	}
-	axes, err := s.deps.SquadProfile.SquadAxes(ctx, rosterXUIDs(members), titleSlug)
-	if err != nil {
-		slog.WarnContext(ctx, "prestige: squad focus axis unavailable (squad axes failed), pool non biaisé",
-			"err", err, "title_slug", titleSlug)
-		return ""
-	}
-	if len(axes) == 0 {
-		return ""
-	}
-	return SquadFocusAxis(AggregateSquadAxes(axes))
 }

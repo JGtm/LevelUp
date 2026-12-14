@@ -1,5 +1,7 @@
 package prestige
 
+import "time"
+
 // squad_progress.go — attribution match→escouade, règle « no-overlap ».
 //
 // Cœur algorithmique de la progression d'un défi d'escouade (Phase C,
@@ -101,8 +103,10 @@ func FilterSquadMatches(roster []string, otherKnownTeammates map[string]struct{}
 // pour un match n'a pas contribué (ne compte pas dans son cumul).
 type SquadMatchMetric struct {
 	MatchID string
-	Xuids   []string
-	Values  map[string]float64
+	// StartTime : début du match (fuseau canonique) ; sert au regroupement en sessions de la portée.
+	StartTime time.Time
+	Xuids     []string
+	Values    map[string]float64
 }
 
 // SquadParticipantProgress est la progression cumulée d'un membre du roster sur

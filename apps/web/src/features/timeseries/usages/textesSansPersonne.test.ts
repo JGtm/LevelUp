@@ -36,7 +36,7 @@ import { FORMES_TEXT } from '@/features/squad/formes/i18n'
 import { EN_TEXT as SQUAD_EN, FR_TEXT as SQUAD_FR } from '@/features/squad/i18n'
 import { IMPACT_SESSIONS_TEXT } from '@/features/squad/impact-sessions/impactSessionsText'
 import { OBJECTIF_TEXT } from '@/features/squad/objectif/objectifStrings'
-import { getSquadFocusText } from '@/features/squad/squadFocusStrings'
+import { getSquadObjectivesText } from '@/features/squad/squadObjectivesStrings'
 import { SQUAD_PRESETS_STRINGS } from '@/features/squad/squadPresets.i18n'
 import { getSquadRangeRolesText } from '@/features/squad/squadRangeRolesStrings'
 
@@ -112,7 +112,7 @@ const MATCH_EQUIPMENT_USAGE_TEXT = { fr: REPLAY_TEXT.fr.equipmentUsage, en: REPL
 
 /** Le jeu entier de la page Escouade, ses libellés de focus et ceux des « Rôles de portée ». */
 const SQUAD_TEXT = { fr: SQUAD_FR, en: SQUAD_EN }
-const SQUAD_FOCUS_TEXT = { fr: getSquadFocusText('fr'), en: getSquadFocusText('en') }
+const SQUAD_OBJECTIVES_TEXT = { fr: getSquadObjectivesText('fr'), en: getSquadObjectivesText('en') }
 const SQUAD_RANGE_ROLES_TEXT = { fr: getSquadRangeRolesText('fr'), en: getSquadRangeRolesText('en') }
 
 /** Les constats « aucun match concerné » des blocs laissés affichés (components/ui/scope-empty-text). */
@@ -120,7 +120,7 @@ const SCOPE_EMPTY_TEXT = { fr: allScopeEmptyTexts('fr'), en: allScopeEmptyTexts(
 
 const TEXTS = {
   SQUAD_TEXT,
-  SQUAD_FOCUS_TEXT,
+  SQUAD_OBJECTIVES_TEXT,
   SQUAD_RANGE_ROLES_TEXT,
   SQUAD_PRESETS_STRINGS,
   FORMES_TEXT,

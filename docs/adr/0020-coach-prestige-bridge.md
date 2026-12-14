@@ -4,6 +4,15 @@
 **Status** : Proposed
 **Branch** : `feat/coach-proactive-prestige-bridge` (worktree initial : `worktree-coach-prestige-bridge-adr`)
 
+## 2026-12-13 — Amendment: the coach reads the profile by dimensions and proposes reachable targets (ADR 0053)
+
+ADR 0053 changes three things in this ADR. The signals come from the measures "to work on" of the profile by dimensions,
+no longer from the radar axes; the column `radar_axis` of `coach_proposal` now holds the dimension key (D-11). A proposal
+is emitted only when its target was reached 3 to 12 times out of the player's last 20 units, and the proof is stored with
+it (D-12); the target of a model made up by the coach is a value in the unit of the metric, bounded by the maximum of the
+scale (D-13); a proposal dismissed or still running is not proposed again (D-14). Objective models and grammar metrics the
+server cannot count are removed (D-10). The invariants with Prestige below are unchanged.
+
 ## Context
 
 Deux systèmes de progression coexistent dans LevelUp depuis fin 2026 :
@@ -34,7 +43,7 @@ Le joueur reste maître de l'acceptation (pas d'auto-attribution silencieuse).
 ## Decision
 
 Créer un **troisième acteur** entre coach et Prestige : le package
-`internal/progression/coach_advisor/`. Il consomme les sorties du coach
+`internal/progression/coachadvisor/`. Il consomme les sorties du coach
 (signaux LOWESS, patterns, near-miss records/milestones, comeback), interroge
 le catalogue Prestige (`TemplateRepo.ListByTitle()`), et produit des
 `Proposal` (matérialisations différées de challenges ou d'arcs).
@@ -256,7 +265,7 @@ catalogue Prestige sera seed.
 
 ## Amendment 2026-11-14 — what the advisor actually reads
 
-**Relates to** — the architecture diagram above, `internal/progression/coach_advisor/`.
+**Relates to** — the architecture diagram above, `internal/progression/coachadvisor/`.
 
 The diagram names `LUSRSnapshot` and `PatternReport` as inputs of `coach_advisor.GenerateProposals()`. Neither is read by the advisor. As built, the advisor reads three things:
 

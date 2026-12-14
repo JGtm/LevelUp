@@ -2,7 +2,7 @@
 // référence DR (résistance défensive) du coach et des jalons combat.
 //
 // Le littéral 1.59 avait été recopié dans 4 fichiers (coach/generator.go,
-// coach_advisor/signals.go, api/wire/post_sync_progression_queries.go,
+// coachadvisor/signals.go, api/wire/post_sync_progression_queries.go,
 // ops/milestone_dates.go) : un ajustement du seuil devait donc être répliqué à
 // la main sous peine de désaligner l'alerte coach de son jalon. La source unique
 // est analysis.CombatDRReferenceThreshold (internal/analysis/combat_yield.go).

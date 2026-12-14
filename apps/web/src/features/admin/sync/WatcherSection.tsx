@@ -51,7 +51,7 @@ export function WatcherSection() {
     <section className="space-y-3">
       <SectionHeader title={tA('admin.watcher.section')} />
       {isError || !data ? (
-        <EmptyStateNotice title={tA('admin.watcher.disabled')} description="" />
+        <EmptyStateNotice title={tA('admin.watcher.disabled')} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">

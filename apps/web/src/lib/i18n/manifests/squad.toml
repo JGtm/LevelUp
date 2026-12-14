@@ -397,23 +397,19 @@ en = "Player: {gamertag}"
 fr = "Séquence des matchs"
 en = "Match sequence"
 
-# ─── Cap/Objectifs d'escouade : bandeau prospectif + panneau défis (Lot 5.3) ──
+# ─── Objectifs d'escouade : bloc toujours visible sous le bandeau de chiffres ──
 
 [squad.focus.title]
 fr = "Objectifs d'escouade"
 en = "Squad objectives"
 
+[squad.focus.info]
+fr = "Un objectif d'escouade se joue à plusieurs : chaque membre doit atteindre la cible sur les matchs joués ensemble. Il rapporte des points de prestige à chacun."
+en = "A squad objective is played together: every member must reach the target over the matches played together. It earns prestige points for each member."
+
 [squad.focus.saved]
 fr = "Escouade « {name} »"
 en = "Squad “{name}”"
-
-[squad.focus.manage]
-fr = "Gérer"
-en = "Manage"
-
-[squad.focus.hide]
-fr = "Masquer"
-en = "Hide"
 
 [squad.focus.save_cta]
 fr = "Enregistrer cette compo comme escouade"
@@ -431,153 +427,185 @@ en = "Squad saved"
 fr = "Échec de l'enregistrement"
 en = "Save failed"
 
-[squad.focus.rename_cta]
-fr = "Renommer"
-en = "Rename"
+[squad.focus.summary_running]
+fr = "{reached} sur {total} à la cible"
+en = "{reached} of {total} at target"
 
-[squad.focus.delete_cta]
-fr = "Supprimer"
-en = "Delete"
+[squad.focus.summary_none]
+fr = "Aucun objectif en cours"
+en = "No objective in progress"
 
-[squad.focus.confirm_delete]
-fr = "Confirmer ?"
-en = "Confirm?"
+[squad.focus.reward]
+fr = "+{points} points chacun"
+en = "+{points} points each"
 
-[squad.focus.ok]
-fr = "OK"
-en = "OK"
+[squad.focus.target]
+fr = "Cible {n, number} par membre"
+en = "Target {n, number} per member"
 
-[squad.focus.renamed]
-fr = "Escouade renommée"
-en = "Squad renamed"
+[squad.focus.member_value]
+fr = "{value, number} / {target, number}"
+en = "{value, number} / {target, number}"
 
-[squad.focus.deleted]
-fr = "Escouade supprimée"
-en = "Squad deleted"
+[squad.focus.legend_progress]
+fr = "Progression du membre"
+en = "Member progress"
 
-[squad.focus.no_objectives]
-fr = "Aucun objectif actif pour cette escouade."
-en = "No active objective for this squad."
+[squad.focus.legend_reached]
+fr = "Cible atteinte"
+en = "Target reached"
 
-[squad.focus.join]
-fr = "Rejoindre"
-en = "Join"
-
-[squad.focus.joined]
-fr = "Rejoint"
-en = "Joined"
-
-[squad.focus.joined_toast]
-fr = "Défi rejoint"
-en = "Challenge joined"
-
-[squad.focus.join_error]
-fr = "Impossible de rejoindre le défi"
-en = "Could not join the challenge"
-
-[squad.focus.evaluate]
-fr = "Réévaluer"
-en = "Re-evaluate"
-
-[squad.focus.evaluated]
-fr = "Progression recalculée"
-en = "Progress recalculated"
-
-[squad.focus.eval_error]
-fr = "Échec du recalcul"
-en = "Recalculation failed"
-
-[squad.focus.created]
-fr = "Défi créé"
-en = "Challenge created"
-
-[squad.focus.create_error]
-fr = "Échec de la création du défi"
-en = "Failed to create challenge"
-
-[squad.focus.challenge_deleted]
-fr = "Défi supprimé"
-en = "Challenge deleted"
-
-[squad.focus.challenge_delete_error]
-fr = "Échec de la suppression du défi"
-en = "Failed to delete challenge"
-
-[squad.focus.reached]
-fr = "Atteint"
-en = "Reached"
+[squad.focus.legend_scope]
+fr = "Matchs joués ensemble depuis le lancement"
+en = "Matches played together since launch"
 
 [squad.focus.expired]
 fr = "Expiré"
 en = "Expired"
 
-[squad.focus.target]
-fr = "Cible {n, number} / membre"
-en = "Target {n, number} / member"
-
-[squad.focus.matches_n]
-fr = "{n, plural, one {# match} other {# matchs}}"
-en = "{n, plural, one {# match} other {# matches}}"
-
 [squad.focus.challenge]
-fr = "Défi"
-en = "Challenge"
-
-[squad.focus.propose]
-fr = "Proposer des défis"
-en = "Suggest challenges"
-
-[squad.focus.proposing]
-fr = "Génération…"
-en = "Generating…"
-
-[squad.focus.create]
-fr = "Créer"
-en = "Create"
-
-[squad.focus.creating]
-fr = "Création…"
-en = "Creating…"
-
-[squad.focus.pool_empty]
-fr = "Aucun défi proposé."
-en = "No challenge suggested."
-
-[squad.focus.pool_caption]
-fr = "Défi collectif : chaque membre cumule la métrique jusqu’à la cible, sur les matchs de l’escouade postérieurs à la création."
-en = "Team challenge: each member accumulates the metric toward the target, over squad matches after creation."
-
-[squad.focus.pool_error]
-fr = "Échec de la génération des défis"
-en = "Failed to generate challenges"
-
-[squad.focus.orientation]
-fr = "Axe à renforcer : {axis}"
-en = "Focus to improve: {axis}"
-
-[squad.focus.axis_combat]
-fr = "Combat"
-en = "Combat"
-
-[squad.focus.axis_survival]
-fr = "Survie"
-en = "Survival"
-
-[squad.focus.axis_support]
-fr = "Support"
-en = "Support"
-
-[squad.focus.axis_score]
-fr = "Score"
-en = "Score"
-
-[squad.focus.axis_objective]
 fr = "Objectif"
 en = "Objective"
 
-[squad.focus.axis_impact]
-fr = "Impact"
-en = "Impact"
+[squad.focus.abandon]
+fr = "Abandonner"
+en = "Abandon"
+
+[squad.focus.confirm_abandon]
+fr = "Confirmer ?"
+en = "Confirm?"
+
+[squad.focus.challenge_deleted]
+fr = "Objectif abandonné"
+en = "Objective abandoned"
+
+[squad.focus.challenge_delete_error]
+fr = "Échec de l'abandon de l'objectif"
+en = "Failed to abandon the objective"
+
+[squad.focus.empty_title]
+fr = "Aucun objectif d'escouade en cours"
+en = "No squad objective in progress"
+
+[squad.focus.empty_description]
+fr = "Une proposition suffit pour commencer."
+en = "One suggestion is enough to start."
+
+[squad.focus.empty_no_proposal]
+fr = "Les propositions apparaissent dès que l'escouade a des matchs joués ensemble."
+en = "Suggestions appear once the squad has matches played together."
+
+[squad.focus.proposals]
+fr = "Propositions"
+en = "Suggestions"
+
+[squad.focus.reach_match]
+fr = "Atteinte dans {hits, plural, one {# match} other {# matchs}} sur {of}"
+en = "Reached in {hits, plural, one {# match} other {# matches}} out of {of}"
+
+[squad.focus.reach_session]
+fr = "Atteinte dans {hits, plural, one {# session} other {# sessions}} sur {of}"
+en = "Reached in {hits, plural, one {# session} other {# sessions}} out of {of}"
+
+[squad.focus.launch]
+fr = "Lancer"
+en = "Launch"
+
+[squad.focus.launching]
+fr = "Lancement…"
+en = "Launching…"
+
+[squad.focus.launched]
+fr = "Objectif lancé"
+en = "Objective launched"
+
+[squad.focus.launch_error]
+fr = "Échec du lancement de l'objectif"
+en = "Failed to launch the objective"
+
+[squad.focus.achieved]
+fr = "Réussi"
+en = "Completed"
+
+[squad.focus.loading]
+fr = "Chargement…"
+en = "Loading…"
+
+[squad.focus.error_title]
+fr = "Les objectifs d'escouade n'ont pas pu être chargés"
+en = "Squad objectives could not be loaded"
+
+[squad.focus.retry]
+fr = "Réessayer"
+en = "Retry"
+
+[squad.focus.no_teammate_title]
+fr = "Aucun coéquipier sélectionné"
+en = "No teammate selected"
+
+[squad.focus.no_teammate_description]
+fr = "Les objectifs d'escouade apparaissent dès qu'une composition est choisie."
+en = "Squad objectives appear as soon as a lineup is chosen."
+
+[squad.orientation.error_title]
+fr = "L'orientation de l'escouade n'a pas pu être chargée"
+en = "Squad orientation could not be loaded"
+
+[squad.orientation.title]
+fr = "Orientation de l'escouade"
+en = "Squad orientation"
+
+[squad.orientation.info]
+fr = "Position de l'escouade sur les six dimensions du Profil, de 0 à 100 (50 = médiane des autres joueurs des mêmes matchs). Le point plein est l'escouade, chaque petit point un membre. Une dimension à 35 ou moins est à travailler, à 65 ou plus c'est un point fort."
+en = "Squad position on the six Profile dimensions, from 0 to 100 (50 = median of the other players in the same matches). The solid dot is the squad, each small dot a member. A dimension at 35 or below is to work on, at 65 or above it is a strength."
+
+[squad.orientation.aria]
+fr = "Position de l'escouade par dimension"
+en = "Squad position by dimension"
+
+[squad.orientation.work]
+fr = "À travailler"
+en = "To work on"
+
+[squad.orientation.strong]
+fr = "Point fort"
+en = "Strength"
+
+[squad.orientation.not_ranked]
+fr = "Pas assez de matchs"
+en = "Not enough matches"
+
+[squad.orientation.tip_squad]
+fr = "{label} : escouade {value}"
+en = "{label}: squad {value}"
+
+[squad.orientation.tip_member]
+fr = "{player} : {value}"
+en = "{player}: {value}"
+
+[squad.orientation.tip_not_ranked]
+fr = "{label} : pas assez de matchs"
+en = "{label}: not enough matches"
+
+[squad.orientation.building]
+fr = "{player} : profil en construction"
+en = "{player}: profile in progress"
+
+[squad.orientation.legend_squad]
+fr = "Escouade"
+en = "Squad"
+
+[squad.orientation.legend_member]
+fr = "Membre"
+en = "Member"
+
+[squad.orientation.empty_title]
+fr = "Orientation non disponible"
+en = "Orientation unavailable"
+
+[squad.orientation.empty_description]
+fr = "Les membres n'ont pas encore assez de matchs communs pour situer l'escouade."
+en = "Members do not have enough shared matches yet to place the squad."
 
 # ─── La carte « Rôles de portée » (section « Appui et portée » de Synergies) ──
 # La lecture tient dans l'infobulle du titre (D22-verbosité) : aucune phrase de
@@ -660,3 +688,19 @@ en = "Share of each member's play time spent in each role, over the period's mat
 [squad.roles.empty]
 fr = "Pas de rôles à montrer : les matchs de cette période n'ont pas de film."
 en = "No roles to show: roles need a film, and the matches of this period have none."
+
+[squad.focus.join]
+fr = "Rejoindre"
+en = "Join"
+
+[squad.focus.joined_toast]
+fr = "Objectif rejoint"
+en = "Objective joined"
+
+[squad.focus.join_error]
+fr = "Impossible de rejoindre l'objectif"
+en = "Could not join the objective"
+
+[squad.focus.not_enrolled]
+fr = "Non inscrit"
+en = "Not enrolled"

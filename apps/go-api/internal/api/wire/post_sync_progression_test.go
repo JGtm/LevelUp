@@ -165,12 +165,19 @@ func zeropad(n, w int) string {
 	return string(out)
 }
 
+// noCampaignSamples : aucune mesure de cap (ces tests n'ont pas de campagne).
+type noCampaignSamples struct{}
+
+func (noCampaignSamples) LoadAxisSamples(context.Context, string, string, string, string, time.Time, time.Time) ([]float64, error) {
+	return nil, nil
+}
+
 // ─── Tests ─────────────────────────────────────────────────────────────────
 
 func TestEvaluateProgression_EmptyDB_NoCrash(t *testing.T) {
 	env := setupProgressionEnv(t)
 	emitter := &recordingEmitter{}
-	deps := BuildPlayerProgressionDeps(env.pdb, emitter)
+	deps := BuildPlayerProgressionDeps(env.pdb, emitter, noCampaignSamples{})
 
 	res, err := EvaluateProgressionAfterSync(
 		context.Background(), env.pdb, testTitle, deps,
@@ -194,7 +201,7 @@ func TestEvaluateProgression_WithMatches_DetectorsRunAndAlertsFire(t *testing.T)
 	seedMilestoneCatalog(t, env)
 
 	emitter := &recordingEmitter{}
-	deps := BuildPlayerProgressionDeps(env.pdb, emitter)
+	deps := BuildPlayerProgressionDeps(env.pdb, emitter, noCampaignSamples{})
 	res, err := EvaluateProgressionAfterSync(context.Background(), env.pdb, testTitle, deps, now)
 	if err != nil {
 		t.Fatalf("EvaluateProgressionAfterSync: %v", err)
@@ -285,12 +292,12 @@ func TestEvaluateProgression_DetectorIdempotency(t *testing.T) {
 	seedMilestoneCatalog(t, env)
 
 	emitter1 := &recordingEmitter{}
-	deps := BuildPlayerProgressionDeps(env.pdb, emitter1)
+	deps := BuildPlayerProgressionDeps(env.pdb, emitter1, noCampaignSamples{})
 	res1, _ := EvaluateProgressionAfterSync(context.Background(), env.pdb, testTitle, deps, now)
 
 	// 2e passe sur les mêmes données.
 	emitter2 := &recordingEmitter{}
-	deps2 := BuildPlayerProgressionDeps(env.pdb, emitter2)
+	deps2 := BuildPlayerProgressionDeps(env.pdb, emitter2, noCampaignSamples{})
 	res2, err := EvaluateProgressionAfterSync(context.Background(), env.pdb, testTitle, deps2, now)
 	if err != nil {
 		t.Fatalf("2nd pass: %v", err)

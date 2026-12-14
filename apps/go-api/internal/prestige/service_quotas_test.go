@@ -316,6 +316,9 @@ func TestCreateChallenge_CompletedNoCooldown(t *testing.T) {
 type fakeNoOpPrestigeRepo struct{}
 
 func (f *fakeNoOpPrestigeRepo) EmitEvent(_ context.Context, _ PrestigeEvent) error { return nil }
+func (f *fakeNoOpPrestigeRepo) EmitEventOnce(_ context.Context, _ PrestigeEvent) (bool, error) {
+	return true, nil
+}
 func (f *fakeNoOpPrestigeRepo) GetUserPrestige(_ context.Context, _, _ string) (UserPrestige, error) {
 	return UserPrestige{}, nil
 }

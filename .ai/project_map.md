@@ -11,7 +11,7 @@
 > anciennes URLs redirigent via un splat). Ne pas s'appuyer
 > sur les sections ci-dessous sans re-vérifier dans le code.
 >
-> **Dernière mise à jour : 2026-11-14** (clôture de la 8.2.0 : `libs/` et `go.work` supprimés au profit des modules publiés, îlot « Briques Go » ajouté ; îlot « Frontières de couches » du 2026-11-13) — îlot « i18n à N langues » ajouté (ci-dessous) ; section « Documentation IA
+> **Dernière mise à jour : 2026-12-13** (îlot « Ascension » ajouté ; avant : 2026-11-14, clôture de la 8.2.0 : `libs/` et `go.work` supprimés au profit des modules publiés, îlot « Briques Go » ajouté ; îlot « Frontières de couches » du 2026-11-13) — îlot « i18n à N langues » ajouté (ci-dessous) ; section « Documentation IA
 > (.ai/) » réécrite le 2026-09-23 sur l'état final de la racine après le lot d'archivage (îlot du décodeur de film :
 > 2026-09-18).
 
@@ -46,7 +46,7 @@
 
 | Rôle | Chemin réel |
 |---|---|
-| Lectures du profil de progression (13 requêtes) derrière `port.ProfileStore` | `platform/duckdb/profilerepo/` |
+| Lectures du profil par dimensions derrière `port.PlayerDimsStore` (une requête par famille de source), note LUSR, jours joués (ancien `port.ProfileStore` supprimé le 2026-12-13) | `platform/duckdb/profilerepo/` |
 | Classement mondial derrière `port.WorldLeaderboardStore` (fournisseur partagé, bascule B-swap) | `platform/duckdb/worldrepo/` |
 | Fragments SQL partagés (fuseau canonique, listes, annuaire des noms), sortis d'`analysis/` | `platform/duckdb/sqlfrag/` |
 | Classement des pannes de lecture pour la couche HTTP (503 retentable) | `platform/dbfault/` |
@@ -58,6 +58,31 @@
 | Câblage HTTP : dépôts, services, tâches de fond ; ni SQL ni logique métier | `api/wire/` |
 | Gardes d'imports et de SQL | `archlint/frontieres_imports_test.go`, `archlint/frontieres_sql_test.go`, `archlint/no_env_read_outside_config_test.go`, `archlint/no_title_package_in_analysis_test.go` |
 | Gardes web | `tools/lint-cross-feature-imports.mjs` ; `apps/web/src/**/*.guard.test.ts` (graphes, `fetch`, contrat, requêtes, tris, routes) |
+
+## Ascension, coach, objectifs d'escouade — cartographie À JOUR AU 2026-12-13 (îlot de fraîcheur)
+
+> Mesurée sur l'arbre de la branche `feat/ascension-refonte` (version 8.4.0). Les décisions vivent dans l'ADR 0053
+> (`docs/adr/0053-ascension-profile-by-dimensions-coach-reach-and-squad-objectives.md`). Chemins sous
+> `apps/go-api/internal/` sauf mention contraire. Le code fait foi.
+
+| Rôle | Chemin réel |
+|---|---|
+| Calcul pur du profil : catalogue des mesures, position par rang parmi les humains d'un match, fenêtres, périmètres, évolution, garde-fou de validité | `analysis/playerdims/` |
+| Faits de duel lus dans le film (bouclier au début d'un duel perdu, part des frags isolés) | `analysis/duelfacts/` |
+| Service du profil (fenêtre, capacités, palier suivant, contextes, distances par arme) et du parcours en lecture seule (`journey_*.go`) | `service/ascension/` |
+| Lectures du profil, une requête par famille de source, bornées par la fenêtre | `platform/duckdb/profilerepo/` (port `port.PlayerDimsStore`) |
+| Lectures de la note LUSR pour le coach, les campagnes et l'orientation d'escouade (remplace l'ancien `progression/profile`, supprimé) | `progression/lusrread/` |
+| Coach : signaux issus des points à travailler, règle de portée, cibles en valeur, non-répétition, suivi | `progression/coach_advisor/` (`profile_signals.go`, `reach.go`, `repeat.go`) |
+| Règle de portée (3 à 12 sur 20) commune au coach personnel et au coach d'escouade ; objectifs d'escouade : réussite, crédit, session commune, orientation ; bonus de série | `prestige/` (`reach.go`, `squad_success.go`, `service_squad_credit.go`, `squad_reach_session.go`, `squad_dimensions.go`, `streak_bonus.go`) ; sens d'une cible « au plus » ou « au moins » tiré du catalogue des mesures (`direction.go`, `stretch.go`, `evaluator.go`, `catalog_loader.go`) |
+| Routes : profil, progression, parcours, suivi du coach | `api/handlers/` (`player_ascension.go`, `ascension_progress.go`, `ascension_journey.go`, `admin_coach_tracking.go`) |
+| Sources du parcours, notifications du Parcours | `api/wire/` (`ascension_journey*.go`, `prestige_notifier.go`) |
+| Calibrage des cibles des modèles du film (mesure sur copie, limites des petits échantillons) | `.ai/annexes/ascension/calibrage_modeles.md` ; `config/titles/halo_infinite/challenges/templates.toml` |
+| Titre d'une synchronisation lancée depuis l'interface (suivi, propositions du coach) | `service/sync_jobs_profile.go` (`syncTitle`), `service/sync_jobs_run.go` |
+| Commandes | `cmd/levelup/cmd_ascension_validity.go`, `cmd_backfill_usage_summary*.go` ; `cmd/prestige-tuning-analyze` (`--tracking-period`) |
+| Web : onglets Profil, Progresser, Parcours (Tactique inchangé) | `apps/web/src/features/ascension/` (`profil/`, `progresser/`, `parcours/`) |
+| Web : bloc « Objectifs d'escouade » et orientation en six dimensions | `apps/web/src/features/squad/` (`SquadObjectivesBlock.tsx`, `SquadOrientationRows.tsx`) |
+| Web : onglet d'administration « Coach » | `apps/web/src/features/admin/coach/` |
+| Supprimé | `progression/profile/`, route `GET .../profile`, route d'évaluation d'un objectif d'escouade, section repliable d'objectifs de la page Escouade |
 
 ## Décodeur de film — cartographie À JOUR AU 2026-09-18 (îlot de fraîcheur)
 

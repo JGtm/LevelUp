@@ -44,7 +44,7 @@ import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/com
 import { log } from './_logger'
 import { SquadContext, type SquadContextValue } from './SquadContext'
 import { SquadFilterBar } from './SquadFilterBar'
-import { SquadFocusStrip } from './SquadFocusStrip'
+import { SquadObjectivesBlock } from './SquadObjectivesBlock'
 import type { TeammateRow, TeammatesQueryRequest } from '@/lib/api/types'
 import { SessionBriefing } from '@/features/_shared/SessionBriefing'
 import { formatDataIssues } from './squadDataIssues'
@@ -408,7 +408,7 @@ export function SquadLayout() {
           })()}
 
           {/* « Cap d'escouade » (Enregistrer cette compo), commun à tous les onglets. */}
-          <SquadFocusStrip />
+          <SquadObjectivesBlock />
 
           {/* Barre d'onglets : sous les indicateurs et le cap d'escouade, au-dessus du contenu de l'onglet.
               Collante sous la barre de filtres ; les indicateurs et le cap défilent au-dessus. */}

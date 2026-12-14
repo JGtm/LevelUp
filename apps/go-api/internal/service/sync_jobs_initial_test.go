@@ -208,8 +208,9 @@ func TestStartInitialSync_Echec(t *testing.T) {
 				t.Errorf("le message du job laisse fuir la cause : %q", done.Error.Message)
 			}
 			waitFor(t, func() bool { return len(em.coalescedInputs()) == 1 })
-			if got := post.trace(); len(got) != 1 {
-				t.Errorf("post-sync %v : jamais finalisé sur un échec", got)
+			waitFor(t, func() bool { return len(post.trace()) == 2 })
+			if got := post.trace(); got[0] != "before:jgtm" || got[1] != "closed:jgtm" {
+				t.Errorf("post-sync %v : sur un échec le finalizer referme la portée, sans delta", got)
 			}
 		})
 	}

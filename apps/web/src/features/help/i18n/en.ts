@@ -248,114 +248,177 @@ export const EN_TEXT = {
         ],
       },
       {
-        title: 'Progression & Gamification',
+        title: 'Ascension: Dimension Profile',
         entries: [
           {
-            term: 'Objectives',
+            term: 'Ascension',
             definition:
-              "LevelUp's challenge system, separate from Halo's Mission Control challenges. Each objective targets a Halo metric (kills, KDA, accuracy, damage…) over a defined time window — daily, weekly, monthly, or free.\n\nObjectives are organised into arcs: thematic sequences that structure a progressive journey. An arc groups several related objectives (e.g. \"improve accuracy over 30 days\" followed by \"sustain KDA ≥ 3 the following week\").\n\nTwo evaluation modes:\n• Threshold — reach the target in a single match (e.g. \"20 kills in one match\").\n• Cumulative — accumulate across the full window (e.g. \"500 kills in a month\").\n\nTwo creation modes:\n• Free — the metric, target, and window are chosen freely.\n• Guided — LevelUp suggests an objective calibrated to the player's history.\n\nObjectives can be individual (stored in the player profile) or squad-level (shared across squad members). Squad challenges offer two dynamics:\n• Collective — every member contributes toward a shared target (e.g. \"1 000 kills combined this week\").\n• Competitive — members race on the same metric and rank against each other.\n\nEach completed objective awards Prestige Points (PP) based on its tier (Normal, Heroic, Legendary, Mythic).",
-            example:
-              'A free objective is created: "Average 3 000 damage per match over the next 10 matches", cumulative mode, Heroic tier. Once reached, the PP is earned and the objective moves to Completed in the journey.',
+              "The LevelUp section that answers three questions, one per tab:\n• Profile: how the player plays, measured on six dimensions and compared with the other players of the same matches.\n• Progress: what the player is working on (current focus, running objectives, coach suggestions, running arc).\n• Journey: what has been accomplished (rating over 12 months, prestige, game challenges, journal, records, streaks, next milestones).\n\nThe former Objectives, Training and Achievements tabs no longer exist: their content is spread across these three tabs.",
           },
           {
-            term: 'Prestige',
+            term: 'Dimension',
             definition:
-              "LevelUp's own progression layer, independent of the official Halo rank. Each completed objective awards Prestige Points (PP) that scale with the objective's tier.\n\nPP accumulate in the player profile and determine the Prestige tier:\n• Normal (grey) — first objectives\n• Heroic (blue) — consistent engagement\n• Legendary (purple) — advanced mastery\n• Mythic (gold) — elite level\n\nThe PP Leaderboard (Community sub-tab in Palmares) compares a player's PP against players in their squad and relations — derived automatically from shared match data, no manual friend management.\n\nAccess: navigation bar → Objectives for challenges and journey; Palmares → Community for the leaderboard.",
-            example:
-              'With 12 Heroic and 3 Legendary objectives completed, the total PP ranks second in the squad leaderboard, with a "Legendary" badge on the profile.',
+              "A group of in-game measures. Six dimensions:\n• Shooting: accuracy, main weapon accuracy, damage per kill, perfect kills.\n• Survival: average life duration, damage taken per death, shield recharges, deaths away from teammates.\n• Duels: opening duel balance, shieldless kills, revenge kills (kill distance and death distance: see Position).\n• Teamplay: assists, kills set up by a teammate, time near a teammate, distance to teammates, time as best player.\n• Objective: shares of objective captures, defenses and holding, objective kills, flag grabs.\n• Resources: power weapons taken, kills per power weapon taken, powerups activated, kills under powerups, uses per equipment taken.\n\nThe \"Dimension detail\" table lists the measures of one dimension at a time. A measure is shown only if the title provides it; a dimension left without any measure to show is removed.\n\nNot to be confused with the axes of the \"Participation Profile\" section (Squad page), which are a different reading.",
+          },
+          {
+            term: 'Position',
+            definition:
+              "The place of a measure among the human players of the same matches, from 0 to 100. For each match, the player is ranked as a percentage among the players of the match who have the measure; the position is the average of these ranks over the matches of the period. 50 = the median; 80 = better than 8 players out of 10.\n\n• A measure where less is better (damage per kill, deaths away from teammates, distance to teammates) is inverted.\n• Ties take the average rank.\n• A match where the player is the only one with the measure does not count.\n• A measure only has a position from 20 matches counted.\n• The position of a dimension is the average of the positions of its measures.\n• Kill distance and death distance describe a style of play: they have a position, but enter neither the position of their dimension nor the strengths and points to work on.",
+          },
+          {
+            term: 'Film-based measure',
+            definition:
+              "A measure computed from the match film. It only counts the matches whose film was read, and does not go back beyond 12 months. The other measures come from the match sheet and cover every match of the period. The detail table shows, for each measure, the number of matches counted; the profile header shows on how many matches the film was read.",
+          },
+          {
+            term: 'Analysis period',
+            definition:
+              "The window of matches behind the profile: 30 days, 90 days (default), season or 12 months. Under 30 matches in the period, it is widened to the latest 50 matches, without going beyond 12 months; the header says so. Under 30 matches in total, the tab shows \"Profile in progress\" instead of the dimensions. Each position is also computed over the previous period of the same length, to spot a change.",
+          },
+          {
+            term: 'Match scope',
+            definition:
+              "Which matches the profile uses: All, Ranked or Unranked, next to the analysis period. Positions, strengths and weaknesses, and maps and modes are recomputed on the matches of the scope only; the next tier does not change. Each choice shows its match count. A scope under 30 matches stays selectable and shows \"Profile in progress\"; a scope with no match is grayed out. The choice is carried by the page address.",
+          },
+          {
+            term: 'Dimension evolution',
+            definition:
+              "One small line per dimension: the position (0 to 100, common scale, median at 50) over each equal-length slice of the period, from 2 to 12 slices depending on the number of matches. Hovering gives the slice dates, the position and the match count. A slice with fewer than 20 matches has no point; under 40 matches in the period, no line is drawn.",
+          },
+          {
+            term: 'Frag distance by weapon',
+            definition:
+              "In the Shooting dimension detail: for the weapons with the most frags (8 at most), the frag distance read from the film, in meters. The bar runs from the first to the third quartile, the mark shows the median, and the scale is common to all weapons. A weapon needs enough frags with a distance read to appear; the block only exists if the title provides film-based measures.",
+          },
+          {
+            term: 'Profile type',
+            definition:
+              "The label of the dimension with the highest position: Shooter (Shooting), Survivor (Survival), Duelist (Duels), Team player (Teamplay), Objective player (Objective) or Resource manager (Resources). On a tie, the order of the dimensions above decides.",
+          },
+          {
+            term: 'Strengths and points to work on',
+            definition:
+              "Measures where the player stands out from the other players of the same matches, listed in \"Profile at a glance\" and each detailed by a card (the player's value against the other players' value).\n\n• Strength: position of 65 or more.\n• To work on: position of 35 or less.\n• Improving or declining: a measure in between whose position moved by 10 points or more compared with the previous period of the same length.\n\nAt least 20 matches counted per measure. At most three entries on each side, the farthest from 50. Zero is a valid result: \"No marked strength in the period\".",
+          },
+          {
+            term: 'Next tier',
+            definition:
+              "The gap between the current rating and the next tier. In ranked matches, the gap is read in CSR points. In other modes, it is read in LUSR points, with the rating gain expected for each of the eight rating components (kills and deaths versus expected, win factor, damage efficiency, accuracy delta, medals, offensive conversion, defensive resistance) if it reached the top of the player's own results. See LUSR.",
+          },
+          {
+            term: 'Maps and modes',
+            definition:
+              "The gap, in points, between the win rate on a map or mode and the player's overall win rate. Only maps and modes with enough matches are shown; \"No marked map or mode\" means none departs enough.",
+          },
+          {
+            term: 'Level over a session',
+            definition:
+              "The average KDA of the match according to its rank in the play session (first match, second match, and so on). Shows whether performance rises or drops over an evening. See Sessions.",
           },
         ],
       },
       {
-        title: 'Ascension & Progression',
+        title: 'Ascension: Objectives and Coach',
         entries: [
+          {
+            term: 'Current focus',
+            definition:
+              "The axis worked on first, one at a time. The block shows the level at the start, the current level and the target, with the smoothed series as a curve. The player picks it among the profile's points to work on. \"Change focus\" picks another axis (a radar axis or a rating component) and the targeted set of playlists; \"Pause\" suspends the focus (the block shows \"Paused\") and \"Resume\" restarts it; \"Close\" ends the focus, which appears in the Journey log with its result. Technically, the focus is the improvement campaign.",
+          },
+          {
+            term: 'LevelUp objective',
+            definition:
+              "A measured figure with a target and a deadline, specific to LevelUp. Source: the coach, an arc, pilot mode or free creation (\"New objective\").\n\nEach line of the \"Running objectives\" block shows the source, the tier, the prestige points on success (when the objective earns any), the value against the target, the pace (target reached, not started yet, on track or behind the deadline, no deadline) and the deadline. \"Abandon\" removes an objective that does not come from an arc, with no points credited.\n\nA completed, expired or abandoned objective appears in the journey log; a completed-objective notification opens its row. Not to be confused with game challenges.",
+          },
+          {
+            term: 'Objective tier',
+            definition:
+              "The difficulty level of an objective: Normal, Heroic, Legendary or Mythic. It is set at creation from the gap between the target and the player's usual level; when enough players have the measure, the position of the target among them caps it. The higher the tier, the more prestige points the objective earns. Not to be confused with the rating tier.",
+          },
+          {
+            term: 'Game challenges',
+            definition:
+              "Official Halo challenges, offered by the game. They are separate from LevelUp objectives: the journal files them under \"Game challenges\" (one row per completed challenge, with the date and XP), and the \"Game challenges\" block of the Journey shows the challenges completed per week over 12 weeks, with the XP earned as a line on the right axis. The \"challenge completed\" and \"challenge added\" notifications open the journal on this type of event.",
+          },
+          {
+            term: 'Coach suggestions',
+            definition:
+              "Objectives proposed by the coach, to accept or ignore. Nothing is created without acceptance, except in pilot mode. Each suggestion shows:\n• why: the profile measure behind it;\n• the measure and the reach: \"reached k times out of n\";\n• the tier and the prestige points.\n\nA suggestion is measurable (the server can count its measure) and reachable: the target was reached 3 to 12 times over the player's last 20 units (match, session or slice, depending on the objective model). Under 3, the target is too hard; over 12, too easy: in both cases nothing is proposed. \"Accept\" creates the objective; \"Ignore\" removes the suggestion. When nothing stands out, the block shows \"No suggestion\".",
+          },
+          {
+            term: 'Proactive coach',
+            definition:
+              "A setting (Settings, Analysis) that turns on the coach suggestions: objectives and arcs calibrated on recent results. A suggestion only appears if its target has already been reached a few times recently, and comes with Accept and Ignore buttons. On by default.",
+          },
+          {
+            term: 'Pilot mode',
+            definition:
+              "A switch in the \"Running objectives\" block. When on, the coach assigns objectives without approval, within daily, weekly and monthly caps. Objectives assigned this way carry the \"Pilot\" source.",
+          },
+          {
+            term: 'Coach tracking (administration)',
+            definition:
+              "The Coach tab of the administration: what became of all coach proposals over 30 days, 90 days or 12 months, all players combined (proposed, accepted, succeeded, ignored, expired unanswered, superseded, obsolete), the share of candidates dropped by the reach rule (too easy or too hard), and a breakdown by profile measure with the success rate of accepted proposals.",
+          },
+          {
+            term: 'Arc',
+            definition:
+              "A chain of objectives in order. Only the current step progresses; a missed step stays visible. Step statuses: done, current, upcoming, missed. An arc is picked from the title's preset arcs (\"Adopt\") or created (\"Create an arc\"). A freely created arc has no step and shows as \"Arc with no step\". \"Abandon the arc\" (with confirmation) deletes the arc; when it has a running objective, you choose to abandon those objectives (no points) or keep them (they become standalone and return to the running objectives); the block then goes back to choosing or creating an arc, and the coach may suggest the arc again. Completing an arc earns a prestige points bonus, equal to a fraction of the points of the arc's objectives. Each completed step and each completed arc appears in the journal.",
+          },
+          {
+            term: 'Squad objective',
+            definition:
+              "An objective shared by a saved squad, shown in the \"Squad objectives\" block under the figures banner of the Squad page, whatever the tab. Each member has a progress bar toward the target, counted over the matches played together since launch; the bar turns green when the target is reached. A match counts if the whole squad roster plays in it and no teammate from another saved squad is in it; unknown players are ignored.\n\nThe objective succeeds when all registered members have reached the target. Each member then receives prestige points, once per objective, according to the tier chosen when joining the objective (Heroic by default). A member who has not registered does not block the success and is not credited; they appear dimmed as \"Not enrolled\" and are left out of the \"N of M\" count. The displayed progress is recomputed on load; the success and the points are recorded after each member's sync.\n\nWith no objective running, the block offers suggestions with their reason and reach (\"reached in k sessions out of n\" for a cumulative objective) and a \"Launch\" button. \"Join\" registers a member for a launched objective; \"Abandon\" asks for confirmation. If the chosen lineup is not a saved squad, the block offers to save it.",
+          },
+          {
+            term: 'Squad orientation',
+            definition:
+              "Block of the same name in \"Squad objectives\": the squad position on the six Profile dimensions (Shooting, Survival, Duels, Teamplay, Objective, Resources), from 0 to 100, 50 being the median of the other players in the same matches. The solid dot is the squad, each small dot a measured member; hovering gives the player and the value. The dimension at 35 or below is marked \"To work on\", the one at 65 or above \"Strength\". A member without enough matches is listed without a dot, \"profile in progress\". When no dimension has a value, the block says so in a dashed box.",
+          },
+        ],
+      },
+      {
+        title: 'Ascension: Journey and Prestige',
+        entries: [
+          {
+            term: 'Journey log',
+            definition:
+              "All journey events in one place, newest first, filterable by kind: Objectives (completed, expired or abandoned, and squad objective successes), Arcs, Records, Milestones, Streaks, Tiers, Game challenges, Prestige levels. A notification for a completed objective, a completed arc, a prestige level gained or a game challenge opens its row directly. The journal creates no data: it reads the objectives, arcs, records, milestones, streaks, tiers and challenges already recorded.",
+          },
+          {
+            term: 'Rating and events over 12 months',
+            definition:
+              "The LUSR rating curve over 12 months, with a marked point for each journey event; hovering gives the detail.",
+          },
+          {
+            term: 'Prestige',
+            definition:
+              "LevelUp's own progression, independent of the official Halo rank. Prestige points come from completed objectives (according to their tier), completed arcs (bonus) and completed squad objectives. The harder an objective, the more it pays.\n\nThe Prestige block of the Journey shows:\n• the level, the points and the threshold of the next level (\"Maximum level\" at the top); levels are named point thresholds;\n• the current streak bonus (see Streak bonus);\n• the points earned per week over 12 weeks, by source: objectives, arcs, streak bonus, other sources;\n• friends' prestige: the total points of each followed friend, compared with the player's, with the level thresholds.\n\nEach level gained adds a \"Prestige levels\" row to the journal. A title with no prestige points shows \"Prestige disabled\".",
+          },
           {
             term: 'Streak',
             definition:
-              "A run of consecutive days or sessions satisfying a condition (playing every day, hitting a performance threshold, etc.). While the streak is active, a Prestige Points multiplier boosts completed objectives. Breaking the streak resets it to zero, unless a shield protects the gap.\n\nFour types: daily play, daily performance, weekly play, weekly KDA threshold.",
-            example:
-              "7 days played in a row → daily_play streak = 7. PP multiplier goes from ×1.0 to ×1.3. A day missed without a shield → streak breaks and restarts at 0.",
+              "A run of consecutive days or weeks that satisfy a condition. Four types: a match per day, a performance per day (main stat above the personal threshold), five matches per week, weekly KDA above the personal threshold. One shield per month protects a missed period: the streak then goes \"paused\" instead of being interrupted. Without a shield, it is interrupted; the interruption keeps its date, and the bonus restarts from zero.\n\nThe \"Activity and streaks\" block shows one square per day over 13 weeks and the list of streaks: running, paused or interrupted.",
           },
           {
-            term: 'Personal Best',
+            term: 'Streak bonus',
             definition:
-              "Highest value ever reached on a given metric within a time window (30 days, 90 days, or all-time). Updated automatically after each match: when the PB is beaten, the previous record moves to history.",
-            example:
-              "The 30-day PB on \"kills per match\" was 22. A score of 25 is reached → new PB 25, the old one (22) slides into history with its timestamp.",
+              "A multiplier shown in the Prestige block, set by the length of the longest running streak (in days or weeks depending on the type): ×1.10 from 4, ×1.25 from 8, ×1.50 from 15, ×1.75 from 30; ×1 under 4. When an objective, an arc or a squad objective is completed, the player also receives the bonus points (points × (multiplier − 1), rounded) as a separate \"Streak bonus\" line; each squad member counts with their own streak. The journal files under \"Streaks\" one row per interrupted streak and one row per running streak that has a multiplier.",
+          },
+          {
+            term: 'Record',
+            definition:
+              "The best value reached on a measure. The \"Records\" block compares, for each measure, the best match of the last 90 days with the career record. A broken record adds a \"Records\" row to the journal, with the record's period (30 days, 90 days or career).",
           },
           {
             term: 'Milestone',
             definition:
-              "Achievement threshold crossed automatically and kept permanently (e.g. 1,000 cumulative kills, 100 wins, 50 Killing Spree medals). Unlike objectives, nothing needs to be activated — the milestone unlocks the moment the condition is met.",
-            example:
-              "The 10,000th lifetime kill is reached → the \"10K Veteran\" milestone is marked earned, with the date and triggering match.",
+              "A volume threshold crossed automatically, with nothing to activate: matches played, wins, kills, headshots, assists. The catalog depends on the title. Example (Halo Infinite): 100 matches played earn the \"Centurion\" milestone. The \"Next milestones\" block shows the closest ones; earned milestones appear in the journal.",
           },
           {
-            term: 'Progression Arc',
+            term: 'Rating tier',
             definition:
-              "A coherent sequence of thematically linked objectives, designed to guide a targeted improvement over several weeks. An arc typically chains 3–8 steps (challenges) of increasing difficulty.",
-            example:
-              "The \"Accuracy\" arc may chain: (1) accuracy ≥ 45 % over 10 matches, (2) ≥ 50 % over 20 matches, (3) sustain ≥ 50 % for 30 days.",
-          },
-          {
-            term: 'Moment Card',
-            definition:
-              "Retrospective card for a completed objective, archived in the Achievements tab. Contains the objective name, the value reached, match count, date and tier earned. The visual trace of a past accomplishment.",
-          },
-          {
-            term: 'Contextual Pattern',
-            definition:
-              "Recurring signal detected by the Pattern Engine according to game context (mode, map, or squad composition). Highlights systematic over- or under-performance in certain configurations.",
-            example:
-              "\"On BTB solo, the win rate is 62 %; in a full squad it drops to 41 %.\" → contextual pattern by_squad with weakness signal.",
-          },
-          {
-            term: 'Behavioral Pattern',
-            definition:
-              "Signal detected on in-game behaviour: tilt (degraded perf after losses), session fatigue (drop after N matches), engagement drop, accuracy plateau, performance ceiling. Used as a proactive coach alert.",
-            example:
-              "After 3 consecutive losses, average accuracy drops 8 points → tilt pattern with medium severity.",
-          },
-          {
-            term: 'Calibrated Lever',
-            definition:
-              "Action prioritised by the Pattern Engine, with a target axis, current value, target value, time horizon and estimated LUSR impact. Distinct from \"LUSR Leverage\": this is a concrete action recommendation, not a mathematical component.",
-          },
-          {
-            term: 'LUSR Leverage',
-            definition:
-              "LUSR component identified as having the largest personal improvement margin (gap between the current average and the player's top 20 %, or the target for the next tier). Working on this lever maximises impact on the overall LUSR.",
-            example:
-              "The \"accuracy\" component sits at 0.42 while the personal top 20 % is 0.58 — a strong lever (+38 % margin). The \"Start a campaign\" button launches an objective focused on that axis.",
-          },
-          {
-            term: 'Engagement Tier',
-            definition:
-              "Play regularity level computed over the last 30 days from average matches per day and the longest gap between sessions. Four tiers: low, regular, high, intense. Used by the coach to calibrate suggestion pacing.",
-          },
-          {
-            term: 'Play Style',
-            definition:
-              "Behavioural signature derived from the FK/FD ratio (First Kills / First Deaths). Four styles: opportunistic_finisher (high FK, low FD), overextended (high FK and FD), hyper_engaged (very high FK and FD), passive (low FK and FD).",
-            example:
-              "FK = 18, FD = 7 over the last 50 matches → ratio 2.57 → opportunistic_finisher style.",
-          },
-          {
-            term: 'PP Multiplier',
-            definition:
-              "Coefficient applied to Prestige Points earned on an objective, scaling with the length of the most relevant active streak. Grows by tiers (1×, 1.1×, 1.3×, 1.5×, 2×…) then caps.",
-            example:
-              "A Heroic objective is completed (200 base PP) while the daily streak is at 14 → ×1.5 multiplier → 300 PP credited.",
-          },
-          {
-            term: 'Pilot Mode',
-            definition:
-              "Mode where LevelUp automatically assigns calibrated objectives (3 daily, 5 weekly, 2 monthly) instead of the player, based on profile. Toggleable. Complementary to free objectives created manually.",
-          },
-          {
-            term: 'Proactive Coach',
-            definition:
-              "Component that continuously proposes actions, objectives or campaigns based on detected patterns and calibrated levers. Toggleable in settings (notifications). Does not spam: only surfaces on a significant signal change.",
+              "A tier promotion of the rating, traced by the promotion notification and filed under \"Tiers\" in the journal. Not to be confused with an objective tier.",
           },
         ],
       },

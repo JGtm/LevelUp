@@ -132,7 +132,6 @@ function SchedulerSummary({
     return (
       <EmptyStateCard
         title={tA('admin.sync.scheduler_unavailable')}
-        description=""
       />
     )
   }

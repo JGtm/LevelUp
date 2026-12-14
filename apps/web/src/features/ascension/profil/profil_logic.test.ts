@@ -1,0 +1,210 @@
+import { describe, it, expect } from 'vitest'
+import type { AscensionDimension, AscensionMeasure, AscensionProfile } from '../types'
+import {
+  buildBriefFacts,
+  buildContextRows,
+  buildDetailRows,
+  buildPositionRows,
+  buildProofCards,
+  buildSessionSeries,
+  buildTierModel,
+  contextScaleMax,
+  dimensionsOf,
+  formatMeasureValue,
+  gapBar,
+  profilePhase,
+  relativeGap,
+  resolveSelectedDimension,
+  rankedTierAsTier,
+  resolveWindow,
+} from './profil_logic'
+
+const measure = (over: Partial<AscensionMeasure> = {}): AscensionMeasure => ({
+  key: 'fda',
+  label: 'FDA',
+  value: 6,
+  reference: 5,
+  position: 62,
+  higher_is_better: true,
+  matches: 40,
+  source: 'api',
+  unit: 'count',
+  ...over,
+})
+
+const dim = (key: string, measures: AscensionMeasure[], over: Partial<AscensionDimension> = {}): AscensionDimension => ({
+  key,
+  label: key,
+  measures,
+  position: 55,
+  previous_position: 48,
+  ...over,
+})
+
+const profile = (over: Partial<AscensionProfile> = {}): AscensionProfile => ({
+  contexts: null,
+  dimension_history: null,
+  dimensions: [dim('combat', [measure()])],
+  enough_data: true,
+  scope: 'all',
+  scope_matches: { all: 40, ranked: 10, social: 30 },
+  session_curve: null,
+  strengths: null,
+  to_improve: null,
+  weapon_ranges: null,
+  window: { film_matches: 10, from: '2026-01-01', matches: 40, to: '2026-03-01', widened: false },
+  ...over,
+})
+
+describe('resolveWindow', () => {
+  it('garde une fenêtre connue et retombe sur 90 jours sinon', () => {
+    expect(resolveWindow('30d')).toBe('30d')
+    expect(resolveWindow('season')).toBe('season')
+    expect(resolveWindow('nimporte')).toBe('90d')
+    expect(resolveWindow(undefined)).toBe('90d')
+  })
+})
+
+describe('relativeGap et gapBar', () => {
+  it('oriente l écart selon le sens de la mesure', () => {
+    expect(relativeGap(measure({ value: 6, reference: 5 }))).toBeCloseTo(0.2)
+    expect(relativeGap(measure({ value: 6, reference: 5, higher_is_better: false }))).toBeCloseTo(-0.2)
+  })
+  it('est absent sans position, sans référence ou avec une référence nulle', () => {
+    expect(relativeGap(measure({ position: undefined }))).toBeNull()
+    expect(relativeGap(measure({ reference: undefined }))).toBeNull()
+    expect(relativeGap(measure({ reference: 0 }))).toBeNull()
+  })
+  it('sature la barre et arrondit le pourcentage', () => {
+    expect(gapBar(0.2)).toEqual({ side: 'better', fillPct: 40, percent: 20 })
+    expect(gapBar(-0.9)).toEqual({ side: 'worse', fillPct: 100, percent: 90 })
+  })
+})
+
+describe('formatMeasureValue', () => {
+  it('met en forme chaque unité', () => {
+    expect(formatMeasureValue(0.5, 'fraction', 'en-US')).toBe('50%')
+    expect(formatMeasureValue(12.34, 'count', 'en-US')).toBe('12')
+    expect(formatMeasureValue(2.5, 'count', 'en-US')).toBe('2.5')
+    expect(formatMeasureValue(2.5, 'ratio', 'en-US')).toBe('2.5')
+    expect(formatMeasureValue(4.77, 'ratio', 'fr-FR')).toBe('4,8')
+    expect(formatMeasureValue(1234.6, 'damage', 'en-US')).toBe('1,235')
+    expect(formatMeasureValue(3, 'seconds', 'en-US')).toContain('3')
+    expect(formatMeasureValue(8, 'meters', 'en-US')).toContain('8')
+  })
+})
+
+describe('dimensions', () => {
+  it('écarte les dimensions sans mesure et retombe sur la première', () => {
+    const p = profile({ dimensions: [dim('vide', []), dim('a', [measure()]), dim('b', [measure({ key: 'x' })])] })
+    const dims = dimensionsOf(p)
+    expect(dims.map((d) => d.key)).toEqual(['a', 'b'])
+    expect(resolveSelectedDimension(dims, 'b')?.key).toBe('b')
+    expect(resolveSelectedDimension(dims, 'disparue')?.key).toBe('a')
+    expect(resolveSelectedDimension([], null)).toBeUndefined()
+  })
+  it('sert les positions de la période et de la précédente', () => {
+    expect(buildPositionRows([dim('a', [measure()], { previous_position: undefined })])).toEqual([
+      { key: 'a', label: 'a', position: 55, previous: null },
+    ])
+  })
+})
+
+describe('buildDetailRows', () => {
+  it('montre seulement la valeur du joueur quand la mesure n a pas de position', () => {
+    const rows = buildDetailRows(
+      dim('a', [measure(), measure({ key: 'n', position: undefined, reference: undefined, matches: 8 })]),
+      'en-US',
+    )
+    expect(rows[0].referenceText).toBe('5')
+    expect(rows[0].gapBar?.side).toBe('better')
+    expect(rows[1].referenceText).toBeNull()
+    expect(rows[1].gap).toBeNull()
+    expect(rows[1].gapBar).toBeNull()
+    expect(rows[1].matches).toBe(8)
+  })
+})
+
+describe('cartes de preuve et faits', () => {
+  const p = profile({
+    strengths: [{ kind: 'level', label: 'FDA', measure_key: 'fda', value: 6, reference: 5 }],
+    to_improve: [{ kind: 'trend', label: 'Inconnue', measure_key: 'absente', value: 2 }],
+  })
+  it('prend l unité et la position de la mesure, ou une unité neutre si elle a disparu', () => {
+    const { strengths, toWork } = buildProofCards(p, 'en-US')
+    expect(strengths[0]).toMatchObject({ side: 'strength', kind: 'level', position: 62, matches: 40, referenceText: '5' })
+    expect(strengths[0].scaleMax).toBeCloseTo(7.5)
+    expect(toWork[0]).toMatchObject({ side: 'improve', kind: 'trend', position: null, matches: null, reference: null })
+  })
+  it('construit les faits du profil en bref', () => {
+    const facts = buildBriefFacts(p.strengths, dimensionsOf(p), 'en-US')
+    expect(facts).toEqual([{ key: 'fda', label: 'FDA', kind: 'level', valueText: '6', referenceText: '5' }])
+    expect(buildBriefFacts(null, [], 'en-US')).toEqual([])
+  })
+})
+
+describe('palier suivant', () => {
+  it('le palier des parties classées se lit en CSR, sans gains par composante', () => {
+    const t = rankedTierAsTier({ playlist_label: 'Ranked Arena', current: { label: 'Or', value: 1200 }, next: { label: 'Platine', value: 1300 }, gap: 100 })
+    expect(buildTierModel(t)).toMatchObject({ scale: 'csr', gap: 100, gains: [], currentLabel: 'Or', nextLabel: 'Platine' })
+  })
+
+  it('reprend les gains par composante et le plus grand', () => {
+    const m = buildTierModel({
+      scale: 'csr',
+      current: { label: 'Or', value: 1200 },
+      next: { label: 'Platine', value: 1300 },
+      gap: 100,
+      components: [
+        { key: 'a', label: 'A', gain: 3 },
+        { key: 'b', label: 'B', gain: 7 },
+      ],
+    })
+    expect(m).toMatchObject({ scale: 'csr', currentLabel: 'Or', nextLabel: 'Platine', gap: 100, maxGain: 7 })
+    expect(m.gains).toHaveLength(2)
+  })
+})
+
+describe('contextes', () => {
+  it('classe du meilleur écart au pire en points', () => {
+    const rows = buildContextRows([
+      { kind: 'map', key: 'a', label: 'A', matches: 12, win_rate_gap: -0.2 },
+      { kind: 'mode', key: 'b', label: 'B', matches: 30, win_rate_gap: 0.12 },
+    ])
+    expect(rows.map((r) => r.label)).toEqual(['B', 'A'])
+    expect(rows[0].pointsText).toBe('+12')
+    expect(contextScaleMax(rows)).toBeCloseTo(20)
+    expect(contextScaleMax([])).toBe(1)
+    expect(buildContextRows(null)).toEqual([])
+  })
+})
+
+describe('courbe de session', () => {
+  it('trie par rang et reste vide sans courbe', () => {
+    const s = buildSessionSeries(
+      [
+        { rank: 2, fda: 1 },
+        { rank: 1, fda: 3 },
+      ],
+      'FDA',
+    )
+    expect(s[0].datapoints.map((d) => d.category)).toEqual(['1', '2'])
+    expect(buildSessionSeries(null, 'FDA')).toEqual([])
+    expect(buildSessionSeries([], 'FDA')).toEqual([])
+  })
+})
+
+describe('profilePhase', () => {
+  it('distingue profil en construction, sans dimension et prêt', () => {
+    expect(profilePhase(profile({ enough_data: false }))).toBe('building')
+    expect(profilePhase(profile({ dimensions: null }))).toBe('no-dimension')
+    expect(profilePhase(profile())).toBe('ready')
+  })
+})
+
+describe('formatMeasureValue, unités du jeu', () => {
+  it('convertit en mètres à l’affichage (une unité du jeu = 3,048 m)', () => {
+    expect(formatMeasureValue(10, 'game_units', 'en-US')).toBe('30m')
+    expect(formatMeasureValue(10, 'meters', 'en-US')).toBe('10m')
+  })
+})

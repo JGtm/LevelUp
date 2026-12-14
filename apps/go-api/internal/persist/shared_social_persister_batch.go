@@ -258,14 +258,14 @@ func (p *SharedSocialPersister) persistMomentVotes(ctx context.Context, tx *sql.
 
 func (p *SharedSocialPersister) persistNotifications(ctx context.Context, tx *sql.Tx, adds []NotificationInsert, reads []NotificationReadUpdate) error {
 	if len(adds) > 0 {
-		// APPEND-ONLY : INSERT pur d'un event create (read_at NULL, is_deleted FALSE)
+		// APPEND-ONLY : INSERT pur d'un event create (read_at NULL, ou renseigné pour une insertion déjà lue ; is_deleted FALSE)
 		// dans player_notifications_history. La vue _latest expose l'état courant.
 		stmt, err := tx.PrepareContext(ctx, `
 			INSERT INTO player_notifications_history (
 				xuid, id, category, severity, title_key, body_key, params,
 				target_route, target_search, actor_xuid, actor_name, source,
 				created_at, read_at, is_deleted, written_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, FALSE, CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP))
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP))
 		`)
 		if err != nil {
 			return err
@@ -273,7 +273,7 @@ func (p *SharedSocialPersister) persistNotifications(ctx context.Context, tx *sq
 		for _, r := range adds {
 			if _, err := stmt.ExecContext(ctx,
 				r.XUID, r.ID, r.Category, r.Severity, r.TitleKey, r.BodyKey, r.Params,
-				r.TargetRoute, r.TargetSearch, r.ActorXUID, r.ActorName, r.Source, r.CreatedAt,
+				r.TargetRoute, r.TargetSearch, r.ActorXUID, r.ActorName, r.Source, r.CreatedAt, r.ReadAt,
 			); err != nil {
 				stmt.Close()
 				return fmt.Errorf("notification insert xuid=%s id=%d: %w", r.XUID, r.ID, err)

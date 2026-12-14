@@ -309,15 +309,9 @@ const ALLOWED_CROSS_IMPORTS = new Set([
   'tendances=>career/lusr-chains',
   // Le rang par chaîne de l'Escouade (sélecteur de chaîne, 2026-11-14) nomme ses chaînes par la même table.
   'squad=>career/lusr-chains',
-  // L'onglet Entraînement de l'Ascension agrège les cartes du coach et lit le réglage du mode
-  // proactif par le hook que la section d'administration qui l'édite lit aussi ; la
-  // progression Prestige lit la liste d'amis du joueur (même source que la page Amis).
+  // L'onglet Progresser de l'Ascension accepte et ignore les suggestions du coach par les mutations
+  // du coach.
   'ascension=>coach',
-  'ascension=>settings/queries',
-  'ascension=>friends/queries',
-  // Les liens profonds de l'Ascension vers les Séries temporelles se construisent avec
-  // l'encodeur UNIQUE du paramètre ?f= (filterLink).
-  'ascension=>filters/filterLink',
   // Le donut de victoires du Versus de l'Explorateur est celui de Palmarès (relations).
   'explorer=>palmares/RelationWinRateDonut',
   // Le tri client des lignes de l'Explorateur sert aussi les tableaux de rencontres, du

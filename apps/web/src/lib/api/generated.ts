@@ -512,6 +512,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/monitoring/coach-tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monitoring dashboard - coach proposal tracking over 30 days, 90 days or 12 months: funnel, breakdown by profile measure and reachability filter (admin auth required) */
+        get: operations["getAdminMonitoringCoachTracking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/monitoring/convergence": {
         parameters: {
             query?: never;
@@ -1668,23 +1685,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/players/{player_slug}/activity-calendar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Calendrier d'activité : nombre de matchs par jour UTC sur la fenêtre (jours vides omis) */
-        get: operations["getActivityCalendar"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/players/{player_slug}/arcs": {
         parameters: {
             query?: never;
@@ -1755,6 +1755,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{player_slug}/ascension/journey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Player journey: event log, 12-month rating, records, calendar, streaks, milestones, Prestige */
+        get: operations["getAscensionJourney"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{player_slug}/ascension/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dimension profile: position among the human players of the same matches, strengths and weaknesses, next tier */
+        get: operations["getPlayerAscensionProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{player_slug}/ascension/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Player progress: current focus, running objectives, coach suggestions, current arc */
+        get: operations["getAscensionProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_slug}/campaigns": {
         parameters: {
             query?: never;
@@ -1764,42 +1815,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Démarrer une campagne d'amélioration sur un axe (snapshot des 100 derniers matchs) */
+        /** Démarrer une campagne d'amélioration (cap) sur une dimension du profil (snapshot des 100 derniers matchs) */
         post: operations["startCampaign"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/campaigns/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Détail d'une campagne + défis liés */
-        get: operations["getCampaignByID"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/campaigns/{id}/abandon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Abandonner une campagne (status=abandoned, sans pénalité) */
-        post: operations["abandonCampaign"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1851,40 +1868,6 @@ export interface paths {
         put?: never;
         /** Reprendre une campagne en pause */
         post: operations["resumeCampaign"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/campaigns/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Campagne active du joueur (null si aucune) */
-        get: operations["getActiveCampaign"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/campaigns/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Campagnes closes du joueur (historique, les plus récentes d'abord) */
-        get: operations["listEndedCampaigns"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3620,23 +3603,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/players/{player_slug}/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Profil joueur complet (radar 6 axes, style FK/FD, tier LUSR + 8 composantes, leviers, suggestions) */
-        get: operations["getPlayerProfile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/players/{player_slug}/records": {
         parameters: {
             query?: never;
@@ -3666,23 +3632,6 @@ export interface paths {
         post?: never;
         /** Abandonne un défi d'escouade */
         delete: operations["abandonSquadChallenge"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/squad-challenges/{id}/evaluate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Évalue un défi d'escouade */
-        post: operations["evaluateSquadChallenge"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4800,11 +4749,6 @@ export interface components {
             /** Format: int64 */
             unlocked_count: number;
         };
-        ActivityCalendar: {
-            days: components["schemas"]["ActivityDay"][] | null;
-            since: string;
-            until: string;
-        };
         ActivityDay: {
             /** Format: int64 */
             count: number;
@@ -5216,6 +5160,320 @@ export interface components {
             title: string;
             title_slug: string;
             user_id: string;
+        };
+        AscensionArc: {
+            id: string;
+            label: string;
+            steps: components["schemas"]["AscensionArcStep"][] | null;
+        };
+        AscensionArcStep: {
+            label: string;
+            /** Format: int64 */
+            position: number;
+            /** Format: double */
+            progress: number;
+            /** @enum {string} */
+            status: "done" | "current" | "upcoming" | "missed";
+        };
+        AscensionComponentGain: {
+            /** Format: double */
+            gain: number;
+            key: string;
+            label: string;
+        };
+        AscensionContext: {
+            key: string;
+            kind: string;
+            label: string;
+            /** Format: int64 */
+            matches: number;
+            /** Format: double */
+            win_rate_gap: number;
+        };
+        AscensionDimension: {
+            key: string;
+            label: string;
+            measures: components["schemas"]["AscensionMeasure"][] | null;
+            /** Format: double */
+            position?: number;
+            /** Format: double */
+            previous_position?: number;
+        };
+        AscensionDimensionHistory: {
+            dimension: components["schemas"]["AscensionLabeled"];
+            /** @description N equal slices, N <= 6 (30d, 90d) or 12 (season, 12m) and N x 20 <= matches in scope, 2 at least; under 40 matches: empty. A slice under 20 matches has no point. */
+            points: components["schemas"]["AscensionHistoryPoint"][] | null;
+        };
+        AscensionFocus: {
+            axis: components["schemas"]["AscensionLabeled"];
+            /** Format: double */
+            current?: number;
+            id: string;
+            series: number[] | null;
+            /** Format: double */
+            start?: number;
+            /** Format: date-time */
+            started_at: string;
+            /** @enum {string} */
+            status: "active" | "paused";
+            target?: components["schemas"]["AscensionFocusTarget"];
+        };
+        AscensionFocusTarget: {
+            /** @enum {string} */
+            direction: "at_least" | "at_most";
+            label: string;
+            /** Format: double */
+            target: number;
+            /** Format: double */
+            value: number;
+        };
+        AscensionHighlight: {
+            kind: string;
+            label: string;
+            measure_key: string;
+            /** Format: double */
+            reference?: number;
+            /** Format: double */
+            value: number;
+        };
+        AscensionHistoryPoint: {
+            /** Format: date-time */
+            from: string;
+            /** Format: int64 */
+            matches: number;
+            /** Format: date-time */
+            to: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionJourney: {
+            calendar: components["schemas"]["ActivityDay"][] | null;
+            events: components["schemas"]["AscensionJourneyEvent"][] | null;
+            game_challenges: components["schemas"]["AscensionJourneyGameWeek"][] | null;
+            next_milestones: components["schemas"]["AscensionJourneyMilestone"][] | null;
+            prestige?: components["schemas"]["AscensionJourneyPrestige"];
+            rating_marks: components["schemas"]["AscensionJourneyEvent"][] | null;
+            rating_year: components["schemas"]["AscensionJourneyPoint"][] | null;
+            records: components["schemas"]["AscensionJourneyRecord"][] | null;
+            streaks: components["schemas"]["AscensionJourneyStreak"][] | null;
+        };
+        AscensionJourneyEvent: {
+            /** Format: date-time */
+            date: string;
+            detail?: string;
+            id: string;
+            kind: string;
+            label: string;
+        };
+        AscensionJourneyFriend: {
+            gamertag: string;
+            /** Format: int64 */
+            points: number;
+        };
+        AscensionJourneyGameWeek: {
+            /** Format: int64 */
+            completed: number;
+            week: string;
+            /** Format: int64 */
+            xp: number;
+        };
+        AscensionJourneyLevel: {
+            label: string;
+            /** Format: int64 */
+            threshold: number;
+        };
+        AscensionJourneyMilestone: {
+            label: string;
+            /** Format: double */
+            threshold: number;
+            /** Format: double */
+            value: number;
+        };
+        AscensionJourneyPoint: {
+            date: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionJourneyPrestige: {
+            /** Format: double */
+            bonus: number;
+            friends: components["schemas"]["AscensionJourneyFriend"][] | null;
+            /** Format: int64 */
+            level: number;
+            level_name: string;
+            levels: components["schemas"]["AscensionJourneyLevel"][] | null;
+            /** Format: int64 */
+            next_threshold?: number;
+            /** Format: int64 */
+            points: number;
+            weekly: components["schemas"]["AscensionJourneyWeek"][] | null;
+        };
+        AscensionJourneyRecord: {
+            /** Format: double */
+            career_best?: number;
+            label: string;
+            metric: string;
+            /** Format: double */
+            recent_best?: number;
+        };
+        AscensionJourneyStreak: {
+            broken_at?: string;
+            from: string;
+            status: string;
+            to: string;
+        };
+        AscensionJourneyWeek: {
+            /** Format: int64 */
+            arcs: number;
+            /** Format: int64 */
+            objectives: number;
+            /** Format: int64 */
+            other_sources?: number;
+            /** Format: int64 */
+            streak_bonus: number;
+            week: string;
+        };
+        AscensionLabeled: {
+            key: string;
+            label: string;
+        };
+        AscensionMeasure: {
+            higher_is_better: boolean;
+            key: string;
+            label: string;
+            /** Format: int64 */
+            matches: number;
+            /** Format: double */
+            position?: number;
+            /** Format: double */
+            reference?: number;
+            source: string;
+            /** @description Unit of value and reference; game_units is a distance in game units (1 unit = 3.048 m), to convert to meters for display. */
+            unit: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionNextTier: {
+            components: components["schemas"]["AscensionComponentGain"][] | null;
+            current: components["schemas"]["AscensionTierRef"];
+            /** Format: double */
+            gap: number;
+            next: components["schemas"]["AscensionTierRef"];
+            scale: string;
+        };
+        AscensionObjective: {
+            /** @enum {string} */
+            direction: "at_least" | "at_most";
+            /** Format: date-time */
+            expires_at?: string;
+            id: string;
+            label: string;
+            pace: components["schemas"]["AscensionPace"];
+            /** Format: int64 */
+            points: number;
+            source: string;
+            /** Format: double */
+            target: number;
+            tier: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionPace: {
+            label: string;
+            /** @enum {string} */
+            state: "reached" | "not_started" | "on_track" | "behind" | "open";
+        };
+        AscensionProfile: {
+            contexts: components["schemas"]["AscensionContext"][] | null;
+            dimension_history: components["schemas"]["AscensionDimensionHistory"][] | null;
+            dimensions: components["schemas"]["AscensionDimension"][] | null;
+            enough_data: boolean;
+            next_tier?: components["schemas"]["AscensionNextTier"];
+            next_tier_ranked?: components["schemas"]["AscensionRankedTier"];
+            /** @enum {string} */
+            scope: "all" | "ranked" | "social";
+            scope_matches: components["schemas"]["AscensionScopeCounts"];
+            session_curve: components["schemas"]["AscensionSessionPoint"][] | null;
+            strengths: components["schemas"]["AscensionHighlight"][] | null;
+            to_improve: components["schemas"]["AscensionHighlight"][] | null;
+            type?: components["schemas"]["AscensionLabeled"];
+            weapon_ranges: components["schemas"]["AscensionWeaponRange"][] | null;
+            window: components["schemas"]["AscensionWindow"];
+        };
+        AscensionProgress: {
+            arc?: components["schemas"]["AscensionArc"];
+            focus?: components["schemas"]["AscensionFocus"];
+            objectives: components["schemas"]["AscensionObjective"][] | null;
+            proposals: components["schemas"]["AscensionProposal"][] | null;
+        };
+        AscensionProposal: {
+            id: string;
+            label: string;
+            measure?: components["schemas"]["AscensionLabeled"];
+            /** Format: int64 */
+            points: number;
+            reach?: components["schemas"]["AscensionReach"];
+            tier: string;
+            why: string;
+        };
+        AscensionRankedTier: {
+            current: components["schemas"]["AscensionTierRef"];
+            /** Format: double */
+            gap: number;
+            next: components["schemas"]["AscensionTierRef"];
+            playlist_label: string;
+        };
+        AscensionReach: {
+            /** Format: int64 */
+            hits: number;
+            /** Format: int64 */
+            of: number;
+        };
+        AscensionScopeCounts: {
+            /** Format: int64 */
+            all: number;
+            /** Format: int64 */
+            ranked: number;
+            /** Format: int64 */
+            social: number;
+        };
+        AscensionSessionPoint: {
+            /** Format: double */
+            fda: number;
+            /** Format: int64 */
+            rank: number;
+        };
+        AscensionTierRef: {
+            label: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionWeapon: {
+            image?: string;
+            key: string;
+            label: string;
+        };
+        AscensionWeaponRange: {
+            /** Format: int64 */
+            kills: number;
+            /** Format: double */
+            median: number;
+            /** Format: double */
+            p25: number;
+            /** Format: double */
+            p75: number;
+            weapon: components["schemas"]["AscensionWeapon"];
+        };
+        AscensionWindow: {
+            /** Format: int64 */
+            film_matches: number;
+            /** Format: date-time */
+            from: string;
+            /** Format: int64 */
+            matches: number;
+            /** Format: date-time */
+            to: string;
+            widened: boolean;
         };
         AssetMeta: {
             description?: string;
@@ -5808,28 +6066,6 @@ export interface components {
             z_bottom: number;
             /** Format: double */
             z_top: number;
-        };
-        CampaignHistoryItem: {
-            axis: string;
-            axis_kind: string;
-            /** Format: double */
-            delta?: number;
-            /** Format: date-time */
-            ended_at?: string;
-            /** Format: double */
-            final_value?: number;
-            id: string;
-            playlist_group: string;
-            /** Format: double */
-            snapshot_value: number;
-            /** Format: date-time */
-            started_at: string;
-            status: string;
-        };
-        CampaignHistoryResponse: {
-            campaigns: components["schemas"]["CampaignHistoryItem"][] | null;
-            /** Format: int64 */
-            count: number;
         };
         CapabilityGap: {
             CapabilityKey: string;
@@ -6474,6 +6710,57 @@ export interface components {
             withheldReusedIndex: number;
             /** Format: int64 */
             withheldUnknownIndex: number;
+        };
+        CoachFunnel: {
+            /** Format: int64 */
+            accepted: number;
+            /** Format: int64 */
+            expired: number;
+            /** Format: int64 */
+            ignored: number;
+            /** Format: int64 */
+            obsoleted: number;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            proposed: number;
+            /** Format: int64 */
+            succeeded: number;
+            /** Format: int64 */
+            superseded: number;
+        };
+        CoachMeasureStat: {
+            /** Format: int64 */
+            accepted: number;
+            /** Format: int64 */
+            ignored: number;
+            key: string;
+            kind: string;
+            label: string;
+            /** Format: int64 */
+            proposed: number;
+            /** Format: int64 */
+            succeeded: number;
+        };
+        CoachReachFilter: {
+            /** Format: int64 */
+            candidates: number;
+            /** Format: int64 */
+            kept: number;
+            /** Format: int64 */
+            too_easy: number;
+            /** Format: int64 */
+            too_hard: number;
+        };
+        CoachTracking: {
+            by_measure: components["schemas"]["CoachMeasureStat"][] | null;
+            funnel: components["schemas"]["CoachFunnel"];
+            period: string;
+            /** Format: int64 */
+            players_scanned: number;
+            reach_filter: components["schemas"]["CoachReachFilter"];
+            since: string;
+            title_slug: string;
         };
         CombatProfileBlock: {
             /** Format: double */
@@ -7280,16 +7567,6 @@ export interface components {
             residual_brut: number;
             /** @description 1re porte F7 : suffisance du vecteur de signaux (full | partial). Vide si non calcule. */
             signal_basis?: string;
-        };
-        EngagementSnapshot: {
-            /** Format: double */
-            matches_per_day_avg: number;
-            /** Format: int64 */
-            max_gap_days: number;
-            regularity_coach?: string;
-            /** Format: double */
-            score: number;
-            tier: string;
         };
         EngagementTimeseriesRequest: {
             filters: components["schemas"]["FilterContextInput"];
@@ -8868,7 +9145,6 @@ export interface components {
             auto_closure_reason?: string;
             auto_closure_suggested: boolean;
             axis: string;
-            axis_kind: string;
             /** Format: double */
             current_value_lowess?: number;
             /** Format: double */
@@ -8878,7 +9154,6 @@ export interface components {
             id: string;
             /** Format: date-time */
             last_evaluated_at?: string;
-            linked_challenge_ids?: string[] | null;
             /** Format: double */
             mann_whitney_p?: number;
             /** Format: int64 */
@@ -9082,13 +9357,6 @@ export interface components {
             /** Format: int64 */
             withoutImpulse: number;
         };
-        LOWESSTrend: {
-            Metric: string;
-            /** Format: double */
-            Slope: number;
-            /** Format: int64 */
-            Window: number;
-        };
         LUSRCheckpointDTO: {
             badge_image_url?: string;
             playlist_group: string | null;
@@ -9101,19 +9369,6 @@ export interface components {
             /** Format: date-time */
             recorded_at: string | null;
             tier_label: string | null;
-        };
-        LUSRComponentBreakdown: {
-            /** Format: double */
-            current_avg: number;
-            name: string;
-            /** Format: double */
-            personal_top_20: number;
-            /** Format: double */
-            target_for_tier: number;
-            /** Format: double */
-            trend: number;
-            /** Format: double */
-            weight: number;
         };
         LUSRGapItem: {
             group: string;
@@ -9152,16 +9407,6 @@ export interface components {
             rating_deviation: number;
             /** Format: double */
             rating_value: number;
-        };
-        LUSRState: {
-            /** Format: date-time */
-            LastMatchAt: string | null;
-            /** Format: int64 */
-            MatchesCount: number;
-            /** Format: double */
-            Mu: number;
-            /** Format: double */
-            Sigma: number;
         };
         LUSRSummary: {
             checkpoints: components["schemas"]["LUSRCheckpointDTO"][] | null;
@@ -11540,13 +11785,6 @@ export interface components {
             /** @default 50 */
             page_size: number;
         };
-        ParticipationAxisValue: {
-            axis: string;
-            /** Format: double */
-            raw?: number;
-            /** Format: double */
-            value: number;
-        };
         ParticipationProfile: {
             color: string;
             name: string;
@@ -11842,29 +12080,6 @@ export interface components {
             title_name?: string;
             title_slug?: string;
             xuid: string;
-        };
-        PlayerProfile: {
-            dominant_role?: string;
-            engagement_snap: components["schemas"]["EngagementSnapshot"];
-            has_enough_data: boolean;
-            improvement_areas?: components["schemas"]["RadarAxisInsight"][] | null;
-            leverages?: components["schemas"]["ProgressionLeverage"][] | null;
-            lusr: components["schemas"]["LUSRState"];
-            lusr_components?: components["schemas"]["LUSRComponentBreakdown"][] | null;
-            /** Format: int64 */
-            matches_analyzed: number;
-            mu_trend: components["schemas"]["LOWESSTrend"];
-            radar_axes?: components["schemas"]["ParticipationAxisValue"][] | null;
-            secondary_role?: string;
-            skill_rating: components["schemas"]["SkillRatingSnapshot"];
-            skill_trend?: components["schemas"]["SkillTrendPoint"][] | null;
-            strengths?: components["schemas"]["RadarAxisInsight"][] | null;
-            style_signature: components["schemas"]["StyleSignature"];
-            suggested_challenges?: components["schemas"]["SuggestedChallenge"][] | null;
-            title_slug: string;
-            /** Format: date-time */
-            updated_at: string;
-            user_id: string;
         };
         PlayerScore: {
             assists: components["schemas"]["ScoreSeries"];
@@ -12164,13 +12379,6 @@ export interface components {
             /** Format: int64 */
             streak_count: number;
         };
-        ProgressionLeverage: {
-            coaching_message: string;
-            component: string;
-            /** Format: double */
-            leverage_value: number;
-            narrative_axes: string[] | null;
-        };
         Projectile: {
             detoLue?: boolean;
             /** Format: int64 */
@@ -12205,6 +12413,7 @@ export interface components {
             kind: string;
             origin: string;
             radar_axis?: string;
+            reach?: components["schemas"]["Reach"];
             reason_key?: string;
             reason_params?: string;
             /** Format: date-time */
@@ -12223,12 +12432,6 @@ export interface components {
         };
         PublicHealthResponse: {
             status: string;
-        };
-        RadarAxisInsight: {
-            axis: string;
-            message?: string;
-            /** Format: double */
-            value: number;
         };
         RangeReferenceBlock: {
             /** Format: int64 */
@@ -12258,6 +12461,12 @@ export interface components {
             kind: string;
             /** Format: double */
             value: number;
+        };
+        Reach: {
+            /** Format: int64 */
+            hits: number;
+            /** Format: int64 */
+            of: number;
         };
         RecomputeReport: {
             modes_skipped?: string[] | null;
@@ -13527,23 +13736,6 @@ export interface components {
             sufficient: boolean;
             xuid: string;
         };
-        SkillRatingSnapshot: {
-            /** Format: double */
-            gap_to_next?: number;
-            label: string;
-            /** Format: double */
-            mu: number;
-            next_tier_label?: string;
-            /** Format: double */
-            next_tier_mu?: number;
-            /** Format: double */
-            progress_ratio?: number;
-            /** Format: double */
-            sigma: number;
-            /** Format: int64 */
-            sub_tier: number;
-            tier_name: string;
-        };
         SkillSnapshot: {
             /** Format: double */
             DeathsExpected: number | null;
@@ -13561,11 +13753,6 @@ export interface components {
             /** Format: int64 */
             SubTier: number | null;
             TierCode: string | null;
-        };
-        SkillTrendPoint: {
-            date: string;
-            /** Format: double */
-            value: number;
         };
         SkullCarriesCoverage: {
             /** Format: int64 */
@@ -14238,6 +14425,24 @@ export interface components {
             min_objective_matches: number;
             previous: components["schemas"]["SquadObjectiveEvening"][] | null;
         };
+        SquadOrientation: {
+            axis: string;
+            dimensions: components["schemas"]["SquadOrientationDimension"][] | null;
+            strongest: string;
+        };
+        SquadOrientationDimension: {
+            key: string;
+            label: string;
+            members: components["schemas"]["SquadOrientationMember"][] | null;
+            /** Format: double */
+            value: number | null;
+        };
+        SquadOrientationMember: {
+            gamertag?: string;
+            /** Format: double */
+            value: number | null;
+            xuid: string;
+        };
         SquadPageResponse: {
             selected_teammate?: components["schemas"]["SelectedTeammateData"];
             solo_stats: components["schemas"]["SquadBreakdownStats"];
@@ -14508,8 +14713,9 @@ export interface components {
             tracksTotal: number;
         };
         StartCampaignRequest: {
+            /** @description Key of a profile dimension: shooting, survival, duels, teamplay, objective or resources. */
             axis: string;
-            axis_kind: string;
+            /** @description Matches the cap is measured on: all (default), ranked or social. */
             playlist_group?: string;
         };
         StatsPageResponse: {
@@ -14547,25 +14753,6 @@ export interface components {
         };
         StreaksResponse: {
             items: components["schemas"]["StreakDTO"][] | null;
-        };
-        StyleSignature: {
-            /** Format: int64 */
-            first_death_count: number;
-            /** Format: int64 */
-            first_kill_count: number;
-            /** Format: double */
-            fkfd_ratio: number;
-            style_key?: string;
-        };
-        SuggestedChallenge: {
-            arc_id?: string;
-            description?: string;
-            /** Format: int64 */
-            historical_streak: number;
-            is_arc_step: boolean;
-            label?: string;
-            target_tier: string;
-            template_id: string;
         };
         Surface: {
             poly?: (number[] | null)[] | null;
@@ -17835,6 +18022,39 @@ export interface operations {
             };
         };
     };
+    getAdminMonitoringCoachTracking: {
+        parameters: {
+            query?: {
+                title?: string;
+                /** @description Period: 30d, 90d (default) or 12m */
+                period?: "30d" | "90d" | "12m";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachTracking"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getAdminMonitoringConvergence: {
         parameters: {
             query?: {
@@ -20080,47 +20300,6 @@ export interface operations {
             };
         };
     };
-    getActivityCalendar: {
-        parameters: {
-            query?: {
-                /** @description Fenêtre en jours (clampé 7..180, défaut 90) */
-                days?: string;
-            };
-            header?: never;
-            path: {
-                player_slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ActivityCalendar */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityCalendar"];
-                };
-            };
-            /** @description Joueur inconnu */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
     listPrestigeArcs: {
         parameters: {
             query?: {
@@ -20312,6 +20491,109 @@ export interface operations {
             };
         };
     };
+    getAscensionJourney: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated event kinds: objectif, arc, record, jalon, serie, palier, defi, niveau, cap. All kinds when absent. */
+                kinds?: string;
+                /** @description Maximum number of events (default 50, at most 200). */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                player_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AscensionJourney"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getPlayerAscensionProfile: {
+        parameters: {
+            query?: {
+                /** @description Analysis window; season starts at the current season start */
+                window?: "30d" | "90d" | "season" | "12m";
+                /** @description Match scope: every part of the profile except the next tiers is computed on the matches of this scope only */
+                scope?: "all" | "ranked" | "social";
+            };
+            header?: never;
+            path: {
+                player_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AscensionProfile"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAscensionProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AscensionProgress"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     startCampaign: {
         parameters: {
             query?: never;
@@ -20338,96 +20620,6 @@ export interface operations {
             };
             /** @description Axe invalide */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Une campagne est déjà active */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    getCampaignByID: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                player_slug: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Campagne */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImprovementCampaign"];
-                };
-            };
-            /** @description Campagne inconnue */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    abandonCampaign: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                player_slug: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Campagne abandonnée */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Campagne inconnue */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Campagne déjà terminée */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20564,68 +20756,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    getActiveCampaign: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                player_slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Campagne ou null */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImprovementCampaign"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    listEndedCampaigns: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                player_slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Liste des campagnes closes */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CampaignHistoryResponse"];
-                };
             };
             /** @description Error */
             default: {
@@ -24110,46 +24240,6 @@ export interface operations {
             };
         };
     };
-    getPlayerProfile: {
-        parameters: {
-            query?: {
-                window_days?: string;
-            };
-            header?: never;
-            path: {
-                player_slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PlayerProfile */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlayerProfile"];
-                };
-            };
-            /** @description Joueur inconnu */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
     listProgressionRecords: {
         parameters: {
             query?: {
@@ -24202,39 +24292,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    evaluateSquadChallenge: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
             };
             /** @description Error */
             default: {
@@ -24576,9 +24633,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SquadOrientation"];
                 };
             };
             /** @description Error */

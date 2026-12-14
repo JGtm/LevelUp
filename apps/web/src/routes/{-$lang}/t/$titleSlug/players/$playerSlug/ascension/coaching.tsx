@@ -1,13 +1,17 @@
 /**
- * Route /players/$playerSlug/ascension/coaching — tab "Entraînement".
- *
- * Couche coaching d'amélioration (cap du moment + proposals + campagne +
- * pistes de progression + leviers calibrés). Restructuration 4 onglets
- * (2026-07, DEC-3).
+ * Route /players/$playerSlug/ascension/coaching — ancienne adresse de l'onglet « Entraînement »,
+ * fusionné dans « Progresser ». Les paramètres de recherche sont conservés ; l'historique
+ * n'empile pas l'ancienne adresse.
  */
-import { createFileRoute } from '@tanstack/react-router'
-import { AscensionCoachingTab } from '@/features/ascension/AscensionCoachingTab'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/coaching')({
-  component: AscensionCoachingTab,
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser',
+      params,
+      search: true,
+      replace: true,
+    })
+  },
 })

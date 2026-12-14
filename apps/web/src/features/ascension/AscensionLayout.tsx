@@ -1,13 +1,10 @@
 /**
- * AscensionLayout — layout parent à 4 onglets de la section Ascension.
+ * AscensionLayout — layout parent des onglets de la section Ascension.
  *
- * Architecture (parcours utilisateur : qui je suis → ce que je vise →
- * comment progresser → ce que j'ai accompli) :
- *   /ascension               → tab "Profil" (index)
- *   /ascension/objectifs     → tab "Objectifs" (couche Prestige)
- *   /ascension/coaching      → tab "Entraînement"
- *   /ascension/realisations  → tab "Réalisations"
- *   /ascension/tactique      → tab "Tactique"
+ *   /ascension               → onglet « Profil » (index) : comment le joueur joue
+ *   /ascension/progresser    → onglet « Progresser » : sur quoi il travaille
+ *   /ascension/parcours      → onglet « Parcours » : ce qu'il a accompli
+ *   /ascension/tactique      → onglet « Tactique »
  *
  * L'en-tête (titre, chapeau), le bandeau d'astuces (`AscensionTipsBanner`, au-dessus de la barre
  * d'onglets) et la barre d'onglets sont posés au-dessus par `SectionHeader` (layout joueur), comme

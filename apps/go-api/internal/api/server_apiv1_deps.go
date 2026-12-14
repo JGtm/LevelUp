@@ -369,15 +369,15 @@ func buildPrestigeBundle(cfg *config.AppConfig, reg *wire.ServiceRegistry) *wire
 		reg.Resolve(), cfg.PrestigeEnabled); err != nil {
 		slog.Warn("prestige_bundle_init_failed", "err", err)
 	} else {
-		prestigeBundle = pb.WithSquadProfile(wire.NewSquadPerfProfileProvider(
+		prestigeBundle = pb.WithSquadProfile(wire.NewSquadDimensionsProvider(
 			func() ([]domain.PlayerSummary, error) { return cfg.LoadPlayers() },
-			reg.Resolve(),
-			titlePkg.DefaultSlug,
+			reg.AscensionService(),
 		))
 		// Phase 2 plan stabilisation 2026-05-22 : enregistrer le bundle sur
 		// le registry pour fermeture au shutdown (évite la fuite de refCount
 		// sur metadata.duckdb qui causait le verrou au hot-reload Air).
 		reg.WithPrestigeBundle(pb)
+		pb.WithNotifications(reg.NotificationsEmitter).WithPlayers(func() ([]domain.PlayerSummary, error) { return cfg.LoadPlayers() })
 	}
 	return prestigeBundle
 }

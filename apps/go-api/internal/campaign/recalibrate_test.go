@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// recalibrate_test.go — recalage au démarrage du départ des campagnes de l'axe Objectif.
+// recalibrate_test.go — mise en accord, au démarrage, des campagnes en cours avec la mesure des dimensions.
 
 // Fakes : le dépôt de service_test.go reçoit les deux méthodes de recalage.
 
@@ -85,20 +85,17 @@ func newRecalSamples() *windowSamples {
 
 func newRecalService(repo *fakeRepo) *Service { return NewService(repo, newRecalSamples()) }
 
-// Une campagne active ou en pause sur l'axe Objectif repart d'un départ mesuré avec la mesure courante,
-// évaluation vide ; une campagne close, ou sur un autre axe (radar ou LUSR), ne bouge pas ; la révision
-// est rangée.
-func TestApplyObjectiveAxisRev_RecaleLesCampagnesOuvertesDeLAxe(t *testing.T) {
+// Une campagne active ou en pause sur une dimension repart d'un départ mesuré avec la mesure courante,
+// évaluation vide ; une campagne close ne bouge pas ; la révision est rangée.
+func TestApplyMeasureRev_RecaleLesCampagnesOuvertes(t *testing.T) {
 	repo := newFakeRepo()
-	seedEvaluated(repo, "active", AxisObjective, AxisKindRadar, StatusActive)
-	seedEvaluated(repo, "paused", AxisObjective, AxisKindRadar, StatusPaused)
-	seedEvaluated(repo, "completed", AxisObjective, AxisKindRadar, StatusCompleted)
-	seedEvaluated(repo, "abandoned", AxisObjective, AxisKindRadar, StatusAbandoned)
-	seedEvaluated(repo, "combat", "combat", AxisKindRadar, StatusActive)
-	seedEvaluated(repo, "lusr", AxisObjective, AxisKindLUSRComponent, StatusActive)
+	seedEvaluated(repo, "active", "objective", AxisKindDimension, StatusActive)
+	seedEvaluated(repo, "paused", "shooting", AxisKindDimension, StatusPaused)
+	seedEvaluated(repo, "completed", "objective", AxisKindDimension, StatusCompleted)
+	seedEvaluated(repo, "abandoned", "objective", AxisKindDimension, StatusAbandoned)
 	store := &fakeRevisionStore{}
 
-	n, err := newRecalService(repo).ApplyObjectiveAxisRev(context.Background(), store, "u1", "halo", recalNow)
+	n, err := newRecalService(repo).ApplyMeasureRev(context.Background(), store, "u1", "halo", recalNow)
 	if err != nil || n != 2 {
 		t.Fatalf("n=%d err=%v, attendu 2 campagnes recalées sans erreur", n, err)
 	}
@@ -113,23 +110,59 @@ func TestApplyObjectiveAxisRev_RecaleLesCampagnesOuvertesDeLAxe(t *testing.T) {
 			t.Errorf("%s : évaluation non remise à vide : %+v", id, c)
 		}
 	}
-	for _, id := range []string{"completed", "abandoned", "combat", "lusr"} {
+	for _, id := range []string{"completed", "abandoned"} {
 		if c := repo.byID[id]; c.SnapshotValue != 40 || c.SnapshotSample != 12 || c.CurrentValueRaw == nil || !c.ProgressionConfirmed {
-			t.Errorf("%s : campagne modifiée alors qu'elle n'est pas concernée : %+v", id, c)
+			t.Errorf("%s : campagne close modifiée : %+v", id, c)
 		}
 	}
-	if store.rev != ObjectiveAxisRev || store.stores != 1 {
-		t.Errorf("révision rangée = %q (%d écriture), attendu %q (1)", store.rev, store.stores, ObjectiveAxisRev)
+	if store.rev != MeasureRev || store.stores != 1 {
+		t.Errorf("révision rangée = %q (%d écriture), attendu %q (1)", store.rev, store.stores, MeasureRev)
+	}
+}
+
+// Un cap d'une ancienne version (axe de radar ou composante de la note), actif ou en pause, est clos
+// (abandonné, avec une date de fin) sans être recalé : sa valeur n'est pas sur l'échelle d'une dimension.
+// Les caps déjà clos restent tels quels.
+func TestApplyMeasureRev_ClotLesCapsDUneAncienneVersion(t *testing.T) {
+	repo := newFakeRepo()
+	seedEvaluated(repo, "radar", "combat", AxisKindRadar, StatusActive)
+	seedEvaluated(repo, "lusr", "win_factor", AxisKindLUSRComponent, StatusPaused)
+	seedEvaluated(repo, "old", "survival", AxisKindRadar, StatusCompleted)
+	store := &fakeRevisionStore{}
+	w := newRecalSamples()
+
+	n, err := NewService(repo, w).ApplyMeasureRev(context.Background(), store, "u1", "halo", recalNow)
+	if err != nil || n != 2 {
+		t.Fatalf("n=%d err=%v, attendu 2 caps clos", n, err)
+	}
+	for _, id := range []string{"radar", "lusr"} {
+		c := repo.byID[id]
+		if c.Status != StatusAbandoned || c.EndedAt == nil || !c.EndedAt.Equal(recalNow) {
+			t.Errorf("%s : statut %q, fin %v ; attendu abandonné à %v", id, c.Status, c.EndedAt, recalNow)
+		}
+	}
+	if c := repo.byID["old"]; c.Status != StatusCompleted || c.EndedAt != nil {
+		t.Errorf("cap déjà clos modifié : %+v", c)
+	}
+	if len(repo.restarts) != 0 || len(w.calls) != 0 {
+		t.Errorf("recalages = %v, mesures lues = %v ; un cap clos n'est ni recalé ni mesuré", repo.restarts, w.calls)
+	}
+	if store.rev != MeasureRev {
+		t.Errorf("révision rangée = %q, attendu %q", store.rev, MeasureRev)
+	}
+	// Idempotent : un second démarrage, révision rangée, ne touche plus à rien.
+	if n, err := NewService(repo, w).ApplyMeasureRev(context.Background(), store, "u1", "halo", recalNow); n != 0 || err != nil {
+		t.Errorf("second passage : n=%d err=%v, attendu 0, nil", n, err)
 	}
 }
 
 // Une fois la révision rangée, un second passage ne touche à rien : l'évaluation faite depuis reste.
-func TestApplyObjectiveAxisRev_SecondPassageNeFaitRien(t *testing.T) {
+func TestApplyMeasureRev_SecondPassageNeFaitRien(t *testing.T) {
 	repo := newFakeRepo()
-	seedEvaluated(repo, "active", AxisObjective, AxisKindRadar, StatusActive)
+	seedEvaluated(repo, "active", "objective", AxisKindDimension, StatusActive)
 	store := &fakeRevisionStore{}
 	svc := newRecalService(repo)
-	if _, err := svc.ApplyObjectiveAxisRev(context.Background(), store, "u1", "halo", recalNow); err != nil {
+	if _, err := svc.ApplyMeasureRev(context.Background(), store, "u1", "halo", recalNow); err != nil {
 		t.Fatal(err)
 	}
 	raw := 55.0
@@ -137,7 +170,7 @@ func TestApplyObjectiveAxisRev_SecondPassageNeFaitRien(t *testing.T) {
 	c.CurrentValueRaw = &raw // évaluation postérieure au recalage
 	repo.byID["active"] = c
 
-	n, err := svc.ApplyObjectiveAxisRev(context.Background(), store, "u1", "halo", recalNow)
+	n, err := svc.ApplyMeasureRev(context.Background(), store, "u1", "halo", recalNow)
 	if err != nil || n != 0 {
 		t.Fatalf("second passage : n=%d err=%v, attendu 0, nil", n, err)
 	}
@@ -151,25 +184,25 @@ func TestApplyObjectiveAxisRev_SecondPassageNeFaitRien(t *testing.T) {
 }
 
 // Un joueur sans campagne sur l'axe reçoit quand même la révision (rien à retenter au prochain démarrage).
-func TestApplyObjectiveAxisRev_SansCampagneRangeLaRevision(t *testing.T) {
+func TestApplyMeasureRev_SansCampagneRangeLaRevision(t *testing.T) {
 	store := &fakeRevisionStore{}
-	n, err := newRecalService(newFakeRepo()).ApplyObjectiveAxisRev(context.Background(), store, "u1", "halo", recalNow)
-	if err != nil || n != 0 || store.rev != ObjectiveAxisRev {
-		t.Fatalf("n=%d err=%v rev=%q, attendu 0, nil, %q", n, err, store.rev, ObjectiveAxisRev)
+	n, err := newRecalService(newFakeRepo()).ApplyMeasureRev(context.Background(), store, "u1", "halo", recalNow)
+	if err != nil || n != 0 || store.rev != MeasureRev {
+		t.Fatalf("n=%d err=%v rev=%q, attendu 0, nil, %q", n, err, store.rev, MeasureRev)
 	}
 }
 
 // Un échec d'écriture sur une campagne n'arrête pas les autres, est rendu, et ne range pas la révision :
 // le prochain démarrage retente.
-func TestApplyObjectiveAxisRev_EchecNeRangePasLaRevision(t *testing.T) {
+func TestApplyMeasureRev_EchecNeRangePasLaRevision(t *testing.T) {
 	repo := newFakeRepo()
-	seedEvaluated(repo, "a", AxisObjective, AxisKindRadar, StatusActive)
-	seedEvaluated(repo, "b", AxisObjective, AxisKindRadar, StatusPaused)
+	seedEvaluated(repo, "a", "objective", AxisKindDimension, StatusActive)
+	seedEvaluated(repo, "b", "objective", AxisKindDimension, StatusPaused)
 	boom := errors.New("écriture refusée")
 	repo.restartErr = map[string]error{"a": boom}
 	store := &fakeRevisionStore{}
 
-	n, err := newRecalService(repo).ApplyObjectiveAxisRev(context.Background(), store, "u1", "halo", recalNow)
+	n, err := newRecalService(repo).ApplyMeasureRev(context.Background(), store, "u1", "halo", recalNow)
 	if !errors.Is(err, boom) || n != 1 {
 		t.Fatalf("n=%d err=%v, attendu 1 campagne recalée et l'erreur d'écriture", n, err)
 	}
@@ -180,11 +213,11 @@ func TestApplyObjectiveAxisRev_EchecNeRangePasLaRevision(t *testing.T) {
 }
 
 // Une liste des campagnes illisible rend l'erreur sans ranger la révision.
-func TestApplyObjectiveAxisRev_ListeIllisible(t *testing.T) {
+func TestApplyMeasureRev_ListeIllisible(t *testing.T) {
 	repo := newFakeRepo()
 	repo.listErr = errors.New("base illisible")
 	store := &fakeRevisionStore{}
-	if _, err := newRecalService(repo).ApplyObjectiveAxisRev(context.Background(), store, "u1", "halo", recalNow); err == nil {
+	if _, err := newRecalService(repo).ApplyMeasureRev(context.Background(), store, "u1", "halo", recalNow); err == nil {
 		t.Fatal("erreur attendue")
 	}
 	if store.rev != "" {
@@ -194,24 +227,24 @@ func TestApplyObjectiveAxisRev_ListeIllisible(t *testing.T) {
 
 // Le recalage lit, pour chaque campagne, la fenêtre de départ de son démarrage puis la fenêtre depuis le
 // départ : mêmes bornes que StartCampaign et l'évaluation (dates écrites en dur).
-func TestApplyObjectiveAxisRev_FenetresDeLecture(t *testing.T) {
+func TestApplyMeasureRev_FenetresDeLecture(t *testing.T) {
 	repo := newFakeRepo()
-	seedEvaluated(repo, "active", AxisObjective, AxisKindRadar, StatusActive)
+	seedEvaluated(repo, "active", "objective", AxisKindDimension, StatusActive)
 	w := newRecalSamples()
 
-	if _, err := NewService(repo, w).ApplyObjectiveAxisRev(context.Background(), &fakeRevisionStore{}, "u1", "halo", recalNow); err != nil {
+	if _, err := NewService(repo, w).ApplyMeasureRev(context.Background(), &fakeRevisionStore{}, "u1", "halo", recalNow); err != nil {
 		t.Fatal(err)
 	}
 	wantCalls(t, w.calls, recalStartWindow, recalSinceWindow)
 }
 
 // Plus de 100 échantillons dans la fenêtre de départ : le recalage garde les 100 derniers.
-func TestApplyObjectiveAxisRev_PlafondA100(t *testing.T) {
+func TestApplyMeasureRev_PlafondA100(t *testing.T) {
 	repo := newFakeRepo()
-	seedEvaluated(repo, "active", AxisObjective, AxisKindRadar, StatusActive)
+	seedEvaluated(repo, "active", "objective", AxisKindDimension, StatusActive)
 	w := &windowSamples{byWindow: map[window][]float64{recalStartWindow: sequence(150)}}
 
-	if _, err := NewService(repo, w).ApplyObjectiveAxisRev(context.Background(), &fakeRevisionStore{}, "u1", "halo", recalNow); err != nil {
+	if _, err := NewService(repo, w).ApplyMeasureRev(context.Background(), &fakeRevisionStore{}, "u1", "halo", recalNow); err != nil {
 		t.Fatal(err)
 	}
 	if c := repo.byID["active"]; c.SnapshotSample != 100 || c.SnapshotValue != 100.5 {
@@ -222,12 +255,12 @@ func TestApplyObjectiveAxisRev_PlafondA100(t *testing.T) {
 // Sans aucun match mesuré dans la fenêtre, le recalage écrit un départ NON MESURÉ (zéro échantillon) :
 // l'ancien départ chiffré ne survit pas, et le 0 qui l'accompagne ne se lit pas comme une mesure
 // (StartMeasured faux, aucun écart chiffré).
-func TestApplyObjectiveAxisRev_SansMatchMesureDepartNonMesure(t *testing.T) {
+func TestApplyMeasureRev_SansMatchMesureDepartNonMesure(t *testing.T) {
 	repo := newFakeRepo()
-	seedEvaluated(repo, "active", AxisObjective, AxisKindRadar, StatusActive)
+	seedEvaluated(repo, "active", "objective", AxisKindDimension, StatusActive)
 	store := &fakeRevisionStore{}
 
-	n, err := NewService(repo, &windowSamples{}).ApplyObjectiveAxisRev(context.Background(), store, "u1", "halo", recalNow)
+	n, err := NewService(repo, &windowSamples{}).ApplyMeasureRev(context.Background(), store, "u1", "halo", recalNow)
 	if err != nil || n != 1 {
 		t.Fatalf("n=%d err=%v, attendu 1 campagne recalée", n, err)
 	}
@@ -241,32 +274,7 @@ func TestApplyObjectiveAxisRev_SansMatchMesureDepartNonMesure(t *testing.T) {
 	if c.Delta() != nil {
 		t.Errorf("écart chiffré contre un départ non mesuré : %v", *c.Delta())
 	}
-	if store.rev != ObjectiveAxisRev {
-		t.Errorf("révision rangée = %q, attendu %q", store.rev, ObjectiveAxisRev)
-	}
-}
-
-// Un titre sans statistiques d'objectif (capacité match.objective.stats absente) n'a rien à recaler : sa
-// campagne sur l'axe n'est pas réécrite à 0 sur 0, la révision est rangée et aucune mesure n'est lue.
-func TestApplyObjectiveAxisRev_TitreSansStatistiquesDObjectif(t *testing.T) {
-	repo := newFakeRepo()
-	seedEvaluated(repo, "active", AxisObjective, AxisKindRadar, StatusActive)
-	w := newRecalSamples()
-	store := &fakeRevisionStore{}
-
-	n, err := NewService(repo, w).WithObjectiveMeasure(false).
-		ApplyObjectiveAxisRev(context.Background(), store, "u1", "halo", recalNow)
-	if err != nil || n != 0 {
-		t.Fatalf("n=%d err=%v, attendu 0, nil", n, err)
-	}
-	c := repo.byID["active"]
-	if c.SnapshotValue != 40 || c.SnapshotSample != 12 || c.CurrentValueRaw == nil || !c.ProgressionConfirmed {
-		t.Errorf("campagne réécrite alors que le titre ne mesure pas l'axe : %+v", c)
-	}
-	if len(repo.restarts) != 0 || len(w.calls) != 0 {
-		t.Errorf("recalages = %v, mesures lues = %v, attendu aucun", repo.restarts, w.calls)
-	}
-	if store.rev != ObjectiveAxisRev {
-		t.Errorf("révision rangée = %q, attendu %q", store.rev, ObjectiveAxisRev)
+	if store.rev != MeasureRev {
+		t.Errorf("révision rangée = %q, attendu %q", store.rev, MeasureRev)
 	}
 }

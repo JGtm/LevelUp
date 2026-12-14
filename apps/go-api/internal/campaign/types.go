@@ -1,18 +1,17 @@
-// Package campaign — ImprovementCampaign V1 (PLAN_PLAYER_PROFILE_ASCENSION §4.5).
+// Package campaign — la campagne d'amélioration, le « cap » du joueur.
 //
-// Une campagne d'amélioration est un mini-objectif personnel volontaire sur
-// 1 axe (radar 6 axes OU 1 des 8 composantes LUSR). Pas de deadline, pas de
-// pénalité. La progression visible est sa propre récompense.
+// Un cap est un objectif personnel volontaire sur UNE des six dimensions du profil (playerdims) : tir,
+// survie, duels, jeu d'équipe, objectif, ressources. Pas de deadline, pas de pénalité. La progression
+// visible est sa propre récompense. Opt-in, jamais imposé ; pause, abandon et clôture sont libres. La
+// valeur de la dimension est mesurée par match comme sur le Profil (SampleProvider).
 //
-// Principe clé : opt-in, jamais imposé. Pause/abandon/clôture libres.
-//
-// Cf. plan §4.5 — 5 raffinements algorithmiques :
+// Raffinements algorithmiques :
 //
 //	R1 : delta lissé LOWESS (pas brut)
 //	R2 : phrasing strict — pas de causalité revendiquée
-//	R3 : filtre playlist optionnel
+//	R3 : périmètre du cap (tous les matchs, classés, hors classé)
 //	R4 : test Mann-Whitney U pour milestone "progression confirmée"
-//	R5 : auto-suggestion de clôture (jamais auto-fermeture)
+//	R5 : auto-suggestion de clôture sur plateau (jamais auto-fermeture)
 package campaign
 
 import "time"
@@ -42,14 +41,14 @@ func (s CampaignStatus) Valid() bool {
 	return false
 }
 
-// AxisKind différencie un axe radar (1 des 6 narrative) d'une composante LUSR
-// (1 des 8 du composite_score). Le tracking sera différent selon le kind :
-//
-//   - radar          : moyenne d'un raw axis (combat, survival, …) post-snapshot
-//   - lusr_component : moyenne d'une composante composite (kills_vs_expected, …)
+// AxisKind est le genre d'axe rangé avec la campagne. Un cap se pose sur une dimension du profil
+// (AxisKindDimension) ; les deux autres genres sont ceux des caps d'une ancienne version (axes d'un radar
+// abandonné, composantes de la note), que le démarrage clôt et que seul l'historique relit.
 type AxisKind string
 
 const (
+	AxisKindDimension AxisKind = "dimension"
+	// AxisKindRadar et AxisKindLUSRComponent : genres des caps clos d'une ancienne version.
 	AxisKindRadar         AxisKind = "radar"
 	AxisKindLUSRComponent AxisKind = "lusr_component"
 )
@@ -62,7 +61,7 @@ type ImprovementCampaign struct {
 	UserID               string         `json:"user_id"`
 	TitleSlug            string         `json:"title_slug"`
 	Axis                 string         `json:"axis"`
-	AxisKind             AxisKind       `json:"axis_kind"`
+	AxisKind             AxisKind       `json:"-"`
 	StartedAt            time.Time      `json:"started_at"`
 	EndedAt              *time.Time     `json:"ended_at,omitempty"`
 	Status               CampaignStatus `json:"status"`
@@ -77,18 +76,17 @@ type ImprovementCampaign struct {
 	ProgressionConfirmed bool           `json:"progression_confirmed"`
 	AutoClosureSuggested bool           `json:"auto_closure_suggested"`
 	AutoClosureReason    string         `json:"auto_closure_reason,omitempty"`
-
-	// LinkedChallengeIDs : défis tagués campaign_id = this.ID. Hydraté à la
-	// demande (GET /campaigns/{id}). Vide en lecture liste.
-	LinkedChallengeIDs []string `json:"linked_challenge_ids,omitempty"`
 }
 
 // startParams rend les paramètres de mesure de l'axe de la campagne (ceux de son StartCampaign).
 func (c *ImprovementCampaign) startParams() StartParams {
 	return StartParams{
-		UserID: c.UserID, TitleSlug: c.TitleSlug, Axis: c.Axis, AxisKind: c.AxisKind, PlaylistGroup: c.PlaylistGroup,
+		UserID: c.UserID, TitleSlug: c.TitleSlug, Axis: c.Axis, PlaylistGroup: c.PlaylistGroup,
 	}
 }
+
+// IsLegacy dit si la campagne vient d'une ancienne version : son axe n'est pas une dimension du profil.
+func (c *ImprovementCampaign) IsLegacy() bool { return c.AxisKind != AxisKindDimension }
 
 // IsActive retourne true si la campagne est en cours.
 func (c *ImprovementCampaign) IsActive() bool { return c.Status == StatusActive }
@@ -138,9 +136,13 @@ const MinMatchesForMannWhitney = 20
 const MannWhitneyThreshold = 0.05
 
 // LOWESSAlpha est le paramètre de lissage utilisé pour le delta.
-// Aligné sur profile.LOWESSAlpha (0.3 = fenêtre ~30%).
+// 0.3 = fenêtre d'environ 30 % de la série.
 const LOWESSAlpha = 0.3
 
 // PlateauWindowDays est la durée sans variation significative au-delà de
 // laquelle on suggère la clôture (cf. R5).
 const PlateauWindowDays = 60
+
+// PlateauMaxDelta est l'écart, en points de la dimension (de 0 à 100), sous lequel la courbe lissée n'a pas
+// bougé depuis le départ.
+const PlateauMaxDelta = 1.0

@@ -31,6 +31,9 @@ type FormMode = 'hybride' | 'libre' | 'automatique'
 interface CreateChallengeFormProps {
   userId: string
   titleSlug: string
+  /** Arc auquel rattacher l'objectif créé (étape de l'arc, à la place `position`). */
+  arcId?: string
+  position?: number
   onSuccess?: () => void
   onCancel?: () => void
 }
@@ -38,9 +41,12 @@ interface CreateChallengeFormProps {
 export function CreateChallengeForm({
   userId,
   titleSlug,
+  arcId,
+  position,
   onSuccess,
   onCancel,
 }: CreateChallengeFormProps) {
+  const arc = { arcId, position }
   const [mode, setMode] = useState<FormMode>('hybride')
   const locale = useAppShellStore((s) => s.locale)
   const t = getPrestigeText(locale)
@@ -70,13 +76,13 @@ export function CreateChallengeForm({
       </div>
 
       {mode === 'libre' && (
-        <FreeForm userId={userId} titleSlug={titleSlug} onSuccess={onSuccess} />
+        <FreeForm userId={userId} titleSlug={titleSlug} {...arc} onSuccess={onSuccess} />
       )}
       {mode === 'hybride' && (
-        <HybridForm userId={userId} titleSlug={titleSlug} onSuccess={onSuccess} />
+        <HybridForm userId={userId} titleSlug={titleSlug} {...arc} onSuccess={onSuccess} />
       )}
       {mode === 'automatique' && (
-        <AutoForm userId={userId} titleSlug={titleSlug} onSuccess={onSuccess} />
+        <AutoForm userId={userId} titleSlug={titleSlug} {...arc} onSuccess={onSuccess} />
       )}
     </div>
   )
@@ -107,7 +113,8 @@ function MetricOption({ value }: { value: string }) {
 
 // ─── Mode libre : tous les champs ───
 
-function FreeForm({ userId, titleSlug, onSuccess }: TabFormProps) {
+function FreeForm(props: TabFormProps) {
+  const { userId, titleSlug, onSuccess } = props
   const locale = useAppShellStore((s) => s.locale)
   const t = getPrestigeText(locale)
   const [metric, setMetric] = useState(PRESTIGE_METRIC_OPTIONS[0])
@@ -125,6 +132,7 @@ function FreeForm({ userId, titleSlug, onSuccess }: TabFormProps) {
     const body: CreateChallengeBody = {
       user_id: userId,
       title_slug: titleSlug,
+      ...arcFields(props),
       metric,
       target: parseFloat(target),
       window_type: windowType,
@@ -216,7 +224,8 @@ function FreeForm({ userId, titleSlug, onSuccess }: TabFormProps) {
 
 // ─── Mode hybride : template + ajustement ───
 
-function HybridForm({ userId, titleSlug, onSuccess }: TabFormProps) {
+function HybridForm(props: TabFormProps) {
+  const { userId, titleSlug, onSuccess } = props
   const locale = useAppShellStore((s) => s.locale)
   const t = getPrestigeText(locale)
   const { data, isLoading } = useSuggestedTemplates(userId, titleSlug, 5)
@@ -251,6 +260,7 @@ function HybridForm({ userId, titleSlug, onSuccess }: TabFormProps) {
     const body: CreateChallengeBody = {
       user_id: userId,
       title_slug: titleSlug,
+      ...arcFields(props),
       template_id: selected.id,
       metric: selected.metric,
       target: parseFloat(customTarget) || selected.heroic_target,
@@ -324,7 +334,8 @@ function HybridForm({ userId, titleSlug, onSuccess }: TabFormProps) {
 
 // ─── Mode automatique : 3 propositions ───
 
-function AutoForm({ userId, titleSlug, onSuccess }: TabFormProps) {
+function AutoForm(props: TabFormProps) {
+  const { userId, titleSlug, onSuccess } = props
   const locale = useAppShellStore((s) => s.locale)
   const t = getPrestigeText(locale)
   const { data, isLoading } = useSuggestedTemplates(userId, titleSlug, 3)
@@ -340,6 +351,7 @@ function AutoForm({ userId, titleSlug, onSuccess }: TabFormProps) {
     const body: CreateChallengeBody = {
       user_id: userId,
       title_slug: titleSlug,
+      ...arcFields(props),
       template_id: tpl.id,
       metric: tpl.metric,
       target: tpl.heroic_target,
@@ -392,7 +404,14 @@ function AutoForm({ userId, titleSlug, onSuccess }: TabFormProps) {
 interface TabFormProps {
   userId: string
   titleSlug: string
+  arcId?: string
+  position?: number
   onSuccess?: () => void
+}
+
+/** Champs du corps qui rattachent l'objectif à un arc ; rien sans arc. */
+function arcFields({ arcId, position }: Pick<TabFormProps, 'arcId' | 'position'>): Pick<CreateChallengeBody, 'arc_id' | 'position'> {
+  return arcId ? { arc_id: arcId, position } : {}
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

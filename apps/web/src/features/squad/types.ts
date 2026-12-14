@@ -9,5 +9,3 @@
 /** Comparaison du score d'un joueur vs la moyenne squad. */
 export type PlayerScoreComparison = 'above' | 'below' | 'near'
 
-/** Label qualitatif d'un score (couleur via tokens CSS). */
-export type PlayerScoreLabel = 'excellent' | 'good' | 'average' | 'poor' | 'bad'

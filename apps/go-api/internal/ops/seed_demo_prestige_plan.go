@@ -24,6 +24,7 @@ import (
 	"math"
 	"time"
 
+	"levelup/go-api/internal/analysis/playerdims"
 	"levelup/go-api/internal/campaign"
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/prestige"
@@ -282,14 +283,14 @@ func buildDemoCampaigns(st demoCorpusStats) []demoPrestigeCampaign {
 	ended := demoNotBefore(st.Last.Add(-96*time.Hour), st.First)
 	return []demoPrestigeCampaign{
 		{
-			ID: "demo-campaign-accuracy", Axis: "accuracy", AxisKind: "metric",
-			Status: campaign.StatusActive, StartedAt: st.First, SnapshotValue: 0.42, SnapshotN: 20,
-			CurrentValue: 0.46, MatchesSince: st.Matches / 2,
+			ID: "demo-campaign-accuracy", Axis: "shooting", AxisKind: string(campaign.AxisKindDimension),
+			Status: campaign.StatusActive, StartedAt: st.First, SnapshotValue: 46, SnapshotN: 20,
+			CurrentValue: 54, MatchesSince: st.Matches / 2,
 		},
 		{
-			ID: "demo-campaign-kda", Axis: "kda", AxisKind: "metric",
+			ID: "demo-campaign-kda", Axis: "survival", AxisKind: string(campaign.AxisKindDimension),
 			Status: campaign.StatusCompleted, StartedAt: st.First, EndedAt: &ended,
-			SnapshotValue: 1.10, SnapshotN: 20, CurrentValue: 1.45,
+			SnapshotValue: 44, SnapshotN: 20, CurrentValue: 58,
 			MatchesSince: st.Matches, Confirmed: true,
 		},
 	}
@@ -309,6 +310,10 @@ func validateDemoCampaigns(campaigns []demoPrestigeCampaign) error {
 			return fmt.Errorf("campagne démo %s : statut %q hors énum "+
 				"(active|paused|completed|abandoned) — la ligne serait écrite puis "+
 				"jamais servie par CampaignRepo", c.ID, c.Status)
+		}
+		if !playerdims.IsDimension(c.Axis) || campaign.AxisKind(c.AxisKind) != campaign.AxisKindDimension {
+			return fmt.Errorf("campagne démo %s : axe %q (genre %q) n'est pas une dimension du profil — "+
+				"le démarrage clôt un cap d'une ancienne version", c.ID, c.Axis, c.AxisKind)
 		}
 	}
 	return nil

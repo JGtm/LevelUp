@@ -98,6 +98,27 @@ func TestValidateDemoCampaigns_RejectsUnknownStatus(t *testing.T) {
 	}
 }
 
+// Les caps de la démo portent une dimension du profil : un axe ou un genre d'une ancienne version serait clos
+// au démarrage, et la page Progresser n'aurait plus de cap.
+func TestValidateDemoCampaigns_RequiresAProfileDimension(t *testing.T) {
+	ok := demoPrestigeCampaign{ID: "c", Axis: "duels", AxisKind: string(campaign.AxisKindDimension), Status: campaign.StatusActive}
+	if err := validateDemoCampaigns([]demoPrestigeCampaign{ok}); err != nil {
+		t.Fatalf("cap sur les duels refusé : %v", err)
+	}
+	for _, bad := range []demoPrestigeCampaign{
+		{ID: "c", Axis: "accuracy", AxisKind: "metric", Status: campaign.StatusActive},
+		{ID: "c", Axis: "combat", AxisKind: string(campaign.AxisKindRadar), Status: campaign.StatusActive},
+		{ID: "c", Axis: "duels", AxisKind: string(campaign.AxisKindRadar), Status: campaign.StatusActive},
+	} {
+		if err := validateDemoCampaigns([]demoPrestigeCampaign{bad}); err == nil {
+			t.Errorf("cap %s/%s accepté", bad.Axis, bad.AxisKind)
+		}
+	}
+	if err := validateDemoCampaigns(testDemoPlan(t).Campaigns); err != nil {
+		t.Errorf("caps du plan de démo : %v", err)
+	}
+}
+
 // TestDemoPrestigePlan_ArcsAndObjectivesConsistent : chaque objectif référence un
 // arc DÉCLARÉ (ou aucun) ; un arc complété n'a que des étapes terminales ; l'arc
 // en cours a au moins une étape acquise ET une étape en cours (progression visible).

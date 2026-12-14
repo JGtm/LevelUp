@@ -132,6 +132,23 @@ Le CSR est une valeur de l'API : il n'est pas calculé ici.
 
 Le décodage du film est dans la brique `halo-infinite-film-decoder` (façade `decfilm`, ADR 0034), pas dans `analysis/`. Les temps forts issus du film : `internal/games/halo_infinite/film_highlight_events.go`.
 
+## Profil Ascension, coach, objectifs d'escouade
+
+| Chemin | Contenu |
+|---|---|
+| `playerdims/` | catalogue des mesures (`Catalog`), position d'une valeur parmi les humains d'un match (`RankPosition`), profil par dimensions, points forts et à travailler (`Build`), fenêtres (`ResolveRange`, `SelectMatches`, `PreviousMatches`), périmètres (`FilterByScope`), évolution (`History`, `HistorySliceCount`), garde-fou de validité (`CheckValidity`, `Served`) |
+| `duelfacts/` | bouclier au début d'un duel perdu, part des frags isolés (`LostDuelShield`, `IsolatedKillShare`) |
+| `weapon_range_quartiles.go` | distance des frags par arme, médiane et intervalle interquartile (`WeaponKillQuartiles`) |
+| `internal/prestige/reach.go` | règle de portée 3 à 12 sur 20 (`Reach.Acceptable`), commune au coach personnel et au coach d'escouade |
+| `internal/prestige/squad_success.go`, `squad_reach_session.go` | réussite d'un objectif d'escouade (les inscrits), portée d'un objectif cumulatif par session commune |
+| `internal/prestige/squad_dimensions.go` | orientation d'escouade sur les six dimensions (`BuildSquadOrientation`) |
+| `internal/prestige/direction.go`, `stretch.go` | sens d'une cible (`MetricDirection`, tiré du catalogue des mesures : `Reached`, `Progress`, `Harder`), plancher d'échelle d'une cible « au plus » (`MetricFloor`), effort d'une cible dans son sens (`StretchFor`) ; une cible « au plus » ne se cumule pas |
+| `internal/prestige/streak_bonus.go` | bonus de série crédité à la réussite d'un objectif, d'un arc ou d'un objectif d'escouade |
+| `internal/progression/coachadvisor/` | signaux du profil (`SignalsFromProfile`), preuve de portée, cibles en valeur, non-répétition |
+| `internal/progression/lusrread/` | lectures de la note LUSR pour le coach, les campagnes et l'orientation d'escouade (a remplacé `progression/profile`) |
+
+Avant d'ajouter une mesure : la déclarer au catalogue de `playerdims` ; une mesure nouvelle porte `Guarded` et n'est servie qu'avec un verdict favorable (`levelup ascension-validity`).
+
 ## Accueil, monde, carrière
 
 | Chemin | Contenu |

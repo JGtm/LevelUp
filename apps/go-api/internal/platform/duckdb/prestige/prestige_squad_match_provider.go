@@ -41,6 +41,7 @@ type PlaylistTranslator func(ctx context.Context, playlistIDs []string) (map[str
 // d'escouade.
 type PrestigeSquadMatchProvider struct {
 	reader             duckdb.SharedReader
+	resolver           metricResolver     // mesure des métriques (table de prestige_metric_expr.go)
 	translateModes     ModeTranslator     // optionnel : résolution FR des modes de l'indice escouade
 	translatePlaylists PlaylistTranslator // optionnel : résolution FR des playlists par id (comble le trou name_fr vide)
 }
@@ -49,6 +50,14 @@ type PrestigeSquadMatchProvider struct {
 // (passer pdb.SharedReadDB() côté caller, comme HaloBaselineProvider).
 func NewPrestigeSquadMatchProvider(reader duckdb.SharedReader) *PrestigeSquadMatchProvider {
 	return &PrestigeSquadMatchProvider{reader: reader}
+}
+
+// WithMedalIDResolver injecte la résolution des noms de médailles (`medal:Overkill`) vers leur
+// identifiant, comme HaloBaselineProvider.WithMedalIDResolver. Sans elle, une métrique de médaille
+// n'est pas mesurable. Chaînable.
+func (p *PrestigeSquadMatchProvider) WithMedalIDResolver(fn MedalIDResolver) *PrestigeSquadMatchProvider {
+	p.resolver = metricResolver{medalIDs: fn}
+	return p
 }
 
 // WithModeTranslator injecte la résolution FR canonique des modes de l'indice
@@ -74,17 +83,38 @@ func (p *PrestigeSquadMatchProvider) WithPlaylistTranslator(fn PlaylistTranslato
 
 var _ prestige.SquadMatchProvider = (*PrestigeSquadMatchProvider)(nil)
 
+// SupportsMetric : la métrique est mesurable quand elle a une expression de calcul (même table que
+// l'évaluation des objectifs perso).
+func (p *PrestigeSquadMatchProvider) SupportsMetric(metric string) bool {
+	return metricIsMeasurable(metric)
+}
+
 // SquadMatchMetrics retourne les `limit` derniers matchs où tout le roster a
 // joué (start_time >= since), chacun avec ses participants (Xuids) + la métrique
 // par membre (Values). since borne le bas (created_at du défi + fenêtre) — un
 // since zéro désactive la borne.
 func (p *PrestigeSquadMatchProvider) SquadMatchMetrics(ctx context.Context, rosterXUIDs []string, titleSlug, metric string, limit int, since time.Time) ([]prestige.SquadMatchMetric, error) {
-	if len(rosterXUIDs) == 0 {
+	byMetric, err := p.SquadMatchMetricsFor(ctx, rosterXUIDs, titleSlug, []string{metric}, limit, since)
+	if err != nil {
+		return nil, err
+	}
+	return byMetric[metric], nil
+}
+
+// SquadMatchMetricsFor lit une fois les matchs communs du roster puis mesure chaque métrique mesurable sur ces
+// matchs ; une métrique non mesurable n'a pas d'entrée (pas d'évaluation possible).
+func (p *PrestigeSquadMatchProvider) SquadMatchMetricsFor(ctx context.Context, rosterXUIDs []string, titleSlug string, metrics []string, limit int, since time.Time) (map[string][]prestige.SquadMatchMetric, error) {
+	if len(rosterXUIDs) == 0 || len(metrics) == 0 {
 		return nil, nil
 	}
-	col := mapMetricToColumn(metric)
-	if col == "" {
-		return nil, nil // métrique non mappée → pas d'évaluation possible
+	specs := make(map[string]metricSpec, len(metrics))
+	for _, metric := range metrics {
+		if spec, ok := p.resolver.resolve(ctx, titleSlug, metric); ok {
+			specs[metric] = spec
+		}
+	}
+	if len(specs) == 0 {
+		return nil, nil
 	}
 	if limit <= 0 {
 		limit = 50
@@ -108,7 +138,15 @@ func (p *PrestigeSquadMatchProvider) SquadMatchMetrics(ctx context.Context, rost
 	if len(candidates) == 0 {
 		return nil, nil
 	}
-	return p.participantsWithMetric(ctx, db, candidates, col)
+	out := make(map[string][]prestige.SquadMatchMetric, len(specs))
+	for metric, spec := range specs {
+		matches, err := p.participantsWithMetric(ctx, db, candidates, spec)
+		if err != nil {
+			return nil, err
+		}
+		out[metric] = matches
+	}
+	return out, nil
 }
 
 // candidateQuery : paramètres de candidateMatches (au plus 5 paramètres, CLAUDE.md n°5).
@@ -160,15 +198,34 @@ func (p *PrestigeSquadMatchProvider) candidateMatches(ctx context.Context, db *s
 }
 
 // participantsWithMetric retourne, pour les matchs donnés, TOUS les participants
-// + la valeur de la colonne métrique par xuid.
-func (p *PrestigeSquadMatchProvider) participantsWithMetric(ctx context.Context, db *sql.DB, matchIDs []string, col string) ([]prestige.SquadMatchMetric, error) {
-	q := fmt.Sprintf(`
-		SELECT mp.match_id, mp.xuid, COALESCE(CAST(%s AS DOUBLE), 0)
-		FROM match_participants mp
-		WHERE mp.match_id IN (%s)
-	`, col, sqlInPlaceholders(len(matchIDs)))
+// + la valeur de la métrique par xuid (0 là où la valeur n'existe pas : attendus inconnus,
+// aucune mort…). Pour un agrégat (cartes, modes), la valeur d'un match est 1 à la première
+// apparition de la clé pour ce joueur dans les matchs lus.
+func (p *PrestigeSquadMatchProvider) participantsWithMetric(ctx context.Context, db *sql.DB, matchIDs []string, spec metricSpec) ([]prestige.SquadMatchMetric, error) {
+	placeholders := sqlInPlaceholders(len(matchIDs))
+	value := spec.valueSQL()
+	if spec.aggregate() {
+		value = spec.firstSeenSQL(duckdb.StartTimeCanonicalSQL("mr"), "mp.xuid, ")
+	}
+	if spec.guard != "" {
+		value = "CASE WHEN " + spec.guard + " THEN " + value + " ELSE 0 END"
+	}
+	q := "SELECT mp.match_id, mp.xuid, COALESCE(" + value + ", 0), " + duckdb.StartTimeCanonicalSQL("mr") +
+		" FROM match_participants mp JOIN match_registry mr ON mr.match_id = mp.match_id" +
+		spec.filmJoinSQL("mp.match_id", "mp.xuid") +
+		spec.medalJoinSQL(placeholders, "mp.match_id", "mp.xuid") +
+		" WHERE mp.match_id IN (" + placeholders + ")"
+	if spec.film != nil {
+		q = "WITH " + strings.TrimSuffix(spec.filmCTE(), ", ") + " " + q
+	}
+	args := toAnyArgs(matchIDs)
+	if len(spec.medalIDs) > 0 {
+		args = append(append([]any{}, args...), args...) // une liste pour la jointure des médailles, une pour le filtre
+	}
+	// Un participant sans la valeur du film n'a pas de ligne : il n'est pas mesuré, jamais compté 0.
+	args = append(spec.filmArgs(matchIDs), args...)
 
-	rows, err := db.QueryContext(ctx, q, toAnyArgs(matchIDs)...)
+	rows, err := db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, fmt.Errorf("PrestigeSquadMatchProvider.participantsWithMetric: %w", err)
 	}
@@ -179,12 +236,13 @@ func (p *PrestigeSquadMatchProvider) participantsWithMetric(ctx context.Context,
 	for rows.Next() {
 		var matchID, xuid string
 		var val float64
-		if err := rows.Scan(&matchID, &xuid, &val); err != nil {
+		var start time.Time
+		if err := rows.Scan(&matchID, &xuid, &val, &start); err != nil {
 			return nil, fmt.Errorf("scan participant: %w", err)
 		}
 		sm, ok := byMatch[matchID]
 		if !ok {
-			sm = &prestige.SquadMatchMetric{MatchID: matchID, Values: map[string]float64{}}
+			sm = &prestige.SquadMatchMetric{MatchID: matchID, StartTime: start, Values: map[string]float64{}}
 			byMatch[matchID] = sm
 			order = append(order, matchID)
 		}

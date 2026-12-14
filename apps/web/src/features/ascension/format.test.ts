@@ -4,6 +4,7 @@ import {
   nextPPTier,
   formatMultiplier,
   formatMetricValue,
+  formatValue,
   STREAK_PP_TIERS,
 } from './format'
 
@@ -97,5 +98,13 @@ describe('formatMetricValue', () => {
 
   it('métrique inconnue → 2 décimales par défaut', () => {
     expect(formatMetricValue('custom_metric', 3.14159)).toBe('3.14')
+  })
+})
+
+describe('formatValue', () => {
+  it('met en forme dans la langue, sans zéro inutile', () => {
+    expect(formatValue(1.1, 'fr-FR')).toBe('1,1')
+    expect(formatValue(25, 'en-US')).toBe('25')
+    expect(formatValue(1.2345, 'en-US')).toBe('1.23')
   })
 })

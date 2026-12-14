@@ -1,11 +1,11 @@
-// Package profilerepo — les lectures DuckDB du profil de progression d'un joueur (Ascension), derrière
-// port.ProfileStore.
+// Package profilerepo — les lectures DuckDB du profil de progression d'un joueur (Ascension) : le profil par
+// dimensions (port.PlayerDimsStore), la note LUSR et les jours joués.
 //
 // Les accès croisés (match_registry, match_participants, highlight_events) passent par le SharedReader du
 // joueur (ADR 0016), sans préfixe `shared.` ; les tables du joueur (match_skill_rank_latest,
-// personal_score_awards_latest, lusr_component_history_latest) se lisent sur sa base. Le paquet est un
+// lusr_component_history_latest) se lisent sur sa base. Le paquet est un
 // sous-paquet de platform/duckdb parce qu'il compose des lectures qui importent platform/duckdb
-// (sync/skill pour les exclusions, platform/duckdb/prestige pour les modèles de défis).
+// (sync/skill pour les exclusions).
 package profilerepo
 
 import (
@@ -17,10 +17,8 @@ import (
 	"levelup/go-api/internal/analysis/narrative"
 	"levelup/go-api/internal/games/canonical"
 	"levelup/go-api/internal/platform/duckdb"
-	duckdbprestige "levelup/go-api/internal/platform/duckdb/prestige"
 	"levelup/go-api/internal/platform/duckdb/sqlfrag"
 	"levelup/go-api/internal/port"
-	"levelup/go-api/internal/prestige"
 )
 
 // startTimeCanonicalMR : expression timezone-canonique du début de match pour l'alias `mr` — jamais de
@@ -31,12 +29,13 @@ var startTimeCanonicalMR = duckdb.StartTimeCanonicalSQL("mr")
 // Repo lit le profil d'un joueur dans ses bases.
 type Repo struct {
 	pdb *duckdb.PlayerDB
+	// radar : portée du radar par variante de jeu, pour l'isolement des morts ; nil = aucune mort examinée.
+	radar map[string]int
+	// classifier traduit une source de dégât en clé d'arme ; nil : le titre n'en fournit pas.
+	classifier port.KillSourceClassifier
 }
 
-var _ port.ProfileStore = (*Repo)(nil)
-
-// New lie le dépôt aux bases du joueur. pdb.Player est requis ; pdb.Metadata est facultatif (sans elle,
-// aucune suggestion de défi).
+// New lie le dépôt aux bases du joueur. pdb.Player est requis.
 func New(pdb *duckdb.PlayerDB) *Repo {
 	return &Repo{pdb: pdb}
 }
@@ -73,146 +72,12 @@ func (r *Repo) CountWindowMatches(ctx context.Context, userID string, since, unt
 	return count, nil
 }
 
-// RadarBase calcule les moyennes match_participants du joueur sur la fenêtre (heuristique V1 du radar).
-func (r *Repo) RadarBase(ctx context.Context, userID string, since, until time.Time) (port.ProfileRadarBase, error) {
-	var (
-		avgKills        sql.NullFloat64
-		avgDeaths       sql.NullFloat64
-		avgAssists      sql.NullFloat64
-		avgScore        sql.NullFloat64
-		avgKillingSpree sql.NullFloat64
-		matchCount      int
-	)
-	sharedDB, release, err := r.pdb.SharedReadDB().Get(ctx)
-	if err != nil {
-		return port.ProfileRadarBase{}, fmt.Errorf("computeRadarAxesBase: shared reader: %w", err)
-	}
-	defer release()
-	err = sharedDB.QueryRowContext(ctx, `
-			SELECT
-				AVG(mp.kills),
-				AVG(mp.deaths),
-				AVG(mp.assists),
-				AVG(mp.personal_score),
-				AVG(mp.max_killing_spree),
-				COUNT(*)
-			FROM match_participants mp
-			JOIN match_registry mr ON mr.match_id = mp.match_id
-			WHERE mp.xuid = ?`+r.campaignExclMR()+`
-			  AND `+startTimeCanonicalMR+` >= ? AND `+startTimeCanonicalMR+` <= ?
-		`, userID, since, until).Scan(&avgKills, &avgDeaths, &avgAssists, &avgScore, &avgKillingSpree, &matchCount)
-	if err != nil {
-		return port.ProfileRadarBase{}, fmt.Errorf("computeRadarAxesBase: %w", err)
-	}
-	return port.ProfileRadarBase{
-		AvgKills:        nullFloat(avgKills),
-		AvgDeaths:       nullFloat(avgDeaths),
-		AvgAssists:      nullFloat(avgAssists),
-		AvgScore:        nullFloat(avgScore),
-		AvgKillingSpree: nullFloat(avgKillingSpree),
-		MatchCount:      matchCount,
-	}, nil
-}
-
 func nullFloat(v sql.NullFloat64) *float64 {
 	if !v.Valid {
 		return nil
 	}
 	f := v.Float64
 	return &f
-}
-
-// WindowMatchIDs retourne les match_id du registre partagé dans la fenêtre (Campagne exclue).
-func (r *Repo) WindowMatchIDs(ctx context.Context, since, until time.Time) ([]string, error) {
-	sharedDB, release, err := r.pdb.SharedReadDB().Get(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer release()
-	matchRows, err := sharedDB.QueryContext(ctx, `
-			SELECT match_id FROM match_registry mr
-			WHERE `+startTimeCanonicalMR+` >= ? AND `+startTimeCanonicalMR+` <= ?`+r.campaignExclMR()+`
-		`, since, until)
-	if err != nil {
-		return nil, err
-	}
-	defer matchRows.Close()
-	var matchIDs []string
-	for matchRows.Next() {
-		var id string
-		if err := matchRows.Scan(&id); err == nil && id != "" {
-			matchIDs = append(matchIDs, id)
-		}
-	}
-	return matchIDs, nil
-}
-
-// PlayerWindowMatchIDs rend les match_id où le joueur a participé dans la fenêtre (Campagne exclue), lus sur
-// la base partagée.
-func (r *Repo) PlayerWindowMatchIDs(ctx context.Context, userID string, since, until time.Time) ([]string, error) {
-	sharedDB, release, err := r.pdb.SharedReadDB().Get(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("shared reader: %w", err)
-	}
-	defer release()
-	rows, err := sharedDB.QueryContext(ctx, `
-			SELECT DISTINCT mp.match_id
-			FROM match_participants mp
-			JOIN match_registry mr ON mr.match_id = mp.match_id
-			WHERE mp.xuid = ?`+r.campaignExclMR()+`
-			  AND `+startTimeCanonicalMR+` >= ? AND `+startTimeCanonicalMR+` <= ?
-		`, userID, since, until)
-	if err != nil {
-		return nil, fmt.Errorf("requête: %w", err)
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("scan: %w", err)
-		}
-		ids = append(ids, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("lecture: %w", err)
-	}
-	return ids, nil
-}
-
-// MatchStartTimes rend les instants de début (canoniques) des matchs du joueur dans la fenêtre, croissants.
-func (r *Repo) MatchStartTimes(ctx context.Context, userID string, since, until time.Time) ([]time.Time, error) {
-	sharedDB, release, err := r.pdb.SharedReadDB().Get(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("computeEngagementSimple: shared reader: %w", err)
-	}
-	defer release()
-	rows, err := sharedDB.QueryContext(ctx, `
-			SELECT `+startTimeCanonicalMR+`
-			FROM match_participants mp
-			JOIN match_registry mr ON mr.match_id = mp.match_id
-			WHERE mp.xuid = ?`+r.campaignExclMR()+`
-			  AND `+startTimeCanonicalMR+` >= ? AND `+startTimeCanonicalMR+` <= ?
-			ORDER BY `+startTimeCanonicalMR+` ASC
-		`, userID, since, until)
-	if err != nil {
-		return nil, fmt.Errorf("computeEngagementSimple: %w", err)
-	}
-	defer rows.Close()
-	var times []time.Time
-	for rows.Next() {
-		var t sql.NullTime
-		if err := rows.Scan(&t); err != nil {
-			return nil, err
-		}
-		if t.Valid {
-			times = append(times, t.Time)
-		}
-	}
-	if rerr := rows.Err(); rerr != nil {
-		return nil, rerr
-	}
-	return times, nil
 }
 
 // MatchDays rend (match, début canonique) des matchs du joueur dans la fenêtre, pour le calendrier
@@ -266,22 +131,4 @@ func (r *Repo) KillDeathEvents(ctx context.Context, matchIDs []string) ([]canoni
 		MatchIDs:   matchIDs,
 		EventTypes: []canonical.HighlightEventType{canonical.EventKill, canonical.EventDeath},
 	})
-}
-
-// SuggestionTemplates rend les modèles du titre (référentiels), textes par langue compris.
-func (r *Repo) SuggestionTemplates(ctx context.Context, titleSlug string) ([]prestige.Template, bool, error) {
-	if r.pdb.Metadata == nil {
-		return nil, false, nil
-	}
-	templates, err := duckdbprestige.NewPrestigeTemplateRepo(r.pdb.Metadata).ListByTitle(ctx, titleSlug)
-	return templates, true, err
-}
-
-// ForPlayer rend le magasin de profil des bases d'un joueur, ou nil quand elles sont inutilisables (pdb nil
-// ou sans base joueur) : le service construit dessus refuse alors BuildProfile.
-func ForPlayer(pdb *duckdb.PlayerDB) port.ProfileStore {
-	if pdb == nil || pdb.Player == nil {
-		return nil
-	}
-	return New(pdb)
 }

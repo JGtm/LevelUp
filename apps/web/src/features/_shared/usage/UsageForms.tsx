@@ -35,7 +35,7 @@ export const COLUMN_GAP = 14
 const DENSE_LABEL_WIDTH = 104
 const DENSE_COLUMN_GAP = 8
 
-function clampPct(v: number): number {
+function clamp100(v: number): number {
   return Math.max(0, Math.min(100, v))
 }
 
@@ -64,14 +64,14 @@ function UsageGauge({ gauge }: { gauge: UsageGaugeModel }) {
             <div
               data-outcome-fill=""
               className="absolute left-0 top-0 h-full"
-              style={{ width: `${clampPct(gauge.valuePct)}%`, backgroundColor: ALLY_INK }}
+              style={{ width: `${clamp100(gauge.valuePct)}%`, backgroundColor: ALLY_INK }}
             />
           )}
           {gauge.parityPct != null && (
             <div
               data-gauge-parity=""
               className="absolute top-[-2px] h-[15px] w-[2px]"
-              style={{ left: `calc(${clampPct(gauge.parityPct)}% - 1px)`, backgroundColor: PARITY_INK }}
+              style={{ left: `calc(${clamp100(gauge.parityPct)}% - 1px)`, backgroundColor: PARITY_INK }}
             />
           )}
         </div>

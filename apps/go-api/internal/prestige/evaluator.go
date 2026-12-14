@@ -59,7 +59,7 @@ func EvaluateThreshold(t Tuning, c Challenge, matches []MatchSample, now time.Ti
 	if isExpirationPassed(c, now) {
 		avg := computeAverage(matches, c.Metric)
 		minReq := minMatchesForMetric(t, c)
-		if (minReq == 0 || len(matches) >= minReq) && avg >= c.Target {
+		if (minReq == 0 || len(matches) >= minReq) && thresholdReached(c, avg, len(matches)) {
 			return EvaluationResult{
 				NewValue:      avg,
 				NewStatus:     StatusCompleted,
@@ -76,7 +76,7 @@ func EvaluateThreshold(t Tuning, c Challenge, matches []MatchSample, now time.Ti
 	}
 
 	minReq := minMatchesForMetric(t, c)
-	if len(matches) < minReq {
+	if len(matches) < minReq || len(matches) == 0 && MetricDirection(c.Metric).AtMost() {
 		return EvaluationResult{
 			NewValue:      computeAverage(matches, c.Metric),
 			NewStatus:     c.Status,
@@ -86,7 +86,7 @@ func EvaluateThreshold(t Tuning, c Challenge, matches []MatchSample, now time.Ti
 	}
 
 	avg := computeAverage(matches, c.Metric)
-	if avg >= c.Target {
+	if thresholdReached(c, avg, len(matches)) {
 		return EvaluationResult{
 			NewValue:      avg,
 			NewStatus:     StatusCompleted,
@@ -121,7 +121,8 @@ func EvaluateThreshold(t Tuning, c Challenge, matches []MatchSample, now time.Ti
 // réellement mesurable en base. Pas de fenêtre par nombre de matchs — la
 // profondeur est temporelle (created_at) et l'échéance est portée par ExpiresAt.
 //
-// Si total ≥ target → completed (priorité sur l'expiration).
+// Si total ≥ target → completed (priorité sur l'expiration). Un cumul n'a de sens que « au moins » : une somme
+// ne descend jamais, une cible « au plus » serait tenue dès le départ (le catalogue et la création la refusent).
 // Si ExpiresAt dépassé et cible non atteinte → expired.
 func EvaluateCumulative(_ Tuning, c Challenge, total float64, now time.Time) EvaluationResult {
 	// La cible est vérifiée avant l'expiration : si atteinte pile à la deadline → completed.
@@ -149,6 +150,17 @@ func EvaluateCumulative(_ Tuning, c Challenge, total float64, now time.Time) Eva
 		StatusChanged: false,
 		Reason:        EvalReasonProgress,
 	}
+}
+
+// thresholdReached dit si la moyenne d'une fenêtre atteint la cible du défi, dans le sens de sa métrique. Une
+// cible « au plus » n'est jamais atteinte sur une fenêtre vide : sans match, la moyenne vaut zéro, ce qui
+// tiendrait toute cible.
+func thresholdReached(c Challenge, avg float64, matches int) bool {
+	dir := MetricDirection(c.Metric)
+	if dir.AtMost() && matches == 0 {
+		return false
+	}
+	return dir.Reached(avg, c.Target)
 }
 
 // evalSince calcule la borne basse temporelle des matchs comptés pour un défi :

@@ -1,12 +1,11 @@
 /**
  * Hooks TanStack Query pour le coach_advisor (ADR 0020 Phase 10).
  *
- * - useCoachProposals(slug, status) : GET /players/{slug}/coach/proposals
  * - useAcceptCoachProposal(slug)    : POST /accept (mutation + invalidation)
  * - useDismissCoachProposal(slug)   : POST /dismiss (mutation + invalidation)
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
@@ -15,29 +14,18 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import type {
   AcceptResponse,
   DismissResponse,
-  ProposalStatus,
-  ProposalsListResponse,
 } from './types'
 
 /**
- * Liste les proposals coach pour un joueur, filtré optionnellement par status.
- *
- * Si CoachProactiveMode est désactivé côté settings, l'endpoint retourne une
- * liste vide (le hook ne s'occupe pas de la lecture du toggle — c'est l'UI
- * qui décide d'afficher ou non la carte).
+ * Une proposition acceptée crée un objectif ou un arc : les objectifs, les arcs, le prestige et toute la section
+ * Ascension (progression, parcours) se relisent. Une proposition écartée change aussi la liste du coach.
  */
-export function useCoachProposals(playerSlug: string, status: ProposalStatus | undefined) {
-  const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
-  const locale = useAppShellStore((s) => s.locale)
-  return useQuery({
-    queryKey: queryKeys.coachProposals(playerSlug, titleSlug, locale, status),
-    queryFn: () => {
-      const qs = status ? `?status=${status}` : ''
-      return api.get<ProposalsListResponse>(`/players/${playerSlug}/coach/proposals${qs}`)
-    },
-    enabled: !!playerSlug,
-    staleTime: 60_000,
-  })
+function invalidateCoachChange(qc: QueryClient, playerSlug: string, titleSlug: string): void {
+  qc.invalidateQueries({ queryKey: queryKeys.coachAll(playerSlug) })
+  qc.invalidateQueries({ queryKey: queryKeys.challenge.listAll(playerSlug, titleSlug) })
+  qc.invalidateQueries({ queryKey: queryKeys.arc.listAll(playerSlug, titleSlug) })
+  qc.invalidateQueries({ queryKey: queryKeys.prestige.meAll(playerSlug) })
+  qc.invalidateQueries({ queryKey: queryKeys.ascensionAll(playerSlug, titleSlug) })
 }
 
 /**
@@ -46,11 +34,12 @@ export function useCoachProposals(playerSlug: string, status: ProposalStatus | u
  */
 export function useAcceptCoachProposal(playerSlug: string) {
   const qc = useQueryClient()
+  const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   return useMutation({
     mutationFn: (proposalId: string) =>
       api.post<AcceptResponse>(`/players/${playerSlug}/coach/proposals/${proposalId}/accept`),
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.coachAll(playerSlug) })
+      invalidateCoachChange(qc, playerSlug, titleSlug)
     },
   })
 }
@@ -60,11 +49,12 @@ export function useAcceptCoachProposal(playerSlug: string) {
  */
 export function useDismissCoachProposal(playerSlug: string) {
   const qc = useQueryClient()
+  const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   return useMutation({
     mutationFn: (proposalId: string) =>
       api.post<DismissResponse>(`/players/${playerSlug}/coach/proposals/${proposalId}/dismiss`),
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.coachAll(playerSlug) })
+      invalidateCoachChange(qc, playerSlug, titleSlug)
     },
   })
 }

@@ -17,7 +17,7 @@ import (
 	"levelup/go-api/internal/games/canonical"
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/port"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 	"levelup/go-api/internal/service"
 )
 
@@ -190,7 +190,7 @@ func TestContratLangue_PropositionsDuCoach(t *testing.T) {
 	p.ReasonKey = i18n.FromColumns("coach.proposal.accuracy.en", "coach.proposal.accuracy.fr")
 	p.CreatedAt = time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC)
 	svc.proposals["p1"] = p
-	resolver := func(context.Context, string) (coach_advisor.Service, string, error) { return svc, "u1", nil }
+	resolver := func(context.Context, string) (coachadvisor.Service, string, error) { return svc, "u1", nil }
 	h := routeurLangue(func(r chi.Router) {
 		r.Route("/players/{player_slug}", func(r chi.Router) {
 			handlers.NewCoachProposalsHandler(resolver, "halo_infinite").Mount(r)

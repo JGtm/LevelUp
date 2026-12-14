@@ -4,6 +4,16 @@
 **Status** : Accepted (10/10 commits livrés)
 **Branch** : `feat/player-profile-ascension` — prête à merger
 
+## 2026-12-13 — Amendment: the profile V1 is removed (ADR 0053)
+
+ADR 0053 replaces this profile. The package `internal/progression/profile`, the route `GET /players/{slug}/profile`, its
+handler, port and type are deleted. The six-axis radar built from the rating components and the self-benchmark ("Key
+architectural choices" below) give way to six dimensions of measures ranked among the human players of the same matches
+(ADR 0053 D-1 to D-5). What the old package still served moved to `progression/lusrread` (rating, trend and performance
+per component, read by the coach, the campaigns and the squad orientation) and to `service/ascension` (activity calendar).
+The improvement campaign (commit 5 below) stays and is shown as the "current focus". The route `/ascension` now serves
+Profile, Progress, Journey and Tactics.
+
 ## Context
 
 Le profil joueur V1 prévu par `PLAN_PLAYER_PROFILE_ASCENSION.md` propose une page riche

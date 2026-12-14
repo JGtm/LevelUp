@@ -269,10 +269,11 @@ export const FR_TEXT = {
   coachProactiveTitle: 'Coach proactif',
   coachProactiveLabel: 'Activer les suggestions du coach',
   coachProactiveHint:
-    "Quand activé, le coach propose des objectifs et des arcs Prestige calibrés sur vos " +
-    "tendances récentes (LOWESS positive, near-miss records, patterns de combat). Les " +
-    "propositions apparaissent dans le centre de notifications avec des boutons Accepter / " +
-    "Ignorer. Vous gardez la main : aucune création automatique. Opt-in (désactivé par défaut).",
+    "Quand il est activé, le coach propose des objectifs et des arcs de prestige calibrés sur " +
+    "vos résultats récents : baisse durable d'une composante, record ou jalon presque atteint, " +
+    "profil de combat. Une proposition n'apparaît que si la cible a déjà été atteinte quelques " +
+    "fois récemment. Les propositions arrivent avec des boutons Accepter / Ignorer : vous gardez " +
+    "la main, rien n'est créé automatiquement. Activé par défaut ; vous pouvez le désactiver ici.",
 
   rendementTitle: 'Rendement combat',
   rendementExcludeAssistsLabel: 'Calculer le rendement sans les assistances',

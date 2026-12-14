@@ -1027,6 +1027,9 @@ export type RelationsMomentsResponse = components['schemas']['RelationsMomentsRe
 // ---------------------------------------------------------------------------
 
 export type TeammateOption = components['schemas']['TeammateOption']
+export type SquadOrientation = components['schemas']['SquadOrientation']
+export type SquadOrientationDimension = components['schemas']['SquadOrientationDimension']
+export type SquadOrientationMember = components['schemas']['SquadOrientationMember']
 export type SquadPageResponse = components['schemas']['SquadPageResponse']
 
 export interface RadarAxes {
@@ -2053,6 +2056,12 @@ export type PlayerConvergenceReport = components['schemas']['PlayerConvergenceRe
 export type ConvergenceTotalsSinceBoot = components['schemas']['ConvergenceTotalsSinceBoot']
 
 export type AdminConvergenceReport = components['schemas']['AdminConvergenceReport']
+
+/** Réponse GET /admin/monitoring/coach-tracking : entonnoir, découpage par mesure et règle d'atteignabilité. */
+export type CoachTracking = components['schemas']['CoachTracking']
+export type CoachFunnel = components['schemas']['CoachFunnel']
+export type CoachMeasureStat = components['schemas']['CoachMeasureStat']
+export type CoachReachFilter = components['schemas']['CoachReachFilter']
 
 // ─── Admin — Performance (agrégats expvar depuis le boot) ─────────────────────
 // Miroir de domain.AdminPerfStats (GET /admin/monitoring/perf).

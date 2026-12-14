@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette Ascension refondue</title>
+<meta name="claude:search" content="Maquette interactive de la section Ascension d'un tableau de bord de statistiques de jeu. Trois onglets : Profil, Progresser, Parcours, avec graphiques, texte de lecture et suggestions du coach. Thème sombre, données d'exemple.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* Plan : reprise du thème sombre de l'app. Une colonne de sections, chacune = titre neutre + (i), phrase de lecture, graphique, légende en bas. */
+:root{
+  color-scheme:dark;
+  --bg:oklch(0.145 0 0); --card:oklch(0.205 0 0); --raise:oklch(0.245 0 0); --border:oklch(0.3 0 0);
+  --fg:oklch(0.985 0 0); --muted:oklch(0.708 0 0); --faint:oklch(0.45 0 0);
+  --serie:#93C5FD; --serie2:#6366F1; --ref:#D97706;
+  --bon:#10B981; --alerte:#F59E0B; --mauvais:#EF4444; --bonus:#A855F7; --or:#FBBF24;
+  --font:'Roboto',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--font);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--serie);outline-offset:2px}
+.note{background:var(--raise);border-bottom:1px solid var(--border);padding:8px 24px;color:var(--muted);font-size:12px}
+.note b{color:var(--fg)}
+header.page{padding:16px 24px 0;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--border)}
+header.page h1{margin:0;font-size:20px;font-weight:700}
+header.page p{margin:2px 0 10px;color:var(--muted)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;color:var(--muted);font-weight:500}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--fg)}
+.tabs .old{margin-left:auto;align-self:center;color:var(--faint);font-size:12px}
+main{padding:24px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+section[hidden]{display:none}
+.panel{display:flex;flex-direction:column;gap:24px}
+h2{font-size:16px;font-weight:600;margin:0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;min-width:0}
+.card>.hd{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--border);font-weight:500;flex-wrap:wrap}
+.card>.bd{padding:14px}
+.card>.ft{padding:8px 14px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.i{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--faint);color:var(--muted);font-size:12px;cursor:help;flex:none}
+.lead{color:var(--muted);margin:0 0 12px;max-width:75ch}
+.lead b,.read b{color:var(--fg);font-weight:500}
+.read{font-size:16px;line-height:1.6;max-width:78ch;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--border);background:none;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--raise);color:var(--fg);border-color:var(--faint)}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 9px;font-size:12px;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+.pill.bon{color:var(--bon)}.pill.alerte{color:var(--alerte)}.pill.mauvais{color:var(--mauvais)}.pill.bonus{color:var(--bonus)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.ln{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:3px;margin-right:5px}
+.ln.dash{border-top-style:dashed}
+svg{display:block;max-width:100%;overflow:visible}
+svg text{fill:var(--muted);font:12px var(--font)}
+svg .v{fill:var(--fg)}
+.btn{border:1px solid var(--border);background:var(--raise);border-radius:6px;padding:5px 12px;font-size:14px}
+.btn.pri{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:500}
+.btn.ghost{background:none;color:var(--muted)}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(160px,2fr) minmax(150px,1fr) auto;gap:16px;align-items:center;padding:12px 14px;border-top:1px solid var(--border)}
+.row:first-child{border-top:0}
+.row .t{font-weight:500}.row .s{color:var(--muted);font-size:12px}
+.bar{height:8px;border-radius:4px;background:var(--raise);position:relative;overflow:hidden}
+.bar>span{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--serie)}
+.bar.ok>span{background:var(--bon)}
+@media(max-width:760px){.row{grid-template-columns:1fr}}
+.sug{padding:14px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
+.sug:first-child{border-top:0}
+.sug .why{color:var(--muted);font-size:14px;margin-top:4px;max-width:80ch}
+.sug.done{opacity:.55}
+.steps{display:flex;gap:0;flex-wrap:wrap}
+.step{flex:1 1 150px;padding:10px 12px;border-top:3px solid var(--raise);margin-right:3px}
+.step.fait{border-top-color:var(--bon)}.step.cours{border-top-color:var(--serie)}
+.step b{display:block;font-weight:500}.step span{color:var(--muted);font-size:12px}
+.frise{display:flex;flex-direction:column}
+.ev{display:grid;grid-template-columns:86px 110px 1fr auto;gap:12px;padding:10px 14px;border-top:1px solid var(--border);align-items:baseline}
+.ev:first-child{border-top:0}
+.ev .d{color:var(--muted);font-size:12px}
+.ev .x{color:var(--muted);font-size:12px}
+.ev.vise{background:color-mix(in oklab,var(--serie) 14%,transparent);box-shadow:inset 0 0 0 1px var(--serie)}
+@media(max-width:700px){.ev{grid-template-columns:1fr}}
+.empty{border:1px dashed var(--faint);border-radius:8px;padding:14px;color:var(--muted)}
+.empty b{color:var(--fg);display:block}
+#tip{position:fixed;pointer-events:none;background:oklch(0.3 0 0);border:1px solid var(--faint);border-radius:6px;padding:5px 9px;font-size:12px;max-width:300px;z-index:20;display:none}
+[data-tip]{cursor:help}
+table.det{width:100%;border-collapse:collapse}
+table.det th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:8px 14px;border-bottom:1px solid var(--border)}
+table.det td{padding:9px 14px;border-top:1px solid var(--border);vertical-align:middle}
+table.det tr:first-child td{border-top:0}
+table.det .num{text-align:right;white-space:nowrap}
+table.det .ec{width:28%;min-width:140px}
+.ecart{position:relative;height:8px;background:var(--raise);border-radius:4px}
+.ecart::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--faint)}
+.ecart span{position:absolute;top:0;bottom:0;border-radius:4px}
+.scroll{overflow-x:auto}
+.verdict{display:grid;grid-template-columns:auto 1fr 1fr;gap:12px 40px;align-items:start}
+@media(max-width:800px){.verdict{grid-template-columns:1fr}}
+.verdict .type{font-size:20px;font-weight:500}
+.verdict .s,.fait .s{color:var(--muted);font-size:12px}
+.fait{display:grid;grid-template-columns:auto 1fr auto 110px;gap:10px;align-items:baseline;padding:5px 0}
+.fait b{font-weight:500}.fait .pill{padding:0;border:0}
+.kv{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:10px}
+.kv div{display:flex;flex-direction:column}.kv span{color:var(--muted);font-size:12px}.kv b{font-size:20px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="note"><b>Maquette.</b> Toutes les valeurs sont des exemples inventés pour montrer la présentation. Les onglets, filtres et boutons réagissent.</div>
+<header class="page">
+  <h1>Ascension</h1>
+  <p>Comment tu joues, ce que tu travailles, ce que tu as accompli.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-profil" data-tab="profil" aria-selected="true">Profil</button>
+    <button role="tab" id="t-progresser" data-tab="progresser" aria-selected="false">Progresser</button>
+    <button role="tab" id="t-parcours" data-tab="parcours" aria-selected="false">Parcours</button>
+    <button role="tab" id="t-tactique" data-tab="tactique" aria-selected="false">Tactique</button>
+    <button role="tab" id="t-escouade" data-tab="escouade" aria-selected="false">Page Escouade : objectifs</button>
+    <button role="tab" id="t-admin" data-tab="admin" aria-selected="false">Administration : Coach</button>
+    <span class="old">Avant : Profil · Objectifs · Entraînement · Réalisations · Tactique</span>
+  </div>
+</header>
+<main>
+
+<!-- ============ PROFIL ============ -->
+<section class="panel" id="p-profil" role="tabpanel" aria-labelledby="t-profil">
+  <div class="card">
+    <div class="hd">Profil en bref <span class="i" data-tip="Le profil type et les quatre faits les plus marqués de la période. Chacun est détaillé par un graphique plus bas.">i</span>
+      <span class="chips" style="margin-left:auto" id="periode">
+        <button class="chip" aria-pressed="false">30 jours</button><button class="chip" aria-pressed="true">90 jours</button><button class="chip" aria-pressed="false">Saison</button><button class="chip" aria-pressed="false">12 mois</button>
+      </span></div>
+    <div class="bd">
+      <div class="verdict"><div><div class="s">Profil type</div><div class="type">Tireur régulier</div></div>
+      <div><div class="s">Points forts</div><div class="fait"><span class="pill bon"><i></i></span><span>Précision au Fusil de combat</span><b>58 %</b><span class="s">médiane 51 %</span></div><div class="fait"><span class="pill bon"><i></i></span><span>Durée de vie</span><b>35 s</b><span class="s">+6 s en 3 mois</span></div></div>
+      <div><div class="s">À travailler</div><div class="fait"><span class="pill alerte"><i></i></span><span>Armes lourdes prises</span><b>0,6 / match</b><span class="s">médiane 1,4</span></div><div class="fait"><span class="pill alerte"><i></i></span><span>FDA après le 5e match d'une session</span><b>0,8</b><span class="s">2,0 avant</span></div></div></div>
+    </div>
+    <div class="ft"><span>312 matchs · du 14/09 au 13/12</span><span>Film lu sur 214 de ces matchs</span><span>Comparaison : les autres joueurs des mêmes matchs</span></div>
+  </div>
+
+  <div class="card">
+    <div class="hd">Six dimensions du jeu <span class="i" data-tip="Chaque dimension regroupe plusieurs mesures. La position se lit parmi les joueurs croisés dans les mêmes matchs : 50 = la médiane, 80 = meilleur que 8 joueurs sur 10.">i</span>
+      <span class="chips" style="margin-left:auto" id="vueDim">
+        <button class="chip" aria-pressed="true" data-v="pos">Positions</button><button class="chip" aria-pressed="false" data-v="radar">Radar</button>
+      </span></div>
+    <div class="bd"><div id="dims"></div></div>
+    <div class="ft"><span><span class="sw" style="background:var(--serie);border-radius:50%"></span>90 derniers jours</span><span><span class="sw" style="background:none;border:2px solid var(--muted);border-radius:50%"></span>90 jours précédents</span><span><span class="ln dash" style="border-color:var(--faint)"></span>Médiane des joueurs croisés</span></div>
+  </div>
+
+  <div class="card">
+    <div class="hd">Détail d'une dimension <span class="i" data-tip="Les mesures qui composent la dimension. Chaque ligne se compare à la médiane des autres joueurs des mêmes matchs. Les mesures tirées du film ne comptent que les matchs dont le film a été lu.">i</span>
+      <span class="chips" style="margin-left:auto" id="choixDim"></span></div>
+    <div class="scroll"><table class="det"><thead><tr><th>Mesure</th><th class="num">Joueur</th><th class="num">Autres joueurs des mêmes matchs</th><th class="ec">Écart</th><th>Mesuré sur</th></tr></thead><tbody id="detail"></tbody></table></div>
+    <div class="ft"><span><span class="sw" style="background:var(--bon)"></span>Meilleur que la médiane</span><span><span class="sw" style="background:var(--mauvais)"></span>Moins bon</span><span><span class="pill"><i></i>Nouvelle mesure</span> à calculer, les données existent dans le film</span></div>
+  </div>
+
+  <h2>Points forts</h2>
+  <div class="grid2">
+    <div class="card">
+      <div class="hd">Précision par arme <span class="pill bon"><i></i>Point fort</span></div>
+      <div class="bd"><div id="armes"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Précision du joueur</span><span><span class="ln" style="border-color:var(--ref)"></span>Médiane des joueurs croisés</span></div>
+    </div>
+    <div class="card">
+      <div class="hd">Durée de vie <span class="pill bon"><i></i>En progression</span></div>
+      <div class="bd"><div id="survie"></div></div>
+      <div class="ft"><span><span class="ln" style="border-color:var(--serie)"></span>Durée de vie moyenne par semaine (s)</span><span><span class="ln dash" style="border-color:var(--faint)"></span>Médiane des joueurs croisés</span></div>
+    </div>
+  </div>
+
+  <h2>Points à travailler</h2>
+  <div class="grid2">
+    <div class="card">
+      <div class="hd">Armes lourdes et équipement <span class="pill alerte"><i></i>À travailler</span></div>
+      <div class="bd"><div id="ressources"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Joueur</span><span><span class="ln" style="border-color:var(--ref)"></span>Médiane des joueurs croisés</span></div>
+    </div>
+    <div class="card">
+      <div class="hd">Niveau au fil d'une session <span class="pill alerte"><i></i>À travailler</span></div>
+      <div class="bd"><div id="fatigue"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>FDA moyenne selon le rang du match dans la session</span><span><span class="ln dash" style="border-color:var(--faint)"></span>FDA moyenne de la période</span></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="hd">Ce qui sépare du palier suivant <span class="i" data-tip="La note LUSR est faite de huit composantes. Le graphique montre combien de points chacune rapporterait si elle rejoignait le niveau moyen du palier suivant.">i</span></div>
+      <div class="bd">
+        <div class="kv"><div><span>Palier actuel</span><b>Platine 3</b></div><div><span>Prochain palier</span><b>Diamant 1</b></div><div><span>Écart</span><b>14 pts</b></div></div>
+        <div id="lusr"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Points à gagner en rejoignant le niveau du palier suivant</span></div>
+    </div>
+    <div class="card">
+      <div class="hd">Cartes et modes <span class="i" data-tip="Écart entre le taux de victoire sur la carte ou le mode et le taux de victoire global du joueur. Seuls les contextes avec assez de matchs sont montrés.">i</span></div>
+      <div class="bd"><div id="contextes"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--bon)"></span>Au-dessus du taux de victoire global (54 %)</span><span><span class="sw" style="background:var(--mauvais)"></span>En dessous</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROGRESSER ============ -->
+<section class="panel" id="p-progresser" role="tabpanel" aria-labelledby="t-progresser" hidden>
+  <div class="card">
+    <div class="hd">Cap du moment <span class="i" data-tip="Un seul axe travaillé à la fois. Le coach le propose à partir des points à travailler du profil ; il se change ou se clôt à tout moment.">i</span>
+      <span style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost">Changer de cap</button><button class="btn">Clore</button></span></div>
+    <div class="bd">
+      <div class="kv"><div><span>Axe</span><b>Prendre les armes lourdes</b></div><div><span>Au départ (2 décembre)</span><b>0,6 / match</b></div><div><span>Aujourd'hui</span><b>1,1 / match</b></div><div><span>Cible</span><b>1,4 / match</b></div></div>
+      
+      <div id="cap"></div>
+    </div>
+    <div class="ft"><span><span class="ln" style="border-color:var(--serie)"></span>Armes lourdes prises, moyenne glissante sur 5 matchs</span><span><span class="ln dash" style="border-color:var(--faint)"></span>Niveau de départ</span><span><span class="ln" style="border-color:var(--bon)"></span>Cible</span></div>
+  </div>
+
+  <div class="card">
+    <div class="hd">Objectifs en cours <span class="i" data-tip="Un objectif est une mesure chiffrée avec une échéance. Il vient du coach, d'un arc ou du joueur.">i</span><span style="margin-left:auto"><button class="btn">Nouvel objectif</button></span></div>
+    <div class="rows" id="objectifs"></div>
+  </div>
+
+  <div class="card">
+    <div class="hd">Suggestions du coach <span class="i" data-tip="Chaque suggestion cite la mesure du profil qui la motive. Accepter crée l'objectif ; ignorer la retire.">i</span></div>
+    <div id="suggestions"></div>
+  </div>
+
+  <div class="card">
+    <div class="hd">Arc en cours : Survivant <span class="pill bonus"><i></i>Étape 3 sur 4</span></div>
+    <div class="bd">
+      
+      <div class="steps">
+        <div class="step fait"><b>Moins de 12 morts</b><span>5 matchs · réussi le 24/11</span></div>
+        <div class="step fait"><b>Durée de vie de 35 s</b><span>10 matchs · réussi le 05/12</span></div>
+        <div class="step cours"><b>FDA de 2,0 sur 10 matchs</b><span>en cours · 6 / 10</span></div>
+        <div class="step"><b>Aucune mort en infériorité</b><span>3 matchs · à venir</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARCOURS ============ -->
+<section class="panel" id="p-parcours" role="tabpanel" aria-labelledby="t-parcours" hidden>
+  <div class="card">
+    <div class="hd">Note et événements sur 12 mois <span class="i" data-tip="La courbe est la note LUSR. Chaque point marqué est un événement du parcours ; le survol donne le détail.">i</span></div>
+    <div class="bd"><div id="annee"></div></div>
+    <div class="ft"><span><span class="ln" style="border-color:var(--serie)"></span>Note LUSR</span><span><span class="sw" style="background:var(--or);border-radius:50%"></span>Record</span><span><span class="sw" style="background:var(--bonus);border-radius:50%"></span>Arc terminé</span><span><span class="sw" style="background:var(--bon);border-radius:50%"></span>Palier gagné</span></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="hd">Prestige <span class="i" data-tip="Les points de prestige récompensent les objectifs et les arcs réussis. Plus un objectif est dur, plus il rapporte. Une série de jours joués multiplie les points gagnés tant qu'elle tient.">i</span><span class="pill bonus" style="margin-left:auto"><i></i>Bonus de série ×1,25</span></div>
+      <div class="bd"><div class="kv"><div><span>Niveau</span><b>Vétéran</b></div><div><span>Points</span><b>2 140</b></div><div><span>Prochain niveau</span><b>Spécialiste, à 3 000</b></div></div>
+      <div class="bar" style="margin-bottom:12px" data-tip="640 points gagnés sur les 1 500 qui séparent Vétéran de Spécialiste"><span style="width:43%;background:var(--bonus)"></span></div>
+      <div id="prestige"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Objectifs</span><span><span class="sw" style="background:var(--serie2)"></span>Arcs</span><span><span class="sw" style="background:var(--bonus)"></span>Bonus de série</span><span>Points gagnés par semaine</span></div>
+    </div>
+    <div class="card">
+      <div class="hd">Prestige des amis <span class="i" data-tip="Total des points de prestige de chaque ami suivi. Les traits verticaux marquent les seuils de niveau.">i</span></div>
+      <div class="bd"><div id="amis"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Points de prestige</span><span><span class="ln dash" style="border-color:var(--faint)"></span>Seuils : Soldat 500, Vétéran 1 500, Spécialiste 3 000</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd">Défis du jeu <span class="i" data-tip="Défis officiels de Halo Infinite, relevés à chaque synchronisation. Un défi compte la semaine où il est vu terminé pour la première fois.">i</span></div>
+    <div class="bd"><div class="kv"><div><span>Défis terminés, 12 semaines</span><b>41</b></div><div><span>XP gagnée</span><b>14 300</b></div><div><span>Par semaine jouée</span><b>4,1</b></div></div>
+    <div id="defis"></div></div>
+    <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Défis terminés par semaine</span><span><span class="ln" style="border-color:var(--ref)"></span>XP gagnée (axe de droite)</span></div>
+  </div>
+
+  <div class="card">
+    <div class="hd">Journal du parcours <span class="i" data-tip="Tous les événements au même endroit : objectifs réussis ou expirés, arcs, records, jalons, séries, paliers. Une notification ouvre directement sa ligne, comme la ligne surlignée ici.">i</span>
+      <span class="chips" style="margin-left:auto" id="filtre">
+        <button class="chip" aria-pressed="true" data-f="tout">Tout</button><button class="chip" aria-pressed="false" data-f="objectif">Objectifs</button><button class="chip" aria-pressed="false" data-f="arc">Arcs</button><button class="chip" aria-pressed="false" data-f="record">Records</button><button class="chip" aria-pressed="false" data-f="jalon">Jalons</button><button class="chip" aria-pressed="false" data-f="serie">Séries</button><button class="chip" aria-pressed="false" data-f="defi">Défis du jeu</button>
+      </span></div>
+    <div class="frise" id="journal"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="hd">Records <span class="i" data-tip="Pour chaque mesure : le record de carrière, celui des 90 derniers jours, et la dernière valeur. La barre montre où se situe le meilleur match récent par rapport au record.">i</span></div>
+      <div class="bd"><div id="records"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Meilleur match des 90 jours</span><span><span class="ln" style="border-color:var(--or)"></span>Record de carrière</span></div>
+    </div>
+    <div class="card">
+      <div class="hd">Activité et séries <span class="i" data-tip="Une case par jour sur 13 semaines. Les traits sous le calendrier sont les séries : une série interrompue s'arrête au jour sans match et son bonus de points repart de zéro.">i</span></div>
+      <div class="bd"><div id="calendrier"></div></div>
+      <div class="ft"><span><span class="sw" style="background:#1E3A5F"></span>Peu de matchs</span><span><span class="sw" style="background:#60A5FA"></span>Beaucoup</span><span><span class="ln" style="border-color:var(--bon)"></span>Série en cours</span><span><span class="ln" style="border-color:var(--faint)"></span>Série interrompue</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd">Prochains jalons <span class="i" data-tip="Seuls les jalons les plus proches sont montrés. Les jalons déjà obtenus sont dans le journal.">i</span></div>
+    <div class="rows" id="jalons"></div>
+    <div class="ft"><span>11 jalons obtenus sur 19</span></div>
+  </div>
+</section>
+
+<section class="panel" id="p-tactique" role="tabpanel" aria-labelledby="t-tactique" hidden>
+  <div class="empty"><b>Onglet Tactique inchangé</b>Il garde son contenu actuel et n'entre pas dans cette refonte.</div>
+</section>
+<section class="panel" id="p-escouade" role="tabpanel" aria-labelledby="t-escouade" hidden>
+  <p class="lead" style="margin:0">Extrait de la page Escouade. Le bloc remplace la section repliable actuelle : il reste visible sous le bandeau de chiffres, et montre toujours soit l'objectif en cours, soit une proposition à lancer.</p>
+  <div class="chips" id="etatEsc"><button class="chip" aria-pressed="true" data-e="cours">Avec un objectif en cours</button><button class="chip" aria-pressed="false" data-e="vide">Sans objectif</button></div>
+  <div class="card">
+    <div class="hd">Objectifs d'escouade <span class="i" data-tip="Un objectif d'escouade se joue à plusieurs : chaque membre doit atteindre la cible sur les matchs joués ensemble. Il rapporte des points de prestige à chacun.">i</span><span class="pill" style="margin-left:auto" id="escResume"></span></div>
+    <div class="bd" id="escCorps"></div>
+    <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Progression du membre</span><span><span class="sw" style="background:var(--bon)"></span>Cible atteinte</span><span>Matchs joués ensemble depuis le lancement</span></div>
+  </div>
+</section>
+<section class="panel" id="p-admin" role="tabpanel" aria-labelledby="t-admin" hidden>
+  <div class="chips"><button class="chip" aria-pressed="false">30 jours</button><button class="chip" aria-pressed="true">90 jours</button><button class="chip" aria-pressed="false">12 mois</button></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="hd">Devenir des propositions <span class="i" data-tip="Toutes les propositions du coach émises sur la période, tous joueurs confondus, et ce qu'elles sont devenues.">i</span></div>
+      <div class="bd"><div id="entonnoir"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Propositions</span><span><span class="sw" style="background:var(--faint)"></span>Sorties sans suite</span></div>
+    </div>
+    <div class="card">
+      <div class="hd">Règle d'atteignabilité <span class="i" data-tip="Une candidate n'est proposée que si sa cible a été atteinte 3 à 12 fois sur les 20 dernières unités. En dessous elle est trop dure, au-dessus trop facile.">i</span></div>
+      <div class="bd"><div class="kv"><div><span>Candidates</span><b>140</b></div><div><span>Proposées</span><b>46 %</b></div></div><div id="portee"></div></div>
+      <div class="ft"><span><span class="sw" style="background:var(--serie)"></span>Proposées</span><span><span class="sw" style="background:var(--alerte)"></span>Trop faciles</span><span><span class="sw" style="background:var(--mauvais)"></span>Trop dures</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="hd">Par mesure du profil <span class="i" data-tip="La mesure du profil qui a déclenché la proposition. Le taux de réussite se lit sur les propositions acceptées.">i</span></div>
+    <table class="det" id="adminMesures"></table>
+  </div>
+</section>
+</main>
+<div id="tip"></div>
+<script>
+(function(){
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function svg(w,h,body){return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" role="img">'+body+'</svg>'}
+var CH=[];function chart(id,fn){CH.push([id,fn])}
+function render(){CH.forEach(function(c){var el=$('#'+c[0]);var w=Math.max(300,Math.floor(el.clientWidth)||(el.closest('.grid2')?560:1100));el.innerHTML=c[1](w)})}
+function fr(n,d){return n.toFixed(d==null?0:d).replace('.',',')}
+
+/* ---- Six dimensions ---- */
+var DIMS=[
+ {n:'Tir',v:81,p:74,d:'précision, tirs en tête, portée'},
+ {n:'Survie',v:66,p:48,d:'durée de vie, morts en infériorité'},
+ {n:'Duels',v:58,p:55,d:'échanges gagnés, premier frag'},
+ {n:"Jeu d'équipe",v:49,p:51,d:'assistances, frags à deux'},
+ {n:'Objectif',v:44,p:47,d:"part dans l'objectif de l'équipe"},
+ {n:'Ressources',v:23,p:26,d:'armes lourdes, équipement'}];
+function dimsPos(W){
+  var rh=40,L=Math.min(230,W*0.34),R=40,H=DIMS.length*rh+30,x=function(v){return L+(W-L-R)*v/100},b='';
+  [0,25,50,75,100].forEach(function(t){b+='<line x1="'+x(t)+'" x2="'+x(t)+'" y1="4" y2="'+(H-26)+'" stroke="var(--border)" '+(t==50?'stroke-dasharray="4 4" stroke="var(--faint)"':'')+'/><text x="'+x(t)+'" y="'+(H-8)+'" text-anchor="middle">'+t+'</text>'});
+  DIMS.forEach(function(d,i){var y=i*rh+22;
+    b+='<text class="v" x="0" y="'+(y-2)+'" style="font-weight:500">'+esc(d.n)+'</text><text x="0" y="'+(y+13)+'">'+esc(d.d)+'</text>';
+    b+='<line x1="'+x(d.p)+'" x2="'+x(d.v)+'" y1="'+y+'" y2="'+y+'" stroke="var(--muted)" stroke-width="2"/>';
+    b+='<circle cx="'+x(d.p)+'" cy="'+y+'" r="5" fill="var(--card)" stroke="var(--muted)" stroke-width="2"/>';
+    b+='<circle cx="'+x(d.v)+'" cy="'+y+'" r="7" fill="var(--serie)" stroke="var(--card)" stroke-width="2" data-tip="'+esc(d.n+' : meilleur que '+d.v+' % des joueurs croisés ('+d.p+' % sur les 90 jours précédents)')+'"/>';
+    b+='<text class="v" x="'+(x(d.v)+(d.v>=d.p?12:-12))+'" y="'+(y+4)+'" text-anchor="'+(d.v>=d.p?'start':'end')+'">'+d.v+'</text>';
+  });
+  return svg(W,H,b);
+}
+function dimsRadar(W){
+  var H=380,cx=W/2,cy=190,R=Math.min(140,W/2-110),n=DIMS.length,b='';
+  function pt(i,v){var a=-Math.PI/2+i*2*Math.PI/n;return [cx+R*v/100*Math.cos(a),cy+R*v/100*Math.sin(a)]}
+  function poly(k){return DIMS.map(function(d,i){return pt(i,typeof k=='number'?k:d[k]).map(function(z){return z.toFixed(1)}).join(',')}).join(' ')}
+  [25,50,75,100].forEach(function(t){b+='<polygon points="'+poly(t)+'" fill="none" stroke="'+(t==50?'var(--faint)':'var(--border)')+'" '+(t==50?'stroke-dasharray="4 4"':'')+'/>'});
+  DIMS.forEach(function(d,i){var e=pt(i,100),l=pt(i,122);b+='<line x1="'+cx+'" y1="'+cy+'" x2="'+e[0]+'" y2="'+e[1]+'" stroke="var(--border)"/><text class="v" x="'+l[0]+'" y="'+(l[1]+4)+'" text-anchor="middle" style="font-weight:500">'+esc(d.n)+' '+d.v+'</text>'});
+  b+='<polygon points="'+poly('p')+'" fill="none" stroke="var(--muted)" stroke-width="2"/>';
+  b+='<polygon points="'+poly('v')+'" fill="var(--serie)" fill-opacity=".18" stroke="var(--serie)" stroke-width="2"/>';
+  DIMS.forEach(function(d,i){var q=pt(i,d.v);b+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="5" fill="var(--serie)" stroke="var(--card)" stroke-width="2" data-tip="'+esc(d.n+' : '+d.v+' ('+d.p+' avant) · '+d.d)+'"/>'});
+  return svg(W,H,b);
+}
+var vueDims='pos';function drawDims(v){vueDims=v;render()}
+chart('dims',function(W){return vueDims=='radar'?dimsRadar(W):dimsPos(W)});
+
+/* ---- Barres horizontales avec repère ---- */
+function hbars(rows,max,unit,dec,W){
+  var rh=34,L=160,R=70,H=rows.length*rh+6,x=function(v){return L+(W-L-R)*v/max},b='';
+  rows.forEach(function(r,i){var y=i*rh+6;
+    b+='<text class="v" x="0" y="'+(y+15)+'">'+esc(r.n)+'</text>';
+    b+='<rect x="'+L+'" y="'+y+'" width="'+(W-L-R)+'" height="20" rx="4" fill="var(--raise)"/>';
+    b+='<rect x="'+L+'" y="'+y+'" width="'+(x(r.v)-L)+'" height="20" rx="4" fill="var(--serie)" data-tip="'+esc(r.n+' : '+fr(r.v,dec)+unit+(r.m!=null?' · médiane '+fr(r.m,dec)+unit:'')+(r.x?' · '+r.x:''))+'"/>';
+    if(r.m!=null)b+='<line x1="'+x(r.m)+'" x2="'+x(r.m)+'" y1="'+(y-3)+'" y2="'+(y+23)+'" stroke="var(--ref)" stroke-width="3"/>';
+    b+='<text class="v" x="'+(W-R+8)+'" y="'+(y+15)+'">'+fr(r.v,dec)+unit+'</text>';
+  });
+  return svg(W,H,b);
+}
+/* ---- Courbe ---- */
+function line(pts,o,W){
+  var H=o.h||190,L=38,R=o.r||14,T=10,B=24,mn=o.min,mx=o.max,n=pts.length;
+  var x=function(i){return L+(W-L-R)*i/(n-1)},y=function(v){return T+(H-T-B)*(1-(v-mn)/(mx-mn))},b='';
+  o.ticks.forEach(function(t){b+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--border)"/><text x="'+(L-6)+'" y="'+(y(t)+4)+'" text-anchor="end">'+fr(t,o.dec)+'</text>'});
+  (o.refs||[]).forEach(function(r){b+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(r.v)+'" y2="'+y(r.v)+'" stroke="'+r.c+'" stroke-width="2" '+(r.dash?'stroke-dasharray="5 4"':'')+'/>'});
+  b+='<polyline fill="none" stroke="var(--serie)" stroke-width="2" stroke-linejoin="round" points="'+pts.map(function(p,i){return x(i).toFixed(1)+','+y(p).toFixed(1)}).join(' ')+'"/>';
+  (o.xl||[]).forEach(function(l){b+='<text x="'+x(l[0])+'" y="'+(H-6)+'" text-anchor="middle">'+esc(l[1])+'</text>'});
+  (o.marks||[]).forEach(function(m){b+='<circle cx="'+x(m.i)+'" cy="'+y(pts[m.i])+'" r="6" fill="'+m.c+'" stroke="var(--card)" stroke-width="2" data-tip="'+esc(m.t)+'"/>'});
+  b+='<circle cx="'+x(n-1)+'" cy="'+y(pts[n-1])+'" r="5" fill="var(--serie)" stroke="var(--card)" stroke-width="2"/><text class="v" x="'+(x(n-1)-8)+'" y="'+(y(pts[n-1])-10)+'" text-anchor="end">'+fr(pts[n-1],o.dec)+'</text>';
+  pts.forEach(function(p,i){b+='<rect x="'+(x(i)-(W-L-R)/(n-1)/2)+'" y="'+T+'" width="'+((W-L-R)/(n-1))+'" height="'+(H-T-B)+'" fill="transparent" data-tip="'+esc((o.lab?o.lab(i):'')+fr(p,o.dec)+(o.unit||''))+'"/>'});
+  (o.marks||[]).forEach(function(m){b+='<circle cx="'+x(m.i)+'" cy="'+y(pts[m.i])+'" r="9" fill="transparent" data-tip="'+esc(m.t)+'"/>'});
+  return svg(W,H,b);
+}
+/* ---- Barres verticales ---- */
+function vbars(vals,o,W){
+  var H=190,L=38,R=14,T=10,B=24,n=vals.length,bw=(W-L-R)/n,y=function(v){return T+(H-T-B)*(1-v/o.max)},b='';
+  o.ticks.forEach(function(t){b+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--border)"/><text x="'+(L-6)+'" y="'+(y(t)+4)+'" text-anchor="end">'+fr(t,1)+'</text>'});
+  vals.forEach(function(v,i){var X=L+i*bw+6;b+='<rect x="'+X+'" y="'+y(v)+'" width="'+(bw-12)+'" height="'+(y(0)-y(v))+'" rx="4" fill="var(--serie)" data-tip="'+esc('Match '+(i+1)+' de la session : FDA '+fr(v,1))+'"/><text class="v" x="'+(X+(bw-12)/2)+'" y="'+(y(v)-5)+'" text-anchor="middle">'+fr(v,1)+'</text><text x="'+(X+(bw-12)/2)+'" y="'+(H-6)+'" text-anchor="middle">'+(i+1)+(i==n-1?' et +':'')+'</text>'});
+  b+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(o.ref)+'" y2="'+y(o.ref)+'" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>';
+  return svg(W,H,b);
+}
+/* ---- Barres divergentes ---- */
+function diverge(rows,max,W){
+  var rh=30,L=190,R=20,H=rows.length*rh+4,c=L+(W-L-R)/2,k=(W-L-R)/2/max,b='<line x1="'+c+'" x2="'+c+'" y1="0" y2="'+H+'" stroke="var(--faint)"/>';
+  rows.forEach(function(r,i){var y=i*rh+4,w=Math.abs(r.v)*k;
+    b+='<text class="v" x="0" y="'+(y+15)+'">'+esc(r.n)+'</text><text x="'+(L-10)+'" y="'+(y+15)+'" text-anchor="end">'+r.m+' m.</text>';
+    b+='<rect x="'+(r.v>=0?c+1:c-1-w)+'" y="'+y+'" width="'+w+'" height="20" rx="4" fill="'+(r.v>=0?'var(--bon)':'var(--mauvais)')+'" data-tip="'+esc(r.n+' : '+(54+r.v)+' % de victoires sur '+r.m+' matchs')+'"/>';
+    b+='<text class="v" x="'+(r.v>=0?c+w+7:c-w-7)+'" y="'+(y+15)+'" text-anchor="'+(r.v>=0?'start':'end')+'">'+(r.v>0?'+':'−')+Math.abs(r.v)+' pts</text>';
+  });
+  return svg(W,H,b);
+}
+
+chart('armes',function(W){return hbars([{n:'Fusil de combat',v:58,m:51,x:'34 % en tête'},{n:'Sidekick',v:49,m:46,x:'22 % en tête'},{n:'Commando',v:41,m:39},{n:'Fusil d\'assaut',v:37,m:38}],70,' %',0,W)});
+chart('survie',function(W){return line([29,30,29,31,30,32,31,33,34,33,35,36,35],{min:26,max:38,ticks:[26,30,34,38],refs:[{v:31,c:'var(--faint)',dash:1}],xl:[[0,'sept.'],[4,'oct.'],[8,'nov.'],[12,'déc.']],unit:' s',lab:function(i){return 'Semaine '+(i+1)+' : '}},W)});
+chart('ressources',function(W){return hbars([{n:'Armes lourdes prises',v:0.6,m:1.4},{n:'Bonus pris',v:0.3,m:0.5},{n:'Équipement utilisé',v:1.9,m:2.6},{n:'Frags par arme lourde',v:2.3,m:1.8}],3,'',1,W)});
+chart('fatigue',function(W){return vbars([1.9,2.1,2.0,1.9,1.7,1.2,0.9,0.8],{max:2.5,ticks:[0,1,2],ref:1.7},W)});
+chart('lusr',function(W){return hbars([{n:'Morts évitées',v:9},{n:'Conversion offensive',v:5},{n:'Frags vs attendu',v:3},{n:'Résistance défensive',v:2},{n:'Efficacité des dégâts',v:1},{n:'Précision',v:0},{n:'Victoires',v:0},{n:'Médailles',v:0}],12,' pts',0,W)});
+chart('contextes',function(W){return diverge([{n:'Bases',v:11,m:46},{n:'Streets',v:9,m:31},{n:'Recharge',v:6,m:38},{n:'Assassin',v:2,m:88},{n:'Live Fire',v:-5,m:35},{n:'Capture du drapeau',v:-9,m:41},{n:'Aquarius',v:-14,m:29}],16,W)});
+chart('cap',function(W){return line([0.6,0.6,0.4,0.6,0.8,0.6,0.8,0.8,1.0,0.8,0.8,1.0,1.0,1.2,1.0,1.0,1.2,1.0,1.2,1.2,1.0,1.1],{h:210,min:0,max:1.6,ticks:[0,0.4,0.8,1.2,1.6],dec:1,refs:[{v:0.6,c:'var(--faint)',dash:1},{v:1.4,c:'var(--bon)'}],xl:[[0,'match 1'],[10,'match 11'],[21,'match 22']],lab:function(i){return 'Match '+(i+1)+' : '}},W)});
+chart('annee',function(W){return line([1310,1322,1318,1341,1365,1358,1372,1401,1433,1428,1449,1461,1455,1478,1490,1502,1497,1511,1522],{h:230,min:1280,max:1540,ticks:[1300,1380,1460,1540],xl:[[0,'janv.'],[5,'avr.'],[10,'août'],[14,'oct.'],[18,'déc.']],lab:function(i){return ''},unit:' pts',
+ marks:[{i:4,c:'var(--bon)',t:'18 mars : palier Platine 2 gagné'},{i:8,c:'var(--bonus)',t:'9 août : arc Tireur d\'élite terminé (4 étapes)'},{i:11,c:'var(--or)',t:'2 octobre : record de FDA, 6,3'},{i:14,c:'var(--bon)',t:'30 octobre : palier Platine 3 gagné'},{i:17,c:'var(--or)',t:'5 décembre : record de durée de vie'}]},W)});
+
+/* ---- Détail d'une dimension : [mesure, joueur, médiane, unité, décimales, sens (1 = plus est mieux), film ?, nouvelle ?] ---- */
+var DET=[
+ [['Précision générale',49,46,' %',0,1,0],['Précision au Fusil de combat',58,51,' %',0,1,1],['Part des touches à la tête',34,29,' %',0,1,1],['Touches au torse',48,52,' %',0,-1,1,1],['Touches aux jambes',18,19,' %',0,-1,1,1],['Dégâts par frag',268,291,'',0,-1,0],['Frags parfaits par match',1.8,1.2,'',1,1,0]],
+ [['Durée de vie',35,31,' s',0,1,0],['Dégâts encaissés par mort',312,290,'',0,1,0],['Recharges complètes de bouclier par match',4.2,3.1,'',1,1,1],['Morts isolées',38,31,' %',0,-1,1],['Morts en infériorité numérique',33,30,' %',0,-1,1,1],['Bouclier au début du duel perdu',61,72,' %',0,1,1,1]],
+ [['Premiers frags pour une première mort',1.3,1.0,'',1,1,0],['Distance médiane des frags',14,12,' m',0,1,1],['Distance médiane des morts',9,12,' m',0,1,1],['Frags bouclier à zéro par match',0.9,0.6,'',1,1,1],['Vengeances par match',1.1,0.9,'',1,1,1]],
+ [['Assistances par match',5.1,5.6,'',1,1,0],['Frags préparés par un coéquipier',41,44,' %',0,1,1],['Part des appuis donnés',22,25,' %',0,1,1],['Vies passées près d\'un coéquipier',54,61,' %',0,1,1],['Distance médiane au coéquipier',15,12,' m',0,-1,1],['Part du temps meilleur joueur',21,25,' %',0,1,1]],
+ [['Part des prises d\'objectif',22,25,' %',0,1,0],['Part de la défense',19,25,' %',0,1,0],['Part de la tenue',27,25,' %',0,1,0],['Éliminations liées à l\'objectif',2.1,2.6,'',1,1,0],['Prises de drapeau nettes',1.2,1.5,'',1,1,1]],
+ [['Armes lourdes prises par match',0.6,1.4,'',1,1,1],['Frags par arme lourde prise',2.3,1.8,'',1,1,1],['Bonus pris par match',0.3,0.5,'',1,1,1],['Frags sous bonus',1.1,0.9,'',1,1,1],['Part de l\'équipement utilisé',62,78,' %',0,1,1]]];
+function drawDetail(k){
+  $('#choixDim').innerHTML=DIMS.map(function(d,i){return '<button class="chip" aria-pressed="'+(i==k)+'" data-k="'+i+'">'+esc(d.n)+'</button>'}).join('');
+  $('#detail').innerHTML=DET[k].map(function(r){var e=(r[1]-r[2])/r[2]*r[5],w=Math.min(50,Math.abs(e)*100),c=e>=0?'var(--bon)':'var(--mauvais)';
+    return '<tr><td>'+esc(r[0])+(r[7]?' <span class="pill"><i></i>Nouvelle mesure</span>':'')+'</td><td class="num"><b style="font-weight:500">'+fr(r[1],r[4])+r[3]+'</b></td><td class="num" style="color:var(--muted)">'+fr(r[2],r[4])+r[3]+'</td><td class="ec"><div class="ecart" data-tip="'+esc((e>=0?'Meilleur':'Moins bon')+' que la médiane de '+fr(Math.abs(e)*100)+' %')+'"><span style="'+(e>=0?'left:50%':'right:50%')+';width:'+w+'%;background:'+c+'"></span></div></td><td style="color:var(--muted);font-size:12px">'+(r[6]?'214 matchs dont le film est lu':'312 matchs')+'</td></tr>'}).join('')}
+drawDetail(0);
+$('#choixDim').addEventListener('click',function(e){var k=e.target.getAttribute('data-k');if(k!=null)drawDetail(+k)});
+
+/* ---- Prestige ---- */
+chart('prestige',function(W){var D=[[60,0,0],[120,0,12],[60,0,6],[0,250,0],[150,0,15],[60,0,6],[0,0,0],[120,0,12],[60,250,0],[150,0,15],[60,0,15],[150,0,15]],C=['var(--serie)','var(--serie2)','var(--bonus)'],N=['objectifs','arcs','bonus de série'];
+  var H=190,L=38,R=14,T=10,B=24,mx=400,bw=(W-L-R)/D.length,y=function(v){return T+(H-T-B)*(1-v/mx)},b='';
+  [0,100,200,300,400].forEach(function(t){b+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--border)"/><text x="'+(L-6)+'" y="'+(y(t)+4)+'" text-anchor="end">'+t+'</text>'});
+  D.forEach(function(d,i){var X=L+i*bw+5,acc=0,tot=d[0]+d[1]+d[2];d.forEach(function(v,k){if(!v)return;var y1=y(acc+v),h=y(acc)-y1;b+='<rect x="'+X+'" y="'+y1+'" width="'+(bw-10)+'" height="'+Math.max(1,h-2)+'" rx="3" fill="'+C[k]+'" data-tip="Semaine '+(i+1)+' : '+v+' points, '+N[k]+' (total '+tot+')"/>';acc+=v});
+    if(i%3==0||i==D.length-1)b+='<text x="'+(X+(bw-10)/2)+'" y="'+(H-6)+'" text-anchor="middle">S'+(i+1)+'</text>'});
+  return svg(W,H,b)});
+chart('amis',function(W){var rows=[['Kovacs',2550],['Joueur',2140],['Mirelle',1620],['Otso',910],['Brann',340]],rh=34,L=110,R=80,mx=3000,x=function(v){return L+(W-L-R)*v/mx},b='',H=rows.length*rh+6;
+  [500,1500,3000].forEach(function(t){b+='<line x1="'+x(t)+'" x2="'+x(t)+'" y1="0" y2="'+H+'" stroke="var(--faint)" stroke-dasharray="4 4"/>'});
+  rows.forEach(function(r,i){var y=i*rh+6;b+='<text class="v" x="0" y="'+(y+15)+'"'+(i==1?' style="font-weight:700"':'')+'>'+r[0]+'</text><rect x="'+L+'" y="'+y+'" width="'+(x(r[1])-L)+'" height="20" rx="4" fill="var(--serie)" fill-opacity="'+(i==1?1:.55)+'" data-tip="'+r[0]+' : '+r[1]+' points de prestige"/><text class="v" x="'+(x(r[1])+8)+'" y="'+(y+15)+'">'+r[1].toLocaleString('fr-FR')+'</text>'});
+  return svg(W,H,b)});
+
+chart('defis',function(W){var D=[[3,900],[5,1650],[0,0],[4,1300],[6,2150],[2,600],[0,0],[5,1750],[3,1050],[4,1400],[5,1900],[4,1600]];
+  var H=180,L=30,R=48,T=10,B=24,mx=8,mx2=2400,bw=(W-L-R)/D.length,y=function(v){return T+(H-T-B)*(1-v/mx)},y2=function(v){return T+(H-T-B)*(1-v/mx2)},b='',pts=[];
+  [0,2,4,6,8].forEach(function(t){b+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--border)"/><text x="'+(L-6)+'" y="'+(y(t)+4)+'" text-anchor="end">'+t+'</text><text x="'+(W-R+6)+'" y="'+(y(t)+4)+'">'+(t*300)+'</text>'});
+  D.forEach(function(d,i){var X=L+i*bw+5,cx=X+(bw-10)/2;if(d[0])b+='<rect x="'+X+'" y="'+y(d[0])+'" width="'+(bw-10)+'" height="'+(y(0)-y(d[0]))+'" rx="3" fill="var(--serie)" data-tip="Semaine '+(i+1)+' : '+d[0]+' défis terminés, '+d[1]+' XP"/>';pts.push(cx+','+y2(d[1]));
+    if(i%3==0||i==D.length-1)b+='<text x="'+cx+'" y="'+(H-6)+'" text-anchor="middle">S'+(i+1)+'</text>'});
+  b+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--ref)" stroke-width="2"/>';
+  return svg(W,H,b)});
+chart('entonnoir',function(W){var rows=[['Proposées',64,1],['Vues',58,1],['Acceptées',21,1],['Réussies',12,1],['Ignorées',25,0],['Expirées sans réponse',12,0]],rh=30,L=170,R=60,mx=64,b='';
+  rows.forEach(function(r,i){var y=i*rh+4+(i>3?10:0),w=(W-L-R)*r[1]/mx;b+='<text class="v" x="0" y="'+(y+15)+'">'+r[0]+'</text><rect x="'+L+'" y="'+y+'" width="'+w+'" height="20" rx="4" fill="'+(r[2]?'var(--serie)':'var(--faint)')+'" data-tip="'+r[0]+' : '+r[1]+' sur 64 proposées ('+Math.round(r[1]/64*100)+' %)"/><text class="v" x="'+(L+w+8)+'" y="'+(y+15)+'">'+r[1]+'</text>'});
+  return svg(W,rows.length*rh+18,b)});
+chart('portee',function(W){var P=[['Proposées',64,'var(--serie)'],['Trop faciles',48,'var(--alerte)'],['Trop dures',28,'var(--mauvais)']],x=0,b='',tot=140;
+  P.forEach(function(p){var w=(W-4)*p[1]/tot;b+='<rect x="'+x+'" y="4" width="'+(w-2)+'" height="24" rx="4" fill="'+p[2]+'" data-tip="'+p[0]+' : '+p[1]+' candidates sur 140"/><text class="v" x="'+(x+8)+'" y="48">'+p[1]+'</text>';x+=w});
+  return svg(W,56,b)});
+$('#adminMesures').innerHTML='<tr><th>Mesure</th><th class="num">Proposées</th><th class="num">Acceptées</th><th class="num">Ignorées</th><th class="num">Réussies</th><th class="ec">Réussite des acceptées</th></tr>'+[['Durée de vie',14,7,5,5],['Précision',11,5,4,2],['Morts isolées',9,3,5,2],['Assistances',8,3,3,2],['Prises de socle',7,2,4,1],['Premier sang',6,1,3,0],['Autres mesures',9,0,1,0]].map(function(r){var t=r[2]?Math.round(r[4]/r[2]*100):null;return '<tr><td>'+r[0]+'</td><td class="num">'+r[1]+'</td><td class="num">'+r[2]+'</td><td class="num">'+r[3]+'</td><td class="num">'+r[4]+'</td><td class="ec">'+(t==null?'<span style="color:var(--muted)">aucune acceptée</span>':'<div class="bar" data-tip="'+r[4]+' réussies sur '+r[2]+' acceptées"><span style="width:'+t+'%;background:var(--bon)"></span></div>')+'</td></tr>'}).join('');
+
+/* ---- Objectifs ---- */
+var OBJ=[
+ {t:'1,4 arme lourde par match',s:'Coach · cap du moment · Héroïque, +150 points',v:1.1,c:1.4,p:'Au rythme actuel : atteint dans 15 matchs',e:'20 matchs restants'},
+ {t:'FDA de 2,0 sur 10 matchs',s:'Arc Survivant · étape 3 · Légendaire, +250 points',v:6,c:10,p:'6 matchs sur 10 au-dessus de 2,0',e:'expire dans 5 jours'},
+ {t:'150 frags au Fusil de combat',s:'Libre · Normal, +60 points',v:131,c:150,p:'Au rythme actuel : atteint dans 2 matchs',e:'expire dans 9 jours'}];
+function drawObj(){$('#objectifs').innerHTML=OBJ.map(function(o){var r=Math.min(1,o.v/o.c);return '<div class="row"><div><div class="t">'+esc(o.t)+'</div><div class="s">'+esc(o.s)+'</div></div><div><div class="bar'+(r>=1?' ok':'')+'"><span style="width:'+(r*100)+'%"></span></div><div class="s" style="margin-top:4px">'+fr(o.v,o.c<5?1:0)+' / '+fr(o.c,o.c<5?1:0)+'</div></div><div class="s">'+esc(o.p)+'</div><div class="s">'+esc(o.e)+'</div></div>'}).join('')}
+drawObj();
+var ESC={etat:'cours',prop:[
+ {t:'25 assistances chacun en 10 matchs',w:"4,1 assistances par joueur et par match, contre 5,6 en face. Cible tenue par chacun sur 12 de ses 20 derniers matchs.",p:'+150 points chacun'},
+ {t:'Moins de 30 % de morts isolées sur 10 matchs',w:"38 % de morts isolées aujourd'hui. 27 % sur les 5 meilleures soirées.",p:'+250 points chacun'}],
+ mem:[['JGtm',22,25],['Madina',25,25],['Chocobo',17,25],['Kovacs',25,25]]};
+function drawEsc(){var h='',P=ESC.prop.filter(function(p){return !p.fait});
+  if(ESC.etat=='cours'){var ok=ESC.mem.filter(function(m){return m[1]>=m[2]}).length;$('#escResume').innerHTML='<i></i>'+ok+' membres sur '+ESC.mem.length+' à la cible';
+    h+='<div class="kv"><div><span>Objectif en cours</span><b>25 frags au Fusil de combat chacun</b></div><div><span>Matchs joués ensemble</span><b>7 sur 10</b></div><div><span>Récompense</span><b>+150 points chacun</b></div></div><div class="rows">'+
+    ESC.mem.map(function(m){var r=Math.min(1,m[1]/m[2]);return '<div class="row" style="grid-template-columns:140px 1fr 90px;padding:8px 0"><div class="t">'+m[0]+'</div><div class="bar'+(r>=1?' ok':'')+'"><span style="width:'+r*100+'%"></span></div><div class="s">'+m[1]+' / '+m[2]+'</div></div>'}).join('')+'</div>';
+  }else{$('#escResume').innerHTML='<i></i>Aucun objectif en cours';
+    h+='<div class="empty" style="margin-bottom:14px"><b>Aucun objectif d\'escouade en cours</b>Une proposition suffit pour commencer.</div>'}
+  if(P.length)h+='<h2 style="margin:16px 0 4px;font-size:14px;color:var(--muted);font-weight:500">'+(ESC.etat=='cours'?'Ensuite':'Propositions')+'</h2>'+P.map(function(p){return '<div class="sug" style="padding:12px 0"><div><div style="font-weight:500">'+esc(p.t)+' <span class="pill bonus"><i></i>'+p.p+'</span></div><div class="why">'+esc(p.w)+'</div></div><div><button class="btn'+(ESC.etat=='vide'?' pri':'')+'" data-lance="'+ESC.prop.indexOf(p)+'">Lancer</button></div></div>'}).join('');
+  $('#escCorps').innerHTML=h}
+drawEsc();
+$('#escCorps').addEventListener('click',function(e){var k=e.target.getAttribute('data-lance');if(k==null)return;ESC.prop[k].fait=1;if(ESC.etat=='vide'){ESC.etat='cours';ESC.mem=ESC.mem.map(function(m){return [m[0],0,25]});$$('#etatEsc .chip').forEach(function(c){c.setAttribute('aria-pressed',c.dataset.e=='cours')})}drawEsc()});
+var SUG=[
+ {t:'Arrêter la session après 5 matchs, 4 sessions de suite',w:'Le niveau au fil d\'une session montre une FDA de 0,8 à partir du sixième match, contre 2,0 avant. 38 sessions concernées en 90 jours.',a:'Mesuré sur le nombre de matchs par session. Atteignable : 9 de tes 20 dernières sessions comptaient 5 matchs ou moins.',o:{t:'4 sessions de 5 matchs ou moins',s:'Coach · Héroïque, +150 points',v:0,c:4,p:'Pas encore commencé',e:'expire dans 14 jours'}},
+ {t:'Gagner 3 matchs de Capture du drapeau',w:'Le taux de victoire y est 9 points sous le taux global, sur 41 matchs. La part dans l\'objectif de l\'équipe y est faible : 18 % contre 27 % en Bases.',a:'Mesuré sur le résultat des matchs de ce mode. Atteignable : 3 victoires sur tes 8 derniers matchs de Capture du drapeau.',o:{t:'3 victoires en Capture du drapeau',s:'Coach · Normal, +60 points',v:0,c:3,p:'Pas encore commencé',e:'expire dans 14 jours'}}];
+function drawSug(){var h=SUG.map(function(s,i){return '<div class="sug'+(s.st?' done':'')+'"><div><div class="t" style="font-weight:500">'+esc(s.t)+'</div><div class="why"><b style="color:var(--fg);font-weight:500">Pourquoi :</b> '+esc(s.w)+'</div><div class="why"><b style="color:var(--fg);font-weight:500">Mesure et portée :</b> '+esc(s.a)+'</div></div><div style="display:flex;gap:6px">'+(s.st?'<span class="pill">'+s.st+'</span>':'<button class="btn pri" data-acc="'+i+'">Accepter</button><button class="btn ghost" data-ign="'+i+'">Ignorer</button>')+'</div></div>'}).join('');
+  if(SUG.every(function(s){return s.st}))h+='<div style="padding:14px"><div class="empty"><b>Aucune autre suggestion</b>Le coach en proposera une quand une mesure du profil bougera nettement.</div></div>';
+  $('#suggestions').innerHTML=h}
+drawSug();
+$('#suggestions').addEventListener('click',function(e){var a=e.target.getAttribute('data-acc'),g=e.target.getAttribute('data-ign');
+  if(a!=null){SUG[a].st='Acceptée';OBJ.push(SUG[a].o);drawObj()}else if(g!=null){SUG[g].st='Ignorée'}else return;drawSug()});
+
+/* ---- Journal ---- */
+var EV=[
+ ['12/12','serie','Série','11 jours de jeu d\'affilée','bonus de points ×1,25',''],
+ ['10/12','defi','Défi du jeu','Gagner 3 matchs de Roi de la colline','+350 XP',''],
+ ['08/12','objectif','Objectif','Durée de vie de 35 s sur 10 matchs : réussi','36,2 s atteints · +120 points de prestige','vise'],
+ ['05/12','record','Record','Durée de vie moyenne : 44 s sur un match','précédent : 41 s, le 2 novembre',''],
+ ['05/12','arc','Arc','Survivant : étape 2 sur 4 réussie','',''],
+ ['28/11','objectif','Objectif','5 victoires classées : expiré','3 sur 5 à l\'échéance',''],
+ ['26/11','objectif','Objectif','Objectif d\'escouade réussi : 25 assistances chacun','+150 points de prestige',''],
+ ['25/11','defi','Défi du jeu','Défi ultime de la semaine','+750 XP',''],
+ ['24/11','jalon','Jalon','10 000 frags','',''],
+ ['19/11','serie','Série','Série de 8 jours interrompue','aucun match le 19 · bonus de points remis à zéro',''],
+ ['30/10','palier','Palier','Platine 3 gagné','+31 points en 3 semaines',''],
+ ['09/08','arc','Arc','Tireur d\'élite : terminé','4 étapes en 26 jours · +600 points de prestige','']];
+var PILL={objectif:'',arc:'bonus',record:'alerte',jalon:'bon',serie:'',palier:'bon',defi:'alerte'};
+function drawEv(f){var l=EV.filter(function(e){return f=='tout'||e[1]==f});
+  $('#journal').innerHTML=l.length?l.map(function(e){return '<div class="ev '+e[5]+'"><span class="d">'+e[0]+'</span><span><span class="pill '+PILL[e[1]]+'"><i></i>'+e[2]+'</span></span><span>'+esc(e[3])+'</span><span class="x">'+esc(e[4])+'</span></div>'}).join(''):'<div style="padding:14px"><div class="empty"><b>Aucun événement de ce type</b>Il apparaîtra ici dès le premier.</div></div>'}
+drawEv('tout');
+
+/* ---- Records ---- */
+(function(){var rows=[{n:'Précision',r:63.1,v:61.8,u:' %',d:1},{n:'FDA',r:6.3,v:4.9,u:'',d:1},{n:'Frags par minute',r:1.42,v:1.31,u:'',d:2},{n:'Durée de vie',r:44,v:44,u:' s',d:0},{n:'Score de performance',r:91,v:84,u:'',d:0}];
+  chart('records',function(W){var rh=38,L=160,R=110,b='';
+  rows.forEach(function(r,i){var y=i*rh+6,full=W-L-R,w=full*0.92*r.v/r.r,xr=L+full*0.92;
+    b+='<text class="v" x="0" y="'+(y+15)+'">'+esc(r.n)+'</text><rect x="'+L+'" y="'+y+'" width="'+full+'" height="20" rx="4" fill="var(--raise)"/><rect x="'+L+'" y="'+y+'" width="'+w+'" height="20" rx="4" fill="var(--serie)" data-tip="'+esc(r.n+' : meilleur match récent '+fr(r.v,r.d)+r.u+' · record '+fr(r.r,r.d)+r.u)+'"/><line x1="'+xr+'" x2="'+xr+'" y1="'+(y-3)+'" y2="'+(y+23)+'" stroke="var(--or)" stroke-width="3"/><text class="v" x="'+(W-R+8)+'" y="'+(y+15)+'">'+fr(r.v,r.d)+' / '+fr(r.r,r.d)+r.u+'</text>'});
+  return svg(W,rows.length*rh+6,b)})})();
+
+/* ---- Calendrier + séries ---- */
+chart('calendrier',function(W){var g=4,L=34,c=(W-L)/13-g-6,b='',days=['L','','M','','V','','D'],seed=7;
+  function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+  var cols=['var(--raise)','#1E3A5F','#2C5A8E','#4580C4','#60A5FA'];
+  for(var w=0;w<13;w++)for(var d=0;d<7;d++){var k=w*7+d,v=(k==66||k==38||k==39)?0:Math.floor(rnd()*5);if(k>79)v=Math.max(1,v);if(k>88)continue;
+    b+='<rect x="'+(L+w*(c+g+6))+'" y="'+(d*(18+g))+'" width="'+(c+6)+'" height="18" rx="3" fill="'+cols[v]+'" data-tip="'+(v?v*2+' matchs':'Aucun match')+'"/>'}
+  days.forEach(function(t,i){b+='<text x="0" y="'+(i*22+13)+'">'+t+'</text>'});
+  var y=7*22+10,x=function(k){return L+k/7*(c+g+6)};
+  b+='<line x1="'+x(40)+'" x2="'+x(66)+'" y1="'+y+'" y2="'+y+'" stroke="var(--faint)" stroke-width="4" stroke-linecap="round" data-tip="Série de 8 jours, interrompue le 19 novembre"/>';
+  b+='<line x1="'+x(67)+'" x2="'+x(90)+'" y1="'+y+'" y2="'+y+'" stroke="var(--bon)" stroke-width="4" stroke-linecap="round" data-tip="Série en cours : 11 jours"/>';
+  b+='<text x="'+x(40)+'" y="'+(y+18)+'">8 jours, interrompue le 19/11</text><text class="v" x="'+x(90)+'" y="'+(y+18)+'" text-anchor="end">11 jours, en cours</text>';
+  return svg(W,y+24,b)});
+
+/* ---- Jalons ---- */
+$('#jalons').innerHTML=[['1 000 victoires',962,1000,'38 victoires restantes · environ 3 semaines au rythme actuel'],['5 000 frags en tête',4410,5000,'590 restants · environ 2 mois'],['2 500 matchs',1987,2500,'513 restants · environ 5 mois']].map(function(j){return '<div class="row"><div class="t">'+j[0]+'</div><div><div class="bar"><span style="width:'+(j[1]/j[2]*100)+'%"></span></div></div><div class="s">'+j[1].toLocaleString('fr-FR')+' / '+j[2].toLocaleString('fr-FR')+'</div><div class="s">'+j[3]+'</div></div>'}).join('');
+
+/* ---- Interactions ---- */
+function show(t){$$('[role=tab]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.tab==t)});$$('[role=tabpanel]').forEach(function(p){p.hidden=p.id!='p-'+t});render()}
+var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(render,120)});render();
+$$('[role=tab]').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.tab);try{location.hash=b.dataset.tab}catch(e){}})});
+function fromHash(){var h=(location.hash||'').slice(1);if($('#p-'+h))show(h)}
+window.addEventListener('hashchange',fromHash);fromHash();
+function group(id,fn){$$('#'+id+' .chip').forEach(function(c){c.addEventListener('click',function(){$$('#'+id+' .chip').forEach(function(o){o.setAttribute('aria-pressed',o==c)});if(fn)fn(c)})})}
+group('periode');group('etatEsc',function(c){ESC.etat=c.dataset.e;drawEsc()});group('vueDim',function(c){drawDims(c.dataset.v)});group('filtre',function(c){drawEv(c.dataset.f)});
+var tip=$('#tip');
+document.addEventListener('mousemove',function(e){var t=e.target.closest?e.target.closest('[data-tip]'):null;if(!t){tip.style.display='none';return}
+  tip.textContent=t.getAttribute('data-tip');tip.style.display='block';
+  var x=Math.min(e.clientX+14,window.innerWidth-tip.offsetWidth-8),y=e.clientY+16;if(y+tip.offsetHeight>window.innerHeight)y=e.clientY-tip.offsetHeight-10;
+  tip.style.left=x+'px';tip.style.top=y+'px'});
+})();
+</script>
+</body>
+</html>

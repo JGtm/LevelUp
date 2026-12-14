@@ -15,7 +15,6 @@ import (
 type fakeRepo struct {
 	byID    map[string]ImprovementCampaign
 	active  map[string]ImprovementCampaign // key = userID|titleSlug
-	linked  map[string][]string
 	updates int
 	evals   []Evaluation // évaluations persistées, dans l'ordre
 	// recalage (recalibrate_test.go)
@@ -28,7 +27,6 @@ func newFakeRepo() *fakeRepo {
 	return &fakeRepo{
 		byID:   map[string]ImprovementCampaign{},
 		active: map[string]ImprovementCampaign{},
-		linked: map[string][]string{},
 	}
 }
 
@@ -70,7 +68,9 @@ func (r *fakeRepo) UpdateStatus(_ context.Context, id string, status CampaignSta
 	c.Status = status
 	c.EndedAt = endedAt
 	r.byID[id] = c
-	if status != StatusActive {
+	if status == StatusActive {
+		r.active[r.key(c.UserID, c.TitleSlug)] = c
+	} else {
 		delete(r.active, r.key(c.UserID, c.TitleSlug))
 	}
 	return nil
@@ -83,31 +83,12 @@ func (r *fakeRepo) UpdateEvaluation(_ context.Context, id string, eval Evaluatio
 	r.evals = append(r.evals, eval)
 	return nil
 }
-func (r *fakeRepo) LinkedChallengeIDs(_ context.Context, campaignID string) ([]string, error) {
-	return r.linked[campaignID], nil
-}
-func (r *fakeRepo) LinkChallenge(_ context.Context, challengeID, campaignID string) error {
-	if campaignID == "" {
-		for cid, ids := range r.linked {
-			filtered := ids[:0]
-			for _, id := range ids {
-				if id != challengeID {
-					filtered = append(filtered, id)
-				}
-			}
-			r.linked[cid] = filtered
-		}
-		return nil
-	}
-	r.linked[campaignID] = append(r.linked[campaignID], challengeID)
-	return nil
-}
 
 type fakeSamples struct {
 	values []float64
 }
 
-func (s *fakeSamples) LoadAxisSamples(_ context.Context, _, _, _ string, _ AxisKind, _ string, _, _ time.Time) ([]float64, error) {
+func (s *fakeSamples) LoadAxisSamples(_ context.Context, _, _, _, _ string, _, _ time.Time) ([]float64, error) {
 	return s.values, nil
 }
 
@@ -123,7 +104,6 @@ func TestStartCampaign_Success(t *testing.T) {
 		UserID:    "u1",
 		TitleSlug: "halo",
 		Axis:      "survival",
-		AxisKind:  AxisKindRadar,
 	}, now)
 	if err != nil {
 		t.Fatalf("StartCampaign: %v", err)
@@ -145,49 +125,70 @@ func TestStartCampaign_Success(t *testing.T) {
 	}
 }
 
-func TestStartCampaign_AlreadyActive(t *testing.T) {
+// Démarrer un cap alors qu'un autre est actif clôt l'ancien (abandonné) dans la même opération : un seul appel
+// suffit à changer de cap, et un seul cap reste ouvert.
+func TestStartCampaign_AbandonsActiveCampaign(t *testing.T) {
 	repo := newFakeRepo()
-	svc := NewService(repo, &fakeSamples{})
+	svc := NewService(repo, &fakeSamples{values: []float64{50, 52}})
 	now := time.Date(2026, 5, 18, 12, 0, 0, 0, time.UTC)
 
-	_, err := svc.StartCampaign(context.Background(), StartParams{
-		UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar,
-	}, now)
-	if err != nil {
-		t.Fatalf("first start: %v", err)
+	old := startFor(t, svc, "shooting", now)
+	fresh := startFor(t, svc, "survival", now.Add(time.Hour))
+
+	got := repo.byID[old.ID]
+	if got.Status != StatusAbandoned || got.EndedAt == nil {
+		t.Errorf("ancien cap actif = %q (fin %v), attendu abandonné avec une date de fin", got.Status, got.EndedAt)
 	}
-	_, err = svc.StartCampaign(context.Background(), StartParams{
-		UserID: "u1", TitleSlug: "halo", Axis: "survival", AxisKind: AxisKindRadar,
-	}, now)
-	if !errors.Is(err, ErrAlreadyActive) {
-		t.Errorf("second start: got err=%v, want ErrAlreadyActive", err)
+	open, _ := repo.ListOpen(context.Background(), "u1", "halo")
+	if len(open) != 1 || open[0].ID != fresh.ID || open[0].Status != StatusActive {
+		t.Errorf("caps ouverts = %+v, attendu le nouveau seul, actif", open)
 	}
 }
 
 func TestStartCampaign_InvalidAxis(t *testing.T) {
 	svc := NewService(newFakeRepo(), &fakeSamples{})
 	now := time.Date(2026, 5, 18, 12, 0, 0, 0, time.UTC)
-	_, err := svc.StartCampaign(context.Background(), StartParams{
-		UserID: "u1", TitleSlug: "halo", Axis: "", AxisKind: AxisKindRadar,
-	}, now)
-	if !errors.Is(err, ErrInvalidAxis) {
-		t.Errorf("empty axis: got %v, want ErrInvalidAxis", err)
-	}
-	_, err = svc.StartCampaign(context.Background(), StartParams{
-		UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: "unknown",
-	}, now)
-	if !errors.Is(err, ErrInvalidAxis) {
-		t.Errorf("invalid kind: got %v, want ErrInvalidAxis", err)
+	for _, axis := range []string{"", "combat", "kills_vs_expected", "Shooting"} {
+		_, err := svc.StartCampaign(context.Background(), StartParams{UserID: "u1", TitleSlug: "halo", Axis: axis}, now)
+		if !errors.Is(err, ErrInvalidAxis) {
+			t.Errorf("axis %q: got %v, want ErrInvalidAxis (only the six profile dimensions are caps)", axis, err)
+		}
 	}
 }
 
-func TestTransitions_PauseResumeCloseAbandon(t *testing.T) {
+func TestStartCampaign_EverySixDimensionIsAccepted(t *testing.T) {
+	now := time.Date(2026, 5, 18, 12, 0, 0, 0, time.UTC)
+	for _, axis := range []string{"shooting", "survival", "duels", "teamplay", "objective", "resources"} {
+		c, err := NewService(newFakeRepo(), &fakeSamples{values: []float64{50, 52}}).StartCampaign(context.Background(),
+			StartParams{UserID: "u1", TitleSlug: "halo", Axis: axis}, now)
+		if err != nil || c.Axis != axis || c.AxisKind != AxisKindDimension {
+			t.Errorf("axis %q: got %+v, %v", axis, c, err)
+		}
+	}
+}
+
+func TestStartCampaign_PlaylistGroupIsAProfileScope(t *testing.T) {
+	svc := NewService(newFakeRepo(), &fakeSamples{values: []float64{50, 52}})
+	now := time.Date(2026, 5, 18, 12, 0, 0, 0, time.UTC)
+	for _, group := range []string{"all", "ranked", "social"} {
+		c, err := svc.StartCampaign(context.Background(), StartParams{UserID: "u1", TitleSlug: "halo", Axis: "duels", PlaylistGroup: group}, now)
+		if err != nil || c.PlaylistGroup != group {
+			t.Errorf("group %q: got %+v, %v", group, c, err)
+		}
+	}
+	_, err := svc.StartCampaign(context.Background(), StartParams{UserID: "u1", TitleSlug: "halo", Axis: "duels", PlaylistGroup: "btb"}, now)
+	if !errors.Is(err, ErrInvalidScope) {
+		t.Errorf("group btb: got %v, want ErrInvalidScope", err)
+	}
+}
+
+func TestTransitions_PauseResumeClose(t *testing.T) {
 	repo := newFakeRepo()
-	svc := NewService(repo, &fakeSamples{})
+	svc := NewService(repo, &fakeSamples{values: []float64{50, 52}})
 	now := time.Date(2026, 5, 18, 12, 0, 0, 0, time.UTC)
 
 	c, err := svc.StartCampaign(context.Background(), StartParams{
-		UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar,
+		UserID: "u1", TitleSlug: "halo", Axis: "shooting",
 	}, now)
 	if err != nil {
 		t.Fatalf("start: %v", err)
@@ -214,41 +215,6 @@ func TestTransitions_PauseResumeCloseAbandon(t *testing.T) {
 	if err := svc.CloseCampaign(context.Background(), c.ID, now); !errors.Is(err, ErrInvalidStatus) {
 		t.Errorf("re-close: got %v, want ErrInvalidStatus", err)
 	}
-	// Abandon a separate campaign
-	c2, _ := svc.StartCampaign(context.Background(), StartParams{
-		UserID: "u2", TitleSlug: "halo", Axis: "survival", AxisKind: AxisKindRadar,
-	}, now)
-	if err := svc.AbandonCampaign(context.Background(), c2.ID, now); err != nil {
-		t.Fatalf("abandon: %v", err)
-	}
-	if repo.byID[c2.ID].Status != StatusAbandoned {
-		t.Errorf("status: got %q, want abandoned", repo.byID[c2.ID].Status)
-	}
-}
-
-func TestLinkChallenge_RoundTrip(t *testing.T) {
-	repo := newFakeRepo()
-	svc := NewService(repo, &fakeSamples{})
-	now := time.Date(2026, 5, 18, 12, 0, 0, 0, time.UTC)
-	c, _ := svc.StartCampaign(context.Background(), StartParams{
-		UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar,
-	}, now)
-
-	_ = svc.LinkChallenge(context.Background(), "ch-1", c.ID)
-	_ = svc.LinkChallenge(context.Background(), "ch-2", c.ID)
-	got, _ := svc.GetByID(context.Background(), c.ID)
-	if len(got.LinkedChallengeIDs) != 2 {
-		t.Errorf("linked: got %v, want 2 entries", got.LinkedChallengeIDs)
-	}
-	// Unlink ch-1
-	_ = svc.LinkChallenge(context.Background(), "ch-1", "")
-	got, _ = svc.GetByID(context.Background(), c.ID)
-	if len(got.LinkedChallengeIDs) != 1 {
-		t.Errorf("after unlink: got %v, want 1", got.LinkedChallengeIDs)
-	}
-	if got.LinkedChallengeIDs[0] != "ch-2" {
-		t.Errorf("remaining: got %v, want [ch-2]", got.LinkedChallengeIDs)
-	}
 }
 
 func TestEvaluate_NoData_NoOp(t *testing.T) {
@@ -256,10 +222,10 @@ func TestEvaluate_NoData_NoOp(t *testing.T) {
 	svc := NewService(repo, &fakeSamples{values: nil})
 	now := time.Date(2026, 5, 18, 12, 0, 0, 0, time.UTC)
 
-	c, _ := svc.StartCampaign(context.Background(), StartParams{
-		UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar,
-	}, now)
-	// Evaluate happens without samples — should not error.
+	// Un cap dont le départ n'est pas mesuré (recalé sur une fenêtre vide) s'évalue sans échantillon.
+	c := ImprovementCampaign{ID: "c1", UserID: "u1", TitleSlug: "halo", Axis: "shooting", AxisKind: AxisKindDimension,
+		StartedAt: now, Status: StatusActive, PlaylistGroup: "all"}
+	_ = repo.Insert(context.Background(), c)
 	if err := svc.Evaluate(context.Background(), c, now.Add(time.Hour)); err != nil {
 		t.Fatalf("Evaluate: %v", err)
 	}
@@ -274,7 +240,7 @@ func TestEvaluate_InactiveCampaign_NoUpdate(t *testing.T) {
 	now := time.Date(2026, 5, 18, 12, 0, 0, 0, time.UTC)
 
 	c, _ := svc.StartCampaign(context.Background(), StartParams{
-		UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar,
+		UserID: "u1", TitleSlug: "halo", Axis: "shooting",
 	}, now)
 	_ = svc.PauseCampaign(context.Background(), c.ID)
 	updated := repo.byID[c.ID]
@@ -357,3 +323,24 @@ func TestService_ListEnded_FiltersAndScopes(t *testing.T) {
 
 // Silence unused: sql import is only for the test fakeRepo's Evaluation param.
 var _ = sql.NullFloat64{}
+
+// Un cap ne démarre pas sur une dimension sans mesure pour ce joueur (aucun match mesuré dans la fenêtre de
+// départ, sur ce périmètre) : le point de départ ne serait pas un niveau, et rien ne s'évaluerait ensuite. Le cap
+// ouvert n'est pas touché.
+func TestStartCampaign_DimensionSansMesureRefusee(t *testing.T) {
+	repo := newFakeRepo()
+	now := time.Date(2026, 5, 18, 12, 0, 0, 0, time.UTC)
+	open := startFor(t, NewService(repo, &fakeSamples{values: []float64{50, 52}}), "shooting", now)
+
+	_, err := NewService(repo, &fakeSamples{}).StartCampaign(context.Background(),
+		StartParams{UserID: "u1", TitleSlug: "halo", Axis: "resources"}, now.Add(time.Hour))
+	if !errors.Is(err, ErrNoMeasure) {
+		t.Fatalf("got %v, want ErrNoMeasure", err)
+	}
+	if got := repo.byID[open.ID]; got.Status != StatusActive || got.EndedAt != nil {
+		t.Errorf("le cap ouvert a été touché par un démarrage refusé : %+v", got)
+	}
+	if len(repo.byID) != 1 {
+		t.Errorf("%d campagnes, attendu 1 (aucune ligne écrite par le démarrage refusé)", len(repo.byID))
+	}
+}

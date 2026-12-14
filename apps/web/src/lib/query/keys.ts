@@ -553,26 +553,28 @@ export const queryKeys = {
   // Dérivée des matchs du titre → titleSlug scope la clé.
   progressionStreaks: (playerSlug: string, titleSlug: string) =>
     ['progression', playerSlug, titleSlug, 'streaks'] as const,
-  progressionRecords: (playerSlug: string, titleSlug: string, historyLimit?: number) =>
-    ['progression', playerSlug, titleSlug, 'records', historyLimit ?? 50] as const,
-  // Jalons : titres et conditions servis dans la langue de la requête (locale dans la clé).
-  progressionMilestones: (playerSlug: string, titleSlug: string, locale: string) =>
-    ['progression', playerSlug, titleSlug, 'milestones', locale] as const,
-  // Pattern Engine (phases 0.2-3)
-  // Le profil porte des libellés servis dans la langue de la requête (tier, défis suggérés).
-  progressionProfile: (playerSlug: string, titleSlug: string, locale: string, windowDays = 30) =>
-    ['progression', playerSlug, titleSlug, 'profile', locale, windowDays] as const,
-  // Les libellés des contextes (cartes, modes) sont servis dans la langue de la requête.
-  progressionPatterns: (playerSlug: string, titleSlug: string, locale: string, n = 50) =>
-    ['progression', playerSlug, titleSlug, 'patterns', locale, n] as const,
-  // Calendrier d'activité (Réalisations) — jours joués sur la fenêtre (DEC-5/D3).
-  progressionActivity: (playerSlug: string, titleSlug: string, days = 90) =>
-    ['progression', playerSlug, titleSlug, 'activity', days] as const,
+  // Profil par dimensions (onglet Profil d'Ascension) : libellés servis dans la langue de la requête
+  // (locale en dernier segment), une réponse par fenêtre d'analyse et par périmètre de matchs.
+  ascensionProfile: (playerSlug: string, titleSlug: string, window: string, scope: string, locale: string) =>
+    ['ascension', playerSlug, titleSlug, 'profile', window, scope, locale] as const,
+  // Préfixe sans fenêtre ni langue : invalide le profil du titre après un changement de matchs.
+  ascensionProfileAll: (playerSlug: string, titleSlug: string) =>
+    ['ascension', playerSlug, titleSlug, 'profile'] as const,
+  // Progression d'Ascension (onglet Progresser) : cap, objectifs, suggestions et arc, libellés servis dans la
+  // langue de la requête. Le préfixe sans langue invalide toutes les langues après une mutation.
+  ascensionProgress: (playerSlug: string, titleSlug: string, locale: string) =>
+    ['ascension', playerSlug, titleSlug, 'progress', locale] as const,
+  ascensionProgressAll: (playerSlug: string, titleSlug: string) =>
+    ['ascension', playerSlug, titleSlug, 'progress'] as const,
+  // Toute la section Ascension d'un joueur et d'un titre (profil, progression, parcours), toutes langues : relue
+  // après une synchronisation terminée.
+  ascensionAll: (playerSlug: string, titleSlug: string) => ['ascension', playerSlug, titleSlug] as const,
+  // Parcours d'Ascension (onglet Parcours) : journal filtré par genres et borné, libellés dans la langue.
+  ascensionJourney: (playerSlug: string, titleSlug: string, locale: string, kinds: string, limit: number) =>
+    ['ascension', playerSlug, titleSlug, 'journey', locale, kinds, limit] as const,
+  ascensionJourneyAll: (playerSlug: string, titleSlug: string) =>
+    ['ascension', playerSlug, titleSlug, 'journey'] as const,
 
-  // Coach Advisor proposals (ADR 0020 Phase 10) — dérivé des matchs du titre.
-  // Le motif de chaque proposition est servi dans la langue de la requête (locale dans la clé).
-  coachProposals: (playerSlug: string, titleSlug: string, locale: string, status?: string) =>
-    ['coach', playerSlug, titleSlug, 'proposals', locale, status ?? 'all'] as const,
   /** Préfixe broad — invalide toutes les queries coach d'un joueur.
    *  Reste `['coach', playerSlug]` : préfixe valide des clés enrichies du titre. */
   coachAll: (playerSlug: string) => ['coach', playerSlug] as const,
@@ -597,6 +599,9 @@ export const queryKeys = {
   adminMonitoringResources: ['admin', 'monitoring', 'resources'] as const,
   adminMonitoringCrons: ['admin', 'monitoring', 'crons'] as const,
   adminMonitoringBuildQueue: ['admin', 'monitoring', 'build-queue'] as const,
+  // Suivi des propositions du coach : libellés des mesures servis dans la langue de la requête.
+  adminCoachTracking: (titleSlug: string, period: string, locale: string) =>
+    ['admin', 'monitoring', 'coach-tracking', titleSlug, period, locale] as const,
   adminActionJournal: ['admin', 'actions', 'journal'] as const,
   adminReplaySchema: ['admin', 'monitoring', 'replay-schema'] as const,
   adminWeaponCoverage: (slug: string) => ['admin', 'monitoring', 'weapon-coverage', slug] as const,
@@ -656,41 +661,22 @@ export const queryKeys = {
     /** Préfixe broad — invalide les défis actifs du joueur dans toutes les langues. */
     listAll: (userId: string, titleSlug: string) =>
       ['prestige', 'challenges', userId, titleSlug] as const,
-    /** Défis terminaux (historique Réalisations) — statuts distincts de `list`
-     *  (actifs), donc clé distincte. Libellés servis dans la langue de la requête. */
-    history: (userId: string, titleSlug: string, locale: string) =>
-      ['prestige', 'challenges', 'history', userId, titleSlug, locale] as const,
     one: (id: string) => ['prestige', 'challenge', id] as const,
   },
   squad: {
     mine: (userId: string) => ['prestige', 'squads', userId] as const,
     /** Le libellé de chaque défi est servi dans la langue de la requête : locale dans la clé. */
-    challenges: (squadId: string, locale: string) =>
-      ['prestige', 'squad-challenges', squadId, locale] as const,
+    challenges: (squadId: string, titleSlug: string, locale: string) =>
+      ['prestige', 'squad-challenges', squadId, titleSlug, locale] as const,
     /** Préfixe broad — invalide les défis de l'escouade dans toutes les langues. */
     challengesAll: (squadId: string) => ['prestige', 'squad-challenges', squadId] as const,
-    orientation: (squadId: string, requestedBy: string) =>
-      ['prestige', 'squad-orientation', squadId, requestedBy] as const,
-  },
-  playerProfile: {
-    /** Le profil porte des libellés servis dans la langue de la requête : locale dans la clé. */
-    profile: (playerSlug: string, titleSlug: string, locale: string, windowDays: number) =>
-      ['playerProfile', playerSlug, titleSlug, locale, windowDays] as const,
-    /** Préfixe broad — tous les `profile(playerSlug, ...)` du joueur (titres, langues et
-     *  fenêtres confondus). Ne couvre pas les clés `campaign`, qui ont leur propre préfixe. */
-    profileAll: (playerSlug: string) => ['playerProfile', playerSlug] as const,
-    activeCampaign: (playerSlug: string, titleSlug: string) =>
-      ['playerProfile', 'campaign', 'active', playerSlug, titleSlug] as const,
-    campaign: (playerSlug: string, titleSlug: string, id: string) =>
-      ['playerProfile', 'campaign', playerSlug, titleSlug, id] as const,
-    /** Campagnes closes (historique Réalisations). Sous le préfixe `campaignAll`
-     *  → invalidée par les mutations de campagne (close/abandon refont l'historique). */
-    campaignHistory: (playerSlug: string, titleSlug: string) =>
-      ['playerProfile', 'campaign', playerSlug, titleSlug, 'history'] as const,
-    /** Préfixe broad — invalide tous les `campaign(playerSlug, *)`.
-     *  Reste `['playerProfile', 'campaign', playerSlug]` : préfixe des clés du titre. */
-    campaignAll: (playerSlug: string) =>
-      ['playerProfile', 'campaign', playerSlug] as const,
+    /** Préfixe de tous les objectifs d'escouade, toutes escouades : relus après une synchronisation. */
+    everyChallenges: ['prestige', 'squad-challenges'] as const,
+    /** Préfixe de toutes les orientations d'escouade, toutes escouades : relues après une synchronisation. */
+    everyOrientation: ['prestige', 'squad-orientation'] as const,
+    /** Le libellé de chaque dimension est servi dans la langue de la requête : locale dans la clé. */
+    orientation: (squadId: string, requestedBy: string, titleSlug: string, locale: string) =>
+      ['prestige', 'squad-orientation', squadId, requestedBy, titleSlug, locale] as const,
   },
   watcher: {
     status: ['watcher', 'status'] as const,

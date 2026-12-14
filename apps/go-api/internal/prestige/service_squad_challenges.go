@@ -228,7 +228,7 @@ func (s *service) ListSquadChallenges(ctx context.Context, squadID, requestedBy 
 	}
 	views := make([]SquadChallengeView, 0, len(challenges))
 	for _, c := range challenges {
-		views = append(views, s.enrichSquadChallenge(ctx, c))
+		views = append(views, s.enrichSquadChallenge(ctx, c, requestedBy))
 	}
 	return views, nil
 }
@@ -239,8 +239,8 @@ func (s *service) ListSquadChallenges(ctx context.Context, squadID, requestedBy 
 // dégrade le champ concerné sans faire échouer la liste, et est LOGGÉE — jamais
 // avalée en silence (CLAUDE.md règle 3). Le nombre de défis par escouade étant
 // borné (poignée), le coût N+1 des lectures par défi est acceptable.
-func (s *service) enrichSquadChallenge(ctx context.Context, c SquadChallenge) SquadChallengeView {
-	view := SquadChallengeView{SquadChallenge: c, Participants: []SquadChallengeParticipant{}}
+func (s *service) enrichSquadChallenge(ctx context.Context, c SquadChallenge, requestedBy string) SquadChallengeView {
+	view := SquadChallengeView{SquadChallenge: c, Participants: []SquadChallengeParticipant{}, Members: []SquadMemberProgress{}}
 	// Expiré : comparé à l'horloge canonique UTC du service (cohérent avec le
 	// calcul d'expires_at à la création) — jamais CURRENT_TIMESTAMP SQL (fuseau).
 	view.Expired = c.ExpiresAt != nil && c.ExpiresAt.Before(s.deps.Now())
@@ -257,6 +257,15 @@ func (s *service) enrichSquadChallenge(ctx context.Context, c SquadChallenge) Sq
 			"err", err, "squad_challenge_id", c.ID)
 	} else if parts != nil {
 		view.Participants = parts
+	}
+	_, view.Points = squadMemberReward(s.deps.Tuning, view.Participants, requestedBy)
+	if !view.Expired {
+		if members, progress, err := s.squadProgressFor(ctx, c); err != nil {
+			slog.DebugContext(ctx, "prestige: squad challenge member progress unavailable (membres omis)",
+				"err", err, "squad_challenge_id", c.ID)
+		} else {
+			view.Members = squadMemberViews(members, progress, view.Participants, c.TargetPerMember)
+		}
 	}
 	return view
 }

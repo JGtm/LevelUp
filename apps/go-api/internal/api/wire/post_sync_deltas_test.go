@@ -121,20 +121,6 @@ func TestEmitPostSyncDeltas_CareerRank(t *testing.T) {
 	}
 }
 
-func TestEmitPostSyncDeltas_ObjectiveCompleted_AggregatedDelta(t *testing.T) {
-	em := &recordingEmitter{}
-	before := &PlayerSnapshot{PersonalAwardCount: 10}
-	after := &PlayerSnapshot{PersonalAwardCount: 13}
-	EmitPostSyncDeltas(context.Background(), em, "p1", before, after, nil, PostSyncDeltaOptions{})
-	// B1/DP2 : SEUL objective_completed est émis ; objective_assigned supprimé.
-	if !hasCategory(em.emitted, notifications.CategoryObjectiveCompleted) {
-		t.Error("expected objective_completed")
-	}
-	if hasCategory(em.emitted, notifications.CategoryObjectiveAssigned) {
-		t.Error("objective_assigned ne doit plus être émis (DP2)")
-	}
-}
-
 // B3 (garde-rail) : aucun scénario post-sync ne doit émettre objective_assigned.
 // Balaye un delta large sur tous les compteurs — si quelqu'un rebranche la
 // catégorie sur un champ snapshot, ce test échoue.
@@ -158,6 +144,43 @@ func TestPostSyncNeverEmitsObjectiveAssigned(t *testing.T) {
 	EmitPostSyncDeltas(context.Background(), em, "p1", before, after, nil, PostSyncDeltaOptions{})
 	if hasCategory(em.emitted, notifications.CategoryObjectiveAssigned) {
 		t.Error("garde-rail B3 : objective_assigned ré-émise (DP2 violé)")
+	}
+}
+
+// Garde-rail : objective_completed n'est plus émise post-sync (doublon du compteur
+// PersonalAwardCount, déjà couvert par les objectifs de Parcours). La catégorie reste
+// déclarée pour les notifications déjà stockées.
+func TestPostSyncNeverEmitsObjectiveCompleted(t *testing.T) {
+	em := &recordingEmitter{}
+	before := &PlayerSnapshot{PersonalAwardCount: 10, ChallengeCompletedCount: 1}
+	after := &PlayerSnapshot{PersonalAwardCount: 13, ChallengeCompletedCount: 3}
+	EmitPostSyncDeltas(context.Background(), em, "p1", before, after, nil, PostSyncDeltaOptions{})
+	if hasCategory(em.emitted, notifications.CategoryObjectiveCompleted) {
+		t.Error("objective_completed ré-émise")
+	}
+}
+
+// Les compteurs de défis du jeu ouvrent la section des défis de Parcours.
+func TestEmitPostSyncDeltas_ChallengeCounters_TargetParcoursDefi(t *testing.T) {
+	em := &recordingEmitter{}
+	before := &PlayerSnapshot{PersonalAwardCount: 5, ChallengePathsCount: 1, ChallengeCompletedCount: 1}
+	after := &PlayerSnapshot{PersonalAwardCount: 5, ChallengePathsCount: 2, ChallengeCompletedCount: 2}
+	EmitPostSyncDeltas(context.Background(), em, "p1", before, after, nil, PostSyncDeltaOptions{})
+	found := 0
+	for _, n := range em.emitted {
+		if n.Category != notifications.CategoryChallengeAdded && n.Category != notifications.CategoryChallengeCompleted {
+			continue
+		}
+		found++
+		if !strings.HasSuffix(n.TargetRoute, "/ascension/parcours") {
+			t.Errorf("%s : route %q, attendu .../ascension/parcours", n.Category, n.TargetRoute)
+		}
+		if n.TargetSearch["evenement"] != "defi" {
+			t.Errorf("%s : recherche %v, attendu evenement=defi", n.Category, n.TargetSearch)
+		}
+	}
+	if found != 2 {
+		t.Errorf("attendu 2 notifications de défis, obtenu %d", found)
 	}
 }
 
@@ -421,6 +444,7 @@ var validPlayerSubpaths = []string{
 	"/objectifs/index",
 	"/ascension",
 	"/ascension/realisations",
+	"/ascension/parcours",
 	"/palmares",
 	"/palmares/season-pass",
 	"/palmares/prestige",
@@ -504,7 +528,7 @@ func TestEmitPostSyncDeltas_AllTargetRoutesValid(t *testing.T) {
 	}
 	after := &PlayerSnapshot{
 		CurrentRank:               6,                                               // → career_rank
-		PersonalAwardCount:        15,                                              // → objective_completed/assigned
+		PersonalAwardCount:        15,                                              // (compteur sans notification)
 		CitationsCount:            5,                                               // (legacy — n'émet plus challenge_completed)
 		ChallengePathsCount:       4,                                               // → challenge_added
 		ChallengeCompletedCount:   3,                                               // → challenge_completed
@@ -578,11 +602,11 @@ func TestEmitPostSyncDeltas_ColdStart_SuppressesAll(t *testing.T) {
 // (b) delta objectifs = 25 (> cap) → supprimé, les autres deltas du même cycle passent.
 func TestEmitPostSyncDeltas_ImplausibleDelta_Suppressed(t *testing.T) {
 	em := &recordingEmitter{}
-	before := &PlayerSnapshot{PersonalAwardCount: 5, ChallengePathsCount: 3}
-	after := &PlayerSnapshot{PersonalAwardCount: 30, ChallengePathsCount: 5} // PSA +25 (>20), paths +2
+	before := &PlayerSnapshot{PersonalAwardCount: 5, ChallengePathsCount: 3, ChallengeCompletedCount: 1}
+	after := &PlayerSnapshot{PersonalAwardCount: 5, ChallengePathsCount: 5, ChallengeCompletedCount: 26} // défis terminés +25 (>20), paths +2
 	EmitPostSyncDeltas(context.Background(), em, "p1", before, after, nil, PostSyncDeltaOptions{})
-	if hasCategory(em.emitted, notifications.CategoryObjectiveCompleted) {
-		t.Error("delta PSA=25 (>cap) doit être supprimé")
+	if hasCategory(em.emitted, notifications.CategoryChallengeCompleted) {
+		t.Error("delta défis terminés=25 (>cap) doit être supprimé")
 	}
 	if !hasCategory(em.emitted, notifications.CategoryChallengeAdded) {
 		t.Error("le delta challenge_added=2 du même cycle doit passer")
@@ -592,11 +616,11 @@ func TestEmitPostSyncDeltas_ImplausibleDelta_Suppressed(t *testing.T) {
 // (c) delta = 5 → émis.
 func TestEmitPostSyncDeltas_PlausibleDelta_Emitted(t *testing.T) {
 	em := &recordingEmitter{}
-	before := &PlayerSnapshot{PersonalAwardCount: 10}
-	after := &PlayerSnapshot{PersonalAwardCount: 15}
+	before := &PlayerSnapshot{PersonalAwardCount: 10, ChallengeCompletedCount: 10}
+	after := &PlayerSnapshot{PersonalAwardCount: 10, ChallengeCompletedCount: 15}
 	EmitPostSyncDeltas(context.Background(), em, "p1", before, after, nil, PostSyncDeltaOptions{})
-	if !hasCategory(em.emitted, notifications.CategoryObjectiveCompleted) {
-		t.Error("delta PSA=5 (<cap) doit être émis")
+	if !hasCategory(em.emitted, notifications.CategoryChallengeCompleted) {
+		t.Error("delta défis terminés=5 (<cap) doit être émis")
 	}
 }
 

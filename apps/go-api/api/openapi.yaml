@@ -880,6 +880,43 @@ paths:
       summary: Dashboard monitoring — file durable de construction des rejeux (en attente / en cours / faits / échoués, avec l'ouvrier qui traite) et état des ouvriers (dernier battement, en ligne, travail fait) (auth admin requis)
       tags:
         - admin
+  /admin/monitoring/coach-tracking:
+    get:
+      operationId: getAdminMonitoringCoachTracking
+      parameters:
+        - explode: false
+          in: query
+          name: title
+          schema:
+            type: string
+        - description: 'Period: 30d, 90d (default) or 12m'
+          explode: false
+          in: query
+          name: period
+          schema:
+            default: 90d
+            description: 'Period: 30d, 90d (default) or 12m'
+            enum:
+              - 30d
+              - 90d
+              - 12m
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachTracking'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: 'Monitoring dashboard - coach proposal tracking over 30 days, 90 days or 12 months: funnel, breakdown by profile measure and reachability filter (admin auth required)'
+      tags:
+        - admin
   /admin/monitoring/convergence:
     get:
       operationId: getAdminMonitoringConvergence
@@ -2743,40 +2780,6 @@ paths:
       summary: Liste des joueurs disponibles
       tags:
         - bootstrap
-  /players/{player_slug}/activity-calendar:
-    get:
-      operationId: getActivityCalendar
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-        - description: Fenêtre en jours (clampé 7..180, défaut 90)
-          explode: false
-          in: query
-          name: days
-          schema:
-            description: Fenêtre en jours (clampé 7..180, défaut 90)
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ActivityCalendar'
-          description: ActivityCalendar
-        "404":
-          description: Joueur inconnu
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: 'Calendrier d''activité : nombre de matchs par jour UTC sur la fenêtre (jours vides omis)'
-      tags:
-        - progression
   /players/{player_slug}/arcs:
     get:
       operationId: listPrestigeArcs
@@ -2937,6 +2940,123 @@ paths:
       summary: Adopte un arc Prestige prédéfini
       tags:
         - prestige
+  /players/{player_slug}/ascension/journey:
+    get:
+      operationId: getAscensionJourney
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - description: 'Comma-separated event kinds: objectif, arc, record, jalon, serie, palier, defi, niveau, cap. All kinds when absent.'
+          explode: false
+          in: query
+          name: kinds
+          schema:
+            description: 'Comma-separated event kinds: objectif, arc, record, jalon, serie, palier, defi, niveau, cap. All kinds when absent.'
+            type: string
+        - description: Maximum number of events (default 50, at most 200).
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Maximum number of events (default 50, at most 200).
+            format: int64
+            maximum: 200
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AscensionJourney'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: 'Player journey: event log, 12-month rating, records, calendar, streaks, milestones, Prestige'
+      tags:
+        - progression
+  /players/{player_slug}/ascension/profile:
+    get:
+      operationId: getPlayerAscensionProfile
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - description: Analysis window; season starts at the current season start
+          explode: false
+          in: query
+          name: window
+          schema:
+            default: 90d
+            description: Analysis window; season starts at the current season start
+            enum:
+              - 30d
+              - 90d
+              - season
+              - 12m
+            type: string
+        - description: 'Match scope: every part of the profile except the next tiers is computed on the matches of this scope only'
+          explode: false
+          in: query
+          name: scope
+          schema:
+            default: all
+            description: 'Match scope: every part of the profile except the next tiers is computed on the matches of this scope only'
+            enum:
+              - all
+              - ranked
+              - social
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AscensionProfile'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: 'Dimension profile: position among the human players of the same matches, strengths and weaknesses, next tier'
+      tags:
+        - progression
+  /players/{player_slug}/ascension/progress:
+    get:
+      operationId: getAscensionProgress
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AscensionProgress'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: 'Player progress: current focus, running objectives, coach suggestions, current arc'
+      tags:
+        - progression
   /players/{player_slug}/campaigns:
     post:
       operationId: startCampaign
@@ -2961,77 +3081,13 @@ paths:
           description: Campagne créée
         "400":
           description: Axe invalide
-        "409":
-          description: Une campagne est déjà active
         default:
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: Error
-      summary: Démarrer une campagne d'amélioration sur un axe (snapshot des 100 derniers matchs)
-      tags:
-        - progression
-  /players/{player_slug}/campaigns/{id}:
-    get:
-      operationId: getCampaignByID
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ImprovementCampaign'
-          description: Campagne
-        "404":
-          description: Campagne inconnue
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Détail d'une campagne + défis liés
-      tags:
-        - progression
-  /players/{player_slug}/campaigns/{id}/abandon:
-    post:
-      operationId: abandonCampaign
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: Campagne abandonnée
-        "404":
-          description: Campagne inconnue
-        "409":
-          description: Campagne déjà terminée
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Abandonner une campagne (status=abandoned, sans pénalité)
+      summary: Démarrer une campagne d'amélioration (cap) sur une dimension du profil (snapshot des 100 derniers matchs)
       tags:
         - progression
   /players/{player_slug}/campaigns/{id}/close:
@@ -3122,56 +3178,6 @@ paths:
                 $ref: '#/components/schemas/ApiError'
           description: Error
       summary: Reprendre une campagne en pause
-      tags:
-        - progression
-  /players/{player_slug}/campaigns/active:
-    get:
-      operationId: getActiveCampaign
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ImprovementCampaign'
-          description: Campagne ou null
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Campagne active du joueur (null si aucune)
-      tags:
-        - progression
-  /players/{player_slug}/campaigns/history:
-    get:
-      operationId: listEndedCampaigns
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CampaignHistoryResponse'
-          description: Liste des campagnes closes
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Campagnes closes du joueur (historique, les plus récentes d'abord)
       tags:
         - progression
   /players/{player_slug}/coach/proposals:
@@ -6539,38 +6545,6 @@ paths:
       summary: État Prestige du joueur courant
       tags:
         - prestige
-  /players/{player_slug}/profile:
-    get:
-      operationId: getPlayerProfile
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: window_days
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlayerProfile'
-          description: PlayerProfile
-        "404":
-          description: Joueur inconnu
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Profil joueur complet (radar 6 axes, style FK/FD, tier LUSR + 8 composantes, leviers, suggestions)
-      tags:
-        - progression
   /players/{player_slug}/records:
     get:
       operationId: listProgressionRecords
@@ -6627,32 +6601,6 @@ paths:
                 $ref: '#/components/schemas/ApiError'
           description: Error
       summary: Abandonne un défi d'escouade
-      tags:
-        - prestige
-  /players/{player_slug}/squad-challenges/{id}/evaluate:
-    post:
-      operationId: evaluateSquadChallenge
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                additionalProperties: {}
-                type: object
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Évalue un défi d'escouade
       tags:
         - prestige
   /players/{player_slug}/squad-challenges/{id}/join:
@@ -6918,8 +6866,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: {}
-                type: object
+                $ref: '#/components/schemas/SquadOrientation'
           description: OK
         default:
           content:
@@ -8739,24 +8686,6 @@ components:
         - earned_gamerscore
         - completion_pct
       type: object
-    ActivityCalendar:
-      additionalProperties: false
-      properties:
-        days:
-          items:
-            $ref: '#/components/schemas/ActivityDay'
-          type:
-            - array
-            - "null"
-        since:
-          type: string
-        until:
-          type: string
-      required:
-        - since
-        - until
-        - days
-      type: object
     ActivityDay:
       additionalProperties: false
       properties:
@@ -9878,6 +9807,864 @@ components:
         - title
         - is_preset
         - created_at
+      type: object
+    AscensionArc:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        steps:
+          items:
+            $ref: '#/components/schemas/AscensionArcStep'
+          type:
+            - array
+            - "null"
+      required:
+        - id
+        - label
+        - steps
+      type: object
+    AscensionArcStep:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        position:
+          format: int64
+          type: integer
+        progress:
+          format: double
+          type: number
+        status:
+          enum:
+            - done
+            - current
+            - upcoming
+            - missed
+          type: string
+      required:
+        - label
+        - position
+        - status
+        - progress
+      type: object
+    AscensionComponentGain:
+      additionalProperties: false
+      properties:
+        gain:
+          format: double
+          type: number
+        key:
+          type: string
+        label:
+          type: string
+      required:
+        - key
+        - label
+        - gain
+      type: object
+    AscensionContext:
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+        matches:
+          format: int64
+          type: integer
+        win_rate_gap:
+          format: double
+          type: number
+      required:
+        - kind
+        - key
+        - label
+        - matches
+        - win_rate_gap
+      type: object
+    AscensionDimension:
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        measures:
+          items:
+            $ref: '#/components/schemas/AscensionMeasure'
+          type:
+            - array
+            - "null"
+        position:
+          format: double
+          type: number
+        previous_position:
+          format: double
+          type: number
+      required:
+        - key
+        - label
+        - measures
+      type: object
+    AscensionDimensionHistory:
+      additionalProperties: false
+      properties:
+        dimension:
+          $ref: '#/components/schemas/AscensionLabeled'
+        points:
+          description: 'N equal slices, N <= 6 (30d, 90d) or 12 (season, 12m) and N x 20 <= matches in scope, 2 at least; under 40 matches: empty. A slice under 20 matches has no point.'
+          items:
+            $ref: '#/components/schemas/AscensionHistoryPoint'
+          type:
+            - array
+            - "null"
+      required:
+        - dimension
+        - points
+      type: object
+    AscensionFocus:
+      additionalProperties: false
+      properties:
+        axis:
+          $ref: '#/components/schemas/AscensionLabeled'
+        current:
+          format: double
+          type: number
+        id:
+          type: string
+        series:
+          items:
+            format: double
+            type: number
+          type:
+            - array
+            - "null"
+        start:
+          format: double
+          type: number
+        started_at:
+          format: date-time
+          type: string
+        status:
+          enum:
+            - active
+            - paused
+          type: string
+        target:
+          $ref: '#/components/schemas/AscensionFocusTarget'
+      required:
+        - id
+        - status
+        - axis
+        - started_at
+        - series
+      type: object
+    AscensionFocusTarget:
+      additionalProperties: false
+      properties:
+        direction:
+          enum:
+            - at_least
+            - at_most
+          type: string
+        label:
+          type: string
+        target:
+          format: double
+          type: number
+        value:
+          format: double
+          type: number
+      required:
+        - label
+        - value
+        - target
+        - direction
+      type: object
+    AscensionHighlight:
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+        label:
+          type: string
+        measure_key:
+          type: string
+        reference:
+          format: double
+          type: number
+        value:
+          format: double
+          type: number
+      required:
+        - measure_key
+        - label
+        - value
+        - kind
+      type: object
+    AscensionHistoryPoint:
+      additionalProperties: false
+      properties:
+        from:
+          format: date-time
+          type: string
+        matches:
+          format: int64
+          type: integer
+        to:
+          format: date-time
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - from
+        - to
+        - value
+        - matches
+      type: object
+    AscensionJourney:
+      additionalProperties: false
+      properties:
+        calendar:
+          items:
+            $ref: '#/components/schemas/ActivityDay'
+          type:
+            - array
+            - "null"
+        events:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyEvent'
+          type:
+            - array
+            - "null"
+        game_challenges:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyGameWeek'
+          type:
+            - array
+            - "null"
+        next_milestones:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyMilestone'
+          type:
+            - array
+            - "null"
+        prestige:
+          $ref: '#/components/schemas/AscensionJourneyPrestige'
+        rating_marks:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyEvent'
+          type:
+            - array
+            - "null"
+        rating_year:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyPoint'
+          type:
+            - array
+            - "null"
+        records:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyRecord'
+          type:
+            - array
+            - "null"
+        streaks:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyStreak'
+          type:
+            - array
+            - "null"
+      required:
+        - rating_year
+        - events
+        - rating_marks
+        - records
+        - calendar
+        - streaks
+        - next_milestones
+        - game_challenges
+      type: object
+    AscensionJourneyEvent:
+      additionalProperties: false
+      properties:
+        date:
+          format: date-time
+          type: string
+        detail:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+      required:
+        - id
+        - kind
+        - date
+        - label
+      type: object
+    AscensionJourneyFriend:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        points:
+          format: int64
+          type: integer
+      required:
+        - gamertag
+        - points
+      type: object
+    AscensionJourneyGameWeek:
+      additionalProperties: false
+      properties:
+        completed:
+          format: int64
+          type: integer
+        week:
+          type: string
+        xp:
+          format: int64
+          type: integer
+      required:
+        - week
+        - completed
+        - xp
+      type: object
+    AscensionJourneyLevel:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        threshold:
+          format: int64
+          type: integer
+      required:
+        - label
+        - threshold
+      type: object
+    AscensionJourneyMilestone:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        threshold:
+          format: double
+          type: number
+        value:
+          format: double
+          type: number
+      required:
+        - label
+        - value
+        - threshold
+      type: object
+    AscensionJourneyPoint:
+      additionalProperties: false
+      properties:
+        date:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - date
+        - value
+      type: object
+    AscensionJourneyPrestige:
+      additionalProperties: false
+      properties:
+        bonus:
+          format: double
+          type: number
+        friends:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyFriend'
+          type:
+            - array
+            - "null"
+        level:
+          format: int64
+          type: integer
+        level_name:
+          type: string
+        levels:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyLevel'
+          type:
+            - array
+            - "null"
+        next_threshold:
+          format: int64
+          type: integer
+        points:
+          format: int64
+          type: integer
+        weekly:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyWeek'
+          type:
+            - array
+            - "null"
+      required:
+        - level
+        - level_name
+        - points
+        - bonus
+        - weekly
+        - friends
+        - levels
+      type: object
+    AscensionJourneyRecord:
+      additionalProperties: false
+      properties:
+        career_best:
+          format: double
+          type: number
+        label:
+          type: string
+        metric:
+          type: string
+        recent_best:
+          format: double
+          type: number
+      required:
+        - metric
+        - label
+      type: object
+    AscensionJourneyStreak:
+      additionalProperties: false
+      properties:
+        broken_at:
+          type: string
+        from:
+          type: string
+        status:
+          type: string
+        to:
+          type: string
+      required:
+        - from
+        - to
+        - status
+      type: object
+    AscensionJourneyWeek:
+      additionalProperties: false
+      properties:
+        arcs:
+          format: int64
+          type: integer
+        objectives:
+          format: int64
+          type: integer
+        other_sources:
+          format: int64
+          type: integer
+        streak_bonus:
+          format: int64
+          type: integer
+        week:
+          type: string
+      required:
+        - week
+        - objectives
+        - arcs
+        - streak_bonus
+      type: object
+    AscensionLabeled:
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+      required:
+        - key
+        - label
+      type: object
+    AscensionMeasure:
+      additionalProperties: false
+      properties:
+        higher_is_better:
+          type: boolean
+        key:
+          type: string
+        label:
+          type: string
+        matches:
+          format: int64
+          type: integer
+        position:
+          format: double
+          type: number
+        reference:
+          format: double
+          type: number
+        source:
+          type: string
+        unit:
+          description: Unit of value and reference; game_units is a distance in game units (1 unit = 3.048 m), to convert to meters for display.
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - key
+        - label
+        - value
+        - unit
+        - higher_is_better
+        - matches
+        - source
+      type: object
+    AscensionNextTier:
+      additionalProperties: false
+      properties:
+        components:
+          items:
+            $ref: '#/components/schemas/AscensionComponentGain'
+          type:
+            - array
+            - "null"
+        current:
+          $ref: '#/components/schemas/AscensionTierRef'
+        gap:
+          format: double
+          type: number
+        next:
+          $ref: '#/components/schemas/AscensionTierRef'
+        scale:
+          type: string
+      required:
+        - scale
+        - current
+        - next
+        - gap
+        - components
+      type: object
+    AscensionObjective:
+      additionalProperties: false
+      properties:
+        direction:
+          enum:
+            - at_least
+            - at_most
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          type: string
+        label:
+          type: string
+        pace:
+          $ref: '#/components/schemas/AscensionPace'
+        points:
+          format: int64
+          type: integer
+        source:
+          type: string
+        target:
+          format: double
+          type: number
+        tier:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - id
+        - label
+        - source
+        - tier
+        - points
+        - value
+        - target
+        - direction
+        - pace
+      type: object
+    AscensionPace:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        state:
+          enum:
+            - reached
+            - not_started
+            - on_track
+            - behind
+            - open
+          type: string
+      required:
+        - state
+        - label
+      type: object
+    AscensionProfile:
+      additionalProperties: false
+      properties:
+        contexts:
+          items:
+            $ref: '#/components/schemas/AscensionContext'
+          type:
+            - array
+            - "null"
+        dimension_history:
+          items:
+            $ref: '#/components/schemas/AscensionDimensionHistory'
+          type:
+            - array
+            - "null"
+        dimensions:
+          items:
+            $ref: '#/components/schemas/AscensionDimension'
+          type:
+            - array
+            - "null"
+        enough_data:
+          type: boolean
+        next_tier:
+          $ref: '#/components/schemas/AscensionNextTier'
+        next_tier_ranked:
+          $ref: '#/components/schemas/AscensionRankedTier'
+        scope:
+          enum:
+            - all
+            - ranked
+            - social
+          type: string
+        scope_matches:
+          $ref: '#/components/schemas/AscensionScopeCounts'
+        session_curve:
+          items:
+            $ref: '#/components/schemas/AscensionSessionPoint'
+          type:
+            - array
+            - "null"
+        strengths:
+          items:
+            $ref: '#/components/schemas/AscensionHighlight'
+          type:
+            - array
+            - "null"
+        to_improve:
+          items:
+            $ref: '#/components/schemas/AscensionHighlight'
+          type:
+            - array
+            - "null"
+        type:
+          $ref: '#/components/schemas/AscensionLabeled'
+        weapon_ranges:
+          items:
+            $ref: '#/components/schemas/AscensionWeaponRange'
+          type:
+            - array
+            - "null"
+        window:
+          $ref: '#/components/schemas/AscensionWindow'
+      required:
+        - scope
+        - scope_matches
+        - window
+        - enough_data
+        - dimensions
+        - strengths
+        - to_improve
+        - contexts
+        - session_curve
+        - dimension_history
+        - weapon_ranges
+      type: object
+    AscensionProgress:
+      additionalProperties: false
+      properties:
+        arc:
+          $ref: '#/components/schemas/AscensionArc'
+        focus:
+          $ref: '#/components/schemas/AscensionFocus'
+        objectives:
+          items:
+            $ref: '#/components/schemas/AscensionObjective'
+          type:
+            - array
+            - "null"
+        proposals:
+          items:
+            $ref: '#/components/schemas/AscensionProposal'
+          type:
+            - array
+            - "null"
+      required:
+        - objectives
+        - proposals
+      type: object
+    AscensionProposal:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        measure:
+          $ref: '#/components/schemas/AscensionLabeled'
+        points:
+          format: int64
+          type: integer
+        reach:
+          $ref: '#/components/schemas/AscensionReach'
+        tier:
+          type: string
+        why:
+          type: string
+      required:
+        - id
+        - label
+        - why
+        - tier
+        - points
+      type: object
+    AscensionRankedTier:
+      additionalProperties: false
+      properties:
+        current:
+          $ref: '#/components/schemas/AscensionTierRef'
+        gap:
+          format: double
+          type: number
+        next:
+          $ref: '#/components/schemas/AscensionTierRef'
+        playlist_label:
+          type: string
+      required:
+        - playlist_label
+        - current
+        - next
+        - gap
+      type: object
+    AscensionReach:
+      additionalProperties: false
+      properties:
+        hits:
+          format: int64
+          type: integer
+        of:
+          format: int64
+          type: integer
+      required:
+        - hits
+        - of
+      type: object
+    AscensionScopeCounts:
+      additionalProperties: false
+      properties:
+        all:
+          format: int64
+          type: integer
+        ranked:
+          format: int64
+          type: integer
+        social:
+          format: int64
+          type: integer
+      required:
+        - all
+        - ranked
+        - social
+      type: object
+    AscensionSessionPoint:
+      additionalProperties: false
+      properties:
+        fda:
+          format: double
+          type: number
+        rank:
+          format: int64
+          type: integer
+      required:
+        - rank
+        - fda
+      type: object
+    AscensionTierRef:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - label
+        - value
+      type: object
+    AscensionWeapon:
+      additionalProperties: false
+      properties:
+        image:
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+      required:
+        - key
+        - label
+      type: object
+    AscensionWeaponRange:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        median:
+          format: double
+          type: number
+        p25:
+          format: double
+          type: number
+        p75:
+          format: double
+          type: number
+        weapon:
+          $ref: '#/components/schemas/AscensionWeapon'
+      required:
+        - weapon
+        - kills
+        - median
+        - p25
+        - p75
+      type: object
+    AscensionWindow:
+      additionalProperties: false
+      properties:
+        film_matches:
+          format: int64
+          type: integer
+        from:
+          format: date-time
+          type: string
+        matches:
+          format: int64
+          type: integer
+        to:
+          format: date-time
+          type: string
+        widened:
+          type: boolean
+      required:
+        - from
+        - to
+        - matches
+        - film_matches
+        - widened
       type: object
     AssetMeta:
       additionalProperties: false
@@ -11256,59 +12043,6 @@ components:
         - z
         - z_bottom
         - z_top
-      type: object
-    CampaignHistoryItem:
-      additionalProperties: false
-      properties:
-        axis:
-          type: string
-        axis_kind:
-          type: string
-        delta:
-          format: double
-          type: number
-        ended_at:
-          format: date-time
-          type: string
-        final_value:
-          format: double
-          type: number
-        id:
-          type: string
-        playlist_group:
-          type: string
-        snapshot_value:
-          format: double
-          type: number
-        started_at:
-          format: date-time
-          type: string
-        status:
-          type: string
-      required:
-        - id
-        - axis
-        - axis_kind
-        - playlist_group
-        - status
-        - started_at
-        - snapshot_value
-      type: object
-    CampaignHistoryResponse:
-      additionalProperties: false
-      properties:
-        campaigns:
-          items:
-            $ref: '#/components/schemas/CampaignHistoryItem'
-          type:
-            - array
-            - "null"
-        count:
-          format: int64
-          type: integer
-      required:
-        - campaigns
-        - count
       type: object
     CapabilityGap:
       additionalProperties: false
@@ -12864,6 +13598,125 @@ components:
         - countdowns
         - startDeduced
         - endDeduced
+      type: object
+    CoachFunnel:
+      additionalProperties: false
+      properties:
+        accepted:
+          format: int64
+          type: integer
+        expired:
+          format: int64
+          type: integer
+        ignored:
+          format: int64
+          type: integer
+        obsoleted:
+          format: int64
+          type: integer
+        pending:
+          format: int64
+          type: integer
+        proposed:
+          format: int64
+          type: integer
+        succeeded:
+          format: int64
+          type: integer
+        superseded:
+          format: int64
+          type: integer
+      required:
+        - proposed
+        - accepted
+        - ignored
+        - expired
+        - superseded
+        - obsoleted
+        - pending
+        - succeeded
+      type: object
+    CoachMeasureStat:
+      additionalProperties: false
+      properties:
+        accepted:
+          format: int64
+          type: integer
+        ignored:
+          format: int64
+          type: integer
+        key:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+        proposed:
+          format: int64
+          type: integer
+        succeeded:
+          format: int64
+          type: integer
+      required:
+        - key
+        - kind
+        - label
+        - proposed
+        - accepted
+        - ignored
+        - succeeded
+      type: object
+    CoachReachFilter:
+      additionalProperties: false
+      properties:
+        candidates:
+          format: int64
+          type: integer
+        kept:
+          format: int64
+          type: integer
+        too_easy:
+          format: int64
+          type: integer
+        too_hard:
+          format: int64
+          type: integer
+      required:
+        - candidates
+        - kept
+        - too_easy
+        - too_hard
+      type: object
+    CoachTracking:
+      additionalProperties: false
+      properties:
+        by_measure:
+          items:
+            $ref: '#/components/schemas/CoachMeasureStat'
+          type:
+            - array
+            - "null"
+        funnel:
+          $ref: '#/components/schemas/CoachFunnel'
+        period:
+          type: string
+        players_scanned:
+          format: int64
+          type: integer
+        reach_filter:
+          $ref: '#/components/schemas/CoachReachFilter'
+        since:
+          type: string
+        title_slug:
+          type: string
+      required:
+        - title_slug
+        - period
+        - since
+        - players_scanned
+        - funnel
+        - by_measure
+        - reach_filter
       type: object
     CombatProfileBlock:
       additionalProperties: false
@@ -14675,28 +15528,6 @@ components:
         - player_activity
         - expected_basis
         - intensity_bin
-      type: object
-    EngagementSnapshot:
-      additionalProperties: false
-      properties:
-        matches_per_day_avg:
-          format: double
-          type: number
-        max_gap_days:
-          format: int64
-          type: integer
-        regularity_coach:
-          type: string
-        score:
-          format: double
-          type: number
-        tier:
-          type: string
-      required:
-        - score
-        - tier
-        - matches_per_day_avg
-        - max_gap_days
       type: object
     EngagementTimeseriesRequest:
       additionalProperties: false
@@ -18286,8 +19117,6 @@ components:
           type: boolean
         axis:
           type: string
-        axis_kind:
-          type: string
         current_value_lowess:
           format: double
           type: number
@@ -18302,12 +19131,6 @@ components:
         last_evaluated_at:
           format: date-time
           type: string
-        linked_challenge_ids:
-          items:
-            type: string
-          type:
-            - array
-            - "null"
         mann_whitney_p:
           format: double
           type: number
@@ -18338,7 +19161,6 @@ components:
         - user_id
         - title_slug
         - axis
-        - axis_kind
         - started_at
         - status
         - playlist_group
@@ -18762,22 +19584,6 @@ components:
         - withoutImpulse
         - withoutAuthor
       type: object
-    LOWESSTrend:
-      additionalProperties: false
-      properties:
-        Metric:
-          type: string
-        Slope:
-          format: double
-          type: number
-        Window:
-          format: int64
-          type: integer
-      required:
-        - Metric
-        - Slope
-        - Window
-      type: object
     LUSRCheckpointDTO:
       additionalProperties: false
       properties:
@@ -18813,34 +19619,6 @@ components:
         - playlist_group
         - playlist_name
         - recorded_at
-      type: object
-    LUSRComponentBreakdown:
-      additionalProperties: false
-      properties:
-        current_avg:
-          format: double
-          type: number
-        name:
-          type: string
-        personal_top_20:
-          format: double
-          type: number
-        target_for_tier:
-          format: double
-          type: number
-        trend:
-          format: double
-          type: number
-        weight:
-          format: double
-          type: number
-      required:
-        - name
-        - weight
-        - current_avg
-        - personal_top_20
-        - target_for_tier
-        - trend
       type: object
     LUSRGapItem:
       additionalProperties: false
@@ -18935,29 +19713,6 @@ components:
         - rating_value
         - rating_deviation
         - playlist_group
-      type: object
-    LUSRState:
-      additionalProperties: false
-      properties:
-        LastMatchAt:
-          format: date-time
-          type:
-            - string
-            - "null"
-        MatchesCount:
-          format: int64
-          type: integer
-        Mu:
-          format: double
-          type: number
-        Sigma:
-          format: double
-          type: number
-      required:
-        - Mu
-        - Sigma
-        - MatchesCount
-        - LastMatchAt
       type: object
     LUSRSummary:
       additionalProperties: false
@@ -24404,21 +25159,6 @@ components:
           minimum: 1
           type: integer
       type: object
-    ParticipationAxisValue:
-      additionalProperties: false
-      properties:
-        axis:
-          type: string
-        raw:
-          format: double
-          type: number
-        value:
-          format: double
-          type: number
-      required:
-        - axis
-        - value
-      type: object
     ParticipationProfile:
       additionalProperties: false
       properties:
@@ -25121,89 +25861,6 @@ components:
         - state_since
         - state_duration
       type: object
-    PlayerProfile:
-      additionalProperties: false
-      properties:
-        dominant_role:
-          type: string
-        engagement_snap:
-          $ref: '#/components/schemas/EngagementSnapshot'
-        has_enough_data:
-          type: boolean
-        improvement_areas:
-          items:
-            $ref: '#/components/schemas/RadarAxisInsight'
-          type:
-            - array
-            - "null"
-        leverages:
-          items:
-            $ref: '#/components/schemas/ProgressionLeverage'
-          type:
-            - array
-            - "null"
-        lusr:
-          $ref: '#/components/schemas/LUSRState'
-        lusr_components:
-          items:
-            $ref: '#/components/schemas/LUSRComponentBreakdown'
-          type:
-            - array
-            - "null"
-        matches_analyzed:
-          format: int64
-          type: integer
-        mu_trend:
-          $ref: '#/components/schemas/LOWESSTrend'
-        radar_axes:
-          items:
-            $ref: '#/components/schemas/ParticipationAxisValue'
-          type:
-            - array
-            - "null"
-        secondary_role:
-          type: string
-        skill_rating:
-          $ref: '#/components/schemas/SkillRatingSnapshot'
-        skill_trend:
-          items:
-            $ref: '#/components/schemas/SkillTrendPoint'
-          type:
-            - array
-            - "null"
-        strengths:
-          items:
-            $ref: '#/components/schemas/RadarAxisInsight'
-          type:
-            - array
-            - "null"
-        style_signature:
-          $ref: '#/components/schemas/StyleSignature'
-        suggested_challenges:
-          items:
-            $ref: '#/components/schemas/SuggestedChallenge'
-          type:
-            - array
-            - "null"
-        title_slug:
-          type: string
-        updated_at:
-          format: date-time
-          type: string
-        user_id:
-          type: string
-      required:
-        - user_id
-        - title_slug
-        - updated_at
-        - has_enough_data
-        - matches_analyzed
-        - style_signature
-        - engagement_snap
-        - lusr
-        - skill_rating
-        - mu_trend
-      type: object
     PlayerScore:
       additionalProperties: false
       properties:
@@ -25883,28 +26540,6 @@ components:
         - milestone_earned_count
         - milestone_catalog_count
       type: object
-    ProgressionLeverage:
-      additionalProperties: false
-      properties:
-        coaching_message:
-          type: string
-        component:
-          type: string
-        leverage_value:
-          format: double
-          type: number
-        narrative_axes:
-          items:
-            type: string
-          type:
-            - array
-            - "null"
-      required:
-        - component
-        - leverage_value
-        - narrative_axes
-        - coaching_message
-      type: object
     Projectile:
       additionalProperties: false
       properties:
@@ -25986,6 +26621,8 @@ components:
           type: string
         radar_axis:
           type: string
+        reach:
+          $ref: '#/components/schemas/Reach'
         reason_key:
           type: string
         reason_params:
@@ -26037,20 +26674,6 @@ components:
       required:
         - status
       type: object
-    RadarAxisInsight:
-      additionalProperties: false
-      properties:
-        axis:
-          type: string
-        message:
-          type: string
-        value:
-          format: double
-          type: number
-      required:
-        - axis
-        - value
-      type: object
     RangeReferenceBlock:
       additionalProperties: false
       properties:
@@ -26098,6 +26721,19 @@ components:
         - kind
         - value
         - count
+      type: object
+    Reach:
+      additionalProperties: false
+      properties:
+        hits:
+          format: int64
+          type: integer
+        of:
+          format: int64
+          type: integer
+      required:
+        - hits
+        - of
       type: object
     RecomputeReport:
       additionalProperties: false
@@ -29296,40 +29932,6 @@ components:
         - duplicates
         - sufficient
       type: object
-    SkillRatingSnapshot:
-      additionalProperties: false
-      properties:
-        gap_to_next:
-          format: double
-          type: number
-        label:
-          type: string
-        mu:
-          format: double
-          type: number
-        next_tier_label:
-          type: string
-        next_tier_mu:
-          format: double
-          type: number
-        progress_ratio:
-          format: double
-          type: number
-        sigma:
-          format: double
-          type: number
-        sub_tier:
-          format: int64
-          type: integer
-        tier_name:
-          type: string
-      required:
-        - tier_name
-        - sub_tier
-        - label
-        - mu
-        - sigma
-      type: object
     SkillSnapshot:
       additionalProperties: false
       properties:
@@ -29388,18 +29990,6 @@ components:
         - MeasurementRemaining
         - KillsExpected
         - DeathsExpected
-      type: object
-    SkillTrendPoint:
-      additionalProperties: false
-      properties:
-        date:
-          type: string
-        value:
-          format: double
-          type: number
-      required:
-        - date
-        - value
       type: object
     SkullCarriesCoverage:
       additionalProperties: false
@@ -31195,6 +31785,64 @@ components:
         - evenings_below_minimum
         - min_objective_matches
       type: object
+    SquadOrientation:
+      additionalProperties: false
+      properties:
+        axis:
+          type: string
+        dimensions:
+          items:
+            $ref: '#/components/schemas/SquadOrientationDimension'
+          type:
+            - array
+            - "null"
+        strongest:
+          type: string
+      required:
+        - axis
+        - strongest
+        - dimensions
+      type: object
+    SquadOrientationDimension:
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        members:
+          items:
+            $ref: '#/components/schemas/SquadOrientationMember'
+          type:
+            - array
+            - "null"
+        value:
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - key
+        - label
+        - value
+        - members
+      type: object
+    SquadOrientationMember:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        value:
+          format: double
+          type:
+            - number
+            - "null"
+        xuid:
+          type: string
+      required:
+        - xuid
+        - value
+      type: object
     SquadPageResponse:
       additionalProperties: false
       properties:
@@ -31814,14 +32462,13 @@ components:
       additionalProperties: false
       properties:
         axis:
-          type: string
-        axis_kind:
+          description: 'Key of a profile dimension: shooting, survival, duels, teamplay, objective or resources.'
           type: string
         playlist_group:
+          description: 'Matches the cap is measured on: all (default), ranked or social.'
           type: string
       required:
         - axis
-        - axis_kind
       type: object
     StatsPageResponse:
       additionalProperties: false
@@ -31903,49 +32550,6 @@ components:
             - "null"
       required:
         - items
-      type: object
-    StyleSignature:
-      additionalProperties: false
-      properties:
-        first_death_count:
-          format: int64
-          type: integer
-        first_kill_count:
-          format: int64
-          type: integer
-        fkfd_ratio:
-          format: double
-          type: number
-        style_key:
-          type: string
-      required:
-        - first_kill_count
-        - first_death_count
-        - fkfd_ratio
-      type: object
-    SuggestedChallenge:
-      additionalProperties: false
-      properties:
-        arc_id:
-          type: string
-        description:
-          type: string
-        historical_streak:
-          format: int64
-          type: integer
-        is_arc_step:
-          type: boolean
-        label:
-          type: string
-        target_tier:
-          type: string
-        template_id:
-          type: string
-      required:
-        - template_id
-        - target_tier
-        - historical_streak
-        - is_arc_step
       type: object
     Surface:
       additionalProperties: false

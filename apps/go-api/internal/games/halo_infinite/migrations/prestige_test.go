@@ -13,6 +13,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	_ "github.com/duckdb/duckdb-go/v2"
@@ -42,7 +43,8 @@ func setupPrestigeSchema(t *testing.T) *sql.DB {
 			legendary_target    DOUBLE NOT NULL,
 			mythic_target       DOUBLE NOT NULL,
 			schema_version      INTEGER NOT NULL DEFAULT 1,
-			updated_at          TIMESTAMP DEFAULT CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP)
+			updated_at          TIMESTAMP DEFAULT CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP),
+			source              VARCHAR DEFAULT 'catalog'
 		);
 		CREATE TABLE preset_arc (
 			id              VARCHAR PRIMARY KEY,
@@ -236,5 +238,56 @@ func assertCount(t *testing.T, db *sql.DB, table string, want int) {
 	}
 	if got != want {
 		t.Errorf("%s: %d rows, want %d", table, got, want)
+	}
+}
+
+// TestSeedPrestigeFromTOML_RetireLesModelesAbsents : un modèle que le fichier ne déclare plus est
+// marqué `retired` (jamais supprimé : un défi déjà créé le relit), un modèle du coach n'est pas
+// touché, une métrique modifiée est réécrite, et un modèle de retour redevient du catalogue.
+func TestSeedPrestigeFromTOML_RetireLesModelesAbsents(t *testing.T) {
+	db := setupPrestigeSchema(t)
+	tomlDir := t.TempDir()
+	writePrestigeTOML(t, tomlDir, templatesTOML, presetsTOML)
+	if err := seedPrestigeFromTOML(db, tomlDir); err != nil {
+		t.Fatalf("seed initial: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO challenge_template
+		(id, title_slug, metric, window_type, cadence, eval_type, normal_target, heroic_target, legendary_target, mythic_target, source)
+		VALUES ('coach_one', 'halo_infinite', 'kda', 'last_n_matches', 'weekly', 'threshold', 1, 2, 3, 4, 'coach_synthesized')`); err != nil {
+		t.Fatalf("modèle du coach: %v", err)
+	}
+
+	reduced := strings.Replace(templatesTOML, "wins_ranked", "wins_ranked_gone", 1)
+	writePrestigeTOML(t, tomlDir, reduced, presetsTOML)
+	if err := seedPrestigeFromTOML(db, tomlDir); err != nil {
+		t.Fatalf("seed réduit: %v", err)
+	}
+	sources := map[string]string{}
+	rows, err := db.Query(`SELECT id, source FROM challenge_template`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, src string
+		if err := rows.Scan(&id, &src); err != nil {
+			t.Fatal(err)
+		}
+		sources[id] = src
+	}
+	want := map[string]string{"kills_weekly": "catalog", "wins_ranked": "retired", "wins_ranked_gone": "catalog", "coach_one": "coach_synthesized"}
+	for id, src := range want {
+		if sources[id] != src {
+			t.Errorf("source de %s = %q, attendu %q (toutes : %v)", id, sources[id], src, sources)
+		}
+	}
+
+	writePrestigeTOML(t, tomlDir, templatesTOML, presetsTOML)
+	if err := seedPrestigeFromTOML(db, tomlDir); err != nil {
+		t.Fatalf("seed de retour: %v", err)
+	}
+	var back string
+	if err := db.QueryRow(`SELECT source FROM challenge_template WHERE id = 'wins_ranked'`).Scan(&back); err != nil || back != "catalog" {
+		t.Errorf("modèle revenu : source %q (%v), attendu catalog", back, err)
 	}
 }

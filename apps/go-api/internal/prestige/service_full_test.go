@@ -25,7 +25,18 @@ func (r *fakeArcRepo) Create(_ context.Context, a Arc) error {
 	r.created = append(r.created, a)
 	return nil
 }
-func (r *fakeArcRepo) Get(_ context.Context, _ string) (Arc, error) {
+
+// Get rend la réponse configurée ; sans réponse ni erreur configurée, l'arc créé sous cet identifiant (comme le
+// dépôt réel), sinon ErrArcNotFound.
+func (r *fakeArcRepo) Get(_ context.Context, id string) (Arc, error) {
+	if r.getResp.ID == "" && r.getErr == nil {
+		for _, a := range r.created {
+			if a.ID == id {
+				return a, nil
+			}
+		}
+		return Arc{}, ErrArcNotFound
+	}
 	return r.getResp, r.getErr
 }
 func (r *fakeArcRepo) ListByUser(_ context.Context, _, _ string) ([]Arc, error) { return nil, nil }
@@ -54,6 +65,7 @@ type fakeSquadChallengeRepo struct {
 	progressUpdates   []squadProgressUpdate
 	listBySquad       []SquadChallenge
 	archivedIDs       []string
+	participants      []SquadChallengeParticipant
 }
 
 func (r *fakeSquadChallengeRepo) Create(_ context.Context, sc SquadChallenge) error {
@@ -81,7 +93,7 @@ func (r *fakeSquadChallengeRepo) UpdateParticipantProgress(_ context.Context, ch
 	return nil
 }
 func (r *fakeSquadChallengeRepo) ListParticipants(_ context.Context, _ string) ([]SquadChallengeParticipant, error) {
-	return nil, nil
+	return r.participants, nil
 }
 
 // fakeSquadRepo capture les squads (stateful pour les tests CRUD).

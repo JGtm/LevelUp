@@ -3,7 +3,7 @@
  *
  * Fonction PURE : mappe une URL legacy /players/… vers /t/{activeSlug}/players/…
  * (préfixe titre) + reproduit VERBATIM les redirections internes legacy
- * existantes (objectifs→ascension/objectifs, palmares/*→community/*,
+ * existantes (objectifs→ascension/progresser, palmares/*→community/*,
  * compare→community/compare, synthesis→stats/synthesis,
  * citations→career/citations, commendations→career/commendations).
  *
@@ -50,9 +50,9 @@ const CASES: Case[] = [
   { name: 'matches/$matchId', pathname: '/players/jgtm/matches/abc123', expected: '/t/halo_infinite/players/jgtm/matches/abc123' },
   { name: 'matches/$matchId/replay', pathname: '/players/jgtm/matches/abc123/replay', expected: '/t/halo_infinite/players/jgtm/matches/abc123/replay' },
   { name: 'ascension index', pathname: '/players/jgtm/ascension', expected: '/t/halo_infinite/players/jgtm/ascension' },
-  { name: 'ascension/coaching', pathname: '/players/jgtm/ascension/coaching', expected: '/t/halo_infinite/players/jgtm/ascension/coaching' },
-  { name: 'ascension/objectifs (route réelle)', pathname: '/players/jgtm/ascension/objectifs', expected: '/t/halo_infinite/players/jgtm/ascension/objectifs' },
-  { name: 'ascension/realisations', pathname: '/players/jgtm/ascension/realisations', expected: '/t/halo_infinite/players/jgtm/ascension/realisations' },
+  { name: 'ascension/progresser', pathname: '/players/jgtm/ascension/progresser', expected: '/t/halo_infinite/players/jgtm/ascension/progresser' },
+  { name: 'ascension/parcours', pathname: '/players/jgtm/ascension/parcours', expected: '/t/halo_infinite/players/jgtm/ascension/parcours' },
+  { name: 'ascension/coaching (redirigée ensuite par la route)', pathname: '/players/jgtm/ascension/coaching', expected: '/t/halo_infinite/players/jgtm/ascension/coaching' },
   { name: 'stats/tendances', pathname: '/players/jgtm/stats/tendances', expected: '/t/halo_infinite/players/jgtm/stats/tendances' },
   { name: 'notifications', pathname: '/players/jgtm/notifications', expected: '/t/halo_infinite/players/jgtm/notifications' },
 
@@ -65,7 +65,7 @@ const CASES: Case[] = [
   { name: 'legacy commendations → career/commendations', pathname: '/players/jgtm/commendations', expected: '/t/halo_infinite/players/jgtm/career/commendations' },
   { name: 'legacy synthesis → stats/synthesis', pathname: '/players/jgtm/synthesis', expected: '/t/halo_infinite/players/jgtm/stats/synthesis' },
   { name: 'legacy compare → community/compare', pathname: '/players/jgtm/compare', expected: '/t/halo_infinite/players/jgtm/community/compare' },
-  { name: 'legacy objectifs → ascension/objectifs', pathname: '/players/jgtm/objectifs', expected: '/t/halo_infinite/players/jgtm/ascension/objectifs' },
+  { name: 'legacy objectifs → ascension/progresser', pathname: '/players/jgtm/objectifs', expected: '/t/halo_infinite/players/jgtm/ascension/progresser' },
   { name: 'legacy palmares (index) → community', pathname: '/players/jgtm/palmares', expected: '/t/halo_infinite/players/jgtm/community' },
   { name: 'legacy palmares/prestige → community/prestige', pathname: '/players/jgtm/palmares/prestige', expected: '/t/halo_infinite/players/jgtm/community/prestige' },
   { name: 'legacy palmares/relations → community/relations', pathname: '/players/jgtm/palmares/relations', expected: '/t/halo_infinite/players/jgtm/community/relations' },
@@ -91,7 +91,7 @@ const CASES: Case[] = [
   // --- Émission du segment de langue au premier hop (I10) -----------------
   { name: 'lang fr émis → /fr/t/…', pathname: '/players/jgtm/home', lang: 'fr', expected: '/fr/t/halo_infinite/players/jgtm/home' },
   { name: 'lang en émis → /en/t/…', pathname: '/players/jgtm/home', lang: 'en', expected: '/en/t/halo_infinite/players/jgtm/home' },
-  { name: 'lang + remap interne (objectifs) → /en/t/…/ascension/objectifs', pathname: '/players/jgtm/objectifs', lang: 'en', expected: '/en/t/halo_infinite/players/jgtm/ascension/objectifs' },
+  { name: 'lang + remap interne (objectifs) → /en/t/…/ascension/progresser', pathname: '/players/jgtm/objectifs', lang: 'en', expected: '/en/t/halo_infinite/players/jgtm/ascension/progresser' },
   { name: 'lang + activeSlug halo_5', pathname: '/players/jgtm/home', lang: 'fr', active: 'halo_5', expected: '/fr/t/halo_5/players/jgtm/home' },
   { name: 'lang + ?f= + #hash préservés byte-exact', pathname: '/players/jgtm/stats/timeseries', search: '?f=abc123', hash: '#top', lang: 'fr', expected: '/fr/t/halo_infinite/players/jgtm/stats/timeseries?f=abc123#top' },
   { name: 'lang + joueur seul → /fr/t/…/home', pathname: '/players/jgtm', lang: 'fr', expected: '/fr/t/halo_infinite/players/jgtm/home' },

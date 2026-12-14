@@ -172,4 +172,21 @@ describe('AlertDialog — portail et identifiants par instance', () => {
     expect(container.contains(dialogue)).toBe(false)
     expect(dialogue.parentElement).toBe(document.body)
   })
+
+  it('hideConfirm : seul le bouton d\'annulation reste', () => {
+    render(
+      <AlertDialog
+        open
+        onOpenChange={() => {}}
+        title="t"
+        description="d"
+        confirmLabel="Confirmer"
+        cancelLabel="Annuler"
+        hideConfirm
+        onConfirm={() => {}}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Confirmer' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument()
+  })
 })

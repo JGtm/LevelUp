@@ -276,114 +276,177 @@ export const FR_TEXT = {
         ],
       },
       {
-        title: 'Progression & Gamification',
+        title: 'Ascension : profil par dimensions',
         entries: [
           {
-            term: 'Objectifs',
+            term: 'Ascension',
             definition:
-              "Système de défis propre à LevelUp, distinct des défis Mission Control de Halo. Chaque objectif cible une métrique Halo (kills, KDA, précision, dégâts…) sur une fenêtre temporelle définie — quotidienne, hebdomadaire, mensuelle ou libre.\n\nLes objectifs sont organisés en arcs : des séquences thématiques qui structurent un parcours progressif. Un arc regroupe plusieurs objectifs liés (par exemple, « améliorer la précision sur 30 jours » puis « maintenir un KDA ≥ 3 la semaine suivante »).\n\nDeux modes d'évaluation :\n• Seuil (threshold) — atteindre la cible en une seule partie (ex. « 20 kills dans un match »).\n• Cumulatif — accumuler sur toute la période (ex. « 500 kills en un mois »).\n\nDeux modes de création :\n• Libre — la métrique, la cible et la fenêtre sont choisies librement.\n• Piloté — LevelUp suggère un objectif calibré sur l'historique du joueur.\n\nLes objectifs peuvent être individuels (gérés dans le profil joueur) ou d'escouade (partagés entre les membres). Les défis d'escouade proposent deux dynamiques :\n• Collectif — chaque membre contribue à un objectif commun (ex. « 1 000 kills au total cette semaine »).\n• Compétitif — les membres s'affrontent sur la même métrique et se classent entre eux.\n\nChaque objectif complété récompense des Prestige Points (PP) selon son palier (Normal, Heroic, Legendary, Mythic).",
-            example:
-              "Un objectif libre est créé : « 3 000 dégâts par match en moyenne sur les 10 prochains matchs », mode cumulatif, palier Heroic. Une fois atteint, les PP associés sont gagnés et l'objectif passe au statut Complété dans le parcours.",
+              "Section de LevelUp qui répond à trois questions, une par onglet :\n• Profil : comment le joueur joue, mesuré sur six dimensions et comparé aux autres joueurs des mêmes matchs.\n• Progresser : sur quoi le joueur travaille (cap du moment, objectifs en cours, suggestions du coach, arc en cours).\n• Parcours : ce qui a été accompli (note sur 12 mois, prestige, défis du jeu, journal, records, séries, prochains jalons).\n\nLes anciens onglets Objectifs, Entraînement et Réalisations n'existent plus : leur contenu est réparti entre ces trois onglets.",
           },
           {
-            term: 'Prestige',
+            term: 'Dimension',
             definition:
-              "Système de progression propre à LevelUp, indépendant du rang Halo officiel. Chaque objectif complété rapporte des Prestige Points (PP) dont le montant dépend du palier de l'objectif.\n\nLes PP s'accumulent dans le profil et déterminent le palier Prestige :\n• Normal (gris) — premiers objectifs\n• Heroic (bleu) — engagement régulier\n• Legendary (violet) — maîtrise avancée\n• Mythic (or) — niveau d'élite\n\nLe Leaderboard PP (sous-onglet Communauté dans Palmarès) compare les PP du joueur à ceux des joueurs de son escouade et de ses relations — dérivé automatiquement des données partagées, sans gestion d'amis manuelle.\n\nAccès : barre de navigation → Ascension pour les défis et le parcours ; Palmarès → Communauté pour le classement.",
-            example:
-              "Avec 12 objectifs Heroic et 3 Legendary complétés, le total de PP place le joueur deuxième dans le leaderboard de son escouade, avec le badge Legendary affiché sur son profil.",
+              "Regroupement de mesures du jeu. Six dimensions :\n• Tir : précision, précision de l'arme principale, dégâts par frag, frags parfaits.\n• Survie : durée de vie moyenne, dégâts encaissés par mort, recharges de bouclier, morts à l'écart des coéquipiers.\n• Duels : bilan des ouvertures, frags sans bouclier, vengeances (la distance des frags et des morts : voir Position).\n• Jeu d'équipe : assistances, frags préparés par un coéquipier, temps près d'un coéquipier, distance aux coéquipiers, temps de meilleur joueur.\n• Objectif : parts des prises, des défenses et de la tenue d'objectif, frags d'objectif, prises de drapeau.\n• Ressources : armes de puissance prises, frags par arme de puissance prise, bonus activés, frags sous bonus, utilisations par équipement pris.\n\nLe tableau « Détail d'une dimension » liste les mesures d'une dimension à la fois. Une mesure ne s'affiche que si le titre la fournit ; une dimension sans rien à afficher est retirée.\n\nÀ ne pas confondre avec les axes de la section « Profil de participation » (page Escouade), qui sont une autre lecture.",
+          },
+          {
+            term: 'Position',
+            definition:
+              "Place d'une mesure parmi les joueurs humains des mêmes matchs, de 0 à 100. Pour chaque match, le joueur est classé en pourcentage parmi les joueurs du match qui ont la mesure ; la position est la moyenne de ces rangs sur les matchs de la période. 50 = la médiane ; 80 = meilleur que 8 joueurs sur 10.\n\n• Une mesure où moins est mieux (dégâts par frag, morts à l'écart des coéquipiers, distance aux coéquipiers) est inversée.\n• Les ex aequo prennent le rang moyen.\n• Un match où le joueur est seul à avoir la mesure ne compte pas.\n• Une mesure n'a de position qu'à partir de 20 matchs retenus.\n• La position d'une dimension est la moyenne des positions de ses mesures.\n• La distance des frags et la distance des morts décrivent une manière de jouer : elles ont une position, mais n'entrent ni dans la position de leur dimension ni dans les points forts et à travailler.",
+          },
+          {
+            term: 'Mesure tirée du film',
+            definition:
+              "Mesure calculée à partir du film du match. Elle ne compte que les matchs dont le film a été lu, et ne remonte pas au-delà de 12 mois. Les autres mesures viennent de la feuille de match et couvrent tous les matchs de la période. Le tableau de détail indique, pour chaque mesure, le nombre de matchs retenus ; l'en-tête du profil indique sur combien de matchs le film a été lu.",
+          },
+          {
+            term: "Période d'analyse",
+            definition:
+              "Fenêtre de matchs du profil : 30 jours, 90 jours (par défaut), saison ou 12 mois. Sous 30 matchs dans la période, elle est élargie aux 50 derniers matchs, sans dépasser 12 mois ; l'en-tête le signale. Sous 30 matchs au total, l'onglet affiche « Profil en construction » au lieu des dimensions. Chaque position est aussi calculée sur la période précédente de même durée, pour repérer une évolution.",
+          },
+          {
+            term: 'Périmètre des matchs',
+            definition:
+              "Choix des matchs du profil : Tout, Classé ou Hors classé, à côté de la période d'analyse. Les positions, les points forts et à travailler, et les cartes et modes sont recalculés sur les seuls matchs du périmètre ; le palier suivant ne change pas. Chaque choix affiche son nombre de matchs. Un périmètre sous 30 matchs reste sélectionnable et affiche « Profil en construction » ; un périmètre sans match est grisé. Le choix est porté par l'adresse de la page.",
+          },
+          {
+            term: 'Évolution des dimensions',
+            definition:
+              "Une petite courbe par dimension : la position (0 à 100, échelle commune, médiane à 50) sur chaque tranche de durée égale de la période, de 2 à 12 tranches selon le nombre de matchs. Le survol donne les dates de la tranche, la position et le nombre de matchs. Une tranche de moins de 20 matchs n'a pas de point ; sous 40 matchs sur la période, aucune courbe n'est tracée.",
+          },
+          {
+            term: 'Distance des frags par arme',
+            definition:
+              "Dans le détail de la dimension Tir : pour les armes avec lesquelles le joueur a le plus de frags (8 au plus), la distance des frags lue dans le film, en mètres. La barre va du premier au troisième quartile, le repère marque la médiane, l'échelle est commune à toutes les armes. Une arme a besoin d'assez de frags dont la distance est lue pour apparaître ; le bloc n'existe que si le titre fournit des mesures tirées du film.",
+          },
+          {
+            term: 'Profil type',
+            definition:
+              "Libellé de la dimension où la position est la plus haute : Tireur (Tir), Survivant (Survie), Duelliste (Duels), Joueur d'équipe (Jeu d'équipe), Joueur d'objectif (Objectif) ou Gestionnaire de ressources (Ressources). À position égale, l'ordre des dimensions ci-dessus départage.",
+          },
+          {
+            term: 'Points forts et points à travailler',
+            definition:
+              "Mesures où le joueur se distingue des autres joueurs des mêmes matchs, listées dans « Profil en bref » et détaillées chacune par une carte (valeur du joueur contre valeur des autres joueurs).\n\n• Point fort : position de 65 ou plus.\n• À travailler : position de 35 ou moins.\n• En progression ou en baisse : une mesure entre les deux, dont la position a bougé de 10 points ou plus par rapport à la période précédente de même durée.\n\nMinimum de 20 matchs retenus par mesure. Trois entrées au plus de chaque côté, les plus éloignées de 50. Zéro est un résultat valide : « Aucun point fort marqué sur la période ».",
+          },
+          {
+            term: 'Palier suivant',
+            definition:
+              "Écart entre la note actuelle et le palier suivant. Sur les parties classées, l'écart se lit en points de CSR. Sur les autres modes, il se lit en points de LUSR, avec le gain de note attendu pour chacune des huit composantes de la note (frags et morts par rapport à l'attendu, facteur de victoire, efficacité des dégâts, écart de précision, médailles, conversion offensive, résistance défensive) si elle rejoignait le haut des propres résultats du joueur. Voir LUSR.",
+          },
+          {
+            term: 'Cartes et modes',
+            definition:
+              "Écart, en points, entre le taux de victoire sur une carte ou un mode et le taux de victoire global du joueur. Seuls les cartes et les modes avec assez de matchs sont montrés ; « Aucune carte ni aucun mode marqué » signifie qu'aucun ne s'écarte assez.",
+          },
+          {
+            term: "Niveau au fil d'une session",
+            definition:
+              "FDA moyenne du match selon son rang dans la session de jeu (premier match, deuxième match, etc.). Montre si la performance monte ou baisse au fil de la soirée. Voir Sessions.",
           },
         ],
       },
       {
-        title: 'Ascension & Progression',
+        title: 'Ascension : objectifs et coach',
         entries: [
           {
-            term: 'Série (Streak)',
+            term: 'Cap du moment',
             definition:
-              "Suite de jours ou de sessions consécutifs satisfaisant une condition (jouer chaque jour, atteindre un seuil de performance, etc.). Tant que la série est active, un multiplicateur de Points de Prestige s'applique aux objectifs complétés. Une interruption casse la série (statut « interrompue »), sauf si un bouclier protège l'écart.\n\nQuatre types : jeu quotidien, performance quotidienne, jeu hebdomadaire, KDA seuil hebdomadaire.",
-            example:
-              "7 jours de jeu d'affilée → série « daily_play » à 7. Multiplicateur PP passé de ×1.0 à ×1.3. Un jour sauté sans bouclier → la série casse et redémarre à 0.",
+              "Axe travaillé en priorité, un seul à la fois. Le bloc montre le niveau au départ, le niveau actuel et la cible, avec la série lissée en courbe. Le joueur le choisit parmi les points à travailler du profil. « Changer de cap » choisit un autre axe (axe du radar ou composante de la note) et la sélection de listes de jeu visée ; « Mettre en pause » suspend le cap (le bloc affiche « En pause ») et « Reprendre » le remet en route ; « Clore » met fin au cap, qui apparaît dans le journal du Parcours avec son résultat. Techniquement, le cap est la campagne d'amélioration.",
           },
           {
-            term: 'Record personnel (Personal Best)',
+            term: 'Objectif LevelUp',
             definition:
-              "Meilleure valeur jamais atteinte sur une métrique donnée, dans une fenêtre temporelle (30 jours, 90 jours, ou tout-temps). Mis à jour automatiquement à chaque match : en cas de record battu, l'ancien est archivé dans l'historique.",
-            example:
-              "Le record « frags par match » sur 30 jours était 22. Un score de 25 est atteint → nouveau record à 25, l'ancien (22) glisse dans l'historique avec la date.",
+              "Mesure chiffrée avec une cible et une échéance, propre à LevelUp. Source : le coach, un arc, le mode pilote ou une création libre (« Nouvel objectif »).\n\nChaque ligne du bloc « Objectifs en cours » indique la source, le palier, les points de prestige à la réussite (quand l'objectif en rapporte), la valeur sur la cible, le rythme (cible atteinte, pas encore commencé, dans les temps ou en retard sur l'échéance, sans échéance) et l'échéance. « Abandonner » retire un objectif qui ne vient pas d'un arc, sans crédit de points.\n\nUn objectif réussi, expiré ou abandonné figure dans le journal du parcours ; une notification d'objectif réussi ouvre sa ligne. À ne pas confondre avec les défis du jeu.",
           },
           {
-            term: 'Palier (Milestone)',
+            term: "Palier d'un objectif",
             definition:
-              "Seuil d'accomplissement franchi automatiquement et conservé à vie (ex : 1 000 frags cumulés, 100 victoires, 50 médailles Killing Spree). Contrairement aux objectifs, rien n'a besoin d'être activé — le palier s'auto-attribue dès que la condition est remplie.",
-            example:
-              "10 000 frags atteints au total → le palier « Vétéran 10K » est marqué obtenu, avec la date et le match déclencheur.",
+              "Niveau de difficulté d'un objectif : Normal, Héroïque, Légendaire ou Mythique. Il est fixé à la création d'après l'écart entre la cible et le niveau habituel du joueur ; quand assez de joueurs ont la mesure, la position de la cible parmi eux le plafonne. Plus le palier est haut, plus l'objectif rapporte de points de prestige. Ne pas confondre avec le palier de note.",
           },
           {
-            term: 'Arc de progression',
+            term: 'Défis du jeu',
             definition:
-              "Séquence cohérente d'objectifs liés thématiquement, conçue pour guider une amélioration ciblée sur plusieurs semaines. Un arc enchaîne typiquement 3 à 8 étapes (défis) de difficulté croissante.",
-            example:
-              "L'arc « Précision » peut enchaîner : (1) précision ≥ 45 % sur 10 matchs, (2) précision ≥ 50 % sur 20 matchs, (3) maintenir ≥ 50 % pendant 30 jours.",
+              "Défis officiels de Halo, proposés par le jeu. Ils sont distincts des objectifs LevelUp : le journal les range sous « Défis du jeu » (une ligne par défi terminé, avec la date et l'XP), et le bloc « Défis du jeu » du Parcours montre les défis terminés par semaine sur 12 semaines, avec l'XP gagnée en courbe sur l'axe de droite. Les notifications « défi terminé » et « défi ajouté » ouvrent le journal sur ce type d'événement.",
           },
           {
-            term: 'Carte de réalisation',
+            term: 'Suggestions du coach',
             definition:
-              "Carte rétrospective d'un objectif complété, archivée dans l'onglet Réalisations. Contient le nom de l'objectif, la valeur atteinte, le nombre de matchs, la date et le rang obtenu. C'est la trace visuelle d'un accomplissement passé.",
-          },
-          {
-            term: 'Motif contextuel',
-            definition:
-              "Signal récurrent détecté par le moteur d'analyse selon le contexte de jeu (mode, carte, ou composition d'escouade). Met en évidence un sur- ou sous-rendement systématique dans certaines configurations.",
-            example:
-              "« Sur BTB en solo, le taux de victoire est de 62 % ; en escouade complète, il chute à 41 %. » → motif contextuel by_squad avec signal weakness.",
-          },
-          {
-            term: 'Motif comportemental',
-            definition:
-              "Signal détecté sur le comportement de jeu : déstabilisation (perf dégradée après défaites), fatigue de session (chute après N matchs), baisse d'engagement, plateau de précision, plafond de performance. Sert d'alerte proactive du coach.",
-            example:
-              "Après 3 défaites consécutives, la précision moyenne chute de 8 points → motif tilt avec sévérité medium.",
-          },
-          {
-            term: 'Levier calibré',
-            definition:
-              "Action priorisée par le moteur d'analyse, avec un axe ciblé, une valeur actuelle, une valeur cible, un horizon temporel et un impact estimé sur le LUSR. Distinct du « Levier LUSR » : ici c'est une recommandation d'action concrète, pas une composante mathématique.",
-          },
-          {
-            term: 'Levier LUSR',
-            definition:
-              "Composante LUSR identifiée comme ayant la plus grande marge de progression personnelle (écart entre la moyenne actuelle et les 20 % supérieurs du joueur, ou la cible du palier suivant). Travailler ce levier maximise l'impact sur le LUSR global.",
-            example:
-              "La composante « précision » est à 0.42 alors que les 20 % supérieurs personnels atteignent 0.58 — c'est un levier fort (+38 % de marge). Le bouton « Démarrer une campagne » lance un objectif ciblé sur cet axe.",
-          },
-          {
-            term: 'Niveau d\'engagement',
-            definition:
-              "Niveau de régularité de jeu calculé sur les 30 derniers jours, à partir de la moyenne de matchs par jour et de l'écart maximal entre deux sessions. Quatre paliers : low, regular, high, intense. Sert au coach pour calibrer le rythme des suggestions.",
-          },
-          {
-            term: 'Style de jeu',
-            definition:
-              "Signature comportementale dérivée du ratio FK/FD (Premiers Frags / Premières Morts). Quatre styles : opportunistic_finisher (finisseur opportuniste, FK élevé, FD bas), overextended (surextension, FK et FD élevés), hyper_engaged (hyper engagé, FK et FD très élevés), passive (FK et FD bas).",
-            example:
-              "FK = 18, FD = 7 sur les 50 derniers matchs → ratio 2.57 → style opportunistic_finisher.",
-          },
-          {
-            term: 'Multiplicateur PP',
-            definition:
-              "Coefficient appliqué aux Points de Prestige gagnés sur un objectif, dépendant de la longueur de la série active la plus pertinente. Croît par paliers (1×, 1.1×, 1.3×, 1.5×, 2×…) puis plafonne.",
-            example:
-              "Un objectif Heroic complété (200 PP de base) alors que la série quotidienne est à 14 → multiplicateur ×1.5 → 300 PP crédités.",
-          },
-          {
-            term: 'Mode pilote',
-            definition:
-              "Mode où LevelUp attribue automatiquement des objectifs calibrés (3 quotidiens, 5 hebdomadaires, 2 mensuels) à la place du joueur, basés sur son profil. Désactivable. Complémentaire des objectifs libres créés manuellement.",
+              "Objectifs proposés par le coach, à accepter ou à ignorer. Rien n'est créé sans acceptation, hors mode pilote. Chaque suggestion indique :\n• pourquoi : la mesure du profil qui la motive ;\n• la mesure et la portée : « atteinte k fois sur n » ;\n• le palier et les points de prestige.\n\nUne suggestion est mesurable (le serveur sait compter sa mesure) et atteignable : la cible a été atteinte de 3 à 12 fois sur les 20 dernières unités du joueur (match, session ou tranche selon le modèle d'objectif). En dessous de 3, la cible est trop dure ; au-dessus de 12, trop facile : dans les deux cas rien n'est proposé. « Accepter » crée l'objectif ; « Ignorer » retire la suggestion. Sans écart net sur le profil, le bloc affiche « Aucune suggestion ».",
           },
           {
             term: 'Coach proactif',
             definition:
-              "Composant qui propose en continu des actions, objectifs ou campagnes basés sur les motifs détectés et les leviers calibrés. Activable dans les paramètres (notifications). N'envoie pas de spam : ne surgit que sur un changement de signal significatif.",
+              "Réglage (Paramètres, Analyse) qui active les suggestions du coach : objectifs et arcs calibrés sur les résultats récents. Une suggestion n'apparaît que si la cible a déjà été atteinte quelques fois récemment, et arrive avec les boutons Accepter et Ignorer. Activé par défaut.",
+          },
+          {
+            term: 'Mode pilote',
+            definition:
+              "Interrupteur du bloc « Objectifs en cours ». Activé, le coach attribue les objectifs sans validation, dans la limite de plafonds quotidiens, hebdomadaires et mensuels. Les objectifs ainsi attribués portent la source « Pilote ».",
+          },
+          {
+            term: 'Suivi du coach (administration)',
+            definition:
+              "Onglet Coach de l'administration : devenir de toutes les propositions du coach sur 30 jours, 90 jours ou 12 mois, tous joueurs confondus (proposées, acceptées, réussies, ignorées, expirées sans réponse, remplacées, obsolètes), part des candidates écartées par la règle d'atteignabilité (trop faciles ou trop dures), et découpage par mesure du profil avec le taux de réussite des propositions acceptées.",
+          },
+          {
+            term: 'Arc',
+            definition:
+              "Enchaînement d'objectifs dans l'ordre. Seule l'étape en cours progresse ; une étape manquée reste visible. Statuts d'une étape : terminée, en cours, à venir, manquée. Un arc se choisit parmi les arcs prédéfinis du titre (« Adopter ») ou se crée (« Créer un arc »). Un arc créé librement n'a aucune étape et s'affiche comme « Arc sans étape ». « Abandonner l'arc » (avec confirmation) supprime l'arc ; quand il a un objectif en cours, on choisit d'abandonner ces objectifs (sans points) ou de les garder (ils redeviennent libres, et reviennent dans les objectifs en cours) ; le bloc revient alors au choix ou à la création d'un arc, et le coach peut reproposer l'arc. Terminer un arc rapporte un bonus de points de prestige, égal à une fraction des points des objectifs de l'arc. Chaque étape réussie et chaque arc terminé figurent au journal.",
+          },
+          {
+            term: "Objectif d'escouade",
+            definition:
+              "Objectif partagé par une escouade enregistrée, affiché dans le bloc « Objectifs d'escouade » sous le bandeau de chiffres de la page Escouade, quel que soit l'onglet. Chaque membre a sa barre de progression vers la cible, comptée sur les matchs joués ensemble depuis le lancement ; la barre passe au vert quand la cible est atteinte. Un match compte si tout l'effectif de l'escouade y joue et qu'aucun coéquipier d'une autre escouade enregistrée n'y est ; les joueurs inconnus sont ignorés.\n\nL'objectif est réussi quand tous les membres inscrits ont atteint la cible. Chaque membre reçoit alors des points de prestige, une seule fois par objectif, selon le palier choisi en rejoignant l'objectif (Héroïque par défaut). Un membre non inscrit ne bloque pas la réussite et n'est pas crédité ; il apparaît atténué, « Non inscrit », hors du compte « N sur M ». La progression affichée est recalculée au chargement ; la réussite et les points sont enregistrés après chaque synchronisation d'un membre.\n\nSans objectif en cours, le bloc propose des suggestions avec leur motif et leur portée (« atteinte dans k sessions sur n » pour un objectif cumulatif) et un bouton « Lancer ». « Rejoindre » inscrit un membre à un objectif lancé ; « Abandonner » demande une confirmation. Si la composition choisie n'est pas une escouade enregistrée, le bloc propose de l'enregistrer.",
+          },
+          {
+            term: "Orientation de l'escouade",
+            definition:
+              "Bloc du même nom dans « Objectifs d'escouade » : la position de l'escouade sur les six dimensions du Profil (Tir, Survie, Duels, Jeu d'équipe, Objectif, Ressources), de 0 à 100, 50 étant la médiane des autres joueurs des mêmes matchs. Le point plein est l'escouade, chaque petit point un membre mesuré ; le survol donne le joueur et sa valeur. La dimension à 35 ou moins est marquée « À travailler », celle à 65 ou plus « Point fort ». Un membre sans assez de matchs est listé sans point, « profil en construction ». Quand aucune dimension n'a de valeur, le bloc le dit en pointillé.",
+          },
+        ],
+      },
+      {
+        title: 'Ascension : parcours et prestige',
+        entries: [
+          {
+            term: 'Journal du parcours',
+            definition:
+              "Tous les événements du parcours au même endroit, du plus récent au plus ancien, filtrables par genre : Objectifs (réussis, expirés ou abandonnés, et réussites d'objectifs d'escouade), Arcs, Records, Jalons, Séries, Paliers, Défis du jeu, Niveaux de prestige. Une notification d'objectif réussi, d'arc terminé, de niveau de prestige gagné ou de défi du jeu ouvre directement sa ligne. Le journal ne crée aucune donnée : il lit les objectifs, arcs, records, jalons, séries, paliers et défis déjà enregistrés.",
+          },
+          {
+            term: 'Note et événements sur 12 mois',
+            definition:
+              "Courbe de la note LUSR sur 12 mois, avec un point marqué pour chaque événement du parcours ; le survol donne le détail.",
+          },
+          {
+            term: 'Prestige',
+            definition:
+              "Progression propre à LevelUp, indépendante du rang Halo officiel. Les points de prestige viennent des objectifs réussis (selon leur palier), des arcs terminés (bonus) et des objectifs d'escouade réussis. Plus un objectif est dur, plus il rapporte.\n\nLe bloc Prestige du Parcours montre :\n• le niveau, les points et le seuil du prochain niveau (« Niveau maximal » au sommet) ; les niveaux sont des seuils de points nommés ;\n• le bonus de série en cours (voir Bonus de série) ;\n• les points gagnés par semaine sur 12 semaines, par source : objectifs, arcs, bonus de série, autres sources ;\n• le prestige des amis : total des points de chaque ami suivi, comparé à celui du joueur, avec les seuils de niveaux.\n\nChaque niveau gagné ajoute une ligne « Niveaux de prestige » au journal. Un titre sans points de prestige affiche « Prestige désactivé ».",
+          },
+          {
+            term: 'Série',
+            definition:
+              "Suite de jours ou de semaines consécutifs satisfaisant une condition. Quatre types : un match par jour, une performance par jour (stat principale au-dessus du seuil personnel), cinq matchs par semaine, FDA hebdomadaire au-dessus du seuil personnel. Un bouclier par mois protège une période manquée : la série passe alors « en pause » au lieu de s'interrompre. Sans bouclier, elle est interrompue ; l'interruption garde sa date, et le bonus repart de zéro.\n\nLe bloc « Activité et séries » montre une case par jour sur 13 semaines et la liste des séries : en cours, en pause ou interrompues.",
+          },
+          {
+            term: 'Bonus de série',
+            definition:
+              "Multiplicateur affiché dans le bloc Prestige, fixé par la longueur de la série en cours la plus longue (en jours ou en semaines selon le type) : ×1,10 dès 4, ×1,25 dès 8, ×1,50 dès 15, ×1,75 dès 30 ; ×1 en dessous de 4. À la réussite d'un objectif, d'un arc ou d'un objectif d'escouade, le joueur reçoit en plus les points du bonus (points × (multiplicateur − 1), arrondis), dans une ligne « Bonus de série » séparée ; chaque joueur d'une escouade compte avec sa propre série. Le journal range sous « Séries » une ligne par série interrompue et une ligne par série en cours qui a un multiplicateur.",
+          },
+          {
+            term: 'Record',
+            definition:
+              "Meilleure valeur atteinte sur une mesure. Le bloc « Records » compare, pour chaque mesure, le meilleur match des 90 derniers jours au record de carrière. Un record battu ajoute une ligne « Records » au journal, avec la période du record (30 jours, 90 jours ou carrière).",
+          },
+          {
+            term: 'Jalon',
+            definition:
+              "Seuil de volume franchi automatiquement, sans rien à activer : matchs joués, victoires, frags, tirs à la tête, assistances. Le catalogue dépend du titre. Exemple (Halo Infinite) : 100 matchs joués donnent le jalon « Centurion ». Le bloc « Prochains jalons » montre les plus proches ; les jalons obtenus figurent au journal.",
+          },
+          {
+            term: 'Palier de note',
+            definition:
+              "Montée de palier de la note, tracée par la notification de montée et rangée sous « Paliers » dans le journal. Ne pas confondre avec le palier d'un objectif.",
           },
         ],
       },
