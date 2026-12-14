@@ -145,3 +145,7 @@ Gate : relecture ; `make -n desktop-installer-quick desktop-refresh`.
 - 2026-12-15 : mesure sur copie neuve du dépôt, caches Go, cargo, npm et ffmpeg vides : installeur complet en
   13 min 51, téléchargements compris ; application de développement (serveur puis `cargo build`) en 1 min 51,
   dépendances déjà téléchargées.
+- 2026-12-15 : fusionné dans `release/v8.3.1` (PR 236). CI de l'installeur verte en 15 min 30, test d'installation
+  de bout en bout compris (20 min avant). Constat : le cache cargo, retrouvé sous sa clé exacte, n'est pas
+  réenregistré ; avec le nouveau profil la coquille recompilait ses 314 dépendances à chaque passage (4 min 51).
+  Corrigé : `Cargo.toml` entre dans la clé du cache.
