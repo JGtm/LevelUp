@@ -19,7 +19,7 @@ func BuildTrendsZones(in Input, weaponID string, opts TrendsOptions) domain.Tren
 		State:            domain.PrecisionZonesUnknown,
 		Rows:             zoneRows(mds, weaponID, g),
 	}
-	for _, a := range trendsWeapons(mds, g, opts.MaxWeapons) {
+	for _, a := range trendsWeapons(mds, g) {
 		out.Weapons = append(out.Weapons, domain.TrendsZonesWeapon{WeaponID: a.id, Label: labelOf(a.id, in.Label)})
 	}
 	if zoneRowsHaveValue(out.Rows) {

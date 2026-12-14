@@ -7,7 +7,7 @@
  * même marge gauche pour les deux grilles. La couleur dit l'écart avec l'habitude de la ligne ; le
  * nombre écrit est la valeur ; une case vide est hachurée avec un tiret et son infobulle dit pourquoi.
  */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { ChartLegend, type ChartLegendItem } from '@/components/charts/ChartLegend'
 import { Heatmap2DChart, type HeatmapCellPoint } from '@/components/charts/Heatmap2DChart'
@@ -23,7 +23,12 @@ import type { Locale } from '@/lib/i18n/locale'
 import { getTendancesText } from './i18n'
 import { Z_LIMIT } from './tendances.logic'
 import { MATRIX_HORIZONS, matrixGridHeight, matrixLeftMargin } from './tendancesMatrix.logic'
-import { buildWeaponGrids, formatWeaponTooltip, MIN_WEAPON_MONTH_MATCHES } from './tendancesWeaponPrecision.logic'
+import {
+  buildWeaponGrids,
+  formatWeaponTooltip,
+  MIN_WEAPON_MONTH_MATCHES,
+  otherWeaponIds,
+} from './tendancesWeaponPrecision.logic'
 import { precisionRowOfWeapon, weaponOfPrecisionRow, zonesCardShown, zonesWeaponOf } from './tendancesZones.logic'
 
 const VALUE_RANGE: [number, number] = [-Z_LIMIT, Z_LIMIT]
@@ -50,9 +55,20 @@ export function TendancesWeaponPrecision({
 }: TendancesWeaponPrecisionProps) {
   const t = getTendancesText(locale)
   const paletteVersion = useColorPaletteVersion()
+  // Une arme de « Zones touchées » rangée parmi les autres déplie la liste d'elle-même, une fois par passage.
+  const zones = view === 'solo' && zonesCardShown(data.weapon_zones) ? data.weapon_zones : undefined
+  const others = useMemo(() => otherWeaponIds(data.weapon_precision), [data.weapon_precision])
+  const chosenWeapon = zones ? zonesWeaponOf(zones, zonesWeaponId) : ''
+  const chosenHidden = chosenWeapon !== '' && others.includes(chosenWeapon)
+  const [expanded, setExpanded] = useState(false)
+  const [wasHidden, setWasHidden] = useState(false)
+  if (chosenHidden !== wasHidden) {
+    setWasHidden(chosenHidden)
+    if (chosenHidden) setExpanded(true)
+  }
   const grids = useMemo(
-    () => (view === 'solo' ? buildWeaponGrids(data.weapon_precision, data.months, locale) : []),
-    [view, data.weapon_precision, data.months, locale],
+    () => (view === 'solo' ? buildWeaponGrids(data.weapon_precision, data.months, locale, expanded) : []),
+    [view, data.weapon_precision, data.months, locale, expanded],
   )
   const gridOverride = useMemo(
     () => ({ ...GRID_MARGINS, left: matrixLeftMargin(grids) }),
@@ -60,7 +76,6 @@ export function TendancesWeaponPrecision({
   )
   const boldRows = grids[0]?.boldRows
   // Les lignes ne se choisissent que quand la carte « Zones touchées » est là pour montrer le choix.
-  const zones = view === 'solo' && zonesCardShown(data.weapon_zones) ? data.weapon_zones : undefined
   const selectedRow = zones
     ? precisionRowOfWeapon(data.weapon_precision, zonesWeaponOf(zones, zonesWeaponId))
     : undefined
@@ -119,6 +134,32 @@ export function TendancesWeaponPrecision({
             />
           </div>
         ))}
+        {others.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((v) => !v)}
+            className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+            data-testid="tendances-weapons-others"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className={`transition-transform ${expanded ? 'rotate-180' : ''}`}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+            {t.weaponsOthers(others.length)}
+          </button>
+        )}
         <ChartLegend items={legendItems} align="start" ariaLabel={t.weaponsLegendAria} />
       </div>
     </SectionCard>

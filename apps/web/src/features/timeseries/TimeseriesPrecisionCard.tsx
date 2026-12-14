@@ -1,8 +1,9 @@
 /**
  * TimeseriesPrecisionCard — la carte « Précision » des Séries temporelles : un point par match, la précision
- * à gauche et la part des têtes à droite. Outils : la liste « Arme » ; contexte : « N matchs ».
+ * à gauche et la part des têtes à droite. Outils : une rangée de puces (« Toutes armes », puis un rôle par
+ * puce) et la liste « Une arme… », exclusives entre elles ; contexte : « N matchs ».
  *
- * « Toutes armes » vient de la réponse de la page ; une autre arme se charge à la sélection
+ * « Toutes armes » vient de la réponse de la page ; une arme ou un rôle se charge à la sélection
  * (`useTimeseriesPrecisionSeries`). Toute décision d'affichage vit dans `precisionSeries.logic.ts`.
  */
 import { useState } from 'react'
@@ -10,13 +11,22 @@ import { useState } from 'react'
 import { PrecisionSeriesChart } from '@/components/charts/PrecisionSeriesChart'
 import { precisionInfoText } from '@/components/precision/precisionBlock.logic'
 import { PRECISION_TEXT } from '@/components/precision/precisionBlock.text'
+import { Segmented } from '@/components/ui/segmented'
 import { Select } from '@/components/ui/select'
 import { SectionCard } from '@/components/ui/section-card'
 import { titleWithInfo } from '@/components/ui/title-with-info'
 import type { FilterContextInput, PrecisionSeries } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 
-import { buildPrecisionSeriesView, effectivePrecisionWeapon } from './precisionSeries.logic'
+import {
+  ALL_WEAPONS_CHOICE,
+  buildPrecisionSeriesView,
+  effectivePrecisionChoice,
+  pickableWeapons,
+  precisionChipOptions,
+  pressedChip,
+  type PrecisionChoice,
+} from './precisionSeries.logic'
 import { PRECISION_SERIES_TEXT } from './precisionSeries.text'
 import { useTimeseriesPrecisionSeries } from './queries'
 
@@ -33,27 +43,44 @@ export function TimeseriesPrecisionCard({ series, playerSlug, filters, filterHas
   const t = PRECISION_TEXT[locale]
   const text = PRECISION_SERIES_TEXT[locale]
   const weapons = series.weapons ?? []
-  const [chosen, setChosen] = useState('')
-  const weaponId = effectivePrecisionWeapon(chosen, weapons)
-  const weaponQuery = useTimeseriesPrecisionSeries(playerSlug, filters, filterHash, weaponId)
-  const shown = weaponId === '' ? series : weaponQuery.data
+  const roles = series.roles ?? []
+  const [chosen, setChosen] = useState<PrecisionChoice>(ALL_WEAPONS_CHOICE)
+  const { weaponId, role } = effectivePrecisionChoice(chosen, weapons, roles)
+  const lineQuery = useTimeseriesPrecisionSeries(playerSlug, filters, filterHash, weaponId, role)
+  const isAll = weaponId === '' && role === ''
+  const shown = isAll ? series : lineQuery.data
   const view = buildPrecisionSeriesView(shown, locale)
   const zonesCapable = weapons.length === 0 || weapons[0].head_state !== 'unavailable'
-  const failed = weaponId !== '' && weaponQuery.isError
+  const failed = !isAll && lineQuery.isError
+  const allLabel = weapons.find((w) => w.weapon_id === '')?.label ?? ''
+  const pickable = pickableWeapons(weapons)
 
-  const tools = weapons.length > 1 && (
-    <Select
-      aria-label={text.weaponList}
-      value={weaponId}
-      className="w-auto font-normal"
-      onChange={(e) => setChosen(e.target.value)}
-    >
-      {weapons.map((w) => (
-        <option key={w.weapon_id} value={w.weapon_id}>
-          {w.label}
-        </option>
-      ))}
-    </Select>
+  const tools = (roles.length > 0 || pickable.length > 0) && (
+    <>
+      {roles.length > 0 && (
+        <Segmented
+          ariaLabel={text.roleChips}
+          options={precisionChipOptions(allLabel, roles, locale)}
+          value={pressedChip({ weaponId, role })}
+          onChange={(r) => setChosen({ weaponId: '', role: r })}
+        />
+      )}
+      {pickable.length > 0 && (
+        <Select
+          aria-label={text.weaponList}
+          value={weaponId}
+          className="w-auto font-normal"
+          onChange={(e) => setChosen({ weaponId: e.target.value, role: '' })}
+        >
+          <option value="">{text.weaponPlaceholder}</option>
+          {pickable.map((w) => (
+            <option key={w.weapon_id} value={w.weapon_id}>
+              {w.label}
+            </option>
+          ))}
+        </Select>
+      )}
+    </>
   )
   const trailing = (
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -70,7 +97,7 @@ export function TimeseriesPrecisionCard({ series, playerSlug, filters, filterHas
       label={t.title}
       titleAdornment={titleWithInfo(precisionInfoText(zonesCapable, locale), { trailing })}
     >
-      <div className={`px-4 pb-3 pt-3 ${weaponId !== '' && weaponQuery.isPlaceholderData ? 'opacity-60' : ''}`}>
+      <div className={`px-4 pb-3 pt-3 ${!isAll && lineQuery.isPlaceholderData ? 'opacity-60' : ''}`}>
         {failed ? (
           <p className="text-sm text-muted-foreground" data-testid="precision-series-error">
             {text.loadError}

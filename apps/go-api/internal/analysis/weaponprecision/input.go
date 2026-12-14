@@ -164,3 +164,29 @@ func (md *matchData) zoneSum(weaponID string) zoneVec {
 	}
 	return v
 }
+
+// sumWeapons retourne les tirs et les touches du match pour les armes de l'ensemble.
+func (md *matchData) sumWeapons(set map[string]bool) (shots int64, hits float64) {
+	for _, id := range md.ids {
+		if c := md.weapons[id]; set[id] {
+			shots += c.shots
+			hits += c.hits
+		}
+	}
+	return shots, hits
+}
+
+// zoneSumOf retourne les touches par zone du match pour les armes de l'ensemble, sur les seules lignes à
+// zones ; zéro si le match n'a pas ses zones connues.
+func (md *matchData) zoneSumOf(set map[string]bool) zoneVec {
+	var v zoneVec
+	if !md.zonesKnown {
+		return v
+	}
+	for _, id := range md.ids {
+		if c := md.weapons[id]; set[id] && c.zoned {
+			v = v.plus(c.zones)
+		}
+	}
+	return v
+}

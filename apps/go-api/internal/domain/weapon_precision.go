@@ -155,8 +155,10 @@ type MatchShotCounter struct {
 
 // PrecisionSeriesWeapon est une arme proposée par la liste « Arme » des Séries temporelles.
 type PrecisionSeriesWeapon struct {
-	WeaponID  string             `json:"weapon_id"`
-	Label     string             `json:"label"`
+	WeaponID string `json:"weapon_id"`
+	Label    string `json:"label"`
+	// Role : clé du rôle de l'arme au registre ; vide pour « Toutes armes » et une arme hors registre.
+	Role      string             `json:"role,omitempty"`
 	HeadState PrecisionHeadState `json:"head_state"`
 }
 
@@ -174,12 +176,18 @@ type PrecisionSeriesPoint struct {
 	BaseHits *float64 `json:"base_hits,omitempty"`
 }
 
-// PrecisionSeries est la réponse « précision » des Séries temporelles : la liste des armes et la série
-// d'une seule ligne (« Toutes armes » quand SelectedWeaponID est vide).
+// PrecisionSeries est la réponse « précision » des Séries temporelles : la liste des armes, la liste des
+// rôles et la série d'une seule ligne : une arme (SelectedWeaponID), un rôle (SelectedRole, somme des armes
+// de la liste qui ont ce rôle) ou « Toutes armes » quand les deux sont vides. Si la requête donne une arme
+// et un rôle, l'arme prime et SelectedRole est vide.
 type PrecisionSeries struct {
-	Weapons          []PrecisionSeriesWeapon `json:"weapons"`
-	SelectedWeaponID string                  `json:"selected_weapon_id"`
-	Points           []PrecisionSeriesPoint  `json:"points"`
+	Weapons []PrecisionSeriesWeapon `json:"weapons"`
+	// Roles : clés des rôles des armes de la liste, dans l'ordre fixe precision, automatic, sniper, shotgun,
+	// sidearm, power, special, puis les autres par ordre alphabétique ; le web écrit les libellés.
+	Roles            []string               `json:"roles"`
+	SelectedWeaponID string                 `json:"selected_weapon_id"`
+	SelectedRole     string                 `json:"selected_role"`
+	Points           []PrecisionSeriesPoint `json:"points"`
 }
 
 // TrendsWeaponMonthCell est une case de mois de la carte « Précision par arme » de Tendances.

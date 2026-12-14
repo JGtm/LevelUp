@@ -295,7 +295,7 @@ func (s *TrendsService) weaponPrecision(
 	if d == nil {
 		return nil, nil
 	}
-	opts := weaponprecision.TrendsOptions{Now: now, Loc: s.loc, MaxWeapons: weaponprecision.TrendsMaxWeapons}
+	opts := weaponprecision.TrendsOptions{Now: now, Loc: s.loc}
 	rows := d.TrendsRows(ctx, s.playerXUID, matches, opts)
 	return &domain.TrendsWeaponPrecision{Rows: rows}, d.TrendsZones(ctx, s.playerXUID, matches, zonesWeapon, opts)
 }
