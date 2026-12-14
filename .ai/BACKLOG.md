@@ -99,9 +99,9 @@ Noté le 2026-12-14 (question ouverte pendant l'ajout des leviers de la note à 
 
 ---
 
-### [bureau/outillage] Construction rapide de l'installeur pour les installations de test
+### [bureau/outillage] Construction de l'installeur : comprendre pourquoi elle dure 19 minutes
 
-Noté le 2026-12-14 (demande du user : construire et installer l'app de bureau a pris environ 25 minutes, dont 19 de construction). `make desktop-installer` (`apps/desktop/scripts/build-installer.ps1`) refait le front, le serveur Go et la coquille Tauri avec le profil de publication de `apps/desktop/src-tauri/Cargo.toml` (`opt-level = "s"`, `lto = true`, `codegen-units = 1`), lent par nature. À faire : mesurer la durée de chaque étape, puis offrir un mode de test (profil Cargo dédié sans optimisation de tout le programme, option du script) qui produit un installeur installable en moins de 10 minutes ; le profil de publication reste celui de la version publiée et de la CI.
+Noté le 2026-12-14 (demande du user : construire et installer l'app de bureau a pris environ 25 minutes, dont 19 de construction ; il juge cette durée anormale et veut d'abord qu'on en étudie la cause). `make desktop-installer` (`apps/desktop/scripts/build-installer.ps1`) refait le front, le serveur Go et la coquille Tauri avec le profil de publication de `apps/desktop/src-tauri/Cargo.toml` (`opt-level = "s"`, `lto = true`, `codegen-units = 1`). Aucune durée par étape n'est connue : le profil Cargo est un suspect, pas une cause prouvée. À faire, dans cet ordre : (1) étude, mesurer chaque étape (front, serveur Go avec la scène 3D, téléchargement et contrôle de ffmpeg, compilation de la coquille, empaquetage NSIS), à cache froid et à cache chaud, et dire ce qui est refait sans nécessité (caches non réutilisés, dépendances recompilées, étapes à la file qui pourraient tourner ensemble) ; (2) corriger les causes trouvées ; (3) seulement ensuite, s'il reste du temps incompressible dû au profil de publication, offrir un mode de test plus rapide, le profil de publication restant celui de la version publiée et de la CI.
 
 ---
 
