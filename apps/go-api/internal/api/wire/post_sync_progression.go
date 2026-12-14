@@ -201,11 +201,11 @@ func generateCoachAdvisorProposals(
 	if deps.CoachAdvisor == nil {
 		return 0
 	}
-	// Les mesures à travailler du profil passent en premier : elles choisissent les propositions, les
+	// Les leviers de la note puis les mesures à travailler du profil passent en premier : ils choisissent les propositions, les
 	// signaux d'alerte (record proche, tendance, schéma de combat) complètent.
 	var signals []coachadvisor.Signal
 	if deps.ToImprove != nil {
-		signals = coachadvisor.SignalsFromProfile(deps.ToImprove(ctx, now))
+		signals = coachadvisor.SignalsFromProfileInput(deps.ToImprove(ctx, now))
 	}
 	signals = append(signals, coachadvisor.SignalsFromAlerts(alerts)...)
 	if len(signals) == 0 {

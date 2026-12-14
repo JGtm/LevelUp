@@ -269,6 +269,80 @@ export function buildBriefFacts(
   })
 }
 
+// ─── Leviers de la note ──────────────────────────────────────────────────────
+
+/** Nombre de leviers montrés dans « À travailler » : le levier principal et le deuxième. */
+export const LEVERS_SHOWN = 2
+
+/** Un sous-levier : une mesure du profil qui sert le levier, au format des faits du « profil en bref ». */
+export interface SubLeverFact {
+  key: string
+  label: string
+  /** La valeur du joueur, mise en forme. */
+  valueText: string
+  /** Valeur des autres joueurs, mise en forme ; null sans référence. */
+  referenceText: string | null
+  /** Genre du marquage « à travailler » quand les seuils classent déjà la mesure ; null sinon. */
+  kind: HighlightKind | null
+}
+
+export interface LeverFact {
+  key: string
+  label: string
+  /** Gain de note attendu, en points par match. */
+  gain: number
+  /** Nombre de matchs que l écart au palier suivant représente à ce gain ; null quand il ne se calcule pas. */
+  matches: number | null
+  /** Les sous-leviers du levier, la position la plus basse d abord ; vide : le levier s affiche seul. */
+  subs: SubLeverFact[]
+}
+
+export interface LeverModel {
+  /** Libellé du palier suivant ; les leviers mènent à lui. */
+  nextLabel: string
+  facts: LeverFact[]
+}
+
+/**
+ * Les leviers de la note vers le palier suivant, du plus gros gain au plus petit, chacun avec ses
+ * sous-leviers (la mesure classée par les seuils garde son marquage « à travailler »). Sans palier suivant
+ * (note non fiable ou sommet de l échelle) il n y a pas de levier.
+ */
+export function buildLeverModel(profile: AscensionProfile, intlTag: string): LeverModel | null {
+  const next = profile.next_tier
+  const dims = dimensionsOf(profile)
+  const facts = (profile.levers ?? [])
+    .filter((c) => c.gain >= MIN_DISPLAYED_GAIN)
+    .slice(0, LEVERS_SHOWN)
+    .map((c) => ({
+      key: c.key,
+      label: c.label,
+      gain: c.gain,
+      matches: c.matches ?? null,
+      subs: (c.sub_levers ?? []).map((s) => {
+        const unit = findMeasure(dims, s.key)?.unit ?? FALLBACK_UNIT
+        return {
+          key: s.key,
+          label: s.label,
+          valueText: formatMeasureValue(s.value, unit, intlTag),
+          referenceText: s.reference == null ? null : formatMeasureValue(s.reference, unit, intlTag),
+          kind: s.to_improve_kind ? normalizeKind(s.to_improve_kind) : null,
+        }
+      }),
+    }))
+  return next && facts.length > 0 ? { nextLabel: next.next.label, facts } : null
+}
+
+/**
+ * Les mesures classées « à travailler » qui ne sont sous aucun des leviers affichés : celles qui le sont
+ * s affichent sous leur levier, pas deux fois.
+ */
+export function withoutLeverSubs(facts: HighlightFact[], levers: LeverModel | null): HighlightFact[] {
+  if (!levers) return facts
+  const shown = new Set(levers.facts.flatMap((f) => f.subs.map((s) => s.key)))
+  return facts.filter((f) => !shown.has(f.key))
+}
+
 // ─── Palier suivant ──────────────────────────────────────────────────────────
 
 export interface TierGainRow {

@@ -46,8 +46,8 @@ type measureTarget struct{ component, metric string }
 // isolées n'en a pas, sa valeur se calcule en Go (analyse de coordination) et pas par une expression SQL que
 // le fournisseur de mesures sache compter.
 var measureTargets = map[string]measureTarget{
-	playerdims.MeasureAccuracy:            {"accuracy_delta", "accuracy"},
-	playerdims.MeasureWeaponAccuracy:      {"accuracy_delta", "accuracy"},
+	playerdims.MeasureAccuracy:            {componentAccuracyDelta, metricAccuracy},
+	playerdims.MeasureWeaponAccuracy:      {componentAccuracyDelta, metricAccuracy},
 	playerdims.MeasureDamagePerKill:       {"", playerdims.MeasureDamagePerKill},
 	playerdims.MeasurePerfectKills:        {analysis.PerfMetricKillsVsExpected, analysis.PerfMetricKillsVsExpected},
 	playerdims.MeasureLifeDuration:        {analysis.PerfMetricDeathsVsExpected, analysis.PerfMetricDeathsVsExpected},
@@ -127,7 +127,9 @@ func SignalsFromProfile(measures []MeasureRef) []Signal {
 
 // Clés de métrique et de composante partagées par la table des cibles et la grammaire des signaux.
 const (
-	metricAssistsPerKill = "assists_per_kill"
-	metricWinRate        = "win_rate"
-	componentWinFactor   = "win_factor"
+	metricAssistsPerKill   = "assists_per_kill"
+	metricWinRate          = "win_rate"
+	metricAccuracy         = "accuracy"
+	componentWinFactor     = "win_factor"
+	componentAccuracyDelta = "accuracy_delta"
 )

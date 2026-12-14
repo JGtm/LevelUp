@@ -152,9 +152,9 @@ func TestService_AdoptPresetArc_NotFound(t *testing.T) {
 	}
 }
 
-// Une étape référençant un template inconnu est ignorée (best-effort) : l'arc
-// est tout de même créé avec les objectifs valides.
-func TestService_AdoptPresetArc_SkipsMissingTemplate(t *testing.T) {
+// Une étape dont le modèle n'existe pas (catalogue incohérent) fait échouer l'adoption : jamais un arc
+// amputé. L'arc créé au début est retiré avec les objectifs déjà posés.
+func TestService_AdoptPresetArc_EtapeSansModeleRefuseEtRetireLArc(t *testing.T) {
 	preset := &stubPresetArcRepo{
 		byID: map[string]PresetArc{"p1": {ID: "p1", TitleSlug: "halo_infinite", Titles: i18n.FromColumns("", "Arc")}},
 		stepsByID: map[string][]PresetArcStep{
@@ -171,17 +171,71 @@ func TestService_AdoptPresetArc_SkipsMissingTemplate(t *testing.T) {
 			NormalTarget: 1.1, HeroicTarget: 1.35, LegendaryTarget: 1.6, MythicTarget: 2.0},
 	}
 
-	arc, err := svc.AdoptPresetArc(context.Background(), "u1", "halo_infinite", "p1")
+	_, err := svc.AdoptPresetArc(context.Background(), "u1", "halo_infinite", "p1")
+	if !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("expected ErrInvalidInput, got %v", err)
+	}
+	if len(arcRepo.created) != 1 || len(arcRepo.deleted) != 1 || arcRepo.deleted[0] != arcRepo.created[0].ID {
+		t.Errorf("l'arc créé doit être retiré : créés %d, retirés %v", len(arcRepo.created), arcRepo.deleted)
+	}
+	if chRepo.deletedArc != arcRepo.created[0].ID {
+		t.Errorf("les objectifs de l'arc doivent être retirés (deletedArc=%q)", chRepo.deletedArc)
+	}
+}
+
+// La période de repos d'une métrique ne s'applique pas aux étapes d'un arc prédéfini adopté : toutes les
+// étapes sont créées, même quand le joueur a abandonné peu avant des objectifs sur ces métriques.
+func TestService_AdoptPresetArc_PeriodeDeReposIgnoreeParLesEtapes(t *testing.T) {
+	preset := &stubPresetArcRepo{
+		byID: map[string]PresetArc{"p1": {ID: "p1", TitleSlug: "halo_infinite", Titles: i18n.FromColumns("", "Arc")}},
+		stepsByID: map[string][]PresetArcStep{
+			"p1": {
+				{PresetArcID: "p1", Position: 1, TemplateID: "t-kda", TargetTier: TierNormal},
+				{PresetArcID: "p1", Position: 2, TemplateID: "t-kills", TargetTier: TierHeroic},
+				{PresetArcID: "p1", Position: 3, TemplateID: "t-wins", TargetTier: TierNormal},
+			},
+		},
+	}
+	svc, chRepo, arcRepo, tplRepo := buildPresetService(preset)
+	tplRepo.templates = []Template{
+		{ID: "t-kda", TitleSlug: "halo_infinite", Metric: "FieldKDA",
+			WindowType: WindowSession, Cadence: CadenceFree, EvalType: EvalThreshold,
+			NormalTarget: 1.1, HeroicTarget: 1.35, LegendaryTarget: 1.6, MythicTarget: 2.0},
+		{ID: "t-kills", TitleSlug: "halo_infinite", Metric: "FieldKills",
+			WindowType: WindowSession, Cadence: CadenceFree, EvalType: EvalThreshold,
+			NormalTarget: 50, HeroicTarget: 80, LegendaryTarget: 120, MythicTarget: 200},
+		{ID: "t-wins", TitleSlug: "halo_infinite", Metric: "FieldWins",
+			WindowType: WindowSession, Cadence: CadenceFree, EvalType: EvalThreshold,
+			NormalTarget: 3, HeroicTarget: 5, LegendaryTarget: 8, MythicTarget: 12},
+	}
+	// Objectifs abandonnés à l'instant sur les trois métriques : repos actif pour un objectif libre.
+	now := time.Now().UTC()
+	for _, metric := range []string{"FieldKDA", "FieldKills", "FieldWins"} {
+		chRepo.listResult = append(chRepo.listResult, Challenge{
+			ID: "old-" + metric, UserID: "u1", TitleSlug: "halo_infinite", Metric: metric,
+			Status: StatusAbandoned, AbandonedAt: &now,
+		})
+	}
+
+	_, err := svc.AdoptPresetArc(context.Background(), "u1", "halo_infinite", "p1")
 	if err != nil {
 		t.Fatalf("err: %v", err)
 	}
 	if len(arcRepo.created) != 1 {
-		t.Errorf("arc should still be created, got %d", len(arcRepo.created))
+		t.Fatalf("expected 1 arc, got %d", len(arcRepo.created))
 	}
-	if chRepo.createCount != 1 {
-		t.Errorf("only the valid step should create an objective, got %d", chRepo.createCount)
+	if chRepo.createCount != 3 {
+		t.Errorf("toutes les étapes doivent être créées malgré le repos : %d sur 3", chRepo.createCount)
 	}
-	_ = arc
+
+	// Garde : le repos reste appliqué à un objectif libre sur la même métrique.
+	_, err = svc.CreateChallenge(context.Background(), CreateChallengeRequest{
+		UserID: "u1", TitleSlug: "halo_infinite", Metric: "FieldKDA", Target: 1.5,
+		WindowType: WindowSession, WindowValue: "3", Cadence: CadenceFree, EvalType: EvalThreshold, Mode: ModeLibre,
+	})
+	if !errors.Is(err, ErrCooldownActive) {
+		t.Errorf("le repos doit rester appliqué aux objectifs libres, got %v", err)
+	}
 }
 
 func TestService_AdoptPresetArc_RequiresArgs(t *testing.T) {

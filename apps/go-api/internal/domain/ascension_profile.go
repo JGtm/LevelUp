@@ -70,6 +70,36 @@ type AscensionComponentGain struct {
 	Key   string  `json:"key"`
 	Label string  `json:"label"`
 	Gain  float64 `json:"gain"`
+	// Matches est le nombre de matchs, à ce gain par match, qui comblent l'écart au palier suivant (arrondi au
+	// supérieur) ; absent sans gain positif.
+	Matches *int `json:"matches,omitempty"`
+}
+
+// AscensionSubLever est une mesure du profil qui sert un levier de la note : une sous-dimension du levier. Elle
+// n'est servie que si le joueur y est positionné sous le seuil de point fort ; Position (0 à 100, parmi les
+// joueurs des mêmes matchs) ne sert qu'à ordonner les sous-leviers d'un même levier, la plus basse d'abord.
+type AscensionSubLever struct {
+	Key       string   `json:"key"`
+	Label     string   `json:"label"`
+	Dimension string   `json:"dimension"`
+	Value     float64  `json:"value"`
+	Reference *float64 `json:"reference,omitempty"`
+	Position  float64  `json:"position"`
+	// ToImproveKind est le genre ("level" ou "trend") de la mesure quand le profil la classe déjà « à travailler »
+	// par ses seuils (champ `to_improve`) ; vide sinon. Un sous-levier ainsi classé passe avant les autres de son
+	// levier, et le client ne le répète pas dans la liste des mesures classées.
+	ToImproveKind string `json:"to_improve_kind,omitempty"`
+}
+
+// AscensionLever est un levier de la note : une composante, son gain de note par match, et les mesures du
+// profil qui la servent (au plus trois, la position la plus basse d'abord ; vide sans mesure positionnée).
+type AscensionLever struct {
+	Key   string  `json:"key"`
+	Label string  `json:"label"`
+	Gain  float64 `json:"gain"`
+	// Matches : voir AscensionComponentGain.Matches.
+	Matches   *int                `json:"matches,omitempty"`
+	SubLevers []AscensionSubLever `json:"sub_levers"`
 }
 
 // AscensionNextTier est le prochain palier de la note. Scale vaut "lusr" (le rang CSR n'est pas servi : la
@@ -150,7 +180,12 @@ type AscensionProfile struct {
 	Dimensions   []AscensionDimension `json:"dimensions"`
 	Strengths    []AscensionHighlight `json:"strengths"`
 	ToImprove    []AscensionHighlight `json:"to_improve"`
-	NextTier     *AscensionNextTier   `json:"next_tier,omitempty"`
+	// Levers range les composantes de la note par gain décroissant (toutes celles dont le haut des résultats du
+	// joueur dépasse sa moyenne) : la première est le levier principal, la deuxième le deuxième levier. Vide
+	// sans note fiable, au sommet de l'échelle ou sans composante lisible. La page « À travailler » montre les
+	// deux premières ; le coach essaie, levier par levier, ses sous-leviers puis le levier lui-même.
+	Levers   []AscensionLever   `json:"levers"`
+	NextTier *AscensionNextTier `json:"next_tier,omitempty"`
 	// NextTierRanked est absent sans CSR dans une playlist classée jouée sur la fenêtre.
 	NextTierRanked *AscensionRankedTier    `json:"next_tier_ranked,omitempty"`
 	Contexts       []AscensionContext      `json:"contexts"`

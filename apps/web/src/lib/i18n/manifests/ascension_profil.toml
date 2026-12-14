@@ -100,6 +100,18 @@ en = "improving"
 fr = "en baisse"
 en = "declining"
 
+[ascension_profil.brief.lever_title]
+fr = "Levier vers {tier}"
+en = "Lever toward {tier}"
+
+[ascension_profil.brief.lever_gain]
+fr = "+{n} pts par match"
+en = "+{n} pts per match"
+
+[ascension_profil.brief.lever_matches]
+fr = "{n, plural, =1 {environ 1 match} other {environ # matchs}}"
+en = "{n, plural, =1 {about 1 match} other {about # matches}}"
+
 [ascension_profil.brief.matches]
 fr = "{n, plural, =1 {1 match} other {# matchs}} · {range}"
 en = "{n, plural, =1 {1 match} other {# matches}} · {range}"

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { AscensionDimension, AscensionMeasure, AscensionProfile } from '../types'
 import {
   buildBriefFacts,
+  buildLeverModel,
   buildContextRows,
   buildDetailRows,
   buildPositionRows,
@@ -16,6 +17,7 @@ import {
   relativeGap,
   resolveSelectedDimension,
   rankedTierAsTier,
+  withoutLeverSubs,
   resolveWindow,
 } from './profil_logic'
 
@@ -51,6 +53,7 @@ const profile = (over: Partial<AscensionProfile> = {}): AscensionProfile => ({
   session_curve: null,
   strengths: null,
   to_improve: null,
+  levers: null,
   weapon_ranges: null,
   window: { film_matches: 10, from: '2026-01-01', matches: 40, to: '2026-03-01', widened: false },
   ...over,
@@ -140,6 +143,102 @@ describe('cartes de preuve et faits', () => {
     const facts = buildBriefFacts(p.strengths, dimensionsOf(p), 'en-US')
     expect(facts).toEqual([{ key: 'fda', label: 'FDA', kind: 'level', valueText: '6', referenceText: '5' }])
     expect(buildBriefFacts(null, [], 'en-US')).toEqual([])
+  })
+})
+
+describe('leviers de la note', () => {
+  const tier = { scale: 'lusr', current: { label: 'Or', value: 1 }, next: { label: 'Platine', value: 2 }, gap: 10, components: [] }
+  it('garde les deux premiers leviers et le palier qu ils visent', () => {
+    const p = profile({
+      next_tier: tier,
+      levers: [
+        { key: 'a', label: 'A', gain: 3, matches: 4, sub_levers: [] },
+        { key: 'b', label: 'B', gain: 2, sub_levers: null },
+        { key: 'c', label: 'C', gain: 1, sub_levers: [] },
+      ],
+    })
+    expect(buildLeverModel(p, 'fr-FR')).toEqual({
+      nextLabel: 'Platine',
+      facts: [
+        { key: 'a', label: 'A', gain: 3, matches: 4, subs: [] },
+        { key: 'b', label: 'B', gain: 2, matches: null, subs: [] },
+      ],
+    })
+  })
+  it('sans palier suivant ou sans gain lisible : pas de levier', () => {
+    expect(buildLeverModel(profile({ levers: [{ key: 'a', label: 'A', gain: 3, sub_levers: [] }] }), 'fr-FR')).toBeNull()
+    expect(buildLeverModel(profile({ next_tier: tier, levers: [{ key: 'a', label: 'A', gain: 0.01, sub_levers: [] }] }), 'fr-FR')).toBeNull()
+    expect(buildLeverModel(profile({ next_tier: tier, levers: null }), 'fr-FR')).toBeNull()
+  })
+  it('chaque levier porte ses sous-leviers, valeur du joueur et des autres dans l unité de la mesure', () => {
+    const p = profile({
+      next_tier: tier,
+      dimensions: [dim('shooting', [measure({ key: 'accuracy', unit: 'fraction' })])],
+      levers: [
+        {
+          key: 'accuracy_delta',
+          label: 'Écart de précision',
+          gain: 2,
+          sub_levers: [{ key: 'accuracy', label: 'Précision', dimension: 'shooting', value: 0.42, reference: 0.47, position: 18 }],
+        },
+      ],
+    })
+    const [lever] = buildLeverModel(p, 'fr-FR')?.facts ?? []
+    expect(lever.subs).toHaveLength(1)
+    expect(lever.subs[0].label).toBe('Précision')
+    expect(lever.subs[0].valueText).toMatch(/42/)
+    expect(lever.subs[0].referenceText).toMatch(/47/)
+  })
+  it('un sous-levier classé par les seuils garde son marquage sous le levier', () => {
+    const p = profile({
+      next_tier: tier,
+      levers: [
+        {
+          key: 'accuracy_delta',
+          label: 'Écart de précision',
+          gain: 2,
+          sub_levers: [
+            { key: 'accuracy', label: 'Précision', dimension: 'shooting', value: 0.42, position: 18, to_improve_kind: 'trend' },
+            { key: 'weapon_accuracy', label: 'Précision par arme', dimension: 'shooting', value: 0.4, position: 30 },
+          ],
+        },
+      ],
+    })
+    expect(buildLeverModel(p, 'fr-FR')?.facts[0].subs.map((s) => [s.key, s.kind])).toEqual([
+      ['accuracy', 'trend'],
+      ['weapon_accuracy', null],
+    ])
+  })
+  it('la liste du bas perd les mesures affichées sous un levier et garde les autres', () => {
+    const fact = (key: string) => ({ key, label: key, kind: 'level' as const, valueText: '1', referenceText: null })
+    const p = profile({
+      next_tier: tier,
+      levers: [
+        {
+          key: 'accuracy_delta',
+          label: 'A',
+          gain: 2,
+          sub_levers: [{ key: 'accuracy', label: 'Précision', dimension: 'shooting', value: 1, position: 18, to_improve_kind: 'level' }],
+        },
+        { key: 'c', label: 'C', gain: 0.5, sub_levers: [] },
+      ],
+    })
+    const model = buildLeverModel(p, 'fr-FR')
+    expect(withoutLeverSubs([fact('accuracy'), fact('assists')], model).map((f) => f.key)).toEqual(['assists'])
+    expect(withoutLeverSubs([fact('accuracy')], null).map((f) => f.key)).toEqual(['accuracy'])
+    // un levier non affiché (troisième rang) ne retire rien du bas
+    const hidden = buildLeverModel(
+      profile({
+        next_tier: tier,
+        levers: [
+          { key: 'a', label: 'A', gain: 3, sub_levers: [] },
+          { key: 'b', label: 'B', gain: 2, sub_levers: [] },
+          { key: 'z', label: 'Z', gain: 1, sub_levers: [{ key: 'assists', label: 'Assistances', dimension: 'teamplay', value: 1, position: 5, to_improve_kind: 'level' }] },
+        ],
+      }),
+      'fr-FR',
+    )
+    expect(withoutLeverSubs([fact('assists')], hidden).map((f) => f.key)).toEqual(['assists'])
   })
 })
 

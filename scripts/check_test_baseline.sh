@@ -482,6 +482,12 @@
 # qui rend aussi la politique de marquage ; ses cas sont repris, avec cette politique, par
 # `TestResolveMediaBase` (`internal/service/media_index_base_test.go`).
 #
+# RETRAIT DU 2026-12-14 (arcs prédéfinis, leviers de la note) : 1 paire (Package, Test), 7 lignes JSONL.
+#   - `internal/prestige::TestService_AdoptPresetArc_SkipsMissingTemplate` : le test fixait qu'une étape sans modèle
+#     était sautée et l'arc rendu amputé. Ce comportement est retiré (un arc prédéfini adopté porte toutes ses
+#     étapes ou l'adoption est refusée) ; son remplaçant est
+#     `TestService_AdoptPresetArc_EtapeSansModeleRefuseEtRetireLArc`, dans le même paquet.
+#
 # RETRAIT DU 2026-12-14 (refonte Ascension, ADR 0053) : 164 paires (Package, Test), 1 411 lignes JSONL, toutes
 # de code supprimé ou remplacé par la refonte ; aucun test n'est perdu sans remplaçant, vérifié par différence entre
 # la baseline et `go test -tags=integration -list '.*' ./...` (tests de tête) et un run ciblé `-json` des paquets aux

@@ -52,6 +52,9 @@ const (
 	// SignalProfileToImprove : mesure du profil par dimensions classée « à travailler » (position basse
 	// ou en baisse) ; strength = éloignement de la position médiane. Voir profile_signals.go.
 	SignalProfileToImprove SignalKind = "profile_to_improve"
+	// SignalNoteLever : composante de la note LUSR au plus gros gain de note par match (levier du profil) ;
+	// strength fixe, voir lever_signals.go.
+	SignalNoteLever SignalKind = "note_lever"
 )
 
 // Signal est l'entrée du matcher / synthesizer.
@@ -77,6 +80,14 @@ type Signal struct {
 	// Measure est la mesure du profil qui motive le signal (SignalProfileToImprove) ; nil pour les
 	// autres signaux. Elle est rangée avec la proposition et sert à composer son motif.
 	Measure *MeasureRef
+
+	// Subs sont, pour un signal de levier (SignalNoteLever), les signaux de ses sous-leviers dans l'ordre servi
+	// par le profil : le coach les essaie avant le levier lui-même.
+	Subs []Signal
+
+	// Lever est la composante de la note qu'un signal de sous-levier sert ; vide hors sous-levier. Elle est
+	// rangée avec la proposition et cité par son motif.
+	Lever string
 
 	// Source garde une référence opaque vers la donnée d'origine (alert,
 	// pattern report entry, near-miss record). Utilisée pour i18n params et

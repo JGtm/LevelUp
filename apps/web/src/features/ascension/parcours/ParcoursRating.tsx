@@ -6,6 +6,7 @@ import { LineMarksChart } from '@/components/charts/LineMarksChart'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
 import { tokenCssVar } from '@/lib/accessibility'
 import { ChartCard } from '@/components/ui/chart-card'
+import { formatValue } from '../format'
 import type { AscensionJourney } from '../types'
 import { buildRatingModel, kindLabelKey, markLegendShape, RATING_MARK_TOKENS } from './parcours_logic'
 import { useParcoursI18n } from './useParcoursI18n'
@@ -13,7 +14,7 @@ import { useParcoursI18n } from './useParcoursI18n'
 export function ParcoursRating({ journey }: { journey: AscensionJourney }) {
   const { t, intlTag } = useParcoursI18n()
   const model = buildRatingModel(journey.rating_year ?? [], journey.rating_marks ?? [], intlTag, (date, value) =>
-    t('ascension_parcours.rating.tooltip_value', { date, value: Math.round(value * 100) / 100 }),
+    t('ascension_parcours.rating.tooltip_value', { date, value: formatValue(value, intlTag) }),
   )
   const legend =
     model.points.length === 0

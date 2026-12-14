@@ -104,7 +104,7 @@ const FR: PrestigeText = {
   formAcceptHeroic: 'Accepter (Héroïque : {target})',
   formCreating: 'Création…',
   formCreate: "Créer l'objectif",
-  cooldownBadge: 'Dispo dans {time}',
+  cooldownBadge: 'Disponible dans {time}',
   cooldownUnitHour: 'h',
   cooldownUnitDay: 'j',
   cooldownErrorMessage: 'Métrique en période de repos : réessayer plus tard.',

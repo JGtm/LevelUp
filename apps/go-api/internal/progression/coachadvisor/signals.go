@@ -164,7 +164,7 @@ func signalFromMilestoneNearMiss(a coach.Alert) Signal {
 // alors sur la signature metric uniquement).
 func axisForLUSRComponent(c string) string {
 	switch c {
-	case "accuracy_delta", "kills_vs_expected", "headshots_per_kill", "shotgun_OC", "weapon_OC":
+	case componentAccuracyDelta, "kills_vs_expected", "headshots_per_kill", "shotgun_OC", "weapon_OC":
 		return "combat"
 	case "deaths_vs_expected", "survival_time_per_life":
 		return "survival"
@@ -184,7 +184,7 @@ func axisForLUSRComponent(c string) string {
 // Mapping pragmatique aligné sur ADR 0004 + canonical/fields.go.
 func axisForMetric(m string) string {
 	switch m {
-	case "accuracy", "kda", "kills_total", "headshots_total", "damage_dealt":
+	case metricAccuracy, "kda", "kills_total", "headshots_total", "damage_dealt":
 		return "combat"
 	case "deaths_total", "survival_time_per_life":
 		return "survival"

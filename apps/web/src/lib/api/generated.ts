@@ -5180,6 +5180,8 @@ export interface components {
             gain: number;
             key: string;
             label: string;
+            /** Format: int64 */
+            matches?: number;
         };
         AscensionContext: {
             key: string;
@@ -5337,6 +5339,15 @@ export interface components {
             key: string;
             label: string;
         };
+        AscensionLever: {
+            /** Format: double */
+            gain: number;
+            key: string;
+            label: string;
+            /** Format: int64 */
+            matches?: number;
+            sub_levers: components["schemas"]["AscensionSubLever"][] | null;
+        };
         AscensionMeasure: {
             higher_is_better: boolean;
             key: string;
@@ -5388,6 +5399,7 @@ export interface components {
             dimension_history: components["schemas"]["AscensionDimensionHistory"][] | null;
             dimensions: components["schemas"]["AscensionDimension"][] | null;
             enough_data: boolean;
+            levers: components["schemas"]["AscensionLever"][] | null;
             next_tier?: components["schemas"]["AscensionNextTier"];
             next_tier_ranked?: components["schemas"]["AscensionRankedTier"];
             /** @enum {string} */
@@ -5442,6 +5454,18 @@ export interface components {
             fda: number;
             /** Format: int64 */
             rank: number;
+        };
+        AscensionSubLever: {
+            dimension: string;
+            key: string;
+            label: string;
+            /** Format: double */
+            position: number;
+            /** Format: double */
+            reference?: number;
+            to_improve_kind?: string;
+            /** Format: double */
+            value: number;
         };
         AscensionTierRef: {
             label: string;
