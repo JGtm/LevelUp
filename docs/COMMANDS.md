@@ -1806,6 +1806,8 @@ make desktop-build   # real server (scripts/desktop-dev.ps1) -> src-tauri/binari
 make desktop-test    # cargo test + clippy -D warnings + fmt --check, then vet and tests of the fake server
 make desktop-dev     # build the server, then `npx tauri dev` on the repository root and a development data root
 make desktop-installer  # NSIS installer (front, server, LGPL ffmpeg, resources), no signing key needed
+make desktop-installer-quick  # test installer: engine only, zlib compression, never shipped
+make desktop-refresh    # replace the server and front of the INSTALLED application, no installer (application closed)
 make desktop-e2e        # install, launch, close, relaunch and uninstall that installer on a throwaway data root
 ```
 
@@ -1834,8 +1836,10 @@ server binary.
 `.github/workflows/release.yml`):
 
 ```powershell
-powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-SigningKey <file> [-SigningPassword <pw>]] [-OutDir <dir>]
-powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> -FfmpegDir <dir> [-ArchiveDir <dir>] [-Version <X.Y.Z>]
+powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-Quick] [-SigningKey <file> [-SigningPassword <pw>]] [-OutDir <dir>]
+powershell -File apps/desktop/scripts/build-server.ps1 -Out <server.exe> [-Version <text>] [-Fingerprint <hex>] [-Strip]
+powershell -File apps/desktop/scripts/refresh-install.ps1 [-InstallDir <dir>] [-SkipWeb]
+powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> (-FfmpegDir <dir> [-ArchiveDir <dir>] | -EngineOnly) [-Version <X.Y.Z>]
 powershell -File apps/desktop/scripts/e2e-install.ps1 -Installer <LevelUp_X.Y.Z_x64-setup.exe> [-EngineInstaller <LevelUp_X.Y.Z_x64-engine-setup.exe>]
 powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-PlaySec 15] [-ShotEverySec 3] [-OutDir <folder>] [-App <levelup-desktop.exe>] [-StrictNetwork]
 powershell -File apps/desktop/scripts/measure-clip.ps1 -Player <player> -MatchId <match> [-StartSec 60] [-DurationSec 15] [-Fps 60] [-Res 1080] [-Pov <xuid>] [-Rules exact|moment] [-Window normal|minimized|offscreen] [-Port 9333] [-OutDir <folder>] [-Ffprobe <ffprobe.exe>] [-App <levelup-desktop.exe>]
@@ -1847,15 +1851,29 @@ cd apps/go-api && go run ./cmd/resources-manifest -dir <pack dir> [-version <X.Y
   pack** (`static/`, `web/titles/`, replay reference, ffmpeg, `resources.manifest.json`), identified by its **fingerprint** (SHA-256 of the sorted manifest, computed at
   build, no version to bump). `stage-bundle.ps1` assembles both (`src-tauri/bundle-staging` and `src-tauri/pack-staging`, git-ignored), runs
   `cmd/resources-manifest` (the only manifest generator, also used by the Dockerfile), writes the fingerprint to `pack-staging.fingerprint` and, with
-  `-ArchiveDir`, the archive `levelup-resources-<fingerprint>.zip`.
+  `-ArchiveDir`, the archive `levelup-resources-<fingerprint>.zip`. With `-EngineOnly` it assembles the engine alone (no pack, manifest, fingerprint, archive or
+  ffmpeg, so no `-FfmpegDir`).
+- `build-server.ps1` is the single place where the desktop server is compiled (CGO, `-tags=scene3d`, `-ldflags` with the version and, when given, the pack
+  fingerprint; `-Strip` adds `-s -w`). `build-installer.ps1`, `refresh-install.ps1` and `scripts/desktop-dev.ps1` all call it; an archlint test refuses
+  `go build` with `scene3d` anywhere else in the scripts, workflows and Makefile. The msys64 gcc is put on the `PATH` only when no `gcc` is already there.
 - `build-installer.ps1` builds the front, downloads the pinned LGPL ffmpeg build (`fetch-ffmpeg.ps1`: URL and SHA-256 are constants of the script, a different sum
-  stops everything), stages engine and pack, builds the server (`-ldflags "-s -w -X main.version=<Cargo.toml version> -X main.resourcesFingerprint=<fingerprint>"`: no
-  symbol table nor DWARF, panic traces kept, and the fingerprint of ITS pack) and runs `npx tauri build` twice: `tauri.bundle.conf.json` (engine + pack) and
+  stops everything), stages engine and pack, builds the server (`build-server.ps1 -Strip` with the Cargo.toml version and the fingerprint of ITS pack: no
+  symbol table nor DWARF, panic traces kept), compiles the shell ONCE (`npx tauri build --no-bundle`, base configuration: at run time the shell reads only
+  the updater public key, which is there) and then runs `npx tauri bundle --config ...` once per installer: `tauri.bundle.conf.json` (engine + pack) and
   `tauri.engine.conf.json` (engine only). Three files come out under `-OutDir` (default `src-tauri/target/release/installers`):
   `LevelUp_<version>_x64-setup.exe` (**full** installer: first installation and download page), `LevelUp_<version>_x64-engine-setup.exe` (**engine only**: the one
-  `latest.json` points the updater at) and `levelup-resources-<fingerprint>.zip`. Without `-SigningKey` no secret is needed (`createUpdaterArtifacts` stays
-  false); with it the engine installer and the pack are also signed (`.sig` files, same key). The installer is per user: program under `%LOCALAPPDATA%ProgramsLevelUp`, data under `%LOCALAPPDATA%LevelUp`, never
+  `latest.json` points the updater at) and `levelup-resources-<fingerprint>.zip`. Without a key no secret is needed (`createUpdaterArtifacts` stays
+  false); signing is switched on by `-SigningKey` or by an already set `TAURI_SIGNING_PRIVATE_KEY` (the CI path, on a tag), and then the engine installer and the pack are also signed (`.sig` files, same key). The installer is per user: program under `%LOCALAPPDATA%ProgramsLevelUp`, data under `%LOCALAPPDATA%LevelUp`, never
   removed by the uninstaller.
+- `build-installer.ps1 -Quick` (`make desktop-installer-quick`) is the test installer: only the engine-only installer, compressed with `zlib`
+  (`tauri.quick.conf.json`: faster to build, larger), no pack archive and no signature (`-Quick` with a signing key is an error), under
+  `src-tauri/target/release/installers-quick` (the `installers` folder is never emptied). It prints the command that installs it over the existing
+  installation (`<installer> /S /UPDATE`, application closed) and warns when the installed resource pack fingerprint differs from the one just built: the
+  pack changed, use the full installer. It installs nothing itself.
+- `refresh-install.ps1` (`make desktop-refresh`) replaces, in an existing installation (`-InstallDir`, default `%LOCALAPPDATA%\Programs\LevelUp`), the server
+  (rebuilt with the Cargo.toml version and the fingerprint of the INSTALLED pack), `web\` (without `web\titles`, which belongs to the pack; `web\assets` is emptied first,
+  like the installer does), `config\` and `docs\` (mirrored from the engine) and the notice files at the root. It touches neither the shell, nor the pack, nor the data,
+  and refuses when the installation is absent or when the shell or the server runs from that folder.
 - `e2e-install.ps1` refuses to run if LevelUp is already installed. It installs silently (`/S`), checks the installed pack against its manifest, starts the
   application with a throwaway `LEVELUP_DATA_DIR`, waits for `<data>desktopport` and `GET /health` = 200, closes it
   with `WM_CLOSE`, checks the log line `arrêt: terminé` with `clean=true` and no `*.wal` file, relaunches (same port),

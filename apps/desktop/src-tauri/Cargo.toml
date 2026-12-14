@@ -57,9 +57,9 @@ winreg = "0.56"
 tauri = { version = "2", features = ["test"] }
 
 [profile.release]
-# Binaire plus petit : la coquille ne calcule rien, elle attend.
+# Binaire plus petit : la coquille ne calcule rien, elle attend. Pas d'optimisation du programme
+# entier (lto, codegen-units = 1) : elle ne gagne qu'un peu de taille et rend chaque compilation
+# de la coquille tres longue.
 opt-level = "s"
-lto = true
-codegen-units = 1
 panic = "abort"
 strip = true

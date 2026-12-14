@@ -18,6 +18,8 @@
 #   make desktop-test  # Tests de la coquille Rust contre le faux serveur + faux serveur Go
 #   make desktop-dev   # Coquille Tauri sur le vrai serveur, donnees de developpement
 #   make desktop-installer # Installeur NSIS (serveur, front, ffmpeg LGPL, ressources), sans secret
+#   make desktop-installer-quick # Installeur de test, moteur seul compresse en zlib (rapide, jamais livre)
+#   make desktop-refresh # Remplace serveur et front de l application INSTALLEE, sans installeur (application fermee)
 #   make desktop-e2e   # Installe, lance, ferme, relance, desinstalle l installeur construit (donnees jetables)
 # =============================================================================
 
@@ -33,7 +35,7 @@ LOAD_DOTENV := if [ -f .env.local ]; then set -a; . ./.env.local; set +a; fi; \
         go-api-build go-api-test go-api-test-gamefiles go-api-dev _go-api-run \
         go-api-test-shared-social-gate install-git-hooks gate-push replay-corpus-gate replay-equiv \
         go-api-test-coverage-ratchet openapi-gen openapi-check \
-        desktop-build desktop-test desktop-dev desktop-installer desktop-e2e
+        desktop-build desktop-test desktop-dev desktop-installer desktop-installer-quick desktop-refresh desktop-e2e
 
 ## Affiche cette aide
 help:
@@ -278,10 +280,20 @@ desktop-dev:
 desktop-installer:
 	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/build-installer.ps1
 
+## Installeur de TEST : seul le moteur seul, compresse en zlib, sans archive du paquet ni signature, dans
+## src-tauri/target/release/installers-quick. Affiche la commande qui l installe par-dessus l existant.
+desktop-installer-quick:
+	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/build-installer.ps1 -Quick
+
+## Rafraichit l application installee (serveur, front, config, docs) sans installeur ; refuse si elle tourne.
+## Autre dossier : powershell -File apps/desktop/scripts/refresh-install.ps1 -InstallDir <dossier>.
+desktop-refresh:
+	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/refresh-install.ps1
+
 ## Test de bout en bout de l installeur construit par desktop-installer : installation silencieuse, deux
 ## lancements, fermeture par WM_CLOSE, arret propre, desinstallation qui conserve les donnees (racine jetable).
 desktop-e2e:
-	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/e2e-install.ps1 -Installer "$$(ls apps/desktop/src-tauri/target/release/bundle/nsis/LevelUp_*_x64-setup.exe | head -n 1)"
+	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/e2e-install.ps1 -Installer "$$(ls apps/desktop/src-tauri/target/release/installers/LevelUp_*_x64-setup.exe | head -n 1)"
 
 ## Go API: gate de non-regression des artefacts de rejeu sur corpus temoin. DEFAUT
 ## (--reference=base) : cuit chaque temoin DEUX FOIS (code du HEAD, code d'une revision de

@@ -27,6 +27,10 @@
       ffmpeg.exe, ffprobe.exe, *.dll, LICENSE.LGPL   (fetch-ffmpeg.ps1)
       resources.manifest.json le manifeste, dont l'empreinte est l'identite du paquet
 
+    Avec -EngineOnly, seul le moteur est assemble : ni paquet (pack-staging n'est ni cree ni vide), ni manifeste, ni
+    empreinte, ni archive, ni ffmpeg. C'est ce qu'utilise refresh-install.ps1 pour rafraichir une installation.
+    web/titles est retire du moteur dans les deux modes : ces images appartiennent au paquet.
+
     L'empreinte (SHA-256 du manifeste trie) est ecrite dans pack-staging.fingerprint, a cote : le
     serveur la recoit a la compilation (-X main.resourcesFingerprint=<empreinte>), il doit donc etre
     compile APRES ce script. Avec -ArchiveDir, l'archive levelup-resources-<empreinte>.zip est aussi
@@ -41,7 +45,7 @@
     Le front compile (apps/web/dist).
 
 .PARAMETER FfmpegDir
-    La sortie de fetch-ffmpeg.ps1.
+    La sortie de fetch-ffmpeg.ps1 (exigee, sauf avec -EngineOnly).
 
 .PARAMETER Out
     Dossier du moteur (defaut : apps/desktop/src-tauri/bundle-staging), recree a chaque appel.
@@ -54,15 +58,19 @@
 
 .PARAMETER Version
     Version documentaire inscrite au manifeste (jamais comparee).
+
+.PARAMETER EngineOnly
+    N'assemble que le moteur (voir plus haut).
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$WebDist,
-    [Parameter(Mandatory = $true)][string]$FfmpegDir,
+    [string]$FfmpegDir = '',
     [string]$Out = '',
     [string]$PackOut = '',
     [string]$ArchiveDir = '',
-    [string]$Version = ''
+    [string]$Version = '',
+    [switch]$EngineOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -71,14 +79,18 @@ $tauri = Join-Path $repo 'apps\desktop\src-tauri'
 if (-not $Out) { $Out = Join-Path $tauri 'bundle-staging' }
 if (-not $PackOut) { $PackOut = Join-Path $tauri 'pack-staging' }
 
-foreach ($required in @(
-        (Join-Path $WebDist 'index.html'),
-        (Join-Path $FfmpegDir 'ffmpeg.exe'),
-        (Join-Path $FfmpegDir 'ffprobe.exe'))) {
+$requiredInputs = @(Join-Path $WebDist 'index.html')
+if (-not $EngineOnly) {
+    if (-not $FfmpegDir) { throw '-FfmpegDir est exige sans -EngineOnly' }
+    $requiredInputs += @((Join-Path $FfmpegDir 'ffmpeg.exe'), (Join-Path $FfmpegDir 'ffprobe.exe'))
+}
+foreach ($required in $requiredInputs) {
     if (-not (Test-Path $required)) { throw "Entree absente : $required" }
 }
 
-foreach ($dir in $Out, $PackOut) {
+$stagingDirs = @($Out)
+if (-not $EngineOnly) { $stagingDirs += $PackOut }
+foreach ($dir in $stagingDirs) {
     if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
 }
@@ -96,29 +108,35 @@ Copy-Tree (Join-Path $repo 'config') (Join-Path $Out 'config')
 $internalTitle = Join-Path $Out 'config\titles\synthetic_title_b'
 if (Test-Path $internalTitle) { Remove-Item -Recurse -Force $internalTitle }
 if (Test-Path $internalTitle) { throw "Titre interne encore present dans le moteur : $internalTitle" }
-Copy-Tree (Join-Path $repo 'static') (Join-Path $PackOut 'static')
 # Les images des titres sortent du front : elles appartiennent au paquet, pas au moteur.
 $titles = Join-Path $Out 'web\titles'
 if (-not (Test-Path $titles)) { throw "web/titles absent du front compile : $titles" }
-New-Item -ItemType Directory -Force -Path (Join-Path $PackOut 'web') | Out-Null
-Move-Item -Path $titles -Destination (Join-Path $PackOut 'web\titles')
 
-# Referentiel versionne : la liste vient de git, pas du disque (le poste de dev porte des Go de donnees).
-Push-Location $repo
-try {
-    $files = & git ls-files -z -- 'data/titles/*/reference/*' 'data/titles/*/warehouse/metadata-prebuilt.zip'
-    if ($LASTEXITCODE -ne 0) { throw 'git ls-files a echoue' }
+if ($EngineOnly) {
+    Remove-Item -Recurse -Force $titles
 }
-finally { Pop-Location }
-$tracked = ($files -join '') -split "`0" | Where-Object { $_ }
-if (-not $tracked) { throw 'Aucun fichier de referentiel suivi par git' }
-foreach ($rel in $tracked) {
-    $dest = Join-Path $PackOut ($rel -replace '/', '\')
-    New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
-    Copy-Item -Path (Join-Path $repo ($rel -replace '/', '\')) -Destination $dest
-}
+else {
+    Copy-Tree (Join-Path $repo 'static') (Join-Path $PackOut 'static')
+    New-Item -ItemType Directory -Force -Path (Join-Path $PackOut 'web') | Out-Null
+    Move-Item -Path $titles -Destination (Join-Path $PackOut 'web\titles')
 
-Copy-Item -Path (Join-Path $FfmpegDir '*') -Destination $PackOut -Recurse -Force
+    # Referentiel versionne : la liste vient de git, pas du disque (le poste de dev porte des Go de donnees).
+    Push-Location $repo
+    try {
+        $files = & git ls-files -z -- 'data/titles/*/reference/*' 'data/titles/*/warehouse/metadata-prebuilt.zip'
+        if ($LASTEXITCODE -ne 0) { throw 'git ls-files a echoue' }
+    }
+    finally { Pop-Location }
+    $tracked = ($files -join '') -split "`0" | Where-Object { $_ }
+    if (-not $tracked) { throw 'Aucun fichier de referentiel suivi par git' }
+    foreach ($rel in $tracked) {
+        $dest = Join-Path $PackOut ($rel -replace '/', '\')
+        New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+        Copy-Item -Path (Join-Path $repo ($rel -replace '/', '\')) -Destination $dest
+    }
+
+    Copy-Item -Path (Join-Path $FfmpegDir '*') -Destination $PackOut -Recurse -Force
+}
 
 foreach ($doc in 'NOTICE', 'LICENSE') {
     Copy-Item -Path (Join-Path $repo $doc) -Destination (Join-Path $Out $doc)
@@ -164,32 +182,36 @@ $meta.packages | Where-Object { -not $workspace.Contains($_.id) } | Sort-Object 
 }
 [System.IO.File]::WriteAllLines((Join-Path $Out 'THIRD_PARTY_CARGO.md'), $lines, (New-Object System.Text.UTF8Encoding($false)))
 
-# Le manifeste du paquet : un seul generateur (cmd/resources-manifest), le meme que celui du Dockerfile.
-$tool = Join-Path ([System.IO.Path]::GetTempPath()) ('resources-manifest-' + [Guid]::NewGuid().ToString('N') + '.exe')
-Push-Location (Join-Path $repo 'apps\go-api')
-try {
-    $env:CGO_ENABLED = '0'
-    & go build -o $tool ./cmd/resources-manifest
-    if ($LASTEXITCODE -ne 0) { throw 'go build de resources-manifest a echoue' }
+if (-not $EngineOnly) {
+    # Le manifeste du paquet : un seul generateur (cmd/resources-manifest), le meme que celui du Dockerfile.
+    $tool = Join-Path ([System.IO.Path]::GetTempPath()) ('resources-manifest-' + [Guid]::NewGuid().ToString('N') + '.exe')
+    Push-Location (Join-Path $repo 'apps\go-api')
+    try {
+        $env:CGO_ENABLED = '0'
+        & go build -o $tool ./cmd/resources-manifest
+        if ($LASTEXITCODE -ne 0) { throw 'go build de resources-manifest a echoue' }
+    }
+    finally { Pop-Location }
+    $toolArgs = @('-dir', $PackOut)
+    if ($Version) { $toolArgs += @('-version', $Version) }
+    if ($ArchiveDir) {
+        New-Item -ItemType Directory -Force -Path $ArchiveDir | Out-Null
+        $archiveTmp = Join-Path $ArchiveDir 'levelup-resources.zip.tmp'
+        $toolArgs += @('-zip', $archiveTmp)
+    }
+    $fingerprint = ((& $tool @toolArgs) | Select-Object -Last 1).Trim()
+    if ($LASTEXITCODE -ne 0 -or $fingerprint -notmatch '^[0-9a-f]{64}$') { throw "resources-manifest a echoue (sortie : $fingerprint)" }
+    Remove-Item -Force $tool
+    if ($ArchiveDir) {
+        Move-Item -Force -Path $archiveTmp -Destination (Join-Path $ArchiveDir "levelup-resources-$fingerprint.zip")
+    }
+    $fingerprintFile = ($PackOut.TrimEnd('\', '/')) + '.fingerprint'
+    [System.IO.File]::WriteAllText($fingerprintFile, $fingerprint, (New-Object System.Text.UTF8Encoding($false)))
 }
-finally { Pop-Location }
-$toolArgs = @('-dir', $PackOut)
-if ($Version) { $toolArgs += @('-version', $Version) }
-if ($ArchiveDir) {
-    New-Item -ItemType Directory -Force -Path $ArchiveDir | Out-Null
-    $archiveTmp = Join-Path $ArchiveDir 'levelup-resources.zip.tmp'
-    $toolArgs += @('-zip', $archiveTmp)
-}
-$fingerprint = ((& $tool @toolArgs) | Select-Object -Last 1).Trim()
-if ($LASTEXITCODE -ne 0 -or $fingerprint -notmatch '^[0-9a-f]{64}$') { throw "resources-manifest a echoue (sortie : $fingerprint)" }
-Remove-Item -Force $tool
-if ($ArchiveDir) {
-    Move-Item -Force -Path $archiveTmp -Destination (Join-Path $ArchiveDir "levelup-resources-$fingerprint.zip")
-}
-$fingerprintFile = ($PackOut.TrimEnd('\', '/')) + '.fingerprint'
-[System.IO.File]::WriteAllText($fingerprintFile, $fingerprint, (New-Object System.Text.UTF8Encoding($false)))
 
 $engineSize = (Get-ChildItem -Recurse -File $Out | Measure-Object Length -Sum).Sum
-$packSize = (Get-ChildItem -Recurse -File $PackOut | Measure-Object Length -Sum).Sum
 Write-Host ("Moteur assemble dans {0} ({1:N1} Mo)" -f $Out, ($engineSize / 1MB))
-Write-Host ("Paquet de ressources assemble dans {0} ({1:N1} Mo), empreinte {2}" -f $PackOut, ($packSize / 1MB), $fingerprint)
+if (-not $EngineOnly) {
+    $packSize = (Get-ChildItem -Recurse -File $PackOut | Measure-Object Length -Sum).Sum
+    Write-Host ("Paquet de ressources assemble dans {0} ({1:N1} Mo), empreinte {2}" -f $PackOut, ($packSize / 1MB), $fingerprint)
+}
