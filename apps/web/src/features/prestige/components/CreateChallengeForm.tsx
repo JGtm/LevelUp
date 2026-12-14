@@ -21,7 +21,9 @@ import {
   type WindowType,
 } from '@/lib/prestige'
 import { useAssetLabel } from '@/lib/i18n/fieldMappings'
+import { formatNumber, intlLocale } from '@/lib/formatters'
 import { useMetricLabel, PRESTIGE_METRIC_OPTIONS } from '@/lib/i18n/metricLabel'
+import type { ManifestLocale } from '@/lib/i18n/format'
 import { getPrestigeText } from '../i18n'
 import { createErrorMessage } from '../createError'
 import { useCreateChallenge, useSuggestedTemplates } from '../hooks'
@@ -232,6 +234,7 @@ function HybridForm(props: TabFormProps) {
   const [selected, setSelected] = useState<Template | null>(null)
   const [customTarget, setCustomTarget] = useState<string>('')
   const create = useCreateChallenge(userId, titleSlug)
+  const fmt = (value: number) => formatTarget(value, locale)
 
   if (isLoading) {
     return (
@@ -302,8 +305,8 @@ function HybridForm(props: TabFormProps) {
                 <p className="mt-0.5 text-xs text-muted-foreground">{tpl.description}</p>
               )}
               <p className="mt-1 text-xs text-muted-foreground">
-                N: {tpl.normal_target} · H: {tpl.heroic_target} · L: {tpl.legendary_target} · M:{' '}
-                {tpl.mythic_target}
+                N: {fmt(tpl.normal_target)} · H: {fmt(tpl.heroic_target)} · L: {fmt(tpl.legendary_target)} · M:{' '}
+                {fmt(tpl.mythic_target)}
               </p>
             </li>
           )
@@ -386,7 +389,7 @@ function AutoForm(props: TabFormProps) {
                 disabled={create.isPending || !!cd}
                 className="mt-2 rounded-md border border-border px-3 py-1 text-xs hover:bg-accent disabled:opacity-50"
               >
-                {t.formAcceptHeroic.replace('{target}', String(tpl.heroic_target))}
+                {t.formAcceptHeroic.replace('{target}', formatTarget(tpl.heroic_target, locale))}
               </button>
             </li>
           )
@@ -400,6 +403,12 @@ function AutoForm(props: TabFormProps) {
 }
 
 // ─── Helpers ───
+
+/** Cible d'un modèle dans la langue : entier sans décimale, sinon une ou deux (virgule en français). */
+function formatTarget(value: number, locale: ManifestLocale): string {
+  const decimals = Number.isInteger(value) ? 0 : Number.isInteger(value * 10) ? 1 : 2
+  return formatNumber(value, intlLocale(locale), decimals)
+}
 
 interface TabFormProps {
   userId: string

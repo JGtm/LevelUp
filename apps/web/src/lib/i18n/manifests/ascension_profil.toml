@@ -308,6 +308,22 @@ en = "No next tier to show"
 fr = "La note est au sommet de l'échelle, ou n'est pas encore calculée."
 en = "The rating is at the top of the scale, or is not computed yet."
 
+[ascension_profil.tier.empty_title_ranked]
+fr = "Aucun palier classé à afficher"
+en = "No ranked tier to show"
+
+[ascension_profil.tier.empty_description_ranked]
+fr = "Aucun rang classé n'est connu sur la période, ou il est au sommet de l'échelle."
+en = "No ranked rating is known over the period, or it is at the top of the scale."
+
+[ascension_profil.tier.components_empty_title]
+fr = "Gains par composante indisponibles"
+en = "Component gains unavailable"
+
+[ascension_profil.tier.components_empty_description]
+fr = "Aucune composante ne se détache assez des résultats habituels du joueur pour chiffrer un gain."
+en = "No component stands out enough from the player's usual results to put a number on a gain."
+
 [ascension_profil.tier.legend]
 fr = "Gain de note attendu, par composante"
 en = "Expected rating gain, by component"

@@ -14,7 +14,7 @@ import (
 )
 
 // scopedDims : 100 matchs, un par jour. Indices 0 et 1 modulo 4 classés (50), 2 sociaux (25), 3 autres (25).
-// Sur 90 jours : 90 matchs, dont 46 classés, 22 sociaux et 22 autres.
+// Sur 90 jours : 90 matchs, dont 46 classés, 22 sociaux et 22 autres. Les comptes du sélecteur ne portent que sur la période.
 func scopedDims() *fakeDims {
 	return &fakeDims{n: 100, varied: true, mu: skill.SkillTiers[2].MinRating + 1, lusrN: 50,
 		kind: func(i int) playerdims.MatchKind {
@@ -39,8 +39,8 @@ func TestProfile_PerimetreTroisProfilsDistincts(t *testing.T) {
 		if got.Scope != scope {
 			t.Errorf("périmètre servi %q, attendu %q", got.Scope, scope)
 		}
-		if c := got.ScopeMatches; c.All != 90 || c.Ranked != 46 || c.Social != 25 {
-			t.Errorf("%s : compte par périmètre = %+v, attendu 90 / 46 / 25", scope, c)
+		if c := got.ScopeMatches; c.All != 90 || c.Ranked != 46 || c.Social != 22 {
+			t.Errorf("%s : compte par périmètre = %+v, attendu 90 / 46 / 22 (matchs de la période, sans élargissement)", scope, c)
 		}
 		if scope == "social" {
 			// 22 matchs dans la fenêtre : élargie à la totalité du périmètre (25), toujours sous le seuil.
@@ -110,5 +110,27 @@ func TestProfile_PerimetreInconnu(t *testing.T) {
 	_, err := newService(scopedDims()).ProfileInScope(frCtx(), "joueur", "90d", "firefight", testNow)
 	if err == nil || !errors.Is(err, port.ErrAscensionScope) {
 		t.Errorf("err = %v, attendu ErrAscensionScope", err)
+	}
+}
+
+// Le match classé date d'avant la période : le compte du sélecteur dit 0 (période choisie), alors que le
+// profil du périmètre s'ouvre, lui, sur la période élargie.
+func TestProfile_ComptesDuSelecteurSansElargissement(t *testing.T) {
+	f := &fakeDims{n: 100, varied: true, mu: skill.SkillTiers[2].MinRating + 1, lusrN: 50,
+		kind: func(i int) playerdims.MatchKind {
+			if i == 99 { // le plus ancien (un match par jour, le plus récent est l'indice 0)
+				return playerdims.MatchKindRanked
+			}
+			return playerdims.MatchKindSocial
+		}}
+	got, err := newService(f).ProfileInScope(frCtx(), "joueur", "90d", "ranked", testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := got.ScopeMatches; c.All != 90 || c.Ranked != 0 || c.Social != 90 {
+		t.Errorf("comptes = %+v, attendu 90 / 0 / 90 sur la période choisie", c)
+	}
+	if !got.Window.Widened || got.Window.Matches != 1 {
+		t.Errorf("le contenu du profil reste élargi : fenêtre %+v", got.Window)
 	}
 }

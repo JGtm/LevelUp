@@ -1,12 +1,8 @@
 /**
- * Tests ActivityCalendarChart (DEC-5/D3) — géométrie pure du calendrier
- * (semaine × jour) + builder d'option ECharts + états rendus.
- *
- * La heatmap monte ECharts via ChartCard (lazy import echarts-for-react) ; on
- * mocke echarts-for-react car jsdom n'a pas de canvas (cf. mémoire
- * reference_echarts_jsdom_test_mock).
+ * Tests ActivityCalendarChart — construction de la grille 13 semaines × 7 jours (jours vides inclus),
+ * rendu DOM (cases carrées, jours vides visibles) et états vide / indisponible.
  */
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { screen } from '@testing-library/react'
 
 import { renderWithProviders } from '@/test/render-utils'
@@ -14,117 +10,88 @@ import type { ActivityDay } from './types'
 import {
   ActivityCalendarChart,
   ActivityCalendarUnavailable,
-  buildActivityCalendarOption,
   buildCalendarGrid,
+  intensityLevel,
 } from './ActivityCalendarChart'
 
-vi.mock('echarts-for-react', () => ({
-  default: ({ option }: { option: unknown }) => (
-    <div data-testid="echarts-stub">{JSON.stringify(option)}</div>
-  ),
-}))
-
-describe('buildCalendarGrid — géométrie semaine × jour', () => {
-  it('place deux jours à 7 jours d\'écart sur la même ligne, semaines adjacentes', () => {
-    const days: ActivityDay[] = [
-      { date: '2026-05-04', count: 3 },
-      { date: '2026-05-11', count: 1 }, // +7 jours
-    ]
-    const grid = buildCalendarGrid('2026-05-04', '2026-05-31', days)
-    expect(grid.cells).toHaveLength(2)
-    expect(grid.cells[0].weekday).toBe(grid.cells[1].weekday) // même jour de semaine
-    expect(Math.abs(grid.cells[1].week - grid.cells[0].week)).toBe(1)
+describe('buildCalendarGrid — grille complète', () => {
+  it('produit toujours 13 semaines x 7 jours, même avec un seul jour joué', () => {
+    const grid = buildCalendarGrid('2026-12-14', [{ date: '2026-12-10', count: 3 }])
+    expect(grid.weeks).toBe(13)
+    expect(grid.cells).toHaveLength(91)
+    expect(grid.cells.filter((c) => c.count > 0)).toHaveLength(1)
+    expect(grid.cells.filter((c) => c.count === 0)).toHaveLength(90)
     expect(grid.maxCount).toBe(3)
   })
 
-  it('ignore les jours hors fenêtre (avant since) et les counts <= 0', () => {
-    const days: ActivityDay[] = [
-      { date: '2026-04-20', count: 5 }, // avant since → ignoré
-      { date: '2026-05-05', count: 0 }, // count 0 → ignoré
-      { date: '2026-05-06', count: 2 },
-    ]
-    const grid = buildCalendarGrid('2026-05-04', '2026-05-31', days)
-    expect(grid.cells).toHaveLength(1)
-    expect(grid.cells[0].date).toBe('2026-05-06')
-    expect(grid.maxCount).toBe(2)
+  it('range les colonnes par semaine (lundi en haut) et finit sur la semaine de `until`', () => {
+    // 2026-12-14 est un lundi : la dernière colonne commence ce jour-là.
+    const grid = buildCalendarGrid('2026-12-14', [])
+    expect(grid.cells[0]).toMatchObject({ week: 0, weekday: 0, date: '2026-09-21' })
+    const last = grid.cells.filter((c) => c.week === 12)
+    expect(last.map((c) => c.weekday)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(last[0].date).toBe('2026-12-14')
+    expect(last[6].date).toBe('2026-12-20')
+    expect(new Set(grid.cells.map((c) => c.date)).size).toBe(91)
+  })
+
+  it('un jour joué tombe sur sa case (jour de semaine et semaine)', () => {
+    const grid = buildCalendarGrid('2026-12-16', [{ date: '2026-12-09', count: 2 }]) // mercredi précédent
+    const cell = grid.cells.find((c) => c.date === '2026-12-09')
+    expect(cell).toMatchObject({ week: 11, weekday: 2, count: 2 })
+  })
+
+  it('ignore les jours hors des 13 semaines', () => {
+    const grid = buildCalendarGrid('2026-12-14', [{ date: '2026-01-02', count: 9 }])
+    expect(grid.cells).toHaveLength(91)
+    expect(grid.maxCount).toBe(0)
   })
 })
 
-describe('buildActivityCalendarOption', () => {
-  it('produit une série heatmap avec un point par jour joué + visualMap', () => {
-    const days: ActivityDay[] = [
-      { date: '2026-05-04', count: 3 },
-      { date: '2026-05-06', count: 1 },
-    ]
-    const opt = buildActivityCalendarOption({
-      since: '2026-05-04',
-      until: '2026-05-31',
-      days,
-      locale: 'fr',
-    })
-    const series = (opt.series as Array<{ type: string; data: unknown[] }>)[0]
-    expect(series.type).toBe('heatmap')
-    expect(series.data).toHaveLength(2)
-    expect(opt.visualMap).toBeDefined()
-  })
-
-  it('sans jour joué : pas de visualMap (état vide)', () => {
-    const opt = buildActivityCalendarOption({
-      since: '2026-05-04',
-      until: '2026-05-31',
-      days: [],
-      locale: 'fr',
-    })
-    expect(opt.visualMap).toBeUndefined()
+describe('intensityLevel', () => {
+  it('0 pour un jour vide, 1 à 4 pour un jour joué, le maximum au niveau 4', () => {
+    expect(intensityLevel(0, 5)).toBe(0)
+    expect(intensityLevel(1, 8)).toBe(1)
+    expect(intensityLevel(8, 8)).toBe(4)
+    expect(intensityLevel(5, 8)).toBe(3)
   })
 })
 
 describe('ActivityCalendarChart — rendu', () => {
-  it('rend la heatmap quand il y a des jours joués', async () => {
-    renderWithProviders(
-      <ActivityCalendarChart
-        since="2026-05-04"
-        until="2026-05-31"
-        days={[{ date: '2026-05-06', count: 2 }]}
-      />,
-    )
-    expect(await screen.findByTestId('echarts-stub')).toBeInTheDocument()
+  const days: ActivityDay[] = [
+    { date: '2026-12-10', count: 2 },
+    { date: '2026-12-12', count: 1 },
+  ]
+
+  it('dessine 91 cases carrées, jours vides compris, et la légende', () => {
+    renderWithProviders(<ActivityCalendarChart bare until="2026-12-14" days={days} />)
+    const cells = screen.getAllByTestId(/^activity-cell-/)
+    expect(cells).toHaveLength(91)
+    for (const c of cells) expect(c.style.aspectRatio).toBe('1 / 1')
+    expect(cells.filter((c) => c.getAttribute('data-count') === '0')).toHaveLength(89)
+    expect(screen.getByText('Lun')).toBeInTheDocument()
+    expect(screen.getByText('Dim')).toBeInTheDocument()
+    expect(screen.getByText('Moins')).toBeInTheDocument()
   })
 
-  it('affiche l\'état vide quand aucun jour joué', () => {
-    renderWithProviders(
-      <ActivityCalendarChart since="2026-05-04" until="2026-05-31" days={[]} />,
-    )
-    expect(screen.getByTestId('chart-card-empty')).toBeInTheDocument()
-    expect(screen.queryByTestId('echarts-stub')).not.toBeInTheDocument()
+  it('une case vide a le fond discret, une case jouée une teinte propre', () => {
+    renderWithProviders(<ActivityCalendarChart bare until="2026-12-14" days={days} />)
+    expect(screen.getByTestId('activity-cell-2026-12-01').className).toContain('bg-muted')
+    const played = screen.getByTestId('activity-cell-2026-12-10')
+    expect(played.className).not.toContain('bg-muted')
+    expect(played.style.backgroundColor).not.toBe('')
   })
-})
 
-describe('infobulle du calendrier d’activité', () => {
-  it('écrit la date à la langue de l’application (jamais « 2026-05-06 ») et le décompte à la langue', () => {
-    const opt = buildActivityCalendarOption({
-      since: '2026-05-04',
-      until: '2026-05-31',
-      days: [{ date: '2026-05-06', count: 1200 }],
-      locale: 'fr',
-    }) as unknown as {
-      tooltip: { formatter: (p: unknown) => string }
-    }
-    const html = opt.tooltip.formatter({ data: { value: [0, 2, 1200], date: '2026-05-06' } }).normalize('NFKC')
-    expect(html).toContain('6 mai 2026')
-    expect(html).not.toContain('2026-05-06')
-    expect(html).toContain('<b>1 200</b>')
-  })
-})
-
-describe('calendrier d’activité — états', () => {
-  it('aucun jour joué : le bloc garde son titre et le dit (pointillé dans la carte)', async () => {
-    renderWithProviders(<ActivityCalendarChart since="2026-05-04" until="2026-05-31" days={[]} />)
+  it('affiche l\'état vide quand aucun jour joué', async () => {
+    renderWithProviders(<ActivityCalendarChart until="2026-12-14" days={[]} />)
     expect(await screen.findByText("Calendrier d'activité")).toBeInTheDocument()
     expect(screen.getByTestId('chart-card-empty').textContent).toContain('Aucun match sur les 90 derniers jours.')
+    expect(screen.queryByTestId('activity-calendar-grid')).not.toBeInTheDocument()
   })
+})
 
-  it('lecture en échec : le bloc reste, avec son titre, et dit que le calendrier est indisponible', () => {
+describe('calendrier d’activité — lecture en échec', () => {
+  it('le bloc reste, avec son titre, et dit que le calendrier est indisponible', () => {
     renderWithProviders(<ActivityCalendarUnavailable />)
     const bloc = screen.getByTestId('activity-calendar-unavailable')
     expect(bloc.textContent).toContain("Calendrier d'activité")

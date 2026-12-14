@@ -131,3 +131,17 @@ func matchesFrom(sorted []MatchRef, from time.Time) []MatchRef {
 	i := sort.Search(len(sorted), func(i int) bool { return !sorted[i].StartedAt.Before(from) })
 	return sorted[i:]
 }
+
+// CountInRange compte les matchs de la période demandée, sans élargissement : ceux qui commencent entre
+// `r.From` et `r.To` et pas avant le plancher de lecture. C'est le compte que le sélecteur de périmètre
+// affiche, le même pour tous les périmètres.
+func CountInRange(all []MatchRef, r Range, now time.Time) int {
+	floor := LookbackStart(now)
+	n := 0
+	for _, m := range all {
+		if !m.StartedAt.Before(floor) && !m.StartedAt.Before(r.From) && !m.StartedAt.After(r.To) {
+			n++
+		}
+	}
+	return n
+}

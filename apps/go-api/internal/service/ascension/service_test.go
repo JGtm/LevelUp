@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"testing"
 	"time"
 
@@ -328,4 +329,28 @@ func TestProfile_ProchainSousPalierDeCSRBorneALaFenetre(t *testing.T) {
 			t.Errorf("CSR %+v : aucun palier attendu, reçu %+v", csr, got.NextTierRanked)
 		}
 	}
+}
+
+// Le gain d'une composante se dit en points de note par match (même unité que l'écart au palier) : un
+// écart de composante sur [0,1] pèse son poids dans le composite, que le calcul de note multiplie par KElo.
+func TestProfile_GainDeComposanteEnPointsDeNote(t *testing.T) {
+	f := &fakeDims{n: 40, mu: skill.SkillTiers[2].MinRating + 1, lusrN: 50}
+	got, err := newService(f).Profile(frCtx(), "joueur", "90d", testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := 0.0
+	for _, w := range skill.CompositeWeights {
+		total += w
+	}
+	want := skill.KElo * skill.CompositeWeights["kills_vs_expected"] / total * (0.8 - 0.4)
+	for _, c := range got.NextTier.Components {
+		if c.Key == "kills_vs_expected" {
+			if math.Abs(c.Gain-want) > 1e-9 {
+				t.Errorf("gain = %v, attendu %v points de note", c.Gain, want)
+			}
+			return
+		}
+	}
+	t.Fatal("composante kills_vs_expected absente")
 }

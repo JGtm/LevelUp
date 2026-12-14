@@ -1,5 +1,5 @@
 /**
- * ProgresserFocusChange — fenêtre « Changer de cap » : la dimension du profil à travailler (libellés
+ * ProgresserFocusChange — fenêtre « Changer de cap » (« Choisir un cap » quand aucun cap n'existe) : la dimension du profil à travailler (libellés
  * servis par le profil) et la sélection de matchs sur laquelle le mesurer. Valider démarre le nouveau cap ; le serveur
  * abandonne le cap en cours, sans pénalité, dans la même opération. Le profil n'est lu qu'à l'ouverture de la
  * fenêtre (même clé et même cache que la page Profil) ; sans dimension mesurée, la fenêtre le dit et ne propose
@@ -33,11 +33,13 @@ const SELECT_CLASS = 'w-full rounded-md border border-border bg-background px-3 
 
 interface ProgresserFocusChangeProps {
   playerSlug: string
+  /** Un cap existe : la fenêtre le change ; sinon elle en choisit un. */
+  hasFocus: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function ProgresserFocusChange({ playerSlug, open, onOpenChange }: ProgresserFocusChangeProps) {
+export function ProgresserFocusChange({ playerSlug, hasFocus, open, onOpenChange }: ProgresserFocusChangeProps) {
   const { t, scopeLabel } = useProgresserI18n()
   const profile = useAscensionProfile(playerSlug, DEFAULT_WINDOW, DEFAULT_FOCUS_SCOPE, { enabled: open })
   const dimensions = focusDimensions(profile.data)
@@ -60,7 +62,7 @@ export function ProgresserFocusChange({ playerSlug, open, onOpenChange }: Progre
     <AlertDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={t('ascension_progresser.focus.change')}
+      title={t(hasFocus ? 'ascension_progresser.focus.change' : 'ascension_progresser.focus.choose')}
       description=""
       confirmLabel={t('ascension_progresser.focus.change_confirm')}
       cancelLabel={t('ascension_progresser.focus.change_cancel')}

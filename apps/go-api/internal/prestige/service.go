@@ -32,6 +32,9 @@ var (
 	ErrUserNotFound = errors.New("prestige: user not found")
 	ErrInvalidInput = errors.New("prestige: invalid input")
 	ErrForbidden    = errors.New("prestige: forbidden")
+	// ErrTargetTooEasy : la cible est déjà battue par la moyenne du joueur (écart sous le minimum). Rangé sous
+	// ErrInvalidInput pour l'appelant HTTP ; l'adoption d'un arc preset le reconnaît pour monter de palier.
+	ErrTargetTooEasy = errors.New("prestige: target too easy")
 )
 
 // ---------- Service ----------
@@ -438,7 +441,7 @@ func (s *service) CreateChallenge(ctx context.Context, req CreateChallengeReques
 	// En cas de rejet "too_easy", on retourne une erreur sans persister.
 	if reject == RejectTooEasy {
 		s.emitter.EmitRejected(ctx, req.UserID, c, stretch, baseline.Value, reject)
-		return Challenge{}, fmt.Errorf("%w: stretch=%.2f below min", ErrInvalidInput, stretch)
+		return Challenge{}, fmt.Errorf("%w: stretch=%.2f below min: %w", ErrInvalidInput, stretch, ErrTargetTooEasy)
 	}
 
 	// data=tracking : on persiste mais sans bonus PP futur (DataTier déjà = tracking).
@@ -483,7 +486,7 @@ func (s *service) checkQuotas(ctx context.Context, req CreateChallengeRequest) e
 
 	cadenceMax := cadenceQuotaMax(q, req.Cadence)
 	if cadenceMax > 0 {
-		actives, err := s.deps.Challenges.CountActiveByCadence(ctx, req.UserID, req.TitleSlug, req.Cadence)
+		actives, err := s.deps.Challenges.CountActiveByCadence(ctx, req.UserID, req.TitleSlug, req.Cadence, ModePilote)
 		if err != nil {
 			return fmt.Errorf("count by cadence: %w", err)
 		}

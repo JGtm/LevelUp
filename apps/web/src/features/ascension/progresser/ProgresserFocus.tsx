@@ -137,7 +137,7 @@ export function ProgresserFocus({ playerSlug, focus, readOnly }: ProgresserFocus
           actionLabel={readOnly ? undefined : t('ascension_progresser.focus.choose')}
           onAction={readOnly ? undefined : () => setChanging(true)}
         />
-        {!readOnly && <ProgresserFocusChange playerSlug={playerSlug} open={changing} onOpenChange={setChanging} />}
+        {!readOnly && <ProgresserFocusChange playerSlug={playerSlug} hasFocus={false} open={changing} onOpenChange={setChanging} />}
       </ChartCard>
     )
   }
@@ -181,7 +181,7 @@ export function ProgresserFocus({ playerSlug, focus, readOnly }: ProgresserFocus
       ) : (
         <LineMarksChart points={model.points} references={model.references} smooth token="chart-series-1" />
       )}
-      {!readOnly && <ProgresserFocusChange playerSlug={playerSlug} open={changing} onOpenChange={setChanging} />}
+      {!readOnly && <ProgresserFocusChange playerSlug={playerSlug} hasFocus open={changing} onOpenChange={setChanging} />}
     </ChartCard>
   )
 }

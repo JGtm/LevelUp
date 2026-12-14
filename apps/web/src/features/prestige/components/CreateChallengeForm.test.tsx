@@ -92,7 +92,7 @@ describe('CreateChallengeForm — cooldown UI', () => {
     mockCreate.error = { code: 'cooldown_active', message: 'prestige: cooldown actif sur cette métrique' }
     render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
 
-    expect(screen.getByText(/Métrique en repos \(cooldown\)/i)).toBeInTheDocument()
+    expect(screen.getByText(/Métrique en période de repos/i)).toBeInTheDocument()
   })
 
   // L9-5 : le serveur ne renvoie qu'un code et un message fixe en anglais ; l'écran écrit le texte.
@@ -151,5 +151,32 @@ describe('CreateChallengeForm — rattachement à un arc', () => {
     const body = mutate.mock.calls[0][0]
     expect(body.arc_id).toBeUndefined()
     expect(body.position).toBeUndefined()
+  })
+})
+
+describe('CreateChallengeForm — seuils et vocabulaire', () => {
+  beforeEach(() => {
+    cleanup()
+    mockShellState.locale = 'fr'
+    mockCreate.error = null
+    mockSuggested.data = { templates: [] }
+  })
+
+  it('seuils d\'un modèle : décimales dans la langue (virgule en français, point en anglais)', () => {
+    mockSuggested.data = {
+      templates: [makeTemplate({ normal_target: 1.05, heroic_target: 1.3, legendary_target: 1.55, mythic_target: 2 })],
+    }
+    const { unmount } = render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(screen.getByText('N: 1,05 · H: 1,3 · L: 1,55 · M: 2')).toBeInTheDocument()
+    unmount()
+    mockShellState.locale = 'en'
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(screen.getByText('N: 1.05 · H: 1.3 · L: 1.55 · M: 2')).toBeInTheDocument()
+  })
+
+  it('le formulaire parle d\'objectif, plus de défi', () => {
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(screen.getByText('Nouvel objectif')).toBeInTheDocument()
+    expect(screen.queryByText(/défi/i)).not.toBeInTheDocument()
   })
 })

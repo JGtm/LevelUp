@@ -127,13 +127,15 @@ func (r *PrestigeChallengeRepo) UpdateTarget(
 	return err
 }
 
-func (r *PrestigeChallengeRepo) CountActiveByCadence(ctx context.Context, userID, titleSlug string, cadence prestige.Cadence) (int, error) {
+// CountActiveByCadence compte les objectifs actifs d'une cadence pour UN mode :
+// un objectif libre ou d'arc ne doit pas occuper la place d'un objectif piloté.
+func (r *PrestigeChallengeRepo) CountActiveByCadence(ctx context.Context, userID, titleSlug string, cadence prestige.Cadence, mode prestige.ChallengeMode) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	rows, err := r.db.QueryRowRecovered(ctx, `
 		SELECT COUNT(*) FROM challenge
-		WHERE user_id = ? AND title_slug = ? AND cadence = ? AND status = 'active'
-	`, userID, titleSlug, string(cadence))
+		WHERE user_id = ? AND title_slug = ? AND cadence = ? AND mode = ? AND status = 'active'
+	`, userID, titleSlug, string(cadence), string(mode))
 	if err != nil {
 		return 0, err
 	}

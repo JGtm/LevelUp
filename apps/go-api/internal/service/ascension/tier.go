@@ -69,7 +69,7 @@ func (s *Service) nextTier(ctx context.Context, sc Scope, windowIDs []string, lo
 			continue
 		}
 		out.Components = append(out.Components, domain.AscensionComponentGain{
-			Key: a.Name, Label: i18n.Msg(loc, "ascension.component."+a.Name, nil), Gain: w * (*a.Top20 - *a.Avg),
+			Key: a.Name, Label: i18n.Msg(loc, "ascension.component."+a.Name, nil), Gain: ratingGain(w, *a.Top20-*a.Avg),
 		})
 	}
 	sort.SliceStable(out.Components, func(i, j int) bool { return out.Components[i].Gain > out.Components[j].Gain })
@@ -77,4 +77,16 @@ func (s *Service) nextTier(ctx context.Context, sc Scope, windowIDs []string, lo
 		out.Components = out.Components[:maxTierComponents]
 	}
 	return out
+}
+
+// ratingGain convertit un écart de composante (échelle [0,1]) en points de note par match : le composite est
+// la moyenne des composantes pondérée par CompositeWeights (renormalisée par leur somme), et la note bouge de
+// KElo fois l'écart du composite. Sans cette conversion le gain restait dans l'unité du composite, des
+// centièmes affichés « +0,0 pts » à côté d'un écart de palier en points de note.
+func ratingGain(weight, spread float64) float64 {
+	total := 0.0
+	for _, w := range skill.CompositeWeights {
+		total += w
+	}
+	return skill.KElo * weight / total * spread
 }

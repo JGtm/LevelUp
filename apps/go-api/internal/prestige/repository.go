@@ -24,7 +24,7 @@ type ChallengeRepo interface {
 	UpdateStatus(ctx context.Context, id string, status ChallengeStatus, at time.Time) error
 	UpdateLabel(ctx context.Context, id, label string) error
 	UpdateTarget(ctx context.Context, id string, target float64, tier Tier, dataTier DataTier, at time.Time) error
-	CountActiveByCadence(ctx context.Context, userID, titleSlug string, cadence Cadence) (int, error)
+	CountActiveByCadence(ctx context.Context, userID, titleSlug string, cadence Cadence, mode ChallengeMode) (int, error)
 	CountActiveTotal(ctx context.Context, userID, titleSlug string) (int, error)
 	CountCreatedSince(ctx context.Context, userID, titleSlug string, mode ChallengeMode, since time.Time) (int, error)
 	// DetachFromArc dissocie tous les défis d'un arc (arc_id = NULL) sans les

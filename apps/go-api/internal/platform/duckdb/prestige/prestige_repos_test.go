@@ -163,6 +163,39 @@ func TestPrestigeChallengeRepo_List_FilterByStatus(t *testing.T) {
 	}
 }
 
+func TestPrestigeChallengeRepo_CountActiveByCadence_FiltreParMode(t *testing.T) {
+	db := setupPrestigeDB(t, migration.TargetPlayer)
+	repo := NewPrestigeChallengeRepo(db)
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+
+	for i, mode := range []prestige.ChallengeMode{
+		prestige.ModeLibre, prestige.ModeLibre, prestige.ModePilote,
+	} {
+		c := prestige.Challenge{
+			ID:     "ch_mode_" + string(rune('a'+i)),
+			UserID: "u1", TitleSlug: "halo_infinite",
+			Metric: "FieldKDA", Target: 1.0,
+			WindowType: prestige.WindowSession, Cadence: prestige.CadenceDaily,
+			EvalType: prestige.EvalThreshold, Mode: mode,
+			DataTier: prestige.DataFull, Status: prestige.StatusActive, CreatedAt: now,
+		}
+		if err := repo.Create(ctx, c); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+	}
+
+	for mode, want := range map[prestige.ChallengeMode]int{prestige.ModePilote: 1, prestige.ModeLibre: 2} {
+		got, err := repo.CountActiveByCadence(ctx, "u1", "halo_infinite", prestige.CadenceDaily, mode)
+		if err != nil {
+			t.Fatalf("CountActiveByCadence(%s): %v", mode, err)
+		}
+		if got != want {
+			t.Errorf("mode %s: got %d want %d", mode, got, want)
+		}
+	}
+}
+
 func TestPrestigeChallengeRepo_List_FilterByMetric(t *testing.T) {
 	db := setupPrestigeDB(t, migration.TargetPlayer)
 	repo := NewPrestigeChallengeRepo(db)

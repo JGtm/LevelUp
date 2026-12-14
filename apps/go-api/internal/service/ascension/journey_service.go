@@ -85,6 +85,9 @@ func (s *JourneyService) Journey(
 	if err != nil {
 		slog.WarnContext(ctx, "ascension journey: streaks unavailable", "player", playerSlug, "err", err)
 	}
+	// Une série que la dernière synchronisation a laissée active mais que le joueur a cessé d'alimenter est rompue
+	// à la date courante, pas seulement à la prochaine évaluation.
+	streakList = breakStaleStreaks(streakList, now)
 
 	var events []domain.AscensionJourneyEvent
 	events = append(events, journeyStreakEvents(streakList, eventsSince, loc)...)
@@ -152,7 +155,7 @@ func (s *JourneyService) recordsBlock(
 		return nil
 	}
 	out.Records = journeyRecords(recs.PersonalBests, loc)
-	return journeyRecordEvents(recs.History, since, loc)
+	return journeyRecordEvents(ctx, recs.History, since, loc)
 }
 
 // milestonesBlock remplit les prochains jalons du parcours et rend les événements des jalons obtenus.
