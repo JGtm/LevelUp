@@ -1,3 +1,9 @@
+## [2026-12-14] Zones touchées : régénération du parc et contrôles - Complété
+
+- **Décision technique** : régénération unique du parc de la 8.3.0 sur le poste (règle 19), binaire de la release `b487c3d938`, puis passes dérivées dans l'ordre de la procédure L.6 et rattrapages de la précision par arme et des rôles. L'outil lit sa configuration dans la racine des ressources : elle doit être celle de la release, les données restant celles du dossier principal.
+- **Résultats observés** : 1 463 rejeux, 0 mort mémoire ; passes dérivées toutes à code 0 ; 1 441 matchs à zones, aucune tête connue perdue, aucun rejeu en ancien format hors matchs sans film. Détail dans le journal du plan.
+- **Conclusion / prochaine étape** : plan des zones clos ; restent les vérifications à l'écran du user (lignes `zones-*` et `prec-*`) et le retrait des anciens dossiers de rejeux par `levelup replay prune`.
+
 ## [2026-12-13] Zones touchées : plan clos, fusion dans la release - Complété
 
 - **Décision technique** : zones du corps lues dans le bilan par arme du film, stockées dans huit colonnes nullables de `match_weapon_accuracy` (recette ADR 0026) ; tête = zone tête, sans repli sur l'ancienne colonne `head_hits` ni liste d'armes « sans tête » (décision du user) ; capacité `film.weapon_hit_zones`. Aide ajoutée sur demande du user ; Comparer et coach sur les zones écartés par le user.
