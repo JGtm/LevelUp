@@ -30,15 +30,26 @@ var serverBuildExemptions = map[string]bool{
 
 // serverBuildLines renvoie les numéros (base 1) des lignes non commentaires de text qui
 // compilent sous l'étiquette scene3d.
+//
+// Une commande coupée par une continuation de ligne (`\` en bash et en YAML, accent grave en
+// PowerShell) est lue d'un seul tenant et signalée à sa première ligne. `go install` compte
+// comme `go build` : il produit aussi un binaire.
 func serverBuildLines(text string) []int {
 	var hits []int
-	for i, line := range strings.Split(text, "\n") {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "#") {
+	lines := strings.Split(text, "\n")
+	for i := 0; i < len(lines); i++ {
+		first := i
+		command := strings.TrimSpace(lines[i])
+		if strings.HasPrefix(command, "#") {
 			continue
 		}
-		if strings.Contains(trimmed, "go build") && strings.Contains(trimmed, "scene3d") {
-			hits = append(hits, i+1)
+		for i+1 < len(lines) && (strings.HasSuffix(command, "\\") || strings.HasSuffix(command, "`")) {
+			i++
+			command = command[:len(command)-1] + " " + strings.TrimSpace(lines[i])
+		}
+		builds := strings.Contains(command, "go build") || strings.Contains(command, "go install")
+		if builds && strings.Contains(command, "scene3d") {
+			hits = append(hits, first+1)
 		}
 	}
 	return hits
@@ -53,6 +64,12 @@ func TestServerBuildAnalysisDetectsDefects(t *testing.T) {
 	}
 	if got := serverBuildLines("go build ./cmd/server"); len(got) != 0 {
 		t.Errorf("sans l'étiquette, ce n'est pas le serveur du bureau, obtenu %v", got)
+	}
+	if got := serverBuildLines("run: |\n  go build \\\n    -tags=scene3d \\\n    ./cmd/server"); len(got) != 1 || got[0] != 2 {
+		t.Errorf("une commande coupée par `\\` doit être vue à sa première ligne (2), obtenu %v", got)
+	}
+	if got := serverBuildLines("& go install `\n  '-tags=scene3d' ./cmd/server"); len(got) != 1 || got[0] != 1 {
+		t.Errorf("`go install` coupé par un accent grave doit être vu en ligne 1, obtenu %v", got)
 	}
 }
 

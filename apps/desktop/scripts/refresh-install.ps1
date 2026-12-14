@@ -74,7 +74,12 @@ if (-not $SkipWeb) {
 }
 
 $work = Join-Path $env:TEMP 'levelup-refresh'
-if (Test-Path $work) { Remove-Item -Recurse -Force $work }
+$incoming = Join-Path $InstallDir '.refresh-new'
+$outgoing = Join-Path $InstallDir '.refresh-old'
+$swapped = $false
+foreach ($stale in $work, $incoming, $outgoing) {
+    if (Test-Path $stale) { Remove-Item -Recurse -Force $stale }
+}
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 try {
     $engine = Join-Path $work 'engine'
@@ -82,22 +87,31 @@ try {
     $newServer = Join-Path $work 'levelup-server.exe'
     & (Join-Path $scripts 'build-server.ps1') -Out $newServer -Version $version -Fingerprint $fingerprint -Strip
 
-    Copy-Item -Force -Path $newServer -Destination $installedServer
+    # Deux temps, pour qu'une copie qui echoue (disque plein, fichier verrouille) laisse l'installation
+    # intacte : tout est d'abord copie sous <InstallDir>\.refresh-new, sur le meme volume ; l'echange ne fait
+    # ensuite que des renommages. Ce qui est remplace attend sous .refresh-old jusqu'a la fin.
+    New-Item -ItemType Directory -Force -Path $incoming, $outgoing | Out-Null
+    Copy-Item -Path (Join-Path $engine '*') -Destination $incoming -Recurse -Force
+    Copy-Item -Path $newServer -Destination (Join-Path $incoming 'levelup-server.exe')
 
-    # web\ : seul web\assets est vide (noms haches), web\titles appartient au paquet.
-    $web = Join-Path $InstallDir 'web'
-    $assets = Join-Path $web 'assets'
-    if (Test-Path $assets) { Remove-Item -Recurse -Force $assets }
-    New-Item -ItemType Directory -Force -Path $web | Out-Null
-    Copy-Item -Path (Join-Path $engine 'web\*') -Destination $web -Recurse -Force
-
-    foreach ($mirrored in 'config', 'docs') {
-        $target = Join-Path $InstallDir $mirrored
-        if (Test-Path $target) { Remove-Item -Recurse -Force $target }
-        Copy-Item -Path (Join-Path $engine $mirrored) -Destination $target -Recurse -Force
+    # web\titles appartient au paquet : web\ s'echange entree par entree, sans y toucher. web\assets est
+    # remplace en entier (noms haches), comme le fait l'installeur.
+    $swaps = @('levelup-server.exe', 'config', 'docs')
+    $swaps += @(Get-ChildItem -File -Path $engine | ForEach-Object { $_.Name })
+    $swaps += @(Get-ChildItem -Path (Join-Path $engine 'web') | ForEach-Object { Join-Path 'web' $_.Name })
+    New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir 'web'), (Join-Path $outgoing 'web') | Out-Null
+    foreach ($relative in $swaps) {
+        $target = Join-Path $InstallDir $relative
+        if (Test-Path $target) { Move-Item -Path $target -Destination (Join-Path $outgoing $relative) }
+        Move-Item -Path (Join-Path $incoming $relative) -Destination $target
     }
-    Get-ChildItem -File -Path $engine | ForEach-Object { Copy-Item -Force -Path $_.FullName -Destination $InstallDir }
+    $swapped = $true
 }
-finally { Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue }
+finally {
+    # Un echange interrompu garde .refresh-old : ce qui a ete retire y reste, le prochain rafraichissement repose tout.
+    $leftovers = @($work, $incoming)
+    if ($swapped) { $leftovers += $outgoing }
+    Remove-Item -Recurse -Force $leftovers -ErrorAction SilentlyContinue
+}
 
 Write-Host "Installation rafraichie dans $InstallDir : serveur $version, empreinte du paquet $fingerprint conservee."

@@ -1951,7 +1951,7 @@ cd apps/go-api && go run ./cmd/resources-manifest -dir <dossier du paquet> [-ver
   `%LOCALAPPDATA%LevelUp`, jamais supprimées par le désinstalleur.
 - `build-installer.ps1 -Quick` (`make desktop-installer-quick`) est l'installeur de test : seul l'installeur moteur seul, compressé en `zlib`
   (`tauri.quick.conf.json` : plus rapide à produire, plus gros), sans archive du paquet ni signature (`-Quick` avec une clé de signature est une erreur), sous
-  `src-tauri/target/release/installers-quick` (le dossier `installers` n'est jamais vidé). Il affiche la commande qui l'installe par-dessus l'installation
+  `src-tauri/target/release/installers-quick` (par défaut ; le dossier `installers` n'est alors pas touché). Il affiche la commande qui l'installe par-dessus l'installation
   existante (`<installeur> /S /UPDATE`, application fermée) et avertit quand l'empreinte du paquet de ressources installé diffère de celle qu'il vient de construire :
   le paquet a changé, il faut l'installeur complet. Il n'installe rien lui-même.
 - `refresh-install.ps1` (`make desktop-refresh`) remplace, dans une installation existante (`-InstallDir`, défaut `%LOCALAPPDATA%\Programs\LevelUp`), le serveur

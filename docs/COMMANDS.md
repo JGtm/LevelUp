@@ -1867,7 +1867,7 @@ cd apps/go-api && go run ./cmd/resources-manifest -dir <pack dir> [-version <X.Y
   removed by the uninstaller.
 - `build-installer.ps1 -Quick` (`make desktop-installer-quick`) is the test installer: only the engine-only installer, compressed with `zlib`
   (`tauri.quick.conf.json`: faster to build, larger), no pack archive and no signature (`-Quick` with a signing key is an error), under
-  `src-tauri/target/release/installers-quick` (the `installers` folder is never emptied). It prints the command that installs it over the existing
+  `src-tauri/target/release/installers-quick` (by default; the `installers` folder is then left untouched). It prints the command that installs it over the existing
   installation (`<installer> /S /UPDATE`, application closed) and warns when the installed resource pack fingerprint differs from the one just built: the
   pack changed, use the full installer. It installs nothing itself.
 - `refresh-install.ps1` (`make desktop-refresh`) replaces, in an existing installation (`-InstallDir`, default `%LOCALAPPDATA%\Programs\LevelUp`), the server

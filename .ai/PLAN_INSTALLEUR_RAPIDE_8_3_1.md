@@ -136,3 +136,12 @@ Gate : relecture ; `make -n desktop-installer-quick desktop-refresh`.
   `target/release/installers` (constat né du chantier).
 - 2026-12-14 : `ci.yml` garde sa propre ligne de compilation sous l'étiquette (contrôle sans binaire livré) :
   exception datée dans le garde-rail.
+- 2026-12-15 : revue adversariale (Sonnet, une ronde, lecture seule) : aucun P0 ni P1. Corrigés : le garde-rail
+  lit une commande coupée par une continuation de ligne et compte `go install` ; le rafraîchissement copie tout
+  sous `.refresh-new` puis échange par renommages (une copie qui échoue laisse l'installation intacte) ; phrase
+  de `COMMANDS.md` sur le dossier `installers` précisée. Non retenus : gcc déjà présent sur le `PATH` préféré à
+  celui de msys64 (D-6, voulu) ; secret de signature vide sur un tag (déjà refusé par une étape antérieure).
+  G5 rejoué après correction : aucun écart, fichiers orphelins de `web\assets` et de `config\` retirés.
+- 2026-12-15 : mesure sur copie neuve du dépôt, caches Go, cargo, npm et ffmpeg vides : installeur complet en
+  13 min 51, téléchargements compris ; application de développement (serveur puis `cargo build`) en 1 min 51,
+  dépendances déjà téléchargées.
