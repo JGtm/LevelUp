@@ -71,14 +71,14 @@ func (f *fakeProfileReader) ProfileInScope(ctx context.Context, slug, window, _ 
 func TestToImproveSource_LitLeProfilDuJoueurSur90Jours(t *testing.T) {
 	r := &fakeProfileReader{prof: profileWithWeakAccuracy()}
 	got := newToImproveSource(r, "jgtm")(context.Background(), time.Now())
-	if len(got) != 1 || r.slug != "jgtm" || r.win != "90d" {
+	if len(got.Measures) != 1 || r.slug != "jgtm" || r.win != "90d" {
 		t.Fatalf("got %v, slug %q, window %q", got, r.slug, r.win)
 	}
 }
 
 func TestToImproveSource_ErreurDeLecture(t *testing.T) {
 	r := &fakeProfileReader{err: errors.New("base occupée")}
-	if got := newToImproveSource(r, "jgtm")(context.Background(), time.Now()); len(got) != 0 {
+	if got := newToImproveSource(r, "jgtm")(context.Background(), time.Now()); len(got.Measures) != 0 || len(got.Levers) != 0 {
 		t.Fatalf("une lecture en échec ne donne aucune mesure: %v", got)
 	}
 }
@@ -117,5 +117,66 @@ func TestGenerateCoachAdvisorProposals_SansAlerteLeProfilSuffit(t *testing.T) {
 		ToImprove: newToImproveSource(&fakeProfileReader{prof: profileWithWeakAccuracy()}, "jgtm")}
 	if n := generateCoachAdvisorProposals(context.Background(), deps, "xuid", "halo_infinite", time.Now(), nil); n != 1 {
 		t.Fatalf("propositions: %d", n)
+	}
+}
+
+func TestLeversOf_SuitLeProfil(t *testing.T) {
+	prof := &domain.AscensionProfile{EnoughData: true, Levers: []domain.AscensionLever{
+		{Key: "kills_vs_expected", Gain: 3}, {Key: "damage_efficiency", Gain: 1},
+	}}
+	got := leversOf(prof)
+	if len(got) != 2 || got[0].Component != "kills_vs_expected" || got[0].Gain != 3 || got[1].Component != "damage_efficiency" {
+		t.Fatalf("leviers = %+v", got)
+	}
+	prof.EnoughData = false
+	if leversOf(prof) != nil || leversOf(nil) != nil {
+		t.Error("un profil en construction n'a aucun levier")
+	}
+}
+
+// Un profil sans mesure sous les seuils mais avec une note fiable : le levier de la note donne un signal au
+// coach, avant les alertes.
+func TestGenerateCoachAdvisorProposals_LeLevierDeLaNoteSuffit(t *testing.T) {
+	adv := &fakeAdvisor{}
+	prof := &domain.AscensionProfile{EnoughData: true, Levers: []domain.AscensionLever{
+		{Key: "damage_efficiency", Gain: 4}, {Key: "kills_vs_expected", Gain: 3},
+	}}
+	deps := ProgressionDeps{CoachAdvisor: adv, CoachProactiveMode: true,
+		ToImprove: newToImproveSource(&fakeProfileReader{prof: prof}, "jgtm")}
+	if n := generateCoachAdvisorProposals(context.Background(), deps, "xuid", "halo_infinite", time.Now(), nil); n != 1 {
+		t.Fatalf("propositions: %d", n)
+	}
+	sigs := adv.in.Signals
+	if len(sigs) != 1 || sigs[0].Kind != coachadvisor.SignalNoteLever || sigs[0].LUSRComponent != "kills_vs_expected" {
+		t.Fatalf("signaux = %+v, attendu le levier sans métrique directe écarté puis kills_vs_expected", sigs)
+	}
+}
+
+// Les sous-leviers d'un levier passent au coach comme des mesures du profil : dimension et unité de la mesure,
+// valeur, référence et position du sous-levier, dans l'ordre servi.
+func TestLeversOf_PorteLesSousLeviers(t *testing.T) {
+	ref := 0.47
+	pos := 18.0
+	prof := &domain.AscensionProfile{
+		EnoughData: true,
+		Dimensions: []domain.AscensionDimension{{Key: "shooting", Measures: []domain.AscensionMeasure{
+			{Key: playerdims.MeasureAccuracy, Unit: "fraction", Position: &pos},
+		}}},
+		Levers: []domain.AscensionLever{
+			{Key: "accuracy_delta", Gain: 2, SubLevers: []domain.AscensionSubLever{
+				{Key: playerdims.MeasureAccuracy, Dimension: "shooting", Value: 0.42, Reference: &ref, Position: pos},
+				{Key: "mesure_inconnue", Dimension: "shooting", Value: 1, Position: 5},
+			}},
+			{Key: "medal_exploit", Gain: 1, SubLevers: []domain.AscensionSubLever{}},
+		},
+	}
+	got := leversOf(prof)
+	if len(got) != 2 || len(got[0].Subs) != 1 || len(got[1].Subs) != 0 {
+		t.Fatalf("leviers = %+v", got)
+	}
+	s := got[0].Subs[0]
+	if s.Key != playerdims.MeasureAccuracy || s.Dimension != "shooting" || s.Unit != "fraction" || s.Value != 0.42 ||
+		s.Reference == nil || *s.Reference != ref || s.Position != pos || s.Kind != coachadvisor.MeasureKindLevel {
+		t.Errorf("sous-levier = %+v", s)
 	}
 }

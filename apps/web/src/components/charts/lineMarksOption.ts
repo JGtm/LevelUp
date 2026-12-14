@@ -12,6 +12,7 @@ import type { ChartOption } from './chartOption'
 import { resolveToken, type SemanticToken } from '@/lib/accessibility'
 
 import { CHART_BG, escapeHtml, getAxisBase, getEChartsThemeColors, getGridBase, getTooltipBase } from './_utils'
+import { tipNumberAuto } from './tipNumber'
 
 export interface LineMarksPoint {
   /** Étiquette de l'axe horizontal (date courte, rang). */
@@ -56,13 +57,47 @@ const MARK_SIZE = 10
 /** Part de l'étendue laissée au-dessus et au-dessous des valeurs extrêmes. */
 const PADDING_RATIO = 0.1
 
-/** Bornes de l'axe vertical : les valeurs et les références, avec une marge ; jamais forcées à zéro. */
+/** Pas de l'arrondi des bornes : un huitième de l'étendue, assez fin pour ne pas rejoindre zéro. */
+const TARGET_TICKS = 8
+
+/** Pas « rond » (1, 2, 5 fois une puissance de dix) au moins égal à `raw`. */
+function niceStep(raw: number): number {
+  const power = 10 ** Math.floor(Math.log10(raw))
+  const f = raw / power
+  const factor = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10
+  return factor * power
+}
+
+/** Arrondit au bruit flottant près (0.30000000000000004 -> 0.3) sans changer la valeur voulue. */
+function clean(v: number): number {
+  return Number(v.toFixed(10))
+}
+
+/**
+ * Bornes de l'axe vertical : les valeurs et les références, avec une marge, arrondies vers l'extérieur
+ * à un pas rond (jamais le maximum brut des données, qui s'afficherait en graduation) ; jamais forcées à zéro.
+ */
 export function lineMarksBounds(values: readonly number[], references: readonly number[]): { min: number; max: number } {
   const all = [...values, ...references]
   const lo = Math.min(...all)
   const hi = Math.max(...all)
   const pad = (hi - lo) * PADDING_RATIO || Math.abs(hi) * PADDING_RATIO || 1
-  return { min: lo - pad, max: hi + pad }
+  const min = lo - pad
+  const max = hi + pad
+  const step = niceStep((max - min) / TARGET_TICKS)
+  return { min: clean(Math.floor(min / step) * step), max: clean(Math.ceil(max / step) * step) }
+}
+
+/** Axe vertical : bornes rondes, graduations écrites dans la langue de l'application. */
+function valueAxis(axis: ReturnType<typeof getAxisBase>, bounds: { min: number; max: number }) {
+  return {
+    ...axis,
+    type: 'value' as const,
+    min: bounds.min,
+    max: bounds.max,
+    scale: true,
+    axisLabel: { ...axis.axisLabel, formatter: (v: number) => tipNumberAuto(v) },
+  }
 }
 
 /** Option du graphique, ou `null` sans point à tracer. */
@@ -99,7 +134,7 @@ export function buildLineMarksOption(points: readonly LineMarksPoint[], config: 
         ...(labelEvery ? { interval: (i: number) => i % labelEvery === 0 } : {}),
       },
     },
-    yAxis: { ...axis, type: 'value', min: bounds.min, max: bounds.max, scale: true },
+    yAxis: valueAxis(axis, bounds),
     series: [
       {
         type: 'line' as const,

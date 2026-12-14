@@ -2,7 +2,9 @@
  * Courbe à repères : bornes de l'axe, repères posés sur les points, lignes de référence, absence de
  * données.
  */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { useAppShellStore } from '@/stores/appShellStore'
 
 vi.mock('@/lib/accessibility', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/accessibility')>()),
@@ -23,12 +25,22 @@ interface Opt {
   tooltip: { formatter: (p: { seriesType?: string; seriesName?: string; dataIndex: number }) => string }
 }
 
+afterEach(() => useAppShellStore.setState({ locale: 'fr' }))
+
 describe('lineMarksBounds', () => {
   it('élargit les valeurs et les références, sans forcer zéro', () => {
     const b = lineMarksBounds([10, 20], [30])
     expect(b.min).toBeLessThan(10)
     expect(b.max).toBeGreaterThan(30)
     expect(b.min).toBeGreaterThan(0)
+  })
+  it('arrondit les bornes à un pas rond, jamais le maximum brut des données', () => {
+    const b = lineMarksBounds([1520.31, 1594.1764112060168], [])
+    expect(b.max).toBeGreaterThanOrEqual(1594.1764112060168)
+    expect(Number.isInteger(b.max)).toBe(true)
+    expect(Number.isInteger(b.min)).toBe(true)
+    expect(b.max % 10).toBe(0)
+    expect(b.min % 10).toBe(0)
   })
   it('garde une étendue sur une valeur unique', () => {
     const b = lineMarksBounds([5], [])
@@ -71,5 +83,16 @@ describe('buildLineMarksOption', () => {
   it('échappe le texte des infobulles', () => {
     const o = buildLineMarksOption([{ label: 'a', value: 1, tooltip: ['<b>x</b>'] }]) as unknown as Opt
     expect(o.tooltip.formatter({ seriesType: 'line', dataIndex: 0 })).toBe('&lt;b&gt;x&lt;/b&gt;')
+  })
+
+  it("graduations de l'axe vertical dans la langue de l'application", () => {
+    const o = buildLineMarksOption([{ label: 'a', value: 1580, tooltip: [] }, { label: 'b', value: 1594.1764112060168, tooltip: [] }]) as unknown as {
+      yAxis: { axisLabel: { formatter: (v: number) => string } }
+    }
+    useAppShellStore.setState({ locale: 'fr' })
+    expect(o.yAxis.axisLabel.formatter(1580)).toBe('1\u202f580')
+    expect(o.yAxis.axisLabel.formatter(1594.1764112060168)).toBe('1\u202f594,18')
+    useAppShellStore.setState({ locale: 'en' })
+    expect(o.yAxis.axisLabel.formatter(1580)).toBe('1,580')
   })
 })

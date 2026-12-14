@@ -189,8 +189,9 @@ func (s *service) ListArcPresets(ctx context.Context, _ /*userID*/, titleSlug st
 
 // AdoptPresetArc matérialise un arc preset pour le joueur : crée l'arc
 // (IsPreset=true, PresetID) puis un objectif libre par étape (template + palier
-// cible). Une cible trop facile monte de palier (createPresetStep) ; tout autre
-// refus (période de repos) n'annule pas l'adoption : on log et on poursuit.
+// cible). Une cible trop facile monte de palier (createPresetStep) ; la période
+// de repos des métriques ne s'applique pas. Toutes les étapes sont créées ou
+// l'adoption échoue (ErrInvalidInput) et l'arc est retiré : jamais un arc amputé.
 func (s *service) AdoptPresetArc(ctx context.Context, userID, titleSlug, presetID string) (Arc, error) {
 	if userID == "" || titleSlug == "" || presetID == "" {
 		return Arc{}, fmt.Errorf("%w: user_id/title_slug/preset_id requis", ErrInvalidInput)
@@ -230,29 +231,36 @@ func (s *service) AdoptPresetArc(ctx context.Context, userID, titleSlug, presetI
 		byID[t.ID] = t
 	}
 
-	created := 0
 	for _, st := range steps {
 		tmpl, ok := byID[st.TemplateID]
+		var stepErr error
 		if !ok {
-			slog.WarnContext(ctx, "prestige: preset step template missing",
-				"template_id", st.TemplateID, "preset_id", presetID)
-			continue
+			stepErr = fmt.Errorf("modèle %s absent du catalogue", st.TemplateID)
+		} else {
+			stepErr = s.createPresetStep(ctx, arc.ID, userID, titleSlug, tmpl, st)
 		}
-		if err := s.createPresetStep(ctx, arc.ID, userID, titleSlug, tmpl, st); err != nil {
-			slog.WarnContext(ctx, "prestige: preset step skipped",
-				"template_id", tmpl.ID, "preset_id", presetID, "err", err)
-			continue
+		if stepErr != nil {
+			// Un arc prédéfini s'adopte en entier ou pas du tout : jamais un arc amputé d'étapes.
+			slog.WarnContext(ctx, "prestige: preset step failed, adoption refused",
+				"template_id", st.TemplateID, "position", st.Position, "preset_id", presetID, "err", stepErr)
+			s.rollbackAdoptedArc(ctx, arc.ID)
+			return Arc{}, fmt.Errorf("%w: étape %d de l'arc %s indisponible: %w", ErrInvalidInput, st.Position, presetID, stepErr)
 		}
-		created++
-	}
-	if created == 0 && len(steps) > 0 {
-		slog.WarnContext(ctx, "prestige: preset arc adopted but all steps were skipped",
-			"arc_id", arc.ID, "preset_id", presetID, "user_id", userID, "steps_total", len(steps))
 	}
 	slog.InfoContext(ctx, "prestige: preset arc adopted",
-		"arc_id", arc.ID, "preset_id", presetID, "user_id", userID,
-		"steps_created", created, "steps_total", len(steps))
+		"arc_id", arc.ID, "preset_id", presetID, "user_id", userID, "steps_created", len(steps))
 	return s.localizeArc(ctx, arc), nil
+}
+
+// rollbackAdoptedArc retire un arc d'adoption à peine créé et les objectifs déjà posés (zéro trace :
+// le joueur n'a rien à abandonner). Une erreur de retrait est journalisée, jamais avalée.
+func (s *service) rollbackAdoptedArc(ctx context.Context, arcID string) {
+	if err := s.deps.Challenges.DeleteByArc(ctx, arcID); err != nil {
+		slog.ErrorContext(ctx, "prestige: rollback adoption: delete challenges failed", "arc_id", arcID, "err", err)
+	}
+	if err := s.deps.Arcs.Delete(ctx, arcID); err != nil {
+		slog.ErrorContext(ctx, "prestige: rollback adoption: delete arc failed", "arc_id", arcID, "err", err)
+	}
 }
 
 // presetStepTiers : les paliers d'un modèle du plus facile au plus dur.
@@ -260,7 +268,7 @@ var presetStepTiers = []Tier{TierNormal, TierHeroic, TierLegendary, TierMythic}
 
 // createPresetStep crée l'objectif d'une étape d'arc. Le palier du preset est un point de départ : si la
 // cible est déjà battue par la moyenne du joueur (refus « trop facile »), l'étape monte au palier suivant du
-// même modèle plutôt que de disparaître de l'arc. Tout autre refus (période de repos, quota) est rendu tel quel.
+// même modèle plutôt que de disparaître de l'arc. La période de repos de la métrique ne s'applique pas ; tout autre refus est rendu tel quel.
 func (s *service) createPresetStep(ctx context.Context, arcID, userID, titleSlug string, tmpl Template, st PresetArcStep) error {
 	var err error
 	for _, tier := range presetStepTiers {
@@ -285,6 +293,8 @@ func (s *service) createPresetStep(ctx context.Context, arcID, userID, titleSlug
 			EvalType:    tmpl.EvalType,
 			Mode:        ModeLibre,
 			Label:       tmpl.StoredLabel(),
+			// Toutes les étapes de l'arc doivent exister : la période de repos d'une métrique ne les retient pas.
+			SkipCooldown: true,
 			// Adoption d'un preset arc = action initiée par le joueur : origine user (le coach a sa
 			// propre voie via coach_advisor). Calage coach, ADR 0020.
 			Source: ChallengeSourceUser,

@@ -32,6 +32,14 @@ const (
 	// `retired` et les métriques modifiées sont réécrites.
 	prestigeSeedRetireMigrationName = "seed_prestige_catalog_v2"
 
+	// prestigeSeedTextsMigrationName rejoue le seed après une réécriture des textes du catalogue.
+	// Les libellés et descriptions des modèles et des arcs sont servis depuis asset_translations,
+	// écrite par le seed ; une migration ne passe qu'une fois par base, donc modifier un texte des
+	// TOML sans nouvelle étape laisse l'écran sur l'ancien texte. Règle : toute réécriture de
+	// texte de templates.toml ou presets.toml s'accompagne d'une étape seed_prestige_catalog_v<N+1>
+	// (cette liste, plus TestCatalogueServiLesTextesDesTOMLApresRedemarrage (platform/duckdb/prestige)).
+	prestigeSeedTextsMigrationName = "seed_prestige_catalog_v3"
+
 	// templateSourceCatalog et templateSourceRetired : valeurs de `challenge_template.source`.
 	templateSourceCatalog = "catalog"
 	templateSourceRetired = "retired"
@@ -44,24 +52,31 @@ func RegisterPrestigeSeedMigration(tomlDir string) {
 	if migration.IsRegistered(prestigeSeedMigrationName) {
 		return
 	}
-	migration.Register(migration.Migration{
-		Name:        prestigeSeedMigrationName,
-		TargetDB:    migration.TargetMetadata,
-		Description: "Seed challenge_template et preset_arc depuis TOML config",
-		ApplySchema: func(db *sql.DB) error { return nil },
-		ApplyBackfill: func(db *sql.DB) error {
-			return seedPrestigeFromTOML(db, tomlDir)
-		},
-	})
-	migration.Register(migration.Migration{
-		Name:        prestigeSeedRetireMigrationName,
-		TargetDB:    migration.TargetMetadata,
-		Description: "Rejoue le seed Prestige et retire du catalogue les modèles absents du fichier",
-		ApplySchema: func(db *sql.DB) error { return nil },
-		ApplyBackfill: func(db *sql.DB) error {
-			return seedPrestigeFromTOML(db, tomlDir)
-		},
-	})
+	for _, m := range PrestigeSeedSteps(tomlDir) {
+		migration.Register(m)
+	}
+}
+
+// PrestigeSeedSteps rend les étapes de seed du catalogue Prestige sans les enregistrer : le registre
+// est global au processus, un test qui les y poserait sèmerait toutes les bases créées après lui.
+func PrestigeSeedSteps(tomlDir string) []migration.Migration {
+	steps := make([]migration.Migration, 0, 3)
+	for _, step := range []struct{ name, description string }{
+		{prestigeSeedMigrationName, "Seed challenge_template et preset_arc depuis TOML config"},
+		{prestigeSeedRetireMigrationName, "Rejoue le seed Prestige et retire du catalogue les modèles absents du fichier"},
+		{prestigeSeedTextsMigrationName, "Rejoue le seed Prestige pour servir les textes (libellés, descriptions, arcs) du catalogue courant"},
+	} {
+		steps = append(steps, migration.Migration{
+			Name:        step.name,
+			TargetDB:    migration.TargetMetadata,
+			Description: step.description,
+			ApplySchema: func(db *sql.DB) error { return nil },
+			ApplyBackfill: func(db *sql.DB) error {
+				return seedPrestigeFromTOML(db, tomlDir)
+			},
+		})
+	}
+	return steps
 }
 
 // seedPrestigeFromTOML seede templates et preset arcs depuis les fichiers TOML.

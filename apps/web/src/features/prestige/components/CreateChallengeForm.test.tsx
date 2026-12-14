@@ -3,7 +3,7 @@
  *
  * Vérifient :
  *   1. Mode hybride : un modèle dont la métrique est en cooldown affiche un
- *      badge « Dispo dans … » et n'est pas sélectionnable (aria-disabled).
+ *      badge « Disponible dans … » et n'est pas sélectionnable (aria-disabled).
  *   2. Le refus 429 (code cooldown_active) affiche un message lisible.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -16,7 +16,7 @@ vi.mock('@/stores/appShellStore', () => ({
 }))
 
 vi.mock('@/lib/i18n/fieldMappings', () => ({
-  useAssetLabel: () => 'free',
+  useAssetLabel: (_kind: string, id: string) => id,
 }))
 
 const mutate = vi.fn()
@@ -68,7 +68,7 @@ describe('CreateChallengeForm — cooldown UI', () => {
     }
     render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
 
-    expect(screen.getByText(/Dispo dans/i)).toBeInTheDocument()
+    expect(screen.getByText(/Disponible dans/i)).toBeInTheDocument()
     const item = screen.getByText('Défi KDA').closest('li')
     expect(item).toHaveAttribute('aria-disabled', 'true')
 
@@ -81,7 +81,7 @@ describe('CreateChallengeForm — cooldown UI', () => {
     mockSuggested.data = { templates: [makeTemplate({ id: 'ok' })] }
     render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
 
-    expect(screen.queryByText(/Dispo dans/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Disponible dans/i)).not.toBeInTheDocument()
     const item = screen.getByText('Défi KDA').closest('li')
     fireEvent.click(item as HTMLElement)
     expect(screen.getByText(/Cible ajustée/i)).toBeInTheDocument()
@@ -178,5 +178,28 @@ describe('CreateChallengeForm — seuils et vocabulaire', () => {
     render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
     expect(screen.getByText('Nouvel objectif')).toBeInTheDocument()
     expect(screen.queryByText(/défi/i)).not.toBeInTheDocument()
+  })
+
+  it('sélecteur de mode : libellés traduits, aucune clé brute (mappings du serveur non chargés)', () => {
+    const { unmount } = render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    const modes = () => screen.getAllByRole('button', { name: /Hybri|Libre|Free|Autom|Automatic/ }).map((b) => b.textContent)
+    expect(modes()).toEqual(['Hybride', 'Libre', 'Automatique'])
+    expect(screen.queryByText('free')).not.toBeInTheDocument()
+    unmount()
+    mockShellState.locale = 'en'
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(modes()).toEqual(['Hybrid', 'Free', 'Automatic'])
+  })
+
+  it('modèle en période de repos : nom et mention séparés, mention complète', () => {
+    const future = new Date(Date.now() + 2 * 24 * 3_600_000 - 60_000).toISOString()
+    mockSuggested.data = { templates: [makeTemplate({ id: 'cd', label: 'Cuisson parfaite', cooldown_ends_at: future })] }
+    const { unmount } = render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    const heading = screen.getByRole('heading', { level: 3 })
+    expect(heading.textContent).toBe('Cuisson parfaite Disponible dans 2 j')
+    unmount()
+    mockShellState.locale = 'en'
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Cuisson parfaite Available in 2 d')
   })
 })

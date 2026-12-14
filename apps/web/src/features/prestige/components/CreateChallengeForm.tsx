@@ -20,7 +20,6 @@ import {
   type Template,
   type WindowType,
 } from '@/lib/prestige'
-import { useAssetLabel } from '@/lib/i18n/fieldMappings'
 import { formatNumber, intlLocale } from '@/lib/formatters'
 import { useMetricLabel, PRESTIGE_METRIC_OPTIONS } from '@/lib/i18n/metricLabel'
 import type { ManifestLocale } from '@/lib/i18n/format'
@@ -52,9 +51,6 @@ export function CreateChallengeForm({
   const [mode, setMode] = useState<FormMode>('hybride')
   const locale = useAppShellStore((s) => s.locale)
   const t = getPrestigeText(locale)
-  // Libellé "Libre" servi par cadence.free des TOML (source unique — les deux
-  // titres le déclarent ; plus aucun repli FR local depuis le 2026-08-02).
-  const libreLabel = useAssetLabel('cadence', 'free')
 
   return (
     <div className="space-y-4">
@@ -73,7 +69,7 @@ export function CreateChallengeForm({
 
       <div className="flex gap-1 rounded-md border border-border bg-card p-0.5">
         <ModeButton active={mode === 'hybride'} onClick={() => setMode('hybride')} label={t.formModeHybrid} />
-        <ModeButton active={mode === 'libre'} onClick={() => setMode('libre')} label={libreLabel} />
+        <ModeButton active={mode === 'libre'} onClick={() => setMode('libre')} label={t.cadenceFree} />
         <ModeButton active={mode === 'automatique'} onClick={() => setMode('automatique')} label={t.formModeAuto} />
       </div>
 
@@ -299,7 +295,12 @@ function HybridForm(props: TabFormProps) {
             >
               <h3 className="font-medium">
                 {tpl.label}
-                {cd && <CooldownBadge end={cd} t={t} />}
+                {cd && (
+                  <>
+                    {' '}
+                    <CooldownBadge end={cd} t={t} />
+                  </>
+                )}
               </h3>
               {tpl.description && (
                 <p className="mt-0.5 text-xs text-muted-foreground">{tpl.description}</p>
@@ -378,7 +379,12 @@ function AutoForm(props: TabFormProps) {
             <li key={tpl.id} className="rounded-md border border-border p-3">
               <h3 className="text-sm font-medium">
                 {tpl.label}
-                {cd && <CooldownBadge end={cd} t={t} />}
+                {cd && (
+                  <>
+                    {' '}
+                    <CooldownBadge end={cd} t={t} />
+                  </>
+                )}
               </h3>
               {tpl.description && (
                 <p className="mt-0.5 text-xs text-muted-foreground">{tpl.description}</p>
@@ -441,7 +447,7 @@ function cooldownEndsAt(tpl: Template): Date | null {
   return end.getTime() > Date.now() ? end : null
 }
 
-/** Formate le délai restant en badge localisé (« Dispo dans 3 h » / « 2 j »). */
+/** Formate le délai restant en badge localisé (« Disponible dans 3 h » / « 2 j »). */
 function formatCooldown(end: Date, t: ReturnType<typeof getPrestigeText>): string {
   const hours = Math.ceil((end.getTime() - Date.now()) / 3_600_000)
   const time =
@@ -451,7 +457,7 @@ function formatCooldown(end: Date, t: ReturnType<typeof getPrestigeText>): strin
 
 function CooldownBadge({ end, t }: { end: Date; t: ReturnType<typeof getPrestigeText> }) {
   return (
-    <span className="ml-2 rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+    <span className="ml-1 rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
       {formatCooldown(end, t)}
     </span>
   )

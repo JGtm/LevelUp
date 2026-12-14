@@ -66,6 +66,7 @@ const ready = (over: Partial<AscensionProfile> = {}): AscensionProfile => ({
   session_curve: [{ rank: 1, fda: 3 }],
   strengths: [{ kind: 'level', label: 'FDA moyenne', measure_key: 'fda', value: 6, reference: 5 }],
   to_improve: [],
+  levers: [],
   type: { key: 'slayer', label: 'Tireur' },
   window: { film_matches: 10, from: '2026-01-01', matches: 40, to: '2026-03-01', widened: false },
   ...over,
@@ -129,6 +130,67 @@ describe('AscensionProfilTab', () => {
     expect(screen.getByTestId('profil-strengths')).toHaveTextContent('FDA moyenne')
     expect(screen.getByTestId('session-chart')).toBeInTheDocument()
     expect(screen.queryByTestId('profil-widened')).not.toBeInTheDocument()
+  })
+
+  it('profil sans mesure sous les seuils : les leviers de la note remplissent le bloc à travailler', () => {
+    query.data = ready({
+      levers: [
+        {
+          key: 'kills_vs_expected',
+          label: 'Frags attendus',
+          gain: 3.2,
+          matches: 12,
+          sub_levers: [
+            { key: 'first_blood_balance', label: 'Premier sang', dimension: 'duels', value: 1.5, reference: 2.5, position: 12 },
+          ],
+        },
+        { key: 'deaths_vs_expected', label: 'Morts attendues', gain: 2.1, matches: 1, sub_levers: [] },
+        { key: 'win_factor', label: 'Victoires', gain: 1.4, sub_levers: [] },
+      ],
+    })
+    render(<AscensionProfilTab />)
+    const block = screen.getByTestId('profil-to-work')
+    expect(block).toHaveTextContent('Levier vers Platine')
+    expect(block).toHaveTextContent('Frags attendus')
+    expect(block).toHaveTextContent('+3,2 pts par match')
+    expect(block).toHaveTextContent('environ 12 matchs')
+    expect(block).toHaveTextContent('environ 1 match')
+    expect(block).not.toHaveTextContent('Victoires')
+    const subs = screen.getByTestId('profil-sub-levers-kills_vs_expected')
+    expect(subs).toHaveTextContent('Premier sang')
+    expect(subs).toHaveTextContent('autres joueurs')
+    expect(screen.queryByTestId('profil-sub-levers-deaths_vs_expected')).not.toBeInTheDocument()
+    expect(block).not.toHaveTextContent(/Aucun point à travailler/)
+  })
+
+  it('une mesure classée sous un levier affiché n est pas répétée dans la liste du bas', () => {
+    query.data = ready({
+      to_improve: [
+        { kind: 'level', label: 'Premier sang', measure_key: 'first_blood_balance', value: 1.5, reference: 2.5 },
+        { kind: 'level', label: 'Assistances', measure_key: 'assists', value: 1, reference: 2 },
+      ],
+      levers: [
+        {
+          key: 'kills_vs_expected',
+          label: 'Frags attendus',
+          gain: 3.2,
+          sub_levers: [
+            { key: 'first_blood_balance', label: 'Premier sang', dimension: 'duels', value: 1.5, reference: 2.5, position: 12, to_improve_kind: 'level' },
+          ],
+        },
+      ],
+    })
+    render(<AscensionProfilTab />)
+    const block = screen.getByTestId('profil-to-work')
+    expect(screen.getByTestId('profil-sub-levers-kills_vs_expected')).toHaveTextContent('Premier sang')
+    expect(block.textContent?.match(/Premier sang/g)).toHaveLength(1)
+    expect(block).toHaveTextContent('Assistances')
+  })
+
+  it('sans levier ni mesure à travailler : l état vide reste', () => {
+    query.data = ready()
+    render(<AscensionProfilTab />)
+    expect(screen.getByTestId('profil-to-work')).toHaveTextContent('Aucun point à travailler')
   })
 
   it('signale une période élargie et omet la courbe absente', () => {

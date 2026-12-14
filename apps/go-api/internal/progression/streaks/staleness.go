@@ -35,5 +35,5 @@ func (s Streak) StaleBreak(now time.Time) (time.Time, bool) {
 	if elapsed <= MaxMissedBuckets {
 		return time.Time{}, false
 	}
-	return nextBucketStart(BucketStart(ref, s.Type), s.Type), true
+	return firstBucketAfter(ref, s.Type), true
 }

@@ -9860,6 +9860,9 @@ components:
           type: string
         label:
           type: string
+        matches:
+          format: int64
+          type: integer
       required:
         - key
         - label
@@ -10290,6 +10293,31 @@ components:
         - key
         - label
       type: object
+    AscensionLever:
+      additionalProperties: false
+      properties:
+        gain:
+          format: double
+          type: number
+        key:
+          type: string
+        label:
+          type: string
+        matches:
+          format: int64
+          type: integer
+        sub_levers:
+          items:
+            $ref: '#/components/schemas/AscensionSubLever'
+          type:
+            - array
+            - "null"
+      required:
+        - key
+        - label
+        - gain
+        - sub_levers
+      type: object
     AscensionMeasure:
       additionalProperties: false
       properties:
@@ -10431,6 +10459,12 @@ components:
             - "null"
         enough_data:
           type: boolean
+        levers:
+          items:
+            $ref: '#/components/schemas/AscensionLever'
+          type:
+            - array
+            - "null"
         next_tier:
           $ref: '#/components/schemas/AscensionNextTier'
         next_tier_ranked:
@@ -10479,6 +10513,7 @@ components:
         - dimensions
         - strengths
         - to_improve
+        - levers
         - contexts
         - session_curve
         - dimension_history
@@ -10592,6 +10627,33 @@ components:
       required:
         - rank
         - fda
+      type: object
+    AscensionSubLever:
+      additionalProperties: false
+      properties:
+        dimension:
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+        position:
+          format: double
+          type: number
+        reference:
+          format: double
+          type: number
+        to_improve_kind:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - key
+        - label
+        - dimension
+        - value
+        - position
       type: object
     AscensionTierRef:
       additionalProperties: false

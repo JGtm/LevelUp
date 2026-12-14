@@ -120,13 +120,15 @@ func (e *Evaluator) evaluateOne(ctx context.Context, input EvaluateInput, st Str
 	}
 
 	// Parcours des buckets de (ref + 1) à (bucket de now) inclus.
-	increments, missed := walkBuckets(input.Matches, ref, now, st, threshold)
+	increments, missed, firstMissed := walkBuckets(input.Matches, ref, now, st, threshold)
 
 	// Application des shields si buckets manqués.
 	if missed > 0 {
 		if !TryConsume(current, missed) {
 			current.Status = StreakStatusBroken
-			bt := now
+			// Date de coupure = début de la première période manquée, jamais l'instant de la
+			// synchronisation : la même date que celle de la lecture d'une série périmée (StaleBreak).
+			bt := firstMissed
 			current.BrokenAt = &bt
 			if err := e.repo.Upsert(ctx, *current); err != nil {
 				return EvaluationResult{}, err
@@ -178,24 +180,31 @@ func (e *Evaluator) evaluateOne(ctx context.Context, input EvaluateInput, st Str
 // le break est total et increments deviennent inutiles (rebranchement
 // downstream de cette fonction).
 //
-// Cas particulier : si ref est dans le même bucket que now, retourne (0, 0).
-func walkBuckets(matches []MatchActivity, ref, now time.Time, st StreakType, threshold float64) (increments, missed int) {
-	refBucketStart := BucketStart(ref, st)
+// firstMissed est le début de la première période manquée (zéro sans période manquée).
+//
+// Cas particulier : si ref est dans le même bucket que now, retourne (0, 0, zéro).
+func walkBuckets(matches []MatchActivity, ref, now time.Time, st StreakType, threshold float64) (increments, missed int, firstMissed time.Time) {
 	nowBucketStart := BucketStart(now, st)
-	if !nowBucketStart.After(refBucketStart) {
-		return 0, 0
-	}
-
-	cur := nextBucketStart(refBucketStart, st)
+	cur := firstBucketAfter(ref, st)
 	for !cur.After(nowBucketStart) {
 		if IsBucketSatisfied(matches, cur, BucketEnd(cur, st), st, threshold) {
 			increments++
 		} else {
+			if missed == 0 {
+				firstMissed = cur
+			}
 			missed++
 		}
 		cur = nextBucketStart(cur, st)
 	}
-	return increments, missed
+	return increments, missed, firstMissed
+}
+
+// firstBucketAfter retourne le début de la première période qui suit celle de `ref` : la première que
+// l'évaluateur peut juger manquée. Source unique de la date de coupure d'une série (évaluateur et lecture
+// d'une série périmée, StaleBreak).
+func firstBucketAfter(ref time.Time, st StreakType) time.Time {
+	return nextBucketStart(BucketStart(ref, st), st)
 }
 
 // nextBucketStart retourne le début du bucket suivant celui contenant t.

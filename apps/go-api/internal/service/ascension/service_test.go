@@ -12,6 +12,7 @@ import (
 	"levelup/go-api/internal/analysis/narrative"
 	"levelup/go-api/internal/analysis/playerdims"
 	"levelup/go-api/internal/ctxkeys"
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/canonical"
 	"levelup/go-api/internal/i18n"
@@ -34,6 +35,8 @@ type fakeDims struct {
 	boundIDs  []string
 	rankedIDs []string
 	csr       *port.RankedCSR
+	// comps remplace les composantes de la note servies ; nil : le jeu par défaut.
+	comps []port.ProfileComponentAggregate
 	// kind donne la nature du match d'indice i ; nil : aucune nature connue.
 	kind func(i int) playerdims.MatchKind
 	// times remplace les instants réguliers : le match d'indice i commence à times[i] (n = len(times)).
@@ -141,6 +144,9 @@ func (f *fakeDims) LatestLUSR(context.Context) (port.ProfileLUSR, error) {
 
 func (f *fakeDims) LUSRComponentsForMatches(_ context.Context, ids []string) ([]port.ProfileComponentAggregate, error) {
 	f.boundIDs = ids
+	if f.comps != nil {
+		return f.comps, nil
+	}
 	f64 := func(v float64) *float64 { return &v }
 	return []port.ProfileComponentAggregate{
 		{Name: "kills_vs_expected", Avg: f64(0.4), Top20: f64(0.8), N: 30},
@@ -353,4 +359,140 @@ func TestProfile_GainDeComposanteEnPointsDeNote(t *testing.T) {
 		}
 	}
 	t.Fatal("composante kills_vs_expected absente")
+}
+
+// Les huit composantes de la note sont candidates au levier : le palier n'en montre que trois, les leviers
+// les classent toutes par gain décroissant.
+func TestProfile_LesHuitComposantesSontCandidatesAuLevier(t *testing.T) {
+	f64 := func(v float64) *float64 { return &v }
+	var comps []port.ProfileComponentAggregate
+	for name, w := range skill.CompositeWeights {
+		comps = append(comps, port.ProfileComponentAggregate{Name: name, Avg: f64(0.4), Top20: f64(0.4 + w), N: 30})
+	}
+	f := &fakeDims{n: 40, mu: skill.SkillTiers[2].MinRating + 1, lusrN: 50, comps: comps}
+	got, err := newService(f).Profile(frCtx(), "joueur", "90d", testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.NextTier.Components) != maxTierComponents {
+		t.Fatalf("le palier montre %d composantes, attendu %d", len(got.NextTier.Components), maxTierComponents)
+	}
+	if len(got.Levers) != len(skill.CompositeWeights) {
+		t.Fatalf("leviers = %d, attendu les %d composantes de la note", len(got.Levers), len(skill.CompositeWeights))
+	}
+	if got.Levers[0].Key != skill.MetricKeyKillsVsExpected || got.Levers[1].Key != skill.MetricKeyDeathsVsExpected {
+		t.Errorf("ordre = %s puis %s, attendu kills_vs_expected puis deaths_vs_expected (poids 0,27 et 0,24)",
+			got.Levers[0].Key, got.Levers[1].Key)
+	}
+	for i := 1; i < len(got.Levers); i++ {
+		if got.Levers[i].Gain > got.Levers[i-1].Gain {
+			t.Fatalf("leviers non triés par gain : %+v", got.Levers)
+		}
+	}
+	top := got.Levers[0]
+	if top.Matches == nil || *top.Matches < 1 || float64(*top.Matches)*top.Gain < got.NextTier.Gap {
+		t.Errorf("matchs = %v pour un écart de %v à %v par match : arrondi au supérieur attendu", top.Matches, got.NextTier.Gap, top.Gain)
+	}
+}
+
+func TestProfile_SansNoteFiableAucunLevier(t *testing.T) {
+	f := &fakeDims{n: 40, mu: skill.SkillTiers[2].MinRating + 1, lusrN: 3}
+	got, err := newService(f).Profile(frCtx(), "joueur", "90d", testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Levers == nil || len(got.Levers) != 0 {
+		t.Fatalf("leviers = %#v, attendu une liste vide", got.Levers)
+	}
+}
+
+func TestMatchesToGap(t *testing.T) {
+	if n := matchesToGap(10, 3); n == nil || *n != 4 {
+		t.Errorf("10 / 3 = %v, attendu 4 (arrondi au supérieur)", n)
+	}
+	if matchesToGap(10, 0) != nil || matchesToGap(0, 1) != nil {
+		t.Error("sans gain positif ou sans écart, le nombre de matchs ne se calcule pas")
+	}
+}
+
+// Le levier porte les mesures du profil qui le servent, positionnées sous le seuil de point fort : ici les
+// assistances (position 0) servent le facteur de victoire ; la précision, point fort, ne sert aucun levier.
+func TestProfile_LesLeviersPortentLeursSousLeviers(t *testing.T) {
+	f := &fakeDims{n: 40, mu: skill.SkillTiers[2].MinRating + 1, lusrN: 50}
+	got, err := newService(f).Profile(frCtx(), "joueur", "90d", testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var win, kills *domain.AscensionLever
+	for i := range got.Levers {
+		switch got.Levers[i].Key {
+		case skill.MetricKeyWinFactor:
+			win = &got.Levers[i]
+		case skill.MetricKeyKillsVsExpected:
+			kills = &got.Levers[i]
+		}
+	}
+	if win == nil || kills == nil {
+		t.Fatalf("leviers = %+v", got.Levers)
+	}
+	if len(win.SubLevers) != 1 {
+		t.Fatalf("sous-leviers du facteur de victoire = %+v, attendu les assistances seules", win.SubLevers)
+	}
+	s := win.SubLevers[0]
+	if s.Key != playerdims.MeasureAssists || s.Label == "" || s.Dimension != "teamplay" || s.Position != 0 || s.Reference == nil {
+		t.Errorf("sous-levier = %+v", s)
+	}
+	if kills.SubLevers == nil || len(kills.SubLevers) != 0 {
+		t.Errorf("levier sans mesure positionnée : liste vide attendue, reçu %#v", kills.SubLevers)
+	}
+}
+
+func TestSubLeversOf_TriParPositionCroissanteEtPlafond(t *testing.T) {
+	pos := func(v float64) *float64 { return &v }
+	meas := func(key string, p *float64) playerdims.Measure {
+		return playerdims.Measure{Def: playerdims.MeasureDef{Key: key}, Position: p}
+	}
+	prof := playerdims.Profile{Dimensions: []playerdims.Dimension{{Key: playerdims.DimDuels, Measures: []playerdims.Measure{
+		meas(playerdims.MeasureFirstBloodBalance, pos(40)),
+		meas(playerdims.MeasureShieldlessKills, pos(10)),
+		meas(playerdims.MeasureRevengeKills, pos(playerdims.StrengthThreshold)), // point fort : pas de marge
+		meas(playerdims.MeasurePreparedKillShare, pos(30)),
+		meas(playerdims.MeasurePowerWeaponsTaken, pos(20)),
+		meas(playerdims.MeasureBonusTaken, nil),  // sans position
+		meas(playerdims.MeasureAccuracy, pos(1)), // sert un autre levier
+	}}}}
+	got := subLeversOf(skill.MetricKeyKillsVsExpected, prof, "fr")
+	want := []string{playerdims.MeasureShieldlessKills, playerdims.MeasurePowerWeaponsTaken, playerdims.MeasurePreparedKillShare}
+	if len(got) != len(want) {
+		t.Fatalf("sous-leviers = %+v, attendu %v", got, want)
+	}
+	for i, k := range want {
+		if got[i].Key != k {
+			t.Errorf("rang %d = %s, attendu %s", i, got[i].Key, k)
+		}
+	}
+	if none := subLeversOf(skill.MetricKeyMedalExploit, prof, "fr"); none == nil || len(none) != 0 {
+		t.Errorf("levier sans sous-levier : liste vide non nulle attendue, reçu %#v", none)
+	}
+}
+
+// Une mesure que les seuils classent « à travailler » passe avant une non classée, même mieux positionnée, et
+// porte son genre.
+func TestSubLeversOf_LaMesureClasseParLesSeuilsPasseAvant(t *testing.T) {
+	pos := func(v float64) *float64 { return &v }
+	meas := func(key string, p float64) playerdims.Measure {
+		return playerdims.Measure{Def: playerdims.MeasureDef{Key: key}, Position: pos(p)}
+	}
+	flagged := meas(playerdims.MeasureRevengeKills, 30)
+	prof := playerdims.Profile{
+		Dimensions: []playerdims.Dimension{{Key: playerdims.DimDuels, Measures: []playerdims.Measure{
+			meas(playerdims.MeasureShieldlessKills, 10), flagged, meas(playerdims.MeasureFirstBloodBalance, 20),
+		}}},
+		ToImprove: []playerdims.Highlight{{Measure: flagged, Kind: playerdims.HighlightTrend}},
+	}
+	got := subLeversOf(skill.MetricKeyKillsVsExpected, prof, "fr")
+	if len(got) != 3 || got[0].Key != playerdims.MeasureRevengeKills || got[0].ToImproveKind != "trend" ||
+		got[1].Key != playerdims.MeasureShieldlessKills || got[1].ToImproveKind != "" {
+		t.Fatalf("sous-leviers = %+v, attendu la mesure classée d'abord", got)
+	}
 }

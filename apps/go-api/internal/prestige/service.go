@@ -74,6 +74,7 @@ type Service interface {
 	ListArcPresets(ctx context.Context, userID, titleSlug string) ([]PresetArc, error)
 	// AdoptPresetArc matérialise un arc preset pour le joueur : crée l'arc
 	// (IsPreset=true) + un objectif par étape (depuis le template + palier cible).
+	// Toutes les étapes sont créées, sinon l'adoption est refusée (ErrInvalidInput).
 	AdoptPresetArc(ctx context.Context, userID, titleSlug, presetID string) (Arc, error)
 
 	// Escouade
@@ -201,6 +202,10 @@ type CreateChallengeRequest struct {
 	// (manuel, défaut si vide) | "pilot_mode" | "coach" (issu d'une
 	// acceptance coach_advisor proposal, cf. ADR 0020).
 	Source string
+	// SkipCooldown dispense la création de la période de repos de la métrique. Réservé à l'adoption
+	// d'un arc prédéfini, dont toutes les étapes doivent exister ; les objectifs libres et le mode
+	// pilote la respectent toujours.
+	SkipCooldown bool
 }
 
 // UpdateChallengePatch décrit une édition partielle d'un défi.
@@ -370,8 +375,10 @@ func (s *service) CreateChallenge(ctx context.Context, req CreateChallengeReques
 
 	// Cooldown anti-farming (tous modes) : refuse de recréer un défi sur une
 	// métrique dont un défi précédent a été abandonné/expiré récemment.
-	if err := s.checkCooldown(ctx, req, now); err != nil {
-		return Challenge{}, err
+	if !req.SkipCooldown {
+		if err := s.checkCooldown(ctx, req, now); err != nil {
+			return Challenge{}, err
+		}
 	}
 
 	// Calculer la baseline et le palier.

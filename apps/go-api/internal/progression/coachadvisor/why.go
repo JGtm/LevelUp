@@ -22,6 +22,8 @@ const (
 	reasonParamMeasureReference = "measure_reference"
 	reasonParamMeasurePosition  = "measure_position"
 	reasonParamMeasureKind      = "measure_kind"
+	// reasonParamLever : la composante de la note qu'une proposition née d'un sous-levier sert.
+	reasonParamLever = "lever_key"
 )
 
 // setParams range la mesure dans les paramètres de motif d'une proposition.
@@ -59,6 +61,17 @@ func MeasureFromParams(reasonParams string) (MeasureRef, bool) {
 	}, true
 }
 
+// leverFromParams relit la composante de la note servie par la proposition ; vide sans sous-levier.
+func leverFromParams(reasonParams string) string {
+	var raw struct {
+		Lever string `json:"lever_key"`
+	}
+	if err := json.Unmarshal([]byte(reasonParams), &raw); err != nil {
+		return ""
+	}
+	return raw.Lever
+}
+
 // MeasureLabel rend le libellé de la mesure dans la langue `l`.
 func MeasureLabel(key string, l i18n.Locale) string {
 	return i18n.Msg(l, "ascension.measure."+key, nil)
@@ -69,7 +82,11 @@ func MeasureLabel(key string, l i18n.Locale) string {
 // née d'un signal du coach rend la phrase de ce signal. Vide quand rien ne se dit.
 func Why(p Proposal, l i18n.Locale) string {
 	if m, ok := MeasureFromParams(p.ReasonParams); ok {
-		return whyMeasure(m, l)
+		why := whyMeasure(m, l)
+		if lever := leverFromParams(p.ReasonParams); lever != "" {
+			why += " " + i18n.Msg(l, "coach.why.serves_lever", i18n.Params{"lever": i18n.Msg(l, "ascension.component."+lever, nil)})
+		}
+		return why
 	}
 	if p.Kind == ProposalKindArc {
 		if resolved, err := ResolveReasonParams(p.ReasonParams, l); err == nil {
@@ -81,7 +98,7 @@ func Why(p Proposal, l i18n.Locale) string {
 		return ""
 	}
 	switch p.SourceSignal {
-	case SignalLOWESSSoftNegative, SignalCombatPatternActive, SignalCombatPatternDiscreet,
+	case SignalNoteLever, SignalLOWESSSoftNegative, SignalCombatPatternActive, SignalCombatPatternDiscreet,
 		SignalCombatPatternFragile, SignalRecordApproach, SignalMilestoneApproach:
 		return i18n.Msg(l, "coach.why.signal."+string(p.SourceSignal), nil)
 	}

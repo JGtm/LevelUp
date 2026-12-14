@@ -111,11 +111,26 @@ func (s *service) GenerateProposals(ctx context.Context, in GenerateInput) ([]Pr
 func (s *service) resolveSignalsToTemplates(ctx context.Context, in GenerateInput, catalog []prestige.Template) []templateChoice {
 	out := make([]templateChoice, 0, len(in.Signals))
 	for _, sig := range in.Signals {
-		if c, ok := s.resolveSignal(ctx, in, catalog, sig); ok {
+		if c, ok := s.resolveLever(ctx, in, catalog, sig); ok {
 			out = append(out, c)
 		}
 	}
 	return out
+}
+
+// resolveLever résout un signal ; un signal de levier essaie d'abord ses sous-leviers, dans l'ordre servi, puis
+// retombe sur le levier lui-même quand il a une métrique d'objectif. Un signal sans sous-levier se résout
+// comme tel.
+func (s *service) resolveLever(ctx context.Context, in GenerateInput, catalog []prestige.Template, sig Signal) (templateChoice, bool) {
+	for _, sub := range sig.Subs {
+		if c, ok := s.resolveSignal(ctx, in, catalog, sub); ok {
+			return c, true
+		}
+	}
+	if sig.Metric == "" {
+		return templateChoice{}, false
+	}
+	return s.resolveSignal(ctx, in, catalog, sig)
 }
 
 // resolveSignal résout un signal en templateChoice : le meilleur modèle du catalogue dont la
@@ -222,6 +237,9 @@ func (s *service) buildChallengeProposal(in GenerateInput, c templateChoice) Pro
 		paramsMap[reasonParamTarget] = c.target
 	}
 	c.signal.Measure.setParams(paramsMap)
+	if c.signal.Lever != "" {
+		paramsMap[reasonParamLever] = c.signal.Lever
+	}
 	params, _ := json.Marshal(paramsMap)
 	return Proposal{
 		ID:            s.deps.IDGen(),

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math"
 	"sort"
 
 	"levelup/go-api/internal/domain"
@@ -36,20 +37,22 @@ func nextTierOf(mu float64) (next domain.AscensionTierRef, ok bool, labels func(
 }
 
 // nextTier rend le prochain palier de la note LUSR et les composantes où le joueur gagnerait le plus en
-// égalant le haut de ses propres résultats de la fenêtre. Sans note fiable ou au sommet : nil. La note LUSR
-// seule est servie : la route n'a pas de filtre de liste de parties, le rang CSR n'est donc pas proposé.
-func (s *Service) nextTier(ctx context.Context, sc Scope, windowIDs []string, loc i18n.Locale) *domain.AscensionNextTier {
+// égalant le haut de ses propres résultats de la fenêtre (les maxTierComponents premières, dans le palier),
+// puis les leviers : toutes les composantes à gain, du plus gros au plus petit, dont les deux premières sont
+// le levier principal et le deuxième. Sans note fiable ou au sommet : nil. La note LUSR seule est servie : la
+// route n'a pas de filtre de liste de parties, le rang CSR n'est donc pas proposé.
+func (s *Service) nextTier(ctx context.Context, sc Scope, windowIDs []string, loc i18n.Locale) (*domain.AscensionNextTier, []domain.AscensionComponentGain) {
 	lusr, err := sc.Dims.LatestLUSR(ctx)
 	if err != nil {
 		slog.WarnContext(ctx, "ascension: note LUSR illisible", "err", err)
-		return nil
+		return nil, nil
 	}
 	if lusr.MatchesCount < skill.MinMatchesForRating {
-		return nil
+		return nil, nil
 	}
 	next, ok, labels := nextTierOf(lusr.Mu)
 	if !ok {
-		return nil
+		return nil, nil
 	}
 	var cur domain.AscensionTierRef
 	cur.Label, next.Label = labels(loc)
@@ -61,22 +64,37 @@ func (s *Service) nextTier(ctx context.Context, sc Scope, windowIDs []string, lo
 	aggs, err := sc.Dims.LUSRComponentsForMatches(ctx, windowIDs)
 	if err != nil {
 		slog.WarnContext(ctx, "ascension: composantes LUSR illisibles", "err", err)
-		return out
+		return out, nil
 	}
+	var gains []domain.AscensionComponentGain
 	for _, a := range aggs {
 		w, known := skill.CompositeWeights[a.Name]
 		if !known || a.Avg == nil || a.Top20 == nil || *a.Top20 <= *a.Avg {
 			continue
 		}
-		out.Components = append(out.Components, domain.AscensionComponentGain{
-			Key: a.Name, Label: i18n.Msg(loc, "ascension.component."+a.Name, nil), Gain: ratingGain(w, *a.Top20-*a.Avg),
+		g := ratingGain(w, *a.Top20-*a.Avg)
+		gains = append(gains, domain.AscensionComponentGain{
+			Key: a.Name, Label: i18n.Msg(loc, "ascension.component."+a.Name, nil), Gain: g, Matches: matchesToGap(out.Gap, g),
 		})
 	}
-	sort.SliceStable(out.Components, func(i, j int) bool { return out.Components[i].Gain > out.Components[j].Gain })
-	if len(out.Components) > maxTierComponents {
-		out.Components = out.Components[:maxTierComponents]
+	sort.SliceStable(gains, func(i, j int) bool {
+		if gains[i].Gain != gains[j].Gain {
+			return gains[i].Gain > gains[j].Gain
+		}
+		return gains[i].Key < gains[j].Key
+	})
+	out.Components = gains[:min(len(gains), maxTierComponents)]
+	return out, gains
+}
+
+// matchesToGap rend le nombre de matchs qu'il faut, au gain par match donné, pour combler l'écart au palier
+// suivant (arrondi au supérieur). Nil sans gain positif ou sans écart : le nombre ne se calcule pas honnêtement.
+func matchesToGap(gap, gain float64) *int {
+	if gain <= 0 || gap <= 0 {
+		return nil
 	}
-	return out
+	n := int(math.Ceil(gap / gain))
+	return &n
 }
 
 // ratingGain convertit un écart de composante (échelle [0,1]) en points de note par match : le composite est

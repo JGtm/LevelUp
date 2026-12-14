@@ -92,6 +92,7 @@ func (s *Service) ProfileInScope(ctx context.Context, playerSlug, window, scope 
 		Dimensions:   []domain.AscensionDimension{},
 		Strengths:    []domain.AscensionHighlight{},
 		ToImprove:    []domain.AscensionHighlight{},
+		Levers:       []domain.AscensionLever{},
 		Contexts:     []domain.AscensionContext{},
 		SessionCurve: []domain.AscensionSessionPoint{},
 
@@ -115,7 +116,11 @@ func (s *Service) ProfileInScope(ctx context.Context, playerSlug, window, scope 
 	renderHistory(out, prof, playerdims.History(in, sel.Range, playerdims.HistorySliceCount(kind, len(sel.Matches))), loc)
 	out.WeaponRanges = s.weaponRanges(ctx, sc, matchIDs(sel.Matches, nil), loc)
 	tierIDs := matchIDs(selAll.Matches, nil)
-	out.NextTier = s.nextTier(ctx, sc, tierIDs, loc)
+	var levers []domain.AscensionComponentGain
+	out.NextTier, levers = s.nextTier(ctx, sc, tierIDs, loc)
+	if levers != nil {
+		out.Levers = withSubLevers(levers, prof, loc)
+	}
 	out.NextTierRanked = s.nextRankedTier(ctx, sc, tierIDs, loc)
 	s.addPatterns(ctx, sc, sel, out, loc)
 	return out, nil
