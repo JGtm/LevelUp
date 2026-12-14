@@ -73,10 +73,12 @@ describe('SquadObjectiveSection', () => {
     const carte = within(section).getByTestId('objective-kills')
     expect(carte).toHaveTextContent('Éliminations liées à l’objectif, par match à objectif')
     expect(screen.getByTestId('objective-fil').compareDocumentPosition(carte) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(carte).getByTestId('objective-kills-totals')).toHaveTextContent('5')
+    // Le graphe seul : la part de chaque joueur se lit dans les fiches « Répartition de l'objectif dans l'escouade ».
+    expect(within(carte).queryByTestId('objective-kills-totals')).toBeNull()
+    expect(carte).not.toHaveTextContent('Par match à objectif')
   })
 
-  it('éliminations mesurées à zéro, aucune feuille d’objectif publiée : la carte dit « 0 par match à objectif », pas le constat « aucun match à objectif »', async () => {
+  it('éliminations mesurées à zéro, aucune feuille d’objectif publiée : la carte (graphe seul) reste, pas le constat « aucun match à objectif »', async () => {
     const b = block0709()
     renderSection({
       ...b,
@@ -89,8 +91,8 @@ describe('SquadObjectiveSection', () => {
       ],
     })
     const section = screen.getByTestId('squad-objective-section')
-    expect(within(section).getByTestId('objective-kills-totals')).toHaveTextContent('2 matchs à objectif')
-    expect(within(section).getByTestId('objective-kills-totals')).toHaveTextContent('0')
+    expect(within(section).getByTestId('objective-kills')).toHaveTextContent('Éliminations liées à l’objectif, par match à objectif')
+    expect(within(section).queryByTestId('objective-kills-totals')).toBeNull()
     expect(screen.queryByTestId('squad-objective-empty')).toBeNull()
     expect(screen.queryByTestId('objective-kills-empty')).toBeNull()
   })

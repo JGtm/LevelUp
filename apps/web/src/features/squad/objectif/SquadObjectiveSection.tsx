@@ -7,7 +7,8 @@
  *      par famille de mode, posés à même la section, légende dessous | « Rapport de force au fil
  *      de la session », côte à côte (« Rapport de force, soirée après soirée » est dans la section
  *      « Soirées précédentes », `SquadPreviousSessionsSection`) ;
- *      puis « Éliminations liées à l'objectif, par match à objectif » (`ObjectiveKillsCard`, calcul serveur) ;
+ *      puis « Éliminations liées à l'objectif, par match à objectif » (`ObjectiveKillsCard`, calcul serveur), le
+ *      graphe seul : la part de chaque joueur se lit dans les fiches de la section suivante ;
  *   2. « Répartition de l'objectif dans l'escouade » (aide sur l'intertitre) : une fiche par
  *      joueur de l'escouade, à même la section comme les médailles. Pas de fiche du reste du camp.
  *
@@ -117,7 +118,7 @@ export function SquadObjectiveSection({
         ) : (
           gap && <ScopeEmptyCard kind={gap} locale={locale} testId="squad-objective-empty" />
         )}
-        {(measured || killsKnown) && <ObjectiveKillsCard block={b} playerName={playerNameOf} locale={locale} />}
+        {(measured || killsKnown) && <ObjectiveKillsCard block={b} playerName={playerNameOf} locale={locale} playerTotals={false} />}
       </section>
       <section className="space-y-2" data-testid="squad-objective-sheets-section">
         <SectionTitle className="flex items-center gap-1.5">
