@@ -4,7 +4,9 @@
  * `block.objective_kills` (calcul serveur, jamais refait ici).
  *
  * Pleine page : une barre par joueur et par match à objectif, légende en pied de carte (un joueur seul : la
- * légende se tait), puis les tuiles de cumul de chaque joueur (six totaux, aides sur le VIP à part).
+ * légende se tait), puis, si `playerTotals` le demande, la moyenne et les tuiles de cumul de chaque joueur (six
+ * totaux, aides sur le VIP à part). L'Escouade s'en passe : ses fiches « Répartition de l'objectif dans
+ * l'escouade » disent déjà la part de chacun.
  * Sans match mesuré, la carte garde son titre et le dit dans un bloc en pointillé.
  */
 import { useCallback, useMemo } from 'react'
@@ -30,9 +32,11 @@ interface Props {
   /** Le nom d'un joueur du bloc (gamertag) ; vide : un repli est choisi. */
   playerName: (xuid: string) => string
   locale: Locale
+  /** Sous le graphe, la moyenne et les tuiles de cumul de chaque joueur (défaut : affichées). */
+  playerTotals?: boolean
 }
 
-export function ObjectiveKillsCard({ block, playerName, locale }: Props) {
+export function ObjectiveKillsCard({ block, playerName, locale, playerTotals = true }: Props) {
   const t = OBJECTIVE_KILLS_TEXT[locale]
   const model = useMemo(() => buildObjectiveKillsModel(block), [block])
   const nameOf = useCallback((xuid: string) => playerName(xuid) || xuid, [playerName])
@@ -87,7 +91,7 @@ export function ObjectiveKillsCard({ block, playerName, locale }: Props) {
         buildOption={buildOption}
         legend={legend}
       />
-      <KillsTotals model={model} nameOf={nameOf} num={num} t={t} locale={locale} />
+      {playerTotals && <KillsTotals model={model} nameOf={nameOf} num={num} t={t} locale={locale} />}
     </div>
   )
 }
