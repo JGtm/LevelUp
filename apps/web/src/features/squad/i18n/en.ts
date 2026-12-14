@@ -325,9 +325,6 @@ export const EN_TEXT = {
     environment: 'Fall, environment',
     killsShare: (kills, sharePct) => `${kills} kill${kills > 1 ? 's' : ''} (${sharePct}% of theirs)`,
   },
-  precision: {
-    weaponListLabel: 'Weapon',
-  },
   killMechanics: {
     title: 'Kill mechanics',
     labels: { assassination: 'Assassinations', ground_pound: 'Ground Pounds', shoulder_bash: 'Shoulder Bashes' },

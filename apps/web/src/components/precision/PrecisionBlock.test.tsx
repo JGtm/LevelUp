@@ -292,7 +292,7 @@ describe('Z17 — légende', () => {
       'Manqué',
     ])
     const el = screen.getByTestId('precision-legend')
-    expect(el.className).toContain('justify-center')
+    expect(el.querySelector('[data-legend-key]')?.parentElement?.className).toContain('justify-center')
     expect(el.className).toContain('border-t')
   })
 
@@ -539,3 +539,4 @@ describe('cadre pointillé et pied', () => {
     expect(screen.getByTestId('precision-footnote').textContent).toBe('Streets : film incomplet.')
   })
 })
+

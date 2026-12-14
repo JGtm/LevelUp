@@ -1,20 +1,20 @@
 /**
- * Logique du bloc « Précision » d'Escouade : C17 (une ligne par joueur, liste « Arme », deux sortes de
+ * Logique du bloc « Précision » d'Escouade : C17 (une fiche par joueur, lignes par rôle alignées, deux sortes de
  * lignes grisées) et contexte de l'en-tête (C22).
  */
 import { describe, expect, it } from 'vitest'
 import type { SquadPrecision } from '@/lib/api/types'
+import { DEFAULT_PRECISION_SORT } from '@/components/precision/precisionBlock.logic'
 import {
   orderSquadPrecisionPlayers,
-  resolveWeaponChoice,
+  squadPrecisionColumns,
   squadPrecisionContext,
   squadPrecisionZonesCapable,
-  squadPrecisionRows,
-  squadWeaponOptions,
 } from './squadPrecision.logic'
 
-const line = (id: string | undefined, label: string, shots: number, hits: number) => ({
+const line = (id: string | undefined, label: string, shots: number, hits: number, weapon_role?: string) => ({
   weapon_id: id,
+  ...(weapon_role ? { weapon_role } : {}),
   label,
   shots,
   hits,
@@ -33,27 +33,11 @@ const block = (detail: string, weapons: ReturnType<typeof line>[], zonesCapable 
 const PRECISION: SquadPrecision = {
   weapons: [{ label: 'Toutes armes' }, { weapon_id: 'br75', label: 'BR75' }, { weapon_id: 'sidekick', label: 'Sidekick' }],
   players: [
-    { gamertag: 'Zed', match_count: 9, block: block('available', [line('br75', 'BR75', 200, 90)]) },
-    { gamertag: 'Main', match_count: 14, block: block('available', [line('br75', 'BR75', 212, 91), line('sidekick', 'Sidekick', 80, 30)]) },
+    { gamertag: 'Zed', match_count: 9, block: block('available', [line('br75', 'BR75', 200, 90, 'precision')]) },
+    { gamertag: 'Main', match_count: 14, block: block('available', [line('br75', 'BR75', 212, 91, 'precision'), line('mk50', 'MK50', 60, 20, 'precision'), line('sidekick', 'Sidekick', 80, 30, 'sidearm')]) },
     { gamertag: 'Inc', match_count: 5, block: block('incomplete', []) },
   ],
 }
-
-describe('squadWeaponOptions', () => {
-  it('« Toutes armes » (identifiant vide) puis les armes', () => {
-    expect(squadWeaponOptions(PRECISION)).toEqual([
-      { id: '', label: 'Toutes armes' },
-      { id: 'br75', label: 'BR75' },
-      { id: 'sidekick', label: 'Sidekick' },
-    ])
-    expect(squadWeaponOptions(null)).toEqual([])
-  })
-  it('un choix qui a disparu retombe sur « Toutes armes »', () => {
-    const options = squadWeaponOptions(PRECISION)
-    expect(resolveWeaponChoice(options, 'br75')).toBe('br75')
-    expect(resolveWeaponChoice(options, 'plasma')).toBe('')
-  })
-})
 
 describe('orderSquadPrecisionPlayers (C17)', () => {
   it('joueur principal d\'abord, ordre de l\'escouade, casse ignorée, inconnus à la fin', () => {
@@ -62,29 +46,43 @@ describe('orderSquadPrecisionPlayers (C17)', () => {
   })
 })
 
-describe('squadPrecisionRows (C17)', () => {
-  it('Toutes armes : une ligne par joueur sur son total, libellé gamertag, « 14 matchs » dessous, aucune ligne totale', () => {
-    const rows = squadPrecisionRows(PRECISION, '', ['Main', 'Zed', 'Inc'], 'fr')
-    expect(rows.map((r) => r.key)).toEqual(['Main', 'Zed', 'Inc'])
-    expect(rows.map((r) => r.label)).toEqual(['Main', 'Zed', 'Inc'])
-    expect(rows[0].sub).toBe('14 matchs')
-    expect(rows.every((r) => !r.off && r.line?.shots === 400)).toBe(true)
+describe('squadPrecisionColumns (C17)', () => {
+  const OPTS = { sort: DEFAULT_PRECISION_SORT, expanded: new Set<string>(), locale: 'fr' as const }
+  const columns = (open: string[] = []) =>
+    squadPrecisionColumns(PRECISION, ['Main', 'Zed', 'Inc'], { ...OPTS, expanded: new Set(open) })
+
+  it('une fiche par joueur dans l’ordre de l’escouade, « Toutes armes » avec « N matchs · X tirs » dessous', () => {
+    const cols = columns()
+    expect(cols.map((c) => c.gamertag)).toEqual(['Main', 'Zed', 'Inc'])
+    expect(cols.map((c) => c.total.key)).toEqual(['total', 'total', 'total'])
+    expect(cols[0].total.sub).toMatch(/^14 matchs · 400\s+tirs$/)
   })
-  it('arme choisie : la ligne de l\'arme dans le bloc du joueur', () => {
-    const rows = squadPrecisionRows(PRECISION, 'br75', ['Main', 'Zed', 'Inc'], 'fr')
-    expect(rows[0].line?.shots).toBe(212)
-    expect(rows[1].line?.shots).toBe(200)
+
+  it('mêmes rôles sur la même ligne dans chaque fiche, le rôle que le joueur n’a pas grisé « arme non utilisée »', () => {
+    const [main, zed, inc] = columns().map((c) => c.rows)
+    expect(main.map((r) => r.key)).toEqual(['role:precision', 'role:sidearm'])
+    expect(zed.map((r) => r.key)).toEqual(main.map((r) => r.key))
+    expect(zed.find((r) => r.key === 'role:sidearm')?.off).toBe('weapon_unused')
+    expect(inc.every((r) => r.off === 'film_incomplete')).toBe(true)
   })
-  it('joueur sans l\'arme : ligne grisée « arme non utilisée »', () => {
-    const rows = squadPrecisionRows(PRECISION, 'sidekick', ['Main', 'Zed', 'Inc'], 'fr')
-    expect(rows[1]).toMatchObject({ key: 'Zed', off: 'weapon_unused', sub: '9 matchs' })
+
+  it('un rôle déplié l’est dans toutes les fiches, mêmes armes sur la même ligne, arme absente grisée', () => {
+    const [main, zed] = columns(['role:precision']).map((c) => c.rows)
+    const kids = (rows: typeof main) => {
+      const row = rows.find((r) => r.key === 'role:precision')!
+      return row.off ? [] : (row.group?.children ?? [])
+    }
+    expect(kids(main).map((r) => r.key)).toEqual(['br75', 'mk50'])
+    expect(kids(zed).map((r) => r.key)).toEqual(['br75', 'mk50'])
+    expect(kids(zed)[1]).toMatchObject({ off: 'weapon_unused', indent: true })
   })
-  it('joueur sans film complet : ligne grisée « film incomplet »', () => {
-    const rows = squadPrecisionRows(PRECISION, 'br75', ['Main', 'Zed', 'Inc'], 'fr')
-    expect(rows[2]).toMatchObject({ key: 'Inc', off: 'film_incomplete' })
+
+  it('sans réponse : aucune fiche', () => {
+    expect(squadPrecisionColumns(null, [], OPTS)).toEqual([])
   })
-  it('anglais : « 14 matches »', () => {
-    expect(squadPrecisionRows(PRECISION, '', ['Main'], 'en')[0].sub).toBe('14 matches')
+
+  it('les lignes d’une fiche ne portent pas la classe d’un joueur', () => {
+    expect(columns()[0].total.weaponClass).toBeUndefined()
   })
 })
 

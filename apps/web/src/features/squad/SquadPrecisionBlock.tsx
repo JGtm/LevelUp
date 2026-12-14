@@ -1,59 +1,85 @@
 /**
- * SquadPrecisionBlock — le bloc « Précision » de l'Escouade : une ligne par joueur, la liste « Arme »
- * dans l'en-tête, le libellé de la période des filtres en contexte. Pas de tri (4.5).
+ * SquadPrecisionBlock — le bloc « Précision » de l'Escouade : une fiche par joueur, côte à côte (la coquille des
+ * fiches de médailles, `SquadPlayerSheet`, à l'encre du joueur). Chaque fiche porte « Toutes armes » (« N matchs · X
+ * tirs » dessous) puis une ligne par rôle d'arme, dépliable sur ses armes ; rôles et armes sont sur la même ligne
+ * dans toutes les fiches, grisés quand le joueur ne les a pas utilisés. Déplier un rôle le déplie dans toutes les
+ * fiches. Le tri et le contexte de période sont au-dessus des fiches, une seule légende dessous.
  *
- * Le choix de l'arme est un état d'affichage local ; les données arrivent par la réponse de la page
- * (`precision`), jamais par une requête propre au bloc.
+ * Les données arrivent par la réponse de la page (`precision`), jamais par une requête propre au bloc. Les fiches
+ * s'empilent en largeur étroite.
  */
-import { useMemo, useState } from 'react'
-import { PrecisionBlock } from '@/components/precision/PrecisionBlock'
-import { Select } from '@/components/ui/select'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { PrecisionCard } from '@/components/precision/PrecisionBlock'
+import { PrecisionRowList } from '@/components/precision/PrecisionRowList'
+import { PrecisionSortControl } from '@/components/precision/PrecisionSortControl'
+import { DEFAULT_PRECISION_SORT, type PrecisionSort } from '@/components/precision/precisionBlock.logic'
+import { toggleExpanded } from '@/components/precision/precisionRoles.logic'
 import type { SquadPrecision } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 import { useSquadFilterStore } from '@/stores/squadFilterStore'
-import type { SquadText } from './i18n'
-import {
-  resolveWeaponChoice,
-  squadPrecisionContext,
-  squadPrecisionZonesCapable,
-  squadPrecisionRows,
-  squadWeaponOptions,
-} from './squadPrecision.logic'
+import { SquadPlayerSheet, SquadSheetAvatar } from './SquadPlayerSheet'
+import { squadPrecisionColumns, squadPrecisionContext, squadPrecisionZonesCapable } from './squadPrecision.logic'
+
+/** Colonnes égales des fiches, sur la largeur de la page : une seule en dessous du seuil « sm », deux dessous « xl », une par joueur (4 au plus) au-delà. */
+const SHEETS_GRID_CLASS =
+  'grid grid-cols-1 gap-4 @grille-sm/page:grid-cols-2 @grille-xl/page:[grid-template-columns:repeat(var(--sheets),minmax(0,1fr))]'
 
 interface SquadPrecisionBlockProps {
   precision: SquadPrecision | null | undefined
-  /** Ordre de l'escouade : joueur principal d'abord, puis les coéquipiers. */
+  /** Ordre de l'escouade : joueur principal d'abord, puis les coéquipiers ; le premier range les lignes de tous. */
   playerOrder: readonly string[]
+  /** Encre d'un joueur, palette de la page (`useSquadPlayerPalette`). */
+  inkOf: (player: string) => string
+  /** Emblème d'un joueur quand la page le connaît ; sinon l'initiale à l'encre du joueur. */
+  emblemOf?: (player: string) => string | undefined
   locale: Locale
-  t: SquadText
 }
 
-export function SquadPrecisionBlock({ precision, playerOrder, locale, t }: SquadPrecisionBlockProps) {
-  const [choice, setChoice] = useState('')
+export function SquadPrecisionBlock({ precision, playerOrder, inkOf, emblemOf, locale }: SquadPrecisionBlockProps) {
+  const [sort, setSort] = useState<PrecisionSort>(DEFAULT_PRECISION_SORT)
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const filterContext = useSquadFilterStore((s) => s.filterContext)
-  const options = useMemo(() => squadWeaponOptions(precision), [precision])
-  const weaponId = resolveWeaponChoice(options, choice)
-  const rows = useMemo(
-    () => squadPrecisionRows(precision, weaponId, playerOrder, locale),
-    [precision, weaponId, playerOrder, locale],
+  const columns = useMemo(
+    () => squadPrecisionColumns(precision, playerOrder, { sort, expanded, locale }),
+    [precision, playerOrder, sort, expanded, locale],
   )
-  const context = squadPrecisionContext(filterContext, locale)
-  const tools =
-    options.length > 1 ? (
-      <Select
-        aria-label={t.precision.weaponListLabel}
-        value={weaponId}
-        className="w-auto font-normal"
-        onChange={(e) => setChoice(e.target.value)}
-      >
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
-      </Select>
-    ) : undefined
+  const onToggleGroup = (key: string) => setExpanded((open) => toggleExpanded(open, key))
   return (
-    <PrecisionBlock zonesCapable={squadPrecisionZonesCapable(precision)} rows={rows} context={context} tools={tools} />
+    <PrecisionCard
+      zonesCapable={squadPrecisionZonesCapable(precision)}
+      context={squadPrecisionContext(filterContext, locale)}
+      tools={<PrecisionSortControl value={sort} onChange={setSort} />}
+      legendRows={columns.flatMap((c) => [c.total, ...c.rows])}
+    >
+      <div
+        className={SHEETS_GRID_CLASS}
+        style={{ '--sheets': Math.min(Math.max(columns.length, 2), 4) } as CSSProperties}
+        data-testid="squad-precision-sheets"
+      >
+        {columns.map((column) => {
+          const color = inkOf(column.gamertag)
+          return (
+            <SquadPlayerSheet
+              key={column.gamertag}
+              testId={`squad-precision-sheet-${column.gamertag}`}
+              className="min-w-0"
+              color={color}
+              name={column.gamertag}
+              avatar={<SquadSheetAvatar label={column.gamertag} color={color} emblemUrl={emblemOf?.(column.gamertag)} />}
+            >
+              <div>
+                <PrecisionRowList
+                  total={column.total}
+                  rows={column.rows}
+                  layout="compare"
+                  locale={locale}
+                  onToggleGroup={onToggleGroup}
+                />
+              </div>
+            </SquadPlayerSheet>
+          )
+        })}
+      </div>
+    </PrecisionCard>
   )
 }

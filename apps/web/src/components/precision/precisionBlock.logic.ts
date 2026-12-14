@@ -6,6 +6,7 @@
  * La barre décomposée par zone (segments, couleurs, légende, infobulles de segment) vit dans
  * `precisionBar.logic.ts`.
  */
+import { fragClassOfServed, type FragClassKey } from '@/lib/accessibility/scales/fragClass'
 import type { PrecisionBlock, PrecisionLine } from '@/lib/api/types'
 import { intlLocale } from '@/lib/formatters/intlLocale'
 import type { Locale } from '@/lib/i18n/locale'
@@ -56,7 +57,19 @@ export interface PrecisionLineRow {
   /** Petit texte gris sous le nom (« 212 tirs », « 6 matchs · 3 720 tirs », « 14 matchs »). */
   sub: string
   line: PrecisionLine
+  /** Classe de l'arme (pastille devant le nom) ; absente pour « Toutes armes », un groupe ou une classe inconnue. */
+  weaponClass?: FragClassKey
+  /** Ligne en retrait : une arme sous la ligne de son rôle dépliée. */
+  indent?: boolean
+  /** Ligne dépliable : les lignes qu'elle montre quand elle est dépliée. */
+  group?: PrecisionRowGroup
   off?: undefined
+}
+
+/** Une ligne qui se déplie (bouton avec chevron) sur d'autres lignes, affichées en retrait. */
+export interface PrecisionRowGroup {
+  expanded: boolean
+  children: readonly PrecisionRow[]
 }
 
 export interface PrecisionOffRow {
@@ -64,6 +77,7 @@ export interface PrecisionOffRow {
   label: string
   sub: string
   off: PrecisionOffReason
+  indent?: boolean
   line?: undefined
 }
 
@@ -87,6 +101,10 @@ export function matchesLabel(matches: number, locale: Locale): string {
   return PRECISION_TEXT[locale].matches(formatCount(matches, locale), matches)
 }
 
+export function weaponsLabel(weapons: number, locale: Locale): string {
+  return PRECISION_TEXT[locale].weapons(formatCount(weapons, locale), weapons)
+}
+
 export function matchesShotsLabel(matches: number, shots: number, locale: Locale): string {
   return `${matchesLabel(matches, locale)} · ${shotsLabel(shots, locale)}`
 }
@@ -95,19 +113,28 @@ export function matchesShotsLabel(matches: number, shots: number, locale: Locale
 export function precisionLineRow(
   line: PrecisionLine,
   locale: Locale,
-  opts: { key?: string; label?: string; sub?: string } = {},
+  opts: { key?: string; label?: string; sub?: string; indent?: boolean; withClass?: boolean } = {},
 ): PrecisionLineRow {
+  const weaponClass = opts.withClass === false ? undefined : fragClassOfServed(line.weapon_class)
   return {
     key: opts.key ?? line.weapon_id ?? line.label,
     label: opts.label ?? line.label,
     sub: opts.sub ?? shotsLabel(line.shots, locale),
     line,
+    ...(weaponClass ? { weaponClass } : {}),
+    ...(opts.indent ? { indent: true } : {}),
   }
 }
 
 /** Ligne grisée ; petit texte « — » par défaut (arme absente d'une session comparée). */
-export function precisionOffRow(key: string, label: string, off: PrecisionOffReason, sub = '—'): PrecisionOffRow {
-  return { key, label, sub, off }
+export function precisionOffRow(
+  key: string,
+  label: string,
+  off: PrecisionOffReason,
+  sub = '—',
+  indent = false,
+): PrecisionOffRow {
+  return { key, label, sub, off, ...(indent ? { indent: true } : {}) }
 }
 
 /**

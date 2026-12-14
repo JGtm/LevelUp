@@ -11,7 +11,7 @@
  *   2. Outils de destruction (chaque frag nommé, D8) — SquadWeaponKillsChart alimenté par
  *      buildSquadToolRows sur `weapon_tools` : légende des joueurs, compte au bout de chaque
  *      barre, pastille de classe devant l'outil, part du joueur en infobulle.
- *   3. Précision (une ligne par joueur, liste « Arme ») — SquadPrecisionBlock, à côté de la
+ *   3. Précision (une fiche par joueur, lignes par rôle d'arme) — SquadPrecisionBlock, sous la
  *      Répartition quand la réponse porte des joueurs ; plan de l'affichage de la précision, 4.5.
  */
 import { useCallback, useMemo } from 'react'
@@ -36,6 +36,10 @@ interface SquadFragSectionProps {
   precision?: SquadPrecision | null
   /** gamertag → couleur hex (getSquadPlayerColors). */
   playerColors: Record<string, string>
+  /** Encre CSS d'un joueur (palette de la page, `useSquadPlayerPalette`) : fiches de la précision. */
+  inkOf: (player: string) => string
+  /** Emblème d'un joueur (fiches de la précision), quand la page le connaît. */
+  emblemOf?: (player: string) => string | undefined
   /** Ordre stable des joueurs (main d'abord, puis coéquipiers). */
   playerOrder: string[]
   locale: Locale
@@ -47,6 +51,8 @@ export function SquadFragSection({
   weaponTools,
   precision,
   playerColors,
+  inkOf,
+  emblemOf,
   playerOrder,
   locale,
   t,
@@ -84,18 +90,14 @@ export function SquadFragSection({
 
   return (
     <section className="space-y-4">
-      {/* Rangée 1 : avec des joueurs dans la précision → [Répartition | Précision] ; sinon Répartition
-          pleine largeur. */}
-      {hasPrecision ? (
-        <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
-          {breakdownCard}
-          <SquadPrecisionBlock precision={precision} playerOrder={playerOrder} locale={locale} t={t} />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4">{breakdownCard}</div>
+      {/* Rangée 1 : Répartition, pleine largeur ; rangée 2 : Précision (une fiche par joueur) quand la
+          réponse porte des joueurs. */}
+      <div className="grid grid-cols-1 gap-4">{breakdownCard}</div>
+      {hasPrecision && (
+        <SquadPrecisionBlock precision={precision} playerOrder={playerOrder} inkOf={inkOf} emblemOf={emblemOf} locale={locale} />
       )}
 
-      {/* Rangée 2 : Outils de destruction, seul sur sa rangée (pleine largeur). */}
+      {/* Rangée 3 : Outils de destruction, seul sur sa rangée (pleine largeur). */}
       <SquadWeaponKillsChart
         title={
           <span className="flex items-center gap-1.5">

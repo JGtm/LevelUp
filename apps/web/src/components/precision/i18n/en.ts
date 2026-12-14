@@ -12,6 +12,11 @@ export const EN_PRECISION_TEXT: PrecisionText = {
   shots: (count, n) => `${count} ${enPlural(n, 'shot', 'shots')}`,
   hits: (count, n) => `${count} ${enPlural(n, 'hit', 'hits')}`,
   matches: (count, n) => `${count} ${enPlural(n, 'match', 'matches')}`,
+  weapons: (count, n) => `${count} ${enPlural(n, 'weapon', 'weapons')}`,
+  otherRoles: 'Other',
+  filterAll: 'All',
+  filterLabel: 'Filter by weapon role',
+  classesLegend: 'Weapon classes',
   zones: {
     head: 'Head',
     chest: 'Torso',

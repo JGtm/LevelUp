@@ -12,6 +12,11 @@ export const FR_PRECISION_TEXT: PrecisionText = {
   shots: (count, n) => `${count} ${frPlural(n, 'tir', 'tirs')}`,
   hits: (count, n) => `${count} ${frPlural(n, 'touche', 'touches')}`,
   matches: (count, n) => `${count} ${frPlural(n, 'match', 'matchs')}`,
+  weapons: (count, n) => `${count} ${frPlural(n, 'arme', 'armes')}`,
+  otherRoles: 'Autres',
+  filterAll: 'Tous',
+  filterLabel: 'Filtrer par rôle d’arme',
+  classesLegend: 'Classes d’armes',
   zones: {
     head: 'Tête',
     chest: 'Torse',

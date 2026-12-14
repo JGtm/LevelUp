@@ -11,6 +11,7 @@ import {
   sessionPrecisionContext,
   sessionPrecisionNote,
   sessionPrecisionView,
+  type SessionPrecisionInput,
 } from './sessionPrecision.logic'
 
 const w = (id: string, label: string, shots: number, hits: number): PrecisionLine => ({
@@ -86,26 +87,65 @@ describe('C14 — note des films incomplets', () => {
 })
 
 describe('lignes d’une colonne', () => {
-  const A = block([w('br75', 'BR75', 200, 90), w('sidekick', 'Sidekick', 100, 50)])
-  const B = block([w('sidekick', 'Sidekick', 300, 120), w('mk50', 'MK50', 80, 20)])
+  const R = (id: string, label: string, role: string | undefined, shots: number, hits: number): PrecisionLine => ({
+    ...w(id, label, shots, hits),
+    ...(role ? { weapon_role: role } : {}),
+  })
+  const A = block([R('br75', 'BR75', 'precision', 200, 90), R('sidekick', 'Sidekick', 'sidearm', 100, 50)])
+  const B = block([R('sidekick', 'Sidekick', 'sidearm', 300, 120), R('mk50', 'MK50', 'precision', 80, 20)])
+  const input = (b: PrecisionBlock, over: Partial<SessionPrecisionInput> = {}): SessionPrecisionInput => ({
+    block: b,
+    isMain: true,
+    sort: DEFAULT_PRECISION_SORT,
+    expanded: new Set(),
+    ...over,
+  })
 
-  it('pleine page : « Toutes armes » avec « 6 matchs · 3 720 tirs », puis les armes triées', () => {
-    const view = sessionPrecisionView({ block: A, isMain: true, sort: DEFAULT_PRECISION_SORT }, 'fr')
+  it('pleine page : « Toutes armes » avec « 6 matchs · 3 720 tirs », puis une ligne par rôle repliée', () => {
+    const view = sessionPrecisionView(input(A), 'fr')
     expect(view.total.sub).toBe('6 matchs · 3\u202f720 tirs')
-    expect(view.rows.map((r) => r.key)).toEqual(['br75', 'sidekick'])
+    expect(view.rows.map((r) => r.key)).toEqual(['role:precision', 'role:sidearm'])
+    expect(view.rows.every((r) => !r.off && r.group?.expanded === false)).toBe(true)
   })
 
-  it('comparaison : les deux colonnes ont les mêmes lignes dans le même ordre, l’arme absente grisée', () => {
-    const left = sessionPrecisionView({ block: A, counterpart: B, isMain: true, sort: DEFAULT_PRECISION_SORT }, 'fr')
-    const right = sessionPrecisionView({ block: B, counterpart: A, isMain: false, sort: DEFAULT_PRECISION_SORT }, 'fr')
-    expect(left.rows.map((r) => r.key)).toEqual(['sidekick', 'br75', 'mk50'])
-    expect(right.rows.map((r) => r.key)).toEqual(['sidekick', 'br75', 'mk50'])
-    expect(left.rows.find((r) => r.key === 'mk50')?.off).toBe('not_in_session')
-    expect(right.rows.find((r) => r.key === 'br75')?.off).toBe('not_in_session')
+  it('comparaison : les deux colonnes ont les mêmes rôles dans le même ordre, le rôle absent grisé', () => {
+    const C = block([R('mk50', 'MK50', 'precision', 80, 20)])
+    const left = sessionPrecisionView(input(A, { counterpart: C }), 'fr')
+    const right = sessionPrecisionView(input(C, { counterpart: A, isMain: false }), 'fr')
+    expect(left.rows.map((r) => r.key)).toEqual(['role:precision', 'role:sidearm'])
+    expect(right.rows.map((r) => r.key)).toEqual(['role:precision', 'role:sidearm'])
+    expect(right.rows.find((r) => r.key === 'role:sidearm')?.off).toBe('not_in_session')
   })
 
-  it('comparaison où l’autre côté n’a pas de bloc : l’ordre de la session seule', () => {
-    const view = sessionPrecisionView({ block: A, counterpart: null, isMain: true, sort: DEFAULT_PRECISION_SORT }, 'fr')
-    expect(view.rows.map((r) => r.key)).toEqual(['br75', 'sidekick'])
+  it('comparaison : l’ordre est celui de la session principale, dans les deux colonnes', () => {
+    const left = sessionPrecisionView(input(A, { counterpart: B }), 'fr')
+    const right = sessionPrecisionView(input(B, { counterpart: A, isMain: false }), 'fr')
+    expect(left.rows.map((r) => r.key)).toEqual(right.rows.map((r) => r.key))
+    expect(left.rows.map((r) => r.key)).toEqual(['role:precision', 'role:sidearm'])
+  })
+
+  it('un rôle déplié l’est des deux côtés, avec les mêmes armes ; l’arme absente est grisée', () => {
+    const open = new Set(['role:precision'])
+    const left = sessionPrecisionView(input(A, { counterpart: B, expanded: open }), 'fr')
+    const right = sessionPrecisionView(input(B, { counterpart: A, isMain: false, expanded: open }), 'fr')
+    const kids = (v: typeof left) => {
+      const row = v.rows.find((r) => r.key === 'role:precision')!
+      return row.off ? [] : (row.group?.children ?? [])
+    }
+    expect(kids(left).map((r) => r.key)).toEqual(['br75', 'mk50'])
+    expect(kids(right).map((r) => r.key)).toEqual(['br75', 'mk50'])
+    expect(kids(left)[1].off).toBe('not_in_session')
+    expect(kids(right)[0].off).toBe('not_in_session')
+  })
+
+  it('l’autre côté n’a pas de bloc : les lignes de la session seule', () => {
+    const view = sessionPrecisionView(input(A, { counterpart: null }), 'fr')
+    expect(view.rows.map((r) => r.key)).toEqual(['role:precision', 'role:sidearm'])
+  })
+
+  it('les armes sans rôle servi forment « Autres », en dernier', () => {
+    const view = sessionPrecisionView(input(block([R('x', 'X', undefined, 500, 100), R('br75', 'BR75', 'precision', 10, 5)])), 'fr')
+    expect(view.rows.map((r) => r.key)).toEqual(['role:precision', 'role:__other'])
+    expect(view.rows[1].label).toBe('Autres')
   })
 })

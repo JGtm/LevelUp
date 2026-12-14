@@ -19,6 +19,14 @@ export interface PrecisionText {
   shots: (count: string, n: number) => string
   hits: (count: string, n: number) => string
   matches: (count: string, n: number) => string
+  weapons: (count: string, n: number) => string
+  /** Groupe des armes sans rôle servi (Sessions). */
+  otherRoles: string
+  /** Filtre de rôle (Synthèse) : « Tous » et le nom du groupe de puces. */
+  filterAll: string
+  filterLabel: string
+  /** Nom de la rangée « classes » de la légende. */
+  classesLegend: string
   /** Nom de chaque zone (légende, infobulle de segment) ; `none` est « Sans zone ». */
   zones: Record<PrecisionZoneKey, string>
   /** Légende : « Manqué », « ≈ estimé » et « Touché » (titre sans zones) ; les zones ont `zones`. */

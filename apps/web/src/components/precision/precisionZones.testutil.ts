@@ -40,3 +40,28 @@ export const NO_ZONES_BLOCK: PrecisionBlock = {
   total: { ...ZONED_BLOCK.total, zones: { state: 'unavailable' }, head: { state: 'unavailable' } },
   weapons: (ZONED_BLOCK.weapons ?? []).map((w) => ({ ...w, zones: { state: 'unavailable' }, head: { state: 'unavailable' } })),
 }
+
+/** Ligne d'arme servie avec sa classe et son rôle (pastille, filtre et lignes par rôle). */
+export const classedLine = (
+  id: string,
+  label: string,
+  weaponClass: string | undefined,
+  role: string | undefined,
+  shots: number,
+  hits: number,
+  head = 0,
+): PrecisionLine => ({
+  ...zonedLine(id, label, shots, hits, head),
+  ...(weaponClass ? { weapon_class: weaponClass } : {}),
+  ...(role ? { weapon_role: role } : {}),
+})
+
+/** Bloc de lignes d'armes données, « Toutes armes » fixe. */
+export const blockOf = (weapons: PrecisionLine[], over: Partial<PrecisionBlock> = {}): PrecisionBlock => ({
+  total: zonedLine(undefined, 'Toutes armes', 1000, 400, 80),
+  weapons,
+  zones_capable: true,
+  detail: 'available',
+  match_count: 6,
+  ...over,
+})

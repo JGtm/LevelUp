@@ -13,6 +13,7 @@ import type { PrecisionBlock, PrecisionLine } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { SessionPrecisionCard } from './SessionPrecisionCard'
+import { toggleExpanded } from '@/components/precision/precisionRoles.logic'
 import type { SessionPrecisionBinding } from './sessionPrecision.logic'
 
 afterEach(() => useAppShellStore.setState({ locale: 'fr' }))
@@ -39,8 +40,9 @@ const block = (weapons: PrecisionLine[], over: Partial<PrecisionBlock> = {}): Pr
   ...over,
 })
 
-const A = block([w('br75', 'BR75', 200, 90), w('sidekick', 'Sidekick', 100, 50)])
-const B = block([w('sidekick', 'Sidekick', 300, 120), w('mk50', 'MK50', 80, 20)])
+const role = (l: PrecisionLine, weapon_role: string): PrecisionLine => ({ ...l, weapon_role })
+const A = block([role(w('br75', 'BR75', 200, 90), 'precision'), role(w('sidekick', 'Sidekick', 100, 50), 'sidearm')])
+const B = block([role(w('sidekick', 'Sidekick', 300, 120), 'sidearm'), role(w('mk50', 'MK50', 80, 20), 'precision')])
 
 const START = '2026-12-10T12:00:00Z'
 const rowIds = (root: HTMLElement) =>
@@ -61,16 +63,28 @@ describe('pleine page', () => {
     expect(screen.getByText('session du 10 décembre')).toBeInTheDocument()
   })
 
-  it('« Toutes armes » puis les armes par tirs, avec « 6 matchs · 3 720 tirs » sous le total', () => {
+  it('« Toutes armes » puis une ligne par rôle, repliée, avec « 6 matchs · 3 720 tirs » sous le total', () => {
     render(<Page />)
-    expect(rowIds(screen.getByTestId('session-precision'))).toEqual(['precision-row-total', 'precision-row-br75', 'precision-row-sidekick'])
+    expect(rowIds(screen.getByTestId('session-precision'))).toEqual(['precision-row-total', 'precision-row-role:precision', 'precision-row-role:sidearm'])
     expect(screen.getByTestId('precision-row-total').textContent).toContain('6 matchs · 600 tirs')
+    expect(screen.getByTestId('precision-row-role:precision').textContent).toMatch(/1 arme · 200\s+tirs/)
+    expect(screen.getByTestId('precision-toggle-role:precision').getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('le tri de l’en-tête range les armes', () => {
+  it('le chevron déplie le rôle sur ses armes, en retrait, avec la pastille de classe ; un second clic le replie', () => {
+    render(<Page />)
+    fireEvent.click(screen.getByTestId('precision-toggle-role:precision'))
+    expect(screen.getByTestId('precision-toggle-role:precision').getAttribute('aria-expanded')).toBe('true')
+    expect(rowIds(screen.getByTestId('session-precision'))).toEqual(['precision-row-total', 'precision-row-role:precision', 'precision-row-br75', 'precision-row-role:sidearm'])
+    expect(screen.getByTestId('precision-row-br75').className).toContain('ps-6')
+    fireEvent.click(screen.getByTestId('precision-toggle-role:precision'))
+    expect(rowIds(screen.getByTestId('session-precision'))).toHaveLength(3)
+  })
+
+  it('le tri de l’en-tête range les rôles', () => {
     render(<Page />)
     fireEvent.click(screen.getByRole('button', { name: /Décroissant, passer en croissant/ }))
-    expect(rowIds(screen.getByTestId('session-precision'))).toEqual(['precision-row-total', 'precision-row-sidekick', 'precision-row-br75'])
+    expect(rowIds(screen.getByTestId('session-precision'))).toEqual(['precision-row-total', 'precision-row-role:sidearm', 'precision-row-role:precision'])
   })
 
   it('C14 : note des films incomplets sous les lignes', () => {
@@ -96,27 +110,29 @@ describe('pleine page', () => {
 })
 
 describe('comparaison', () => {
-  function Both() {
+  function Both({ other = B }: { other?: PrecisionBlock }) {
     const [sort, setSort] = useState<PrecisionSort>(DEFAULT_PRECISION_SORT)
+    const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+    const onToggleRole = (key: string) => setExpanded((open) => toggleExpanded(open, key))
     return (
       <>
         <div data-testid="left">
-          <Column block={A} binding={{ sort, onSortChange: setSort, counterpart: B, isMain: true }} compact />
+          <Column block={A} binding={{ sort, onSortChange: setSort, counterpart: other, isMain: true, expanded, onToggleRole }} compact />
         </div>
         <div data-testid="right">
-          <Column block={B} binding={{ sort, counterpart: A, isMain: false }} compact />
+          <Column block={other} binding={{ sort, counterpart: A, isMain: false, expanded, onToggleRole }} compact />
         </div>
       </>
     )
   }
 
-  it('C15 : les mêmes armes dans le même ordre des deux côtés, calculé sur les deux sessions réunies', () => {
+  it('C15 : les mêmes rôles dans le même ordre des deux côtés, celui de la session principale', () => {
     render(<Both />)
     const left = rowIds(screen.getByTestId('left'))
     const right = rowIds(screen.getByTestId('right'))
     expect(left).toEqual(right)
-    // sidekick 400 tirs, br75 200, mk50 80.
-    expect(left).toEqual(['precision-row-total', 'precision-row-sidekick', 'precision-row-br75', 'precision-row-mk50'])
+    // Session principale : précision 200 tirs, arme de poing 100.
+    expect(left).toEqual(['precision-row-total', 'precision-row-role:precision', 'precision-row-role:sidearm'])
   })
 
   it('C15 : la commande de tri n’est que dans la colonne principale, et elle range les deux colonnes', () => {
@@ -125,13 +141,16 @@ describe('comparaison', () => {
     expect(within(screen.getByTestId('right')).queryByLabelText('Trier par')).toBeNull()
     expect(screen.getAllByLabelText('Trier par')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: /Décroissant, passer en croissant/ }))
-    const expected = ['precision-row-total', 'precision-row-mk50', 'precision-row-br75', 'precision-row-sidekick']
+    const expected = ['precision-row-total', 'precision-row-role:sidearm', 'precision-row-role:precision']
     expect(rowIds(screen.getByTestId('left'))).toEqual(expected)
     expect(rowIds(screen.getByTestId('right'))).toEqual(expected)
   })
 
-  it('C12 : l’arme absente reste à sa place, grisée « non utilisée dans cette session », sans infobulle', () => {
+  it('déplier un rôle le déplie des deux côtés ; l’arme absente reste à sa place, grisée « non utilisée dans cette session », sans infobulle (C12)', () => {
     render(<Both />)
+    fireEvent.click(within(screen.getByTestId('right')).getByTestId('precision-toggle-role:precision'))
+    expect(within(screen.getByTestId('left')).getByTestId('precision-toggle-role:precision').getAttribute('aria-expanded')).toBe('true')
+    expect(rowIds(screen.getByTestId('left'))).toEqual(rowIds(screen.getByTestId('right')))
     const off = within(screen.getByTestId('left')).getByTestId('precision-row-mk50')
     expect(off.dataset.off).toBe('not_in_session')
     expect(within(off).getByText('non utilisée dans cette session')).toBeInTheDocument()
@@ -140,6 +159,14 @@ describe('comparaison', () => {
     expect(offRight.dataset.off).toBe('not_in_session')
     // Une arme utilisée garde sa barre.
     expect(within(screen.getByTestId('left')).getByTestId('precision-bar-br75')).toBeInTheDocument()
+  })
+
+  it('un rôle absent de l’autre session : ligne grisée, non dépliable', () => {
+    render(<Both other={block([role(w('mk50', 'MK50', 80, 20), 'precision')])} />)
+    const off = within(screen.getByTestId('right')).getByTestId('precision-row-role:sidearm')
+    expect(off.dataset.off).toBe('not_in_session')
+    expect(within(screen.getByTestId('right')).queryByTestId('precision-toggle-role:sidearm')).toBeNull()
+    expect(rowIds(screen.getByTestId('left'))).toEqual(rowIds(screen.getByTestId('right')))
   })
 
   it('la vue compacte pose la grille de comparaison (7.5em / 8.8em)', () => {
@@ -179,6 +206,7 @@ describe('Z22 / Z23 — barre décomposée, pas de silhouette', () => {
 
   it.each([false, true])('zones lues (comparaison : %s) : segments par zone dans l’ordre, aucune carte ni sélection', (compact) => {
     render(<Column block={ZONED_BLOCK} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: true }} compact={compact} />)
+    fireEvent.click(screen.getByTestId('precision-toggle-role:__other'))
     const kinds = [...screen.getByTestId('precision-bar-br75').querySelectorAll<HTMLElement>('[data-segment]')].map((s) => s.dataset.segment)
     expect(kinds).toEqual(['head', 'chest', 'pelvis', 'arms', 'legs', 'none'])
     noSilhouette()
@@ -187,8 +215,8 @@ describe('Z22 / Z23 — barre décomposée, pas de silhouette', () => {
   it('comparaison : l’ordre commun et les lignes grisées restent', () => {
     const b = block([w('br75', 'BR75', 200, 90)])
     render(<Column block={b} binding={{ sort: DEFAULT_PRECISION_SORT, isMain: false, counterpart: A }} compact />)
-    expect(rowIds(screen.getByTestId('session-precision'))).toEqual(['precision-row-total', 'precision-row-br75', 'precision-row-sidekick'])
-    expect(screen.getByTestId('precision-row-sidekick').getAttribute('data-off')).not.toBeNull()
+    expect(rowIds(screen.getByTestId('session-precision'))).toEqual(['precision-row-total', 'precision-row-role:precision', 'precision-row-role:sidearm', 'precision-row-role:__other'])
+    expect(screen.getByTestId('precision-row-role:sidearm').getAttribute('data-off')).not.toBeNull()
     noSilhouette()
   })
 

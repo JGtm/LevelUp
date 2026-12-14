@@ -7,11 +7,13 @@
  * dit sa zone, la piste dit le manqué. La ligne grisée n'a ni barre, ni valeur, ni infobulle. Avec
  * `onSelect`, la ligne est un bouton (`aria-pressed`) qui choisit l'arme de la silhouette.
  */
+import { ChevronRightIcon } from '@/components/icons/lucide'
 import { useState, type ReactNode } from 'react'
 
 import { useZonePaint } from '@/components/hitzones/useZonePaint'
 import { Tooltip } from '@/components/ui/tooltip'
 import { tokenCssVar } from '@/lib/accessibility'
+import { fragClassCssVar, type FragClassKey } from '@/lib/accessibility/scales/fragClass'
 import type { Locale } from '@/lib/i18n/locale'
 
 import {
@@ -24,6 +26,7 @@ import {
   precisionSegmentTip,
   type PrecisionBarSegment,
 } from './precisionBar.logic'
+import { precisionClassLabel } from './precisionClass.logic'
 import {
   formatPrecisionValue,
   precisionGridClass,
@@ -48,14 +51,53 @@ function TipLines({ lines }: { lines: readonly string[] }) {
   )
 }
 
-function RowLabel({ label, sub, bold }: { label: string; sub: string; bold: boolean }) {
+/** Pastille de la classe d'arme : un nom accessible, la couleur ne porte pas seule l'information. */
+export function ClassSwatch({ weaponClass, locale }: { weaponClass: FragClassKey; locale: Locale }) {
+  const label = precisionClassLabel(weaponClass, locale)
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      data-class-swatch={weaponClass}
+      className="me-1.5 inline-block size-2.5 shrink-0 rounded-[2px] align-baseline"
+      style={{ backgroundColor: fragClassCssVar(weaponClass) }}
+    />
+  )
+}
+
+function RowLabel({ row, bold, locale }: { row: PrecisionLineRow; bold: boolean; locale: Locale }) {
+  const swatch = !row.weaponClass ? null : <ClassSwatch weaponClass={row.weaponClass} locale={locale} />
   return (
     <div className="min-w-0">
-      <span className={`block truncate text-[15px] ${bold ? 'font-bold' : 'font-medium'}`} title={label}>
-        {label}
+      <span className={`block truncate text-[15px] ${bold ? 'font-bold' : 'font-medium'}`} title={row.label}>
+        {swatch}
+        {row.label}
       </span>
-      <span className={SUB_CLASS}>{sub}</span>
+      <span className={`${SUB_CLASS} truncate`} title={row.sub}>
+        {row.sub}
+      </span>
     </div>
+  )
+}
+
+/** Libellé d'une ligne dépliable : un bouton à chevron (`aria-expanded`) qui montre ou cache ses lignes. */
+function GroupToggle({ row, locale, onToggle }: { row: PrecisionLineRow; locale: Locale; onToggle?: () => void }) {
+  const expanded = row.group?.expanded === true
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      onClick={onToggle}
+      className="flex w-full min-w-0 items-start gap-1 text-start"
+      data-testid={`precision-toggle-${row.key}`}
+    >
+      <ChevronRightIcon
+        aria-hidden="true"
+        className={`mt-0.5 size-4 shrink-0 transition-transform motion-reduce:transition-none ${expanded ? 'rotate-90' : ''}`}
+      />
+      <RowLabel row={row} bold={false} locale={locale} />
+    </button>
   )
 }
 
@@ -127,7 +169,7 @@ function RowShell({
   const base = `${precisionGridClass(layout)} w-full min-w-0 ${spacing}`
   if (!onSelect) {
     return (
-      <div className={base} data-testid={`precision-row-${row.key}`}>
+      <div className={row.indent ? `${base} ps-6` : base} data-testid={`precision-row-${row.key}`}>
         {children}
       </div>
     )
@@ -153,6 +195,7 @@ export function PrecisionBarRow({
   locale,
   selected = false,
   onSelect,
+  onToggleGroup,
 }: {
   row: PrecisionLineRow
   total: boolean
@@ -160,16 +203,28 @@ export function PrecisionBarRow({
   locale: Locale
   selected?: boolean
   onSelect?: () => void
+  /** Ouvre ou ferme la ligne dépliable (`row.group`). */
+  onToggleGroup?: () => void
 }) {
   const lines = precisionTooltipLines(row, locale)
   const caption = precisionCaption(row.line, locale)
   const spacing = total ? 'pt-1 pb-3 mb-1.5 border-b border-border' : 'py-1.5'
   const content = <TipLines lines={lines} />
   return (
-    <RowShell row={row} layout={layout} spacing={spacing} selected={selected} onSelect={onSelect}>
+    <RowShell
+      row={row}
+      layout={layout}
+      spacing={spacing}
+      selected={selected}
+      onSelect={row.group ? undefined : onSelect}
+    >
       <Tooltip className="w-full min-w-0" content={content}>
         <div className="w-full min-w-0">
-          <RowLabel label={row.label} sub={row.sub} bold={total || selected} />
+          {row.group ? (
+            <GroupToggle row={row} locale={locale} onToggle={onToggleGroup} />
+          ) : (
+            <RowLabel row={row} bold={total || selected} locale={locale} />
+          )}
         </div>
       </Tooltip>
       <PrecisionBar row={row} total={total} rowLines={lines} locale={locale} />
@@ -211,7 +266,7 @@ export function PrecisionOffRowView({
 }) {
   return (
     <div
-      className={`${precisionGridClass(layout)} w-full min-w-0 py-1.5`}
+      className={`${precisionGridClass(layout)} w-full min-w-0 py-1.5 ${row.indent ? 'ps-6' : ''}`}
       data-testid={`precision-row-${row.key}`}
       data-off={row.off}
     >
