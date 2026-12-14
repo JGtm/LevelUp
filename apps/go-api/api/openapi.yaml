@@ -27929,14 +27929,18 @@ components:
           format: int64
           type: integer
         period_label:
-          description: Libellé de la période, le même que celui des issues par période.
+          description: 'Identifiant de la période : session, semaine ISO ou mois.'
           type: string
         ranked_ms:
           description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
           format: int64
           type: integer
+        started_at_utc:
+          description: Début de la période, RFC 3339.
+          type: string
       required:
         - period_label
+        - started_at_utc
         - mvp_ms
         - lvp_ms
         - ranked_ms
@@ -27971,14 +27975,14 @@ components:
       additionalProperties: false
       properties:
         granularity:
-          description: 'Largeur d''une période : jour, semaine ISO ou mois.'
+          description: 'Largeur d''une période : session, semaine ISO ou mois.'
           enum:
-            - day
+            - session
             - week
             - month
           type: string
         points:
-          description: Une période mesurée par élément, du plus ancien au plus récent.
+          description: Une période mesurée par élément, de la plus ancienne à la plus récente.
           items:
             $ref: '#/components/schemas/RolePeriodPoint'
           type:

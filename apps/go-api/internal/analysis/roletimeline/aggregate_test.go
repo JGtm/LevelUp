@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/domain"
 )
 
@@ -35,31 +34,49 @@ func TestSum_AucunMatchMesure_RienAPoser(t *testing.T) {
 	}
 }
 
-func TestByPeriod_MemesPeriodesQueLesIssues(t *testing.T) {
+func TestBySession_UnPointParSessionMesuree(t *testing.T) {
 	jan := time.Date(2026, 1, 10, 20, 0, 0, 0, time.UTC)
 	mar := time.Date(2026, 3, 20, 20, 0, 0, 0, time.UTC)
-	matchs := []PeriodMatch{{ID: "m1", Start: jan}, {ID: "m3", Start: jan.Add(48 * time.Hour)}, {ID: "m2", Start: mar}}
-	total := analysis.ScopeSpanDays(jan, mar)
-	got := ByPeriod(matchs, lotDeTest(), "a", total)
-	if got == nil || len(got.Points) != 2 {
-		t.Fatalf("deux périodes mesurées attendues, obtenu %+v", got)
+	matchs := []SessionMatch{
+		{ID: "m2", Session: "s2", Start: mar},
+		{ID: "m3", Session: "s1", Start: jan.Add(-time.Hour)}, // non mesuré : ne date pas la session
+		{ID: "m1", Session: "s1", Start: jan},
+		{ID: "m3", Session: "s3", Start: mar.Add(time.Hour)}, // session sans match mesuré : absente
 	}
-	if got.Granularity != analysis.PeriodOf(jan, total).Granularity {
-		t.Fatalf("granularité %q, attendu celle de PeriodOf", got.Granularity)
+	got := BySession(matchs, lotDeTest(), "a")
+	if len(got) != 2 || got[0].Label != "s1" || got[1].Label != "s2" {
+		t.Fatalf("deux sessions mesurées attendues, de la plus ancienne à la plus récente : %+v", got)
 	}
-	p0 := got.Points[0]
-	if p0.PeriodLabel != analysis.PeriodOf(jan, total).Label || p0.Matches != 1 || p0.MVPMS != 30_000 {
-		t.Fatalf("première période %+v : m3 non mesuré n'entre pas", p0)
+	if !got[0].Start.Equal(jan) {
+		t.Errorf("session datée par son premier match mesuré : %v, attendu %v", got[0].Start, jan)
 	}
-	if got.Points[1].PeriodLabel != analysis.PeriodOf(mar, total).Label {
-		t.Fatalf("périodes non triées : %+v", got.Points)
+	want := domain.RoleTime{MVPMS: 30_000, RankedMS: 90_000, Matches: 1}
+	if got[0].Time != want {
+		t.Errorf("première session %+v, attendu %+v", got[0].Time, want)
+	}
+	if got := BySession(matchs, lotDeTest(), "c"); len(got) != 0 {
+		t.Fatalf("joueur jamais classé : aucun point, obtenu %+v", got)
 	}
 }
 
-func TestByPeriod_SansMesure_Nil(t *testing.T) {
-	matchs := []PeriodMatch{{ID: "m3", Start: time.Now()}}
-	if got := ByPeriod(matchs, lotDeTest(), "a", 1); got != nil {
-		t.Fatalf("aucune période mesurée : nil attendu, obtenu %+v", got)
+func TestRollup_AdditionneParPeriode(t *testing.T) {
+	jan := time.Date(2026, 1, 10, 20, 0, 0, 0, time.UTC)
+	points := []TimePoint{
+		{Label: "s3", Start: jan.AddDate(0, 2, 0), Time: domain.RoleTime{MVPMS: 5, RankedMS: 50, Matches: 1}},
+		{Label: "s1", Start: jan, Time: domain.RoleTime{MVPMS: 10, LVPMS: 20, RankedMS: 100, Matches: 2}},
+		{Label: "s2", Start: jan.AddDate(0, 0, 5), Time: domain.RoleTime{MVPMS: 1, LVPMS: 2, RankedMS: 10, Matches: 1}},
+	}
+	parMois := func(t time.Time) (string, time.Time) {
+		d := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
+		return d.Format("2006-01"), d
+	}
+	got := Rollup(points, parMois)
+	if len(got) != 2 || got[0].Label != "2026-01" || got[1].Label != "2026-03" {
+		t.Fatalf("janvier puis mars attendus : %+v", got)
+	}
+	want := domain.RoleTime{MVPMS: 11, LVPMS: 22, RankedMS: 110, Matches: 3}
+	if got[0].Time != want || !got[0].Start.Equal(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Errorf("janvier %+v, attendu %+v daté du premier du mois", got[0], want)
 	}
 }
 

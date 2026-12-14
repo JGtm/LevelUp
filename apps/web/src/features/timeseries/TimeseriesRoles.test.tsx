@@ -1,5 +1,5 @@
 /**
- * TimeseriesRoles — « MVP / LVP par période » : la carte, son état vide en pointillé, et sa
+ * TimeseriesRoles — « MVP / LVP par session » : la carte, son état vide en pointillé, et sa
  * présence sur l'onglet Résumé (titre qui décode le film seulement, après la Mainmise par mois).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -17,13 +17,13 @@ afterEach(() => useAppShellStore.setState({ locale: 'fr' }))
 
 const ROLES: RolesOverTime = {
   granularity: 'month',
-  points: [{ period_label: 'janv. 26', mvp_ms: 60_000, lvp_ms: 60_000, ranked_ms: 600_000, matches: 2 }],
+  points: [{ period_label: '2026-01', started_at_utc: '2026-01-01T00:00:00Z', mvp_ms: 60_000, lvp_ms: 60_000, ranked_ms: 600_000, matches: 2 }],
 }
 
 describe('TimeseriesRoles', () => {
   it('titre neutre, bouton d’information, barres et légende des rôles', async () => {
     renderWithProviders(<TimeseriesRoles roles={ROLES} />)
-    expect(screen.getByText('MVP / LVP par période')).toBeInTheDocument()
+    expect(screen.getByText('MVP / LVP par mois')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /informations/i })).toBeInTheDocument()
     expect(await screen.findByTestId('echarts-stub')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Légende des rôles' })).toBeInTheDocument()
@@ -37,14 +37,15 @@ describe('TimeseriesRoles', () => {
     expect(screen.queryByTestId('chart-card-legend')).toBeNull()
   })
 
-  it('champ absent : même état vide', () => {
+  it('champ absent : même état vide, sous le titre par session', () => {
     renderWithProviders(<TimeseriesRoles roles={undefined} />)
     expect(screen.getByTestId('chart-card-empty')).toBeInTheDocument()
+    expect(screen.getByText('MVP / LVP par session')).toBeInTheDocument()
   })
 
   it('EN : titre anglais', () => {
     useAppShellStore.setState({ locale: 'en' })
     renderWithProviders(<TimeseriesRoles roles={ROLES} />)
-    expect(screen.getByText('MVP / LVP by period')).toBeInTheDocument()
+    expect(screen.getByText('MVP / LVP per month')).toBeInTheDocument()
   })
 })

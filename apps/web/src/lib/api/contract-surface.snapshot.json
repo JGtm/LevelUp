@@ -863,6 +863,7 @@
     "PrecisionSeries",
     "PrecisionSeriesPoint",
     "PrecisionSeriesWeapon",
+    "PrecisionZones",
     "Preference",
     "PresenceInterval",
     "PresenceSnapshot",
@@ -1165,8 +1166,11 @@
     "TrendsWeaponMonthCell",
     "TrendsWeaponPrecision",
     "TrendsWeaponRow",
+    "TrendsWeaponZones",
     "TrendsWinLossBlock",
     "TrendsWinLossRow",
+    "TrendsZoneRow",
+    "TrendsZonesWeapon",
     "UnreadCount",
     "UnresolvedCauses",
     "UserPrestige",
@@ -1792,8 +1796,8 @@
       "static"
     ],
     "RolesOverTime.granularity": [
-      "day",
       "month",
+      "session",
       "week"
     ],
     "ScheduledRefreshStatus.state": [

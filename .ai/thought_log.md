@@ -1,3 +1,8 @@
+## [2026-12-14] Séries temporelles : « MVP / LVP » par session sur tout l'historique - Complété
+
+- **Décision technique** : `roles_over_time` ne suit plus le filtre de période de la page. Il se calcule sur l'historique solo (la population de « Performance solo » et de « Mainmise par mois »), par session, puis par semaine ISO au-delà de 30 sessions, puis par mois au-delà de 30 semaines : l'échelle de `buildSoloSessionPerf`, dont le plafond, les trois granularités et le calcul de période sont maintenant partagés (`sessionSeriesCap`, `sessionSeriesBucket`). Le point sert `started_at_utc`, d'où le web tire l'étiquette ; le titre suit la granularité. `roletimeline.ByPeriod` est supprimé, remplacé par `BySession` et `Rollup`.
+- **Résultats observés** : avec un filtre d'une journée le graphe ne montrait qu'une barre, à côté d'une « Mainmise par mois » sur tout l'historique. Le début de semaine partagé était faux les années où le 4 janvier tombe un dimanche (2026 : semaine 2 datée du 12 au lieu du 5 janvier) ; il se calcule maintenant depuis le lundi de la date. Tests Go et vitest de la page verts, contrat et types régénérés.
+- **Conclusion / prochaine étape** : vérification à l'écran par l'utilisateur.
 ## [2026-12-14] Prestige : le mode pilote ne compte que les objectifs pilotés - Complété
 
 - **Décision technique** : `CountActiveByCadence` prend le mode et filtre dessus (SQL sous `platform/duckdb/prestige`). Ses deux appelants sont pilotes (`EnablePilotMode` et le plafond par cadence de `checkQuotas`) : une seule lecture, pas de variante « tous modes ». Un objectif libre ou d'arc de cadence quotidienne ou hebdomadaire n'occupe plus la place du pilote. Message « rien attribué » (`pilot_nothing`, fr et en) remis court et exact.
