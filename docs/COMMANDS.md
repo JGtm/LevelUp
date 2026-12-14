@@ -2390,7 +2390,8 @@ Windows-only behaviour; the Linux jobs never compile these files. To replay it l
 
 Go only trims entries unused for 5 days, and only when a command reuses that same cache: a
 dedicated `GOCACHE` left behind when a lot closes never shrinks, and neither do the gate work roots
-kept in session scratchpads. `scripts/disk-hygiene.ps1` gives that space back. It **simulates by
+kept in session scratchpads or the temporary folders an interrupted `go` command leaves in `%TEMP%`.
+`scripts/disk-hygiene.ps1` gives that space back. It **simulates by
 default**; nothing is deleted without `-Apply`.
 
 ```powershell
@@ -2400,12 +2401,15 @@ powershell -File scripts/disk-hygiene.ps1 -Lot <lot> -Apply  # lot closure: dele
 ```
 
 - Scope: `%LOCALAPPDATA%\go-build-*` and `golangci-*` (not the default `golangci-lint`),
-  `%USERPROFILE%\gocache-*`, `C:\*-gocache`, session folders under `%TEMP%\claude`, `C:\t\*`. Never
-  `data\`, a worktree, `.git` or the module cache.
+  `%USERPROFILE%\gocache-*`, `C:\*-gocache`, session folders under `%TEMP%\claude` (a UUID under a
+  project folder, or a 12-digit id under `%TEMP%\claude\s`), Go temporary folders directly under
+  `%TEMP%` (`go-build<n>`, `go-build-<name>`, `go-link-<n>`, `b<n>-build`), `C:\t\*`. Never `data\`, a
+  worktree, `.git` or the module cache.
 - Thresholds: dedicated cache idle 48 h; shared cache emptied by `go clean -cache` above 25 GB;
-  session folder whose transcript and content are idle for 72 h; inside an active session,
-  `gate_work*` / `gocache*` / `golangci*` / `parc*` idle for 24 h; `C:\t\*` idle for 72 h. Age = the
-  most recent write anywhere in the tree.
+  session folder whose transcript and content are idle for 72 h (a 12-digit session has no
+  transcript under its name: only its content counts); inside an active session, `gate_work*` /
+  `gocache*` / `golangci*` / `parc*` idle for 24 h; Go temporary folder in `%TEMP%` idle for 72 h;
+  `C:\t\*` idle for 72 h. Age = the most recent write anywhere in the tree.
 - Safety: no deletion while a `go`, `compile`, `link`, `*.test`, `golangci-lint`, `gate`,
   `replay-*` or `levelup*` process runs (report only). `-Lot` refuses a cache written in the last
   10 minutes. A tree containing a junction or link is never deleted, only reported. A folder that is,
@@ -2413,7 +2417,8 @@ powershell -File scripts/disk-hygiene.ps1 -Lot <lot> -Apply  # lot closure: dele
   deleted, even under `C:\t`: it is listed as "git repository or worktree: kept", in simulation and
   with `-Apply`. Registered worktrees are reported, never removed.
 - `-TmpRoot <folder>` replaces `C:\t` as the swept root (default unchanged); meant for trials on a
-  throwaway tree, with `-Scope Tmp`.
+  throwaway tree, with `-Scope Tmp`. `-GoTempRoot <folder>` does the same for `%TEMP%` with
+  `-Scope GoTemp` (Go temporary folders only).
 - Log: `%LOCALAPPDATA%\levelup-disk-hygiene\disk-hygiene.log` (free space before and after, every
   deletion and refusal; `ALERTE` below 60 GB free).
 - Scheduled task `LevelUp-disk-hygiene`: daily at 04:00, current user, not elevated, `-Apply`.

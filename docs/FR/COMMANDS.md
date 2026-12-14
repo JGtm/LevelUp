@@ -2485,8 +2485,9 @@ local (PowerShell, depuis `apps/go-api`, gcc dans le `PATH`) : `go build ./cmd/s
 
 Go ne retire de son cache que les entrées inutilisées depuis 5 jours, et seulement quand une
 commande réutilise ce même cache : un `GOCACHE` dédié laissé à la clôture d'un lot ne rétrécit
-jamais, pas plus que les racines de gate gardées dans les scratchpads des sessions.
-`scripts/disk-hygiene.ps1` rend cette place. Il **simule par défaut** ; rien n'est supprimé sans
+jamais, pas plus que les racines de gate gardées dans les scratchpads des sessions ou les dossiers
+temporaires qu'une commande `go` interrompue laisse dans `%TEMP%`. `scripts/disk-hygiene.ps1` rend
+cette place. Il **simule par défaut** ; rien n'est supprimé sans
 `-Apply`.
 
 ```powershell
@@ -2497,11 +2498,16 @@ powershell -File scripts/disk-hygiene.ps1 -Lot <lot> -Apply  # clôture de lot :
 
 - Périmètre : `%LOCALAPPDATA%\go-build-*` et `golangci-*` (hors `golangci-lint`, le cache par
   défaut), `%USERPROFILE%\gocache-*`, `C:\*-gocache`, les dossiers de session sous
-  `%TEMP%\claude`, `C:\t\*`. Jamais `data\`, un worktree, `.git` ni le cache des modules.
+  `%TEMP%\claude` (un UUID sous un dossier de projet, ou un identifiant à 12 chiffres sous
+  `%TEMP%\claude\s`), les dossiers temporaires de Go directement sous `%TEMP%` (`go-build<n>`,
+  `go-build-<nom>`, `go-link-<n>`, `b<n>-build`), `C:\t\*`. Jamais `data\`, un worktree, `.git` ni
+  le cache des modules.
 - Seuils : cache dédié inactif depuis 48 h ; cache partagé vidé par `go clean -cache` au-delà de
-  25 Go ; dossier de session dont le transcript et le contenu n'ont pas bougé depuis 72 h ; dans une
-  session active, `gate_work*` / `gocache*` / `golangci*` / `parc*` inactifs depuis 24 h ;
-  `C:\t\*` inactifs depuis 72 h. Âge = l'écriture la plus récente dans tout l'arbre.
+  25 Go ; dossier de session dont le transcript et le contenu n'ont pas bougé depuis 72 h (une
+  session à identifiant numérique n'a pas de transcript à son nom : seul son contenu compte) ; dans
+  une session active, `gate_work*` / `gocache*` / `golangci*` / `parc*` inactifs depuis 24 h ;
+  dossier temporaire de Go sous `%TEMP%` inactif depuis 72 h ; `C:\t\*` inactifs depuis 72 h. Âge =
+  l'écriture la plus récente dans tout l'arbre.
 - Sécurité : aucune suppression tant qu'un processus `go`, `compile`, `link`, `*.test`,
   `golangci-lint`, `gate`, `replay-*` ou `levelup*` tourne (rapport seul). `-Lot` refuse un cache
   écrit dans les 10 dernières minutes. Un arbre qui contient une jonction ou un lien n'est jamais
@@ -2510,7 +2516,8 @@ powershell -File scripts/disk-hygiene.ps1 -Lot <lot> -Apply  # clôture de lot :
   il est listé « dépôt ou worktree git : conservé », en simulation comme avec `-Apply`. Les
   worktrees enregistrés sont signalés, jamais retirés.
 - `-TmpRoot <dossier>` remplace `C:\t` comme racine balayée (défaut inchangé) ; sert aux essais sur
-  une arborescence jetable, avec `-Scope Tmp`.
+  une arborescence jetable, avec `-Scope Tmp`. `-GoTempRoot <dossier>` fait de même pour `%TEMP%`
+  avec `-Scope GoTemp` (dossiers temporaires de Go seuls).
 - Journal : `%LOCALAPPDATA%\levelup-disk-hygiene\disk-hygiene.log` (espace libre avant et après,
   chaque suppression et chaque refus ; `ALERTE` sous 60 Go libres).
 - Tâche planifiée `LevelUp-disk-hygiene` : chaque jour à 4 h, utilisateur courant, sans élévation,
