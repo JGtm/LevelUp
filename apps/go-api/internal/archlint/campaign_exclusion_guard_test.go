@@ -58,8 +58,7 @@ var racinesSansSousRepertoires = map[string]bool{"internal/api/wire": true}
 
 // resolveursCampagne : fonctions qui posent l'exclusion (appel reconnu quel que soit le
 // qualificatif). Les alias de platform/duckdb délèguent à la source unique platform/duckdb/sqlfrag ;
-// campaignExclMR est la méthode de platform/duckdb/profilerepo (même délégation ; ex-campaignExcl de
-// progression/profile, renommée le 2026-11-12 quand son alias est devenu constant).
+// campaignExclMR est la méthode de platform/duckdb/profilerepo (même délégation).
 var resolveursCampagne = map[string]bool{
 	"SQLResolveCampaignExclusion":       true,
 	"SQLExcludeCampaignVariants":        true,

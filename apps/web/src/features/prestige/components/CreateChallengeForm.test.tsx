@@ -127,3 +127,29 @@ describe('CreateChallengeForm — cooldown UI', () => {
     }
   })
 })
+
+describe('CreateChallengeForm — rattachement à un arc', () => {
+  beforeEach(() => {
+    cleanup()
+    mutate.mockClear()
+    mockShellState.locale = 'fr'
+    mockCreate.error = null
+    mockSuggested.data = { templates: [makeTemplate({ id: 'ok' })] }
+  })
+
+  it('envoie arc_id et position avec le modèle choisi', () => {
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" arcId="arc-1" position={2} />)
+    fireEvent.click(screen.getByText('Défi KDA').closest('li') as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: /Créer/ }))
+    expect(mutate.mock.calls[0][0]).toMatchObject({ arc_id: 'arc-1', position: 2, template_id: 'ok' })
+  })
+
+  it('sans arc : ni arc_id ni position', () => {
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    fireEvent.click(screen.getByText('Défi KDA').closest('li') as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: /Créer/ }))
+    const body = mutate.mock.calls[0][0]
+    expect(body.arc_id).toBeUndefined()
+    expect(body.position).toBeUndefined()
+  })
+})

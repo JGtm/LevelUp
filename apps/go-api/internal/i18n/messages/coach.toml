@@ -90,17 +90,9 @@ en = "kills vs expected"
 fr = "deaths vs expected"
 en = "deaths vs expected"
 
-[coach.metric.accuracy_delta]
-fr = "accuracy delta"
-en = "accuracy delta"
-
 [coach.metric.assists_per_kill]
 fr = "assists per kill"
 en = "assists per kill"
-
-[coach.metric.performance_score]
-fr = "performance score"
-en = "performance score"
 
 # Fenêtre d'évaluation du défi.
 [coach.window.session]
@@ -114,3 +106,108 @@ en = "the last {n} matches"
 [coach.window.rolling_days]
 fr = "{n} jours"
 en = "{n} days"
+
+# --- Motif d'une proposition (champ `why` de la route de progression) -----------------------------
+# Une proposition nourrie par une mesure du profil cite la mesure, la valeur du joueur, la valeur des
+# autres joueurs de ses matchs et sa position.
+
+[coach.why.measure.level]
+fr = "{measure} : {value}, contre {reference} pour les autres joueurs de tes matchs. Position {position} sur 100."
+en = "{measure}: {value}, versus {reference} for the other players in your matches. Rank {position} out of 100."
+
+[coach.why.measure.level_no_reference]
+fr = "{measure} : {value}. Position {position} sur 100 parmi les joueurs de tes matchs."
+en = "{measure}: {value}. Rank {position} out of 100 among the players in your matches."
+
+[coach.why.measure.trend]
+fr = "{measure} baisse par rapport à la période précédente : {value}, contre {reference} pour les autres joueurs de tes matchs. Position {position} sur 100."
+en = "{measure} dropped compared with the previous period: {value}, versus {reference} for the other players in your matches. Rank {position} out of 100."
+
+[coach.why.measure.trend_no_reference]
+fr = "{measure} baisse par rapport à la période précédente : {value}. Position {position} sur 100 parmi les joueurs de tes matchs."
+en = "{measure} dropped compared with the previous period: {value}. Rank {position} out of 100 among the players in your matches."
+
+# Valeur d'une mesure selon son unité ; {v} est déjà arrondi, avec le séparateur décimal de la langue.
+[coach.why.value.fraction]
+fr = "{v} %"
+en = "{v}%"
+
+[coach.why.value.count]
+fr = "{v} par match"
+en = "{v} per match"
+
+[coach.why.value.ratio]
+fr = "{v} par équipement pris"
+en = "{v} per equipment taken"
+
+[coach.why.value.seconds]
+fr = "{v} s"
+en = "{v} s"
+
+[coach.why.value.meters]
+fr = "{v} m"
+en = "{v} m"
+
+[coach.why.value.damage]
+fr = "{v}"
+en = "{v}"
+
+# Séparateur décimal de la langue.
+[coach.why.decimal_sep]
+fr = ","
+en = "."
+
+# Motif d'une proposition née d'un signal du coach, sans mesure du profil.
+[coach.why.signal.lowess_soft_negative]
+fr = "Ta note baisse de façon soutenue sur les derniers matchs."
+en = "Your rating has been dropping steadily over your last matches."
+
+[coach.why.signal.combat_pattern_active]
+fr = "Tu engages beaucoup de combats : un objectif offensif est à ta portée."
+en = "You take many fights: an offensive objective is within reach."
+
+[coach.why.signal.combat_pattern_discreet]
+fr = "Tu restes discret dans les combats : le soutien à l'équipe est à valoriser."
+en = "You stay discreet in fights: supporting your team is worth building on."
+
+[coach.why.signal.combat_pattern_fragile]
+fr = "Tu meurs plus tôt que les autres joueurs de ton niveau : la survie est à solidifier."
+en = "You die earlier than other players of your level: survival needs shoring up."
+
+[coach.why.signal.record_approach]
+fr = "Tu es à moins de 5 % de ton record personnel."
+en = "You are within 5% of your personal record."
+
+[coach.why.signal.milestone_approach]
+fr = "Tu es à plus de 90 % d'un jalon."
+en = "You are past 90% of a milestone."
+
+# --- Suivi des propositions (administration) : signal d'origine d'une proposition sans mesure du profil ---
+
+[coach.tracking.signal.lowess_soft_negative]
+fr = "Tendance en baisse"
+en = "Downward trend"
+
+[coach.tracking.signal.combat_pattern_active]
+fr = "Style de combat actif"
+en = "Active combat style"
+
+[coach.tracking.signal.combat_pattern_discreet]
+fr = "Style de combat discret"
+en = "Discreet combat style"
+
+[coach.tracking.signal.combat_pattern_fragile]
+fr = "Style de combat fragile"
+en = "Fragile combat style"
+
+[coach.tracking.signal.record_approach]
+fr = "Record en vue"
+en = "Record within reach"
+
+[coach.tracking.signal.milestone_approach]
+fr = "Palier en vue"
+en = "Milestone within reach"
+
+[coach.tracking.signal.profile_to_improve]
+fr = "Mesure du profil à travailler"
+en = "Profile measure to improve"

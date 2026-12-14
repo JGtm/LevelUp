@@ -57,10 +57,22 @@ func (r *PatternsRepo) WithMapGroupRules(rules analysis.MapGroupRules) *Patterns
 //	Phase 2 (Player)       : enrichissements + ratings
 //	Merge en Go + calcul des deltas LUSR/CSR
 func (r *PatternsRepo) LoadRows(ctx context.Context, limit int) ([]patterns.MatchRow, error) {
+	return r.loadRows(ctx, limit, nil, nil)
+}
+
+// LoadRowsBetween charge les matchs du joueur dont le début canonique tombe dans [since, until], sans
+// plafond de nombre : la fenêtre seule borne la lecture.
+func (r *PatternsRepo) LoadRowsBetween(ctx context.Context, since, until time.Time) ([]patterns.MatchRow, error) {
+	return r.loadRows(ctx, 0, &since, &until)
+}
+
+// loadRows : limit > 0 plafonne les matchs les plus récents ; since et until (tous deux ou aucun) bornent
+// par le début canonique.
+func (r *PatternsRepo) loadRows(ctx context.Context, limit int, since, until *time.Time) ([]patterns.MatchRow, error) {
 	ctx, cancel := context.WithTimeout(ctx, patternsLoadTimeout)
 	defer cancel()
 
-	shared, err := r.loadShared(ctx, limit)
+	shared, err := r.loadShared(ctx, limit, since, until)
 	if err != nil {
 		return nil, fmt.Errorf("loadPatternRows shared: %w", err)
 	}
@@ -151,13 +163,39 @@ type patternSkillRankRow struct {
 }
 
 // loadShared exécute la phase 1 (SharedReader).
-func (r *PatternsRepo) loadShared(ctx context.Context, limit int) ([]patternSharedRow, error) {
+func (r *PatternsRepo) loadShared(ctx context.Context, limit int, since, until *time.Time) ([]patternSharedRow, error) {
 	db, release, err := r.pdb.SharedReadDB().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("shared reader: %w", err)
 	}
 	defer release()
 
+	q, args := r.sharedMatchesQuery(limit, since, until)
+	sqlRows, err := db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer sqlRows.Close()
+
+	var out []patternSharedRow
+	var modeSrcs []patternModeSource
+	for sqlRows.Next() {
+		row, src, err := scanPatternSharedRow(sqlRows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+		modeSrcs = append(modeSrcs, src)
+	}
+	if err := sqlRows.Err(); err != nil {
+		return nil, err
+	}
+	r.applyPatternModes(ctx, out, modeSrcs)
+	return out, nil
+}
+
+// sharedMatchesQuery compose la requête des matchs du joueur et ses arguments (fenêtre et limite facultatives).
+func (r *PatternsRepo) sharedMatchesQuery(limit int, since, until *time.Time) (string, []any) {
 	// played_at : pattern timezone canonique du projet — start_time_utc est
 	// TIMESTAMPTZ UTC garanti, fallback sur start_time AT TIME ZONE 'UTC' pour
 	// les matchs sans start_time_utc (cf. media_repo, ADR add_start_time_utc).
@@ -165,6 +203,16 @@ func (r *PatternsRepo) loadShared(ctx context.Context, limit int) ([]patternShar
 	// coup via la convention centralisée analysis.ResolveModeUIWithVariant (pair,
 	// sinon game_variant) — cf. applyPatternModes. On charge donc les 4 sources
 	// séparément (les titres sans pair type Halo 5 n'ont que game_variant_id).
+	args := []any{r.pdb.XUID}
+	windowClause, limitClause := "", ""
+	if since != nil && until != nil {
+		windowClause = " AND " + StartTimeCanonicalSQL("r") + " >= ? AND " + StartTimeCanonicalSQL("r") + " <= ?"
+		args = append(args, *since, *until)
+	}
+	if limit > 0 {
+		limitClause = "\nLIMIT ?"
+		args = append(args, limit)
+	}
 	q := `
 SELECT
     r.match_id,
@@ -179,62 +227,49 @@ SELECT
     ` + analysis.SQLKnownMMR("p.team_mmr") + ` IS NOT NULL AS is_ranked
 FROM match_participants p
 JOIN match_registry r USING (match_id)
-WHERE p.xuid = ?` + excludeCampaignClause(r.pdb.TitleSlug, "r") + `
-ORDER BY ` + StartTimeCanonicalSQL("r") + ` DESC
-LIMIT ?`
+WHERE p.xuid = ?` + excludeCampaignClause(r.pdb.TitleSlug, "r") + windowClause + `
+ORDER BY ` + StartTimeCanonicalSQL("r") + ` DESC` + limitClause
+	return q, args
+}
 
-	sqlRows, err := db.QueryContext(ctx, q, r.pdb.XUID, limit)
+// scanPatternSharedRow lit une ligne de la requête de sharedMatchesQuery.
+func scanPatternSharedRow(rows *sql.Rows) (patternSharedRow, patternModeSource, error) {
+	var row patternSharedRow
+	var playedAt sql.NullTime
+	var src patternModeSource
+	var pairEN, pairFR sql.NullString
+	var accuracy, damageDlt, damageTkn sql.NullFloat64
+	var isRanked sql.NullBool
+	err := rows.Scan(
+		&row.MatchID, &playedAt,
+		&pairEN, &pairFR,
+		&src.variantID, &src.variantName,
+		&row.MapID,
+		&row.Outcome, &row.DurationSec,
+		&row.Kills, &row.Deaths, &row.Assists,
+		&row.KDA, &accuracy, &damageDlt, &damageTkn, &row.HeadshotKills,
+		&isRanked,
+	)
 	if err != nil {
-		return nil, err
+		return row, src, err
 	}
-	defer sqlRows.Close()
-
-	var out []patternSharedRow
-	var modeSrcs []patternModeSource
-	for sqlRows.Next() {
-		var row patternSharedRow
-		var playedAt sql.NullTime
-		var src patternModeSource
-		var pairEN, pairFR sql.NullString
-		var accuracy, damageDlt, damageTkn sql.NullFloat64
-		var isRanked sql.NullBool
-		err := sqlRows.Scan(
-			&row.MatchID, &playedAt,
-			&pairEN, &pairFR,
-			&src.variantID, &src.variantName,
-			&row.MapID,
-			&row.Outcome, &row.DurationSec,
-			&row.Kills, &row.Deaths, &row.Assists,
-			&row.KDA, &accuracy, &damageDlt, &damageTkn, &row.HeadshotKills,
-			&isRanked,
-		)
-		if err != nil {
-			return nil, err
-		}
-		src.pairName = i18n.FromColumns(pairEN.String, pairFR.String)
-		if playedAt.Valid {
-			row.PlayedAt = playedAt.Time
-		}
-		if accuracy.Valid {
-			row.Accuracy = accuracy.Float64
-		}
-		if damageDlt.Valid {
-			row.DamageDlt = damageDlt.Float64
-		}
-		if damageTkn.Valid {
-			row.DamageTkn = damageTkn.Float64
-		}
-		if isRanked.Valid {
-			row.IsRanked = isRanked.Bool
-		}
-		out = append(out, row)
-		modeSrcs = append(modeSrcs, src)
+	src.pairName = i18n.FromColumns(pairEN.String, pairFR.String)
+	if playedAt.Valid {
+		row.PlayedAt = playedAt.Time
 	}
-	if err := sqlRows.Err(); err != nil {
-		return nil, err
+	if accuracy.Valid {
+		row.Accuracy = accuracy.Float64
 	}
-	r.applyPatternModes(ctx, out, modeSrcs)
-	return out, nil
+	if damageDlt.Valid {
+		row.DamageDlt = damageDlt.Float64
+	}
+	if damageTkn.Valid {
+		row.DamageTkn = damageTkn.Float64
+	}
+	if isRanked.Valid {
+		row.IsRanked = isRanked.Bool
+	}
+	return row, src, nil
 }
 
 // patternModeSource porte les sources brutes du MODE d'un match (pair + variant),

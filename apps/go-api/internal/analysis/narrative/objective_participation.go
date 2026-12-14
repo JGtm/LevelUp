@@ -105,9 +105,7 @@ const (
 // ObjectiveFamilyActionWeights : poids w_col par colonne d'action, par famille.
 // Clés = noms de colonnes de match_objective_stats (source unique consommée par la
 // couche repo pour construire ses SUM — ne pas créer de liste de colonnes parallèle).
-// Poids repris 1:1 de config/titles/halo_infinite/mappings/awards.toml quand un
-// équivalent existe ; colonnes sans équivalent : décision 7 du plan. Colonnes
-// écartées (signal nul ou nature inadaptée) : kills_as_flag_carrier,
+// Colonnes écartées (signal nul ou nature inadaptée) : kills_as_flag_carrier,
 // kills_as_flag_returner, kills_as_skull_carrier, kills_as_power_seed_carrier,
 // longest_time_as_*, max_killing_spree_as_vip, times_selected_as_vip (dénominateur),
 // extraction_initiations_denied, flag_grabs.

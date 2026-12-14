@@ -220,6 +220,8 @@ Deux colonnes NULLABLES SANS ÉCRIVAIN NI LECTEUR (`shared_match_usage_perfect_v
 même source, `perfectKillMedalInClause`). Les colonnes restent en base (DuckDB refuse `DROP COLUMN` avec clé primaire et index) :
 ne pas les lire, ne pas les écrire (précédent : `t0_quality`, `film_match_start_ms`, ADR 0050).
 
+Deux colonnes NULLABLES de plus (profil Ascension, mesures sous garde-fou de validité, `shared_match_usage_duel_v1`) : `match_usage_players.lost_duel_shield` (bouclier moyen au début des duels perdus du match, `analysis/duelfacts`) et `isolated_kill_share` (part des frags faits sans coéquipier visible à portée de radar). NULL = non mesuré ; révision du calcul `UsageLevelUpRev` (lu4), rattrapage `levelup backfill-usage-summary`. Lues par la famille `usage` de `platform/duckdb/profilerepo`.
+
 Les médailles custom dérivées du film (Vengeur `9000000001`, Cible difficile `9000000002`) ne s'écrivent PAS dans
 `medals_earned`. **Les lecteurs d'affichage des médailles lisent la vue `v_medals_earned`** (match_id, xuid,
 medal_name_id, count), qui fusionne `medals_earned` et ces colonnes : Vengeur dérivé remplace les lignes héritées
@@ -290,7 +292,7 @@ perdu). Une ligne par table :
 | `player_notifications`, `notification_preferences` | Notifications et préférences | `player_notifications_latest`, `notification_preferences_latest` |
 | `player_records` | Records personnels | `player_records_latest` |
 | `squad`, `squad_member`, `squad_challenge`, `squad_challenge_participant` | Escouades et défis d'escouade | `squad_member_latest`, `squad_challenge_participant_latest` |
-| `user_prestige`, `prestige_events` | Prestige des comptes | `user_prestige_latest` |
+| `user_prestige`, `prestige_events` | Prestige des comptes. `prestige_events.source_type` : `match`, `challenge`, `squad_challenge` (un événement par membre inscrit, `source_id` = identifiant de l'objectif d'escouade), `arc`, `streak` (bonus de série d'une réussite, `source_id` préfixé `challenge:`, `arc:` ou `squad_challenge:`), `medal` ; les crédits de réussite s'écrivent par `EmitEventOnce` (écriture conditionnelle, un seul événement par joueur, titre, type et source) | `user_prestige_latest` |
 
 ### media_files — identité et état (ADR 0046)
 

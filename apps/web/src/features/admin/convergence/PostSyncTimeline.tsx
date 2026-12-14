@@ -20,7 +20,7 @@ export function PostSyncTimeline({ players }: { players: SchedulerPlayerOutcome[
     .filter((r) => r.segments.length > 0)
 
   if (!rows.length) {
-    return <EmptyStateNotice title={tA('admin.convergence.timeline_empty')} description="" />
+    return <EmptyStateNotice title={tA('admin.convergence.timeline_empty')} />
   }
 
   // Légende : étapes présentes dans au moins une timeline (ordre canonique

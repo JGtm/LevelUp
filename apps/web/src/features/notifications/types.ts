@@ -41,6 +41,10 @@ export type NotificationCategory =
   | 'title_ready'            // 2026-06-23 — MT-19/axe E : titre fraîchement activé prêt (1er sync)
   | 'rival_encounter'        // 2026-07-17 — lot relations-E : nouveau duel contre un top rival post-sync
   | 'medal_first_earned'     // 2026-07-24 — V72-20 : médaille jamais obtenue décrochée post-sync
+  | 'levelup_objective_succeeded' // Parcours — objectif LevelUp du joueur réussi
+  | 'arc_completed'          // Parcours — arc terminé
+  | 'prestige_level_gained'  // Parcours — niveau de prestige gagné
+  | 'sync_digest'            // plafond par synchronisation — « N autres nouveautés », ouvre le Parcours
 
 export const ALL_CATEGORIES: NotificationCategory[] = [
   'app_release',
@@ -77,6 +81,11 @@ export const ALL_CATEGORIES: NotificationCategory[] = [
   'rival_encounter',
   // V72-20 — médaille inédite post-sync.
   'medal_first_earned',
+  // Parcours — événements de Prestige.
+  'levelup_objective_succeeded',
+  'arc_completed',
+  'prestige_level_gained',
+  'sync_digest',
 ]
 
 export type NotificationSeverity = 'info' | 'success' | 'warn' | 'error'

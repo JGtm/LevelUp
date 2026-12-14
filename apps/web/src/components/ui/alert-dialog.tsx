@@ -47,6 +47,8 @@ export interface AlertDialogProps {
    * pour lui laisser le focus initial.
    */
   children?: ReactNode
+  /** Retire le bouton de confirmation : la fenêtre n'a rien à valider (information seule). */
+  hideConfirm?: boolean
   /** Focus initial sur le bouton de confirmation (défaut true). */
   autoFocusConfirm?: boolean
   onConfirm: () => void
@@ -63,6 +65,7 @@ export function AlertDialog({
   busy = false,
   children,
   autoFocusConfirm = true,
+  hideConfirm = false,
   onConfirm,
 }: AlertDialogProps) {
   const confirmRef = useRef<HTMLButtonElement>(null)
@@ -140,17 +143,19 @@ export function AlertDialog({
           >
             {cancelLabel}
           </Button>
-          <Button
-            ref={confirmRef}
-            type="button"
-            variant={destructive ? 'destructive' : 'default'}
-            size="sm"
-            onClick={onConfirm}
-            loading={busy}
-            disabled={busy}
-          >
-            {confirmLabel}
-          </Button>
+          {!hideConfirm && (
+            <Button
+              ref={confirmRef}
+              type="button"
+              variant={destructive ? 'destructive' : 'default'}
+              size="sm"
+              onClick={onConfirm}
+              loading={busy}
+              disabled={busy}
+            >
+              {confirmLabel}
+            </Button>
+          )}
         </div>
       </div>
     </div>,

@@ -67,10 +67,14 @@ func NewPrestigeTemplateRepo(db *duckdb.DB) *PrestigeTemplateRepo {
 
 var _ prestige.TemplateRepo = (*PrestigeTemplateRepo)(nil)
 
+// notRetiredTemplate écarte des listes et des tirages les modèles que le catalogue ne déclare plus.
+// GetByID ne filtre pas : un défi déjà créé sur un modèle retiré se relit.
+const notRetiredTemplate = "COALESCE(source, 'catalog') <> ?"
+
 func (r *PrestigeTemplateRepo) ListByTitle(ctx context.Context, titleSlug string) ([]prestige.Template, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	rows, err := r.db.QueryRecovered(ctx, templateSelectColumns+" WHERE title_slug = ? ORDER BY cadence, id", titleSlug)
+	rows, err := r.db.QueryRecovered(ctx, templateSelectColumns+" WHERE title_slug = ? AND "+notRetiredTemplate+" ORDER BY cadence, id", titleSlug, prestige.TemplateSourceRetired)
 	if err != nil {
 		return nil, translateLockErr(ctx, err)
 	}
@@ -113,8 +117,8 @@ func (r *PrestigeTemplateRepo) Suggest(ctx context.Context, titleSlug string, ex
 		count = 3
 	}
 
-	q := templateSelectColumns + " WHERE title_slug = ?"
-	args := []any{titleSlug}
+	q := templateSelectColumns + " WHERE title_slug = ? AND " + notRetiredTemplate
+	args := []any{titleSlug, prestige.TemplateSourceRetired}
 	if len(excludeIDs) > 0 {
 		placeholders := strings.Repeat("?,", len(excludeIDs))
 		placeholders = placeholders[:len(placeholders)-1]

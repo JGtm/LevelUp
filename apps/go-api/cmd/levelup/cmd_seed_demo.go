@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/config"
+	halomigrations "levelup/go-api/internal/games/halo_infinite/migrations"
 	"levelup/go-api/internal/ops"
 )
 
@@ -100,6 +101,9 @@ func runSeedDemoSynthetic(cfg *config.AppConfig, o seedDemoOptions) error {
 	if !filepath.IsAbs(outPath) {
 		outPath = filepath.Join(cfg.RepoRoot, o.outDir)
 	}
+	// Le catalogue des jalons se seme depuis config/titles par une migration que le serveur enregistre au
+	// boot : sans elle le parcours de la démo n'a aucun jalon à venir.
+	halomigrations.RegisterMilestonesSeedMigration(filepath.Join(cfg.Roots().Resources, "config", "titles"))
 	res, err := ops.SeedDemoSynthetic(context.Background(), ops.SyntheticDemoOptions{
 		OutDir:     outPath,
 		ServiceTag: o.serviceTag,

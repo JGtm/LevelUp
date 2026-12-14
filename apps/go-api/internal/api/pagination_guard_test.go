@@ -22,6 +22,7 @@ import (
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/notifications"
+	"levelup/go-api/internal/service/ascension"
 )
 
 // paginationStringParam : un paramètre de taille en chaîne, son plafond effectif et
@@ -50,6 +51,7 @@ var paginationIntegerMaxima = map[string]float64{
 	"listNotifications.limit":              notifications.MaxListLimit,
 	"listProgressionRecords.history_limit": 200,
 	"getHomeMatches.limit":                 domain.HomeTilesMaxPageSize,
+	"getAscensionJourney.limit":            ascension.JourneyMaxLimit,
 }
 
 func isPaginationName(name string) bool {

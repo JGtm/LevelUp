@@ -118,3 +118,11 @@ function stripTrailingZeros(s: string): string {
   return s.replace(/0+$/, '').replace(/\.$/, '')
 }
 
+
+/** Décimales au plus d'une valeur de cap, d'objectif ou de mesure : un taux par match se lit à 0,01 près. */
+const VALUE_MAX_DECIMALS = 2
+
+/** Valeur d'une mesure, dans la langue, sans zéro inutile (« 1,1 », « 25 »). */
+export function formatValue(value: number, intlTag: string): string {
+  return new Intl.NumberFormat(intlTag, { maximumFractionDigits: VALUE_MAX_DECIMALS }).format(value)
+}

@@ -72,6 +72,10 @@ type usageSummaryOptions struct {
 	force     bool
 	dryRun    bool
 	match     string
+	// base, artifactsDir, months : travail sur une copie (cmd_backfill_usage_summary_copie.go).
+	base         string
+	artifactsDir string
+	months       int
 	// entreesDe : le fil des morts et les equipes d'un match, pour les frags sans bouclier et les
 	// vengeances (memes lectures que le fil de l'eau, `replayartifacts.LireFragsDuFilDesMorts` et
 	// `LireEquipesDesMatchs`). Nil = non mesures.
@@ -116,13 +120,19 @@ func runBackfillUsageSummary(cfg *config.AppConfig, args []string) error {
 	fs.BoolVar(&o.force, "force", false, "re-resumer meme les matchs deja a jour pour (revision, schema) courants")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "projeter et imprimer les compteurs par match sans rien ecrire")
 	fs.StringVar(&o.match, "match", "", "ne traiter que ce match (identifiant complet du registre)")
+	fs.StringVar(&o.base, "base", "", "copie de la base partagee a migrer et ecrire a la place de la vraie (refusee si c'est la vraie)")
+	fs.StringVar(&o.artifactsDir, "artifacts-dir", "", "avec --base : dossier des artefacts de rejeu a lire (lecture seule)")
+	fs.IntVar(&o.months, "months", 0, "avec --base : ne traiter que les matchs des N derniers mois (0 = tous)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 
 	ctx := context.Background()
 	pr := cfg.PathResolver()
-	sharedPath := pr.SharedDBPath(o.titleSlug)
+	sharedPath, cheminArtefact, err := cheminsDeLaPasse(cfg, o)
+	if err != nil {
+		return err
+	}
 	if _, err := os.Stat(sharedPath); err != nil {
 		return fmt.Errorf("shared_matches introuvable (%s): %w", sharedPath, err)
 	}
@@ -155,7 +165,7 @@ func runBackfillUsageSummary(cfg *config.AppConfig, args []string) error {
 	if err != nil {
 		return err
 	}
-	o.entreesDe = entreesDuResume(db)
+	o.entreesDe = entreesDuResume(db, pr.TitleMappingsDir(o.titleSlug), o.titleSlug)
 	dejaResumes := map[string]passeCouranteUsage{}
 	if !o.force {
 		if dejaResumes, err = passesCourantesUsage(ctx, db); err != nil {
@@ -163,7 +173,7 @@ func runBackfillUsageSummary(cfg *config.AppConfig, args []string) error {
 		}
 	}
 	debut := time.Now()
-	b := resumerCorpus(ctx, db, pr, o, candidats, dejaResumes)
+	b := resumerCorpus(ctx, db, cheminArtefact, o, candidats, dejaResumes)
 	fmt.Printf("resume usage : %d ecrits, %d deja a jour, %d sans artefact, %d echecs, "+
 		"%d schema perime — %s\n",
 		b.ecrits, b.dejaAJour, b.sansArtefact, b.echecs, b.schemaPerime,
@@ -223,6 +233,9 @@ func candidatsUsage(ctx context.Context, db *sql.DB, o usageSummaryOptions) ([]s
 	if o.match != "" {
 		return []string{o.match}, nil
 	}
+	if o.months > 0 {
+		return matchsDeLaFenetre(ctx, db, o.titleSlug, o.months, time.Now().UTC())
+	}
 	return matchsDuRegistre(ctx, db, 0)
 }
 
@@ -251,7 +264,7 @@ func passesCourantesUsage(ctx context.Context, db *sql.DB) (map[string]passeCour
 // resumerCorpus projette (et ecrit, hors --dry-run) les matchs du lot, UN ARTEFACT A LA
 // FOIS : rien ne survit d un match a l autre que les compteurs du bilan.
 func resumerCorpus(
-	ctx context.Context, db *sql.DB, pr *titlePkg.PathResolver, o usageSummaryOptions,
+	ctx context.Context, db *sql.DB, cheminArtefact func(string) string, o usageSummaryOptions,
 	candidats []string, dejaResumes map[string]passeCouranteUsage,
 ) bilanUsageBackfill {
 	b := bilanUsageBackfill{totalPowerups: map[string]int{}, replis: decfilm.NouveauCompteur()}
@@ -261,7 +274,7 @@ func resumerCorpus(
 		if o.limit > 0 && projetes >= o.limit {
 			break
 		}
-		s, etat := projeterUnArtefact(ctx, pr.ReplayArtifactPath(o.titleSlug, id), id, o, dejaResumes)
+		s, etat := projeterUnArtefact(ctx, cheminArtefact(id), id, o, dejaResumes)
 		switch etat {
 		case usageSansArtefact:
 			b.sansArtefact++
@@ -401,10 +414,10 @@ func usagePowerupsTexte(m map[string]int) string {
 	return "{" + strings.Join(parts, " ") + "}"
 }
 
-// entreesDuResume lit le fil des morts et les equipes d'un match sur la base partagee ouverte par la
+// entreesDuResume lit le fil des morts, les equipes et la portee du radar d'un match sur la base partagee ouverte par la
 // passe. Une lecture en echec laisse les frags sans bouclier et les vengeances non mesures (colonnes
 // NULL) et se dit.
-func entreesDuResume(db *sql.DB) func(ctx context.Context, matchID string) replayartifacts.EntreesMesuresUsage {
+func entreesDuResume(db *sql.DB, mappingsDir, titleSlug string) func(ctx context.Context, matchID string) replayartifacts.EntreesMesuresUsage {
 	return func(ctx context.Context, matchID string) replayartifacts.EntreesMesuresUsage {
 		frags, err := replayartifacts.LireFragsDuFilDesMorts(ctx, db, []string{matchID})
 		if err != nil {
@@ -418,6 +431,13 @@ func entreesDuResume(db *sql.DB) func(ctx context.Context, matchID string) repla
 				"match_id", matchID, "err", err)
 			return replayartifacts.EntreesMesuresUsage{Frags: frags[matchID]}
 		}
-		return replayartifacts.EntreesMesuresUsage{Frags: frags[matchID], Equipes: equipes[matchID]}
+		rayons, err := replayartifacts.LireRayonsDesMatchs(ctx, db, mappingsDir, titleSlug, []string{matchID})
+		if err != nil {
+			slog.ErrorContext(ctx, "backfill usage : portee du radar illisible, part des frags isoles non mesuree",
+				"match_id", matchID, "err", err)
+		}
+		return replayartifacts.EntreesMesuresUsage{
+			Frags: frags[matchID], Equipes: equipes[matchID], RayonRadarM: rayons[matchID], RayonLu: err == nil,
+		}
 	}
 }

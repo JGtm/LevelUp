@@ -16,6 +16,7 @@ type fakeRepo struct {
 	inserted     []*Notification
 	prefs        []Preference
 	insertErr    error
+	failIf       func(n *Notification) bool // échec ciblé d une insertion
 
 	// Capture des derniers appels pour assertions
 	lastListLimit int
@@ -24,6 +25,7 @@ type fakeRepo struct {
 	lastDeleteID  int64
 	unread        UnreadCount
 	sweepCalls    int
+	read          []int64 // identifiants passes par MarkRead
 }
 
 func newFakeRepo() *fakeRepo {
@@ -35,6 +37,9 @@ func newFakeRepo() *fakeRepo {
 func (r *fakeRepo) Insert(_ context.Context, n *Notification) error {
 	if r.insertErr != nil {
 		return r.insertErr
+	}
+	if r.failIf != nil && r.failIf(n) {
+		return errors.New("échec ciblé")
 	}
 	if enabled, ok := r.enabledByCat[n.Category]; ok && !enabled {
 		return ErrCategoryDisabled
@@ -63,7 +68,10 @@ func (r *fakeRepo) List(_ context.Context, f ListFilter) (ListResult, error) {
 func (r *fakeRepo) UnreadCount(_ context.Context) (UnreadCount, error) {
 	return r.unread, nil
 }
-func (r *fakeRepo) MarkRead(_ context.Context, ids []int64) (int, error) { return len(ids), nil }
+func (r *fakeRepo) MarkRead(_ context.Context, ids []int64) (int, error) {
+	r.read = append(r.read, ids...)
+	return len(ids), nil
+}
 func (r *fakeRepo) MarkUnread(_ context.Context, id int64) error {
 	r.lastUnreadID = id
 	return nil

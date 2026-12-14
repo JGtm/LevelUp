@@ -433,3 +433,23 @@ func TestPPMultiplier_AllBrackets(t *testing.T) {
 		}
 	}
 }
+
+func TestBestMultiplier(t *testing.T) {
+	cases := []struct {
+		name string
+		list []Streak
+		want float64
+	}{
+		{"aucune série", nil, 1},
+		{"série de 8 jours", []Streak{{Status: StreakStatusActive, CurrentLength: 8}}, 1.25},
+		{"la plus grande gagne", []Streak{
+			{Status: StreakStatusActive, CurrentLength: 4}, {Status: StreakStatusPaused, CurrentLength: 15},
+		}, 1.5},
+		{"une série cassée est ignorée", []Streak{{Status: StreakStatusBroken, CurrentLength: 40}}, 1},
+	}
+	for _, c := range cases {
+		if got := BestMultiplier(c.list); got != c.want {
+			t.Errorf("%s : %v, want %v", c.name, got, c.want)
+		}
+	}
+}

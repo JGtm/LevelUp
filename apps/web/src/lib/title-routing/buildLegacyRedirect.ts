@@ -55,8 +55,8 @@ export function buildLegacyRedirect(
 function remapLegacySuffix(suffix: string[]): string[] {
   const [first, ...rest] = suffix
   switch (first) {
-    case 'objectifs': // objectifs/ → ascension/objectifs
-      return ['ascension', 'objectifs', ...rest]
+    case 'objectifs': // objectifs/ → ascension/progresser
+      return ['ascension', 'progresser', ...rest]
     case 'palmares': // palmares(/*) → community(/*)
       return ['community', ...rest]
     case 'compare': // compare → community/compare

@@ -20,10 +20,14 @@ import (
 	"path/filepath"
 	"sync"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/i18n"
+	"levelup/go-api/internal/notifications"
 	platform_duckdb "levelup/go-api/internal/platform/duckdb"
 	prestigedb "levelup/go-api/internal/platform/duckdb/prestige"
+	"levelup/go-api/internal/platform/readbudget"
 	"levelup/go-api/internal/prestige"
+	"levelup/go-api/internal/progression/coachadvisor"
 )
 
 // PrestigeBundle regroupe les ressources globales du module Prestige.
@@ -48,6 +52,8 @@ type PrestigeBundle struct {
 	presetArcRepo  *prestigedb.PrestigePresetArcRepo
 	resolve        PlayerResolver
 	squadProfile   prestige.SquadProfileProvider
+	notifyFactory  notifications.EmitterFactory
+	players        func() ([]domain.PlayerSummary, error) // annuaire des profils (xuid -> slug)
 	mu             sync.Mutex
 }
 
@@ -143,14 +149,95 @@ func NewPrestigeBundleAt(repoRoot, sharedSocialPath, metadataPath string,
 	return bundle, nil
 }
 
-// WithSquadProfile injecte le provider de profil d'escouade (axes de perf) pour
-// le biais coach du pool. Optionnel ; sans lui RefreshSquadPool reste un shuffle.
+// WithSquadProfile injecte le fournisseur des dimensions du profil des membres, pour l'orientation et
+// le biais des objectifs d'escouade. Optionnel ; sans lui le pool reste un tirage au sort.
 // Chainable.
 func (b *PrestigeBundle) WithSquadProfile(p prestige.SquadProfileProvider) *PrestigeBundle {
 	if b != nil {
 		b.squadProfile = p
 	}
 	return b
+}
+
+// WithNotifications branche l'émission des notifications de Prestige (objectif réussi, arc terminé,
+// niveau gagné) ; sans fabrique, l'évaluation d'après-sync n'en émet aucune.
+func (b *PrestigeBundle) WithNotifications(f notifications.EmitterFactory) *PrestigeBundle {
+	if b != nil {
+		b.notifyFactory = f
+	}
+	return b
+}
+
+// notifierFor construit le notifieur du joueur, nil si les notifications ne sont pas branchées ou
+// si l'émetteur n'est pas disponible (journalisé : l'évaluation se poursuit sans notification).
+func (b *PrestigeBundle) notifierFor(ctx context.Context, playerSlug, titleSlug string) *deferredNotifier {
+	n := b.prestigeNotifierFor(ctx, playerSlug, titleSlug)
+	if n == nil {
+		return nil
+	}
+	// Les autres membres crédités par l'évaluation d'escouade reçoivent leur propre annonce de niveau ; leur
+	// notifieur se construit à l'émission (flush), jamais pendant le hook.
+	return &deferredNotifier{inner: n, forMember: func(userID, xuid string) *prestigeNotifier {
+		return b.memberNotifier(readbudget.Detach(ctx), titleSlug, userID, xuid)
+	}}
+}
+
+// WithPlayers injecte l'annuaire des profils (db_profiles) qui rattache un xuid à son slug de joueur.
+func (b *PrestigeBundle) WithPlayers(players func() ([]domain.PlayerSummary, error)) *PrestigeBundle {
+	if b != nil {
+		b.players = players
+	}
+	return b
+}
+
+// memberNotifier rend le notifieur d'un AUTRE membre de l'escouade, retrouvé par son xuid (clé commune des
+// registres de joueurs) dans l'annuaire des profils : l'identifiant de compte de l'escouade (userID) n'est
+// pas le slug du joueur et ne sert qu'au journal. Sans xuid, sans profil ou sans annuaire, le membre n'est pas
+// annoncé (journalisé) : jamais d'erreur ni de notification rangée chez un autre joueur.
+func (b *PrestigeBundle) memberNotifier(ctx context.Context, titleSlug, userID, xuid string) *prestigeNotifier {
+	slug := b.slugForXUID(ctx, xuid)
+	if slug == "" {
+		slog.WarnContext(ctx, "prestige: membre d'escouade sans profil, niveau non annoncé",
+			"user_id", userID, "xuid", xuid)
+		return nil
+	}
+	return b.prestigeNotifierFor(ctx, slug, titleSlug)
+}
+
+// slugForXUID rend le slug du profil d'un xuid, "" s'il n'y en a pas (ou si l'annuaire est illisible, journalisé).
+func (b *PrestigeBundle) slugForXUID(ctx context.Context, xuid string) string {
+	if xuid == "" || b.players == nil {
+		return ""
+	}
+	players, err := b.players()
+	if err != nil {
+		slog.WarnContext(ctx, "prestige: annuaire des profils illisible", "err", err)
+		return ""
+	}
+	for _, p := range players {
+		if p.XUID == xuid {
+			return p.PlayerSlug
+		}
+	}
+	return ""
+}
+
+// prestigeNotifierFor construit le notifieur d'un joueur, nil si les notifications ne sont pas branchées ou
+// si l'émetteur de ce joueur n'est pas disponible (journalisé).
+func (b *PrestigeBundle) prestigeNotifierFor(ctx context.Context, playerSlug, titleSlug string) *prestigeNotifier {
+	if b.notifyFactory == nil {
+		return nil
+	}
+	emitter, err := b.notifyFactory(ctx, playerSlug)
+	if err != nil {
+		slog.WarnContext(ctx, "prestige_post_sync_notifier_unavailable", "player_slug", playerSlug, "err", err)
+		return nil
+	}
+	n := &prestigeNotifier{emitter: emitter, tuning: b.tuning, playerSlug: playerSlug, titleSlug: titleSlug}
+	if pdb, err := b.resolve(ctx, playerSlug); err == nil && pdb != nil && pdb.SharedSocial != nil {
+		n.recent = platform_duckdb.NewNotificationsRepo(pdb)
+	}
+	return n
 }
 
 // Close libère les pools de connexions.
@@ -237,7 +324,8 @@ func (b *PrestigeBundle) serviceAndPlayerDB(ctx context.Context, playerSlug stri
 		Squads:          b.squadRepo,
 		// Le reader ET le xuid viennent du MÊME PlayerDB : impossible de croiser
 		// le shared d'un joueur avec l'identité d'un autre.
-		BaselineProvider: prestigedb.NewHaloBaselineProvider(pdb.SharedReadDB(), pdb.XUID),
+		BaselineProvider: prestigedb.NewHaloBaselineProvider(pdb.SharedReadDB(), pdb.XUID).
+			WithMedalIDResolver(medalIDResolverFor(pdb)),
 		// Indice escouade : modes servis en FR canonique (mode_name_tr) prêts à
 		// afficher, comme home/match-view — le sous-titre « surtout … » était en EN.
 		// Playlists : résolution FR par playlist_id (asset_translations, même
@@ -250,13 +338,16 @@ func (b *PrestigeBundle) serviceAndPlayerDB(ctx context.Context, playerSlug stri
 		// hors requête (post-sync) ; le jour où il est servi dans la langue de la requête, ce point
 		// de câblage suit.
 		SquadMatches: prestigedb.NewPrestigeSquadMatchProvider(pdb.SharedReadDB()).
+			WithMedalIDResolver(medalIDResolverFor(pdb)).
 			WithModeTranslator(func(ctx context.Context, modeENs []string) (map[string]string, error) {
 				return platform_duckdb.NewSquadRepo(pdb).LoadModeTranslations(ctx, i18n.Default, modeENs)
 			}).
 			WithPlaylistTranslator(func(ctx context.Context, ids []string) (map[string]string, error) {
 				return platform_duckdb.NewSquadRepo(pdb).LoadAssetTranslations(ctx, i18n.Default, "playlist", ids)
 			}),
-		SquadProfile: b.squadProfile,
+		SquadProfile:     b.squadProfile,
+		DimensionTargets: coachadvisor.DimensionTargets,
+		Streaks:          newStreakMultiplierSource(b.resolve),
 	}
 	return pdb, prestige.NewService(deps), nil
 }
@@ -287,5 +378,41 @@ func (b *PrestigeBundle) RunPostSync(ctx context.Context, playerSlug, titleSlug 
 			"player_slug", playerSlug, "err", err)
 		return
 	}
-	prestige.RunPostSyncHook(ctx, svc, playerSlug, titleSlug)
+	notifier := b.notifierFor(ctx, playerSlug, titleSlug)
+	if notifier == nil {
+		prestige.RunPostSyncHook(ctx, svc, playerSlug, titleSlug, nil)
+		return
+	}
+	// Les événements de Prestige entrent dans le plafond de la synchronisation du joueur (budget.go) : la
+	// portée est ouverte ici pour couvrir aussi les chemins sans BeforeSync (cycle V2), et reste ouverte
+	// jusqu'à l'émission, qui part après le hook (ci-dessous). Imbriquée dans celle de BeforeSync quand elle existe.
+	end := notifications.OpenSyncScope(ctx, notifier.inner.emitter, parcoursScope(titleSlug, playerSlug))
+	launched := false
+	defer func() {
+		if !launched { // hook paniqué : ne pas laisser la portée ouverte
+			end(readbudget.Detach(ctx))
+		}
+	}()
+	prestige.RunPostSyncHook(ctx, svc, playerSlug, titleSlug, notifier)
+	// Les notifications partent après le hook : il tourne sous l'écriture de shared_social que le
+	// service de notifications attend (voir deferredNotifier). Le contexte ne suit pas l'annulation
+	// de la synchronisation, qui se termine avant l'émission.
+	launched = true
+	go func() {
+		dctx := readbudget.Detach(ctx)
+		defer end(dctx) // même si une émission panique : la portée ne reste jamais ouverte
+		notifier.flush(dctx)
+	}()
+}
+
+// medalIDResolverFor résout les noms de médailles des objectifs (`medal:Overkill`) dans le
+// référentiel metadata du joueur. Sans metadata, aucun nom n'est résolu : la métrique de médaille
+// n'est alors pas mesurable (le fournisseur le trace).
+func medalIDResolverFor(pdb *platform_duckdb.PlayerDB) prestigedb.MedalIDResolver {
+	return func(ctx context.Context, namesEN []string) (map[string]int64, error) {
+		if pdb == nil || pdb.Metadata == nil {
+			return nil, nil
+		}
+		return platform_duckdb.MedalIDsByEnglishName(ctx, pdb.Metadata, namesEN)
+	}
 }

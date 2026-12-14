@@ -110,6 +110,12 @@ func insertSharedMatch(ctx context.Context, db *sql.DB, m synthMatch, aliases ma
 	if err := insertMatchEvents(ctx, db, m, parts); err != nil {
 		return err
 	}
+	if err := insertMatchObjectiveStats(ctx, db, m, parts); err != nil {
+		return err
+	}
+	if err := insertMatchPowerPickups(ctx, db, m, parts); err != nil {
+		return err
+	}
 	// Le kill-feed de démo s'écrit en SQL, hors de l'écrivain des passes : ses résumés par match
 	// (ADR 0039) sont posés depuis la passe relue, par la même fonction d'insertion.
 	_, err := persist.PersistLatestKillPassSummaries(ctx, db, m.matchID)

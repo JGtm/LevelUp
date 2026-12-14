@@ -118,6 +118,7 @@ func (r *NotificationsRepo) Insert(ctx context.Context, n *notifications.Notific
 			ActorName:    actorName,
 			Source:       n.Source,
 			CreatedAt:    n.CreatedAt.UTC(),
+			ReadAt:       utcOrNil(n.ReadAt),
 		})
 	}
 	// ADR 0021 Gap 1 : en prod (RequireSocialPersister=true) on refuse le path
@@ -146,7 +147,7 @@ func (r *NotificationsRepo) Insert(ctx context.Context, n *notifications.Notific
 				(xuid, id, category, severity, title_key, body_key, params,
 				 target_route, target_search, actor_xuid, actor_name,
 				 source, created_at, read_at, is_deleted, written_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, FALSE, CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP))
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP))
 		`,
 			r.xuid, n.ID, string(n.Category), string(n.Severity), n.TitleKey,
 			nullableString(n.BodyKey),
@@ -154,7 +155,7 @@ func (r *NotificationsRepo) Insert(ctx context.Context, n *notifications.Notific
 			nullableString(n.TargetRoute),
 			nullableJSON(n.TargetSearch),
 			actorXUID, actorName,
-			n.Source, n.CreatedAt.UTC(),
+			n.Source, n.CreatedAt.UTC(), utcOrNil(n.ReadAt),
 		)
 		return execErr
 	})
@@ -162,6 +163,15 @@ func (r *NotificationsRepo) Insert(ctx context.Context, n *notifications.Notific
 		return fmt.Errorf("NotificationsRepo.Insert: exec: %w", err)
 	}
 	return nil
+}
+
+// utcOrNil rend t en UTC ; nil reste nil (colonne read_at NULL).
+func utcOrNil(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	u := t.UTC()
+	return &u
 }
 
 // optionalStr retourne nil si la string est vide, sinon un pointeur.

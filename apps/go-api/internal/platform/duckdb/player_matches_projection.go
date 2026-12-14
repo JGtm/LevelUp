@@ -266,17 +266,24 @@ func periodSince(p *temporal.Period) *time.Time {
 // Erreurs : retourne ErrUnknownPlaylistKind si l'alias n'est pas dans la
 // whitelist (input untrusted).
 func playlistKindClause(kind string) (string, error) {
+	return PlaylistKindClauseFor(kind, "r")
+}
+
+// PlaylistKindClauseFor est playlistKindClause pour un alias de match_registry donné : le prédicat de
+// « classé » et de « social » du projet, écrit une seule fois. L'alias est une constante du dépôt, jamais
+// une entrée utilisateur.
+func PlaylistKindClauseFor(kind, alias string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(kind)) {
 	case "":
 		return "", nil
 	case "ranked":
-		return "COALESCE(r.is_ranked, FALSE) = TRUE", nil
+		return "COALESCE(" + alias + ".is_ranked, FALSE) = TRUE", nil
 	case "firefight":
-		return "COALESCE(r.is_firefight, FALSE) = TRUE", nil
+		return "COALESCE(" + alias + ".is_firefight, FALSE) = TRUE", nil
 	case "social":
-		return "COALESCE(r.is_ranked, FALSE) = FALSE AND COALESCE(r.is_firefight, FALSE) = FALSE", nil
+		return "COALESCE(" + alias + ".is_ranked, FALSE) = FALSE AND COALESCE(" + alias + ".is_firefight, FALSE) = FALSE", nil
 	case "btb":
-		return "LOWER(COALESCE(r.pair_name, '')) LIKE '%btb%'", nil
+		return "LOWER(COALESCE(" + alias + ".pair_name, '')) LIKE '%btb%'", nil
 	}
 	return "", fmt.Errorf("%w: %q", ErrUnknownPlaylistKind, kind)
 }

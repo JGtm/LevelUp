@@ -51,7 +51,6 @@ var repoRootLecteursAllowlist = map[string]int{
 	"internal/api/server_apiv1_deps.go":                     4,
 	"internal/api/server_apiv1_deps_assets.go":              1,
 	"internal/api/server_apiv1_players.go":                  2,
-	"internal/api/server_apiv1_players_progression.go":      1,
 	"internal/api/server_player_directory.go":               1,
 	"internal/api/wire/registry_build_queue.go":             1,
 	"internal/api/wire/registry_build_queue_derivations.go": 1,
@@ -86,6 +85,7 @@ var repoRootLecteursAllowlist = map[string]int{
 	"internal/sync/replayartifacts/mvar_rattrapage.go":      1,
 	"internal/sync/replayartifacts/padtiers_preparation.go": 2,
 	"internal/sync/replayartifacts/porte.go":                1,
+	"internal/sync/replayartifacts/usage_frags.go":          1, // 2026-12-13 : dossier des mappings pour la portée du radar (usage_rayon.go)
 	"internal/sync/replayartifacts/raster.go":               1,
 	"internal/sync/replayartifacts/vehicletakes.go":         1,
 	"internal/sync/replayartifacts/zones_rattrapage.go":     2,

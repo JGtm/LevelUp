@@ -2,6 +2,7 @@ package port
 
 import (
 	"context"
+	"time"
 
 	"levelup/go-api/internal/analysis/patterns"
 )
@@ -29,4 +30,14 @@ type PatternsRepository interface {
 	// FR-first quelle que soit la locale). Distinct de ResolveMapLabels (localisé,
 	// pour l'affichage). Même source (asset_translations), title-agnostic.
 	ResolveMapFilterKeys(ctx context.Context, mapIDs []string) (map[string]string, error)
+}
+
+// PatternsWindowRepository fournit les MatchRow d'une fenêtre de dates, sans plafond de nombre, et les
+// libellés de carte : ce que la page Ascension lit pour ses contextes et sa courbe de session.
+type PatternsWindowRepository interface {
+	// LoadRowsBetween rend les matchs du joueur dont le début canonique tombe dans [since, until], le plus
+	// récent d'abord.
+	LoadRowsBetween(ctx context.Context, since, until time.Time) ([]patterns.MatchRow, error)
+	// ResolveMapLabels : comme PatternsRepository.ResolveMapLabels.
+	ResolveMapLabels(ctx context.Context, mapIDs []string) (map[string]string, error)
 }

@@ -5,12 +5,7 @@
  * Centralise les queries (cache + refetch) et mutations (CRUD défis).
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  prestigeApi,
-  type ChallengeStatus,
-  type CreateChallengeBody,
-  type UpdateChallengeBody,
-} from '@/lib/prestige'
+import { prestigeApi, type CreateChallengeBody } from '@/lib/prestige'
 import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
 
@@ -28,29 +23,6 @@ export function useChallenges(userId: string, titleSlug: string, { staleTime }: 
   })
 }
 
-/** Statuts terminaux servis à l'historique Réalisations (défis passés). */
-const TERMINAL_CHALLENGE_STATUSES: ChallengeStatus[] = [
-  'completed',
-  'expired',
-  'abandoned',
-  'archived',
-]
-
-/**
- * useChallengeHistory — défis terminaux (complétés/expirés/abandonnés/retirés)
- * pour la surface Historique de l'onglet Réalisations. Clé de cache distincte de
- * `useChallenges` (actifs).
- */
-export function useChallengeHistory(userId: string, titleSlug: string) {
-  const locale = useAppShellStore((s) => s.locale)
-  return useQuery({
-    queryKey: queryKeys.challenge.history(userId, titleSlug, locale),
-    queryFn: () => prestigeApi.listChallenges(userId, titleSlug, TERMINAL_CHALLENGE_STATUSES),
-    retry: false,
-    enabled: !!userId && !!titleSlug,
-  })
-}
-
 // ─── Mutations ───
 
 export function useCreateChallenge(userId: string, titleSlug: string) {
@@ -60,17 +32,7 @@ export function useCreateChallenge(userId: string, titleSlug: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.challenge.listAll(userId, titleSlug) })
       qc.invalidateQueries({ queryKey: queryKeys.prestige.meAll(userId) })
-    },
-  })
-}
-
-export function useUpdateChallenge(userId: string, titleSlug: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: UpdateChallengeBody }) =>
-      prestigeApi.updateChallenge(id, body, userId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.challenge.listAll(userId, titleSlug) })
+      qc.invalidateQueries({ queryKey: queryKeys.ascensionProgressAll(userId, titleSlug) })
     },
   })
 }
@@ -81,23 +43,22 @@ export function useAbandonChallenge(userId: string, titleSlug: string) {
     mutationFn: (id: string) => prestigeApi.abandonChallenge(id, userId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.challenge.listAll(userId, titleSlug) })
+      qc.invalidateQueries({ queryKey: queryKeys.ascensionProgressAll(userId, titleSlug) })
     },
   })
 }
 
-// ─── Mode pilote (auto-attribution, B3) ───
-
 /**
- * usePilotMode — mutations enable/disable du mode pilote. L'état ON/OFF n'est
- * pas persisté côté serveur : il se dérive de la présence de défis
- * `mode === 'pilote'` actifs (cf. useChallenges). Les deux mutations invalident
- * donc la liste des défis + le total PP (l'auto-attribution crée des défis).
+ * usePilotMode — activer ou désactiver le mode pilote (le coach attribue les objectifs sans validation).
+ * L'état n'est pas stocké côté serveur : il se lit sur la présence d'objectifs de source «pilot_mode» dans
+ * la progression. Les deux mutations rafraîchissent donc les défis, les points et la progression.
  */
 export function usePilotMode(userId: string, titleSlug: string) {
   const qc = useQueryClient()
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: queryKeys.challenge.listAll(userId, titleSlug) })
     qc.invalidateQueries({ queryKey: queryKeys.prestige.meAll(userId) })
+    qc.invalidateQueries({ queryKey: queryKeys.ascensionProgressAll(userId, titleSlug) })
   }
   const enable = useMutation({
     mutationKey: queryKeys.prestige.pilotMode(userId, titleSlug),

@@ -65,3 +65,29 @@ func LevelFromPP(t Tuning, totalPP int, loc i18n.Locale) Level {
 		ProgressRatio:   progress,
 	}
 }
+
+// LevelThreshold est un niveau de prestige avec le total de points qui l'ouvre.
+type LevelThreshold struct {
+	Name      string
+	Threshold int
+}
+
+// LevelThresholds rend les niveaux de la configuration, du plus bas au plus haut, avec leur nom dans la
+// langue `loc`. Un seuil sans nom configuré est omis.
+func LevelThresholds(t Tuning, loc i18n.Locale) []LevelThreshold {
+	n := min(len(t.Levels.Thresholds), len(t.Levels.Names))
+	out := make([]LevelThreshold, 0, n)
+	for i := 0; i < n; i++ {
+		out = append(out, LevelThreshold{Name: t.Levels.Names[i].Pick(loc), Threshold: t.Levels.Thresholds[i]})
+	}
+	return out
+}
+
+// LevelName rend le nom du niveau d'indice `index` dans la langue `loc` ; vide si l'indice est hors
+// configuration.
+func LevelName(t Tuning, index int, loc i18n.Locale) string {
+	if index < 0 || index >= len(t.Levels.Names) {
+		return ""
+	}
+	return t.Levels.Names[index].Pick(loc)
+}

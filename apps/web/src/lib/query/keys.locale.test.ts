@@ -66,16 +66,16 @@ describe('query keys des réponses localisées par le serveur (lot B, étape 6)'
     assetWeapons: (l) => queryKeys.assetWeapons(T, 'q', l),
     assetMedals: (l) => queryKeys.assetMedals(T, 'q', l),
     killSourceIcons: (l) => queryKeys.killSourceIcons(T, l),
-    progressionMilestones: (l) => queryKeys.progressionMilestones(P, T, l),
-    progressionProfile: (l) => queryKeys.progressionProfile(P, T, l),
-    'playerProfile.profile': (l) => queryKeys.playerProfile.profile(P, T, l, 30),
-    coachProposals: (l) => queryKeys.coachProposals(P, T, l),
+    ascensionProfile: (l) => queryKeys.ascensionProfile(P, T, '90d', 'all', l),
+    adminCoachTracking: (l) => queryKeys.adminCoachTracking(T, '90d', l),
+    ascensionProgress: (l) => queryKeys.ascensionProgress(P, T, l),
+    ascensionJourney: (l) => queryKeys.ascensionJourney(P, T, l, '', 50),
     'prestige.templates': (l) => queryKeys.prestige.templates(P, T, l),
     'arc.presets': (l) => queryKeys.arc.presets(P, T, l),
     'arc.list': (l) => queryKeys.arc.list(P, T, l),
     'challenge.list': (l) => queryKeys.challenge.list(P, T, l),
-    'challenge.history': (l) => queryKeys.challenge.history(P, T, l),
-    'squad.challenges': (l) => queryKeys.squad.challenges('sq-1', l),
+    'squad.challenges': (l) => queryKeys.squad.challenges('sq-1', T, l),
+    'squad.orientation': (l) => queryKeys.squad.orientation('sq-1', 'JGtm', T, l),
     notifications: (l) => queryKeys.notifications(P, T, l, {}),
   }
 
@@ -90,7 +90,7 @@ describe('query keys des réponses localisées par le serveur (lot B, étape 6)'
   it('squad.challengesAll reste un préfixe des clés de toutes les langues', () => {
     const prefixe = queryKeys.squad.challengesAll('sq-1')
     for (const l of ['fr', 'en']) {
-      expect(queryKeys.squad.challenges('sq-1', l).slice(0, prefixe.length)).toEqual(prefixe)
+      expect(queryKeys.squad.challenges('sq-1', T, l).slice(0, prefixe.length)).toEqual(prefixe)
     }
   })
 
@@ -255,18 +255,17 @@ const dependDeLaLangue: Record<string, () => readonly unknown[]> = {
   assetWeapons: () => queryKeys.assetWeapons(TI, 'q', L),
   assetMedals: () => queryKeys.assetMedals(TI, 'q', L),
   killSourceIcons: () => queryKeys.killSourceIcons(TI, L),
-  progressionMilestones: () => queryKeys.progressionMilestones(PL, TI, L),
-  progressionProfile: () => queryKeys.progressionProfile(PL, TI, L),
-  progressionPatterns: () => queryKeys.progressionPatterns(PL, TI, L),
-  coachProposals: () => queryKeys.coachProposals(PL, TI, L),
+  ascensionProfile: () => queryKeys.ascensionProfile(PL, TI, '90d', 'all', L),
+  adminCoachTracking: () => queryKeys.adminCoachTracking(TI, '90d', L),
+  ascensionProgress: () => queryKeys.ascensionProgress(PL, TI, L),
+  ascensionJourney: () => queryKeys.ascensionJourney(PL, TI, L, '', 50),
   releaseNotes: () => queryKeys.releaseNotes(L),
   'prestige.templates': () => queryKeys.prestige.templates(PL, TI, L),
   'arc.list': () => queryKeys.arc.list(PL, TI, L),
   'arc.presets': () => queryKeys.arc.presets(PL, TI, L),
   'challenge.list': () => queryKeys.challenge.list(PL, TI, L),
-  'challenge.history': () => queryKeys.challenge.history(PL, TI, L),
-  'squad.challenges': () => queryKeys.squad.challenges('sq-1', L),
-  'playerProfile.profile': () => queryKeys.playerProfile.profile(PL, TI, L, 30),
+  'squad.challenges': () => queryKeys.squad.challenges('sq-1', 'halo_infinite', L),
+  'squad.orientation': () => queryKeys.squad.orientation('sq-1', 'JGtm', 'halo_infinite', L),
 }
 
 const PREFIXE_LARGE = "préfixe large d'invalidation"
@@ -313,12 +312,16 @@ const nePasDependreDeLaLangue: Record<string, string> = {
   mediaBase: PREFIXE_LARGE,
   notificationsAll: PREFIXE_LARGE,
   coachAll: PREFIXE_LARGE,
+  ascensionProgressAll: PREFIXE_LARGE,
+  ascensionProfileAll: PREFIXE_LARGE,
+  ascensionAll: PREFIXE_LARGE,
+  ascensionJourneyAll: PREFIXE_LARGE,
+  'squad.everyChallenges': PREFIXE_LARGE,
+  'squad.everyOrientation': PREFIXE_LARGE,
   filtersResolveAll: PREFIXE_LARGE,
   adminDataQualityIssuesAll: PREFIXE_LARGE,
   'prestige.meAll': PREFIXE_LARGE,
   'squad.challengesAll': PREFIXE_LARGE,
-  'playerProfile.campaignAll': PREFIXE_LARGE,
-  'playerProfile.profileAll': PREFIXE_LARGE,
   'arc.listAll': PREFIXE_LARGE,
   'challenge.listAll': PREFIXE_LARGE,
   // Carrière, match, tactique, médias : identifiants, scores, mesures.
@@ -361,17 +364,11 @@ const nePasDependreDeLaLangue: Record<string, string> = {
   notificationsUnreadCount: 'compteur',
   notificationsPreferences: 'préférences (clés techniques)',
   progressionStreaks: 'séries (valeurs, dates)',
-  progressionRecords: 'records (valeurs, dates)',
-  progressionActivity: 'jours joués',
   'prestige.me': 'prestige du joueur (paliers en clés)',
   'prestige.pilotMode': 'clé de mutation',
   'arc.one': `identifiant d'arc : ${TEXTE_STOCKE}`,
   'challenge.one': `identifiant de défi : ${TEXTE_STOCKE}`,
   'squad.mine': 'escouades enregistrées (noms saisis)',
-  'squad.orientation': 'axe focal en clé stable',
-  'playerProfile.activeCampaign': `campagne active : ${TEXTE_STOCKE}`,
-  'playerProfile.campaign': `campagne : ${TEXTE_STOCKE}`,
-  'playerProfile.campaignHistory': `campagnes closes : ${TEXTE_STOCKE}`,
   // Console d'administration.
   adminInvariants: CONSOLE_ADMIN,
   adminDbContention: CONSOLE_ADMIN,
@@ -467,7 +464,6 @@ describe('inventaire des fabriques de queryKeys par dépendance à la langue (it
 
 describe('query keys corrigées par la revue du 2026-10-27 (item 11.R)', () => {
   const fabriquesCorrigees: Record<string, (locale: string) => readonly unknown[]> = {
-    progressionPatterns: (l) => queryKeys.progressionPatterns('p', 't', l, 50),
     media: (l) => queryKeys.media('p', 't', 'h', l),
     mediaRail: (l) => queryKeys.mediaRail('p', 't', 5, l, false),
     careerCSRs: (l) => queryKeys.careerCSRs('p', 't', l, 's1'),

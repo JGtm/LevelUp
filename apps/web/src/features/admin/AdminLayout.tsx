@@ -6,7 +6,7 @@
  * Architecture DC-8 (A3) — chaque onglet répond à UNE question opérateur :
  * État (/admin) « tout va bien ? » · Détections « que dois-je traiter ? » ·
  * Données « mon warehouse est-il intègre ? » · Sync « le moteur tourne-t-il ? » · Tâches « que fait le poste en
- * fond ? » · Système (bas niveau) · Gestion (administration). Tous les onglets vivent dans
+ * fond ? » · Coach « que deviennent les propositions du coach ? » · Système (bas niveau) · Gestion (administration). Tous les onglets vivent dans
  * le même flux horizontal (observation d'abord, gestion en fin de barre).
  */
 import { useEffect } from 'react'
@@ -33,6 +33,7 @@ const TABS: AdminTab[] = [
   { to: '/admin/data', labelKey: 'admin.nav.data' },
   { to: '/admin/sync', labelKey: 'admin.nav.sync' },
   { to: '/admin/tasks', labelKey: 'admin.nav.tasks' },
+  { to: '/admin/coach', labelKey: 'admin.nav.coach' },
   { to: '/admin/system', labelKey: 'admin.nav.system' },
   { to: '/admin/management', labelKey: 'admin.nav.management' },
 ]

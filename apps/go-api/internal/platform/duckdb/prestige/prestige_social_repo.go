@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"levelup/go-api/internal/platform/duckdb"
@@ -23,7 +24,11 @@ import (
 // ─────────── PrestigeRepo ───────────
 
 // PrestigeSocialRepo implémente prestige.PrestigeRepo.
-type PrestigeSocialRepo struct{ db *duckdb.DB }
+type PrestigeSocialRepo struct {
+	db *duckdb.DB
+	// onceMu sérialise EmitEventOnce entre tous les appelants du dépôt.
+	onceMu sync.Mutex
+}
 
 func NewPrestigeSocialRepo(db *duckdb.DB) *PrestigeSocialRepo { return &PrestigeSocialRepo{db: db} }
 
@@ -37,21 +42,52 @@ var _ prestige.PrestigeRepo = (*PrestigeSocialRepo)(nil)
 // d'un CHECKPOINT immédiat (durabilité au restart, ADR 0022). Le current_level
 // est laissé à 0 ici (recalculé côté service via LevelFromPP).
 func (r *PrestigeSocialRepo) EmitEvent(ctx context.Context, ev prestige.PrestigeEvent) error {
+	_, err := r.emit(ctx, ev, false)
+	return err
+}
+
+// EmitEventOnce journalise le gain comme EmitEvent, sauf si le journal porte déjà un événement du même
+// joueur, titre, genre de source et identifiant de source : rien n'est alors écrit et le résultat est faux.
+// La lecture de l'existant et l'écriture se font dans une même transaction, sous un verrou du dépôt, que
+// partagent tous les services construits sur ce dépôt (le service de chaque synchronisation est neuf, le
+// dépôt est celui du bundle).
+func (r *PrestigeSocialRepo) EmitEventOnce(ctx context.Context, ev prestige.PrestigeEvent) (bool, error) {
+	r.onceMu.Lock()
+	defer r.onceMu.Unlock()
+	return r.emit(ctx, ev, true)
+}
+
+// emit écrit l'événement et le nouveau total dans une même transaction ; once ajoute la condition « aucun
+// événement du même joueur, titre et source ». Rend vrai si l'événement a été écrit.
+func (r *PrestigeSocialRepo) emit(ctx context.Context, ev prestige.PrestigeEvent, once bool) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
+	written := false
 	err := r.db.WithReopenOnInvalidated(func() error {
+		written = false
 		tx, txErr := r.db.SQLDb().BeginTx(ctx, nil)
 		if txErr != nil {
 			return txErr
 		}
-		if _, e := tx.ExecContext(ctx, `
+		query := `
 			INSERT INTO prestige_events (id, user_id, title_slug, source_type, source_id, pp_amount, tier, created_at)
-			VALUES (?,?,?,?,?,?,?,?)
-		`, ev.ID, ev.UserID, ev.TitleSlug, ev.SourceType, duckdb.NullableStr(ev.SourceID),
-			ev.PPAmount, duckdb.NullableStr(string(ev.Tier)), ev.CreatedAt); e != nil {
+			SELECT ?,?,?,?,?,?,?,?`
+		args := []any{ev.ID, ev.UserID, ev.TitleSlug, ev.SourceType, duckdb.NullableStr(ev.SourceID),
+			ev.PPAmount, duckdb.NullableStr(string(ev.Tier)), ev.CreatedAt}
+		if once {
+			query += `
+			WHERE NOT EXISTS (SELECT 1 FROM prestige_events
+			                  WHERE user_id = ? AND title_slug = ? AND source_type = ? AND source_id = ?)`
+			args = append(args, ev.UserID, ev.TitleSlug, ev.SourceType, ev.SourceID)
+		}
+		res, e := tx.ExecContext(ctx, query, args...)
+		if e != nil {
 			_ = tx.Rollback()
 			return e
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return tx.Rollback()
 		}
 		// APPEND-ONLY : INSERT d'un snapshot du nouveau total (accumulation carry-forward
 		// = total courant via _latest + delta), au lieu d'un ON CONFLICT DO UPDATE.
@@ -65,13 +101,19 @@ func (r *PrestigeSocialRepo) EmitEvent(ctx context.Context, ev prestige.Prestige
 			_ = tx.Rollback()
 			return e
 		}
-		return tx.Commit()
+		if e := tx.Commit(); e != nil {
+			return e
+		}
+		written = true
+		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("PrestigeRepo.EmitEvent: %w", err)
+		return false, fmt.Errorf("PrestigeRepo.EmitEvent: %w", err)
 	}
-	_ = duckdb.CheckpointSharedSocial(ctx, r.db)
-	return nil
+	if written {
+		_ = duckdb.CheckpointSharedSocial(ctx, r.db)
+	}
+	return written, nil
 }
 
 func (r *PrestigeSocialRepo) GetUserPrestige(ctx context.Context, userID, titleSlug string) (prestige.UserPrestige, error) {

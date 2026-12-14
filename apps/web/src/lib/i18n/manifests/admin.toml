@@ -34,6 +34,10 @@ en = "Sync"
 fr = "Tâches"
 en = "Tasks"
 
+[admin.nav.coach]
+fr = "Coach"
+en = "Coach"
+
 [admin.nav.system]
 fr = "Système"
 en = "System"
@@ -2895,3 +2899,182 @@ en = "Position"
 [admin.tasks.clips.action_cancel]
 fr = "Annuler"
 en = "Cancel"
+
+
+# ─── Onglet Coach : suivi des propositions du coach (D-34) ──────────────────
+
+[admin.coach.period.label]
+fr = "Période"
+en = "Period"
+
+[admin.coach.period.30d]
+fr = "30 jours"
+en = "30 days"
+
+[admin.coach.period.90d]
+fr = "90 jours"
+en = "90 days"
+
+[admin.coach.period.12m]
+fr = "12 mois"
+en = "12 months"
+
+[admin.coach.state.loading]
+fr = "Chargement du suivi du coach…"
+en = "Loading coach tracking…"
+
+[admin.coach.state.error_title]
+fr = "Suivi du coach indisponible"
+en = "Coach tracking unavailable"
+
+[admin.coach.state.error_description]
+fr = "Le serveur n'a pas pu lire les propositions du coach. Réessayez dans un instant."
+en = "The server could not read the coach proposals. Try again in a moment."
+
+[admin.coach.empty_title]
+fr = "Aucune proposition sur la période"
+en = "No proposals in this period"
+
+[admin.coach.empty_description]
+fr = "Les propositions du coach apparaissent ici dès qu'un joueur suivi en reçoit une."
+en = "Coach proposals appear here as soon as a tracked player receives one."
+
+[admin.coach.funnel.title]
+fr = "Devenir des propositions"
+en = "What became of proposals"
+
+[admin.coach.funnel.info]
+fr = "Toutes les propositions du coach émises sur la période, tous joueurs confondus, et ce qu'elles sont devenues."
+en = "Every coach proposal issued in the period, all players combined, and what became of it."
+
+[admin.coach.funnel.aria]
+fr = "Devenir des propositions du coach"
+en = "What became of coach proposals"
+
+[admin.coach.funnel.legend_main]
+fr = "Propositions"
+en = "Proposals"
+
+[admin.coach.funnel.legend_rest]
+fr = "Sorties sans suite"
+en = "Left without follow-up"
+
+[admin.coach.state.proposed]
+fr = "Proposées"
+en = "Proposed"
+
+[admin.coach.state.accepted]
+fr = "Acceptées"
+en = "Accepted"
+
+[admin.coach.state.succeeded]
+fr = "Réussies"
+en = "Succeeded"
+
+[admin.coach.state.ignored]
+fr = "Ignorées"
+en = "Ignored"
+
+[admin.coach.state.expired]
+fr = "Expirées sans réponse"
+en = "Expired unanswered"
+
+[admin.coach.state.superseded]
+fr = "Remplacées"
+en = "Superseded"
+
+[admin.coach.state.obsoleted]
+fr = "Obsolètes"
+en = "Obsolete"
+
+[admin.coach.state.pending]
+fr = "En attente"
+en = "Pending"
+
+[admin.coach.funnel.tip]
+fr = "{label} : {count, plural, one {# proposition} other {# propositions}}"
+en = "{label}: {count, plural, one {# proposal} other {# proposals}}"
+
+[admin.coach.reach.title]
+fr = "Règle d'atteignabilité"
+en = "Reachability rule"
+
+[admin.coach.reach.info]
+fr = "Une candidate n'est proposée que si sa cible a été atteinte 3 à 12 fois sur les 20 dernières unités. En dessous elle est trop dure, au-dessus trop facile."
+en = "A candidate is proposed only if its target was reached 3 to 12 times in the last 20 units. Below that it is too hard, above it too easy."
+
+[admin.coach.reach.candidates]
+fr = "Candidates"
+en = "Candidates"
+
+[admin.coach.reach.kept_share]
+fr = "Proposées"
+en = "Proposed"
+
+[admin.coach.reach.aria]
+fr = "Répartition des candidates"
+en = "Candidate breakdown"
+
+[admin.coach.reach.kept]
+fr = "Proposées"
+en = "Proposed"
+
+[admin.coach.reach.too_easy]
+fr = "Trop faciles"
+en = "Too easy"
+
+[admin.coach.reach.too_hard]
+fr = "Trop dures"
+en = "Too hard"
+
+[admin.coach.reach.tip]
+fr = "{label} : {count} sur {total} candidates"
+en = "{label}: {count} of {total} candidates"
+
+[admin.coach.measures.title]
+fr = "Par mesure du profil"
+en = "By profile measure"
+
+[admin.coach.measures.info]
+fr = "La mesure du profil qui a déclenché la proposition. Le taux de réussite se lit sur les propositions acceptées."
+en = "The profile measure that triggered the proposal. The success rate is read on accepted proposals."
+
+[admin.coach.measures.col_measure]
+fr = "Mesure"
+en = "Measure"
+
+[admin.coach.measures.col_proposed]
+fr = "Proposées"
+en = "Proposed"
+
+[admin.coach.measures.col_accepted]
+fr = "Acceptées"
+en = "Accepted"
+
+[admin.coach.measures.col_ignored]
+fr = "Ignorées"
+en = "Ignored"
+
+[admin.coach.measures.col_succeeded]
+fr = "Réussies"
+en = "Succeeded"
+
+[admin.coach.measures.col_rate]
+fr = "Réussite des acceptées"
+en = "Success of accepted"
+
+[admin.coach.measures.none_accepted]
+fr = "aucune acceptée"
+en = "none accepted"
+
+[admin.coach.measures.rate_tip]
+fr = "{succeeded} réussies sur {accepted} acceptées"
+en = "{succeeded} succeeded out of {accepted} accepted"
+
+[admin.coach.measures.empty_title]
+fr = "Aucune mesure sur la période"
+en = "No measure in this period"
+
+[admin.coach.measures.empty_description]
+fr = "Le découpage par mesure apparaît dès qu'une proposition est émise."
+en = "The breakdown by measure appears once a proposal is issued."

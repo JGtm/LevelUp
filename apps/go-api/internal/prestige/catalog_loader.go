@@ -42,12 +42,16 @@ type templateEntryTOML struct {
 	EvalType    string `toml:"eval_type"`
 	ModeFilter  string `toml:"mode_filter"`
 	// Label et Description : tables par langue (`label = { en = "...", fr = "..." }`).
-	Label           i18n.Text `toml:"label"`
-	Description     i18n.Text `toml:"description"`
-	NormalTarget    float64   `toml:"normal_target"`
-	HeroicTarget    float64   `toml:"heroic_target"`
-	LegendaryTarget float64   `toml:"legendary_target"`
-	MythicTarget    float64   `toml:"mythic_target"`
+	Label       i18n.Text `toml:"label"`
+	Description i18n.Text `toml:"description"`
+	// Direction : sens des cibles (« at_least » par défaut, « at_most » quand moins est mieux). Il suit la
+	// métrique (MetricDirection) : le catalogue le déclare pour qu'un modèle « au plus » se lise comme tel,
+	// et le chargement refuse une déclaration qui contredit la métrique.
+	Direction       string  `toml:"direction"`
+	NormalTarget    float64 `toml:"normal_target"`
+	HeroicTarget    float64 `toml:"heroic_target"`
+	LegendaryTarget float64 `toml:"legendary_target"`
+	MythicTarget    float64 `toml:"mythic_target"`
 	// Tagging V1 PlayerProfile (cf. plan §5.1).
 	LUSRComponents []string `toml:"lusr_components"`
 	RadarAxes      []string `toml:"radar_axes"`
@@ -203,11 +207,29 @@ func validateTemplateEntry(t templateEntryTOML) error {
 	if !WindowType(t.WindowType).Valid() {
 		return fmt.Errorf("window_type invalide: %q", t.WindowType)
 	}
-	if t.NormalTarget >= t.HeroicTarget ||
-		t.HeroicTarget >= t.LegendaryTarget ||
-		t.LegendaryTarget >= t.MythicTarget {
-		return fmt.Errorf("paliers non monotones (N=%v H=%v L=%v M=%v)",
-			t.NormalTarget, t.HeroicTarget, t.LegendaryTarget, t.MythicTarget)
+	return validateTemplateTargets(t)
+}
+
+// validateTemplateTargets vérifie le sens déclaré et la monotonie des quatre paliers : croissants pour une
+// cible « au moins », décroissants pour une cible « au plus » (le palier le plus dur est le plus bas).
+func validateTemplateTargets(t templateEntryTOML) error {
+	dir := MetricDirection(t.Metric)
+	declared := Direction(defaultStr(t.Direction, string(DirectionAtLeast)))
+	if !declared.Valid() {
+		return fmt.Errorf("direction invalide: %q", t.Direction)
+	}
+	if declared != dir {
+		return fmt.Errorf("direction %q contredit la métrique %q (sens %q)", declared, t.Metric, dir)
+	}
+	if dir.AtMost() && EvalType(t.EvalType) == EvalCumulative {
+		return fmt.Errorf("une cible au plus ne se cumule pas (métrique %q)", t.Metric)
+	}
+	ladder := []float64{t.NormalTarget, t.HeroicTarget, t.LegendaryTarget, t.MythicTarget}
+	for i := 1; i < len(ladder); i++ {
+		if !dir.Harder(ladder[i], ladder[i-1]) {
+			return fmt.Errorf("paliers non monotones pour le sens %q (N=%v H=%v L=%v M=%v)",
+				dir, t.NormalTarget, t.HeroicTarget, t.LegendaryTarget, t.MythicTarget)
+		}
 	}
 	return nil
 }

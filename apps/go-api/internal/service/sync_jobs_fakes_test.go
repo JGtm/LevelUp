@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/config"
+	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/notifications"
 	"levelup/go-api/internal/port"
@@ -258,11 +259,34 @@ func waitFor(t *testing.T, cond func() bool) {
 type fakePostSync struct {
 	mu     sync.Mutex
 	events []string
+	// titles : le titre que porte le contexte de chaque appel (vide : aucun), dans l ordre des appels.
+	titles []string
 }
 
-func (p *fakePostSync) BeforeSync(_ context.Context, slug string) port.PostSyncFinalizer {
+func (p *fakePostSync) BeforeSync(ctx context.Context, slug string) port.PostSyncFinalizer {
 	p.record("before:" + slug)
-	return func(context.Context) { p.record("after:" + slug) }
+	p.recordTitle(ctx)
+	return func(fctx context.Context) {
+		if port.SyncFailed(fctx) {
+			p.record("closed:" + slug) // échec : le finalizer ne fait que refermer la portée de notifications
+			return
+		}
+		p.record("after:" + slug)
+		p.recordTitle(fctx)
+	}
+}
+
+func (p *fakePostSync) recordTitle(ctx context.Context) {
+	slug, _ := ctxkeys.TitleSlugIfSet(ctx)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.titles = append(p.titles, slug)
+}
+
+func (p *fakePostSync) titleTrace() []string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]string(nil), p.titles...)
 }
 
 func (p *fakePostSync) record(e string) {

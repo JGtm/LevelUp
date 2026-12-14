@@ -11,13 +11,14 @@ import (
 
 	"github.com/google/uuid"
 
+	"levelup/go-api/internal/analysis/playerdims"
 	"levelup/go-api/internal/analysis/temporal"
 )
 
-// service.go — orchestrateur ImprovementCampaign (V1 §4.5).
+// service.go — orchestrateur des campagnes d'amélioration.
 //
 // Une instance Service prend une Repo (interface pour mockabilité) +
-// SampleProvider (lecture des valeurs d'axe pour calcul snapshot/courant).
+// SampleProvider (lecture des valeurs de la dimension pour calcul snapshot/courant).
 //
 // Les méthodes Start/Pause/Close/Abandon sont des transitions d'état pures
 // (1 UPDATE SQL). Evaluate recompute LOWESS + MWU + heuristique R5.
@@ -25,15 +26,18 @@ import (
 // ErrNotFound — campagne inconnue.
 var ErrNotFound = errors.New("campaign: not found")
 
-// ErrAlreadyActive — tentative de StartCampaign alors qu'une autre est active
-// pour le même (user, titleSlug). Cf. plan §4.5 : 1 max active à la fois.
-var ErrAlreadyActive = errors.New("campaign: another campaign is already active")
-
 // ErrInvalidStatus — transition d'état non autorisée (ex: Pause sur Completed).
 var ErrInvalidStatus = errors.New("campaign: invalid status transition")
 
-// ErrInvalidAxis — axis vide ou axis_kind hors enum.
-var ErrInvalidAxis = errors.New("campaign: invalid axis or axis_kind")
+// ErrInvalidAxis — l'axe demandé n'est pas une des six dimensions du profil.
+var ErrInvalidAxis = errors.New("campaign: invalid axis")
+
+// ErrNoMeasure — la dimension demandée n'a aucune mesure pour ce joueur sur ce titre et ce périmètre (aucun match
+// mesuré dans la fenêtre de départ) : un cap sur elle n'aurait ni point de départ ni évolution à suivre.
+var ErrNoMeasure = errors.New("campaign: dimension without measure")
+
+// ErrInvalidScope — le périmètre demandé n'est ni « all », ni « ranked », ni « social ».
+var ErrInvalidScope = errors.New("campaign: invalid playlist group")
 
 // Repo abstrait l'accès stats.duckdb (testabilité).
 type Repo interface {
@@ -51,33 +55,18 @@ type Repo interface {
 	// RestartMeasure remplace le point de départ d'une campagne en cours et remet son évaluation à
 	// vide (cf. MeasureStart). Sans effet sur une campagne close.
 	RestartMeasure(ctx context.Context, id string, start MeasureStart) error
-	LinkedChallengeIDs(ctx context.Context, campaignID string) ([]string, error)
-	LinkChallenge(ctx context.Context, challengeID, campaignID string) error
 }
 
-// SampleProvider charge les valeurs brutes d'un axe pour un intervalle.
-// Implémenté côté platform/duckdb pour s'interfacer avec match_participants
-// et personal_score_awards.
+// SampleProvider charge les valeurs par match d'une dimension du profil pour un intervalle.
 type SampleProvider interface {
-	// LoadAxisSamples retourne les valeurs (chronologiquement asc) de l'axe
-	// pour les matchs du joueur dans la fenêtre + sur le playlist_group cible.
-	// playlistGroup="all" → pas de filtre.
+	// LoadAxisSamples retourne les valeurs (chronologiquement asc) de la dimension `axis` pour les matchs du
+	// joueur dans la fenêtre, sur le périmètre `playlistGroup` (« all », « ranked » ou « social »). Un match
+	// où la dimension n'est pas mesurée n'a pas de valeur.
 	LoadAxisSamples(
 		ctx context.Context,
-		userID, titleSlug, axis string, axisKind AxisKind,
-		playlistGroup string,
+		userID, titleSlug, axis, playlistGroup string,
 		since, until time.Time,
 	) ([]float64, error)
-}
-
-// LeverageProvider retourne les leviers actuels du profil joueur (V2 §4 — R5
-// "axe sort du bottom-3 du radar"). Optionnel : si non câblé, R5 ne déclenche
-// que sur la condition plateau_60d.
-type LeverageProvider interface {
-	// CurrentLeverageComponents retourne les composantes / axes identifiés
-	// comme leviers d'amélioration actuels du joueur. Si l'axe de la
-	// campagne n'est plus dans cette liste, on peut suggérer la clôture.
-	CurrentLeverageComponents(ctx context.Context, userID, titleSlug string) ([]string, error)
 }
 
 // Evaluation porte le résultat pur du calcul (sans I/O).
@@ -94,12 +83,8 @@ type Evaluation struct {
 
 // Service orchestre les opérations sur les campagnes.
 type Service struct {
-	repo      Repo
-	samples   SampleProvider
-	leverages LeverageProvider // optionnel — active R5 "axe sort bottom-3"
-	// objectiveUnmeasured : le titre ne fournit pas de statistiques d'objectif (capacité
-	// match.objective.stats absente) ; le recalage de l'axe Objectif saute alors ses campagnes.
-	objectiveUnmeasured bool
+	repo    Repo
+	samples SampleProvider
 }
 
 // NewService construit le service.
@@ -107,86 +92,104 @@ func NewService(repo Repo, samples SampleProvider) *Service {
 	return &Service{repo: repo, samples: samples}
 }
 
-// WithLeverageProvider injecte la source des leviers courants pour R5
-// (V2 §4). Chainable. Si non câblé, R5 ne déclenche que sur plateau_60d.
-func (s *Service) WithLeverageProvider(p LeverageProvider) *Service {
-	s.leverages = p
-	return s
-}
-
-// WithObjectiveMeasure déclare si le titre du service fournit des statistiques d'objectif (capacité
-// match.objective.stats de l'adapter). Faux : le recalage de l'axe Objectif ne réécrit pas les campagnes
-// du titre. Vrai par défaut. Chainable.
-func (s *Service) WithObjectiveMeasure(measured bool) *Service {
-	s.objectiveUnmeasured = !measured
-	return s
-}
-
 // StartParams sont les paramètres de StartCampaign.
 type StartParams struct {
 	UserID        string
 	TitleSlug     string
-	Axis          string
-	AxisKind      AxisKind
-	PlaylistGroup string // "" → "all"
+	Axis          string // clé d'une dimension du profil (playerdims.DimensionKey)
+	PlaylistGroup string // "" → "all" ; sinon « ranked » ou « social »
 }
 
 // StartCampaign crée une nouvelle campagne après snapshot des 100 derniers
-// matchs du joueur sur l'axe ciblé. Une seule campagne active à la fois.
+// matchs du joueur sur l'axe ciblé. Une seule campagne ouverte à la fois : le cap ouvert (actif ou en pause) est
+// abandonné par le même appel.
 func (s *Service) StartCampaign(ctx context.Context, p StartParams, now time.Time) (ImprovementCampaign, error) {
-	if p.Axis == "" {
-		return ImprovementCampaign{}, ErrInvalidAxis
-	}
-	if p.AxisKind != AxisKindRadar && p.AxisKind != AxisKindLUSRComponent {
+	if !playerdims.IsDimension(p.Axis) {
 		return ImprovementCampaign{}, ErrInvalidAxis
 	}
 	if p.PlaylistGroup == "" {
-		p.PlaylistGroup = "all"
+		p.PlaylistGroup = string(playerdims.DefaultScope)
 	}
-	// Vérif unicité campagne active.
-	if existing, err := s.repo.GetActive(ctx, p.UserID, p.TitleSlug); err == nil && existing.IsActive() {
-		return ImprovementCampaign{}, ErrAlreadyActive
+	if _, ok := playerdims.ParseScope(p.PlaylistGroup); !ok {
+		return ImprovementCampaign{}, ErrInvalidScope
 	}
 	// Snapshot : moyenne des 100 derniers matchs avant 'now' sur la playlist.
 	samples, err := s.loadStartSamples(ctx, p, now)
 	if err != nil {
 		return ImprovementCampaign{}, fmt.Errorf("load snapshot samples: %w", err)
 	}
+	if len(samples) == 0 {
+		return ImprovementCampaign{}, ErrNoMeasure
+	}
 	snapshot, sample := mean(samples), len(samples)
+	// Le cap ouvert que le nouveau remplace (actif ou en pause) est clos (abandonné) dans la même opération, par
+	// le même chemin d'écriture que AbandonCampaign : changer de cap tient en un seul appel, et aucune ligne
+	// ouverte ne reste orpheline. La mesure est faite avant, pour qu'un échec ou une dimension sans mesure n'abandonne rien.
+	if err := s.abandonOpen(ctx, p.UserID, p.TitleSlug, now); err != nil {
+		return ImprovementCampaign{}, err
+	}
 
 	c := ImprovementCampaign{
-		ID:                 uuid.NewString(),
-		UserID:             p.UserID,
-		TitleSlug:          p.TitleSlug,
-		Axis:               p.Axis,
-		AxisKind:           p.AxisKind,
-		StartedAt:          now,
-		Status:             StatusActive,
-		PlaylistGroup:      p.PlaylistGroup,
-		SnapshotValue:      snapshot,
-		SnapshotSample:     sample,
-		LinkedChallengeIDs: nil,
+		ID:             uuid.NewString(),
+		UserID:         p.UserID,
+		TitleSlug:      p.TitleSlug,
+		Axis:           p.Axis,
+		AxisKind:       AxisKindDimension,
+		StartedAt:      now,
+		Status:         StatusActive,
+		PlaylistGroup:  p.PlaylistGroup,
+		SnapshotValue:  snapshot,
+		SnapshotSample: sample,
 	}
 	if err := s.repo.Insert(ctx, c); err != nil {
 		return ImprovementCampaign{}, fmt.Errorf("insert: %w", err)
 	}
 	slog.InfoContext(ctx, "campaign: started",
 		"campaign_id", c.ID, "user_id", c.UserID, "title_slug", c.TitleSlug,
-		"axis", c.Axis, "axis_kind", c.AxisKind, "playlist_group", c.PlaylistGroup,
+		"axis", c.Axis, "playlist_group", c.PlaylistGroup,
 		"snapshot_value", snapshot, "snapshot_sample", sample,
 	)
 	return c, nil
 }
 
-// GetActive retourne la campagne active du joueur (hydratée avec les défis liés).
-func (s *Service) GetActive(ctx context.Context, userID, titleSlug string) (ImprovementCampaign, error) {
+// GetFocus retourne le cap du moment : la campagne active, à défaut la campagne en pause la plus récente.
+// ErrNotFound sans campagne ouverte. Une campagne en pause garde les valeurs
+// que sa dernière évaluation a rangées : seules les campagnes actives sont réévaluées.
+func (s *Service) GetFocus(ctx context.Context, userID, titleSlug string) (ImprovementCampaign, error) {
 	c, err := s.repo.GetActive(ctx, userID, titleSlug)
-	if err != nil {
+	if errors.Is(err, ErrNotFound) {
+		open, lerr := s.repo.ListOpen(ctx, userID, titleSlug)
+		if lerr != nil {
+			return ImprovementCampaign{}, lerr
+		}
+		found := false
+		for _, o := range open { // les plus récentes d'abord
+			if o.Status == StatusPaused {
+				c, found = o, true
+				break
+			}
+		}
+		if !found {
+			return ImprovementCampaign{}, ErrNotFound
+		}
+	} else if err != nil {
 		return c, err
 	}
-	ids, _ := s.repo.LinkedChallengeIDs(ctx, c.ID)
-	c.LinkedChallengeIDs = ids
 	return c, nil
+}
+
+// abandonOpen clôt (abandonne) les campagnes ouvertes, actives ou en pause, du joueur sur le titre.
+func (s *Service) abandonOpen(ctx context.Context, userID, titleSlug string, now time.Time) error {
+	open, err := s.repo.ListOpen(ctx, userID, titleSlug)
+	if err != nil {
+		return fmt.Errorf("list open campaigns: %w", err)
+	}
+	for _, o := range open {
+		if err := s.repo.UpdateStatus(ctx, o.ID, StatusAbandoned, &now); err != nil {
+			return fmt.Errorf("abandon open campaign %s: %w", o.ID, err)
+		}
+	}
+	return nil
 }
 
 // ListEnded retourne les campagnes closes (completed/abandoned) du joueur, les
@@ -194,17 +197,6 @@ func (s *Service) GetActive(ctx context.Context, userID, titleSlug string) (Impr
 // surface historique n'en a pas besoin).
 func (s *Service) ListEnded(ctx context.Context, userID, titleSlug string) ([]ImprovementCampaign, error) {
 	return s.repo.ListEnded(ctx, userID, titleSlug)
-}
-
-// GetByID retourne une campagne par ID (hydratée avec les défis liés).
-func (s *Service) GetByID(ctx context.Context, id string) (ImprovementCampaign, error) {
-	c, err := s.repo.GetByID(ctx, id)
-	if err != nil {
-		return c, err
-	}
-	ids, _ := s.repo.LinkedChallengeIDs(ctx, id)
-	c.LinkedChallengeIDs = ids
-	return c, nil
 }
 
 // PauseCampaign passe une campagne active en paused.
@@ -227,23 +219,6 @@ func (s *Service) CloseCampaign(ctx context.Context, id string, now time.Time) e
 		return ErrInvalidStatus
 	}
 	return s.repo.UpdateStatus(ctx, id, StatusCompleted, &now)
-}
-
-// AbandonCampaign abandonne une campagne (idem Close mais avec status=abandoned).
-func (s *Service) AbandonCampaign(ctx context.Context, id string, now time.Time) error {
-	c, err := s.repo.GetByID(ctx, id)
-	if err != nil {
-		return err
-	}
-	if c.IsEnded() {
-		return ErrInvalidStatus
-	}
-	return s.repo.UpdateStatus(ctx, id, StatusAbandoned, &now)
-}
-
-// LinkChallenge tague un défi avec une campagne (ou unlink si campaignID="").
-func (s *Service) LinkChallenge(ctx context.Context, challengeID, campaignID string) error {
-	return s.repo.LinkChallenge(ctx, challengeID, campaignID)
 }
 
 // EvaluateActive recompute LOWESS + MWU pour la campagne active du joueur.
@@ -297,7 +272,7 @@ func (s *Service) loadCampaignSnapshots(
 		slog.WarnContext(ctx, "campaign: échantillons de départ illisibles (évaluation sans test de progression)",
 			"campaign_id", c.ID, "axis", c.Axis, "err", err)
 	}
-	post, err = s.samples.LoadAxisSamples(ctx, c.UserID, c.TitleSlug, c.Axis, c.AxisKind, c.PlaylistGroup, c.StartedAt, now)
+	post, err = s.samples.LoadAxisSamples(ctx, c.UserID, c.TitleSlug, c.Axis, c.PlaylistGroup, c.StartedAt, now)
 	if err != nil {
 		slog.ErrorContext(ctx, "campaign: échantillons depuis le départ illisibles (évaluation abandonnée)",
 			"campaign_id", c.ID, "axis", c.Axis, "err", err)
@@ -320,7 +295,7 @@ const (
 // avec une ancienne mesure de l'axe la lisent ici.
 func (s *Service) loadStartSamples(ctx context.Context, p StartParams, startedAt time.Time) ([]float64, error) {
 	since := startedAt.AddDate(0, 0, -startWindowDays)
-	samples, err := s.samples.LoadAxisSamples(ctx, p.UserID, p.TitleSlug, p.Axis, p.AxisKind, p.PlaylistGroup, since, startedAt)
+	samples, err := s.samples.LoadAxisSamples(ctx, p.UserID, p.TitleSlug, p.Axis, p.PlaylistGroup, since, startedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -360,10 +335,8 @@ func applyCampaignMannWhitney(ctx context.Context, eval *Evaluation, c Improveme
 	}
 }
 
-// applyCampaignAutoClosureRules applique les 2 règles R5 (plateau, leverage).
-//
-// R5.1 : plateau 60j sans variation > 0.02 sur LOWESS.
-// R5.2 (V2 §4) : axe sorti des leviers prioritaires (priorité plus haute, overwrite).
+// applyCampaignAutoClosureRules applique la règle R5 : plateau de PlateauWindowDays jours sans variation de
+// plus de PlateauMaxDelta points sur la courbe lissée.
 func (s *Service) applyCampaignAutoClosureRules(
 	ctx context.Context, eval *Evaluation, c ImprovementCampaign, now time.Time,
 ) {
@@ -373,33 +346,11 @@ func (s *Service) applyCampaignAutoClosureRules(
 	// Plateau : mesuré contre un départ chiffré seulement (un départ non mesuré n'est pas une référence).
 	if c.StartMeasured() && now.Sub(c.StartedAt) > PlateauWindowDays*24*time.Hour && eval.CurrentLOWESS.Valid {
 		delta := math.Abs(eval.CurrentLOWESS.Float64 - c.SnapshotValue)
-		if delta < 0.02 {
+		if delta < PlateauMaxDelta {
 			eval.AutoClosureSuggested = true
 			eval.AutoClosureReason = "plateau_60d"
 		}
 	}
-	if s.leverages == nil {
-		return
-	}
-	current, err := s.leverages.CurrentLeverageComponents(ctx, c.UserID, c.TitleSlug)
-	if err != nil {
-		slog.WarnContext(ctx, "campaign: leverage provider failed (R5 cond 2 skipped)",
-			"campaign_id", c.ID, "err", err)
-		return
-	}
-	if !containsString(current, c.Axis) && len(current) > 0 {
-		eval.AutoClosureSuggested = true
-		eval.AutoClosureReason = "axis_no_longer_priority"
-	}
-}
-
-func containsString(slice []string, target string) bool {
-	for _, s := range slice {
-		if s == target {
-			return true
-		}
-	}
-	return false
 }
 
 // transition applique un changement de status si le current matche `from`.

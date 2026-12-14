@@ -4,7 +4,8 @@ import { Card } from './card'
 
 interface EmptyStateBaseProps {
   title: string
-  description: string
+  /** Absente, aucun paragraphe n'est rendu. */
+  description?: string
   actionLabel?: string
   onAction?: () => void
 }
@@ -70,9 +71,9 @@ export function EmptyStateNotice({
       >
         {title}
       </p>
-      <p className={`${compact ? 'mt-0.5 text-2xs' : 'mt-1 text-sm'} text-muted-foreground`}>
-        {description}
-      </p>
+      {description && (
+        <p className={`${compact ? 'mt-0.5 text-2xs' : 'mt-1 text-sm'} text-muted-foreground`}>{description}</p>
+      )}
       {actionLabel && onAction && (
         <div className="mt-4">
           <Button variant="outline" size="sm" onClick={onAction}>
@@ -99,7 +100,7 @@ export function EmptyStateCard({
     <Card className={className}>
       <div className="p-8 text-center">
         <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+        {description && <p className="mt-2 text-sm text-muted-foreground">{description}</p>}
         {actionLabel && onAction && (
           <div className="mt-6">
             <Button variant="outline" size="sm" onClick={onAction}>

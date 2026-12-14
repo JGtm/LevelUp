@@ -113,6 +113,11 @@ type artefactLu struct {
 	// equipes : l'equipe de chaque participant du match (`match_participants.team_id`), lue avec le
 	// fil des morts pour les vengeances du resume d'usage. Vide = non lue.
 	equipes map[string]int
+	// rayonM : la portée du radar du match en mètres (variante de jeu), lue avec le fil des morts pour la part des
+	// frags isolés du résumé d'usage. Zéro = inconnue.
+	rayonM float64
+	// rayonLu : la lecture des portées a abouti pour ce match.
+	rayonLu bool
 }
 
 // Deriver applique TOUTES les derivations post-rangement a un lot d'artefacts.

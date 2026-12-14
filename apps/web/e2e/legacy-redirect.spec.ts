@@ -102,14 +102,14 @@ test.describe('Redirections legacy /players/ → /t/{slug}/players/', () => {
     )
   })
 
-  test('remap interne objectifs : /players/{p}/objectifs → …/ascension/objectifs', async ({
+  test('remap interne objectifs : /players/{p}/objectifs → …/ascension/progresser', async ({
     page,
     request,
   }) => {
     const player = await resolvePlayer(request)
     await page.goto(legacyPlayerPath(player, 'objectifs'))
-    await page.waitForURL(playerUrlPattern(player, 'ascension/objectifs'), { timeout: 15_000 })
-    expect(page.url()).toContain(playerPath(player, 'ascension/objectifs'))
+    await page.waitForURL(playerUrlPattern(player, 'ascension/progresser'), { timeout: 15_000 })
+    expect(page.url()).toContain(playerPath(player, 'ascension/progresser'))
   })
 
   test('remap interne palmares : /players/{p}/palmares → …/community', async ({

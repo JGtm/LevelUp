@@ -305,41 +305,17 @@ func (h *PrestigeHandler) DeleteSquad(ctx context.Context, in *deleteSquadInput)
 	return &noContentOutput{Status: http.StatusNoContent}, nil
 }
 
-type evaluateSquadChallengeBody struct {
-	RequestedBy string `json:"requested_by"` // player_slug de l'acteur (membre-user)
-}
-
-// EvaluateSquadChallenge gère POST /squad-challenges/{id}/evaluate : recalcule
-// et persiste la progression du défi, et retourne la progression par membre.
-func (h *PrestigeHandler) EvaluateSquadChallenge(ctx context.Context, in *idBodyInput) (*mapOutput, error) {
-	if in.ID == "" {
-		return nil, humacore.NewError(http.StatusBadRequest, "missing_id", "id requis")
-	}
-	var body evaluateSquadChallengeBody
-	if err := json.Unmarshal(in.RawBody, &body); err != nil {
-		return nil, humacore.NewErrorFrom(ctx, http.StatusBadRequest, "invalid_body", err)
-	}
-	if body.RequestedBy == "" {
-		return nil, humacore.NewError(http.StatusBadRequest, "missing_requested_by", "requested_by requis")
-	}
-	if err := h.authorizeActor(ctx, body.RequestedBy); err != nil {
-		return nil, err
-	}
-	progress, err := h.svc.EvaluateSquadChallenge(ctx, in.ID, body.RequestedBy)
-	if err != nil {
-		return nil, h.serviceError(ctx, err)
-	}
-	return &mapOutput{Body: map[string]any{"progress": progress}}, nil
-}
-
 type squadOrientationInput struct {
 	SquadID     string `path:"squad_id"`
 	RequestedBy string `query:"requested_by"`
 }
 
-// SquadOrientation gère GET /squads/{squad_id}/orientation?requested_by=slug :
-// renvoie l'axe focal de l'escouade (orientation à renforcer), "" si indisponible.
-func (h *PrestigeHandler) SquadOrientation(ctx context.Context, in *squadOrientationInput) (*mapOutput, error) {
+// squadOrientationOutput : 200 : orientation de l'escouade sur les six dimensions du profil.
+type squadOrientationOutput struct{ Body prestige.SquadOrientation }
+
+// SquadOrientation gère GET /squads/{squad_id}/orientation?requested_by=slug : la valeur de chaque membre
+// et de l'escouade sur les six dimensions, la dimension forte et celle à travailler (vides si aucune).
+func (h *PrestigeHandler) SquadOrientation(ctx context.Context, in *squadOrientationInput) (*squadOrientationOutput, error) {
 	if in.SquadID == "" {
 		return nil, humacore.NewError(http.StatusBadRequest, "missing_squad_id", "squad_id requis")
 	}
@@ -349,11 +325,11 @@ func (h *PrestigeHandler) SquadOrientation(ctx context.Context, in *squadOrienta
 	if err := h.authorizeActor(ctx, in.RequestedBy); err != nil {
 		return nil, err
 	}
-	axis, err := h.svc.SquadOrientation(ctx, in.SquadID, in.RequestedBy)
+	orient, err := h.svc.SquadOrientation(ctx, in.SquadID, in.RequestedBy)
 	if err != nil {
 		return nil, h.serviceError(ctx, err)
 	}
-	return &mapOutput{Body: map[string]any{"axis": axis}}, nil
+	return &squadOrientationOutput{Body: orient}, nil
 }
 
 // ─────────── Mode pilote ───────────
@@ -460,6 +436,8 @@ func (h *PrestigeHandler) serviceError(ctx context.Context, err error) error {
 		return humacore.NewErrorFrom(ctx, http.StatusNotFound, "not_found", err)
 	case errors.Is(err, prestige.ErrInvalidInput):
 		return humacore.NewErrorFrom(ctx, http.StatusBadRequest, "invalid_input", err)
+	case errors.Is(err, prestige.ErrArcNotOpen):
+		return humacore.NewErrorFrom(ctx, http.StatusConflict, "arc_not_open", err)
 	case errors.Is(err, prestige.ErrForbidden):
 		return humacore.NewErrorFrom(ctx, http.StatusForbidden, "forbidden", err)
 	case errors.Is(err, prestige.ErrNotEditable):

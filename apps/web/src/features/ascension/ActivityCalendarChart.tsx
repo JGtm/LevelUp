@@ -32,6 +32,8 @@ interface ActivityCalendarChartProps {
   until: string
   days: ActivityDay[]
   height?: number
+  /** Rendu nu : ni titre ni cadre, pour une carte dont le bandeau porte déjà le titre. */
+  bare?: boolean
 }
 
 // ── Géométrie pure du calendrier (semaine × jour) ────────────────────────────
@@ -192,7 +194,7 @@ export function ActivityCalendarUnavailable({ height }: { height?: number }) {
   )
 }
 
-export function ActivityCalendarChart({ since, until, days, height }: ActivityCalendarChartProps) {
+export function ActivityCalendarChart({ since, until, days, height, bare = false }: ActivityCalendarChartProps) {
   const locale = useAppShellStore((s) => s.locale) as ManifestLocale
   const t = getAscensionText(locale)
 
@@ -209,7 +211,7 @@ export function ActivityCalendarChart({ since, until, days, height }: ActivityCa
   return (
     <section aria-label={t.activityCalendarAria}>
       <ChartCard
-        title={t.activityCalendarTitle}
+        {...(bare ? { frameless: true } : { title: t.activityCalendarTitle })}
         series={series}
         emptyMessage={t.activityCalendarEmpty}
         buildOption={buildOption as (s: ChartSeries<ActivityDay>[]) => ChartOption}

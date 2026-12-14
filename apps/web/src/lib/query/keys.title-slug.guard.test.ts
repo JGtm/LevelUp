@@ -149,13 +149,15 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   killSourceIcons: () => queryKeys.killSourceIcons(T, 'fr'),
   // Progression (Ascension).
   progressionStreaks: () => queryKeys.progressionStreaks(P, T),
-  progressionRecords: () => queryKeys.progressionRecords(P, T),
-  progressionMilestones: () => queryKeys.progressionMilestones(P, T, 'fr'),
-  progressionProfile: () => queryKeys.progressionProfile(P, T, 'fr'),
-  progressionPatterns: () => queryKeys.progressionPatterns(P, T, 'fr'),
-  progressionActivity: () => queryKeys.progressionActivity(P, T),
+  ascensionProfile: () => queryKeys.ascensionProfile(P, T, '90d', 'all', 'fr'),
+  adminCoachTracking: () => queryKeys.adminCoachTracking(T, '90d', 'fr'),
+  ascensionProgress: () => queryKeys.ascensionProgress(P, T, 'fr'),
+  ascensionProgressAll: () => queryKeys.ascensionProgressAll(P, T),
+  ascensionProfileAll: () => queryKeys.ascensionProfileAll(P, T),
+  ascensionAll: () => queryKeys.ascensionAll(P, T),
+  ascensionJourneyAll: () => queryKeys.ascensionJourneyAll(P, T),
+  ascensionJourney: () => queryKeys.ascensionJourney(P, T, 'fr', '', 50),
   // Coach.
-  coachProposals: () => queryKeys.coachProposals(P, T, 'fr'),
   // Présence en jeu du shell : pas par joueur, mais bien par titre (la réponse
   // ne liste que les joueurs du titre courant).
   presence: () => queryKeys.presence(T),
@@ -165,14 +167,11 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   'prestige.pilotMode': () => queryKeys.prestige.pilotMode(U, T),
   'arc.list': () => queryKeys.arc.list(U, T, 'fr'),
   'arc.listAll': () => queryKeys.arc.listAll(U, T),
+  'squad.challenges': () => queryKeys.squad.challenges('sq-1', T, 'fr'),
+  'squad.orientation': () => queryKeys.squad.orientation('sq-1', U, T, 'fr'),
   'arc.presets': () => queryKeys.arc.presets(U, T, 'fr'),
   'challenge.list': () => queryKeys.challenge.list(U, T, 'fr'),
   'challenge.listAll': () => queryKeys.challenge.listAll(U, T),
-  'challenge.history': () => queryKeys.challenge.history(U, T, 'fr'),
-  'playerProfile.profile': () => queryKeys.playerProfile.profile(P, T, 'fr', 30),
-  'playerProfile.activeCampaign': () => queryKeys.playerProfile.activeCampaign(P, T),
-  'playerProfile.campaign': () => queryKeys.playerProfile.campaign(P, T, 'id'),
-  'playerProfile.campaignHistory': () => queryKeys.playerProfile.campaignHistory(P, T),
 }
 
 /**
@@ -274,12 +273,10 @@ const agnosticKeys = new Set<string>([
   'prestige.meAll', // préfixe large (userId)
   'arc.one', // identifiant global d'arc
   'challenge.one', // identifiant global de défi
+  'squad.everyChallenges', // préfixe large, toutes escouades (identité)
+  'squad.everyOrientation', // préfixe large, toutes escouades (identité)
   'squad.mine', // squads d'un utilisateur (identité, cross-titre)
-  'squad.challenges', // clé par squadId (identité)
   'squad.challengesAll', // préfixe large (squadId)
-  'squad.orientation', // clé par squadId (identité)
-  'playerProfile.campaignAll', // préfixe large (playerSlug)
-  'playerProfile.profileAll', // préfixe large (playerSlug)
   'watcher.status',
   'watcher.authPoll',
 ])

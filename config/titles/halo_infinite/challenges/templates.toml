@@ -258,7 +258,7 @@ is_long_term    = false
 
 [[templates]]
 id              = "halo_infinite.weekly.damage_per_min"
-metric          = "FieldDamageDealt"
+metric          = "damage_per_min"
 window_type     = "session"
 window_value    = "3"
 cadence         = "weekly"
@@ -272,24 +272,6 @@ legendary_target = 1000.0
 mythic_target   = 1300.0
 lusr_components = ["damage_efficiency", "offensive_conversion"]
 radar_axes      = ["combat", "support"]
-is_long_term    = false
-
-[[templates]]
-id              = "halo_infinite.weekly.csr_floor"
-metric          = "FieldCSRValue"
-window_type     = "session"
-window_value    = "3"
-cadence         = "weekly"
-eval_type       = "threshold"
-mode_filter     = "ranked"
-label           = { en = "Climbing the ladder", fr = "Grimper l'échelle" }
-description     = { en = "Hold a stable CSR floor across 3 sessions.", fr = "Tiens un plancher CSR stable sur 3 sessions." }
-normal_target   = 1200.0
-heroic_target   = 1400.0
-legendary_target = 1600.0
-mythic_target   = 1800.0
-lusr_components = ["win_factor"]
-radar_axes      = ["score"]
 is_long_term    = false
 
 [[templates]]
@@ -384,7 +366,6 @@ lusr_components = ["kills_vs_expected", "medal_exploit"]
 radar_axes      = ["combat"]
 is_long_term    = true
 
-# TODO: tag (no match)
 [[templates]]
 id              = "halo_infinite.monthly.maps_explored"
 metric          = "maps_played_distinct"
@@ -403,7 +384,6 @@ lusr_components = []
 radar_axes      = []
 is_long_term    = true
 
-# TODO: tag (no match)
 [[templates]]
 id              = "halo_infinite.monthly.modes_played"
 metric          = "modes_played_distinct"
@@ -440,25 +420,6 @@ lusr_components = ["win_factor"]
 radar_axes      = ["score", "objective"]
 is_long_term    = true
 
-# TODO: tag (no match)
-[[templates]]
-id              = "halo_infinite.monthly.firefight_waves"
-metric          = "FieldWavesCompleted"
-window_type     = "rolling_days"
-window_value    = "30"
-cadence         = "monthly"
-eval_type       = "cumulative"
-mode_filter     = "pve"
-label           = { en = "Wave breaker", fr = "Briseur de vagues" }
-description     = { en = "Survive waves in Firefight matches this month.", fr = "Survis aux vagues en Firefight ce mois." }
-normal_target   = 30.0
-heroic_target   = 60.0
-legendary_target = 100.0
-mythic_target   = 150.0
-lusr_components = []
-radar_axes      = []
-is_long_term    = true
-
 [[templates]]
 id              = "halo_infinite.monthly.overkills"
 metric          = "medal:Overkill"
@@ -477,25 +438,6 @@ lusr_components = ["medal_exploit"]
 radar_axes      = ["impact"]
 is_long_term    = true
 
-[[templates]]
-id              = "halo_infinite.monthly.boss_kills"
-metric          = "FieldBossesKilled"
-window_type     = "rolling_days"
-window_value    = "30"
-cadence         = "monthly"
-eval_type       = "cumulative"
-mode_filter     = "pve"
-label           = { en = "Boss slayer", fr = "Pourfendeur de boss" }
-description     = { en = "Take down bosses in Firefight this month.", fr = "Élimine des boss en Firefight ce mois." }
-normal_target   = 5.0
-heroic_target   = 12.0
-legendary_target = 22.0
-mythic_target   = 38.0
-lusr_components = ["kills_vs_expected", "medal_exploit"]
-radar_axes      = ["combat"]
-is_long_term    = true
-
-# TODO: tag (no match)
 [[templates]]
 id              = "halo_infinite.monthly.matches_played"
 metric          = "matches_played"
@@ -532,3 +474,199 @@ lusr_components = ["medal_exploit"]
 radar_axes      = ["impact"]
 is_long_term    = true
 
+# ═════════════════ MESURES DU FILM (une par mesure du profil) ═════════════════
+#
+# Chaque modèle compte une mesure du profil par dimensions, lue dans les mêmes tables que lui
+# (platform/duckdb/sqlfrag/film_measures.go). La valeur d'un match n'existe que si le film du match est
+# lu : un match sans elle ne compte ni pour ni contre. Les cibles sont celles d'une moyenne par match sur
+# 3 sessions ; la règle de portée du coach (3 à 12 fois sur les 20 dernières unités) fait le tri par
+# joueur. Le radar_axes porte la dimension du profil qui commande le modèle ; aucune composante de note
+# ne le commande.
+
+[[templates]]
+id              = "halo_infinite.weekly.mvp_share"
+metric          = "mvp_share"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Time as best player", fr = "Temps de meilleur joueur" }
+description     = { en = "Average share of match time spent as best player, over 3 sessions.", fr = "Part moyenne du temps de match passée meilleur joueur, sur 3 sessions." }
+normal_target   = 0.05
+heroic_target   = 0.12
+legendary_target = 0.25
+mythic_target   = 0.4
+lusr_components = []
+radar_axes      = ["teamplay"]
+is_long_term    = false
+
+[[templates]]
+id              = "halo_infinite.weekly.flag_grabs_net"
+metric          = "flag_grabs_net"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Flag grabs", fr = "Prises de drapeau" }
+description     = { en = "Average net flag grabs per match, over 3 sessions.", fr = "Nombre moyen de prises de drapeau nettes par match, sur 3 sessions." }
+normal_target   = 2.0
+heroic_target   = 3.0
+legendary_target = 4.0
+mythic_target   = 5.0
+lusr_components = []
+radar_axes      = ["objective"]
+is_long_term    = false
+
+[[templates]]
+id              = "halo_infinite.weekly.power_weapons_taken"
+metric          = "power_weapons_taken"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Power weapons taken", fr = "Armes de puissance prises" }
+description     = { en = "Average power weapons taken per match, over 3 sessions.", fr = "Nombre moyen d'armes de puissance prises par match, sur 3 sessions." }
+normal_target   = 0.5
+heroic_target   = 1.0
+legendary_target = 1.5
+mythic_target   = 2.0
+lusr_components = []
+radar_axes      = ["resources"]
+is_long_term    = false
+
+[[templates]]
+id              = "halo_infinite.weekly.power_kills_per_pickup"
+metric          = "power_kills_per_pickup"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Kills per power weapon taken", fr = "Frags par arme de puissance prise" }
+description     = { en = "Average power weapon kills for each power weapon taken, over 3 sessions.", fr = "Nombre moyen de frags d'arme de puissance pour chaque arme de puissance prise, sur 3 sessions." }
+normal_target   = 0.75
+heroic_target   = 1.25
+legendary_target = 2.0
+mythic_target   = 3.0
+lusr_components = []
+radar_axes      = ["resources"]
+is_long_term    = false
+
+[[templates]]
+id              = "halo_infinite.weekly.bonus_taken"
+metric          = "bonus_taken"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Powerups activated", fr = "Bonus activés" }
+description     = { en = "Average powerups activated per match, over 3 sessions.", fr = "Nombre moyen de bonus activés par match, sur 3 sessions." }
+normal_target   = 1.0
+heroic_target   = 2.0
+legendary_target = 3.0
+mythic_target   = 5.0
+lusr_components = []
+radar_axes      = ["resources"]
+is_long_term    = false
+
+[[templates]]
+id              = "halo_infinite.weekly.bonus_kills"
+metric          = "bonus_kills"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Kills under powerups", fr = "Frags sous bonus" }
+description     = { en = "Average kills made under a powerup per match, over 3 sessions.", fr = "Nombre moyen de frags faits sous l'effet d'un bonus par match, sur 3 sessions." }
+normal_target   = 1.0
+heroic_target   = 2.0
+legendary_target = 3.0
+mythic_target   = 4.0
+lusr_components = []
+radar_axes      = ["resources"]
+is_long_term    = false
+
+[[templates]]
+id              = "halo_infinite.weekly.equipment_used_share"
+metric          = "equipment_used_share"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Uses per equipment taken", fr = "Utilisations par équipement pris" }
+description     = { en = "Average number of uses per piece of equipment taken, over 3 sessions.", fr = "Nombre moyen d'utilisations par équipement pris, sur 3 sessions." }
+normal_target   = 0.6
+heroic_target   = 0.8
+legendary_target = 1.0
+mythic_target   = 1.25
+lusr_components = []
+radar_axes      = ["resources"]
+is_long_term    = false
+
+[[templates]]
+id              = "halo_infinite.weekly.near_teammate_time"
+metric          = "near_teammate_time"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Time near a teammate", fr = "Temps près d'un coéquipier" }
+description     = { en = "Average share of time alive spent near a teammate, over 3 sessions.", fr = "Part moyenne du temps de vie passée près d'un coéquipier, sur 3 sessions." }
+normal_target   = 0.3
+heroic_target   = 0.34
+legendary_target = 0.38
+mythic_target   = 0.42
+lusr_components = []
+radar_axes      = ["teamplay"]
+is_long_term    = false
+
+# ═════════════════ MESURES DU PROFIL OÙ « MOINS EST MIEUX » ═════════════════
+#
+# Cible « au plus » (direction = "at_most") : l'objectif est réussi quand la moyenne passe SOUS la cible, et
+# les paliers descendent (le palier le plus dur est le plus bas). Le sens suit la mesure du profil
+# (analysis/playerdims) ; le chargement refuse une déclaration qui la contredit.
+
+[[templates]]
+id              = "halo_infinite.weekly.teammate_distance"
+metric          = "teammate_distance"
+direction       = "at_most"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Distance to teammates", fr = "Distance au coéquipier" }
+description     = { en = "Keep the median distance to the nearest teammate under the target, over 3 sessions.", fr = "Garde la distance médiane au coéquipier le plus proche sous la cible, sur 3 sessions." }
+normal_target   = 27.0
+heroic_target   = 25.0
+legendary_target = 23.0
+mythic_target   = 21.0
+lusr_components = []
+radar_axes      = ["teamplay"]
+is_long_term    = false
+
+[[templates]]
+id              = "halo_infinite.weekly.damage_per_kill"
+metric          = "damage_per_kill"
+direction       = "at_most"
+window_type     = "session"
+window_value    = "3"
+cadence         = "weekly"
+eval_type       = "threshold"
+mode_filter     = "pvp"
+label           = { en = "Damage per kill", fr = "Dégâts par frag" }
+description     = { en = "Keep the average damage dealt per kill under the target, over 3 sessions.", fr = "Garde les dégâts infligés par frag, en moyenne, sous la cible, sur 3 sessions." }
+normal_target   = 340.0
+heroic_target   = 320.0
+legendary_target = 300.0
+mythic_target   = 280.0
+lusr_components = []
+radar_axes      = ["shooting"]
+is_long_term    = false

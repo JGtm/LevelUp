@@ -1,0 +1,172 @@
+# Messages du parcours Ascension : journal des événements, records. Catalogue des messages Go (ADR 0040) :
+# une feuille par message, une valeur par langue de config/locales.toml, variables `{nom}`.
+
+# --- Journal : objectifs et arcs ----------------------------------------------------------------------
+
+[ascension.journey.objective.completed]
+fr = "Objectif réussi : {label}"
+en = "Objective completed: {label}"
+
+[ascension.journey.objective.expired]
+fr = "Objectif expiré : {label}"
+en = "Objective expired: {label}"
+
+[ascension.journey.objective.abandoned]
+fr = "Objectif abandonné : {label}"
+en = "Objective abandoned: {label}"
+
+[ascension.journey.squad_objective.completed]
+fr = "Objectif d'escouade réussi"
+en = "Squad objective completed"
+
+[ascension.journey.arc.completed]
+fr = "Arc terminé : {title}"
+en = "Arc completed: {title}"
+
+[ascension.journey.arc.step]
+fr = "Étape d'arc réussie : {label}"
+en = "Arc step completed: {label}"
+
+[ascension.journey.points]
+fr = "+{points} points"
+en = "+{points} points"
+
+# --- Journal : records --------------------------------------------------------------------------------
+
+[ascension.journey.record.broken]
+fr = "Record battu : {metric} {value}"
+en = "Record broken: {metric} {value}"
+
+[ascension.journey.period.30d]
+fr = "Meilleur des 30 derniers jours"
+en = "Best of the last 30 days"
+
+[ascension.journey.period.90d]
+fr = "Meilleur des 90 derniers jours"
+en = "Best of the last 90 days"
+
+[ascension.journey.period.all_time]
+fr = "Record de carrière"
+en = "Career record"
+
+# Libellés des métriques suivies par les records.
+[ascension.journey.metric.performance_score]
+fr = "Score de performance"
+en = "Performance score"
+
+[ascension.journey.metric.kda]
+fr = "FDA"
+en = "KDA"
+
+[ascension.journey.metric.kpm]
+fr = "Frags par minute"
+en = "Kills per minute"
+
+[ascension.journey.metric.accuracy]
+fr = "Précision"
+en = "Accuracy"
+
+[ascension.journey.metric.pspm]
+fr = "Score personnel par minute"
+en = "Personal score per minute"
+
+# --- Journal : jalons, séries, paliers ----------------------------------------------------------------
+
+[ascension.journey.milestone.earned]
+fr = "Jalon obtenu : {title}"
+en = "Milestone reached: {title}"
+
+[ascension.journey.streak.broken]
+fr = "Série interrompue : {name} ({length})"
+en = "Streak ended: {name} ({length})"
+
+[ascension.journey.streak.active]
+fr = "Série en cours : {name} ({length})"
+en = "Streak in progress: {name} ({length})"
+
+[ascension.journey.streak.bonus]
+fr = "Bonus de points x{bonus}"
+en = "Points bonus x{bonus}"
+
+[ascension.journey.streak.best]
+fr = "Meilleure longueur : {best}"
+en = "Best length: {best}"
+
+# Noms des séries, par type.
+[ascension.journey.streak.type.daily_play]
+fr = "jours joués"
+en = "days played"
+
+[ascension.journey.streak.type.daily_perf]
+fr = "jours de performance"
+en = "performance days"
+
+[ascension.journey.streak.type.weekly_play]
+fr = "semaines actives"
+en = "active weeks"
+
+[ascension.journey.streak.type.weekly_kda_threshold]
+fr = "semaines au-dessus du seuil de FDA"
+en = "weeks above the KDA threshold"
+
+# Type de série inconnu : l'identifiant lui-même.
+[ascension.journey.streak.type.other]
+fr = "{type}"
+en = "{type}"
+
+[ascension.journey.tier.reached]
+fr = "Palier gagné : {tier}"
+en = "Tier reached: {tier}"
+
+# --- Journal : défis officiels du jeu -----------------------------------------------------------------
+
+[ascension.journey.game_challenge.xp]
+fr = "+{xp} XP"
+en = "+{xp} XP"
+
+# --- Journal : niveau de prestige ---------------------------------------------------------------------
+
+[ascension.journey.level.reached]
+fr = "Niveau de prestige gagné : {name}"
+en = "Prestige level reached: {name}"
+
+# --- Journal : cible atteinte d'un objectif -----------------------------------------------------------
+
+[ascension.journey.reached]
+fr = "Cible atteinte : {value}"
+en = "Target reached: {value}"
+
+# Cible « au plus » (moins est mieux) : la valeur est passée sous la cible.
+[ascension.journey.reached_at_most]
+fr = "Cible atteinte : sous {value}"
+en = "Target reached: under {value}"
+
+# Séparateur décimal de la langue, pour les nombres composés par le serveur.
+[ascension.journey.decimal_separator]
+fr = ","
+en = "."
+
+# --- Journal : caps (campagnes d'amélioration closes) -------------------------------------------------
+
+[ascension.journey.cap.completed]
+fr = "Cap clos : {axis}"
+en = "Focus closed: {axis}"
+
+[ascension.journey.cap.abandoned]
+fr = "Cap abandonné : {axis}"
+en = "Focus abandoned: {axis}"
+
+# Niveau de l'axe au départ puis à la clôture, dans l'échelle de l'axe.
+[ascension.journey.cap.result]
+fr = "De {start} à {final}"
+en = "From {start} to {final}"
+
+# Cap sans mesure de départ ou sans évaluation : aucune progression chiffrée.
+[ascension.journey.cap.unmeasured]
+fr = "Résultat non mesuré"
+en = "Result not measured"
+
+# Durée du cap, en jours.
+[ascension.journey.cap.duration]
+fr = "{days} j"
+en = "{days} d"

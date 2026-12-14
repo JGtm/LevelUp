@@ -2366,20 +2366,6 @@ paths:
       responses:
         '200':
           description: Milestones
-  /players/{player_slug}/profile:
-    get:
-      responses:
-        '200':
-          description: PlayerProfile
-        '404':
-          description: Joueur inconnu
-  /players/{player_slug}/activity-calendar:
-    get:
-      responses:
-        '200':
-          description: ActivityCalendar
-        '404':
-          description: Joueur inconnu
   /players/{player_slug}/campaigns:
     post:
       responses:
@@ -2387,25 +2373,6 @@ paths:
           description: Campagne créée
         '400':
           description: Axe invalide
-        '409':
-          description: Une campagne est déjà active
-  /players/{player_slug}/campaigns/active:
-    get:
-      responses:
-        '200':
-          description: Campagne ou null
-  /players/{player_slug}/campaigns/history:
-    get:
-      responses:
-        '200':
-          description: Liste des campagnes closes
-  /players/{player_slug}/campaigns/{id}:
-    get:
-      responses:
-        '200':
-          description: Campagne
-        '404':
-          description: Campagne inconnue
   /players/{player_slug}/campaigns/{id}/pause:
     post:
       responses:
@@ -2429,15 +2396,6 @@ paths:
       responses:
         '204':
           description: Campagne clôturée
-        '404':
-          description: Campagne inconnue
-        '409':
-          description: Campagne déjà terminée
-  /players/{player_slug}/campaigns/{id}/abandon:
-    post:
-      responses:
-        '204':
-          description: Campagne abandonnée
         '404':
           description: Campagne inconnue
         '409':

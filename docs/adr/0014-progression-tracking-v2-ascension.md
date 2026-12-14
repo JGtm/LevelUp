@@ -5,6 +5,14 @@ amended 2026-07-25 (Coach V3 Phase A/C — see below)
 **Status** : Accepted
 **Branch** : `feat/progression-tracking-ascension` (commits 1-10), `feat/ascension-pipeline-v2-wiring` (Phase 4 commits)
 
+## 2026-12-13 — Amendment: the section is rebuilt on the profile by dimensions (ADR 0053)
+
+ADR 0053 replaces the four tabs described here (Profile, Objectives, Training, Achievements) by Profile, Progress and
+Journey, Tactics unchanged. The journey is a read-only union of what this ADR introduced (streaks, records, milestones)
+with finished objectives, arcs, tiers and prestige levels, and no table is added. The streak multiplier, until then only
+displayed, is credited: in a separate `streak` prestige event, once per success (ADR 0053 D-21). The evaluators, tables
+and endpoints of streaks, records and milestones stay as described below.
+
 ## 2026-07-25 — Amendment: soft-negative coach signal + squad-level signal (chantier v7.2.1, item V721-07)
 
 This ADR originally documented the coach as **positive-only** (§6.1 of the source plan, cf.

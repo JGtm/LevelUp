@@ -66,6 +66,22 @@ func PPMultiplier(length int) float64 {
 	}
 }
 
+// BestMultiplier rend le multiplicateur de points du joueur : le plus grand PPMultiplier(CurrentLength) de ses
+// séries non cassées (active ou en pause) ; 1 sans série en cours. Source unique de l'affichage du bonus et
+// du crédit des points de prestige.
+func BestMultiplier(list []Streak) float64 {
+	best := 1.0
+	for _, s := range list {
+		if s.Status == StreakStatusBroken {
+			continue
+		}
+		if m := PPMultiplier(s.CurrentLength); m > best {
+			best = m
+		}
+	}
+	return best
+}
+
 // Streak représente une série en cours ou passée pour un joueur.
 //
 // Une seule streak peut être `active` par (UserID, TitleSlug, Type). Les autres

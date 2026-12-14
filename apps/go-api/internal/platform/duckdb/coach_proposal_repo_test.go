@@ -15,7 +15,7 @@ import (
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/migration"
 	"levelup/go-api/internal/prestige"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 )
 
 func newCoachProposalRepoForTest(t *testing.T) *CoachProposalRepo {
@@ -24,19 +24,19 @@ func newCoachProposalRepoForTest(t *testing.T) *CoachProposalRepo {
 	return NewCoachProposalRepo(db)
 }
 
-func sampleProposal(id, metric, axis string, strength float64) coach_advisor.Proposal {
-	return coach_advisor.Proposal{
+func sampleProposal(id, metric, axis string, strength float64) coachadvisor.Proposal {
+	return coachadvisor.Proposal{
 		ID:            id,
 		UserID:        "u1",
 		TitleSlug:     "halo_infinite",
-		Kind:          coach_advisor.ProposalKindChallenge,
+		Kind:          coachadvisor.ProposalKindChallenge,
 		TemplateID:    "tpl_" + id,
 		SuggestedTier: prestige.TierHeroic,
-		SourceSignal:  coach_advisor.SignalLOWESSPositive,
+		SourceSignal:  coachadvisor.SignalLOWESSSoftNegative,
 		SourceMetric:  metric,
 		RadarAxis:     axis,
 		Strength:      strength,
-		Origin:        coach_advisor.OriginCatalog,
+		Origin:        coachadvisor.OriginCatalog,
 		ReasonKey:     i18n.FromColumns("coach.proposal.lowess.en", "coach.proposal.lowess.fr"),
 		ReasonParams:  `{"metric":"` + metric + `"}`,
 	}
@@ -58,10 +58,10 @@ func TestCoachProposalRepo_CreateAndGet_Roundtrip(t *testing.T) {
 	if got.ID != "p1" || got.UserID != "u1" || got.TitleSlug != "halo_infinite" {
 		t.Errorf("identity mismatch: %+v", got)
 	}
-	if got.Kind != coach_advisor.ProposalKindChallenge {
+	if got.Kind != coachadvisor.ProposalKindChallenge {
 		t.Errorf("Kind: got %q, want challenge", got.Kind)
 	}
-	if got.Status != coach_advisor.ProposalPending {
+	if got.Status != coachadvisor.ProposalPending {
 		t.Errorf("Status default: got %q, want pending", got.Status)
 	}
 	if got.TemplateID != "tpl_p1" {
@@ -76,7 +76,7 @@ func TestCoachProposalRepo_CreateAndGet_Roundtrip(t *testing.T) {
 	if got.Strength != 0.7 {
 		t.Errorf("Strength: got %f, want 0.7", got.Strength)
 	}
-	if got.Origin != coach_advisor.OriginCatalog {
+	if got.Origin != coachadvisor.OriginCatalog {
 		t.Errorf("Origin: got %q", got.Origin)
 	}
 	if got.ExpiresAt != nil {
@@ -87,7 +87,7 @@ func TestCoachProposalRepo_CreateAndGet_Roundtrip(t *testing.T) {
 func TestCoachProposalRepo_Get_NotFound_ReturnsErrProposalNotFound(t *testing.T) {
 	repo := newCoachProposalRepoForTest(t)
 	_, err := repo.Get(context.Background(), "missing")
-	if !errors.Is(err, coach_advisor.ErrProposalNotFound) {
+	if !errors.Is(err, coachadvisor.ErrProposalNotFound) {
 		t.Errorf("expected ErrProposalNotFound, got %v", err)
 	}
 }
@@ -100,7 +100,7 @@ func TestCoachProposalRepo_ListByUser_FiltersByStatus(t *testing.T) {
 	p1 := sampleProposal("p1", "accuracy", "combat", 0.6)
 	p2 := sampleProposal("p2", "kda", "combat", 0.8)
 	p3 := sampleProposal("p3", "win_rate", "score", 0.7)
-	for _, p := range []coach_advisor.Proposal{p1, p2, p3} {
+	for _, p := range []coachadvisor.Proposal{p1, p2, p3} {
 		if err := repo.Create(ctx, p); err != nil {
 			t.Fatalf("Create %s: %v", p.ID, err)
 		}
@@ -109,7 +109,7 @@ func TestCoachProposalRepo_ListByUser_FiltersByStatus(t *testing.T) {
 		t.Fatalf("MarkDismissed: %v", err)
 	}
 
-	pending, err := repo.ListByUser(ctx, "u1", "halo_infinite", coach_advisor.ProposalPending)
+	pending, err := repo.ListByUser(ctx, "u1", "halo_infinite", coachadvisor.ProposalPending)
 	if err != nil {
 		t.Fatalf("ListByUser pending: %v", err)
 	}
@@ -117,7 +117,7 @@ func TestCoachProposalRepo_ListByUser_FiltersByStatus(t *testing.T) {
 		t.Errorf("pending count: got %d, want 2", len(pending))
 	}
 
-	dismissed, err := repo.ListByUser(ctx, "u1", "halo_infinite", coach_advisor.ProposalDismissed)
+	dismissed, err := repo.ListByUser(ctx, "u1", "halo_infinite", coachadvisor.ProposalDismissed)
 	if err != nil {
 		t.Fatalf("ListByUser dismissed: %v", err)
 	}
@@ -142,7 +142,7 @@ func TestCoachProposalRepo_ListPendingBySignalScope_MatchesByMetricOrAxis(t *tes
 	// p2 : metric=kda,      axis=combat
 	// p3 : metric=accuracy, axis=score
 	// p4 : metric=win_rate, axis=score
-	for i, p := range []coach_advisor.Proposal{
+	for i, p := range []coachadvisor.Proposal{
 		sampleProposal("p1", "accuracy", "combat", 0.5),
 		sampleProposal("p2", "kda", "combat", 0.6),
 		sampleProposal("p3", "accuracy", "score", 0.7),
@@ -188,7 +188,7 @@ func TestCoachProposalRepo_MarkAccepted_TransitionsStatusAndRef(t *testing.T) {
 	}
 
 	got, _ := repo.Get(ctx, "p1")
-	if got.Status != coach_advisor.ProposalAccepted {
+	if got.Status != coachadvisor.ProposalAccepted {
 		t.Errorf("Status: got %q, want accepted", got.Status)
 	}
 	if got.ResolvedRef != "ch_xyz" {
@@ -220,7 +220,7 @@ func TestCoachProposalRepo_MarkSuperseded_OnlyAffectsPending(t *testing.T) {
 	}
 
 	got, _ := repo.Get(ctx, "p1")
-	if got.Status != coach_advisor.ProposalSuperseded {
+	if got.Status != coachadvisor.ProposalSuperseded {
 		t.Errorf("Status: got %q, want superseded", got.Status)
 	}
 	if got.SupersededBy != "p2" {
@@ -233,7 +233,7 @@ func TestCoachProposalRepo_ListPendingByAxis_ForObsolescence(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now().UTC()
 
-	for _, p := range []coach_advisor.Proposal{
+	for _, p := range []coachadvisor.Proposal{
 		sampleProposal("p1", "accuracy", "combat", 0.6),
 		sampleProposal("p2", "kda", "combat", 0.7),
 		sampleProposal("p3", "win_rate", "score", 0.8),
@@ -267,24 +267,24 @@ func TestCoachProposalRepo_Create_WithArcKind(t *testing.T) {
 	repo := newCoachProposalRepoForTest(t)
 	ctx := context.Background()
 
-	arc := coach_advisor.Proposal{
+	arc := coachadvisor.Proposal{
 		ID:             "arc1",
 		UserID:         "u1",
 		TitleSlug:      "halo_infinite",
-		Kind:           coach_advisor.ProposalKindArc,
+		Kind:           coachadvisor.ProposalKindArc,
 		ChallengesSpec: `[{"template_id":"a"},{"template_id":"b"}]`,
 		SuggestedTier:  prestige.TierLegendary,
-		SourceSignal:   coach_advisor.SignalCombatPatternActive,
+		SourceSignal:   coachadvisor.SignalCombatPatternActive,
 		RadarAxis:      "combat",
 		Strength:       0.85,
-		Origin:         coach_advisor.OriginSynthesized,
+		Origin:         coachadvisor.OriginSynthesized,
 	}
 	if err := repo.Create(ctx, arc); err != nil {
 		t.Fatalf("Create arc: %v", err)
 	}
 
 	got, _ := repo.Get(ctx, "arc1")
-	if got.Kind != coach_advisor.ProposalKindArc {
+	if got.Kind != coachadvisor.ProposalKindArc {
 		t.Errorf("Kind: got %q, want arc", got.Kind)
 	}
 	if got.ChallengesSpec == "" {
@@ -293,7 +293,7 @@ func TestCoachProposalRepo_Create_WithArcKind(t *testing.T) {
 	if got.TemplateID != "" {
 		t.Errorf("TemplateID should be empty for arc, got %q", got.TemplateID)
 	}
-	if got.Origin != coach_advisor.OriginSynthesized {
+	if got.Origin != coachadvisor.OriginSynthesized {
 		t.Errorf("Origin: got %q", got.Origin)
 	}
 }
@@ -304,7 +304,7 @@ func TestCoachProposalRepo_ArcTexts(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 
 	p := sampleProposal("arc1", "accuracy", "combat", 0.7)
-	p.Kind = coach_advisor.ProposalKindArc
+	p.Kind = coachadvisor.ProposalKindArc
 	p.ReasonParams = `{"title_en":"Combat Mastery","title_fr":"Maîtrise du combat","description_en":"A 3-step arc","description_fr":"Un arc en 3 étapes"}`
 	if err := repo.Create(ctx, p); err != nil {
 		t.Fatalf("Create: %v", err)

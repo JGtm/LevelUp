@@ -49,6 +49,10 @@ const ICONS: Record<NotificationCategory, React.ComponentType<{ className?: stri
   title_ready: IconSparkles, // MT-19 / axe E — titre prêt (célébration, comme app_release)
   rival_encounter: IconUser, // relations-E — rival croisé (un joueur recroisé en duel)
   medal_first_earned: IconTrophy, // V72-20 — médaille inédite (récompense décrochée)
+  levelup_objective_succeeded: IconTarget, // Parcours — objectif LevelUp réussi
+  arc_completed: IconTrophy, // Parcours — arc terminé
+  prestige_level_gained: IconSparkles, // Parcours — niveau de prestige gagné
+  sync_digest: IconSparkles, // plafond par synchronisation — nouveautés regroupées
 }
 
 function svg(props: { className?: string; children: React.ReactNode }) {

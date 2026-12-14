@@ -29,7 +29,7 @@ export function PersistPhasesSection() {
     <section className="space-y-3">
       <SectionHeader title={tA('admin.persist.section')} />
       {!data || (data.persist_phases?.length ?? 0) === 0 ? (
-        <EmptyStateNotice title={tA('admin.persist.empty')} description="" />
+        <EmptyStateNotice title={tA('admin.persist.empty')} />
       ) : (
         <div className="grid grid-cols-2 gap-3 @grille-lg/page:grid-cols-4">
           {(data.persist_phases ?? []).map((p) => (

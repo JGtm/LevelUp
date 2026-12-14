@@ -17,20 +17,22 @@ import (
 	"time"
 
 	"levelup/go-api/internal/api/handlers"
+	"levelup/go-api/internal/campaign"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/platform/duckdb"
 )
 
 // progressionBackfillAdapter implémente handlers.ProgressionBackfiller.
 type progressionBackfillAdapter struct {
-	pdb *duckdb.PlayerDB
+	pdb     *duckdb.PlayerDB
+	samples campaign.SampleProvider
 }
 
 // BackfillProgression force une évaluation progression idempotente puis renvoie
 // le diag (counts) résultant. CoachGenerator + Emitter nil : seuls les
 // détecteurs streaks/records/milestones persistent.
 func (a *progressionBackfillAdapter) BackfillProgression(ctx context.Context, slug string) (*domain.ProgressionDiag, error) {
-	deps := BuildPlayerProgressionDeps(a.pdb, nil)
+	deps := BuildPlayerProgressionDeps(a.pdb, nil, a.samples)
 	deps.CoachGenerator = nil
 	// Titre RÉEL du joueur (pdb.TitleSlug), pas le slug HINF figé → le backfill
 	// progression marche pour Halo 5 et tout futur titre (C2 title-agnostic).
@@ -47,5 +49,5 @@ func (r *ServiceRegistry) ProgressionBackfillProvider(ctx context.Context, slug 
 	if err != nil {
 		return nil, err
 	}
-	return &progressionBackfillAdapter{pdb: pdb}, nil
+	return &progressionBackfillAdapter{pdb: pdb, samples: r.campaignSamples(pdb)}, nil
 }

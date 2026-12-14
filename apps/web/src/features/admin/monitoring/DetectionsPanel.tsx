@@ -244,7 +244,7 @@ export function DetectionsPanel() {
       {isError ? (
         <p className="text-sm text-destructive">{tA('admin.detections.unavailable')}</p>
       ) : detections.length === 0 ? (
-        <EmptyStateNotice title={tA('admin.detections.empty')} description="" />
+        <EmptyStateNotice title={tA('admin.detections.empty')} />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full text-sm">

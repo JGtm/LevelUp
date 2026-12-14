@@ -482,6 +482,40 @@
 # qui rend aussi la politique de marquage ; ses cas sont repris, avec cette politique, par
 # `TestResolveMediaBase` (`internal/service/media_index_base_test.go`).
 #
+# RETRAIT DU 2026-12-14 (refonte Ascension, ADR 0053) : 164 paires (Package, Test), 1 411 lignes JSONL, toutes
+# de code supprimé ou remplacé par la refonte ; aucun test n'est perdu sans remplaçant, vérifié par différence entre
+# la baseline et `go test -tags=integration -list '.*' ./...` (tests de tête) et un run ciblé `-json` des paquets aux
+# fichiers de test modifiés (sous-tests) : 0 paire absente après le retrait.
+#   - `internal/progression/coach_advisor` (66 paires, 277 lignes) : le paquet devient `internal/progression/coachadvisor`.
+#     63 des 66 tests existent sous le même nom dans le nouveau paquet (neuf : il n'entre pas dans la baseline, il
+#     tourne dans le lot CI `reste`). Les trois autres (`TestSignalsFromAlerts_Comeback_FixedStrength`,
+#     `..._LOWESSPositive_StrengthScalesWithSlope`, `..._LUSRTierApproach_CloserGapMeansStronger`) couvraient des
+#     sources de proposition retirées (retour après une pause, hausse, approche d'un palier : elles restent des
+#     notifications).
+#   - `internal/progression/profile` (65 paires dont 24 sous-tests, 988 lignes) : l'ancien profil joueur (paquet,
+#     route, handler, port, type) est supprimé ; la note et sa tendance (lecture du coach) et la performance par
+#     composante passent dans `progression/lusrread` (`lusrread_test.go`), le calendrier d'activité dans
+#     `service/ascension`. Le reste (rangs de palier, style, engagement, leviers, radar) n'a plus de lecteur.
+#   - `internal/games/mappings` (7 paires, 28 lignes) : chargeur des awards (`loader_awards.go`) et sa configuration
+#     `config/titles/halo_infinite/mappings/awards.toml` supprimés ; son seul lecteur était l'ancien profil.
+#   - `internal/campaign` (8 paires, 42 lignes) : `LinkChallenge`, la règle R5 d'effet de levier (4 tests et le
+#     helper `containsString`), `AbandonCampaign` (route sans lecteur) et l'ancien contrat « un seul cap actif,
+#     sinon ErrAlreadyActive ». Remplaçants : `TestStartCampaign_AbandonsActiveCampaign` (changement de cap
+#     atomique), `TestTransitions_PauseResumeClose`, les tests de plateau de `start_window_test.go`.
+#   - `internal/platform/duckdb` (4 paires, 19 lignes) : SQL radar et LUSR du dépôt de campagne
+#     (`campaign_objective_samples.go`, `axisValueExpression`) ; la mesure d'un cap est lue par
+#     `service/ascension.DimensionSamples` (`dimension_samples_test.go`, `profilerepo/dims_test.go`).
+#   - `internal/prestige` (10 paires, 41 lignes) : évaluation manuelle d'un objectif d'escouade
+#     (`EvaluateSquadChallenge`), agrégat par axe de radar, biais de modèles par axe, orientation par axe le plus
+#     faible ; remplacés par l'évaluation après synchronisation (`EvaluateSquadChallengesForUser`) et les six
+#     dimensions du Profil (`squad_dimensions_test.go`, `squad_progress_test.go`, `service_squad_eval_test.go`).
+#   - `internal/api/handlers` (3 paires, 12 lignes) : `TestPrestigeHandler_EvaluateSquadChallenge_OK`,
+#     `..._RequiresRequestedBy` et le sous-test `evaluate` de `TestPrestigeHandler_SquadActorGuard_DeniesForeignActor`
+#     (route d'évaluation manuelle supprimée ; la garde d'acteur reste couverte par les sept autres sous-cas).
+#   - `internal/sync` (1 paire, 4 lignes) : le sous-test `sync échoué : finalizer skip` de
+#     `TestSyncEngine_PostSyncRunner_Contract` ; le contrat change (la clôture de fin de synchronisation est appelée
+#     aussi sur échec, sous `port.WithSyncFailed`), remplaçant `sync échoué : finalizer appelé en mode échec`.
+#
 # TROIS BASELINES, UNE PAR MODULE DES LOTS CI : `tests_pre_migration.jsonl` pour `apps/go-api` (défaut),
 # `tests_halo-infinite-film-decoder.jsonl` pour la brique du décodeur de film et `tests_halo-api.jsonl`
 # pour celle de l'API Halo (dépendances publiées, ADR 0043, jouées à la version que fixe go.mod).

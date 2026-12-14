@@ -7,7 +7,7 @@
  * La section dont le layout rend lui-même l'en-tête (Escouade) est cadenassée par un rendu réel de
  * `SquadLayout` (`features/squad/SquadLayout.nav.test.tsx`).
  *
- * Sont aussi cadenassés ici les onglets d'Ascension (5e onglet « Tactique » derrière la capacité
+ * Sont aussi cadenassés ici les onglets d'Ascension (dernier onglet « Tactique » derrière la capacité
  * `replay`, « un onglet mort ment ») et le remplacement Citations -> Commendations des titres sans
  * citations calculées.
  */
@@ -147,14 +147,13 @@ describe('chapeaux : parité des langues, phrases sans possessif ni pronom', () 
 })
 
 describe('SectionHeader : onglets', () => {
-  it('Ascension, titre AVEC `replay` : cinq onglets, Tactique en dernier', () => {
+  it('Ascension, titre AVEC `replay` : quatre onglets, Tactique en dernier', () => {
     mockPathname = '/t/un_titre/players/p/ascension'
     renderWithProviders(<SectionHeader />)
     expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual([
       'Profil',
-      'Objectifs',
-      'Entraînement',
-      'Réalisations',
+      'Progresser',
+      'Parcours',
       'Tactique',
     ])
   })
@@ -180,7 +179,7 @@ describe('SectionHeader : onglets', () => {
     mockPathname = '/t/un_titre/players/p/ascension'
     renderWithProviders(<SectionHeader />)
     expect(screen.queryByText('Tactique')).toBeNull()
-    expect(screen.getAllByRole('link')).toHaveLength(4)
+    expect(screen.getAllByRole('link')).toHaveLength(3)
   })
 
   it('Ascension : exactement un onglet actif, et c’est le bon', () => {

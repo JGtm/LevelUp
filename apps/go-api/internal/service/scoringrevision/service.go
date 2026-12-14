@@ -1,7 +1,7 @@
 // Package scoringrevision rejoue, une fois au démarrage, notes de performance et LUSR de chaque
 // joueur dont la révision de formule rangée diffère de celle du binaire (sync/skill.ScoringRevision),
-// et recale le départ de ses campagnes sur l'axe Objectif quand la révision de cette mesure diffère
-// (campaign.ObjectiveAxisRev) ; le port décide de ce que fait un passage par joueur.
+// et recale le départ de ses campagnes sur une dimension du profil quand la révision de la mesure diffère
+// (campaign.MeasureRev), après avoir clos les caps d'une ancienne version ; le port décide de ce que fait un passage par joueur.
 //
 // AVANT les joueurs, la base PARTAGÉE de chaque titre rattrape coup d'envoi et temps de jeu quand sa
 // révision diffère (timeline.KickoffRev, ADR 0050) : les notes lisent ce que ce rattrapage écrit. Un
@@ -61,7 +61,7 @@ const (
 	StepPlayerDB Step = "base_joueur"
 	// StepKPI : rejeu des notes de performance et du LUSR après un changement de formule.
 	StepKPI Step = "kpi"
-	// StepCampaigns : recalage du départ des campagnes de l'axe Objectif après un changement de sa mesure.
+	// StepCampaigns : clôture des caps d'une ancienne version et recalage du départ des caps sur une dimension après un changement de la mesure.
 	StepCampaigns Step = "campagnes"
 )
 
@@ -192,8 +192,8 @@ func (s *Service) appliquer(ctx context.Context, slug string, p domain.PlayerSum
 }
 
 // etapesDuJoueur joue les deux étapes du joueur et rend l'issue de chacune, dans l'ordre : notes (rejeu des
-// KPI si sa révision de formule rangée diffère de celle du binaire), puis campagnes (départ de l'axe
-// Objectif recalé si sa révision de mesure rangée diffère). Les étapes sont indépendantes : l'échec de
+// KPI si sa révision de formule rangée diffère de celle du binaire), puis campagnes (caps d'une ancienne version clos et
+// départ des caps sur une dimension recalé si la révision de mesure rangée diffère). Les étapes sont indépendantes : l'échec de
 // l'une ne retient pas l'autre, et chacune garde sa révision rangée tant qu'elle n'a pas réussi. Un
 // profil sans base joueur (jamais synchronisé) n'a rien à recalculer : il n'est pas créé et n'a aucune
 // issue ; une base illisible rend une seule issue en échec, avant toute étape.

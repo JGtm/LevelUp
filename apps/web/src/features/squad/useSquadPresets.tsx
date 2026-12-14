@@ -296,7 +296,7 @@ export function useSquadPresets({
   // Anti-doublon : si la sélection courante correspond déjà au roster d'une
   // escouade enregistrée, on n'autorise pas un nouvel enregistrement (les tables
   // shared_social sont append-only → un doublon serait persistant). Même garde
-  // que SquadFocusStrip, via le helper partagé.
+  // que SquadObjectivesBlock, via le helper partagé.
   const selectionXuids = selectedRows.map((r) => r.xuid).filter((x): x is string => !!x)
   const alreadySaved = findSquadByRoster(mySquads?.squads, selectionXuids, currentPlayerXuid) != null
   const canSave = selectionXuids.length > 0 && !alreadySaved

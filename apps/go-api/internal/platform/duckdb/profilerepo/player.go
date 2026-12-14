@@ -10,10 +10,10 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 	"time"
 
 	"levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/platform/duckdb/sqlfrag"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/sync/skill"
 )
@@ -133,43 +133,6 @@ func (r *Repo) LUSRSeries(ctx context.Context, since, until time.Time) ([]float6
 	return out, rows.Err()
 }
 
-// AwardTotals agrège personal_score_awards_latest du joueur par award_name sur les matchs donnés.
-// Cross-DB (ADR 0016) : les identifiants des matchs de la fenêtre viennent du SharedReader (WindowMatchIDs),
-// l'agrégat se lit sur la base du joueur avec WHERE match_id IN (...).
-func (r *Repo) AwardTotals(ctx context.Context, userID string, matchIDs []string) ([]port.ProfileAwardTotal, error) {
-	placeholders := make([]string, len(matchIDs))
-	args := make([]any, 0, len(matchIDs)+1)
-	args = append(args, userID)
-	for i, id := range matchIDs {
-		placeholders[i] = "?"
-		args = append(args, id)
-	}
-	rows, err := r.pdb.Player.QueryRecovered(ctx, `
-			SELECT psa.award_name, SUM(psa.award_count)
-			FROM personal_score_awards_latest psa
-			WHERE psa.xuid = ?
-			  AND psa.match_id IN (`+strings.Join(placeholders, ",")+`)
-			GROUP BY psa.award_name
-		`, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []port.ProfileAwardTotal
-	for rows.Next() {
-		var name string
-		var total sql.NullInt64
-		if err := rows.Scan(&name, &total); err != nil {
-			return out, err
-		}
-		if !total.Valid || total.Int64 <= 0 {
-			continue
-		}
-		out = append(out, port.ProfileAwardTotal{Name: name, Total: total.Int64})
-	}
-	return out, nil
-}
-
 // lusrComponentsBaseSQL agrège les composantes LUSR ; %s reçoit le filtre des matchs exclus (vide, ou
 // `WHERE match_id NOT IN (?, ...)`).
 const lusrComponentsBaseSQL = `
@@ -232,6 +195,11 @@ func (r *Repo) LUSRComponents(ctx context.Context) ([]port.ProfileComponentAggre
 		return nil, nil
 	}
 	defer rows.Close()
+	return scanLUSRComponents(rows)
+}
+
+// scanLUSRComponents lit les lignes agrégées de lusrComponentsBaseSQL.
+func scanLUSRComponents(rows *sql.Rows) ([]port.ProfileComponentAggregate, error) {
 	var out []port.ProfileComponentAggregate
 	for rows.Next() {
 		var name string
@@ -246,4 +214,37 @@ func (r *Repo) LUSRComponents(ctx context.Context) ([]port.ProfileComponentAggre
 		})
 	}
 	return out, rows.Err()
+}
+
+// lusrComponentsBoundedQuery construit la requête des composantes bornée aux matchs de la fenêtre : la
+// liste de matchs se lie en constante `VARCHAR[]` (poussée sous la fenêtre de la vue `_latest`, ADR 0036),
+// les matchs exclus se retirent comme pour lusrComponentsQuery.
+func lusrComponentsBoundedQuery(matchIDs, excluded []string) (string, []any) {
+	clause := "WHERE " + sqlfrag.SQLDansListe("match_id")
+	args := []any{matchIDs}
+	if len(excluded) > 0 {
+		clause += " AND match_id NOT IN (" + duckdb.Placeholders(len(excluded)) + ")"
+		args = append(args, duckdb.ToAnySlice(excluded)...)
+	}
+	return fmt.Sprintf(lusrComponentsBaseSQL, clause), args
+}
+
+// LUSRComponentsForMatches agrège les composantes LUSR des seuls matchs donnés, hors matchs exclus :
+// `computed_at` est l'instant d'écriture de la note, pas celui du match, donc la fenêtre se borne par
+// `match_id`. Aucun match : aucune composante.
+func (r *Repo) LUSRComponentsForMatches(ctx context.Context, matchIDs []string) ([]port.ProfileComponentAggregate, error) {
+	if len(matchIDs) == 0 {
+		return nil, nil
+	}
+	excluded, err := r.excludedMatchIDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	query, args := lusrComponentsBoundedQuery(matchIDs, excluded)
+	rows, err := r.pdb.Player.QueryRecovered(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("profile: composantes LUSR de la fenêtre: %w", err)
+	}
+	defer rows.Close()
+	return scanLUSRComponents(rows)
 }

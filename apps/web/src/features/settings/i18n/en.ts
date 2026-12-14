@@ -269,10 +269,11 @@ export const EN_TEXT = {
   coachProactiveTitle: 'Proactive coach',
   coachProactiveLabel: 'Enable coach suggestions',
   coachProactiveHint:
-    'When enabled, the coach proposes objectives and Prestige arcs calibrated on your ' +
-    'recent trends (positive LOWESS, near-miss records, combat patterns). Suggestions ' +
-    'appear in the notification center with Accept / Dismiss buttons. You stay in ' +
-    'control: nothing is created automatically. Opt-in (off by default).',
+    'When enabled, the coach proposes objectives and prestige arcs calibrated on your ' +
+    'recent results: a lasting drop in a component, a record or milestone you almost ' +
+    'reached, a combat profile. A suggestion only appears if its target has already been ' +
+    'reached a few times recently. Suggestions come with Accept / Dismiss buttons: you stay ' +
+    'in control, nothing is created automatically. On by default; you can turn it off here.',
 
   rendementTitle: 'Combat yield',
   rendementExcludeAssistsLabel: 'Compute yield without assists',

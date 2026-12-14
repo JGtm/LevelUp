@@ -6,7 +6,6 @@ package api
 import (
 	"context"
 	"log/slog"
-	"path/filepath"
 
 	"github.com/go-chi/chi/v5"
 
@@ -15,42 +14,29 @@ import (
 	"levelup/go-api/internal/api/wire"
 	"levelup/go-api/internal/domain"
 	titlePkg "levelup/go-api/internal/domain/title"
-	"levelup/go-api/internal/games/mappings"
 	platform_duckdb "levelup/go-api/internal/platform/duckdb"
-	"levelup/go-api/internal/platform/duckdb/profilerepo"
 	"levelup/go-api/internal/port"
-	"levelup/go-api/internal/progression/coach_advisor"
-	"levelup/go-api/internal/progression/profile"
+	"levelup/go-api/internal/progression/coachadvisor"
 	"levelup/go-api/internal/service"
 )
 
 // playerDBResolver ouvre le PlayerDB d'un joueur désigné par son slug.
 type playerDBResolver = func(ctx context.Context, slug string) (*platform_duckdb.PlayerDB, error)
 
-// profileStoreResolver résout le magasin de profil d'un joueur et son xuid.
-type profileStoreResolver = func(ctx context.Context, slug string) (port.ProfileStore, string, error)
-
-// mountPlayerProgression monte la progression V2 et les propositions du coach ; rend les résolveurs de
-// PlayerDB et de profil que le profil et les patterns réutilisent.
-func (m *apiV1Mount) mountPlayerProgression(ps playerScope) (playerDBResolver, profileStoreResolver) {
+// mountPlayerProgression monte la progression V2 et les propositions du coach ; rend le résolveur de
+// PlayerDB que les patterns réutilisent.
+func (m *apiV1Mount) mountPlayerProgression(ps playerScope) playerDBResolver {
 	r, playerOpt, reg := ps.r, ps.opt, m.reg
 	// Couche progression V2 (Ascension) — streaks / records / milestones (ADR 0014).
 	progressionResolve := func(ctx context.Context, slug string) (*platform_duckdb.PlayerDB, error) {
 		return reg.Resolve()(ctx, slug)
 	}
-	profileResolve := func(ctx context.Context, slug string) (port.ProfileStore, string, error) {
-		pdb, err := reg.Resolve()(ctx, slug)
-		if err != nil {
-			return nil, "", err
-		}
-		return profilerepo.ForPlayer(pdb), pdb.XUID, nil
-	}
 	progressionH := handlers.NewProgressionHandler(service.NewProgressionService(progressionStoreResolver(reg.Resolve())), titlePkg.DefaultSlug)
 	progressionH.Mount(r, playerOpt)
 
 	// Coach Advisor — proposals coach proactives (ADR 0020 Phase 9).
-	// Resolver compose PlayerDB + bundles → coach_advisor.Service.
-	coachResolve := func(ctx context.Context, slug string) (coach_advisor.Service, string, error) {
+	// Resolver compose PlayerDB + bundles → coachadvisor.Service.
+	coachResolve := func(ctx context.Context, slug string) (coachadvisor.Service, string, error) {
 		pdb, err := reg.Resolve()(ctx, slug)
 		if err != nil {
 			return nil, "", err
@@ -71,28 +57,21 @@ func (m *apiV1Mount) mountPlayerProgression(ps playerScope) (playerDBResolver, p
 	}
 	coachH := handlers.NewCoachProposalsHandler(coachResolve, titlePkg.DefaultSlug)
 	coachH.Mount(r, playerOpt)
-	return progressionResolve, profileResolve
+	return progressionResolve
 }
 
-// mountPlayerProfile monte le profil complet, les patterns et les campagnes d'amélioration.
-func (m *apiV1Mount) mountPlayerProfile(ps playerScope, progressionResolve playerDBResolver, profileResolve profileStoreResolver) {
+// mountPlayerProfile monte le parcours, l'onglet Progresser, les patterns et les campagnes d'amélioration.
+func (m *apiV1Mount) mountPlayerProfile(ps playerScope, progressionResolve playerDBResolver) {
 	r, playerOpt, cfg, reg := ps.r, ps.opt, m.cfg, m.reg
-	// PlayerProfile V1 (Ascension) — endpoint /profile complet.
-	// Cf. PLAN_PLAYER_PROFILE_ASCENSION.md §8.1.
-	var awardSet *mappings.AwardMappingSet
-	// V2 §2 : injection optionnelle du mapping awards→axes (Section A1 radar).
-	// Chargement lazy depuis config/titles/{slug}/mappings/awards.toml.
-	// Absence du fichier ou erreur de parse : log + fallback V1 silencieux.
-	awardsPath := filepath.Join(cfg.RepoRoot, "config", "titles", titlePkg.DefaultSlug, "mappings", "awards.toml")
-	if loaded, err := mappings.LoadAwardsFromFile(awardsPath); err != nil {
-		slog.Warn("player_profile_awards_load_failed", "path", awardsPath, "err", err)
-	} else {
-		slog.Info("player_profile_awards_loaded",
-			"path", awardsPath, "awards_count", len(loaded.All()))
-		awardSet = loaded
-	}
-	profileH := handlers.NewPlayerProfileHandler(profile.NewPlayerService(profileResolve, awardSet), titlePkg.DefaultSlug)
-	profileH.Mount(r, playerOpt)
+	// Parcours Ascension — journal, note sur 12 mois, records, calendrier, séries, jalons, Prestige.
+	journeySvc := wire.NewAscensionJourneyService(reg,
+		service.NewProgressionService(progressionStoreResolver(reg.Resolve())),
+		service.NewCampaignService(reg.CampaignScopeResolver()), cfg.PrestigeEnabled)
+	handlers.NewAscensionJourneyHandler(journeySvc, titlePkg.DefaultSlug).Mount(r, playerOpt)
+
+	// Onglet Progresser : cap du moment, objectifs, suggestions du coach, arc en cours.
+	progressSvc := wire.NewAscensionProgressService(reg, reg.CampaignScopeResolver(), cfg.PrestigeEnabled)
+	handlers.NewAscensionProgressHandler(progressSvc, titlePkg.DefaultSlug).Mount(r, playerOpt)
 
 	// Pattern Engine v3 (PLAN_PATTERN_ENGINE.md phases 1-3).
 	// GET /api/v1/players/{player_slug}/patterns?n=50
@@ -108,9 +87,12 @@ func (m *apiV1Mount) mountPlayerProfile(ps playerScope, progressionResolve playe
 	patternsH := handlers.NewPatternsHandler(patternsRepoResolve, titlePkg.DefaultSlug)
 	patternsH.Mount(r, playerOpt)
 
+	// Profil par dimensions de la page Ascension : GET .../ascension/profile?window=.
+	handlers.NewPlayerAscensionHandler(reg.AscensionService()).Mount(r, playerOpt)
+
 	// ImprovementCampaign V1 — endpoints start/active/pause/close/abandon.
 	// Cf. PLAN_PLAYER_PROFILE_ASCENSION.md §4.5 + §5.1.
-	campaignH := handlers.NewCampaignHandler(service.NewCampaignService(campaignScopeResolver(reg.Resolve())), titlePkg.DefaultSlug)
+	campaignH := handlers.NewCampaignHandler(service.NewCampaignService(reg.CampaignScopeResolver()), titlePkg.DefaultSlug)
 	campaignH.Mount(r, playerOpt)
 }
 

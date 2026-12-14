@@ -77,9 +77,8 @@ describe('garde-rail : les titres de page des onglets Escouade suivent features/
  */
 const ASCENSION_TITLE_PREFIX = 'Ascension — '
 const ASCENSION_TAB_SOURCES = [
-  { suffix: '/ascension/objectifs', navKey: 'common.nav.tab_objectives', prefixed: true },
-  { suffix: '/ascension/coaching', navKey: 'common.nav.tab_coaching', prefixed: true },
-  { suffix: '/ascension/realisations', navKey: 'common.nav.tab_realisations', prefixed: true },
+  { suffix: '/ascension/progresser', navKey: 'common.nav.tab_progress', prefixed: true },
+  { suffix: '/ascension/parcours', navKey: 'common.nav.tab_journey', prefixed: true },
   { suffix: '/ascension/tactique', navKey: 'common.nav.tab_tactique', prefixed: false },
   { suffix: '/stats/tendances', navKey: 'common.nav.tab_tendances', prefixed: false },
   { suffix: '/career/citations', navKey: 'common.nav.tab_citations', prefixed: false },

@@ -5,10 +5,12 @@ package duckdb
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
 	"levelup/go-api/internal/campaign"
+	"levelup/go-api/internal/platform/dblease"
 )
 
 // createCampaignTable crée la table des campagnes (schéma de la migration du joueur, index compris) sur
@@ -143,61 +145,49 @@ func TestCampaignRepo_RestartMeasure(t *testing.T) {
 	}
 }
 
-// De bout en bout sur le dépôt et la mesure réels : le départ d'une campagne sur l'axe Objectif est
-// recalé avec la note d'objectif par match, celui d'une campagne sur un autre axe ne bouge pas, et un
-// second passage n'écrase pas l'évaluation faite depuis.
-func TestApplyObjectiveAxisRev_SurLaMesureReelle(t *testing.T) {
+// stubSamples : mesure fixe, la même pour toutes les fenêtres.
+type stubSamples struct{ values []float64 }
+
+func (s stubSamples) LoadAxisSamples(context.Context, string, string, string, string, time.Time, time.Time) ([]float64, error) {
+	return s.values, nil
+}
+
+// De bout en bout sur le dépôt réel : au démarrage, le cap d'une ancienne version est clos (abandonné, avec une
+// fin), le départ d'un cap sur une dimension est recalé et son évaluation remise à vide, une campagne close ne
+// bouge pas, et un second passage ne touche à rien.
+func TestApplyMeasureRev_SurLeDepotReel(t *testing.T) {
 	pdb := newTestPlayerDB(t)
 	ctx := context.Background()
 	createCampaignTable(t, pdb)
-	type seed struct {
-		matchID, startTS string
-		me, mate         int
-	}
-	for _, m := range []seed{
-		{"m_obj_1", "2025-06-15 10:00:00+00", 2, 2}, // 50
-		{"m_obj_2", "2025-07-01 10:00:00+00", 3, 0}, // 100
-		{"m_obj_3", "2025-09-10 10:00:00+00", 1, 3}, // 25, après le départ
-	} {
-		execOnSharedDBs(t, pdb, ctx,
-			`INSERT INTO shared.match_registry (match_id, start_time) VALUES (?, ?)`, m.matchID, m.startTS)
-		for _, xuid := range []string{pTestXUID, "xuid_mate"} {
-			execOnSharedDBs(t, pdb, ctx,
-				`INSERT INTO shared.match_participants (match_id, xuid, kills, deaths, team_id, time_played_seconds)
-				 VALUES (?, ?, 1, 1, 0, 600)`, m.matchID, xuid)
-		}
-		mustExecPlayerShared(t, pdb, ctx,
-			`INSERT INTO shared.match_objective_stats (match_id, xuid, flag_captures) VALUES (?, ?, ?)`,
-			m.matchID, pTestXUID, m.me)
-		mustExecPlayerShared(t, pdb, ctx,
-			`INSERT INTO shared.match_objective_stats (match_id, xuid, flag_captures) VALUES (?, ?, ?)`,
-			m.matchID, "xuid_mate", m.mate)
-	}
 	repo := NewCampaignRepo(pdb.Player)
 	start := time.Date(2025, 9, 1, 0, 0, 0, 0, time.UTC)
-	seedEvaluatedCampaign(t, repo, "c_obj", "objective", campaign.AxisKindRadar, campaign.StatusActive, start)
-	seedEvaluatedCampaign(t, repo, "c_combat", "combat", campaign.AxisKindRadar, campaign.StatusPaused, start)
-	svc := campaign.NewService(repo, NewCampaignSampleProvider(pdb))
+	seedEvaluatedCampaign(t, repo, "c_dim", "survival", campaign.AxisKindDimension, campaign.StatusActive, start)
+	seedEvaluatedCampaign(t, repo, "c_legacy", "combat", campaign.AxisKindRadar, campaign.StatusPaused, start)
+	seedEvaluatedCampaign(t, repo, "c_done", "combat", campaign.AxisKindRadar, campaign.StatusCompleted, start)
+	svc := campaign.NewService(repo, stubSamples{values: []float64{40, 60}})
 	store := &memRevisionStore{}
 	now := time.Date(2025, 10, 1, 0, 0, 0, 0, time.UTC)
 
-	n, err := svc.ApplyObjectiveAxisRev(ctx, store, pTestXUID, "halo_infinite", now)
-	if err != nil || n != 1 {
-		t.Fatalf("n=%d err=%v, attendu 1 campagne recalée", n, err)
+	n, err := svc.ApplyMeasureRev(ctx, store, pTestXUID, "halo_infinite", now)
+	if err != nil || n != 2 {
+		t.Fatalf("n=%d err=%v, attendu 2 campagnes touchées (une close, une recalée)", n, err)
 	}
-	o, _ := repo.GetByID(ctx, "c_obj")
-	if o.SnapshotValue != 75 || o.SnapshotSample != 2 || o.MatchesSinceStart != 1 || o.CurrentValueRaw != nil {
-		t.Errorf("c_obj : départ %v sur %d, %d match depuis, courant %v ; attendu 75 sur 2, 1 match, courant vide",
-			o.SnapshotValue, o.SnapshotSample, o.MatchesSinceStart, o.CurrentValueRaw)
+	d, _ := repo.GetByID(ctx, "c_dim")
+	if d.Status != campaign.StatusActive || d.SnapshotValue != 50 || d.SnapshotSample != 2 || d.MatchesSinceStart != 2 || d.CurrentValueRaw != nil {
+		t.Errorf("c_dim : %+v ; attendu actif, départ 50 sur 2, 2 matchs depuis, courant vide", d)
 	}
-	c, _ := repo.GetByID(ctx, "c_combat")
-	if c.SnapshotValue != 1 || c.SnapshotSample != 4 || c.CurrentValueRaw == nil {
-		t.Errorf("c_combat modifiée alors qu'elle n'est pas sur l'axe Objectif : %+v", c)
+	l, _ := repo.GetByID(ctx, "c_legacy")
+	if l.Status != campaign.StatusAbandoned || l.EndedAt == nil || l.SnapshotValue != 1 {
+		t.Errorf("c_legacy : %+v ; attendu abandonné avec une fin, départ intact", l)
 	}
-	if store.rev != campaign.ObjectiveAxisRev {
-		t.Errorf("révision rangée = %q, attendu %q", store.rev, campaign.ObjectiveAxisRev)
+	c, _ := repo.GetByID(ctx, "c_done")
+	if c.Status != campaign.StatusCompleted || c.SnapshotValue != 1 || c.CurrentValueRaw == nil {
+		t.Errorf("c_done : campagne close modifiée : %+v", c)
 	}
-	if n, err := svc.ApplyObjectiveAxisRev(ctx, store, pTestXUID, "halo_infinite", now); err != nil || n != 0 {
+	if store.rev != campaign.MeasureRev {
+		t.Errorf("révision rangée = %q, attendu %q", store.rev, campaign.MeasureRev)
+	}
+	if n, err := svc.ApplyMeasureRev(ctx, store, pTestXUID, "halo_infinite", now); err != nil || n != 0 {
 		t.Errorf("second passage : n=%d err=%v, attendu 0, nil", n, err)
 	}
 }
@@ -213,7 +203,7 @@ func TestSyncMetaRevisionStore_RangeEtRelit(t *testing.T) {
 	if _, err := db.Exec(ctx, `CREATE TABLE sync_meta (key VARCHAR PRIMARY KEY, value VARCHAR, updated_at TIMESTAMP)`); err != nil {
 		t.Fatalf("create sync_meta: %v", err)
 	}
-	store := NewSyncMetaRevisionStore(&PlayerDB{Player: db}, campaign.SyncMetaObjectiveAxisRev)
+	store := NewSyncMetaRevisionStore(&PlayerDB{Player: db}, campaign.SyncMetaMeasureRev)
 
 	if got, err := store.Stored(ctx); err != nil || got != "" {
 		t.Fatalf("avant rangement : %q, %v ; attendu vide", got, err)
@@ -228,10 +218,52 @@ func TestSyncMetaRevisionStore_RangeEtRelit(t *testing.T) {
 	}
 }
 
-// Le fournisseur d'échantillons et le recalage désignent le même axe : la constante du fournisseur ne
-// dérive pas de celle du service.
-func TestCampaignObjectiveAxis_MemeAxeQueLeService(t *testing.T) {
-	if campaignObjectiveAxis != campaign.AxisObjective {
-		t.Fatalf("campaignObjectiveAxis = %q, campaign.AxisObjective = %q", campaignObjectiveAxis, campaign.AxisObjective)
+// Les écritures d'une campagne (démarrage, changement de statut, recalage) passent par le verrou d'écrivain de
+// la base joueur : tant qu'un autre écrivain le tient (synchronisation), elles échouent avec dblease.ErrDBLocked
+// sans rien écrire ; le verrou rendu, elles passent.
+func TestCampaignRepo_EcrituresSousLeVerrouDEcrivain(t *testing.T) {
+	pdb := newLeaseTestPlayerDB(t)
+	repo := NewCampaignRepo(pdb.Player)
+	start := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	seedEvaluatedCampaign(t, repo, "c_open", "shooting", campaign.AxisKindDimension, campaign.StatusActive, start)
+
+	held, err := pdb.AcquirePlayerWriterTimeout(dblease.PlayerLeaseTimeout)
+	if err != nil {
+		t.Fatalf("prise du verrou par l'écrivain concurrent : %v", err)
+	}
+	locked := func(name string, err error) {
+		t.Helper()
+		if !errors.Is(err, dblease.ErrDBLocked) {
+			t.Errorf("%s pendant que le verrou est tenu : err=%v, attendu dblease.ErrDBLocked", name, err)
+		}
+	}
+	short := func() (context.Context, context.CancelFunc) {
+		return context.WithTimeout(context.Background(), 100*time.Millisecond)
+	}
+	now := start.AddDate(0, 0, 30)
+	ctx, cancel := short()
+	locked("UpdateStatus", repo.UpdateStatus(ctx, "c_open", campaign.StatusAbandoned, &now))
+	cancel()
+	ctx, cancel = short()
+	locked("Insert", repo.Insert(ctx, campaign.ImprovementCampaign{
+		ID: "c_new", UserID: pTestXUID, TitleSlug: "halo_infinite", Axis: "duels", AxisKind: campaign.AxisKindDimension,
+		StartedAt: now, Status: campaign.StatusActive, PlaylistGroup: "all",
+	}))
+	cancel()
+	ctx, cancel = short()
+	locked("RestartMeasure", repo.RestartMeasure(ctx, "c_open", campaign.MeasureStart{SnapshotValue: 50}))
+	cancel()
+
+	got, err := repo.GetByID(context.Background(), "c_open")
+	if err != nil || got.Status != campaign.StatusActive {
+		t.Fatalf("la campagne a bougé sans le verrou : %+v, %v", got, err)
+	}
+	if _, err := repo.GetByID(context.Background(), "c_new"); !errors.Is(err, campaign.ErrNotFound) {
+		t.Errorf("la campagne c_new a été insérée sans le verrou : %v", err)
+	}
+
+	held.Release()
+	if err := repo.UpdateStatus(context.Background(), "c_open", campaign.StatusAbandoned, &now); err != nil {
+		t.Fatalf("UpdateStatus après libération : %v", err)
 	}
 }

@@ -9,9 +9,11 @@ import (
 	"log/slog"
 	"time"
 
+	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/notifications"
 	"levelup/go-api/internal/platform/dblease"
+	"levelup/go-api/internal/port"
 )
 
 // Codes d'échec d'un job de sync ; la contention de bail (réessayable) se distingue d'un échec réel.
@@ -33,11 +35,13 @@ const (
 // launchSyncJob exécute run en arrière-plan sous le contexte de vie du serveur, borné par
 // syncJobTimeout, puis consigne le résultat dans le job : succès (résumé, notification match_synced,
 // finalisation du post-sync) ou échec (failSyncJob). release libère la réservation du joueur ; le
-// post-sync est capturé AVANT la sync.
-func (s *SyncJobService) launchSyncJob(jobID, playerSlug string, release func(), run func(ctx context.Context) (domain.SyncResult, error)) {
+// post-sync est capturé AVANT la sync. Le contexte de vie du serveur ne porte aucun titre : titleSlug (celui
+// du profil synchronisé) y est posé, pour que le moteur, le post-sync et la progression lisent et écrivent
+// la base du bon titre.
+func (s *SyncJobService) launchSyncJob(jobID, playerSlug, titleSlug string, release func(), run func(ctx context.Context) (domain.SyncResult, error)) {
 	go func() {
 		defer release()
-		bgCtx, cancel := context.WithTimeout(s.serverCtx, syncJobTimeout)
+		bgCtx, cancel := context.WithTimeout(ctxkeys.WithTitleSlug(s.serverCtx, titleSlug), syncJobTimeout)
 		defer cancel()
 		var after func(ctx context.Context)
 		if s.postSync != nil {
@@ -48,6 +52,9 @@ func (s *SyncJobService) launchSyncJob(jobID, playerSlug string, release func(),
 		result, err := run(bgCtx)
 		if err != nil {
 			s.failSyncJob(bgCtx, playerSlug, jobID, err)
+			if after != nil {
+				after(port.WithSyncFailed(bgCtx)) // referme la portée de notifications, sans delta
+			}
 			return
 		}
 		summary := fmt.Sprintf("inserted=%d skipped=%d medals=%d duration=%.1fs status=%s",

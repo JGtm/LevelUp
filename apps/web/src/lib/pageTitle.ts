@@ -56,25 +56,22 @@ const PLAYER_SUFFIX_OVERRIDES: RouteTitleRule[] = [
   { pattern: '/career/medals', title: { fr: 'Médailles', en: 'Medals' } },
   { pattern: '/career/season-pass', title: { fr: 'Pass saisonnier', en: 'Season pass' } },
   { pattern: '/career', title: { fr: 'Carrière', en: 'Career' } },
-  // Ascension (refonte 4 onglets 2026-07 : Profil + Objectifs + Entraînement + Réalisations)
+  // Ascension : Profil, Progresser, Parcours, Tactique. EN aligné sur `common.nav.tab_*`
+  // (garde-rail `pageTitle.labels.guard.test.ts`).
   {
-    pattern: '/ascension/objectifs',
-    title: { fr: 'Ascension — Objectifs', en: 'Ascension — Objectives' },
+    pattern: '/ascension/progresser',
+    title: { fr: 'Ascension — Progresser', en: 'Ascension — Progress' },
   },
   {
-    pattern: '/ascension/coaching',
-    title: { fr: 'Ascension — Entraînement', en: 'Ascension — Coaching' },
-  },
-  {
-    pattern: '/ascension/realisations',
-    title: { fr: 'Ascension — Réalisations', en: 'Ascension — Achievements' },
+    pattern: '/ascension/parcours',
+    title: { fr: 'Ascension — Parcours', en: 'Ascension — Journey' },
   },
   // Onglet « Tactique » : le titre est le libellé de l'onglet SANS le préfixe de rubrique.
   // Masqué pour un titre sans rejeu mais la route reste réelle : titre non-fallback exigé.
   // EN aligné sur `common.nav.tab_tactique` (garde-rail `pageTitle.labels.guard.test.ts`).
   { pattern: '/ascension/tactique', title: { fr: 'Tactique', en: 'Tactical' } },
   { pattern: '/ascension', title: { fr: 'Ascension', en: 'Ascension' } },
-  // Route historique /objectifs redirect → /ascension/objectifs (préservée pour bookmarks).
+  // Route historique /objectifs redirect → /ascension/progresser (préservée pour bookmarks).
   { pattern: '/objectifs', title: { fr: 'Ascension', en: 'Ascension' } },
   // Communauté / Palmarès
   { pattern: '/community/compare', title: { fr: 'Face-à-face', en: 'Head-to-head' } },
@@ -115,6 +112,10 @@ const STATIC_ROUTE_TITLES: RouteTitleRule[] = [
   {
     pattern: '/admin/tasks',
     title: { fr: 'Administration — Tâches', en: 'Administration — Tasks' },
+  },
+  {
+    pattern: '/admin/coach',
+    title: { fr: 'Administration — Coach', en: 'Administration — Coach' },
   },
   {
     pattern: '/admin/system',

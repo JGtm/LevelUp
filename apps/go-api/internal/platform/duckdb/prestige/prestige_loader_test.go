@@ -34,9 +34,10 @@ func TestLoadTemplatesFromTOML_HaloInfinite(t *testing.T) {
 		t.Fatalf("ListByTitle: %v", err)
 	}
 	for _, tpl := range list {
-		if !(tpl.NormalTarget < tpl.HeroicTarget &&
-			tpl.HeroicTarget < tpl.LegendaryTarget &&
-			tpl.LegendaryTarget < tpl.MythicTarget) {
+		dir := prestige.MetricDirection(tpl.Metric)
+		if !(dir.Harder(tpl.HeroicTarget, tpl.NormalTarget) &&
+			dir.Harder(tpl.LegendaryTarget, tpl.HeroicTarget) &&
+			dir.Harder(tpl.MythicTarget, tpl.LegendaryTarget)) {
 			t.Errorf("template %s: paliers non monotones", tpl.ID)
 		}
 	}

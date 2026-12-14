@@ -28,9 +28,12 @@ func PalierColor(t Tier) string {
 const (
 	SourceMatch     = "match"
 	SourceChallenge = "challenge"
-	SourceArc       = "arc"
-	SourceStreak    = "streak"
-	SourceMedal     = "medal"
+	// SourceSquadChallenge : réussite d'un objectif d'escouade (D-30), un événement par membre, SourceID =
+	// identifiant de l'objectif d'escouade.
+	SourceSquadChallenge = "squad_challenge"
+	SourceArc            = "arc"
+	SourceStreak         = "streak"
+	SourceMedal          = "medal"
 )
 
 // Origines d'un défi (champ `source` de challenge / prestige_telemetry — ADR 0020).
@@ -83,3 +86,7 @@ const (
 	MetricWinRateSnake  = "win_rate"
 	MetricKDAPascal     = "FieldKDA"
 )
+
+// TemplateSourceRetired : valeur de challenge_template.source d'un modèle que le catalogue ne
+// déclare plus. Absent des listes et des tirages, relu par identifiant pour les défis déjà créés.
+const TemplateSourceRetired = "retired"

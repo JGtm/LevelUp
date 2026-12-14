@@ -5,6 +5,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 
 	"levelup/go-api/internal/api/humacore"
@@ -81,7 +82,14 @@ func (h *PrestigeHandler) ListSquadChallenges(ctx context.Context, in *listSquad
 	if err != nil {
 		return nil, h.serviceError(ctx, err)
 	}
-	return &mapOutput{Body: map[string]any{"squad_challenges": list, jsonKeyCount: len(list)}}, nil
+	// Suggestions : seulement quand aucun objectif n'est en cours (le service rend une liste vide sinon).
+	// Une panne de lecture dégrade la liste des suggestions, jamais celle des défis.
+	proposals, perr := h.svc.SquadProposals(ctx, in.SquadID, in.PlayerSlug)
+	if perr != nil {
+		slog.WarnContext(ctx, "prestige: squad proposals unavailable", "squad_id", in.SquadID, "err", perr)
+		proposals = []prestige.SquadProposal{}
+	}
+	return &mapOutput{Body: map[string]any{"squad_challenges": list, jsonKeyCount: len(list), "proposals": proposals}}, nil
 }
 
 type abandonSquadChallengeInput struct {

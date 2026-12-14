@@ -75,6 +75,10 @@ type MomentCardRepo interface {
 // PrestigeRepo gère les événements PP, totaux et leaderboards.
 type PrestigeRepo interface {
 	EmitEvent(ctx context.Context, ev PrestigeEvent) error
+	// EmitEventOnce n'écrit l'événement que si le journal n'en porte pas déjà un du même joueur, titre,
+	// genre et identifiant de source ; vrai si écrit. La vérification et l'écriture sont indivisibles et
+	// valent entre tous les services bâtis sur le dépôt (un service par synchronisation).
+	EmitEventOnce(ctx context.Context, ev PrestigeEvent) (bool, error)
 	GetUserPrestige(ctx context.Context, userID, titleSlug string) (UserPrestige, error)
 	GetUserPrestigeCrossTitle(ctx context.Context, userID string) (UserPrestige, error)
 	UpsertUserPrestige(ctx context.Context, up UserPrestige) error
@@ -125,7 +129,7 @@ type TemplateRepo interface {
 	Replace(ctx context.Context, titleSlug string, templates []Template) error
 	// UpsertOne insère ou met à jour un seul template (par ID). Sémantique
 	// identique à Replace mais explicite pour l'usage isolé (notamment par
-	// coach_advisor.Synthesizer qui persiste un nouveau template synthétisé).
+	// coachadvisor.Synthesizer qui persiste un nouveau template synthétisé).
 	UpsertOne(ctx context.Context, template Template) error
 }
 

@@ -142,6 +142,7 @@ type NotificationData struct {
 	ActorName    *string
 	Source       string
 	CreatedAt    time.Time
+	ReadAt       *time.Time // non nil : insérée déjà lue
 }
 
 // Getters pour satisfaire l'interface structurelle notificationDataLike
@@ -161,6 +162,7 @@ func (n NotificationData) GetActorXUID() *string    { return n.ActorXUID }
 func (n NotificationData) GetActorName() *string    { return n.ActorName }
 func (n NotificationData) GetSource() string        { return n.Source }
 func (n NotificationData) GetCreatedAt() time.Time  { return n.CreatedAt }
+func (n NotificationData) GetReadAt() *time.Time    { return n.ReadAt }
 
 // SocialPersisterFactory est un hook configuré par main.go au boot pour
 // permettre à openPlayerDB d'instancier un SocialPersister sans importer

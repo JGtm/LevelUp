@@ -19,7 +19,7 @@ description     = { en = "Become the offensive force your team needs.", fr = "De
 
   [[arcs.steps]]
   position    = 1
-  template_id = "halo_infinite.daily.kda_session"
+  template_id = "halo_infinite.weekly.kda_3sessions"
   target_tier = "normal"
 
   [[arcs.steps]]
@@ -46,7 +46,7 @@ description     = { en = "Lift your team without seeking the spotlight.", fr = "
 
   [[arcs.steps]]
   position    = 2
-  template_id = "halo_infinite.daily.power_weapon_session"
+  template_id = "halo_infinite.weekly.power_weapons_3sessions"
   target_tier = "heroic"
 
   [[arcs.steps]]
@@ -73,7 +73,7 @@ description     = { en = "Reliability beats brilliance over the long run.", fr =
 
   [[arcs.steps]]
   position    = 3
-  template_id = "halo_infinite.weekly.csr_floor"
+  template_id = "halo_infinite.weekly.kills_vs_expected"
   target_tier = "heroic"
 
 # ═════════════════════ L'Explorateur ═════════════════════════════════════════
@@ -113,7 +113,7 @@ description     = { en = "Tighten your aim, session by session, then make it las
 
   [[arcs.steps]]
   position    = 1
-  template_id = "halo_infinite.daily.accuracy_session"
+  template_id = "halo_infinite.weekly.accuracy_3sessions"
   target_tier = "normal"
 
   [[arcs.steps]]

@@ -274,6 +274,17 @@ go run ./cmd/levelup backfill-replay [--dry-run] [--force] [--limit N] [--only-e
 
 # 2. Equipment and pad usage -> match_usage_players + match_usage_films.
 go run ./cmd/levelup backfill-usage-summary [--dry-run] [--force] [--match ID] [--limit N] [--title S]
+#    On a COPY of the shared DB (refused when it is the live one): add `--base <COPY> --artifacts-dir <DIR> [--months N]`;
+#    the copy is migrated, the artifacts of DIR are read-only, nothing else is written.
+#    The LevelUp measures of this table (shield breaks and recharges, revenge, shield at the
+#    start of a lost duel, share of isolated kills) carry a revision (`UsageLevelUpRev`): changing it makes
+#    this pass re-project every match, still without decoding a film.
+
+# 2 bis. Validity guard (D-14) of the new Ascension profile measures. READ-ONLY, on a COPY of the shared DB
+#    (refused when it is the live one): for each guarded measure, split-half correlation between players
+#    and constant sign of the win-minus-loss gap; prints the figures and the verdict line to record in
+#    `playerdims/validity.go`. A guarded measure with no recorded verdict is never served.
+go run ./cmd/levelup ascension-validity --base <shared DB COPY> [--title S] [--months 12] [--measures K[,K]] [--players XUID[,XUID]] [--batch N]
 
 # 3. Assault statistics -> match_bomb_stats (append-only) + dated facts in
 #    match_objective_events. Dry run FIRST: it prints per-match counters and writes nothing.
@@ -1280,6 +1291,9 @@ go run ./cmd/prestige-tuning-analyze --player JGtm --format json
 go run ./cmd/prestige-tuning-analyze --min-completion 0.30 --min-sample 50 --source coach
 # flags: --format text|json  --player SLUG|GAMERTAG  --title SLUG
 #        --min-completion 0..1  --min-sample N  --source coach|user|pilot_mode  --grammar PATH
+#        --tracking-period 30d|90d|12m   adds the follow-up of the coach proposals (funnel, one row per
+#        measure, share set aside by the reach rule) to the report; same count as the admin route
+#        `GET /admin/monitoring/coach-tracking`; empty = no follow-up; any other value is refused
 ```
 
 Below `--min-sample`: "insufficient data" (no recommendation on noise). A telemetry

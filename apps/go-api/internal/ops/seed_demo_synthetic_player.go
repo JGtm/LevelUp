@@ -125,6 +125,11 @@ func writeOnePlayer(ctx context.Context, path string, spec synthPlayerSpec, matc
 	if err := insertPlayerCitations(ctx, db, matches); err != nil {
 		return err
 	}
+	if spec.dir == demoDirForIndex(0) {
+		if err := insertPlayerGameChallenges(ctx, db, spec.xuid); err != nil {
+			return err
+		}
+	}
 	return insertPlayerCSRSnapshot(ctx, db, spec)
 }
 

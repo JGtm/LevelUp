@@ -120,7 +120,7 @@ type PrestigeEvent struct {
 	ID         string    `json:"id"`
 	UserID     string    `json:"user_id"`
 	TitleSlug  string    `json:"title_slug"`
-	SourceType string    `json:"source_type"` // "match" | "challenge" | "arc" | "streak" | "medal"
+	SourceType string    `json:"source_type"` // "match" | "challenge" | "squad_challenge" | "arc" | "streak" | "medal"
 	SourceID   string    `json:"source_id,omitempty"`
 	PPAmount   int       `json:"pp_amount"`
 	Tier       Tier      `json:"tier,omitempty"` // pour défis et arcs
@@ -313,6 +313,43 @@ type SquadChallengeView struct {
 	// signale et empêche de le rejoindre.
 	Expired      bool                        `json:"expired"`
 	Participants []SquadChallengeParticipant `json:"participants"`
+	// Members : progression de chaque membre de l'escouade sur ce défi, calculée en lecture seule à
+	// chaque lecture ; vide pour un défi expiré ou dont la progression est indisponible.
+	Members []SquadMemberProgress `json:"members"`
+	// Points : points de prestige que le membre qui lit gagne à la réussite (palier qu'il a choisi, héroïque à
+	// défaut) ; le même calcul que le crédit réel.
+	Points int `json:"points"`
+}
+
+// SquadMemberProgress est la progression d'un membre d'escouade sur un défi : sa valeur courante, la
+// cible par membre et si elle est atteinte.
+type SquadMemberProgress struct {
+	Gamertag string  `json:"gamertag"`
+	Value    float64 `json:"value"`
+	Target   float64 `json:"target"`
+	Reached  bool    `json:"reached"`
+	// Enrolled : le membre est inscrit à l'objectif. Seule la réussite des inscrits décide de celle de
+	// l'objectif ; la progression d'un membre non inscrit (ami hors application, membre qui n'a pas rejoint)
+	// n'est servie qu'à titre indicatif.
+	Enrolled bool `json:"enrolled"`
+}
+
+// SquadProposal est un défi suggéré à une escouade : le modèle, une phrase qui cite la mesure de
+// l'escouade qui le motive, et les points gagnés à la réussite.
+type SquadProposal struct {
+	TemplateID string `json:"template_id"`
+	Label      string `json:"label"`
+	Why        string `json:"why"`
+	Points     int    `json:"points"`
+	// Règle du modèle, exigée par la création d'un objectif d'escouade : renvoyée telle quelle à la route de
+	// création avec template_id.
+	EvalType        EvalType   `json:"eval_type"`
+	WindowType      WindowType `json:"window_type"`
+	WindowValue     string     `json:"window_value,omitempty"`
+	TargetPerMember float64    `json:"target_per_member"`
+	// Reach : preuve d'atteignabilité de la cible (atteinte `hits` fois sur `of` unités récentes ; `unit` dit
+	// si l'unité est le match commun ou la session commune, ce dernier pour un modèle cumulatif).
+	Reach SquadReach `json:"reach"`
 }
 
 // ---------- PrestigeTelemetry ----------

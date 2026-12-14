@@ -30,6 +30,8 @@ import (
 	"slices"
 	"strings"
 
+	"levelup/go-api/internal/analysis/duelfacts"
+	"levelup/go-api/internal/analysis/gameunits"
 	"levelup/go-api/internal/analysis/revenge"
 	"levelup/go-api/internal/analysis/shieldcycle"
 	"levelup/go-api/internal/persist"
@@ -38,12 +40,18 @@ import (
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 )
 
-// UsageLevelUpRev est la révision du calcul des trois colonnes (bris, recharges, vengeances),
-// rangée dans `match_usage_films.levelup_rev` et comparée par `levelup backfill-usage-summary` :
-// un match dont la passe courante porte une autre révision est re-dérivé. À CHANGER dès qu'une
-// règle de `analysis/shieldcycle` ou `analysis/revenge`, ou leur jointure ici, change de résultat.
-// Une valeur n'est jamais réutilisée : les passes rangées sous une valeur retirée sont re-dérivées.
-const UsageLevelUpRev = "lu4"
+// UsageLevelUpRev est la révision du calcul des cinq colonnes (bris, recharges, vengeances, bouclier au début
+// d'un duel perdu, part des frags isolés), rangée dans `match_usage_films.levelup_rev` et comparée par
+// `levelup backfill-usage-summary` : un match dont la passe courante porte une autre révision est re-dérivé.
+// À CHANGER dès qu'une règle de `analysis/shieldcycle`, de `analysis/revenge` ou de `analysis/duelfacts`, ou
+// leur jointure ici, change de résultat. Une valeur n'est jamais réutilisée : les passes rangées sous une
+// valeur retirée sont re-dérivées.
+const UsageLevelUpRev = "lu5"
+
+// UsageLevelUpRevSansPortee : la révision posée quand tout est lu SAUF la portée du radar. Non vide : le match porte
+// des mesures dérivées (la vue des médailles décide dessus) ; différente de UsageLevelUpRev : le rattrapage le
+// reprend pour mesurer la part des frags isolés.
+const UsageLevelUpRevSansPortee = UsageLevelUpRev + "-sans-portee"
 
 // EntreesMesuresUsage : ce que les mesures lisent en base, pour UN match, avant tout writer.
 type EntreesMesuresUsage struct {
@@ -51,6 +59,13 @@ type EntreesMesuresUsage struct {
 	Frags replay.ShieldlessKillsInput
 	// Equipes : l'équipe de chaque xuid (`match_participants.team_id`). Vide = non lue.
 	Equipes map[string]int
+	// RayonRadarM : portée du radar du match en vrais mètres (variante de jeu, `regulation.toml`). Zéro = inconnue :
+	// les frags isolés ne sont pas mesurés.
+	RayonRadarM float64
+	// RayonLu : la lecture des portées a abouti (une variante sans portée la rend vraie avec RayonRadarM à zéro).
+	// Faux : la part des frags isolés reste vide et la révision posée est UsageLevelUpRevSansPortee, que le
+	// rattrapage reprend.
+	RayonLu bool
 }
 
 // AttacherMesuresLevelUp calcule les mesures de LevelUp d'un match, ajoute au résumé les lignes
@@ -62,11 +77,16 @@ func AttacherMesuresLevelUp(s *replay.UsageSummary, doc *replay.ReplayDocument, 
 	}
 	m := mesurerMatch(doc, in)
 	out := persist.UsageLevelUp{Players: map[string]persist.UsageLevelUpPlayer{}}
-	// La révision ne se pose que si le fil des morts ET les équipes ont été lus : sans eux les
-	// vengeances ne sont pas mesurées, et la révision ferait croire le match à jour au rattrapage
-	// (qui compare cette valeur). Laissée vide, il reprend le match.
+	// La révision ne se pose que si le fil des morts ET les équipes ont été lus : sans eux les vengeances ne sont
+	// pas mesurées, et la révision ferait croire le match à jour au rattrapage (qui compare cette valeur). Laissée
+	// vide, il reprend le match. La vue des médailles décide sur cette valeur que le match porte des mesures
+	// dérivées : une panne de lecture des portées du radar, dont seule la part des frags isolés dépend, ne doit
+	// donc pas la vider. Elle pose alors UsageLevelUpRevSansPortee, que le rattrapage reprend aussi.
 	if in.Frags.Read && len(in.Equipes) > 0 {
 		out.Rev = UsageLevelUpRev
+		if !in.RayonLu {
+			out.Rev = UsageLevelUpRevSansPortee
+		}
 	}
 	seen := make(map[string]bool, len(s.Players))
 	for i := range s.Players {
@@ -97,6 +117,12 @@ type mesuresMatch struct {
 	tracked        map[string]bool // xuid ayant au moins une piste dans le document
 	vengeances     map[string]int
 	revengeMeasure bool
+	// duelBouclier et fragsIsoles : valeurs par joueur ayant au moins un duel perdu, un frag examiné. Les drapeaux
+	// disent si la mesure a pu se faire : sans eux, un joueur absent des cartes se lit « non mesuré ».
+	duelBouclier       map[string]float64
+	duelBouclierMesure bool
+	fragsIsoles        map[string]float64
+	fragsIsolesMesure  bool
 }
 
 func mesurerMatch(doc *replay.ReplayDocument, in EntreesMesuresUsage) *mesuresMatch {
@@ -110,8 +136,27 @@ func mesurerMatch(doc *replay.ReplayDocument, in EntreesMesuresUsage) *mesuresMa
 	if in.Frags.Read && len(in.Equipes) > 0 {
 		m.revengeMeasure = true
 		m.vengeances = revenge.Count(fragsDeVengeance(in.Frags.Kills), in.Equipes)
+		m.mesurerDuels(doc, in)
 	}
 	return m
+}
+
+// mesurerDuels calcule le bouclier au début des duels perdus et la part des frags isolés (analysis/duelfacts).
+// Le bouclier exige au moins une mesure de bouclier dans le document ; les frags isolés exigent une portée de radar
+// et que toutes les pistes soient nommées de camp connu.
+func (m *mesuresMatch) mesurerDuels(doc *replay.ReplayDocument, in EntreesMesuresUsage) {
+	duel, ok := replayshield.DuelInputOf(doc, in.Equipes, in.Frags.Kills)
+	if !ok {
+		return
+	}
+	if replayshield.HasShieldMeasures(doc) {
+		m.duelBouclierMesure = true
+		m.duelBouclier = duelfacts.LostDuelShield(duel.Lives, duel.Kills, duel.StepMS)
+	}
+	if in.RayonRadarM > 0 && duel.AllLivesNamed {
+		m.fragsIsolesMesure = true
+		m.fragsIsoles = duelfacts.IsolatedKillShare(duel.Lives, duel.Kills, gameunits.MetersToUnits(in.RayonRadarM), duel.StepMS)
+	}
 }
 
 // joueur rend les mesures d'un xuid ; une mesure impossible reste nil (NULL).
@@ -125,10 +170,17 @@ func (m *mesuresMatch) joueur(xuid string) persist.UsageLevelUpPlayer {
 		v := m.vengeances[xuid]
 		out.RevengeKills = &v
 	}
+	if v, ok := m.duelBouclier[xuid]; m.duelBouclierMesure && ok {
+		out.LostDuelShield = &v
+	}
+	if v, ok := m.fragsIsoles[xuid]; m.fragsIsolesMesure && ok {
+		out.IsolatedKillShare = &v
+	}
 	return out
 }
 
-// candidats : les xuid qui peuvent porter une mesure non nulle (pistes et vengeurs), triés.
+// candidats : les xuid qui peuvent porter une mesure non nulle (pistes, vengeurs), triés. Les mesures de
+// duel ne viennent que de pistes : leurs joueurs y figurent déjà.
 func (m *mesuresMatch) candidats() []string {
 	set := make(map[string]bool, len(m.tracked)+len(m.vengeances))
 	for x := range m.tracked {
@@ -145,9 +197,14 @@ func (m *mesuresMatch) candidats() []string {
 	return out
 }
 
-// aUneValeurNonNulle dit si au moins une des trois mesures vaut plus que zéro.
+// aUneValeurNonNulle dit si au moins une des mesures entières vaut plus que zéro.
 func aUneValeurNonNulle(m persist.UsageLevelUpPlayer) bool {
 	for _, p := range []*int{m.ShieldBreaks, m.ShieldRecharges, m.RevengeKills} {
+		if p != nil && *p > 0 {
+			return true
+		}
+	}
+	for _, p := range []*float64{m.LostDuelShield, m.IsolatedKillShare} {
 		if p != nil && *p > 0 {
 			return true
 		}

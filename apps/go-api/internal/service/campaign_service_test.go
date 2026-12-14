@@ -64,16 +64,10 @@ func (f *fakeCampaignRepo) RestartMeasure(context.Context, string, campaign.Meas
 	return nil
 }
 
-func (f *fakeCampaignRepo) LinkedChallengeIDs(context.Context, string) ([]string, error) {
-	return nil, nil
-}
-
-func (f *fakeCampaignRepo) LinkChallenge(context.Context, string, string) error { return nil }
-
 // fakeSamples : échantillons d'axe en mémoire (campaign.SampleProvider).
 type fakeSamples struct{}
 
-func (fakeSamples) LoadAxisSamples(context.Context, string, string, string, campaign.AxisKind, string, time.Time, time.Time) ([]float64, error) {
+func (fakeSamples) LoadAxisSamples(context.Context, string, string, string, string, time.Time, time.Time) ([]float64, error) {
 	return []float64{1, 2, 3}, nil
 }
 
@@ -90,10 +84,8 @@ func TestCampaignService_JoueurIntrouvableSurToutesLesOperations(t *testing.T) {
 	svc := newCampaignSvc(&fakeCampaignRepo{})
 	ctx, now := context.Background(), time.Now()
 	_, e1 := svc.Start(ctx, "x", campaign.StartParams{}, now)
-	_, e2 := svc.Active(ctx, "x", "halo_infinite")
 	_, e3 := svc.Ended(ctx, "x", "halo_infinite")
-	_, e4 := svc.ByID(ctx, "x", "c1")
-	errs := []error{e1, e2, e3, e4, svc.Pause(ctx, "x", "c1"), svc.Resume(ctx, "x", "c1"), svc.Close(ctx, "x", "c1", now), svc.Abandon(ctx, "x", "c1", now)}
+	errs := []error{e1, e3, svc.Pause(ctx, "x", "c1"), svc.Resume(ctx, "x", "c1"), svc.Close(ctx, "x", "c1", now)}
 	for i, err := range errs {
 		var pe *port.ProgressionError
 		if !errors.As(err, &pe) || pe.Kind != port.ProgErrPlayerNotFound {
@@ -105,12 +97,6 @@ func TestCampaignService_JoueurIntrouvableSurToutesLesOperations(t *testing.T) {
 func TestCampaignService_LesLecturesPortentLeJoueurResolu(t *testing.T) {
 	repo := &fakeCampaignRepo{}
 	svc := newCampaignSvc(repo)
-	if _, err := svc.Active(context.Background(), "jg", "halo_5"); !errors.Is(err, campaign.ErrNotFound) {
-		t.Fatalf("Active = %v ; le refus du dépôt doit passer tel quel", err)
-	}
-	if repo.gotUser != "xuid-jg" || repo.gotTitle != "halo_5" {
-		t.Errorf("Active lit (%q, %q) ; attendu (xuid-jg, halo_5)", repo.gotUser, repo.gotTitle)
-	}
 	list, err := svc.Ended(context.Background(), "jg", "halo_infinite")
 	if err != nil || len(list) != 1 || repo.gotUser != "xuid-jg" {
 		t.Fatalf("Ended = %v, %v, utilisateur %q", list, err, repo.gotUser)
@@ -121,7 +107,7 @@ func TestCampaignService_StartImposeLeJoueurResolu(t *testing.T) {
 	repo := &fakeCampaignRepo{}
 	svc := newCampaignSvc(repo)
 	c, err := svc.Start(context.Background(), "jg", campaign.StartParams{
-		UserID: "usurpe", TitleSlug: "halo_infinite", Axis: "combat", AxisKind: campaign.AxisKindRadar,
+		UserID: "usurpe", TitleSlug: "halo_infinite", Axis: "shooting",
 	}, time.Now())
 	if err != nil {
 		t.Fatalf("Start : %v", err)
@@ -129,7 +115,7 @@ func TestCampaignService_StartImposeLeJoueurResolu(t *testing.T) {
 	if c.UserID != "xuid-jg" || len(repo.inserted) != 1 || repo.inserted[0].UserID != "xuid-jg" {
 		t.Fatalf("la campagne doit appartenir au joueur résolu : %+v", c)
 	}
-	_, err = svc.Start(context.Background(), "jg", campaign.StartParams{TitleSlug: "halo_infinite", Axis: "", AxisKind: campaign.AxisKindRadar}, time.Now())
+	_, err = svc.Start(context.Background(), "jg", campaign.StartParams{TitleSlug: "halo_infinite", Axis: ""}, time.Now())
 	if !errors.Is(err, campaign.ErrInvalidAxis) {
 		t.Fatalf("axe vide : %v ; attendu campaign.ErrInvalidAxis", err)
 	}
@@ -152,8 +138,5 @@ func TestCampaignService_TransitionDeLaCampagne(t *testing.T) {
 	}
 	if err := svc.Pause(ctx, "jg", "c1"); !errors.Is(err, campaign.ErrInvalidStatus) {
 		t.Fatalf("Pause d'une campagne close : %v ; attendu ErrInvalidStatus", err)
-	}
-	if _, err := svc.ByID(ctx, "jg", "absente"); !errors.Is(err, campaign.ErrNotFound) {
-		t.Fatalf("ByID absente : %v", err)
 	}
 }

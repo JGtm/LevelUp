@@ -186,7 +186,7 @@ func (r *MatchViewRepo) LookupMedalMetaByName(
 	if len(unique) == 0 {
 		return result, nil
 	}
-	idsByName, err := r.medalIDsByEnglishName(ctx, unique)
+	idsByName, err := MedalIDsByEnglishName(ctx, r.pdb.Metadata, unique)
 	if err != nil {
 		return nil, err
 	}
@@ -205,9 +205,9 @@ func (r *MatchViewRepo) LookupMedalMetaByName(
 	return result, nil
 }
 
-// medalIDsByEnglishName associe chaque nom anglais de `names` au medal_name_id de la médaille qui
+// MedalIDsByEnglishName associe chaque nom anglais de `names` au medal_name_id de la médaille qui
 // le porte dans medal_translations (étiquettes Halo de la langue de repli).
-func (r *MatchViewRepo) medalIDsByEnglishName(ctx context.Context, names []string) (map[string]int64, error) {
+func MedalIDsByEnglishName(ctx context.Context, meta metaQuerier, names []string) (map[string]int64, error) {
 	tags := i18n.HaloTags(i18n.Fallback)
 	args := make([]interface{}, 0, len(tags)+len(names))
 	for _, tag := range tags {
@@ -216,7 +216,7 @@ func (r *MatchViewRepo) medalIDsByEnglishName(ctx context.Context, names []strin
 	for _, n := range names {
 		args = append(args, n)
 	}
-	rows, err := r.pdb.Metadata.Query(ctx,
+	rows, err := meta.Query(ctx,
 		`SELECT mt.name, mt.medal_name_id
 		 FROM medal_translations mt
 		 WHERE mt.lang IN (`+Placeholders(len(tags))+`)

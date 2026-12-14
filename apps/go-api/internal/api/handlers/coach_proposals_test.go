@@ -12,12 +12,12 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"levelup/go-api/internal/api/handlers"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 )
 
-// fakeAdvisorService implémente coach_advisor.Service avec un store en mémoire.
+// fakeAdvisorService implémente coachadvisor.Service avec un store en mémoire.
 type fakeAdvisorService struct {
-	proposals map[string]coach_advisor.Proposal
+	proposals map[string]coachadvisor.Proposal
 	// Comportements injectables
 	acceptErr  error
 	dismissErr error
@@ -25,18 +25,18 @@ type fakeAdvisorService struct {
 }
 
 func newFakeAdvisor() *fakeAdvisorService {
-	return &fakeAdvisorService{proposals: map[string]coach_advisor.Proposal{}}
+	return &fakeAdvisorService{proposals: map[string]coachadvisor.Proposal{}}
 }
 
-func (f *fakeAdvisorService) GenerateProposals(_ context.Context, _ coach_advisor.GenerateInput) ([]coach_advisor.Proposal, error) {
+func (f *fakeAdvisorService) GenerateProposals(_ context.Context, _ coachadvisor.GenerateInput) ([]coachadvisor.Proposal, error) {
 	return nil, nil
 }
 
-func (f *fakeAdvisorService) ListProposals(_ context.Context, _ string, _ string, status coach_advisor.ProposalStatus) ([]coach_advisor.Proposal, error) {
+func (f *fakeAdvisorService) ListProposals(_ context.Context, _ string, _ string, status coachadvisor.ProposalStatus) ([]coachadvisor.Proposal, error) {
 	if f.listErr != nil {
 		return nil, f.listErr
 	}
-	var out []coach_advisor.Proposal
+	var out []coachadvisor.Proposal
 	for _, p := range f.proposals {
 		if status != "" && p.Status != status {
 			continue
@@ -46,21 +46,21 @@ func (f *fakeAdvisorService) ListProposals(_ context.Context, _ string, _ string
 	return out, nil
 }
 
-func (f *fakeAdvisorService) AcceptProposal(_ context.Context, id string) (coach_advisor.AcceptResult, error) {
+func (f *fakeAdvisorService) AcceptProposal(_ context.Context, id string) (coachadvisor.AcceptResult, error) {
 	if f.acceptErr != nil {
-		return coach_advisor.AcceptResult{}, f.acceptErr
+		return coachadvisor.AcceptResult{}, f.acceptErr
 	}
 	p, ok := f.proposals[id]
 	if !ok {
-		return coach_advisor.AcceptResult{}, coach_advisor.ErrProposalNotFound
+		return coachadvisor.AcceptResult{}, coachadvisor.ErrProposalNotFound
 	}
-	if p.Status != coach_advisor.ProposalPending {
-		return coach_advisor.AcceptResult{}, coach_advisor.ErrProposalNotAcceptable
+	if p.Status != coachadvisor.ProposalPending {
+		return coachadvisor.AcceptResult{}, coachadvisor.ErrProposalNotAcceptable
 	}
-	p.Status = coach_advisor.ProposalAccepted
+	p.Status = coachadvisor.ProposalAccepted
 	p.ResolvedRef = "ch_fake_" + id
 	f.proposals[id] = p
-	return coach_advisor.AcceptResult{ChallengeID: p.ResolvedRef}, nil
+	return coachadvisor.AcceptResult{ChallengeID: p.ResolvedRef}, nil
 }
 
 func (f *fakeAdvisorService) DismissProposal(_ context.Context, id string) error {
@@ -69,9 +69,9 @@ func (f *fakeAdvisorService) DismissProposal(_ context.Context, id string) error
 	}
 	p, ok := f.proposals[id]
 	if !ok {
-		return coach_advisor.ErrProposalNotFound
+		return coachadvisor.ErrProposalNotFound
 	}
-	p.Status = coach_advisor.ProposalDismissed
+	p.Status = coachadvisor.ProposalDismissed
 	f.proposals[id] = p
 	return nil
 }
@@ -81,8 +81,8 @@ func (f *fakeAdvisorService) ObsoletePendingForAxis(_ context.Context, _, _, _ s
 }
 
 // helper : monte le handler sur un sous-routeur chi avec /players/{player_slug} préfixé.
-func mountHandler(svc coach_advisor.Service, userID string, resolveErr error) http.Handler {
-	resolver := func(_ context.Context, _ string) (coach_advisor.Service, string, error) {
+func mountHandler(svc coachadvisor.Service, userID string, resolveErr error) http.Handler {
+	resolver := func(_ context.Context, _ string) (coachadvisor.Service, string, error) {
 		return svc, userID, resolveErr
 	}
 	h := handlers.NewCoachProposalsHandler(resolver, "halo_infinite")
@@ -93,19 +93,19 @@ func mountHandler(svc coach_advisor.Service, userID string, resolveErr error) ht
 	return r
 }
 
-func mkPendingProp(id string) coach_advisor.Proposal {
-	return coach_advisor.Proposal{
+func mkPendingProp(id string) coachadvisor.Proposal {
+	return coachadvisor.Proposal{
 		ID:           id,
 		UserID:       "u1",
 		TitleSlug:    "halo_infinite",
-		Kind:         coach_advisor.ProposalKindChallenge,
+		Kind:         coachadvisor.ProposalKindChallenge,
 		TemplateID:   "tpl_" + id,
-		SourceSignal: coach_advisor.SignalLOWESSPositive,
+		SourceSignal: coachadvisor.SignalLOWESSSoftNegative,
 		SourceMetric: "accuracy",
 		RadarAxis:    "combat",
 		Strength:     0.7,
-		Origin:       coach_advisor.OriginCatalog,
-		Status:       coach_advisor.ProposalPending,
+		Origin:       coachadvisor.OriginCatalog,
+		Status:       coachadvisor.ProposalPending,
 		CreatedAt:    time.Now().UTC(),
 	}
 }
@@ -140,11 +140,53 @@ func TestListProposals_HappyPath(t *testing.T) {
 	}
 }
 
+// La preuve d'atteignabilité rangée dans le motif est servie en champ `reach` ; une proposition
+// sans preuve n'en sert pas.
+func TestListProposals_ServesReach(t *testing.T) {
+	svc := newFakeAdvisor()
+	withProof := mkPendingProp("p1")
+	withProof.ReasonParams = `{"reach_hits":5,"reach_of":20}`
+	svc.proposals["p1"] = withProof
+	svc.proposals["p2"] = mkPendingProp("p2")
+	srv := httptest.NewServer(mountHandler(svc, "u1", nil))
+	defer srv.Close()
+
+	resp, err := http.Get(srv.URL + "/api/v1/players/joueur90002/coach/proposals")
+	if err != nil {
+		t.Fatalf("GET: %v", err)
+	}
+	defer resp.Body.Close()
+	var body struct {
+		Items []struct {
+			ID    string `json:"id"`
+			Reach *struct {
+				Hits int `json:"hits"`
+				Of   int `json:"of"`
+			} `json:"reach"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	for _, it := range body.Items {
+		switch it.ID {
+		case "p1":
+			if it.Reach == nil || it.Reach.Hits != 5 || it.Reach.Of != 20 {
+				t.Errorf("p1 : reach = %+v, attendu 5 sur 20", it.Reach)
+			}
+		case "p2":
+			if it.Reach != nil {
+				t.Errorf("p2 : reach = %+v, attendu absent", it.Reach)
+			}
+		}
+	}
+}
+
 func TestListProposals_FiltersByStatus(t *testing.T) {
 	svc := newFakeAdvisor()
 	p1 := mkPendingProp("p1")
 	p2 := mkPendingProp("p2")
-	p2.Status = coach_advisor.ProposalAccepted
+	p2.Status = coachadvisor.ProposalAccepted
 	svc.proposals["p1"] = p1
 	svc.proposals["p2"] = p2
 
@@ -212,7 +254,7 @@ func TestAcceptProposal_NotFound_Returns404(t *testing.T) {
 func TestAcceptProposal_AlreadyAccepted_Returns409(t *testing.T) {
 	svc := newFakeAdvisor()
 	p := mkPendingProp("p1")
-	p.Status = coach_advisor.ProposalAccepted
+	p.Status = coachadvisor.ProposalAccepted
 	svc.proposals["p1"] = p
 
 	srv := httptest.NewServer(mountHandler(svc, "u1", nil))
@@ -242,7 +284,7 @@ func TestDismissProposal_HappyPath(t *testing.T) {
 	if resp.StatusCode != 200 {
 		t.Errorf("status: got %d, want 200", resp.StatusCode)
 	}
-	if svc.proposals["p1"].Status != coach_advisor.ProposalDismissed {
+	if svc.proposals["p1"].Status != coachadvisor.ProposalDismissed {
 		t.Errorf("proposal should be dismissed, status=%q", svc.proposals["p1"].Status)
 	}
 }

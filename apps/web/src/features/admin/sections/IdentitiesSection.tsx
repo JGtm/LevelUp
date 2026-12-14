@@ -304,7 +304,7 @@ export function IdentitiesSection() {
       ) : isError ? (
         <p className="text-sm text-destructive">{tA('admin.identities.unavailable')}</p>
       ) : identities.length === 0 ? (
-        <EmptyStateNotice title={tA('admin.identities.empty')} description="" />
+        <EmptyStateNotice title={tA('admin.identities.empty')} />
       ) : (
         <>
           <CountsLine counts={data?.counts} infos={infos} tA={tA} />

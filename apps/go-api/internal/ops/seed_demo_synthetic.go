@@ -47,6 +47,10 @@ func SyntheticAnchor() time.Time { return synthAnchor }
 type SyntheticDemoOptions struct {
 	OutDir     string // racine de sortie (ex: data/demo) — layout PLAT du titre par défaut
 	ServiceTag string // Spartan ID affiché sous le gamertag démo
+	// Anchor : instant de fin du corpus. Zéro : l'instant fixe synthAnchor (déterministe, voie CI). Une valeur
+	// rapproche le corpus de l'horloge pour les pages à fenêtre glissante (calendrier, défis de la semaine) ; le
+	// générateur n'est alors pas concurrent d'un autre appel.
+	Anchor time.Time
 }
 
 // SyntheticDemoResult résume la génération.
@@ -342,6 +346,11 @@ func SeedDemoSynthetic(ctx context.Context, opts SyntheticDemoOptions) (Syntheti
 		opts.ServiceTag = "DEMO"
 	}
 
+	if !opts.Anchor.IsZero() {
+		previous := synthAnchor
+		synthAnchor = opts.Anchor.UTC().Truncate(time.Hour)
+		defer func() { synthAnchor = previous }()
+	}
 	plan := buildSynthPlan()
 	res.Matches = len(plan)
 	res.Sessions = len(synthSessions)

@@ -52,11 +52,12 @@ func (s *PlayerProgressionStore) ListMilestonesEarned(ctx context.Context, title
 	return NewMilestoneEarnedRepo(s.pdb.Player).ListByUser(ctx, s.pdb.XUID, titleSlug)
 }
 
-// NewCampaignScope rend les dépôts de campagne du joueur de `pdb`.
+// NewCampaignScope rend le dépôt de campagne du joueur de `pdb` ; la mesure des dimensions (Samples) se
+// pose à la composition, elle ne lit pas ces bases elle-même.
 func NewCampaignScope(pdb *PlayerDB) port.CampaignScope {
 	return port.CampaignScope{
-		XUID:    pdb.XUID,
-		Repo:    NewCampaignRepo(pdb.Player),
-		Samples: NewCampaignSampleProvider(pdb),
+		XUID:   pdb.XUID,
+		Repo:   NewCampaignRepo(pdb.Player),
+		Series: NewCapSeriesCache(pdb),
 	}
 }

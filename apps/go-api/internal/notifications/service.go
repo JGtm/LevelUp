@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"levelup/go-api/internal/observability"
 	"log/slog"
+	"sync"
 	"time"
 
 	"levelup/go-api/internal/platform/dblease"
@@ -36,6 +37,10 @@ type Service struct {
 	idgen         *IDGenerator
 	acquireWriter func() (*dblease.LeasedWriter, error) // optionnel, cf. WithWriterAcquirer
 	forwarder     ExternalForwarder                     // optionnel, cf. WithExternalForwarder
+
+	scopeMu sync.Mutex   // protège scope
+	carry   []StagedEmit // lot dont l'écriture a échoué, rejoué à la fermeture suivante (syncscope.go)
+	scope   *syncScope   // portée de la synchronisation en cours, nil hors synchronisation (syncscope.go)
 }
 
 // Option configure un Service à la construction.
@@ -132,6 +137,9 @@ func (s *Service) Emit(ctx context.Context, in EmitInput) error {
 	if err := in.Validate(); err != nil {
 		return err
 	}
+	if s.stage(in, 0) {
+		return nil
+	}
 	return s.withWriterBestEffort(ctx, "Emit", func() error {
 		return s.emitInner(ctx, in)
 	})
@@ -151,7 +159,7 @@ func (s *Service) emitInner(ctx context.Context, in EmitInput) error {
 	if err != nil {
 		return err
 	}
-	return s.insertAndSweep(ctx, n)
+	return s.insertAndSweep(ctx, n, true)
 }
 
 // buildNotification construit une Notification à partir d'un EmitInput, d'un ID
@@ -186,7 +194,9 @@ func (s *Service) buildNotification(in EmitInput, id int64, createdAt time.Time)
 
 // insertAndSweep persiste n (ErrCategoryDisabled → drop silencieux) puis lance
 // le cap de rétention best-effort. Partagé par emitInner et emitCoalescedInner.
-func (s *Service) insertAndSweep(ctx context.Context, n *Notification) error {
+//
+// forward : relayer vers les canaux natif et externe (faux pour la ligne de synthèse).
+func (s *Service) insertAndSweep(ctx context.Context, n *Notification, forward bool) error {
 	if err := s.repo.Insert(ctx, n); err != nil {
 		if errors.Is(err, ErrCategoryDisabled) {
 			return nil
@@ -201,7 +211,7 @@ func (s *Service) insertAndSweep(ctx context.Context, n *Notification) error {
 		"category", n.Category, "title_key", n.TitleKey, "severity", n.Severity)
 	// Relais externe opt-in (Discord webhook) : best-effort strict, non bloquant,
 	// filtrage + async gérés par le forwarder. Aucun effet sur le flux d'émission.
-	if s.forwarder != nil {
+	if forward && s.forwarder != nil {
 		s.forwarder.Forward(ctx, n)
 	}
 	// Cap rétention best-effort : erreur loguée par le repo, jamais propagée.
@@ -226,6 +236,9 @@ func (s *Service) EmitCoalesced(ctx context.Context, in EmitInput, window time.D
 	if window <= 0 {
 		return s.Emit(ctx, in)
 	}
+	if s.stage(in, window) {
+		return nil
+	}
 	return s.withWriterBestEffort(ctx, "EmitCoalesced", func() error {
 		return s.emitCoalescedInner(ctx, in, window)
 	})
@@ -244,7 +257,7 @@ func (s *Service) emitCoalescedInner(ctx context.Context, in EmitInput, window t
 	if cand := s.findCoalesceCandidate(ctx, in, now, window); cand != nil {
 		merged, mErr := s.buildCoalescedNotification(in, cand, now)
 		if mErr == nil {
-			if err := s.insertAndSweep(ctx, merged); err == nil {
+			if err := s.insertAndSweep(ctx, merged, true); err == nil {
 				return nil
 			} else {
 				slog.WarnContext(ctx, "notifications: coalesce insert échoué — émission normale",
@@ -256,7 +269,7 @@ func (s *Service) emitCoalescedInner(ctx context.Context, in EmitInput, window t
 	if err != nil {
 		return err
 	}
-	return s.insertAndSweep(ctx, n)
+	return s.insertAndSweep(ctx, n, true)
 }
 
 // findCoalesceCandidate cherche parmi les ~20 dernières notifs de la catégorie
@@ -366,4 +379,7 @@ func (s *Service) UpdatePreferences(ctx context.Context, prefs []Preference) ([]
 }
 
 // Compile-time check : Service satisfait Emitter.
-var _ Emitter = (*Service)(nil)
+var (
+	_ Emitter    = (*Service)(nil)
+	_ SyncScoper = (*Service)(nil)
+)

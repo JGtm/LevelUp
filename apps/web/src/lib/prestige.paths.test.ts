@@ -50,11 +50,7 @@ const CHALLENGE_BODY: CreateChallengeBody = {
   mode: 'libre',
 }
 
-const ARC_BODY: CreateArcBody = {
-  user_id: SLUG,
-  title_slug: 'halo_infinite',
-  title: 'Mon arc',
-}
+const ARC_BODY: CreateArcBody = { user_id: SLUG, title_slug: 'halo_infinite', title: 'Arc' }
 
 beforeEach(() => {
   calls.length = 0
@@ -76,11 +72,6 @@ describe('prestigeApi — routes Défis/Arcs/Prestige/Templates player-scoped', 
     expect(calls[0].path).toBe(`/players/${ENC}/prestige/challenges?user_id=${ENC}&title_slug=halo_infinite`)
   })
 
-  it('updateChallenge → PATCH /players/{actor}/prestige/challenges/{id}', () => {
-    prestigeApi.updateChallenge('c1', { target: 2 }, SLUG)
-    expect(calls[0]).toEqual({ method: 'patch', path: `/players/${ENC}/prestige/challenges/c1` })
-  })
-
   it('abandonChallenge → DELETE /players/{actor}/prestige/challenges/{id}', () => {
     prestigeApi.abandonChallenge('c1', SLUG)
     expect(calls[0]).toEqual({ method: 'delete', path: `/players/${ENC}/prestige/challenges/c1` })
@@ -91,34 +82,14 @@ describe('prestigeApi — routes Défis/Arcs/Prestige/Templates player-scoped', 
     expect(calls[0]).toEqual({ method: 'post', path: `/players/${ENC}/prestige/challenges/c1/suggest-next` })
   })
 
-  it('createArc → POST /players/{user_id}/arcs', () => {
-    prestigeApi.createArc(ARC_BODY)
-    expect(calls[0]).toEqual({ method: 'post', path: `/players/${ENC}/arcs` })
-  })
-
   it('listArcs → GET /players/{userId}/arcs', () => {
     prestigeApi.listArcs(SLUG, 'halo_infinite')
     expect(calls[0].path).toBe(`/players/${ENC}/arcs?user_id=${ENC}&title_slug=halo_infinite`)
   })
 
-  it('getArc → GET /players/{actor}/arcs/{id}', () => {
-    prestigeApi.getArc('a1', SLUG)
-    expect(calls[0]).toEqual({ method: 'get', path: `/players/${ENC}/arcs/a1` })
-  })
-
   it('deleteArc → DELETE /players/{userId}/arcs/{id}', () => {
     prestigeApi.deleteArc('a1', SLUG, true)
     expect(calls[0].path).toBe(`/players/${ENC}/arcs/a1?user_id=${ENC}&objectives=delete`)
-  })
-
-  it('listArcPresets → GET /players/{userId}/arcs/presets', () => {
-    prestigeApi.listArcPresets(SLUG, 'halo_infinite')
-    expect(calls[0].path).toBe(`/players/${ENC}/arcs/presets?user_id=${ENC}&title_slug=halo_infinite`)
-  })
-
-  it('adoptArcPreset → POST /players/{userId}/arcs/presets/{id}/adopt', () => {
-    prestigeApi.adoptArcPreset('p1', SLUG, 'halo_infinite')
-    expect(calls[0].path).toBe(`/players/${ENC}/arcs/presets/p1/adopt`)
   })
 
   it('getMyPrestige → GET /players/{userId}/prestige/me', () => {
@@ -150,22 +121,38 @@ describe('prestigeApi — routes Escouade player-scoped (/players/{slug})', () =
     expect(calls[0]).toEqual({ method: 'patch', path: `/players/${ENC}/squads/sq1` })
   })
 
+  it('createArc → POST /players/{user_id}/arcs', () => {
+    prestigeApi.createArc(ARC_BODY)
+    expect(calls[0]).toEqual({ method: 'post', path: `/players/${ENC}/arcs` })
+  })
+
+  it('listArcPresets → GET /players/{userId}/arcs/presets', () => {
+    prestigeApi.listArcPresets(SLUG, 'halo_infinite')
+    expect(calls[0].path).toBe(`/players/${ENC}/arcs/presets?user_id=${ENC}&title_slug=halo_infinite`)
+  })
+
+  it('adoptArcPreset → POST /players/{userId}/arcs/presets/{id}/adopt', () => {
+    prestigeApi.adoptArcPreset('p1', SLUG, 'halo_infinite')
+    expect(calls[0]).toEqual({ method: 'post', path: `/players/${ENC}/arcs/presets/p1/adopt` })
+  })
+
+  it('enablePilotMode et disablePilotMode → POST /players/{userId}/pilot-mode/{enable,disable}', () => {
+    prestigeApi.enablePilotMode(SLUG, 'halo_infinite')
+    prestigeApi.disablePilotMode(SLUG, 'halo_infinite')
+    expect(calls.map((c) => c.path)).toEqual([`/players/${ENC}/pilot-mode/enable`, `/players/${ENC}/pilot-mode/disable`])
+  })
+
+  it('joinSquadChallenge → POST /players/{user_id}/squad-challenges/{id}/join', () => {
+    prestigeApi.joinSquadChallenge('sc1', { user_id: SLUG })
+    expect(calls[0].path).toBe(`/players/${ENC}/squad-challenges/sc1/join`)
+  })
+
   it('deleteSquad → DELETE /players/{requestedBy}/squads/{id}', () => {
     prestigeApi.deleteSquad('sq1', SLUG)
     expect(calls[0]).toEqual({
       method: 'delete',
       path: `/players/${ENC}/squads/sq1?requested_by=${ENC}`,
     })
-  })
-
-  it('addSquadMember → POST /players/{requested_by}/squads/{id}/members', () => {
-    prestigeApi.addSquadMember('sq1', { xuid: 'x1', requested_by: SLUG })
-    expect(calls[0].path).toBe(`/players/${ENC}/squads/sq1/members`)
-  })
-
-  it('removeSquadMember → DELETE /players/{requestedBy}/squads/{id}/members/{xuid}', () => {
-    prestigeApi.removeSquadMember('sq1', 'x1', SLUG)
-    expect(calls[0].path).toBe(`/players/${ENC}/squads/sq1/members/x1?requested_by=${ENC}`)
   })
 
   it('squadOrientation → GET /players/{requestedBy}/squads/{id}/orientation', () => {
@@ -189,21 +176,6 @@ describe('prestigeApi — routes Escouade player-scoped (/players/{slug})', () =
     expect(calls[0].path).toBe(`/players/${ENC}/squads/sq1/challenges`)
   })
 
-  it('refreshSquadPool → POST /players/{requested_by}/squads/{id}/challenges/pool/refresh', () => {
-    prestigeApi.refreshSquadPool('sq1', { title_slug: 'halo_infinite', requested_by: SLUG })
-    expect(calls[0].path).toBe(`/players/${ENC}/squads/sq1/challenges/pool/refresh`)
-  })
-
-  it('joinSquadChallenge → POST /players/{user_id}/squad-challenges/{id}/join', () => {
-    prestigeApi.joinSquadChallenge('sc1', { user_id: SLUG })
-    expect(calls[0].path).toBe(`/players/${ENC}/squad-challenges/sc1/join`)
-  })
-
-  it('evaluateSquadChallenge → POST /players/{requestedBy}/squad-challenges/{id}/evaluate', () => {
-    prestigeApi.evaluateSquadChallenge('sc1', SLUG)
-    expect(calls[0].path).toBe(`/players/${ENC}/squad-challenges/sc1/evaluate`)
-  })
-
   it('abandonSquadChallenge → DELETE /players/{requestedBy}/squad-challenges/{id}', () => {
     prestigeApi.abandonSquadChallenge('sc1', SLUG)
     expect(calls[0].path).toBe(
@@ -222,18 +194,10 @@ const invokeAll: Record<keyof typeof prestigeApi, () => unknown> = {
   createChallenge: () => prestigeApi.createChallenge(CHALLENGE_BODY),
   getChallenge: () => prestigeApi.getChallenge('c1', SLUG),
   listActiveChallenges: () => prestigeApi.listActiveChallenges(SLUG, 'halo_infinite'),
-  listChallenges: () => prestigeApi.listChallenges(SLUG, 'halo_infinite', ['completed']),
-  updateChallenge: () => prestigeApi.updateChallenge('c1', { target: 2 }, SLUG),
   abandonChallenge: () => prestigeApi.abandonChallenge('c1', SLUG),
   suggestNext: () => prestigeApi.suggestNext('c1', SLUG),
-  enablePilotMode: () => prestigeApi.enablePilotMode(SLUG, 'halo_infinite'),
-  disablePilotMode: () => prestigeApi.disablePilotMode(SLUG, 'halo_infinite'),
-  createArc: () => prestigeApi.createArc(ARC_BODY),
   listArcs: () => prestigeApi.listArcs(SLUG, 'halo_infinite'),
-  getArc: () => prestigeApi.getArc('a1', SLUG),
   deleteArc: () => prestigeApi.deleteArc('a1', SLUG, true),
-  listArcPresets: () => prestigeApi.listArcPresets(SLUG, 'halo_infinite'),
-  adoptArcPreset: () => prestigeApi.adoptArcPreset('p1', SLUG, 'halo_infinite'),
   getMyPrestige: () => prestigeApi.getMyPrestige(SLUG, 'halo_infinite'),
   suggestTemplates: () => prestigeApi.suggestTemplates(SLUG, 'halo_infinite'),
   createSquadChallenge: () =>
@@ -245,17 +209,17 @@ const invokeAll: Record<keyof typeof prestigeApi, () => unknown> = {
       created_by: SLUG,
     }),
   listSquadChallenges: () => prestigeApi.listSquadChallenges('sq1', SLUG),
-  joinSquadChallenge: () => prestigeApi.joinSquadChallenge('sc1', { user_id: SLUG }),
   abandonSquadChallenge: () => prestigeApi.abandonSquadChallenge('sc1', SLUG),
   createSquad: () => prestigeApi.createSquad({ name: 'T', created_by: SLUG }),
   listMySquads: () => prestigeApi.listMySquads(SLUG),
-  addSquadMember: () => prestigeApi.addSquadMember('sq1', { xuid: 'x1', requested_by: SLUG }),
-  removeSquadMember: () => prestigeApi.removeSquadMember('sq1', 'x1', SLUG),
   renameSquad: () => prestigeApi.renameSquad('sq1', { name: 'X', requested_by: SLUG }),
+  enablePilotMode: () => prestigeApi.enablePilotMode(SLUG, 'halo_infinite'),
+  disablePilotMode: () => prestigeApi.disablePilotMode(SLUG, 'halo_infinite'),
+  createArc: () => prestigeApi.createArc(ARC_BODY),
+  listArcPresets: () => prestigeApi.listArcPresets(SLUG, 'halo_infinite'),
+  adoptArcPreset: () => prestigeApi.adoptArcPreset('p1', SLUG, 'halo_infinite'),
+  joinSquadChallenge: () => prestigeApi.joinSquadChallenge('sc1', { user_id: SLUG }),
   deleteSquad: () => prestigeApi.deleteSquad('sq1', SLUG),
-  evaluateSquadChallenge: () => prestigeApi.evaluateSquadChallenge('sc1', SLUG),
-  refreshSquadPool: () =>
-    prestigeApi.refreshSquadPool('sq1', { title_slug: 'halo_infinite', requested_by: SLUG }),
   squadOrientation: () => prestigeApi.squadOrientation('sq1', SLUG),
 }
 

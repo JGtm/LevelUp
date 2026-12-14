@@ -87,6 +87,10 @@ export const EN_TEXT = {
     title_ready: 'Title ready',
     rival_encounter: 'Rival encountered',
     medal_first_earned: 'First-time medal',
+    levelup_objective_succeeded: 'LevelUp objective succeeded',
+    arc_completed: 'Arc completed',
+    prestige_level_gained: 'Prestige level gained',
+    sync_digest: 'More updates',
   },
   categoryDescription: {
     app_release: 'A new LevelUp version is available.',
@@ -119,6 +123,10 @@ export const EN_TEXT = {
     title_ready: 'A newly activated title finished its first sync.',
     rival_encounter: 'A sync brought a new duel against one of your top rivals.',
     medal_first_earned: 'You earned a medal you had never obtained before.',
+    levelup_objective_succeeded: 'One of your LevelUp objectives just succeeded.',
+    arc_completed: 'You just finished every objective of an arc.',
+    prestige_level_gained: 'Your prestige level just went up.',
+    sync_digest: 'After a sync, at most three notifications; the rest are grouped into one line that opens the Journey.',
   },
 
   metricLabel: {
@@ -204,6 +212,15 @@ export const EN_TEXT = {
     'notif.medal_first_earned.body': 'You earned {medal_name} for the first time — nice!',
     'notif.medal_first_earned.recap.title': 'First-time medals',
     'notif.medal_first_earned.recap.body': '{count} medals earned for the first time.',
+    'notif.levelup_objective_succeeded.title': 'Objective succeeded',
+    'notif.levelup_objective_succeeded.body': '"{title}" succeeded: +{pp} PP.',
+    'notif.arc_completed.title': 'Arc completed',
+    'notif.arc_completed.body': 'You completed the arc "{title}": +{pp} PP bonus.',
+    'notif.prestige_level_gained.title': 'Prestige level gained',
+    'notif.prestige_level_gained.body': 'You reached level {level_name} ({pp} PP in total).',
+    'notif.sync_digest.title': '{count} more updates',
+    'notif.sync_digest.title_one': '1 more update',
+    'notif.sync_digest.body': 'Find them in the Journey log.',
   },
 
   relJustNow: 'just now',

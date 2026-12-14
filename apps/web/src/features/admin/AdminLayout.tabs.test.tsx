@@ -26,7 +26,7 @@ beforeEach(() => {
 })
 
 describe('AdminLayout — onglets collants', () => {
-  it('les sept onglets sont des liens de route dans une navigation collée en haut, de bord à bord', () => {
+  it('les huit onglets sont des liens de route dans une navigation collée en haut, de bord à bord', () => {
     render(<AdminLayout />)
     const liens = screen.getAllByRole('link')
     expect(liens.map((a) => a.getAttribute('href'))).toEqual([
@@ -35,6 +35,7 @@ describe('AdminLayout — onglets collants', () => {
       '/admin/data',
       '/admin/sync',
       '/admin/tasks',
+      '/admin/coach',
       '/admin/system',
       '/admin/management',
     ])

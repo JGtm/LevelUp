@@ -129,6 +129,7 @@ func commandes() map[string]func(cfg *config.AppConfig, args []string) error {
 		"replay-facts-export":        runReplayFactsExport,
 		"replay-parc-vies":           runReplayParcVies,
 		"diag-portages":              runDiagPortages,
+		"ascension-validity":         runAscensionValidity,
 		"migrate":                    runMigrate,
 		"restore-csr":                runRestoreCSR,
 		"add-title":                  runAddTitle,
@@ -317,6 +318,9 @@ Commandes:
                   --comparer <avant> <apres> : vies nommees, perdues, noms changes entre deux passes
   diag-portages   Compare, film par film, les portages d objectif du sync et ceux du document de rejeu (lecture seule :
                   COPIE de la base, décode les films du cache ; --base, --rejeux, --films, --matchs | --fichier, --metadata, --seuil-ms)
+  ascension-validity  Garde-fou de validite des mesures nouvelles du profil Ascension (lecture seule : COPIE de la base partagee ;
+                  correlation des moyennes pairs/impairs entre joueurs et signe de l ecart victoires/defaites ; imprime le rapport chiffre
+                  et la ligne de verdict : --base, --title, --months, --measures, --players, --batch)
   migrate         Migrer les donnees vers le namespace multi-titres
   restore-csr     Ajouter les CSR historiques absents depuis un backup DuckDB legacy (INSERT seul, le CSR prime sur le LUSR à la lecture) (--gamertag X --backup PATH [--dry-run])
   add-title       Initialiser l'arborescence d'un nouveau titre de jeu

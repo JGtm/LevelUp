@@ -17,7 +17,6 @@ import (
 	"levelup/go-api/internal/campaign"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/playerresolve"
 	"levelup/go-api/internal/port"
@@ -93,21 +92,20 @@ func (s kpiRevisionStep) Apply(ctx context.Context, titleSlug string, player dom
 	).WithTitle(titleSlug).ApplyScoringRevision(ctx, skill.ScoringRevision())
 }
 
-// campaignRevisionStep : l'étape du départ des campagnes de l'axe Objectif.
+// campaignRevisionStep : l'étape qui met les caps en cours d'accord avec la mesure des dimensions.
 type campaignRevisionStep struct{ r *ServiceRegistry }
 
 var _ port.ScoringRevisionStep = campaignRevisionStep{}
 
-// Apply recale le départ des campagnes en cours du joueur sur l'axe Objectif si sa révision de mesure
-// rangée diffère de campaign.ObjectiveAxisRev ; rend true quand une campagne l'a été.
+// Apply clôt les caps d'une ancienne version du joueur et recale le départ de ses caps en cours si sa
+// révision de mesure rangée diffère de campaign.MeasureRev ; rend true quand une campagne l'a été.
 func (s campaignRevisionStep) Apply(ctx context.Context, titleSlug string, player domain.PlayerSummary) (bool, error) {
 	pdb, err := playerresolve.ResolvePlayer(ctx, s.r.cfg, player.PlayerSlug, titleSlug)
 	if err != nil {
 		return false, fmt.Errorf("base joueur indisponible pour le recalage des campagnes: %w", err)
 	}
-	svc := campaign.NewService(duckdb.NewCampaignRepo(pdb.Player), duckdb.NewCampaignSampleProvider(pdb)).
-		WithObjectiveMeasure(s.r.capabilitiesForPDB(pdb).Has(games.CapMatchObjectiveStats))
-	store := duckdb.NewSyncMetaRevisionStore(pdb, campaign.SyncMetaObjectiveAxisRev)
-	n, err := svc.ApplyObjectiveAxisRev(ctx, store, player.XUID, titleSlug, time.Now().UTC())
+	svc := campaign.NewService(duckdb.NewCampaignRepo(pdb.Player), s.r.campaignSamples(pdb))
+	store := duckdb.NewSyncMetaRevisionStore(pdb, campaign.SyncMetaMeasureRev)
+	n, err := svc.ApplyMeasureRev(ctx, store, player.XUID, titleSlug, time.Now().UTC())
 	return n > 0, err
 }

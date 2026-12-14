@@ -1,7 +1,7 @@
 package persist
 
-// usage_levelup.go — les trois mesures que LevelUp calcule sur le film et range à côté du résumé
-// d'usage du décodeur : bris de bouclier, recharges complètes, vengeances. Elles voyagent à côté de
+// usage_levelup.go — les cinq mesures que LevelUp calcule sur le film et range à côté du résumé
+// d'usage du décodeur : bris de bouclier, recharges complètes, vengeances, bouclier au début d'un duel perdu, part des frags isolés. Elles voyagent à côté de
 // `replay.UsagePlayerSummary` et non dedans : le type du décodeur ne change pas, et la révision de
 // leur calcul est celle de LevelUp (colonne `match_usage_films.levelup_rev`).
 
@@ -13,6 +13,10 @@ type UsageLevelUpPlayer struct {
 	ShieldBreaks    *int
 	ShieldRecharges *int
 	RevengeKills    *int
+	// LostDuelShield : bouclier moyen (0..1) du joueur au début de ses duels perdus du match. Nil = non mesuré.
+	LostDuelShield *float64
+	// IsolatedKillShare : part (0..1) de ses frags faits sans coéquipier visible à portée de radar. Nil = non mesuré.
+	IsolatedKillShare *float64
 }
 
 // UsageLevelUp : les mesures d'un match, par xuid, et la révision du calcul qui les a produites.

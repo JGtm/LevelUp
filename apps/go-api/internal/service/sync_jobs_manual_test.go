@@ -270,3 +270,26 @@ func TestNewEngineFor_SharedProviderIsTitleScoped(t *testing.T) {
 		t.Error("autre titre sans Manager : le moteur doit rester sans provider (mode hérité)")
 	}
 }
+
+// Le post-sync (progression, propositions du coach) et le moteur portent le titre du profil synchronisé,
+// jamais le titre par défaut : une sync lancée pour un joueur de Halo 5 résout sa base Halo 5.
+func TestStartDeltaSync_PostSyncPorteLeTitreDuProfil(t *testing.T) {
+	f := newSyncJobsFixture(t)
+	post := &fakePostSync{}
+	f.svc.WithPostSyncRunner(post)
+
+	job, err := f.svc.StartDeltaSync(context.Background(), sessionCaller(), "h5only")
+	if err != nil {
+		t.Fatalf("StartDeltaSync: %v", err)
+	}
+	f.jobs.waitTerminal(t, job.JobID)
+	waitFor(t, func() bool { return len(post.titleTrace()) == 2 })
+	for i, got := range post.titleTrace() {
+		if got != "halo_5" {
+			t.Errorf("appel %d du post-sync : titre %q, attendu halo_5", i, got)
+		}
+	}
+	if job.Metadata.TitleSlug != "halo_5" {
+		t.Errorf("titre du job %q, attendu halo_5", job.Metadata.TitleSlug)
+	}
+}

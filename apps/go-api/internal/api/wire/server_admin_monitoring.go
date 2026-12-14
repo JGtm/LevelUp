@@ -57,6 +57,10 @@ func MountAdminMonitoringRoutes(
 	replaySchemaH := handlers.NewAdminReplaySchemaHandler(reg.ReplaySchemaReport)
 	replaySchemaH.Mount(r.With(middleware.NoStore), apiOpt)
 
+	// Suivi des propositions du coach (entonnoir, par mesure, filtre d'atteignabilité), par titre et période.
+	// GET /monitoring/coach-tracking?title=&period=.
+	handlers.NewAdminCoachTrackingHandler(reg).Mount(r.With(middleware.NoStore), apiOpt)
+
 	// Trous d'intérieur LUSR (garde-fou notes LUSR) + action replay par joueur.
 	// GET /monitoring/lusr-gaps?title= ; POST /monitoring/lusr-gaps/{player}/recompute.
 	lusrH := handlers.NewAdminLUSRGapsHandler(reg.LUSRGapsReport, reg.RecomputeLUSRGapsForPlayer)

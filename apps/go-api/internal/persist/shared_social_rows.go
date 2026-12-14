@@ -80,6 +80,7 @@ type NotificationInsert struct {
 	ActorName    *string // gamertag de l'auteur
 	Source       string  // origine ("sync_engine", "social_action", etc.)
 	CreatedAt    time.Time
+	ReadAt       *time.Time // non nil : insérée déjà lue (une seule écriture, jamais visible non lue)
 }
 
 // NotificationReadUpdate : marque une notification comme lue (UPDATE read_at).

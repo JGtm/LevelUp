@@ -13,7 +13,7 @@ import (
 
 	"levelup/go-api/internal/api/handlers"
 	"levelup/go-api/internal/notifications"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 )
 
 // Tests du contrat i18n de l'étape 7 (ADR 0040, plan i18n 7.9) : les textes stockés une fois par langue
@@ -79,11 +79,11 @@ func TestContratLangue_ReasonParamsDesPropositionsDuCoach(t *testing.T) {
 	defi := mkPendingProp("p1")
 	defi.ReasonParams = `{"metric":"kda","label_en":"Improve KDA over a session","label_fr":"Améliore le KDA sur une session"}`
 	arc := mkPendingProp("p2")
-	arc.Kind = coach_advisor.ProposalKindArc
+	arc.Kind = coachadvisor.ProposalKindArc
 	arc.ReasonParams = `{"radar_axis":"combat","title_en":"Combat Mastery","title_fr":"Domination en combat",` +
 		`"description_en":"A 3-step arc","description_fr":"Un arc en 3 étapes"}`
 	svc.proposals["p1"], svc.proposals["p2"] = defi, arc
-	resolver := func(context.Context, string) (coach_advisor.Service, string, error) { return svc, "u1", nil }
+	resolver := func(context.Context, string) (coachadvisor.Service, string, error) { return svc, "u1", nil }
 	h := routeurLangue(func(r chi.Router) {
 		r.Route("/players/{player_slug}", func(sub chi.Router) {
 			handlers.NewCoachProposalsHandler(resolver, "halo_infinite").Mount(sub)

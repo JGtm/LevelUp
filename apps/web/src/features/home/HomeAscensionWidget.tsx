@@ -85,7 +85,7 @@ export function HomeAscensionWidget({ playerSlug, locale }: HomeAscensionWidgetP
         {/* Le widget montre des séries (surface du passé) → pointe l'onglet
             « Réalisations », pas l'index Profil (B2). */}
         <Link
-          to="/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations"
+          to="/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours"
           params={{ titleSlug, playerSlug }}
           className="mt-auto text-xs text-muted-foreground transition-colors hover:text-foreground"
         >

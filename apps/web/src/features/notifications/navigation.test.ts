@@ -42,9 +42,8 @@ const VALID_PLAYER_SUBPATHS = [
   '/synthesis',
   '/objectifs',
   '/ascension',
-  '/ascension/objectifs',
-  '/ascension/coaching',
-  '/ascension/realisations',
+  '/ascension/progresser',
+  '/ascension/parcours',
   '/palmares',
   '/palmares/season-pass',
   '/palmares/prestige',
@@ -145,31 +144,32 @@ describe('navigation.ts - regression B1 routes notifications', () => {
     }
   })
 
-  it('challenge_added cible /ascension/objectifs (onglet Objectifs)', () => {
+  it('challenge_added cible la section des défis de Parcours', () => {
     const target = resolveTarget(makeNotif('challenge_added'), PLAYER_SLUG, TITLE_SLUG)
     expect(target).not.toBeNull()
-    expect(target!.to).toBe(`${PLAYER_TPL}/ascension/objectifs`)
+    expect(target!.to).toBe(`${PLAYER_TPL}/ascension/parcours`)
     expect(target!.params).toEqual(PLAYER_PARAMS)
+    expect(target!.search).toEqual({ evenement: 'defi' })
   })
 
-  it('objective_assigned cible /ascension/objectifs (onglet Objectifs)', () => {
+  it('objective_assigned cible /ascension/progresser (onglet Progresser)', () => {
     const target = resolveTarget(makeNotif('objective_assigned'), PLAYER_SLUG, TITLE_SLUG)
-    expect(target!.to).toBe(`${PLAYER_TPL}/ascension/objectifs`)
+    expect(target!.to).toBe(`${PLAYER_TPL}/ascension/progresser`)
     expect(target!.params).toEqual(PLAYER_PARAMS)
   })
 
-  it('objective_completed cible /ascension/realisations avec ancrage (AM-5)', () => {
+  it('objective_completed cible /ascension/parcours avec ancrage', () => {
     const target = resolveTarget(makeNotif('objective_completed'), PLAYER_SLUG, TITLE_SLUG)
-    expect(target!.to).toBe(`${PLAYER_TPL}/ascension/realisations`)
+    expect(target!.to).toBe(`${PLAYER_TPL}/ascension/parcours`)
     expect(target!.params).toEqual(PLAYER_PARAMS)
     expect(target!.search).toMatchObject({ selectedObjectiveId: '42' })
   })
 
-  it('challenge_completed cible /ascension/realisations avec ancrage (AM-5)', () => {
+  it('challenge_completed cible la section des défis de Parcours', () => {
     const target = resolveTarget(makeNotif('challenge_completed'), PLAYER_SLUG, TITLE_SLUG)
-    expect(target!.to).toBe(`${PLAYER_TPL}/ascension/realisations`)
+    expect(target!.to).toBe(`${PLAYER_TPL}/ascension/parcours`)
     expect(target!.params).toEqual(PLAYER_PARAMS)
-    expect(target!.search).toMatchObject({ selectedChallengeId: '42' })
+    expect(target!.search).toEqual({ evenement: 'defi' })
   })
 
   it('app_release cible /changelog (pas /help/changelog)', () => {
@@ -264,6 +264,41 @@ describe('navigation.ts - regression B1 routes notifications', () => {
     const target = resolveTarget(notif, PLAYER_SLUG, TITLE_SLUG)
     expect(target).not.toBeNull()
     expect(target!.to).toBe(`${PLAYER_TPL}/career/medals`)
+    expect(target!.params).toEqual(PLAYER_PARAMS)
+  })
+
+  it.each(['levelup_objective_succeeded', 'arc_completed', 'prestige_level_gained'] as const)(
+    '%s cible la page Parcours via le target_route backend, événement dans la recherche',
+    (category) => {
+      const notif = makeNotif(category)
+      notif.target_route = `/t/${TITLE_SLUG}/players/${PLAYER_SLUG}/ascension/parcours`
+      notif.target_search = { evenement: 'objectif:c1' }
+      const target = resolveTarget(notif, PLAYER_SLUG, TITLE_SLUG)
+      expect(target!.to).toBe(`/t/${TITLE_SLUG}/players/${PLAYER_SLUG}/ascension/parcours`)
+      expect(target!.search).toEqual({ evenement: 'objectif:c1' })
+    },
+  )
+
+  it.each(['levelup_objective_succeeded', 'arc_completed', 'prestige_level_gained'] as const)(
+    '%s : fallback sur la page Parcours, événement relu dans dedup_key',
+    (category) => {
+      const notif = makeNotif(category)
+      notif.target_route = undefined
+      notif.params = { dedup_key: 'arc:a1' }
+      const target = resolveTarget(notif, PLAYER_SLUG, TITLE_SLUG)
+      expect(target!.to).toBe(`${PLAYER_TPL}/ascension/parcours`)
+      expect(target!.params).toEqual(PLAYER_PARAMS)
+      expect(target!.search).toEqual({ evenement: 'arc:a1' })
+    },
+  )
+
+  it('sync_digest cible la page Parcours (route backend, puis fallback)', () => {
+    const notif = makeNotif('sync_digest')
+    notif.target_route = `/t/${TITLE_SLUG}/players/${PLAYER_SLUG}/ascension/parcours`
+    expect(resolveTarget(notif, PLAYER_SLUG, TITLE_SLUG)!.to).toBe(notif.target_route)
+    notif.target_route = undefined
+    const target = resolveTarget(notif, PLAYER_SLUG, TITLE_SLUG)
+    expect(target!.to).toBe(`${PLAYER_TPL}/ascension/parcours`)
     expect(target!.params).toEqual(PLAYER_PARAMS)
   })
 

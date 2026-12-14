@@ -399,9 +399,10 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 		postSyncFinalizer = e.postSyncRunner.BeforeSync(ctx, e.postSyncSlug)
 	}
 
-	// Le finalizer est invoqué en succès uniquement (finalizerArmed positionné
-	// juste avant le `return result, nil` terminal) — sur erreur il ne tourne
-	// pas, pour ne pas émettre de deltas sur un snapshot post-sync incohérent.
+	// Le finalizer émet ses deltas en succès uniquement (finalizerArmed positionné
+	// juste avant le `return result, nil` terminal) — sur erreur il est invoqué
+	// avec port.WithSyncFailed et ne fait que clore la portée de notifications,
+	// pour ne pas émettre de deltas sur un snapshot post-sync incohérent.
 	//
 	// CRITIQUE (fix auto-contention shared, ADR 0016) : le finalizer lit la
 	// shared DB (pipeline progression V2 → loadProgressionMatches). Si on
@@ -417,10 +418,12 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 	var finalizerArmed bool
 	if postSyncFinalizer != nil {
 		defer func() {
+			fctx := readbudget.Detach(ctx)
 			if !finalizerArmed {
-				return
+				// Échec : le finalizer ne referme que la portée de notifications ouverte par BeforeSync.
+				fctx = port.WithSyncFailed(fctx)
 			}
-			postSyncFinalizer(readbudget.Detach(ctx))
+			postSyncFinalizer(fctx)
 		}()
 	}
 

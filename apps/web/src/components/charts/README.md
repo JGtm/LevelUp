@@ -163,6 +163,10 @@ Geometry lives in `sparklineGeometry.ts` (`sparklinePoints` / `lastPoint`) — p
 
 One row per player, one cell per match slice coloured by the role held at the end of the slice (`ROLE_TOKENS` from `lib/charts/roles/model`: MVP, neither, LVP), Start / Middle / End phase marks above the cells, and the time spent in each role aligned on the right. A cell before the player joined the ranking stays empty. Every measured cell is an `img` with its own accessible name. Same choice as `StackedTrack`: `Heatmap2DChart` carries neither per-row totals nor phase separators. Pure presentation: rows and texts arrive already computed (`features/match-view/matchRoleTimeline.logic.ts`). The shared legend is `<RoleLegend>`; the dashed empty state is the caller's (`EmptyStateNotice`), at the grid's minimum height.
 
+### `<PositionRows>`, `<ReferenceBars>`, `<DivergingBars>` (DOM/CSS, non-ECharts)
+
+Three aligned-column lists used by the Ascension Profile tab (`features/ascension/profil/`). `PositionRows`: one row per quantity, a 0-100 position on a graduated track (filled dot = current period, ring = previous period, dashed mark at the median 50); a row without position keeps its label and says so. `ReferenceBars`: one bar per value on a shared scale with a mark for the reference value. `DivergingBars` (and `DivergingTrack`, a single label-less track for a table cell): bars growing right of a central axis when above the reference and left when below. Same choice as `StackedTrack`: no ECharts, every track focusable and named for screen readers (`title` carries the same sentence). Pure presentation: values, bounds and sentences arrive computed (`profil_logic.ts`). Colours through semantic tokens only; no radar variant.
+
 ## Color tokens
 
 Wrappers consume `SemanticToken` strings (resolved at runtime via `tokenCssVar` / `resolveToken`). Common tokens :
