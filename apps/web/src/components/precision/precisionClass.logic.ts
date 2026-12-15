@@ -47,16 +47,6 @@ export function precisionRoleOf(line: PrecisionLine): string | undefined {
   return role ? role : undefined
 }
 
-/** Les rôles présents dans `lines`, dans l'ordre fixe. */
-export function precisionRolesPresent(lines: readonly PrecisionLine[]): string[] {
-  const roles = new Set<string>()
-  for (const l of lines) {
-    const role = precisionRoleOf(l)
-    if (role) roles.add(role)
-  }
-  return [...roles].sort(comparePrecisionRoles)
-}
-
 function collectClasses(rows: readonly PrecisionRow[], into: Set<FragClassKey>): void {
   for (const row of rows) {
     if (row.off) continue

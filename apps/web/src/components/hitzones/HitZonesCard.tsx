@@ -38,9 +38,14 @@ import { useZonePaint, type ZonePaint } from './useZonePaint'
 /** Clé de « Toutes armes » dans la liste et dans `selectedKey`. */
 export const ALL_WEAPONS_KEY = ''
 
+/** Retrait d'une entrée de liste : des espaces insécables, seuls gardés dans une `<option>`. */
+const OPTION_INDENT = '\u00a0\u00a0\u00a0'
+
 export interface HitZonesWeaponOption {
   key: string
   label: string
+  /** Entrée en retrait dans la liste : une arme sous son rôle. */
+  indent?: boolean
 }
 
 export interface HitZonesCardProps {
@@ -48,8 +53,6 @@ export interface HitZonesCardProps {
   /** Les armes du bloc ; « Toutes armes » est ajoutée en tête par la carte. */
   weapons: readonly HitZonesWeaponOption[]
   selectedKey: string
-  /** Libellé de l'entrée de tête de la liste (la ligne de tête du bloc : « Toutes armes », ou le rôle filtré) ; absent : « Toutes armes ». */
-  allWeaponsLabel?: string
   /** Absent : la carte n'a pas de liste « Arme » (variante compacte). */
   onSelectWeapon?: (key: string) => void
   compact?: boolean
@@ -91,18 +94,21 @@ function CardTrailing({ t, options, selectedKey, onSelectWeapon, compact, contex
   return (
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
       {!compact && onSelectWeapon && (
-        <Select
-          aria-label={t.weaponList}
-          value={selectedKey}
-          className="h-9 w-auto font-normal"
-          onChange={(e) => onSelectWeapon(e.target.value)}
-        >
-          {options.map((o) => (
-            <option key={o.key} value={o.key}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+        // Le cadre donne à la liste la largeur de son contenu (`Select` prend sinon toute la ligne).
+        <span className="flex min-w-0 max-w-full items-center">
+          <Select
+            aria-label={t.weaponList}
+            value={selectedKey}
+            className="w-auto font-normal"
+            onChange={(e) => onSelectWeapon(e.target.value)}
+          >
+            {options.map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.indent ? `${OPTION_INDENT}${o.label}` : o.label}
+              </option>
+            ))}
+          </Select>
+        </span>
       )}
       <span className="ms-auto text-[13px] font-normal text-muted-foreground" data-testid="hit-zones-context">
         {context}
@@ -145,7 +151,7 @@ interface LegendProps {
 function RampLegend({ t, locale, palette, theme }: LegendProps) {
   return (
     <div
-      className="mt-auto flex flex-wrap items-center justify-center gap-x-[18px] gap-y-1.5 border-t border-border pt-2.5 text-[13px] text-muted-foreground"
+      className="flex flex-wrap items-center justify-center gap-x-[18px] gap-y-1.5 border-t border-border pt-2.5 text-[13px] text-muted-foreground"
       data-testid="hit-zones-legend"
     >
       <span>{t.rampLabel}</span>
@@ -197,7 +203,6 @@ function HitZonesCardBody({
   zones,
   weapons,
   selectedKey,
-  allWeaponsLabel,
   onSelectWeapon,
   compact = false,
   playerName,
@@ -210,7 +215,7 @@ function HitZonesCardBody({
   const rows = hitZoneRows(zones)
   const none = hitZoneNone(zones)
   const known = zonesAreKnown(zones)
-  const options: HitZonesWeaponOption[] = [{ key: ALL_WEAPONS_KEY, label: allWeaponsLabel ?? t.allWeapons }, ...weapons]
+  const options: HitZonesWeaponOption[] = [{ key: ALL_WEAPONS_KEY, label: t.allWeapons }, ...weapons]
   const weaponLabel = options.find((o) => o.key === selectedKey)?.label ?? t.allWeapons
 
   const context = compact && playerName ? compactContext(playerName, weaponLabel) : hitZonesContext(zones, locale)
@@ -224,26 +229,29 @@ function HitZonesCardBody({
         data-compact={compact ? '' : undefined}
         data-known={known ? '' : undefined}
       >
-        <SpartanFigure
-          rows={rows}
-          locale={locale}
-          compact={compact}
-          pinned={current.pin}
-          onToggle={toggle}
-          animation={current.swapped ? 'swap' : 'enter'}
-          contentKey={selectedKey}
-          ariaLabel={t.figureAria(weaponLabel)}
-        />
-        <CardNotes t={t} locale={locale} known={known} none={none} />
-        {known && compact && <CompactZoneList t={t} locale={locale} rows={rows} />}
-        {/* Carte compacte : la ligne ne prend de place que zone épinglée (la liste des cinq zones dit déjà les parts). */}
-        <p
-          className={`whitespace-pre-line text-center text-[13px] ${compact ? (current.pin ? 'mt-1.5' : '') : 'mt-1.5 min-h-6'}`}
-          aria-live="polite"
-          data-testid="hit-zones-pinned"
-        >
-          {current.pin ? hitZoneTip(current.pin, rows, locale) : ''}
-        </p>
+        {/* La figure et ses textes au milieu de la hauteur que le bloc voisin donne à la carte. */}
+        <div className="flex flex-1 flex-col justify-center" data-testid="hit-zones-center">
+          <SpartanFigure
+            rows={rows}
+            locale={locale}
+            compact={compact}
+            pinned={current.pin}
+            onToggle={toggle}
+            animation={current.swapped ? 'swap' : 'enter'}
+            contentKey={selectedKey}
+            ariaLabel={t.figureAria(weaponLabel)}
+          />
+          <CardNotes t={t} locale={locale} known={known} none={none} />
+          {known && compact && <CompactZoneList t={t} locale={locale} rows={rows} />}
+          {/* Carte compacte : la ligne ne prend de place que zone épinglée (la liste des cinq zones dit déjà les parts). */}
+          <p
+            className={`whitespace-pre-line text-center text-[13px] ${compact ? (current.pin ? 'mt-1.5' : '') : 'mt-1.5 min-h-6'}`}
+            aria-live="polite"
+            data-testid="hit-zones-pinned"
+          >
+            {current.pin ? hitZoneTip(current.pin, rows, locale) : ''}
+          </p>
+        </div>
         {known && !compact && <RampLegend t={t} locale={locale} palette={palette} theme={theme} />}
       </div>
     </SectionCard>

@@ -5,7 +5,8 @@
  * La barre n'a pas le rôle `progressbar` (réservé à `ProgressBar`) : c'est une image nommée par les
  * lignes de l'infobulle de ligne, puis la liste des zones touchées avec leur part (sans souris, c'est le seul accès au détail des zones). Trois infobulles : le libellé et la valeur disent la ligne, un segment
  * dit sa zone, la piste dit le manqué. La ligne grisée n'a ni barre, ni valeur, ni infobulle. Avec
- * `onSelect`, la ligne est un bouton (`aria-pressed`) qui choisit l'arme de la silhouette.
+ * `onSelect`, la ligne est un bouton (`aria-pressed`) qui choisit l'arme de la silhouette ; sur une ligne dépliable,
+ * c'est son bouton à chevron qui choisit le rôle en même temps qu'il le déplie ou le replie.
  */
 import { ChevronRightIcon } from '@/components/icons/lucide'
 import { useState, type ReactNode } from 'react'
@@ -81,13 +82,24 @@ function RowLabel({ row, bold, locale }: { row: PrecisionLineRow; bold: boolean;
   )
 }
 
-/** Libellé d'une ligne dépliable : un bouton à chevron (`aria-expanded`) qui montre ou cache ses lignes. */
-function GroupToggle({ row, locale, onToggle }: { row: PrecisionLineRow; locale: Locale; onToggle?: () => void }) {
+/** Libellé d'une ligne dépliable : un bouton à chevron (`aria-expanded`) qui montre ou cache ses lignes, et la choisit si le bloc se choisit (`pressed`). */
+function GroupToggle({
+  row,
+  locale,
+  pressed,
+  onToggle,
+}: {
+  row: PrecisionLineRow
+  locale: Locale
+  pressed?: boolean
+  onToggle?: () => void
+}) {
   const expanded = row.group?.expanded === true
   return (
     <button
       type="button"
       aria-expanded={expanded}
+      aria-pressed={pressed}
       onClick={onToggle}
       className="flex w-full min-w-0 items-start gap-1 text-start"
       data-testid={`precision-toggle-${row.key}`}
@@ -96,7 +108,7 @@ function GroupToggle({ row, locale, onToggle }: { row: PrecisionLineRow; locale:
         aria-hidden="true"
         className={`mt-0.5 size-4 shrink-0 transition-transform motion-reduce:transition-none ${expanded ? 'rotate-90' : ''}`}
       />
-      <RowLabel row={row} bold={false} locale={locale} />
+      <RowLabel row={row} bold={pressed === true} locale={locale} />
     </button>
   )
 }
@@ -151,10 +163,12 @@ function PrecisionBar({
   )
 }
 
+/** La grille d'une ligne : un bouton quand elle se choisit d'un clic, un cadre simple sinon (ligne dépliable comprise). */
 function RowShell({
   row,
   layout,
   spacing,
+  selectable,
   selected,
   onSelect,
   children,
@@ -162,14 +176,21 @@ function RowShell({
   row: PrecisionLineRow
   layout: PrecisionGridLayout
   spacing: string
+  /** Le bloc se choisit : toutes ses lignes prennent la même marge et le fond de la ligne choisie. */
+  selectable: boolean
   selected: boolean
   onSelect?: () => void
   children: ReactNode
 }) {
   const base = `${precisionGridClass(layout)} w-full min-w-0 ${spacing}`
+  const picked = `${base} -mx-2 rounded-md pe-2 ${row.indent ? 'ps-8' : 'ps-2'} ${selected ? 'bg-accent' : 'hover:bg-muted/50'}`
   if (!onSelect) {
     return (
-      <div className={row.indent ? `${base} ps-6` : base} data-testid={`precision-row-${row.key}`}>
+      <div
+        className={selectable ? picked : row.indent ? `${base} ps-6` : base}
+        data-testid={`precision-row-${row.key}`}
+        data-selected={selectable ? String(selected) : undefined}
+      >
         {children}
       </div>
     )
@@ -179,7 +200,7 @@ function RowShell({
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className={`${base} -mx-2 rounded-md px-2 text-start ${selected ? 'bg-accent' : 'hover:bg-muted/50'}`}
+      className={`${picked} text-start`}
       data-testid={`precision-row-${row.key}`}
       data-selected={selected ? 'true' : 'false'}
     >
@@ -210,18 +231,23 @@ export function PrecisionBarRow({
   const caption = precisionCaption(row.line, locale)
   const spacing = total ? 'pt-1 pb-3 mb-1.5 border-b border-border' : 'py-1.5'
   const content = <TipLines lines={lines} />
+  const toggleAndSelect = () => {
+    onToggleGroup?.()
+    onSelect?.()
+  }
   return (
     <RowShell
       row={row}
       layout={layout}
       spacing={spacing}
+      selectable={onSelect != null}
       selected={selected}
       onSelect={row.group ? undefined : onSelect}
     >
       <Tooltip className="w-full min-w-0" content={content}>
         <div className="w-full min-w-0">
           {row.group ? (
-            <GroupToggle row={row} locale={locale} onToggle={onToggleGroup} />
+            <GroupToggle row={row} locale={locale} pressed={onSelect ? selected : undefined} onToggle={toggleAndSelect} />
           ) : (
             <RowLabel row={row} bold={total || selected} locale={locale} />
           )}
