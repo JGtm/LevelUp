@@ -123440,11 +123440,12 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 - **Base** : branche `fix/notifications-sync-v2` partie de `feat/ascension-refonte` (le plafond n'est pas encore dans `release/v8.3.0`, contrairement au prérequis annoncé).
 - **Suite** : fusion après celle de la refonte Ascension (#227) dans la release, coordonnée avec sa session : reprendre `origin/release/v8.3.0` et y rejouer les commits de cette branche, puis relancer les tests d'intégration.
 
-## [2026-12-14] Installeur de bureau : construction plus rapide (plan 8.3.1) - En cours
+## [2026-12-14] Installeur de bureau : construction plus rapide (plan 8.3.1) - Complété
 
 - **Constat mesuré** : construction complète de 5 min 15 à chaud sur le poste. La coquille Rust se recompilait à chaque installeur (1 min 15 chacune, optimisation du programme entier), l'installeur complet se recompressait à chaque fois (1 min 40), et aucun mode de test n'existait.
-- **Décisions** (plan `.ai/PLAN_INSTALLEUR_RAPIDE_8_3_1.md`) : optimisation du programme entier abandonnée (décision de l'utilisateur) ; coquille compilée une fois puis `tauri bundle` par installeur ; `build-installer.ps1 -Quick` (moteur seul, zlib) ; `refresh-install.ps1` (serveur et front remplacés dans l'installation, sans installeur) ; compilation du serveur du bureau dans le seul `build-server.ps1`, tenue par un garde-rail d'`archlint` ; la CI appelle le script au lieu de recopier ses étapes.
+- **Décisions** (plan `.ai/archive/V8/PLAN_INSTALLEUR_RAPIDE_8_3_1.md`) : optimisation du programme entier abandonnée (décision de l'utilisateur) ; coquille compilée une fois puis `tauri bundle` par installeur ; `build-installer.ps1 -Quick` (moteur seul, zlib) ; `refresh-install.ps1` (serveur et front remplacés dans l'installation, sans installeur) ; compilation du serveur du bureau dans le seul `build-server.ps1`, tenue par un garde-rail d'`archlint` ; la CI appelle le script au lieu de recopier ses étapes.
 - **Résultats** : complet 2 min 46, installeur de test 50 s, rafraîchissement 14 s ; listes de fichiers des installeurs identiques à la référence ; signature vérifiée avec une clé jetable.
 - **Revue adversariale** (Sonnet, une ronde) : aucun P0 ni P1 ; deux P2 corrigés (garde-rail aveugle aux commandes sur plusieurs lignes, rafraîchissement laissé à moitié fait si une copie échouait).
 - **Copie neuve du dépôt, caches vides** : installeur complet en 13 min 51, téléchargements compris.
-- **Suite** : verdict de la CI de l'installeur à la fusion dans `release/v8.3.1` (seul endroit où le test d'installation tourne).
+- **CI** : fusionné dans `release/v8.3.1` (PR 236 et 237) ; CI de l'installeur verte, test d'installation compris, en 11 min 23 une fois le cache cargo réenregistré (20 min avant).
+- **Suite** : aucune.
