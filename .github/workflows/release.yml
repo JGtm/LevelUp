@@ -217,7 +217,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             apps/desktop/src-tauri/target
-          key: desktop-release-cargo-${{ runner.os }}-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock') }}
+          # Cargo.toml entre dans la clé : il porte le profil de release, et un cache retrouvé sous sa clé exacte
+          # n'est jamais réenregistré. Sans lui, un changement de profil recompile toutes les dépendances à chaque fois.
+          key: desktop-release-cargo-${{ runner.os }}-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock', 'apps/desktop/src-tauri/Cargo.toml') }}
           restore-keys: desktop-release-cargo-${{ runner.os }}-
 
       - name: Set up Node.js
