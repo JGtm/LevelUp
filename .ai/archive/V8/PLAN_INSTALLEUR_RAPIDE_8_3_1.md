@@ -149,3 +149,6 @@ Gate : relecture ; `make -n desktop-installer-quick desktop-refresh`.
   de bout en bout compris (20 min avant). Constat : le cache cargo, retrouvé sous sa clé exacte, n'est pas
   réenregistré ; avec le nouveau profil la coquille recompilait ses 314 dépendances à chaque passage (4 min 51).
   Corrigé : `Cargo.toml` entre dans la clé du cache.
+- 2026-12-15 : correction du cache fusionnée (PR 237). Deux passages de la CI de l'installeur mesurés : le
+  premier enregistre le cache (coquille en 4 min 56), le second le retrouve (coquille en 50 s) et dure 11 min 23
+  en tout, test d'installation compris. Plan clos : tous les items sont faits, aucun report.
