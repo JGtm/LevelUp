@@ -1,5 +1,5 @@
 /**
- * spartanShape.ts — LA SILHOUETTE du Spartan de face, en données : tracés des sept zones, visière,
+ * spartanShape.ts — LA SILHOUETTE du Spartan de face, en données : tracés des sept zones du contrat, visière,
  * ancres des libellés et boîtes de vue. Recopiés tels quels de la maquette validée (tracés tirés du
  * canal alpha de la silhouette dessinée par le user, pose en A gardée, simplifiés puis mis à l'échelle) :
  * ne pas les redessiner. `spartanShape.test.ts` en garde l'empreinte.
@@ -7,12 +7,29 @@
  * Vue de face : le côté droit de la cible est à gauche de l'écran. `left_arm` et `left_leg` sont donc
  * ceux de la cible, dessinés à droite de la figure. Coordonnées d'une figure d'environ 320 de large ;
  * la figure pleine y ajoute une marge de `FIGURE_MARGIN` de chaque côté pour les libellés à filet.
+ *
+ * L'AFFICHAGE REGROUPE les deux bras et les deux jambes : gauche et droite sont celles de la cible, elles
+ * dépendent de son orientation au moment du tir et ne disent rien de la visée. Le contrat garde ses sept
+ * zones (`HitZoneKey`, les tracés) ; tout ce qui se lit à l'écran porte une zone affichée (`HitZoneGroup`).
  */
 
 /** Les sept zones du corps de la cible, dans l'ordre du contrat (la huitième, « sans zone », n'a pas de tracé). */
 export type HitZoneKey = 'head' | 'chest' | 'pelvis' | 'left_arm' | 'right_arm' | 'left_leg' | 'right_leg'
 
-export const HIT_ZONE_KEYS: readonly HitZoneKey[] = ['head', 'chest', 'pelvis', 'left_arm', 'right_arm', 'left_leg', 'right_leg']
+/** Les cinq zones affichées : les deux bras n'en font qu'une, les deux jambes aussi. */
+export type HitZoneGroup = 'head' | 'chest' | 'pelvis' | 'arms' | 'legs'
+
+/** Ordre d'affichage des zones (listes, légendes, barres). */
+export const HIT_ZONE_GROUPS: readonly HitZoneGroup[] = ['head', 'chest', 'pelvis', 'arms', 'legs']
+
+/** Zones du contrat que réunit chaque zone affichée : ses touches en sont la somme, ses tracés la réunion. */
+export const ZONE_GROUP_MEMBERS: Record<HitZoneGroup, readonly HitZoneKey[]> = {
+  head: ['head'],
+  chest: ['chest'],
+  pelvis: ['pelvis'],
+  arms: ['right_arm', 'left_arm'],
+  legs: ['right_leg', 'left_leg'],
+}
 
 /** Tracés des zones (attribut `d` d'un chemin SVG). */
 export const SHAPE: Record<HitZoneKey, string> = {
@@ -26,7 +43,7 @@ export const SHAPE: Record<HitZoneKey, string> = {
 }
 
 /** Ordre de dessin : les jambes d'abord, la tête en dernier. */
-export const ORDER: readonly HitZoneKey[] = ['right_leg', 'left_leg', 'chest', 'pelvis', 'right_arm', 'left_arm', 'head']
+export const ORDER: readonly HitZoneGroup[] = ['legs', 'chest', 'pelvis', 'arms', 'head']
 
 /** Visière, détail non cliquable de la tête (forme réelle, encoche comprise). */
 export const VISOR =
@@ -42,17 +59,15 @@ export interface LeaderLabel {
   y: number
 }
 
-/** Les cinq zones à libellé à filet (tête, bras, jambes). */
-export const LB: Partial<Record<HitZoneKey, LeaderLabel>> = {
+/** Les trois zones à libellé à filet : la tête et les jambes à droite de l'écran, les bras à gauche. */
+export const LB: Partial<Record<HitZoneGroup, LeaderLabel>> = {
   head: { a: [171.2, 22], s: 'R', y: 30 },
-  right_arm: { a: [55.4, 147.3], s: 'L', y: 147.3 },
-  left_arm: { a: [264.6, 147.3], s: 'R', y: 147.3 },
-  right_leg: { a: [127.3, 251.1], s: 'L', y: 251.1 },
-  left_leg: { a: [192.7, 251.1], s: 'R', y: 251.1 },
+  arms: { a: [55.4, 147.3], s: 'L', y: 147.3 },
+  legs: { a: [192.7, 251.1], s: 'R', y: 251.1 },
 }
 
 /** Libellés posés sur la zone (torse, bassin) : une ou deux hauteurs de texte dans le repère de la figure. */
-export const ONZ: Partial<Record<HitZoneKey, readonly [number] | readonly [number, number]>> = {
+export const ONZ: Partial<Record<HitZoneGroup, readonly [number] | readonly [number, number]>> = {
   chest: [100.2, 115.4],
   pelvis: [173.7],
 }

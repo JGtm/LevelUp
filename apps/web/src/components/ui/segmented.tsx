@@ -18,6 +18,8 @@ export interface SegmentedProps<V extends string | number> {
   value: V
   onChange: (value: V) => void
   ariaLabel: string
+  /** Les choix passent à la ligne quand la place manque (liste longue) au lieu de déborder. */
+  wrap?: boolean
 }
 
 export function Segmented<V extends string | number>({
@@ -25,10 +27,11 @@ export function Segmented<V extends string | number>({
   value,
   onChange,
   ariaLabel,
+  wrap = false,
 }: SegmentedProps<V>) {
   return (
     <div
-      className="flex shrink-0 items-center gap-0.5 rounded-md border border-input bg-background p-0.5 text-xs"
+      className={`flex items-center gap-0.5 rounded-md border border-input bg-background p-0.5 text-xs ${wrap ? 'flex-wrap' : 'shrink-0'}`}
       role="group"
       aria-label={ariaLabel}
     >

@@ -451,10 +451,16 @@ export const queryKeys = {
   timeseries: (playerSlug: string, titleSlug: string, filterHash: string, locale: string) =>
     ['timeseries', 'solo', playerSlug, titleSlug, filterHash, locale] as const,
 
-  // Série « Précision » d'une arme sur les Séries temporelles : même réponse que `timeseries` pour un autre
-  // `precision_weapon`. « Toutes armes » (identifiant vide) vient de `timeseries` et n'a pas cette clé.
-  timeseriesPrecision: (playerSlug: string, titleSlug: string, filterHash: string, weaponId: string, locale: string) =>
-    ['timeseries', 'precision', playerSlug, titleSlug, filterHash, weaponId, locale] as const,
+  // Série « Précision » d'une arme ou d'un rôle sur les Séries temporelles : même réponse que `timeseries` pour un
+  // autre `precision_weapon` ou `precision_role`. « Toutes armes » (arme et rôle vides) vient de `timeseries` et
+  // n'a pas cette clé.
+  timeseriesPrecision: (
+    playerSlug: string,
+    titleSlug: string,
+    filterHash: string,
+    choice: { weaponId: string; role: string },
+    locale: string,
+  ) => ['timeseries', 'precision', playerSlug, titleSlug, filterHash, choice.weaponId, choice.role, locale] as const,
 
   // Tendances (Solo) — titre en 2e segment ; vue, type de partie, locale, composition
   // (gamertags triés, joints par une virgule ; vide en vue Solo) et option stricte : une autre

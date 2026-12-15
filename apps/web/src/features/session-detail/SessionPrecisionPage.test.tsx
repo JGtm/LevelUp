@@ -35,7 +35,8 @@ const COMPARE = sessionSolo()
 const CURRENT_LABEL = '2026-09-22 21h23'
 const COMPARE_LABEL = '2026-09-22 19h27'
 
-const w = (id: string, label: string, shots: number, hits: number): PrecisionLine => ({
+const w = (id: string, label: string, shots: number, hits: number, weapon_role?: string): PrecisionLine => ({
+  ...(weapon_role ? { weapon_role } : {}),
   weapon_id: id,
   label,
   shots,
@@ -50,8 +51,8 @@ const block = (weapons: PrecisionLine[]): PrecisionBlock => ({
   detail: 'available',
   match_count: 4,
 })
-const PRECISION_A = block([w('br75', 'BR75', 200, 90), w('sidekick', 'Sidekick', 100, 50)])
-const PRECISION_B = block([w('sidekick', 'Sidekick', 300, 120), w('mk50', 'MK50', 80, 20)])
+const PRECISION_A = block([w('br75', 'BR75', 200, 90, 'precision'), w('sidekick', 'Sidekick', 100, 50, 'sidearm')])
+const PRECISION_B = block([w('sidekick', 'Sidekick', 300, 120, 'sidearm'), w('mk50', 'MK50', 80, 20, 'precision')])
 
 function mock(opts: { compareHasPrecision: boolean }) {
   server.use(
@@ -96,7 +97,7 @@ describe('SessionDetailPage — bloc « Précision »', () => {
     mock({ compareHasPrecision: true })
     const { container } = renderWithProviders(<SessionDetailPage />)
     const card = await screen.findByTestId('session-precision')
-    expect(rowIds(card)).toEqual(['total', 'br75', 'sidekick'])
+    expect(rowIds(card)).toEqual(['total', 'role:precision', 'role:sidearm'])
     expect(within(card).getByLabelText('Trier par')).toBeInTheDocument()
     const order = [...container.querySelectorAll<HTMLElement>('[data-testid="session-tools"], [data-testid="session-precision"]')]
     expect(order.at(-1)).toBe(card)
@@ -109,17 +110,23 @@ describe('SessionDetailPage — bloc « Précision »', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Comparer/i }))
     await waitFor(() => expect(sections(container, 'precision')).toHaveLength(2))
     const [left, right] = sections(container, 'precision')
-    expect(rowIds(left)).toEqual(['total', 'sidekick', 'br75', 'mk50'])
+    expect(rowIds(left)).toEqual(['total', 'role:precision', 'role:sidearm'])
     expect(rowIds(right)).toEqual(rowIds(left))
     expect(screen.getAllByLabelText('Trier par')).toHaveLength(1)
     expect(within(left).getByLabelText('Trier par')).toBeInTheDocument()
     expect(within(right).queryByLabelText('Trier par')).toBeNull()
-    expect(within(left).getByTestId('precision-row-mk50').dataset.off).toBe('not_in_session')
-    expect(within(right).getByTestId('precision-row-br75').dataset.off).toBe('not_in_session')
+    // Déplier un rôle dans une colonne le déplie dans l'autre ; l'arme absente d'une session est grisée.
+    fireEvent.click(within(right).getByTestId('precision-toggle-role:precision'))
+    const [openLeft, openRight] = sections(container, 'precision')
+    expect(rowIds(openLeft)).toEqual(['total', 'role:precision', 'br75', 'mk50', 'role:sidearm'])
+    expect(rowIds(openRight)).toEqual(rowIds(openLeft))
+    expect(within(openLeft).getByTestId('precision-row-mk50').dataset.off).toBe('not_in_session')
+    expect(within(openRight).getByTestId('precision-row-br75').dataset.off).toBe('not_in_session')
+    fireEvent.click(within(openLeft).getByTestId('precision-toggle-role:precision'))
 
     fireEvent.click(within(left).getByRole('button', { name: /Décroissant, passer en croissant/ }))
     const [left2, right2] = sections(container, 'precision')
-    const asc = ['total', 'mk50', 'br75', 'sidekick']
+    const asc = ['total', 'role:sidearm', 'role:precision']
     expect(rowIds(left2)).toEqual(asc)
     expect(rowIds(right2)).toEqual(asc)
   })

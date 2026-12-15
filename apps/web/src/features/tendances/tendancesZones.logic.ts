@@ -30,7 +30,7 @@ import {
   weaponRowLabels,
 } from './tendancesWeaponPrecision.logic'
 
-/** Clé de la ligne « Sans zone » dans l'API (les sept autres sont celles de `HitZoneKey`). */
+/** Clé de la ligne « Sans zone » dans l'API (les cinq autres sont celles de `HitZoneGroup`). */
 const NONE_ZONE = 'none'
 
 export interface ZonesGrid {
@@ -175,7 +175,7 @@ function playedByColumn(
   return played
 }
 
-/** La grille des huit lignes de zones ; `null` quand la carte ne se montre pas. */
+/** La grille des six lignes de zones ; `null` quand la carte ne se montre pas. */
 export function buildZonesGrid(
   zones: TrendsWeaponZones | null | undefined,
   months: readonly string[] | null | undefined,

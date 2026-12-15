@@ -8,7 +8,7 @@ import (
 	"levelup/go-api/internal/util/pointers"
 )
 
-// Indices des zones dans zoneVec ; l'ordre est celui de domain.PrecisionZoneKeys.
+// Indices des zones dans zoneVec ; l'ordre est celui des champs de domain.PrecisionZones.
 const (
 	zHead = iota
 	zChest
@@ -21,9 +21,24 @@ const (
 	zoneCount
 )
 
-// zoneVec porte des touches par zone, dans l'ordre de domain.PrecisionZoneKeys (la dernière case est
-// « sans zone »).
+// zoneVec porte des touches par zone, dans l'ordre des champs de domain.PrecisionZones (la dernière case
+// est « sans zone »).
 type zoneVec [zoneCount]float64
+
+// trendsZoneMembers donne, pour chaque ligne de domain.TrendsZoneKeys, les cases de zoneVec qu'elle
+// réunit : les deux bras, les deux jambes.
+var trendsZoneMembers = [len(domain.TrendsZoneKeys)][]int{
+	{zHead}, {zChest}, {zPelvis}, {zLeftArm, zRightArm}, {zLeftLeg, zRightLeg}, {zNone},
+}
+
+// group retourne les touches d'une ligne de domain.TrendsZoneKeys.
+func (v zoneVec) group(row int) float64 {
+	s := 0.0
+	for _, z := range trendsZoneMembers[row] {
+		s += v[z]
+	}
+	return s
+}
 
 // vecOf convertit les zones d'une ligne ; un terme négatif compte pour 0.
 func vecOf(z *domain.WeaponZoneHits) zoneVec {

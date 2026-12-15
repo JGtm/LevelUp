@@ -268,3 +268,11 @@ export function ShieldCheckIcon(props: LucideIconProps) {
     </LucideSvg>
   )
 }
+
+export function ChevronRightIcon(props: LucideIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="m9 18 6-6-6-6" />
+    </LucideSvg>
+  )
+}

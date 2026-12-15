@@ -5,12 +5,13 @@
  * `lib/accessibility/zoneRamp.ts`.
  *
  * La barre se lit sur les TIRS : le fond de la piste est le manqué, puis de gauche à droite la tête, le
- * torse, le bassin, le bras gauche, le bras droit, la jambe gauche, la jambe droite et « sans zone ».
+ * torse, le bassin, les bras, les jambes et « sans zone ».
  * Largeur d'un segment = précision × part de la zone. Zones inconnues ou arme sans aucune zone : un seul
  * segment gris de la largeur de la précision ; titre sans zones : un seul segment bleu.
  */
 import type { CSSProperties } from 'react'
 
+import { zoneGroupHits } from '@/components/hitzones/hitZones.logic'
 import type { PrecisionZones } from '@/components/hitzones/hitZones.types'
 import type { PrecisionLine } from '@/lib/api/types'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
@@ -44,6 +45,11 @@ export function precisionZoneView(line: PrecisionLine): PrecisionZoneView {
   return { state: 'known', zones, hits }
 }
 
+/** Touches d'un terme affiché : « sans zone », ou une zone du corps (bras réunis, jambes réunies). */
+function zoneHits(zones: PrecisionZones, kind: PrecisionZoneKey): number {
+  return kind === 'none' ? (zones.none ?? 0) : zoneGroupHits(zones, kind)
+}
+
 // ── Segments ────────────────────────────────────────────────────────────────
 
 /** Un segment : une zone, ou le segment unique gris (`unknown`) ou bleu (`hit`). */
@@ -67,7 +73,7 @@ export function precisionBarSegments(line: PrecisionLine): PrecisionBarSegment[]
   if (view.state !== 'known') return [{ kind: 'unknown', widthPct: accuracyPct, separator: false }]
   let drawn = 0
   return PRECISION_ZONE_ORDER.map((kind) => {
-    const hits = view.zones[kind] ?? 0
+    const hits = zoneHits(view.zones, kind)
     const widthPct = (accuracyPct * hits) / view.hits
     const segment: PrecisionBarSegment = { kind, widthPct, hits, separator: widthPct > 0 && drawn > 0 }
     drawn += widthPct
@@ -77,18 +83,16 @@ export function precisionBarSegments(line: PrecisionLine): PrecisionBarSegment[]
 
 // ── Remplissage ─────────────────────────────────────────────────────────────
 
-/** Remplissage d'un segment : un jeton `precision-*`, ou un palier de la rampe (hachuré : côté droit d'un membre). */
-export type PrecisionSegmentFill = { token: SemanticToken } | { step: ZoneStep; hatched: boolean }
+/** Remplissage d'un segment : un jeton `precision-*`, ou un palier de la rampe. */
+export type PrecisionSegmentFill = { token: SemanticToken } | { step: ZoneStep }
 
 /** Couleur de chaque segment (4.2) ; le manqué est la piste `bg-muted`. */
 export const PRECISION_SEGMENT_FILL: Record<PrecisionSegmentKind, PrecisionSegmentFill> = {
   head: { token: 'precision-head' },
-  chest: { step: 4, hatched: false },
-  pelvis: { step: 2, hatched: false },
-  left_arm: { step: 0, hatched: false },
-  right_arm: { step: 0, hatched: true },
-  left_leg: { step: 3, hatched: false },
-  right_leg: { step: 3, hatched: true },
+  chest: { step: 4 },
+  pelvis: { step: 2 },
+  arms: { step: 0 },
+  legs: { step: 3 },
   none: { token: 'precision-unknown' },
   unknown: { token: 'precision-unknown' },
   hit: { token: 'precision-body' },
@@ -100,19 +104,11 @@ export interface PrecisionPaint {
   theme: ZoneTheme
 }
 
-/** Bande des hachures : 3,3 px de teinte puis 2,7 px de fond de carte, à 135° (45 % de fond). */
-const HATCH_TINT_PX = 3.3
-const HATCH_PERIOD_PX = 6
-
-/** Style d'un segment : jeton ou rampe ; les hachures sont une image, le plein une couleur. */
+/** Style d'un segment : la couleur de son jeton ou de son palier de la rampe. */
 export function precisionFillStyle(kind: PrecisionSegmentKind, paint: PrecisionPaint): CSSProperties {
   const fill = PRECISION_SEGMENT_FILL[kind]
   if ('token' in fill) return { backgroundColor: tokenCssVar(fill.token) }
-  const color = zoneRampColor(paint.palette, paint.theme, fill.step)
-  if (!fill.hatched) return { backgroundColor: color }
-  return {
-    backgroundImage: `repeating-linear-gradient(135deg, ${color} 0 ${HATCH_TINT_PX}px, var(--card) ${HATCH_TINT_PX}px ${HATCH_PERIOD_PX}px)`,
-  }
+  return { backgroundColor: zoneRampColor(paint.palette, paint.theme, fill.step) }
 }
 
 /** Trait net de 2 px de la couleur de la carte entre deux segments. */
@@ -141,7 +137,7 @@ export function precisionCaption(line: PrecisionLine, locale: Locale): { dot: bo
 export type PrecisionLegendKey = PrecisionZoneKey | 'miss' | 'approx' | 'hit'
 
 /**
- * Entrées de la légende : les sept zones, « sans zone » et « manqué » ; plus « estimé » si une ligne est
+ * Entrées de la légende : les cinq zones, « sans zone » et « manqué » ; plus « estimé » si une ligne est
  * approximative. Titre sans zones : touché, manqué.
  */
 export function precisionLegendKeys(rows: readonly PrecisionRow[], zonesCapable: boolean): PrecisionLegendKey[] {
@@ -193,8 +189,8 @@ export function precisionBarAriaLabel(line: PrecisionLine, rowLines: readonly st
   const view = precisionZoneView(line)
   const parts = [...rowLines]
   if (view.state === 'known') {
-    const zones = PRECISION_ZONE_ORDER.filter((kind) => (view.zones[kind] ?? 0) > 0).map(
-      (kind) => `${t.zones[kind]} ${formatPct(clamp01((view.zones[kind] ?? 0) / view.hits), 0, locale)}`,
+    const zones = PRECISION_ZONE_ORDER.filter((kind) => zoneHits(view.zones, kind) > 0).map(
+      (kind) => `${t.zones[kind]} ${formatPct(clamp01(zoneHits(view.zones, kind) / view.hits), 0, locale)}`,
     )
     if (zones.length > 0) parts.push(t.ariaZones(zones.join(', ')))
   }

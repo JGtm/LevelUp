@@ -40,20 +40,16 @@ const UNAVAILABLE = withZones({ state: 'unavailable' }, { state: 'unavailable' }
 const NOZONE = withZones({ state: 'known', hits: 140, none: 140 })
 const PAINT = { palette: 'default', theme: 'light' } as const
 
-describe('Z13 — huit segments dans l’ordre, largeurs sur les tirs', () => {
+describe('Z13 — six segments dans l’ordre, largeurs sur les tirs', () => {
   const segs = precisionBarSegments(LINE)
 
-  it('tête, torse, bassin, bras gauche, bras droit, jambe gauche, jambe droite, sans zone', () => {
-    expect(segs.map((s) => s.kind)).toEqual([
-      'head',
-      'chest',
-      'pelvis',
-      'left_arm',
-      'right_arm',
-      'left_leg',
-      'right_leg',
-      'none',
-    ])
+  it('tête, torse, bassin, bras, jambes, sans zone', () => {
+    expect(segs.map((s) => s.kind)).toEqual(['head', 'chest', 'pelvis', 'arms', 'legs', 'none'])
+  })
+
+  it('les bras réunissent left_arm + right_arm, les jambes left_leg + right_leg', () => {
+    expect(segs[3].widthPct).toBeCloseTo((ACCURACY_PCT * (170 + 180)) / 2067, 6)
+    expect(segs[4].widthPct).toBeCloseTo((ACCURACY_PCT * (140 + 140)) / 2067, 6)
   })
 
   it('largeur = précision × part de la zone ; la somme égale la précision, le reste est le manqué', () => {
@@ -67,8 +63,8 @@ describe('Z13 — huit segments dans l’ordre, largeurs sur les tirs', () => {
   it('une zone absente vaut zéro et le trait net ne se pose qu’après un segment visible', () => {
     const partial = precisionBarSegments(withZones({ state: 'known', hits: 100, chest: 60, right_arm: 40 }))
     expect(partial.find((s) => s.kind === 'head')?.widthPct).toBe(0)
-    expect(partial.filter((s) => s.separator).map((s) => s.kind)).toEqual(['right_arm'])
-    expect(precisionBarSegments(LINE).map((s) => s.separator)).toEqual([false, true, true, true, true, true, true, true])
+    expect(partial.filter((s) => s.separator).map((s) => s.kind)).toEqual(['arms'])
+    expect(precisionBarSegments(LINE).map((s) => s.separator)).toEqual([false, true, true, true, true, true])
   })
 
   it('une précision hors de 0..1 ne déborde pas de la piste', () => {
@@ -77,15 +73,13 @@ describe('Z13 — huit segments dans l’ordre, largeurs sur les tirs', () => {
   })
 })
 
-describe('Z14 — couleurs par palier, hachures à droite', () => {
-  it('tête = jeton de tête ; torse 4, bassin 2, bras gauche 0, bras droit 0 hachuré, jambe gauche 3, jambe droite 3 hachurée', () => {
+describe('Z14 — couleurs par palier, sans hachures', () => {
+  it('tête = jeton de tête ; torse 4, bassin 2, bras 0, jambes 3', () => {
     expect(PRECISION_SEGMENT_FILL.head).toEqual({ token: 'precision-head' })
-    expect(PRECISION_SEGMENT_FILL.chest).toEqual({ step: 4, hatched: false })
-    expect(PRECISION_SEGMENT_FILL.pelvis).toEqual({ step: 2, hatched: false })
-    expect(PRECISION_SEGMENT_FILL.left_arm).toEqual({ step: 0, hatched: false })
-    expect(PRECISION_SEGMENT_FILL.right_arm).toEqual({ step: 0, hatched: true })
-    expect(PRECISION_SEGMENT_FILL.left_leg).toEqual({ step: 3, hatched: false })
-    expect(PRECISION_SEGMENT_FILL.right_leg).toEqual({ step: 3, hatched: true })
+    expect(PRECISION_SEGMENT_FILL.chest).toEqual({ step: 4 })
+    expect(PRECISION_SEGMENT_FILL.pelvis).toEqual({ step: 2 })
+    expect(PRECISION_SEGMENT_FILL.arms).toEqual({ step: 0 })
+    expect(PRECISION_SEGMENT_FILL.legs).toEqual({ step: 3 })
     expect(PRECISION_SEGMENT_FILL.none).toEqual({ token: 'precision-unknown' })
   })
 
@@ -97,12 +91,12 @@ describe('Z14 — couleurs par palier, hachures à droite', () => {
     })
   })
 
-  it('hachures à 135°, 45 % de fond de carte', () => {
-    const style = precisionFillStyle('right_leg', PAINT)
-    expect(style.backgroundColor).toBeUndefined()
-    expect(style.backgroundImage).toBe(
-      `repeating-linear-gradient(135deg, ${zoneRampColor('default', 'light', 3)} 0 3.3px, var(--card) 3.3px 6px)`,
-    )
+  it('aucun segment de zone n’est hachuré : une couleur pleine, jamais d’image de fond', () => {
+    for (const kind of ['head', 'chest', 'pelvis', 'arms', 'legs', 'none'] as const) {
+      const style = precisionFillStyle(kind, PAINT)
+      expect(style.backgroundColor).toBeDefined()
+      expect(style.backgroundImage).toBeUndefined()
+    }
   })
 })
 
@@ -149,17 +143,15 @@ describe('Z16 — petit texte', () => {
 describe('Z17 — légende', () => {
   const r = (line: PrecisionLine) => precisionLineRow(line, 'fr')
 
-  it('neuf entrées : sept zones, sans zone, manqué', () => {
+  it('sept entrées : cinq zones, sans zone, manqué', () => {
     const keys = precisionLegendKeys([r(LINE)], true)
-    expect(keys).toEqual(['head', 'chest', 'pelvis', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'none', 'miss'])
+    expect(keys).toEqual(['head', 'chest', 'pelvis', 'arms', 'legs', 'none', 'miss'])
     expect(keys.map((k) => precisionLegendLabel(k, 'fr'))).toEqual([
       'Tête',
       'Torse',
       'Bassin',
-      'Bras gauche',
-      'Bras droit',
-      'Jambe gauche',
-      'Jambe droite',
+      'Bras',
+      'Jambes',
       'Sans zone',
       'Manqué',
     ])
@@ -167,10 +159,8 @@ describe('Z17 — légende', () => {
       'Head',
       'Torso',
       'Pelvis',
-      'Left arm',
-      'Right arm',
-      'Left leg',
-      'Right leg',
+      'Arms',
+      'Legs',
       'No zone',
       'Missed',
     ])
@@ -186,11 +176,11 @@ describe('Z17 — légende', () => {
   it('« ≈ estimé » si une ligne est approximative ; une ligne grisée ne compte pas', () => {
     expect(precisionLegendKeys([r({ ...LINE, approximate: true })], true).at(-1)).toBe('approx')
     expect(precisionLegendLabel('approx', 'fr')).toBe('≈ estimé')
-    expect(precisionLegendKeys([r(LINE), precisionOffRow('x', 'X', 'film_incomplete')], true)).toHaveLength(9)
+    expect(precisionLegendKeys([r(LINE), precisionOffRow('x', 'X', 'film_incomplete')], true)).toHaveLength(7)
   })
 
   it('pastilles : celle de la zone ; ni « manqué » ni « estimé »', () => {
-    expect(precisionLegendSwatch('right_arm')).toBe('right_arm')
+    expect(precisionLegendSwatch('arms')).toBe('arms')
     expect(precisionLegendSwatch('miss')).toBeNull()
     expect(precisionLegendSwatch('approx')).toBeNull()
   })

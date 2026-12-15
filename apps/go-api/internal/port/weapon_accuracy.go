@@ -46,16 +46,17 @@ func (f WeaponAccuracyFilters) Validate() error {
 }
 
 // WeaponAccuracyMatchRow est une ligne par (match, joueur, arme) de la précision par arme : la ligne
-// d'entrée du calcul de analysis/weaponprecision (WeaponPrecisionRow), plus le libellé et la classe que
+// d'entrée du calcul de analysis/weaponprecision (WeaponPrecisionRow), plus le libellé, la classe et le rôle que
 // le dépôt résout au registre. WeaponID porte la clé de l'arme (clé du registre quand elle existe, sinon
 // l'identifiant du film en 0x + 16 chiffres) : les identifiants d'une même arme du registre sont déjà
 // réunis. Les lignes insuffisantes sont transmises (Sufficient faux) : le calcul s'en sert pour savoir
 // qu'un film existe sans les compter. Label est dans la langue de la requête, vide si l'arme n'a pas de
-// nom ; Class est la classe du registre, vide si l'arme n'y est pas.
+// nom ; Class et Role sont la classe et le rôle du registre, vides si l'arme n'y est pas.
 type WeaponAccuracyMatchRow struct {
 	domain.WeaponPrecisionRow
 	Label string
 	Class string
+	Role  string
 }
 
 // WeaponAccuracyRepository expose les loaders de la précision par arme.

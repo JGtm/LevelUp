@@ -1,17 +1,7 @@
-/** Clés du bloc « Précision » décomposé par zone : les huit termes d'une ligne de l'API (contrat de `lib/api/types.ts`). */
-import type { HitZoneKey } from '@/components/hitzones/spartanShape'
+/** Clés du bloc « Précision » décomposé par zone : les zones affichées d'une ligne, puis « sans zone ». */
+import { HIT_ZONE_GROUPS, type HitZoneGroup } from '@/components/hitzones/spartanShape'
 
-/** Les huit termes d'une ligne, dans l'ordre du contrat (3.1) : les sept zones du corps, puis « sans zone ». */
-export type PrecisionZoneKey = HitZoneKey | 'none'
+/** Les six termes affichés d'une ligne : les cinq zones du corps (bras réunis, jambes réunies), puis « sans zone ». */
+export type PrecisionZoneKey = HitZoneGroup | 'none'
 
-export const PRECISION_ZONE_ORDER: readonly PrecisionZoneKey[] = [
-  'head',
-  'chest',
-  'pelvis',
-  'left_arm',
-  'right_arm',
-  'left_leg',
-  'right_leg',
-  'none',
-]
-
+export const PRECISION_ZONE_ORDER: readonly PrecisionZoneKey[] = [...HIT_ZONE_GROUPS, 'none']

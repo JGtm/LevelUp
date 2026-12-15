@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/analysis/trends"
+	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
@@ -186,7 +187,7 @@ func TestPrecision_SansSource(t *testing.T) {
 		t.Error("Vue match, capacité absente : nil attendu")
 	}
 	ts := &TimeseriesService{titleSlug: "halo_infinite", gamertag: "GT", weaponAccuracyRepo: absent}
-	if ts.loadPrecisionSeries(ctx, precStatsRows(), "") != nil {
+	if ts.loadPrecisionSeries(ctx, precStatsRows(), weaponprecision.SeriesChoice{}) != nil {
 		t.Error("Séries, capacité absente : nil attendu")
 	}
 	tr := &TrendsService{titleSlug: "halo_infinite", playerXUID: precXUID, loc: time.UTC, weaponAccuracy: absent}
@@ -195,7 +196,7 @@ func TestPrecision_SansSource(t *testing.T) {
 	}
 }
 
-func TestSynthesisPrecision_PlafondDArmes(t *testing.T) {
+func TestSynthesisPrecision_ToutesLesArmes(t *testing.T) {
 	rows := make([]port.WeaponAccuracyMatchRow, 0, synthesisWeaponChartTopN+5)
 	for i := 0; i < synthesisWeaponChartTopN+5; i++ {
 		id := "0xW" + string(rune('A'+i))
@@ -204,8 +205,8 @@ func TestSynthesisPrecision_PlafondDArmes(t *testing.T) {
 	repo := &fakePrecisionRepo{rows: rows, counters: []domain.MatchShotCounter{precCounter("m1", 5000, 2000)}}
 	svc := &SynthesisService{titleSlug: "halo_5", gamertag: "GT", weaponAccuracyRepo: repo}
 	p := svc.loadPrecision(context.Background(), precCanonRows()[:1])
-	if p == nil || len(p.Weapons) != synthesisWeaponChartTopN {
-		t.Fatalf("armes plafonnées à %d, got %+v", synthesisWeaponChartTopN, p)
+	if p == nil || len(p.Weapons) != synthesisWeaponChartTopN+5 {
+		t.Fatalf("toutes les armes attendues (%d), got %+v", synthesisWeaponChartTopN+5, p)
 	}
 	if len(repo.filters.MatchIDs) != 1 || repo.filters.Gamertag != "GT" {
 		t.Errorf("filtre : %+v", repo.filters)
@@ -228,7 +229,7 @@ func TestTimeseriesPrecision_SerieDeLArmeChoisie(t *testing.T) {
 	svc := &TimeseriesService{titleSlug: "halo_5", gamertag: "GT", weaponAccuracyRepo: precRepo(false)}
 	ctx := context.Background()
 
-	all := svc.loadPrecisionSeries(ctx, precStatsRows(), "")
+	all := svc.loadPrecisionSeries(ctx, precStatsRows(), weaponprecision.SeriesChoice{})
 	if all == nil || len(all.Points) != 2 {
 		t.Fatalf("deux points attendus : %+v", all)
 	}
@@ -239,9 +240,42 @@ func TestTimeseriesPrecision_SerieDeLArmeChoisie(t *testing.T) {
 		t.Errorf("sélection vide = Toutes armes, got %q", all.SelectedWeaponID)
 	}
 
-	br := svc.loadPrecisionSeries(ctx, precStatsRows(), precBR75)
+	br := svc.loadPrecisionSeries(ctx, precStatsRows(), weaponprecision.SeriesChoice{WeaponID: precBR75})
 	if br == nil || br.SelectedWeaponID != precBR75 || len(br.Points) != 2 {
 		t.Fatalf("série du BR75 : %+v", br)
+	}
+}
+
+// Le rôle choisi donne la somme par match des armes de ce rôle ; l'arme prime sur le rôle.
+func TestTimeseriesPrecision_SerieDuRoleChoisi(t *testing.T) {
+	repo := precRepo(false)
+	for i := range repo.rows {
+		repo.rows[i].Role = "automatic"
+		if repo.rows[i].WeaponID == precMagnum {
+			repo.rows[i].Role = "sidearm"
+		}
+	}
+	svc := &TimeseriesService{titleSlug: "halo_5", gamertag: "GT", weaponAccuracyRepo: repo}
+	ctx := context.Background()
+
+	auto := svc.loadPrecisionSeries(ctx, precStatsRows(), weaponprecision.SeriesChoice{Role: "automatic"})
+	if auto == nil || auto.SelectedRole != "automatic" || len(auto.Points) != 2 || auto.Points[0].Shots != 100 {
+		t.Fatalf("série du rôle automatic : %+v", auto)
+	}
+	if len(auto.Roles) != 2 || auto.Roles[0] != "automatic" || auto.Roles[1] != "sidearm" {
+		t.Errorf("rôles de la liste : %v", auto.Roles)
+	}
+	side := svc.loadPrecisionSeries(ctx, precStatsRows(), weaponprecision.SeriesChoice{Role: "sidearm"})
+	if side == nil || len(side.Points) != 1 || side.Points[0].Shots != 50 {
+		t.Errorf("série du rôle sidearm : %+v", side)
+	}
+	none := svc.loadPrecisionSeries(ctx, precStatsRows(), weaponprecision.SeriesChoice{Role: "inconnu"})
+	if none == nil || len(none.Points) != 0 {
+		t.Errorf("rôle inconnu : série vide attendue, got %+v", none)
+	}
+	both := svc.loadPrecisionSeries(ctx, precStatsRows(), weaponprecision.SeriesChoice{WeaponID: precBR75, Role: "sidearm"})
+	if both == nil || both.SelectedRole != "" || both.SelectedWeaponID != precBR75 {
+		t.Errorf("l'arme prime : %+v", both)
 	}
 }
 
@@ -293,7 +327,7 @@ func TestTrendsZones_ArmeDemandeeEtListe(t *testing.T) {
 	if repo.calls != 1 {
 		t.Errorf("un seul chargement attendu, got %d", repo.calls)
 	}
-	if z == nil || z.SelectedWeaponID != precBR75 || z.State != domain.PrecisionZonesKnown || len(z.Rows) != len(domain.PrecisionZoneKeys) {
+	if z == nil || z.SelectedWeaponID != precBR75 || z.State != domain.PrecisionZonesKnown || len(z.Rows) != len(domain.TrendsZoneKeys) {
 		t.Fatalf("zones du BR75 : %+v", z)
 	}
 	if len(z.Weapons) < 2 || z.Weapons[0].WeaponID != "" || z.Weapons[0].Label != allWeaponsLabel(i18n.Default) {
@@ -322,7 +356,7 @@ func TestPrecision_LibellesDeLaLangueDeLaRequete(t *testing.T) {
 			t.Errorf("%s : Sessions, libellé %+v, attendu %q", loc, e.Precision, want)
 		}
 		ts := &TimeseriesService{titleSlug: "halo_5", gamertag: "GT", weaponAccuracyRepo: precRepo(false)}
-		if s := ts.loadPrecisionSeries(ctx, precStatsRows(), ""); s == nil || s.Weapons[0].Label != want {
+		if s := ts.loadPrecisionSeries(ctx, precStatsRows(), weaponprecision.SeriesChoice{}); s == nil || s.Weapons[0].Label != want {
 			t.Errorf("%s : Séries, libellé %+v, attendu %q", loc, s, want)
 		}
 		repo := &fakePrecisionRepo{}
@@ -340,7 +374,7 @@ func TestPrecision_LibellesDeLaLangueDeLaRequete(t *testing.T) {
 	}
 }
 
-// D-5 : Sessions sert une ligne par arme, sans plafond (D-13 ne plafonne que la Synthèse).
+// D-5 : Sessions sert une ligne par arme, sans plafond.
 func TestSessionPrecision_SansPlafondDArmes(t *testing.T) {
 	n := synthesisWeaponChartTopN + 5
 	rows := make([]port.WeaponAccuracyMatchRow, 0, n)

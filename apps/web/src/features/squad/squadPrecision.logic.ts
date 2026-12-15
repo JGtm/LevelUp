@@ -1,40 +1,17 @@
 /**
- * Logique du bloc « Précision » d'Escouade (plan de l'affichage de la précision, 4.5) : une ligne par
- * joueur, rangée dans l'ordre de l'escouade ; l'arme choisie dans la liste décide de la ligne de chacun.
- *
- * Aucune ligne « Toutes armes » ici : chaque joueur porte la sienne (`block.total`) quand le choix est
- * « Toutes armes ». Pour une arme choisie, un joueur sans cette arme est grisé : « film incomplet » si
- * son détail par arme n'est pas lu en entier, « arme non utilisée » sinon.
+ * Logique du bloc « Précision » d'Escouade (plan de l'affichage de la précision, 4.5) : une fiche par joueur,
+ * rangée dans l'ordre de l'escouade ; les lignes par rôle sont alignées entre les fiches.
  */
 import { periodContextLabel } from '@/components/shell/_filter_pills/periodLabel'
 import type { Locale } from '@/lib/i18n/locale'
 import type { SquadPrecision, SquadPrecisionPlayer } from '@/lib/api/types'
 import {
-  matchesLabel,
-  precisionLineRow,
-  precisionOffRow,
+  precisionRowsFromBlock,
+  type PrecisionLineRow,
   type PrecisionRow,
+  type PrecisionSort,
 } from '@/components/precision/precisionBlock.logic'
-
-/** Valeur de la liste « Arme » pour « Toutes armes » (identifiant vide de l'API). */
-export const ALL_WEAPONS_ID = ''
-
-export interface SquadWeaponOption {
-  id: string
-  label: string
-}
-
-/** Les choix de la liste « Arme » : « Toutes armes » d'abord, puis les armes dans l'ordre de l'API (tirs). */
-export function squadWeaponOptions(precision: SquadPrecision | null | undefined): SquadWeaponOption[] {
-  const options = (precision?.weapons ?? []).map((w) => ({ id: w.weapon_id ?? ALL_WEAPONS_ID, label: w.label }))
-  const seen = new Set<string>()
-  return options.filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true)))
-}
-
-/** Le choix existe encore dans la liste ; sinon retour sur « Toutes armes » (l'escouade ou la période a changé). */
-export function resolveWeaponChoice(options: readonly SquadWeaponOption[], choice: string): string {
-  return options.some((o) => o.id === choice) ? choice : ALL_WEAPONS_ID
-}
+import { precisionRoleRows } from '@/components/precision/precisionRoles.logic'
 
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
@@ -54,23 +31,35 @@ export function orderSquadPrecisionPlayers(
     .map(({ p }) => p)
 }
 
-/** Les lignes du bloc : une par joueur. */
-export function squadPrecisionRows(
+export interface SquadPrecisionColumn {
+  gamertag: string
+  /** « Toutes armes » du joueur, « N matchs · X tirs » dessous. */
+  total: PrecisionLineRow
+  /** Les lignes par rôle, alignées avec celles des autres joueurs. */
+  rows: PrecisionRow[]
+}
+
+/**
+ * Une fiche par joueur, dans l'ordre de l'escouade : « Toutes armes » puis les lignes par rôle d'arme, les mêmes rôles
+ * et les mêmes armes sur la même ligne de chaque fiche (ordre du premier joueur sous le tri choisi), grisées là où un
+ * joueur n'a pas utilisé le rôle ou l'arme (« film incomplet » si son détail par arme n'est pas lu).
+ */
+export function squadPrecisionColumns(
   precision: SquadPrecision | null | undefined,
-  weaponId: string,
   order: readonly string[],
-  locale: Locale,
-): PrecisionRow[] {
-  return orderSquadPrecisionPlayers(precision?.players, order).map((player) => {
-    const block = player.block
-    const sub = matchesLabel(player.match_count, locale)
-    const opts = { key: player.gamertag, label: player.gamertag, sub }
-    if (weaponId === ALL_WEAPONS_ID) return precisionLineRow(block.total, locale, opts)
-    const line = (block.weapons ?? []).find((w) => (w.weapon_id ?? ALL_WEAPONS_ID) === weaponId)
-    if (line) return precisionLineRow(line, locale, opts)
-    const reason = block.detail === 'available' ? 'weapon_unused' : 'film_incomplete'
-    return precisionOffRow(player.gamertag, player.gamertag, reason, sub)
-  })
+  options: { sort: PrecisionSort; expanded: ReadonlySet<string>; locale: Locale },
+): SquadPrecisionColumn[] {
+  const players = orderSquadPrecisionPlayers(precision?.players, order)
+  const { sort, expanded, locale } = options
+  const rows = precisionRoleRows(
+    players.map((p) => p.block),
+    { sort, expanded, locale, absent: 'weapon_unused' },
+  )
+  return players.map((player, i) => ({
+    gamertag: player.gamertag,
+    total: precisionRowsFromBlock(player.block, sort, locale, { totalWithMatches: true }).total,
+    rows: rows[i],
+  }))
 }
 
 /** La part des têtes existe pour le titre : au moins un joueur la porte (Halo Infinite). */

@@ -1,5 +1,5 @@
 /**
- * Tests de la carte « Zones touchées » de Tendances : huit lignes, colonnes, liste « Arme », cases vides,
+ * Tests de la carte « Zones touchées » de Tendances : six lignes, colonnes, liste « Arme », cases vides,
  * message « zones inconnues », légende, absence (Escouade, titre sans zones), largeur étroite, et le clic sur
  * la ligne d'une arme de « Précision par arme ». ECharts est simulé : le double expose l'option reçue et
  * les événements posés, que le test déclenche comme le ferait un clic sur l'étiquette d'un axe.
@@ -61,11 +61,11 @@ describe('Z24 : carte « Zones touchées »', () => {
     expect(screen.getByText('Last 12 months')).toBeInTheDocument()
   })
 
-  it('huit lignes, douze mois, un espace, quatre horizons', () => {
+  it('six lignes, douze mois, un espace, quatre horizons', () => {
     renderZones()
     const opt = optionIn('tendances-zones')
     expect(opt.yAxis.data).toEqual([
-      'Tête', 'Torse', 'Bassin', 'Bras gauche', 'Bras droit', 'Jambe gauche', 'Jambe droite', 'Sans zone',
+      'Tête', 'Torse', 'Bassin', 'Bras', 'Jambes', 'Sans zone',
     ])
     expect(opt.xAxis.data).toHaveLength(17)
     expect(opt.xAxis.data.slice(12)).toEqual([' ', '365 j', '90 j', '30 j', '7 j'])

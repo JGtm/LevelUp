@@ -41,23 +41,22 @@ const (
 	PrecisionZonesUnavailable PrecisionZoneState = "unavailable"
 )
 
-// Clés des zones touchées, dans l'ordre des colonnes, du JSON, de la légende et de la grille.
-// PrecisionZoneNone désigne les touches dont le film ne donne pas la zone.
+// Clés des zones affichées, dans l'ordre de la légende et de la grille. Les deux bras n'en font qu'une,
+// les deux jambes aussi : gauche et droite sont celles de la cible et dépendent de son orientation au
+// moment du tir, pas de la visée. PrecisionZoneNone désigne les touches dont le film ne donne pas la zone.
 const (
-	PrecisionZoneHead     = "head"
-	PrecisionZoneChest    = "chest"
-	PrecisionZonePelvis   = "pelvis"
-	PrecisionZoneLeftArm  = "left_arm"
-	PrecisionZoneRightArm = "right_arm"
-	PrecisionZoneLeftLeg  = "left_leg"
-	PrecisionZoneRightLeg = "right_leg"
-	PrecisionZoneNone     = "none"
+	PrecisionZoneHead   = "head"
+	PrecisionZoneChest  = "chest"
+	PrecisionZonePelvis = "pelvis"
+	PrecisionZoneArms   = "arms"
+	PrecisionZoneLegs   = "legs"
+	PrecisionZoneNone   = "none"
 )
 
-// PrecisionZoneKeys liste les huit zones dans leur ordre d'affichage.
-var PrecisionZoneKeys = [8]string{
-	PrecisionZoneHead, PrecisionZoneChest, PrecisionZonePelvis, PrecisionZoneLeftArm,
-	PrecisionZoneRightArm, PrecisionZoneLeftLeg, PrecisionZoneRightLeg, PrecisionZoneNone,
+// TrendsZoneKeys liste les six lignes de la carte « Zones touchées » de Tendances, dans leur ordre.
+var TrendsZoneKeys = [6]string{
+	PrecisionZoneHead, PrecisionZoneChest, PrecisionZonePelvis, PrecisionZoneArms,
+	PrecisionZoneLegs, PrecisionZoneNone,
 }
 
 // PrecisionZones porte les touches par zone d'une ligne, sur les matchs aux zones connues, après le
@@ -93,7 +92,11 @@ type PrecisionLine struct {
 	Shots int64   `json:"shots"`
 	Hits  float64 `json:"hits"` // peut être fractionnaire (parts estimées du décodeur)
 	// Accuracy : touches / tirs, 0..1 (ADR 0006).
-	Accuracy    float64        `json:"accuracy"`
+	Accuracy float64 `json:"accuracy"`
+	// WeaponClass et WeaponRole : classe et rôle de l'arme au registre des armes, en clés (shoulder, automatic...) ;
+	// le web en tire les libellés. Vides pour « Toutes armes » et pour une arme hors registre.
+	WeaponClass string         `json:"weapon_class,omitempty"`
+	WeaponRole  string         `json:"weapon_role,omitempty"`
 	Approximate bool           `json:"approximate,omitempty"`
 	Head        PrecisionHead  `json:"head"`
 	Zones       PrecisionZones `json:"zones"`
@@ -171,12 +174,18 @@ type PrecisionSeriesPoint struct {
 	BaseHits *float64 `json:"base_hits,omitempty"`
 }
 
-// PrecisionSeries est la réponse « précision » des Séries temporelles : la liste des armes et la série
-// d'une seule ligne (« Toutes armes » quand SelectedWeaponID est vide).
+// PrecisionSeries est la réponse « précision » des Séries temporelles : la liste des armes, la liste des
+// rôles et la série d'une seule ligne : une arme (SelectedWeaponID), un rôle (SelectedRole, somme des armes
+// de la liste qui ont ce rôle) ou « Toutes armes » quand les deux sont vides. Si la requête donne une arme
+// et un rôle, l'arme prime et SelectedRole est vide.
 type PrecisionSeries struct {
-	Weapons          []PrecisionSeriesWeapon `json:"weapons"`
-	SelectedWeaponID string                  `json:"selected_weapon_id"`
-	Points           []PrecisionSeriesPoint  `json:"points"`
+	Weapons []PrecisionSeriesWeapon `json:"weapons"`
+	// Roles : clés des rôles des armes de la liste, dans l'ordre fixe precision, automatic, sniper, shotgun,
+	// sidearm, power, special, puis les autres par ordre alphabétique ; le web écrit les libellés.
+	Roles            []string               `json:"roles"`
+	SelectedWeaponID string                 `json:"selected_weapon_id"`
+	SelectedRole     string                 `json:"selected_role"`
+	Points           []PrecisionSeriesPoint `json:"points"`
 }
 
 // TrendsWeaponMonthCell est une case de mois de la carte « Précision par arme » de Tendances.
@@ -224,7 +233,7 @@ type TrendsZonesWeapon struct {
 	Label    string `json:"label"`
 }
 
-// TrendsZoneRow est la ligne d'une zone (clé de PrecisionZoneKeys) : la case porte la part de la zone
+// TrendsZoneRow est la ligne d'une zone (clé de TrendsZoneKeys) : la case porte la part de la zone
 // dans les touches des matchs aux zones connues de la période (Hits = touches de la zone).
 type TrendsZoneRow struct {
 	Zone  string            `json:"zone"`

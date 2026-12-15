@@ -179,3 +179,18 @@ func TestTrendsZones_TitreSansZones(t *testing.T) {
 		t.Errorf("titre sans zones : carte absente attendue, got %+v", z)
 	}
 }
+
+// Classe et rôle de la ligne du dépôt arrivent sur la ligne d'arme du bloc, pas sur « Toutes armes ».
+func TestLoad_ClasseEtRoleJusquAuBloc(t *testing.T) {
+	ctx := context.Background()
+	r := row("m1", "x1", "0xBR75", "BR75", domain.FragClassShoulder, 100, 40, nil)
+	r.Role = "precision"
+	d := Load(ctx, &fakeRepo{rows: []port.WeaponAccuracyMatchRow{r}}, scope())
+	b := d.Block(ctx, "x1", matches(), BlockOptions{})
+	if len(b.Weapons) != 1 || b.Weapons[0].WeaponClass != domain.FragClassShoulder || b.Weapons[0].WeaponRole != "precision" {
+		t.Fatalf("classe et rôle attendus sur l'arme : %+v", b.Weapons)
+	}
+	if b.Total.WeaponClass != "" || b.Total.WeaponRole != "" {
+		t.Errorf("« Toutes armes » sans classe ni rôle : %+v", b.Total)
+	}
+}

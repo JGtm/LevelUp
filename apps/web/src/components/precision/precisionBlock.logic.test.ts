@@ -15,6 +15,7 @@ import {
   matchesShotsLabel,
   precisionGridClass,
   precisionInfoText,
+  precisionLineKey,
   precisionLineRow,
   precisionNoticeText,
   precisionOffRow,
@@ -293,5 +294,15 @@ describe('cadre pointillé du match (4.2)', () => {
     expect(precisionNoticeText('incomplete', 'en')).toMatch(/^This match’s film is incomplete/)
     expect(precisionNoticeText('unread', 'en')).toMatch(/^This match’s film has not been read/)
     expect(precisionNoticeText('available', 'fr')).toBeNull()
+  })
+})
+
+describe('precisionLineKey', () => {
+  it('identifiant de l’arme, à défaut (absent ou vide) le libellé', () => {
+    const base = { label: 'Arme', shots: 1 } as PrecisionLine
+    expect(precisionLineKey({ ...base, weapon_id: 'br75' })).toBe('br75')
+    expect(precisionLineKey({ ...base, weapon_id: '' })).toBe('Arme')
+    expect(precisionLineKey({ ...base, weapon_id: undefined })).toBe('Arme')
+    expect(precisionLineRow({ ...base, weapon_id: '' }, 'fr').key).toBe('Arme')
   })
 })

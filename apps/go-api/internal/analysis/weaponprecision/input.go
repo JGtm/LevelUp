@@ -27,6 +27,8 @@ type Input struct {
 	// Label résout le libellé d'une arme dans la langue de la requête ; false écarte l'arme (sans
 	// libellé, ou classe sans précision). nil = l'identifiant sert de libellé.
 	Label func(weaponID string) (string, bool)
+	// Kind résout la classe et le rôle d'une arme au registre (clés, vides si inconnus). nil = vides.
+	Kind func(weaponID string) (class, role string)
 }
 
 // weaponCell est le cumul d'une arme sur un match, touches déjà plafonnées.
@@ -157,6 +159,32 @@ func (md *matchData) zoneSum(weaponID string) zoneVec {
 	}
 	for _, id := range md.ids {
 		if c := md.weapons[id]; c.zoned {
+			v = v.plus(c.zones)
+		}
+	}
+	return v
+}
+
+// sumWeapons retourne les tirs et les touches du match pour les armes de l'ensemble.
+func (md *matchData) sumWeapons(set map[string]bool) (shots int64, hits float64) {
+	for _, id := range md.ids {
+		if c := md.weapons[id]; set[id] {
+			shots += c.shots
+			hits += c.hits
+		}
+	}
+	return shots, hits
+}
+
+// zoneSumOf retourne les touches par zone du match pour les armes de l'ensemble, sur les seules lignes à
+// zones ; zéro si le match n'a pas ses zones connues.
+func (md *matchData) zoneSumOf(set map[string]bool) zoneVec {
+	var v zoneVec
+	if !md.zonesKnown {
+		return v
+	}
+	for _, id := range md.ids {
+		if c := md.weapons[id]; set[id] && c.zoned {
 			v = v.plus(c.zones)
 		}
 	}

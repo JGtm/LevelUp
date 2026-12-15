@@ -1081,7 +1081,6 @@ export type SquadWeaponTools = components['schemas']['SquadWeaponTools']
  *  bloc par joueur sur les matchs partagés. Absent pour un titre sans précision par arme. */
 export type SquadPrecision = components['schemas']['SquadPrecision']
 export type SquadPrecisionPlayer = components['schemas']['SquadPrecisionPlayer']
-export type SquadPrecisionWeapon = components['schemas']['SquadPrecisionWeapon']
 
 /** Breakdown mécaniques natives Halo 5 par coéquipier (barres empilées, Escouade). */
 export type SquadKillMechanics = components['schemas']['SquadKillMechanics']
@@ -1311,7 +1310,7 @@ export type TrendsWeaponRow = components['schemas']['TrendsWeaponRow']
 export type TrendsWeaponCells = components['schemas']['TrendsWeaponCells']
 export type TrendsWeaponMonthCell = components['schemas']['TrendsWeaponMonthCell']
 export type TrendsWeaponHorizonCell = components['schemas']['TrendsWeaponHorizonCell']
-// Carte « Zones touchées » de Tendances (vue Solo, titre à zones) : huit lignes de zone, une arme à la fois.
+// Carte « Zones touchées » de Tendances (vue Solo, titre à zones) : six lignes de zone (bras réunis, jambes réunies), une arme à la fois.
 export type TrendsWeaponZones = components['schemas']['TrendsWeaponZones']
 export type TrendsZoneRow = components['schemas']['TrendsZoneRow']
 export type TrendsZonesWeapon = components['schemas']['TrendsZonesWeapon']
@@ -1653,6 +1652,9 @@ export interface TimeseriesQueryRequest {
   /** Clé de l'arme dont la série de précision est servie (`weapon_id` de `precision_series.weapons`) ;
    *  absente ou vide = « Toutes armes ». */
   precision_weapon?: string
+  /** Clé du rôle (`precision_series.roles`) dont la série de précision est servie : somme par match des armes
+   *  de ce rôle. Avec `precision_weapon`, l'arme prime et le rôle est ignoré. */
+  precision_role?: string
 }
 
 /** RankDelta — delta de skill rating sur le scope. Miroir Go domain.RankDelta.

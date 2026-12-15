@@ -570,8 +570,8 @@ fr = "12 derniers mois"
 en = "Last 12 months"
 
 [tendances.weapons.info]
-fr = "Une ligne par arme (les plus tirées sur {days} jours), sur les douze derniers mois puis sur les 365, 90, 30 et 7 derniers jours. La couleur mesure l'écart avec la moyenne des mois de la ligne ; le nombre est la valeur. Un mois compte à partir de {min} matchs avec l'arme. Les têtes sont comptées sur les touches des matchs dont le film donne les zones."
-en = "One row per weapon (the most fired over {days} days), over the last twelve months and then over the last 365, 90, 30 and 7 days. The color shows the gap with the average of the row's months; the number is the value. A month counts from {min} matches with the weapon. Headshots are counted on the hits of matches whose film gives the zones."
+fr = "Une ligne par arme tirée sur {days} jours, de la plus tirée à la moins tirée, sur les douze derniers mois puis sur les 365, 90, 30 et 7 derniers jours. La couleur mesure l'écart avec la moyenne des mois de la ligne ; le nombre est la valeur. Un mois compte à partir de {min} matchs avec l'arme. Les têtes sont comptées sur les touches des matchs dont le film donne les zones."
+en = "One row per weapon fired over {days} days, from the most to the least fired, over the last twelve months and then over the last 365, 90, 30 and 7 days. The color shows the gap with the average of the row's months; the number is the value. A month counts from {min} matches with the weapon. Headshots are counted on the hits of matches whose film gives the zones."
 
 [tendances.weapons.group_accuracy]
 fr = "Précision"
@@ -620,6 +620,10 @@ en = "Before: {value}"
 [tendances.weapons.tip_unused]
 fr = "Arme non utilisée"
 en = "Weapon not used"
+
+[tendances.weapons.others]
+fr = "Autres armes ({n})"
+en = "Other weapons ({n})"
 
 [tendances.weapons.tip_not_enough]
 fr = "Pas assez de matchs ({n} sur {min})"

@@ -85,10 +85,16 @@ func TestWeaponAccuracyRepo_ByMatch_ReunitLesIdentifiantsEtSommeLesZones(t *test
 	if b.Shots != 40 || b.Hits != 20.25 || !b.Sufficient || b.Label != "Bandit EVO" {
 		t.Errorf("Bandit mf1 = %+v, attendu 40 tirs, 20,25 touches, suffisant, libellé résolu", b)
 	}
+	if b.Class != domain.FragClassShoulder || b.Role != "precision" {
+		t.Errorf("classe et rôle du Bandit = %q / %q, attendu shoulder / precision (registre)", b.Class, b.Role)
+	}
 	if z := b.Zones; z == nil || z.Head != 5 || z.Chest != 3 || z.LeftArm != 12 || z.Unknown != 0.25 {
 		t.Errorf("zones du Bandit mf1 = %+v, attendu tête 5, torse 3, bras gauche 12, sans zone 0,25", z)
 	}
 	br := by[k{"mf1", "0x1234567890ABCDEF"}]
+	if br.Class != "" || br.Role != "" {
+		t.Errorf("arme hors registre : classe et rôle vides attendus, got %q / %q", br.Class, br.Role)
+	}
 	if br.Shots != 20 || br.Label != "" || br.Zones != nil {
 		t.Errorf("Arme hors registre mf1 = %+v, attendu 20 tirs, sans libellé (hors registre)", br)
 	}

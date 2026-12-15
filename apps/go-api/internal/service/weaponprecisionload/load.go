@@ -35,7 +35,7 @@ type Data struct {
 	rows           []domain.WeaponPrecisionRow
 	counters       []domain.MatchShotCounter
 	zonesAvailable bool
-	labels         map[string]string
+	weapons        map[string]weaponInfo
 	filterXUIDs    []string
 }
 
@@ -59,7 +59,7 @@ func Load(ctx context.Context, repo port.WeaponAccuracyRepository, sc Scope) *Da
 		logLoadFailure(ctx, sc, "weapon accuracy", err)
 		return nil
 	}
-	d := &Data{filterXUIDs: sc.Filter.XUIDs, labels: map[string]string{}}
+	d := &Data{filterXUIDs: sc.Filter.XUIDs, weapons: map[string]weaponInfo{}}
 	d.addRows(rows)
 	counters, err := repo.LoadMatchShotCounters(ctx, sc.Slug, sc.Filter)
 	if err != nil {
@@ -80,14 +80,17 @@ func logLoadFailure(ctx context.Context, sc Scope, what string, err error) {
 		"title", sc.Slug, "match_count", len(sc.Filter.MatchIDs), "err", err)
 }
 
-// addRows range les lignes du dépôt et retient le libellé des armes servables : un libellé résolu et une
+// weaponInfo est ce que le chargement retient d'une arme servable : libellé, classe et rôle du registre.
+type weaponInfo struct{ label, class, role string }
+
+// addRows range les lignes du dépôt et retient le libellé, la classe et le rôle des armes servables : un libellé résolu et une
 // classe à précision pertinente (grenade, mêlée, capacités et véhicules sont écartés).
 func (d *Data) addRows(rows []port.WeaponAccuracyMatchRow) {
 	d.rows = make([]domain.WeaponPrecisionRow, 0, len(rows))
 	for _, r := range rows {
 		d.rows = append(d.rows, r.WeaponPrecisionRow)
 		if r.Label != "" && domain.WeaponClassHasAccuracy(r.Class) {
-			d.labels[r.WeaponID] = r.Label
+			d.weapons[r.WeaponID] = weaponInfo{label: r.Label, class: r.Class, role: r.Role}
 		}
 	}
 }
@@ -105,8 +108,12 @@ func (d *Data) Input(xuid string, matches []weaponprecision.ScopeMatch) weaponpr
 		Counters:       d.counters,
 		ZonesAvailable: d.zonesAvailable,
 		Label: func(id string) (string, bool) {
-			l, ok := d.labels[id]
-			return l, ok
+			w, ok := d.weapons[id]
+			return w.label, ok
+		},
+		Kind: func(id string) (string, string) {
+			w := d.weapons[id]
+			return w.class, w.role
 		},
 	}
 }

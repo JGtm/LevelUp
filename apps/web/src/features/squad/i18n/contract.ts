@@ -341,11 +341,6 @@ export interface SquadText {
     /** Infobulle d'une barre : compte de frags et part du total du joueur (en %, déjà arrondie). */
     killsShare: (kills: number, sharePct: number) => string
   }
-  /** Bloc « Précision » par joueur (contexte et liste « Arme » ; le reste vient du composant partagé). */
-  precision: {
-    /** Libellé accessible de la liste « Arme ». */
-    weaponListLabel: string
-  }
   killMechanics: {
     title: string
     labels: { assassination: string; ground_pound: string; shoulder_bash: string }

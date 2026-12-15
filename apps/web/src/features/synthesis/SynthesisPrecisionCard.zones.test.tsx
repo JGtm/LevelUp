@@ -62,7 +62,7 @@ describe('Z20 — deux cartes liées', () => {
 
   it('changer d’arme retire la zone épinglée', () => {
     show(ZONED_BLOCK)
-    fireEvent.click(document.querySelector('path[data-zone="head"]')!)
+    fireEvent.click(document.querySelector('g[data-zone="head"]')!)
     expect(screen.getByTestId('hit-zones-pinned').textContent).toContain('Tête')
     fireEvent.click(screen.getByTestId('precision-row-needler'))
     expect(screen.getByTestId('hit-zones-pinned').textContent).toBe('')

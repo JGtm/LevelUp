@@ -6,7 +6,16 @@ import { describe, expect, it } from 'vitest'
 
 import type { PrecisionSeries, PrecisionSeriesPoint } from '@/lib/api/types'
 
-import { buildPrecisionSeriesView, effectivePrecisionWeapon } from './precisionSeries.logic'
+import { precisionRoleLabel } from '@/components/precision/precisionClass.logic'
+
+import {
+  buildPrecisionSeriesView,
+  effectivePrecisionChoice,
+  effectivePrecisionWeapon,
+  pickableWeapons,
+  precisionChipOptions,
+  pressedChip,
+} from './precisionSeries.logic'
 
 /** Espace insécable que `Intl` place avant « % » en français. */
 const PS = '\u00a0'
@@ -23,7 +32,9 @@ function series(o: Partial<PrecisionSeries> = {}): PrecisionSeries {
       { weapon_id: 'br75', label: 'BR75', head_state: 'known' },
       { weapon_id: 'sidekick', label: 'Sidekick', head_state: 'known' },
     ],
+    roles: ['automatic'],
     selected_weapon_id: '',
+    selected_role: '',
     points: [point(), point({ match_id: 'm2', shots: 100, hits: 40, head_hits: undefined, base_hits: undefined })],
     ...o,
   }
@@ -164,5 +175,40 @@ describe('effectivePrecisionWeapon', () => {
   })
   it('retombe sur « Toutes armes » quand les filtres l ont retiree de la liste', () => {
     expect(effectivePrecisionWeapon('mg50', weapons)).toBe('')
+  })
+})
+
+describe('choix de la ligne : arme, rôle ou « Toutes armes »', () => {
+  const s = series()
+  const roles = ['automatic', 'sniper']
+
+  it('garde l’arme, sinon le rôle, sinon « Toutes armes »', () => {
+    expect(effectivePrecisionChoice({ weaponId: 'br75', role: 'sniper' }, s.weapons, roles)).toEqual({ weaponId: 'br75', role: '' })
+    expect(effectivePrecisionChoice({ weaponId: '', role: 'sniper' }, s.weapons, roles)).toEqual({ weaponId: '', role: 'sniper' })
+    expect(effectivePrecisionChoice({ weaponId: 'gone', role: 'gone' }, s.weapons, roles)).toEqual({ weaponId: '', role: '' })
+    expect(effectivePrecisionChoice({ weaponId: '', role: 'sniper' }, s.weapons, null)).toEqual({ weaponId: '', role: '' })
+  })
+
+  it('puces : « Toutes armes » puis les rôles ; pressée = rôle, ou aucune quand une arme est choisie', () => {
+    const o = precisionChipOptions('Toutes armes', roles, 'fr')
+    expect(o.map((x) => [x.value, x.label])).toEqual([['', 'Toutes armes'], ['automatic', 'Automatique'], ['sniper', 'Sniper']])
+    expect(pressedChip({ weaponId: '', role: '' })).toBe('')
+    expect(pressedChip({ weaponId: '', role: 'sniper' })).toBe('sniper')
+    expect(o.map((x) => x.value)).not.toContain(pressedChip({ weaponId: 'br75', role: '' }))
+  })
+
+  it('un rôle hors manifeste s’écrit tel quel, jamais en clé brute', () => {
+    expect(precisionRoleLabel('zeta', 'fr')).toBe('zeta')
+    expect(precisionRoleLabel('sidearm', 'en')).toBe('Sidearm')
+  })
+
+  it('la liste d’armes ne reprend pas « Toutes armes »', () => {
+    expect(pickableWeapons(s.weapons).map((w) => w.weapon_id)).toEqual(['br75', 'sidekick'])
+  })
+
+  it('rôle sans tir : texte du rôle', () => {
+    const v = buildPrecisionSeriesView(series({ selected_role: 'sniper', points: [] }), 'en')
+    expect(v.kind).toBe('unused')
+    expect(v.message).toBe('No shots with this role in this period.')
   })
 })

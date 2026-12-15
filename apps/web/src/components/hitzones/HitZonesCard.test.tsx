@@ -26,7 +26,7 @@ const UNKNOWN: PrecisionZones = { state: 'unknown' }
 function card(props: Partial<HitZonesCardProps> = {}) {
   return <HitZonesCard zones={BR75} weapons={WEAPONS} selectedKey="" onSelectWeapon={() => {}} {...props} />
 }
-const zone = (key: string) => document.querySelector(`path[data-zone="${key}"]`) as SVGPathElement
+const zone = (key: string) => document.querySelector(`g[data-zone="${key}"]`) as SVGGElement
 const tipOf = (el: Element) => el.querySelector('title')!.textContent ?? ''
 const paint = (hex: string) => {
   const probe = document.createElement('span')
@@ -64,13 +64,15 @@ describe('cadre de la figure (Z2)', () => {
     expect(screen.getByTestId('hit-zones-figure').getAttribute('viewBox')).toBe('6 6 308 402')
   })
 
-  it('dessine les sept zones dans l’ordre de dessin, teintées par leur palier', () => {
+  it('dessine les cinq zones affichées dans l’ordre de dessin, teintées par leur palier', () => {
     render(card())
-    const drawn = [...document.querySelectorAll('path[data-zone]')].map((p) => p.getAttribute('data-zone'))
+    const drawn = [...document.querySelectorAll('g[data-zone]')].map((p) => p.getAttribute('data-zone'))
     expect(drawn).toEqual([...ORDER])
     expect(zone('head').getAttribute('data-step')).toBe('3')
     expect(zone('chest').getAttribute('data-step')).toBe('2')
     expect(zone('pelvis').getAttribute('data-step')).toBe('0')
+    expect(zone('arms').getAttribute('data-step')).toBe('1')
+    expect(zone('legs').getAttribute('data-step')).toBe('1')
     expect(zone('head').style.fill).toBe(paint(zoneRampColor('default', 'light', 3)))
   })
 
@@ -82,11 +84,11 @@ describe('cadre de la figure (Z2)', () => {
 })
 
 describe('libellés (Z5)', () => {
-  it('pose cinq libellés à filet et deux sur la zone', () => {
+  it('pose trois libellés à filet et deux sur la zone', () => {
     render(card())
     const leaders = [...document.querySelectorAll('[data-label-kind="leader"]')].map((g) => g.getAttribute('data-zone-label'))
     const onZone = [...document.querySelectorAll('[data-label-kind="on-zone"]')].map((g) => g.getAttribute('data-zone-label'))
-    expect(leaders.sort()).toEqual(['head', 'left_arm', 'left_leg', 'right_arm', 'right_leg'])
+    expect(leaders.sort()).toEqual(['arms', 'head', 'legs'])
     expect(onZone.sort()).toEqual(['chest', 'pelvis'])
     const head = document.querySelector('[data-zone-label="head"]')!
     expect(head.querySelector('path')).not.toBeNull()
@@ -166,12 +168,28 @@ describe('épingle (Z7)', () => {
 
   it('un clic sur un libellé épingle la zone et lui rend le focus', () => {
     render(card())
-    fireEvent.click(document.querySelector('[data-zone-label="left_arm"]')!)
-    expect(zone('left_arm').getAttribute('aria-pressed')).toBe('true')
-    expect(document.activeElement).toBe(zone('left_arm'))
+    fireEvent.click(document.querySelector('[data-zone-label="arms"]')!)
+    expect(zone('arms').getAttribute('aria-pressed')).toBe('true')
+    expect(document.activeElement).toBe(zone('arms'))
     fireEvent.click(document.querySelector('[data-zone-label="chest"]')!)
     expect(zone('chest').getAttribute('aria-pressed')).toBe('true')
-    expect(zone('left_arm').getAttribute('aria-pressed')).toBe('false')
+    expect(zone('arms').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('le bouton des bras réunit les tracés des deux bras ; un clic sur l’un ou l’autre épingle « Bras »', () => {
+    render(card())
+    const arms = zone('arms')
+    expect(arms.getAttribute('role')).toBe('button')
+    expect([...arms.querySelectorAll('path')].map((p) => p.getAttribute('data-zone-part')).sort()).toEqual(['left_arm', 'right_arm'])
+    expect([...zone('legs').querySelectorAll('path')].map((p) => p.getAttribute('data-zone-part')).sort()).toEqual(['left_leg', 'right_leg'])
+    expect(document.querySelector('[data-zone="left_arm"], [data-zone="right_arm"]')).toBeNull()
+    fireEvent.click(arms.querySelector('path[data-zone-part="right_arm"]')!)
+    expect(arms.getAttribute('aria-pressed')).toBe('true')
+    expect(plain(screen.getByTestId('hit-zones-pinned').textContent ?? '')).toBe('Bras · 17 % des touches (350)')
+    fireEvent.click(arms.querySelector('path[data-zone-part="left_arm"]')!)
+    expect(arms.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(arms.querySelector('path[data-zone-part="left_arm"]')!)
+    expect(arms.getAttribute('aria-pressed')).toBe('true')
   })
 
   it('changer d’arme retire l’épingle', () => {
@@ -228,7 +246,7 @@ describe('zones inconnues (Z9)', () => {
     }
     expect(document.querySelector('[data-visor]')!.getAttribute('class')).toContain('[stroke-dasharray:3_3]')
     const values = [...document.querySelectorAll('[data-zone-label] text')].map((t) => t.textContent)
-    expect(values.filter((v) => v === '—')).toHaveLength(6)
+    expect(values.filter((v) => v === '—')).toHaveLength(4)
     expect(plain(document.querySelector('[data-zone-label="pelvis"] text')!.textContent ?? '')).toBe('Bassin —')
     expect(screen.getByTestId('hit-zones-unknown').textContent).toBe('Zones inconnues pour ces matchs : film sans zone')
     expect(screen.getByTestId('hit-zones-unknown').className).toContain('border-dashed')
@@ -256,7 +274,7 @@ describe('zones inconnues (Z9)', () => {
 })
 
 describe('variante compacte (Z10)', () => {
-  it('n’a ni libellés ni liste « Arme » ; liste les sept zones ; contexte « joueur · arme »', () => {
+  it('n’a ni libellés ni liste « Arme » ; liste les cinq zones ; contexte « joueur · arme »', () => {
     render(card({ compact: true, playerName: 'Spartan A', selectedKey: 'br75', onSelectWeapon: undefined }))
     expect(document.querySelector('[data-zone-label]')).toBeNull()
     expect(screen.queryByRole('combobox')).toBeNull()
@@ -264,7 +282,7 @@ describe('variante compacte (Z10)', () => {
     const list = screen.getByTestId('hit-zones-list')
     const items = [...list.querySelectorAll('li')]
     expect(items.map((li) => li.getAttribute('data-zone-li'))).toEqual([
-      'head', 'chest', 'pelvis', 'left_arm', 'right_arm', 'left_leg', 'right_leg',
+      'head', 'chest', 'pelvis', 'arms', 'legs',
     ])
     expect(plain(items[0]!.textContent ?? '')).toBe('Tête34 %')
     expect(plain(items[0]!.getAttribute('title') ?? '')).toBe('Tête · 34 % des touches (703)')
@@ -298,7 +316,7 @@ describe('animations (Z11)', () => {
   it('apparition décalée de 45 ms par zone, aucune animation sous prefers-reduced-motion', () => {
     render(card())
     const delays = ORDER.map((k) => zone(k).style.animationDelay)
-    expect(delays).toEqual(['0ms', '45ms', '90ms', '135ms', '180ms', '225ms', '270ms'])
+    expect(delays).toEqual(['0ms', '45ms', '90ms', '135ms', '180ms'])
     for (const key of ORDER) {
       expect(zone(key).getAttribute('class')).toContain('animate-zone-in')
       expect(zone(key).getAttribute('class')).toContain('motion-reduce:animate-none')
@@ -332,14 +350,14 @@ describe('aide et infobulles (Z12)', () => {
     render(card())
     expect(plain(tipOf(zone('head')))).toBe('Tête · 34 % des touches (703)')
     expect(plain(zone('head').getAttribute('aria-label') ?? '')).toBe('Tête · 34 % des touches (703)')
-    expect(plain(tipOf(document.querySelector('[data-zone-label="right_leg"]')!))).toBe('Jambe droite · 7 % des touches (140)')
+    expect(plain(tipOf(document.querySelector('[data-zone-label="legs"]')!))).toBe('Jambes · 14 % des touches (280)')
   })
 
   it('écrit les infobulles de zone en anglais américain', () => {
     useAppShellStore.setState({ locale: 'en' })
     render(card())
     expect(tipOf(zone('head'))).toBe('Head · 34% of hits (703)')
-    expect(tipOf(zone('left_arm'))).toBe('Left arm · 8% of hits (170)')
+    expect(tipOf(zone('arms'))).toBe('Arms · 17% of hits (350)')
   })
 
   it('l’aide (i) du titre est celle du plan, sans la phrase sur l’écart avec le bloc', async () => {
@@ -350,7 +368,7 @@ describe('aide et infobulles (Z12)', () => {
       fireEvent.click(info)
     })
     const expected =
-      'Part des touches reçue par chaque zone du corps de la cible, d’après le film. Gauche et droite sont celles de la cible. Les touches dont le film ne donne pas la zone sont comptées à part.'
+      'Part des touches reçue par chaque zone du corps de la cible, d’après le film. Les deux bras comptent ensemble, les deux jambes aussi. Les touches dont le film ne donne pas la zone sont comptées à part.'
     expect(screen.getByText(expected)).not.toBeNull()
   })
 
@@ -363,15 +381,11 @@ describe('aide et infobulles (Z12)', () => {
     })
     expect(
       screen.getByText(
-        'Share of hits taken by each zone of the target’s body, from the film. Left and right are the target’s. Hits whose zone the film does not give are counted apart.',
+        'Share of hits taken by each zone of the target’s body, from the film. Both arms count together, and so do both legs. Hits whose zone the film does not give are counted apart.',
       ),
     ).not.toBeNull()
   })
 
-  it('porte la légende de sens de la vue de face', () => {
-    render(card())
-    expect(screen.getByText('Vue de face : la droite de la cible est à gauche de l’écran.')).not.toBeNull()
-  })
 })
 
 describe('liste « Arme » et en-tête', () => {
