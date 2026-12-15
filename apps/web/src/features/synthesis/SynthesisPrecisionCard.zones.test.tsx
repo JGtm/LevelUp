@@ -24,6 +24,8 @@ const show = (block: PrecisionBlock) => {
 const list = () => screen.getByRole('combobox', { name: 'Arme' }) as HTMLSelectElement
 const selectedRows = () =>
   [...document.querySelectorAll<HTMLElement>('[data-testid^="precision-row-"][data-selected="true"]')].map((r) => r.dataset.testid)
+/** Les armes de `ZONED_BLOCK` n'ont pas de rôle servi : une seule ligne dépliable. */
+const openOthers = () => fireEvent.click(screen.getByTestId('precision-toggle-role:__other'))
 const context = () => screen.getByTestId('hit-zones-context').textContent
 
 describe('Z20 — deux cartes liées', () => {
@@ -39,6 +41,7 @@ describe('Z20 — deux cartes liées', () => {
 
   it('cliquer une ligne du bloc change l’arme de la liste et la silhouette', () => {
     show(ZONED_BLOCK)
+    openOthers()
     fireEvent.click(screen.getByTestId('precision-row-needler'))
     expect(selectedRows()).toEqual(['precision-row-needler'])
     expect(list().value).toBe('needler')
@@ -55,13 +58,14 @@ describe('Z20 — deux cartes liées', () => {
     expect(context()).toBe('200 touches')
   })
 
-  it('la liste porte « Toutes armes » puis les armes du bloc, dans son ordre', () => {
+  it('la liste porte « Toutes armes », le groupe puis ses armes, dans l’ordre du bloc', () => {
     show(ZONED_BLOCK)
-    expect([...list().options].map((o) => o.textContent)).toEqual(['Toutes armes', 'BR75', 'Needler', 'MK50'])
+    expect([...list().options].map((o) => o.text.trim())).toEqual(['Toutes armes', 'Autres', 'BR75', 'Needler', 'MK50'])
   })
 
   it('changer d’arme retire la zone épinglée', () => {
     show(ZONED_BLOCK)
+    openOthers()
     fireEvent.click(document.querySelector('g[data-zone="head"]')!)
     expect(screen.getByTestId('hit-zones-pinned').textContent).toContain('Tête')
     fireEvent.click(screen.getByTestId('precision-row-needler'))

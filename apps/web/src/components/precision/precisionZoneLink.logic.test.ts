@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { precisionRowsFromBlock, DEFAULT_PRECISION_SORT, precisionOffRow } from './precisionBlock.logic'
+import { precisionRoleRows } from './precisionRoles.logic'
 import {
   blockKeyOf,
   cardKeyOf,
+  groupKeyOf,
   selectedLine,
   selectedZones,
   showsZonesCard,
@@ -33,6 +35,18 @@ describe('lien bloc / silhouette', () => {
       { key: 'needler', label: 'Needler' },
       { key: 'mk50', label: 'MK50' },
     ])
+  })
+
+  it('lignes par rôle : armes repliées comprises, en retrait sous leur rôle, et le rôle d’une arme se retrouve', () => {
+    const opts = { sort: DEFAULT_PRECISION_SORT, expanded: new Set<string>(), locale: 'fr', absent: 'weapon_unused' } as const
+    const [rows] = precisionRoleRows([ZONED_BLOCK], opts)
+    const weapons = zoneLinkWeapons({ total: view.total, rows })
+    expect(weapons.map((w) => [w.key, w.indent === true])).toEqual([
+      ['role:__other', false], ['br75', true], ['needler', true], ['mk50', true],
+    ])
+    expect(selectedZones({ total: view.total, rows }, 'needler').head).toBe(6)
+    expect(groupKeyOf(rows, 'needler')).toBe('role:__other')
+    expect(groupKeyOf(rows, 'role:__other')).toBeUndefined()
   })
 
   it('les zones suivent la ligne choisie ; une clé disparue retombe sur « Toutes armes »', () => {

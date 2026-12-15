@@ -3,7 +3,7 @@
  * Synthèse) : la barre des tirs par ligne, découpée par zone du corps de la cible, la valeur, la légende.
  *
  * Le bloc ne trie ni ne charge rien : la page lui passe des lignes déjà rangées (`precisionRowsFromBlock`
- * pour le cas courant, `precisionRoleRows` pour les lignes par rôle), ses outils (tri, filtre de rôle) et son
+ * pour le cas courant, `precisionRoleRows` pour les lignes par rôle), ses outils (tri) et son
  * contexte d'en-tête. Toute décision vit dans `precisionBlock.logic.ts`. Le cadre (titre, aide, légende) est
  * `PrecisionCard`, que l'Escouade réutilise autour de ses fiches par joueur.
  */
@@ -75,8 +75,6 @@ export interface PrecisionBlockProps {
    */
   selectedKey?: string
   onSelect?: (key: string) => void
-  /** Rangée de puces posée au-dessus des lignes (filtre de rôle de la Synthèse). */
-  filter?: ReactNode
   /** Ouvre ou ferme une ligne dépliable (`row.group`) ; sans lui, ses chevrons ne font rien. */
   onToggleGroup?: (key: string) => void
 }
@@ -92,14 +90,12 @@ export function PrecisionBlock({
   footnote,
   selectedKey = PRECISION_TOTAL_KEY,
   onSelect,
-  filter,
   onToggleGroup,
 }: PrecisionBlockProps) {
   const locale = useAppShellStore((s) => s.locale)
   const all: PrecisionRow[] = total ? [total, ...rows] : [...rows]
   return (
     <PrecisionCard zonesCapable={zonesCapable} context={context} tools={tools} legendRows={all}>
-      {filter != null && <div className="mb-2.5">{filter}</div>}
       <PrecisionRowList
         total={total}
         rows={rows}

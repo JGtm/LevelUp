@@ -10,7 +10,6 @@ import {
   precisionClassLabel,
   precisionRoleLabel,
   PRECISION_ROLE_ORDER,
-  precisionRolesPresent,
 } from './precisionClass.logic'
 import { classedLine } from './precisionZones.testutil'
 
@@ -27,16 +26,9 @@ describe('libellés', () => {
 })
 
 describe('ordre des rôles', () => {
-  it('ordre fixe puis le reste par clé ; seulement les rôles présents', () => {
-    const lines = ['special', 'zzz', 'precision', 'aaa', 'sniper'].map((r) => classedLine(r, r, 'shoulder', r, 10, 5))
-    expect(precisionRolesPresent([...lines, classedLine('x', 'x', 'shoulder', undefined, 1, 1)])).toEqual([
-      'precision',
-      'sniper',
-      'special',
-      'aaa',
-      'zzz',
-    ])
-    expect(comparePrecisionRoles('automatic', 'precision')).toBeGreaterThan(0)
+  it('ordre fixe puis le reste par clé', () => {
+    const roles = ['special', 'zzz', 'precision', 'aaa', 'sniper']
+    expect(roles.sort(comparePrecisionRoles)).toEqual(['precision', 'sniper', 'special', 'aaa', 'zzz'])
   })
 })
 
