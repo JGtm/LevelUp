@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 
-import { setDimensionOpening, useDimensionOpening } from './dimensionOpening'
+import { primeDimensionOpening, setDimensionOpening, useDimensionOpening } from './dimensionOpening'
 import {
   dimensionOfStored,
   persistDimension,
@@ -56,6 +56,12 @@ export function useReplayDimension(): ReplayDimensionState {
  * l'applique jamais (le lien ouvre alors la 2D).
  */
 export function useOpenInDimension(requested: ReplayDimension | undefined): void {
+  // DÈS LE PREMIER RENDU : un rejeu déjà en cache monte sa toile dans ce rendu, et sa lecture automatique doit déjà
+  // savoir que la 3D est demandée (`autoplayHeldBy3d`), avant l'effet ci-dessous.
+  useState(() => {
+    if (requested) primeDimensionOpening(requested)
+    return null
+  })
   useEffect(() => {
     if (!requested) return
     setDimensionOpening(requested)

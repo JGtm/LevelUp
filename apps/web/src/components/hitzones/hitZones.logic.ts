@@ -1,7 +1,8 @@
 /**
  * Logique pure de la carte « Zones touchées » : parts, paliers, textes d'infobulle, contexte d'en-tête.
  * Aucune couleur ni DOM ici : la teinte d'un palier vient de `lib/accessibility/zoneRamp.ts`, le rendu des
- * composants. Toute part se calcule sur `zones.hits` (somme des huit termes, « sans zone » comprise).
+ * composants. Toute part se calcule sur `zones.hits` (somme des huit termes, « sans zone » comprise). Les deux bras
+ * comptent pour une zone, les deux jambes aussi (`HitZoneGroup`).
  */
 import { intlLocale } from '@/lib/formatters/intlLocale'
 import type { Locale } from '@/lib/i18n/locale'
@@ -9,13 +10,13 @@ import { ZONE_STEP_EDGES, zoneStepOf, type ZoneStep } from '@/lib/accessibility/
 
 import type { PrecisionZones } from './hitZones.types'
 import { HIT_ZONES_TEXT } from './hitZones.text'
-import { HIT_ZONE_KEYS, type HitZoneKey } from './spartanShape'
+import { HIT_ZONE_GROUPS, ZONE_GROUP_MEMBERS, type HitZoneGroup } from './spartanShape'
 
 /** Valeur affichée quand la zone est inconnue. */
 export const NO_VALUE = '—'
 
 export interface HitZoneRow {
-  key: HitZoneKey
+  key: HitZoneGroup
   hits: number
   /** Part des touches (0..1). */
   share: number
@@ -32,12 +33,17 @@ export function zonesAreKnown(zones: PrecisionZones): boolean {
   return zones.state === 'known' && (zones.hits ?? 0) > 0
 }
 
-/** Les sept zones du corps dans l'ordre du contrat, avec leur part et leur palier ; `null` quand les zones sont inconnues. */
+/** Touches d'une zone affichée : la somme des zones du contrat qu'elle réunit. */
+export function zoneGroupHits(zones: PrecisionZones, group: HitZoneGroup): number {
+  return ZONE_GROUP_MEMBERS[group].reduce((sum, key) => sum + (zones[key] ?? 0), 0)
+}
+
+/** Les cinq zones affichées dans leur ordre, avec leur part et leur palier ; `null` quand les zones sont inconnues. */
 export function hitZoneRows(zones: PrecisionZones): HitZoneRow[] | null {
   if (!zonesAreKnown(zones)) return null
   const total = zones.hits ?? 0
-  return HIT_ZONE_KEYS.map((key) => {
-    const hits = zones[key] ?? 0
+  return HIT_ZONE_GROUPS.map((key) => {
+    const hits = zoneGroupHits(zones, key)
     const share = hits / total
     return { key, hits, share, step: zoneStepOf(share) }
   })
@@ -59,7 +65,7 @@ export function formatPct(ratio: number, locale: Locale): string {
 }
 
 /** Infobulle d'une zone : « Tête · 34 % des touches (703) » ; sans lecture : « Tête · zone inconnue, film sans zone ». */
-export function hitZoneTip(key: HitZoneKey, rows: readonly HitZoneRow[] | null, locale: Locale): string {
+export function hitZoneTip(key: HitZoneGroup, rows: readonly HitZoneRow[] | null, locale: Locale): string {
   const t = HIT_ZONES_TEXT[locale]
   const row = rows?.find((r) => r.key === key)
   if (!row) return t.zoneTipUnknown(t.zones[key])
@@ -72,7 +78,7 @@ export function hitZoneNoneTip(none: HitZoneNone, locale: Locale): string {
 }
 
 /** Part d'une zone affichée sur la figure : « 34 % », ou « — » quand la zone est inconnue. */
-export function hitZoneValue(key: HitZoneKey, rows: readonly HitZoneRow[] | null, locale: Locale): string {
+export function hitZoneValue(key: HitZoneGroup, rows: readonly HitZoneRow[] | null, locale: Locale): string {
   const row = rows?.find((r) => r.key === key)
   return row ? formatPct(row.share, locale) : NO_VALUE
 }
@@ -101,6 +107,6 @@ export function stepLabels(locale: Locale): string[] {
 }
 
 /** Épingle : un clic sur la zone épinglée la retire, un clic sur une autre la remplace. */
-export function nextPin(current: HitZoneKey | null, clicked: HitZoneKey): HitZoneKey | null {
+export function nextPin(current: HitZoneGroup | null, clicked: HitZoneGroup): HitZoneGroup | null {
   return current === clicked ? null : clicked
 }

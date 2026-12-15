@@ -255,9 +255,10 @@ describe('Éliminations d’objectif mesurées sans autre contenu', () => {
     expect(empriseTabHasContent({ squad_emprise: undefined, formes_retenues: killsOnly() })).toBe(true)
   })
 
-  it('la page montre la carte « par match à objectif », pas « aucun film décodé »', () => {
+  it('la page montre la carte « par match à objectif » (graphe seul), pas « aucun film décodé »', () => {
     mount({ pageData: { ...page(), squad_emprise: undefined, formes_retenues: killsOnly() } as TeammatesPageResponse })
     expect(screen.queryByText('Aucun film décodé')).toBeNull()
-    expect(screen.getByTestId('objective-kills-totals')).toHaveTextContent('1 match à objectif')
+    expect(screen.getByTestId('objective-kills')).toHaveTextContent('Éliminations liées à l’objectif, par match à objectif')
+    expect(screen.queryByTestId('objective-kills-totals')).toBeNull()
   })
 })

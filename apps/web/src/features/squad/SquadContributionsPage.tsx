@@ -13,7 +13,7 @@
  * Multi-titres : strings UI via getSquadText.
  */
 import { withoutNullRows } from './withoutNullRows'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { SectionTitle } from '@/components/ui/detail-section'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
@@ -76,6 +76,10 @@ export function SquadContributionsPage() {
     [mainPlayerKey, confirmedGamertags, fragClasses, performanceSeries],
   )
   const medalDigest = useMemo(() => pageData?.medal_digest ?? [], [pageData?.medal_digest])
+  const emblemOf = useCallback(
+    (player: string) => medalDigest.find((e) => e.player === player)?.emblem_url || undefined,
+    [medalDigest],
+  )
   const synergyAxisLabels = useMemo<Record<string, string>>(
     () => ({
       combat: t.synergyRadar.axes.combat,
@@ -140,6 +144,8 @@ export function SquadContributionsPage() {
           weaponTools={pageData?.weapon_tools}
           precision={pageData?.precision}
           playerColors={playerColors}
+          inkOf={palette.inkOf}
+          emblemOf={emblemOf}
           playerOrder={fragPlayerOrder}
           locale={locale}
           t={t}

@@ -35,6 +35,9 @@ export type WeaponMetric = 'accuracy' | 'heads'
 /** Matchs avec l'arme qu'il faut pour qu'un mois ait une valeur (règle `minMatchesMonth`, D-16). */
 export const MIN_WEAPON_MONTH_MATCHES = 5
 
+/** Armes montrées avant « Autres armes » ; la ligne « Toutes armes » s'y ajoute et ne compte pas. */
+export const VISIBLE_WEAPON_ROWS = 8
+
 /** Catégorie de la colonne d'espacement entre les mois et les horizons. */
 export const WEAPON_GAP_X = GRID_GAP_X
 
@@ -142,38 +145,81 @@ export function weaponRowLabels(rows: readonly TrendsWeaponRow[]): string[] {
 
 function gridOf(
   rows: readonly TrendsWeaponRow[],
+  labels: readonly string[],
   metric: WeaponMetric,
   months: readonly string[],
   locale: Locale,
 ): WeaponGrid {
   const ctx: GridContext = { metric, locale }
-  const labels = weaponRowLabels(rows)
   const gridRows = rows.map((row, i) => ({ label: labels[i], cells: row[metric] }))
   const datapoints = buildGridPoints(gridRows, months, locale, (slot, view) => point(ctx, slot, view))
   return {
     metric,
     rows: rows.length,
-    labels,
+    labels: [...labels],
     boldRows: labels.filter((_, i) => !rows[i].weapon_id),
     series: [{ key: `trends-weapons-${metric}`, datapoints }],
   }
 }
 
 /**
+ * Indices des lignes montrées : « Toutes armes » et les `VISIBLE_WEAPON_ROWS` premières armes dans l'ordre
+ * servi, ou toutes les lignes une fois la liste dépliée.
+ */
+function shownIndexes(rows: readonly TrendsWeaponRow[], showAll: boolean): number[] {
+  let weapons = 0
+  const out: number[] = []
+  rows.forEach((r, i) => {
+    if (r.weapon_id) weapons += 1
+    if (!r.weapon_id || showAll || weapons <= VISIBLE_WEAPON_ROWS) out.push(i)
+  })
+  return out
+}
+
+/** Les armes que « Autres armes » déplie : tout ce qui suit les `VISIBLE_WEAPON_ROWS` premières armes servies. */
+export function otherWeaponIds(precision: TrendsWeaponPrecision | null | undefined): string[] {
+  const rows = precision?.rows ?? []
+  const shown = new Set(shownIndexes(rows, false))
+  return rows.filter((_, i) => !shown.has(i)).map((r) => r.weapon_id ?? '')
+}
+
+/**
+ * Le dépliage de « Autres armes » après un passage : chaque fois que l'arme choisie pour « Zones touchées »
+ * CHANGE et qu'elle est parmi les armes repliées, la liste se déplie ; sinon l'état courant tient (un repli
+ * manuel dure tant que l'arme choisie ne change pas).
+ */
+export function expandedAfterChoice(
+  expanded: boolean,
+  previousWeapon: string,
+  chosenWeapon: string,
+  others: readonly string[],
+): boolean {
+  return chosenWeapon !== previousWeapon && chosenWeapon !== '' && others.includes(chosenWeapon) ? true : expanded
+}
+
+/**
  * Les grilles de la carte : « Précision » toujours (si la réponse porte des lignes), « Têtes »
- * seulement quand au moins une ligne a des têtes (absente sous Halo 5). Aucune arme n'est écartée : la
- * tête est la zone tête du film, mesurée pour toute arme.
+ * seulement quand au moins une arme servie a des têtes (absente sous Halo 5), montrée ou repliée : la grille
+ * n'apparaît donc pas au dépliage. Aucune arme n'est écartée : la
+ * tête est la zone tête du film, mesurée pour toute arme. Les libellés se départagent sur toutes les lignes
+ * servies, montrées ou non, pour que le clic d'une étiquette retrouve la même arme repliée ou dépliée.
+ * `showAll` faux : les `VISIBLE_WEAPON_ROWS` premières armes seulement.
  */
 export function buildWeaponGrids(
   precision: TrendsWeaponPrecision | null | undefined,
   months: readonly string[] | null | undefined,
   locale: Locale,
+  showAll = true,
 ): WeaponGrid[] {
-  const rows = precision?.rows ?? []
-  if (rows.length === 0) return []
+  const all = precision?.rows ?? []
+  if (all.length === 0) return []
   const cles = months ?? []
-  const grids = [gridOf(rows, 'accuracy', cles, locale)]
-  if (rows.some((r) => r.heads != null)) grids.push(gridOf(rows, 'heads', cles, locale))
+  const allLabels = weaponRowLabels(all)
+  const idx = shownIndexes(all, showAll)
+  const rows = idx.map((i) => all[i])
+  const labels = idx.map((i) => allLabels[i])
+  const grids = [gridOf(rows, labels, 'accuracy', cles, locale)]
+  if (all.some((r) => r.heads != null)) grids.push(gridOf(rows, labels, 'heads', cles, locale))
   return grids
 }
 

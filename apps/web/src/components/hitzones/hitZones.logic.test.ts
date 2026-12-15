@@ -7,6 +7,7 @@ import {
   hitZoneRows,
   hitZoneTip,
   hitZoneValue,
+  zoneGroupHits,
   hitZonesContext,
   nextPin,
   stepLabels,
@@ -15,12 +16,22 @@ import {
 import { BR75, plain } from './hitZones.testutil'
 
 describe('hitZoneRows', () => {
-  it('rend sept zones dans l’ordre du contrat, avec part et palier', () => {
+  it('rend cinq zones affichées dans l’ordre, avec part et palier', () => {
     const rows = hitZoneRows(BR75)!
-    expect(rows.map((r) => r.key)).toEqual(['head', 'chest', 'pelvis', 'left_arm', 'right_arm', 'left_leg', 'right_leg'])
+    expect(rows.map((r) => r.key)).toEqual(['head', 'chest', 'pelvis', 'arms', 'legs'])
     expect(rows[0]).toMatchObject({ key: 'head', hits: 703, step: 3 })
     expect(rows[0]!.share).toBeCloseTo(703 / 2067, 6)
     expect(rows.find((r) => r.key === 'pelvis')!.step).toBe(0)
+  })
+
+  it('réunit les deux bras (left_arm + right_arm) et les deux jambes (left_leg + right_leg)', () => {
+    const rows = hitZoneRows({ state: 'known', hits: 100, left_arm: 7, right_arm: 11, left_leg: 3, right_leg: 20, head: 59 })!
+    expect(rows.find((r) => r.key === 'arms')).toMatchObject({ hits: 18, share: 0.18, step: 1 })
+    expect(rows.find((r) => r.key === 'legs')).toMatchObject({ hits: 23, share: 0.23, step: 2 })
+    expect(zoneGroupHits(BR75, 'arms')).toBe(170 + 180)
+    expect(zoneGroupHits(BR75, 'legs')).toBe(140 + 140)
+    expect(zoneGroupHits(BR75, 'head')).toBe(703)
+    expect(rows.reduce((n, r) => n + r.hits, 0)).toBe(100)
   })
 
   it('rend null sans lecture : état inconnu, titre sans zones ou aucune touche répartie', () => {
@@ -32,7 +43,7 @@ describe('hitZoneRows', () => {
 
   it('compte une zone absente comme zéro touche, jamais comme inconnue', () => {
     const rows = hitZoneRows({ state: 'known', hits: 100, head: 60, none: 40 })!
-    expect(rows.find((r) => r.key === 'left_leg')).toMatchObject({ hits: 0, share: 0, step: 0 })
+    expect(rows.find((r) => r.key === 'legs')).toMatchObject({ hits: 0, share: 0, step: 0 })
   })
 })
 
@@ -42,7 +53,8 @@ describe('textes des zones (Z6, Z12)', () => {
   it('écrit l’infobulle d’une zone en français et en anglais', () => {
     expect(plain(hitZoneTip('head', rows, 'fr'))).toBe('Tête · 34 % des touches (703)')
     expect(hitZoneTip('head', rows, 'en')).toBe('Head · 34% of hits (703)')
-    expect(plain(hitZoneTip('left_arm', rows, 'fr'))).toBe('Bras gauche · 8 % des touches (170)')
+    expect(hitZoneTip('legs', rows, 'en')).toBe('Legs · 14% of hits (280)')
+    expect(plain(hitZoneTip('arms', rows, 'fr'))).toBe('Bras · 17 % des touches (350)')
   })
 
   it('écrit l’infobulle d’une zone inconnue', () => {

@@ -326,9 +326,6 @@ export const FR_TEXT = {
     environment: 'Chute, environnement',
     killsShare: (kills, sharePct) => `${kills} frag${kills > 1 ? 's' : ''} (${sharePct} % des siens)`,
   },
-  precision: {
-    weaponListLabel: 'Arme',
-  },
   killMechanics: {
     title: 'Mécaniques de frag',
     labels: { assassination: 'Assassinats', ground_pound: 'Frappes au sol', shoulder_bash: 'Charges d\'épaule' },

@@ -10,8 +10,6 @@ import (
 
 // BlockOptions règle ce qu'une page sert du bloc « Précision ».
 type BlockOptions struct {
-	// MaxWeapons borne les lignes d'armes ; 0 = sans limite.
-	MaxWeapons int
 	// IncompleteMatches sert la liste des matchs au film incomplet ; seule la note des Sessions la lit.
 	IncompleteMatches bool
 }
@@ -21,7 +19,7 @@ type BlockOptions struct {
 func (d *Data) Block(
 	ctx context.Context, xuid string, matches []weaponprecision.ScopeMatch, opts BlockOptions,
 ) domain.PrecisionBlock {
-	b := weaponprecision.BuildBlock(d.Input(xuid, matches), opts.MaxWeapons)
+	b := weaponprecision.BuildBlock(d.Input(xuid, matches))
 	b.Total.Label = AllWeaponsLabel(ctx)
 	if !opts.IncompleteMatches {
 		b.IncompleteMatches = nil
@@ -30,13 +28,14 @@ func (d *Data) Block(
 }
 
 // Series calcule la série de précision des Séries temporelles : la liste des armes, « Toutes armes »
-// d'abord (identifiant vide, libellé de la langue de la requête), puis les points de la ligne choisie.
+// d'abord (identifiant vide, libellé de la langue de la requête), les rôles, puis les points de la ligne
+// choisie (une arme, un rôle ou « Toutes armes »).
 func (d *Data) Series(
-	ctx context.Context, xuid string, matches []weaponprecision.ScopeMatch, selectedWeaponID string,
+	ctx context.Context, xuid string, matches []weaponprecision.ScopeMatch, choice weaponprecision.SeriesChoice,
 ) domain.PrecisionSeries {
 	in := d.Input(xuid, matches)
-	s := weaponprecision.BuildSeries(in, selectedWeaponID)
-	total := weaponprecision.BuildBlock(in, 1).Total
+	s := weaponprecision.BuildSeries(in, choice)
+	total := weaponprecision.BuildBlock(in).Total
 	all := domain.PrecisionSeriesWeapon{Label: AllWeaponsLabel(ctx), HeadState: total.Head.State}
 	s.Weapons = append([]domain.PrecisionSeriesWeapon{all}, s.Weapons...)
 	return s

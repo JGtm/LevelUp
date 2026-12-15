@@ -261,6 +261,7 @@ func foldMatchWeaponRows(
 					row.Label = m.displayLabel(locale)
 				}
 				row.Class = m.class
+				row.Role = m.role
 			}
 			idx[k] = len(out)
 			out = append(out, row)

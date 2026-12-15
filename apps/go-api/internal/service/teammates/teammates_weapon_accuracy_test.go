@@ -52,8 +52,8 @@ func shotCounter(match, xuid string, shots, hits int64) domain.MatchShotCounter 
 	return domain.MatchShotCounter{MatchID: match, XUID: xuid, ShotsFired: &shots, ShotsHit: &hits}
 }
 
-// Halo 5 : un bloc par joueur dans l'ordre canonique (principal d'abord), « Toutes armes » en tête de la
-// liste des armes, puis les armes par volume de tirs de l'escouade ; aucune tête (capacité absente du titre).
+// Halo 5 : un bloc par joueur dans l'ordre canonique (principal d'abord), la ligne « Toutes armes » en tête
+// de chaque bloc, puis les armes par volume de tirs ; aucune tête (capacité absente du titre).
 func TestBuildSquadPrecision_UnBlocParJoueur(t *testing.T) {
 	repo := &fakePrecisionRepo{
 		rows: []port.WeaponAccuracyMatchRow{
@@ -83,14 +83,14 @@ func TestBuildSquadPrecision_UnBlocParJoueur(t *testing.T) {
 		t.Errorf("Halo 5 : têtes indisponibles, got %v", got.Players[0].Block.Total.Head.State)
 	}
 	var ids []string
-	for _, w := range got.Weapons {
+	for _, w := range got.Players[0].Block.Weapons {
 		ids = append(ids, w.WeaponID)
 	}
-	if strings.Join(ids, ",") != ",br75,sniper" {
-		t.Errorf("liste des armes attendue [Toutes, br75, sniper], got %v", ids)
+	if strings.Join(ids, ",") != "br75,sniper" {
+		t.Errorf("lignes d armes du joueur principal attendues [br75, sniper], got %v", ids)
 	}
-	if want := (weaponprecisionLabel(t)); got.Weapons[0].Label != want {
-		t.Errorf("libellé « Toutes armes » = %q, attendu %q", got.Weapons[0].Label, want)
+	if want := (weaponprecisionLabel(t)); got.Players[0].Block.Total.Label != want {
+		t.Errorf("libellé « Toutes armes » = %q, attendu %q", got.Players[0].Block.Total.Label, want)
 	}
 	f := repo.filters[0]
 	if len(f.MatchIDs) != 1 || len(f.XUIDs) != 2 || f.Gamertag != "" {

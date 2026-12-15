@@ -9,12 +9,12 @@ import {
   type PrecisionRow,
   type PrecisionSort,
 } from '@/components/precision/precisionBlock.logic'
+import { precisionRoleRows } from '@/components/precision/precisionRoles.logic'
 import type { PrecisionBlock } from '@/lib/api/types'
 import { formatDate } from '@/lib/formatters/date'
 import { intlLocale } from '@/lib/formatters/intlLocale'
 import type { Locale } from '@/lib/i18n/locale'
 
-import { commonWeaponOrder, precisionRowsInOrder } from './precisionCompare.logic'
 import { SESSION_PRECISION_TEXT } from './sessionPrecisionText'
 
 /** Au plus ce nombre de cartes nommées dans la note des films incomplets ; au-delà, un compte de matchs. */
@@ -49,6 +49,9 @@ export interface SessionPrecisionBinding {
   onSortChange?: (next: PrecisionSort) => void
   counterpart?: PrecisionBlock | null
   isMain: boolean
+  /** Clés des rôles dépliés et bascule d'un rôle (état tenu par la page, pour que la comparaison déplie les deux colonnes) ; absents : la carte tient son propre état. */
+  expanded?: ReadonlySet<string>
+  onToggleRole?: (key: string) => void
 }
 
 /** Sans binding (colonne montée hors de la page) : tri par défaut, pas de commande, session seule. */
@@ -64,6 +67,8 @@ export interface SessionPrecisionInput {
   /** Colonne principale (à gauche) : sa commande de tri range les deux colonnes. */
   isMain: boolean
   sort: PrecisionSort
+  /** Clés des rôles dépliés. */
+  expanded: ReadonlySet<string>
 }
 
 export interface SessionPrecisionView {
@@ -72,14 +77,15 @@ export interface SessionPrecisionView {
 }
 
 /**
- * Les lignes d'une colonne. En comparaison : l'ordre commun des deux sessions (la principale et la comparée sont
- * toujours passées dans le même ordre à `commonWeaponOrder`, quelle que soit la colonne qui demande), les armes que
- * la session n'a pas utilisées grisées. Sinon : les armes de la session rangées par le tri.
+ * Les lignes d'une colonne : « Toutes armes » puis une ligne par rôle d'arme, dépliable sur ses armes
+ * (`precisionRoleRows`). En comparaison, rôles et armes suivent l'ordre de la session principale, les absents
+ * grisés.
  */
 export function sessionPrecisionView(input: SessionPrecisionInput, locale: Locale): SessionPrecisionView {
-  const { block, counterpart, isMain, sort } = input
-  const { total, rows } = precisionRowsFromBlock(block, sort, locale, { totalWithMatches: true })
-  if (counterpart == null) return { total, rows }
-  const order = isMain ? commonWeaponOrder(block, counterpart, sort) : commonWeaponOrder(counterpart, block, sort)
-  return { total, rows: precisionRowsInOrder(block, order, locale) }
+  const { total } = precisionRowsFromBlock(input.block, input.sort, locale, { totalWithMatches: true })
+  const { block, counterpart, isMain, sort, expanded } = input
+  const blocks = counterpart == null ? [block] : isMain ? [block, counterpart] : [counterpart, block]
+  const mine = counterpart != null && !isMain ? 1 : 0
+  const rows = precisionRoleRows(blocks, { sort, expanded, locale, absent: 'not_in_session' })[mine]
+  return { total, rows }
 }

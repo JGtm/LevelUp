@@ -3,9 +3,11 @@
  * 4.8) : l'API sert des points compacts (tirs, touches, têtes, touches aux zones connues), la précision et la
  * part des têtes se calculent ici. Les composants n'en font que le rendu.
  */
+import type { SegmentedOption } from '@/components/ui/segmented'
 import type { PrecisionSeriesChartPoint } from '@/components/charts/precisionSeriesOption'
 import { matchesLabel, precisionTooltipLines } from '@/components/precision/precisionBlock.logic'
 import type { PrecisionLine, PrecisionSeries, PrecisionSeriesPoint, PrecisionSeriesWeapon } from '@/lib/api/types'
+import { precisionRoleLabel } from '@/components/precision/precisionClass.logic'
 import { intlLocale } from '@/lib/formatters/intlLocale'
 import type { Locale } from '@/lib/i18n/locale'
 
@@ -27,6 +29,56 @@ export interface PrecisionSeriesView {
 
 type HeadState = PrecisionSeriesWeapon['head_state']
 
+/**
+ * Ligne de la carte : une arme, un rôle, ou « Toutes armes » (les deux vides). Les puces et la liste d'armes
+ * sont exclusives : une arme choisie laisse le rôle vide, et inversement.
+ */
+export interface PrecisionChoice {
+  weaponId: string
+  role: string
+}
+
+export const ALL_WEAPONS_CHOICE: PrecisionChoice = { weaponId: '', role: '' }
+
+/** Valeur de la rangée de puces quand une arme est choisie : aucune puce n'est pressée. */
+const NO_CHIP = '#weapon'
+
+/**
+ * La ligne choisie si la liste du périmètre la propose (l'arme d'abord, puis le rôle), sinon « Toutes
+ * armes » : les filtres ont pu retirer l'arme ou le rôle.
+ */
+export function effectivePrecisionChoice(
+  chosen: PrecisionChoice,
+  weapons: readonly PrecisionSeriesWeapon[] | null | undefined,
+  roles: readonly string[] | null | undefined,
+): PrecisionChoice {
+  const weaponId = effectivePrecisionWeapon(chosen.weaponId, weapons)
+  if (weaponId !== '') return { weaponId, role: '' }
+  return { weaponId: '', role: (roles ?? []).includes(chosen.role) ? chosen.role : '' }
+}
+
+/** Puces de la rangée : « Toutes armes » (valeur vide) puis un rôle par puce, dans l'ordre servi. */
+export function precisionChipOptions(
+  allLabel: string,
+  roles: readonly string[] | null | undefined,
+  locale: Locale,
+): SegmentedOption<string>[] {
+  return [
+    { value: '', label: allLabel },
+    ...(roles ?? []).map((r) => ({ value: r, label: precisionRoleLabel(r, locale) })),
+  ]
+}
+
+/** Puce pressée : celle du rôle, « Toutes armes » sans arme ni rôle, aucune quand une arme est choisie. */
+export function pressedChip(choice: PrecisionChoice): string {
+  return choice.weaponId !== '' ? NO_CHIP : choice.role
+}
+
+/** La liste d'armes sans « Toutes armes », qui est la première puce. */
+export function pickableWeapons(weapons: readonly PrecisionSeriesWeapon[] | null | undefined): PrecisionSeriesWeapon[] {
+  return (weapons ?? []).filter((w) => w.weapon_id !== '')
+}
+
 /** L'arme choisie quand la liste du périmètre la propose, sinon « Toutes armes » (identifiant vide). */
 export function effectivePrecisionWeapon(
   selected: string,
@@ -39,13 +91,14 @@ export function buildPrecisionSeriesView(series: PrecisionSeries | undefined, lo
   const text = PRECISION_SERIES_TEXT[locale]
   const raw = series?.points ?? []
   const weaponId = series?.selected_weapon_id ?? ''
+  const roleChosen = (series?.selected_role ?? '') !== ''
   const headState: HeadState =
     (series?.weapons ?? []).find((w) => w.weapon_id === weaponId)?.head_state ?? 'unknown'
   const points = raw.map((p) => chartPoint(p, weaponId, headState, locale))
   const context = matchesLabel(raw.length, locale)
   if (!series) return { kind: 'none', points: [], headAxis: false, message: null, context }
   if (points.length === 0) {
-    return { kind: 'unused', points: [], headAxis: false, message: text.weaponUnused, context }
+    return { kind: 'unused', points: [], headAxis: false, message: roleChosen ? text.roleUnused : text.weaponUnused, context }
   }
   return {
     kind: 'chart',

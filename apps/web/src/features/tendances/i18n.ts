@@ -247,6 +247,7 @@ function weaponTexts(m: Message) {
     weaponsTipHeads: (value: string, hits: number) =>
       m('tendances.weapons.tip_heads', { value, hits: m('tendances.weapons.hits', { n: hits }) }),
     weaponsTipBefore: (value: string) => m('tendances.weapons.tip_before', { value }),
+    weaponsOthers: (n: number) => m('tendances.weapons.others', { n }),
     weaponsTipUnused: m('tendances.weapons.tip_unused'),
     weaponsTipNotEnough: (n: number, min: number) =>
       m('tendances.weapons.tip_not_enough', { n, min }),

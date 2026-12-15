@@ -24,6 +24,10 @@ type TimeseriesQueryRequest struct {
 	// PrecisionWeapon : clé de l'arme dont la série de précision est servie (champ weapon_id de
 	// PrecisionSeries.Weapons). Vide ou inconnue = « Toutes armes ».
 	PrecisionWeapon string `json:"precision_weapon,omitempty"`
+	// PrecisionRole : clé du rôle (champ roles de PrecisionSeries) dont la série de précision est servie :
+	// somme par match des armes de ce rôle. Un rôle inconnu ou sans tir donne une série vide ; vide =
+	// « Toutes armes ». Avec PrecisionWeapon, l'arme prime et le rôle est ignoré.
+	PrecisionRole string `json:"precision_role,omitempty"`
 }
 
 // ---------------------------------------------------------------------------

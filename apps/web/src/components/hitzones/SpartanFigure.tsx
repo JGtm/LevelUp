@@ -1,10 +1,11 @@
 /**
- * SpartanFigure — la silhouette du Spartan de face, sept zones teintées par la rampe des paliers de part
+ * SpartanFigure — la silhouette du Spartan de face, cinq zones teintées par la rampe des paliers de part
  * des touches (`zoneRamp.ts`). Tracés et ancres : `spartanShape.ts`, recopiés de la maquette validée.
+ * Les deux bras forment une zone, les deux jambes aussi : même teinte, même infobulle, une seule épingle.
  *
  * Rendu seul : parts, textes et épingle viennent de la carte. Chaque zone est un bouton au clavier (Tab,
- * Entrée, Espace) ; son infobulle est l'enfant `<title>` du tracé, que la couche d'infobulles de
- * l'application affiche. Les libellés (cinq à filet, deux posés sur la zone) suivent la zone qu'ils nomment.
+ * Entrée, Espace) ; son infobulle est l'enfant `<title>` de son groupe de tracés, que la couche d'infobulles de
+ * l'application affiche. Les libellés (trois à filet, deux posés sur la zone) suivent la zone qu'ils nomment.
  * Sans lecture (`rows` nul) : zones au fond de carte, contour gris en pointillé, valeurs « — ».
  */
 import { useId, useRef, type CSSProperties, type KeyboardEvent } from 'react'
@@ -18,7 +19,7 @@ import { HIT_ZONES_TEXT } from './hitZones.text'
 import {
   FIGURE_AXIS_X,
   FIGURE_MARGIN,
-  HIT_ZONE_KEYS,
+  HIT_ZONE_GROUPS,
   LB,
   LEADER_X,
   ONZ,
@@ -27,7 +28,8 @@ import {
   VIEW_BOX,
   VIEW_SIZE,
   VISOR,
-  type HitZoneKey,
+  ZONE_GROUP_MEMBERS,
+  type HitZoneGroup,
 } from './spartanShape'
 import { useZonePaint } from './useZonePaint'
 
@@ -37,14 +39,14 @@ const STAGGER_MS = 45
 export type FigureAnimation = 'enter' | 'swap'
 
 export interface SpartanFigureProps {
-  /** Les sept zones lues, ou `null` quand elles sont inconnues. */
+  /** Les cinq zones lues, ou `null` quand elles sont inconnues. */
   rows: readonly HitZoneRow[] | null
   locale: Locale
   /** Variante du match : cadre de 170 px, sans libellés. */
   compact?: boolean
   /** Zone épinglée (clic) : son contour prend la couleur du texte. */
-  pinned: HitZoneKey | null
-  onToggle: (key: HitZoneKey) => void
+  pinned: HitZoneGroup | null
+  onToggle: (key: HitZoneGroup) => void
   /** `enter` : apparition décalée des zones ; `swap` : fondu court au changement d'arme. */
   animation: FigureAnimation
   ariaLabel: string
@@ -65,19 +67,19 @@ function onActivate(event: KeyboardEvent, action: () => void): void {
   action()
 }
 
-type PathRefs = { current: Partial<Record<HitZoneKey, SVGPathElement | null>> }
+type PathRefs = { current: Partial<Record<HitZoneGroup, SVGGElement | null>> }
 
 interface ZonePathsProps {
   rows: readonly HitZoneRow[] | null
   locale: Locale
-  pinned: HitZoneKey | null
-  onToggle: (key: HitZoneKey) => void
+  pinned: HitZoneGroup | null
+  onToggle: (key: HitZoneGroup) => void
   animation: FigureAnimation
   paths: PathRefs
   gradientId: string
 }
 
-/** Les sept zones (boutons) et la visière. */
+/** Les cinq zones (un bouton par zone, ses tracés dedans : contour et teinte s'héritent du groupe) et la visière. */
 function ZonePaths({ rows, locale, pinned, onToggle, animation, paths, gradientId }: ZonePathsProps) {
   const { palette, theme } = useZonePaint()
   const unknown = rows === null
@@ -89,12 +91,11 @@ function ZonePaths({ rows, locale, pinned, onToggle, animation, paths, gradientI
         const tip = hitZoneTip(key, rows, locale)
         const active = pinned === key
         return (
-          <path
+          <g
             key={key}
             ref={(el) => {
               paths.current[key] = el
             }}
-            d={SHAPE[key]}
             role="button"
             tabIndex={0}
             aria-label={tip}
@@ -112,7 +113,10 @@ function ZonePaths({ rows, locale, pinned, onToggle, animation, paths, gradientI
             onKeyDown={(e) => onActivate(e, () => onToggle(key))}
           >
             <title>{tip}</title>
-          </path>
+            {ZONE_GROUP_MEMBERS[key].map((part) => (
+              <path key={part} d={SHAPE[part]} data-zone-part={part} />
+            ))}
+          </g>
         )
       })}
       <path
@@ -129,16 +133,16 @@ interface LabelsProps {
   rows: readonly HitZoneRow[] | null
   locale: Locale
   margin: number
-  pick: (key: HitZoneKey) => void
+  pick: (key: HitZoneGroup) => void
 }
 
-/** Les cinq libellés à filet, posés hors de la silhouette. */
+/** Les trois libellés à filet, posés hors de la silhouette. */
 function LeaderLabels({ rows, locale, margin, pick }: LabelsProps) {
   const t = HIT_ZONES_TEXT[locale]
   const unknown = rows === null
   return (
     <>
-      {HIT_ZONE_KEYS.filter((key) => LB[key]).map((key) => {
+      {HIT_ZONE_GROUPS.filter((key) => LB[key]).map((key) => {
         const label = LB[key]!
         const right = label.s === 'R'
         const lx = right ? LEADER_X.R : LEADER_X.L
@@ -174,7 +178,7 @@ function OnZoneLabels({ rows, locale, margin, pick }: LabelsProps) {
   const t = HIT_ZONES_TEXT[locale]
   return (
     <>
-      {HIT_ZONE_KEYS.filter((key) => ONZ[key]).map((key) => {
+      {HIT_ZONE_GROUPS.filter((key) => ONZ[key]).map((key) => {
         const ys = ONZ[key]!
         const row = rows?.find((r) => r.key === key)
         const ink = row ? zoneRampInk(palette, theme, row.step) : undefined
@@ -206,12 +210,12 @@ function OnZoneLabels({ rows, locale, margin, pick }: LabelsProps) {
 
 export function SpartanFigure({ rows, locale, compact = false, pinned, onToggle, animation, ariaLabel, contentKey }: SpartanFigureProps) {
   const gradientId = useId()
-  const paths = useRef<Partial<Record<HitZoneKey, SVGPathElement | null>>>({})
+  const paths = useRef<Partial<Record<HitZoneGroup, SVGGElement | null>>>({})
   const unknown = rows === null
   const view = compact ? 'compact' : 'full'
   const [width, height] = VIEW_SIZE[view]
   const margin = compact ? 0 : FIGURE_MARGIN
-  const pick = (key: HitZoneKey) => {
+  const pick = (key: HitZoneGroup) => {
     onToggle(key)
     paths.current[key]?.focus()
   }

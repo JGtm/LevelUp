@@ -77,19 +77,19 @@ const rowIds = (root: HTMLElement) =>
   [...root.querySelectorAll<HTMLElement>('[data-testid^="precision-row-"]')].map((n) => (n.dataset.testid ?? '').replace('precision-row-', ''))
 
 describe('Synthèse — bloc « Précision »', () => {
-  it('C16 : vingt armes au plus, par tirs décroissants, et le tri les range', async () => {
+  it('C16 : toutes les armes, par tirs décroissants, et le tri les range', async () => {
     servir(block(Array.from({ length: 25 }, (_, k) => weapon(k + 1))))
     renderWithProviders(<SynthesisPage />)
     const card = await screen.findByTestId('synthesis-precision')
     const ids = rowIds(card)
     expect(ids[0]).toBe('total')
-    expect(ids).toHaveLength(21)
+    expect(ids).toHaveLength(26)
     expect(ids[1]).toBe('w1')
-    expect(ids).not.toContain('w21')
+    expect(ids).toContain('w25')
 
     fireEvent.click(within(card).getByRole('button', { name: /Décroissant, passer en croissant/ }))
     const asc = rowIds(screen.getByTestId('synthesis-precision'))
-    expect(asc[1]).toBe('w20')
+    expect(asc[1]).toBe('w25')
     expect(asc.at(-1)).toBe('w1')
   })
 

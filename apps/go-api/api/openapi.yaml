@@ -26320,7 +26320,11 @@ components:
         shots:
           format: int64
           type: integer
+        weapon_class:
+          type: string
         weapon_id:
+          type: string
+        weapon_role:
           type: string
         zones:
           $ref: '#/components/schemas/PrecisionZones'
@@ -26349,6 +26353,14 @@ components:
           type:
             - array
             - "null"
+        roles:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        selected_role:
+          type: string
         selected_weapon_id:
           type: string
         weapons:
@@ -26359,7 +26371,9 @@ components:
             - "null"
       required:
         - weapons
+        - roles
         - selected_weapon_id
+        - selected_role
         - points
       type: object
     PrecisionSeriesPoint:
@@ -32141,14 +32155,7 @@ components:
           type:
             - array
             - "null"
-        weapons:
-          items:
-            $ref: '#/components/schemas/SquadPrecisionWeapon'
-          type:
-            - array
-            - "null"
       required:
-        - weapons
         - players
       type: object
     SquadPrecisionPlayer:
@@ -32165,16 +32172,6 @@ components:
         - gamertag
         - match_count
         - block
-      type: object
-    SquadPrecisionWeapon:
-      additionalProperties: false
-      properties:
-        label:
-          type: string
-        weapon_id:
-          type: string
-      required:
-        - label
       type: object
     SquadRecord:
       additionalProperties: false

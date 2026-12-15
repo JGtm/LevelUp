@@ -17,13 +17,13 @@ func zoneRow(t *testing.T, rows []domain.TrendsZoneRow, zone string) domain.Tren
 	return domain.TrendsZoneRow{}
 }
 
-func TestTrendsZoneRows_HuitLignesEtParts(t *testing.T) {
+func TestTrendsZoneRows_SixLignesEtParts(t *testing.T) {
 	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5)
 	got := trendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow})
-	if len(got) != 8 {
+	if len(got) != len(domain.TrendsZoneKeys) {
 		t.Fatalf("lignes : %d", len(got))
 	}
-	for i, key := range domain.PrecisionZoneKeys {
+	for i, key := range domain.TrendsZoneKeys {
 		if got[i].Zone != key || len(got[i].Cells.Months) != 12 || len(got[i].Cells.Horizons) != 4 {
 			t.Errorf("ligne %d : %q, %d mois", i, got[i].Zone, len(got[i].Cells.Months))
 		}
@@ -36,9 +36,32 @@ func TestTrendsZoneRows_HuitLignesEtParts(t *testing.T) {
 	near(t, "part de la tête", *head.Value, 0.1)
 	near(t, "part du torse", *zoneRow(t, got, domain.PrecisionZoneChest).Cells.Months[11].Value, 0.75)
 	near(t, "part sans zone", *zoneRow(t, got, domain.PrecisionZoneNone).Cells.Months[11].Value, 0.15)
-	if v := zoneRow(t, got, domain.PrecisionZoneLeftArm).Cells.Months[11].Value; v == nil || *v != 0 {
+	if v := zoneRow(t, got, domain.PrecisionZoneArms).Cells.Months[11].Value; v == nil || *v != 0 {
 		t.Errorf("zone mesurée à 0 : %v", v)
 	}
+	sum := 0.0
+	for _, r := range got {
+		sum += *r.Cells.Months[11].Value
+	}
+	near(t, "somme des parts", sum, 1)
+}
+
+func TestTrendsZoneRows_BrasEtJambesReunis(t *testing.T) {
+	ms, rows := matchesDaysAgo(1, 2, 3, 4, 5)
+	for i := range rows {
+		// 40 touches : tête 4, torse 16, bras 3 + 5, jambes 2 + 6, sans zone 4.
+		rows[i].Zones = &domain.WeaponZoneHits{
+			Head: 4, Chest: 16, LeftArm: 3, RightArm: 5, LeftLeg: 2, RightLeg: 6, Unknown: 4,
+		}
+	}
+	got := trendsZoneRows(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow})
+	arms := zoneRow(t, got, domain.PrecisionZoneArms).Cells.Months[11]
+	legs := zoneRow(t, got, domain.PrecisionZoneLegs).Cells.Months[11]
+	if arms.Value == nil || arms.Hits != 40 || legs.Value == nil || legs.Hits != 40 {
+		t.Fatalf("touches réunies : bras %+v, jambes %+v", arms, legs)
+	}
+	near(t, "part des bras", *arms.Value, 0.2)
+	near(t, "part des jambes", *legs.Value, 0.2)
 	sum := 0.0
 	for _, r := range got {
 		sum += *r.Cells.Months[11].Value
@@ -82,7 +105,7 @@ func TestTrendsZoneRows_ArmeChoisieEtSansAucuneZone(t *testing.T) {
 	near(t, "tête à 0", *zoneRow(t, m, domain.PrecisionZoneHead).Cells.Months[11].Value, 0)
 	n := trendsZoneRows(in, needler, TrendsOptions{Now: trendsNow})
 	near(t, "tête du Needler", *zoneRow(t, n, domain.PrecisionZoneHead).Cells.Months[11].Value, 0.2)
-	// Arme jamais utilisée : huit lignes aux cases sans valeur, jamais 0.
+	// Arme jamais utilisée : six lignes aux cases sans valeur, jamais 0.
 	for _, r := range trendsZoneRows(in, "0xABSENT", TrendsOptions{Now: trendsNow}) {
 		if hasValue(r.Cells) || r.Cells.Months[11].Matches != 0 {
 			t.Errorf("arme absente : %+v", r)
@@ -96,7 +119,7 @@ func TestBuildTrendsZones_EtatsEtListeDArmes(t *testing.T) {
 		rows = append(rows, row(ms[i].ID, needler, 20, 5, zh(1, 3, 1)))
 	}
 	got := BuildTrendsZones(infinite(ms, rows, nil), needler, TrendsOptions{Now: trendsNow})
-	if got.State != domain.PrecisionZonesKnown || got.SelectedWeaponID != needler || len(got.Rows) != 8 ||
+	if got.State != domain.PrecisionZonesKnown || got.SelectedWeaponID != needler || len(got.Rows) != len(domain.TrendsZoneKeys) ||
 		len(got.Weapons) != 2 || got.Weapons[0].WeaponID != br75 || got.Weapons[0].Label != br75 {
 		t.Errorf("carte : %+v", got)
 	}
@@ -106,7 +129,7 @@ func TestBuildTrendsZones_EtatsEtListeDArmes(t *testing.T) {
 		rows[i].Zones = nil
 	}
 	none := BuildTrendsZones(infinite(ms, rows, nil), "", TrendsOptions{Now: trendsNow})
-	if none.State != domain.PrecisionZonesUnknown || len(none.Rows) != 8 || zoneRowsHaveValue(none.Rows) {
+	if none.State != domain.PrecisionZonesUnknown || len(none.Rows) != len(domain.TrendsZoneKeys) || zoneRowsHaveValue(none.Rows) {
 		t.Errorf("zones inconnues : %+v", none)
 	}
 

@@ -59,14 +59,15 @@ export interface AutoplayHoldInput {
 }
 
 /**
- * autoplayHeldBy3d : la lecture automatique attend-elle la scène ? Vrai tant que la vue 3D retenue se décide encore
- * (l'état du match se lit) ou que la scène charge (paquet, carte, document). Faux dès que la 3D ne s'ouvre pas, qu'un
- * bandeau prend sa place (la toile 2D reste à l'écran et la lecture y part) ou que la scène a fini, prête ou en échec :
- * un échec ne retient jamais la lecture.
+ * autoplayHeldBy3d : la lecture automatique attend-elle la vue 3D ? Vrai tant que la vue 3D retenue se décide encore
+ * (l'état du match se lit), qu'un bandeau tient la place de la scène demandée sur ce match (lien, segment : génération,
+ * file, échec ; la toile 2D reste visible derrière sans se lire) ou que la scène charge (paquet, carte, document). Faux
+ * dès que la 3D ne s'ouvre pas sur ce match (la 2D est la vue) ou que la scène a fini, prête ou en échec. « Lecture »
+ * reste permis pendant l'attente, et revenir en 2D la lève.
  */
 export function autoplayHeldBy3d(i: AutoplayHoldInput): boolean {
   if (!i.prefers3d) return false
-  if (i.view.kind === 'band') return i.view.band.kind === 'loading'
+  if (i.view.kind === 'band') return i.want3d || i.view.band.kind === 'loading'
   if (!i.want3d) return false
   if (i.load === 'error') return false
   return !i.documentArrived || i.load !== 'ready'

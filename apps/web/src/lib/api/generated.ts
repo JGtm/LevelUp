@@ -12282,7 +12282,9 @@ export interface components {
             label: string;
             /** Format: int64 */
             shots: number;
+            weapon_class?: string;
             weapon_id?: string;
+            weapon_role?: string;
             zones: components["schemas"]["PrecisionZones"];
         };
         PrecisionMatchRef: {
@@ -12290,6 +12292,8 @@ export interface components {
         };
         PrecisionSeries: {
             points: components["schemas"]["PrecisionSeriesPoint"][] | null;
+            roles: string[] | null;
+            selected_role: string;
             selected_weapon_id: string;
             weapons: components["schemas"]["PrecisionSeriesWeapon"][] | null;
         };
@@ -14575,17 +14579,12 @@ export interface components {
         };
         SquadPrecision: {
             players: components["schemas"]["SquadPrecisionPlayer"][] | null;
-            weapons: components["schemas"]["SquadPrecisionWeapon"][] | null;
         };
         SquadPrecisionPlayer: {
             block: components["schemas"]["PrecisionBlock"];
             gamertag: string;
             /** Format: int64 */
             match_count: number;
-        };
-        SquadPrecisionWeapon: {
-            label: string;
-            weapon_id?: string;
         };
         SquadRecord: {
             /** Format: double */

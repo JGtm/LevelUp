@@ -130,7 +130,7 @@ export const FR_TEXT = {
           {
             term: 'Zones touchées',
             definition:
-              "La silhouette montre où vont les touches : chaque zone du corps de la cible prend une couleur selon sa part des touches, en cinq paliers (moins de 10 %, 10 à 20 %, 20 à 30 %, 30 à 40 %, 40 % et plus). La vue est de face : la droite de la cible est à gauche de l'écran. Choisir une arme dans le bloc « Précision » affiche ses zones.\n\nLes touches dont le film ne donne pas la zone, souvent celles des explosions, sont comptées à part sous « Sans zone ». Les zones viennent du film : un match dont le rejeu est plus ancien que leur lecture a des zones inconnues. Sur une période qui mêle les deux, les parts se calculent sur les seuls matchs aux zones connues.\n\nDans Tendances, la grille « Zones touchées » suit ces parts mois par mois, puis par horizon, pour l'arme choisie.",
+              "La silhouette montre où vont les touches : chaque zone du corps de la cible prend une couleur selon sa part des touches, en cinq paliers (moins de 10 %, 10 à 20 %, 20 à 30 %, 30 à 40 %, 40 % et plus). Les deux bras comptent ensemble, les deux jambes aussi. Choisir une arme dans le bloc « Précision » affiche ses zones.\n\nLes touches dont le film ne donne pas la zone, souvent celles des explosions, sont comptées à part sous « Sans zone ». Les zones viennent du film : un match dont le rejeu est plus ancien que leur lecture a des zones inconnues. Sur une période qui mêle les deux, les parts se calculent sur les seuls matchs aux zones connues.\n\nDans Tendances, la grille « Zones touchées » suit ces parts mois par mois, puis par horizon, pour l'arme choisie.",
           },
         ],
       },

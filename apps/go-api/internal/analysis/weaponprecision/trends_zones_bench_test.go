@@ -22,7 +22,7 @@ func benchTrendsInput(nMatches, nWeapons int) (Input, TrendsOptions) {
 			}))
 		}
 	}
-	return in, TrendsOptions{Now: now, Loc: time.UTC, MaxWeapons: TrendsMaxWeapons}
+	return in, TrendsOptions{Now: now, Loc: time.UTC}
 }
 
 // BenchmarkTrends mesure le calcul de la page Tendances sur un gros profil (2 000 matchs, 12 armes) :
