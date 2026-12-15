@@ -156,9 +156,19 @@ describe('autoplayHeldBy3d', () => {
     expect(autoplayHeldBy3d({ ...base, want3d: false, view: { kind: 'band', band: { kind: 'loading' } }, load: null })).toBe(true)
   })
 
-  it('un bandeau prend la place de la scène : la lecture part en 2D', () => {
-    expect(autoplayHeldBy3d({ ...base, view: { kind: 'band', band: { kind: 'absent' } }, load: null })).toBe(false)
-    expect(autoplayHeldBy3d({ ...base, view: { kind: 'band', band: { kind: 'loadError' } }, load: null })).toBe(false)
+  it('un bandeau tient la place de la scène demandée sur ce match : attente, la 2D ne se lit pas d elle-même', () => {
+    const bands = [
+      { kind: 'absent' }, { kind: 'queued', waiting: false, position: 1 }, { kind: 'building', preparing: false, progress: 0.4 },
+      { kind: 'outdated' }, { kind: 'starting' }, { kind: 'failed', retryable: true, message: '' }, { kind: 'loadError' },
+    ] as const
+    for (const band of bands) {
+      expect(autoplayHeldBy3d({ ...base, view: { kind: 'band', band }, load: null })).toBe(true)
+    }
+  })
+
+  it('3D retenue mais non ouverte sur ce match (pas prête, ni lien ni choix) : la lecture part en 2D', () => {
+    expect(autoplayHeldBy3d({ ...base, want3d: false, view: { kind: 'band', band: { kind: 'absent' } }, load: null })).toBe(false)
+    expect(autoplayHeldBy3d({ ...base, want3d: false, view: { kind: 'band', band: { kind: 'building', preparing: false, progress: 0.4 } }, load: null })).toBe(false)
   })
 
   it('la 3D ne s ouvre pas sur ce match : pas d attente', () => {

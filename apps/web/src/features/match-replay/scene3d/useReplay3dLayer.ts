@@ -99,7 +99,7 @@ export interface Replay3dLayer {
   settleCamera: () => void
   /** La scène : a-t-elle chargé sa carte, et sa poignée (`useVue3dBackground` lui demande l'image de la carte vue de dessus). */
   scene: Vue3dScene
-  /** La lecture automatique attend la scène : la vue 3D retenue se décide encore ou charge (`autoplayHeldBy3d`). */
+  /** La lecture automatique attend : la vue 3D se décide, se prépare derrière son bandeau ou charge (`autoplayHeldBy3d`). */
   holdsAutoplay: boolean
 }
 
