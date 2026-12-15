@@ -275,12 +275,12 @@ func TestBuildBlock_ClasseEtRoleSurLArme(t *testing.T) {
 		[]domain.MatchShotCounter{counter("m1", 100, 40)})
 	in.Kind = func(id string) (string, string) {
 		if id == br75 {
-			return domain.FragClassShoulder, "precision"
+			return domain.FragClassShoulder, rolePrecision
 		}
 		return "", ""
 	}
 	blk := BuildBlock(in)
-	if l := blk.Weapons[0]; l.WeaponClass != domain.FragClassShoulder || l.WeaponRole != "precision" {
+	if l := blk.Weapons[0]; l.WeaponClass != domain.FragClassShoulder || l.WeaponRole != rolePrecision {
 		t.Errorf("classe et rôle de l'arme : %+v", l)
 	}
 	if blk.Total.WeaponClass != "" || blk.Total.WeaponRole != "" {

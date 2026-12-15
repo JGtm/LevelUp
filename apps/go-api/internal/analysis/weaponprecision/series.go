@@ -15,12 +15,20 @@ type SeriesChoice struct {
 	Role     string
 }
 
-// roleAutomatic est la clé du rôle « automatique » du registre des armes.
-const roleAutomatic = "automatic"
+// Clés des rôles de tir du registre des armes.
+const (
+	roleAutomatic = "automatic"
+	rolePrecision = "precision"
+	roleSniper    = "sniper"
+	roleShotgun   = "shotgun"
+	roleSidearm   = "sidearm"
+	rolePower     = "power"
+	roleSpecial   = "special"
+)
 
 // roleOrder fixe l'ordre des premiers rôles de la liste ; les autres suivent par ordre alphabétique. Les
 // rôles de tir du registre des armes (games/weapons) y figurent tous, ce que tient un test de ce paquet.
-var roleOrder = []string{"precision", roleAutomatic, "sniper", "shotgun", "sidearm", "power", "special"}
+var roleOrder = []string{rolePrecision, roleAutomatic, roleSniper, roleShotgun, roleSidearm, rolePower, roleSpecial}
 
 // BuildSeries calcule la série « précision » des Séries temporelles : la liste des armes du périmètre
 // (au moins MinWeaponShots tirs, par tirs décroissants), la liste des rôles de ces armes et les points de

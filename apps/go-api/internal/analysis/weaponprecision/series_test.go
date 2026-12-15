@@ -92,7 +92,7 @@ func roleInput() Input {
 		case br75, smg:
 			return "shoulder", roleAutomatic
 		case sniper:
-			return "scoped", "sniper"
+			return "scoped", roleSniper
 		}
 		return "", ""
 	}
@@ -117,14 +117,14 @@ func TestBuildSeries_Role_SommeDesArmesDuRole(t *testing.T) {
 }
 
 func TestBuildSeries_Role_MatchsSansTirDuRoleSansPoint(t *testing.T) {
-	s := BuildSeries(roleInput(), SeriesChoice{Role: "sniper"})
+	s := BuildSeries(roleInput(), SeriesChoice{Role: roleSniper})
 	if len(s.Points) != 1 || s.Points[0].MatchID != "m2" || s.Points[0].Shots != 10 {
 		t.Errorf("sniper : %+v", s.Points)
 	}
 }
 
 func TestBuildSeries_Role_AbsentOuInconnuSerieVide(t *testing.T) {
-	for _, role := range []string{"power", "inconnu"} {
+	for _, role := range []string{rolePower, "inconnu"} {
 		s := BuildSeries(roleInput(), SeriesChoice{Role: role})
 		if len(s.Points) != 0 || s.Points == nil || s.SelectedRole != role {
 			t.Errorf("rôle %q : %+v", role, s)
@@ -138,7 +138,7 @@ func TestBuildSeries_Role_AbsentOuInconnuSerieVide(t *testing.T) {
 }
 
 func TestBuildSeries_Role_ArmePrimeSurRole(t *testing.T) {
-	s := BuildSeries(roleInput(), SeriesChoice{WeaponID: smg, Role: "sniper"})
+	s := BuildSeries(roleInput(), SeriesChoice{WeaponID: smg, Role: roleSniper})
 	if s.SelectedRole != "" || s.SelectedWeaponID != smg || len(s.Points) != 2 || s.Points[0].Shots != 50 {
 		t.Errorf("arme + rôle : %+v", s)
 	}
@@ -162,7 +162,7 @@ func TestBuildSeries_Roles_OrdreFixeEtArmesPortentLeurRole(t *testing.T) {
 		return k(id)
 	}
 	s := BuildSeries(in, SeriesChoice{})
-	want := []string{roleAutomatic, "sniper", "alpha", "zeta"}
+	want := []string{roleAutomatic, roleSniper, "alpha", "zeta"}
 	if len(s.Roles) != len(want) {
 		t.Fatalf("rôles : %v", s.Roles)
 	}
