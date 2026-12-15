@@ -90,7 +90,7 @@ func roleInput() Input {
 	in.Kind = func(id string) (string, string) {
 		switch id {
 		case br75, smg:
-			return "shoulder", "automatic"
+			return "shoulder", roleAutomatic
 		case sniper:
 			return "scoped", "sniper"
 		}
@@ -100,8 +100,8 @@ func roleInput() Input {
 }
 
 func TestBuildSeries_Role_SommeDesArmesDuRole(t *testing.T) {
-	s := BuildSeries(roleInput(), SeriesChoice{Role: "automatic"})
-	if s.SelectedRole != "automatic" || s.SelectedWeaponID != "" || len(s.Points) != 3 {
+	s := BuildSeries(roleInput(), SeriesChoice{Role: roleAutomatic})
+	if s.SelectedRole != roleAutomatic || s.SelectedWeaponID != "" || len(s.Points) != 3 {
 		t.Fatalf("série automatic : %+v", s)
 	}
 	p := s.Points[0]
@@ -132,7 +132,7 @@ func TestBuildSeries_Role_AbsentOuInconnuSerieVide(t *testing.T) {
 	}
 	in := roleInput()
 	in.Kind = nil
-	if s := BuildSeries(in, SeriesChoice{Role: "automatic"}); len(s.Points) != 0 || len(s.Roles) != 0 {
+	if s := BuildSeries(in, SeriesChoice{Role: roleAutomatic}); len(s.Points) != 0 || len(s.Roles) != 0 {
 		t.Errorf("sans registre : %+v", s)
 	}
 }
@@ -162,7 +162,7 @@ func TestBuildSeries_Roles_OrdreFixeEtArmesPortentLeurRole(t *testing.T) {
 		return k(id)
 	}
 	s := BuildSeries(in, SeriesChoice{})
-	want := []string{"automatic", "sniper", "alpha", "zeta"}
+	want := []string{roleAutomatic, "sniper", "alpha", "zeta"}
 	if len(s.Roles) != len(want) {
 		t.Fatalf("rôles : %v", s.Roles)
 	}
