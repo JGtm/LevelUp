@@ -50,7 +50,7 @@ export function useTimeseriesPrecisionSeries(
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   const locale = useAppShellStore((s) => s.locale)
   return useQuery({
-    queryKey: queryKeys.timeseriesPrecision(playerSlug, titleSlug, filterHash, weaponId, role, locale),
+    queryKey: queryKeys.timeseriesPrecision(playerSlug, titleSlug, filterHash, { weaponId, role }, locale),
     queryFn: ({ signal }) =>
       api.post<TimeseriesPageResponse>(
         `/players/${playerSlug}/pages/timeseries`,

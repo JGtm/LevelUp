@@ -12314,7 +12314,6 @@ export interface components {
         PrecisionSeriesWeapon: {
             head_state: string;
             label: string;
-            role?: string;
             weapon_id: string;
         };
         PrecisionZones: {
@@ -14580,17 +14579,12 @@ export interface components {
         };
         SquadPrecision: {
             players: components["schemas"]["SquadPrecisionPlayer"][] | null;
-            weapons: components["schemas"]["SquadPrecisionWeapon"][] | null;
         };
         SquadPrecisionPlayer: {
             block: components["schemas"]["PrecisionBlock"];
             gamertag: string;
             /** Format: int64 */
             match_count: number;
-        };
-        SquadPrecisionWeapon: {
-            label: string;
-            weapon_id?: string;
         };
         SquadRecord: {
             /** Format: double */

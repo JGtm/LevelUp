@@ -171,7 +171,4 @@ func TestBuildSeries_Roles_OrdreFixeEtArmesPortentLeurRole(t *testing.T) {
 			t.Fatalf("rôles : %v, attendu %v", s.Roles, want)
 		}
 	}
-	if s.Weapons[0].Role != "automatic" {
-		t.Errorf("armes : %+v", s.Weapons)
-	}
 }

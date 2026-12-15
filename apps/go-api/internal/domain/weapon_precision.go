@@ -155,10 +155,8 @@ type MatchShotCounter struct {
 
 // PrecisionSeriesWeapon est une arme proposée par la liste « Arme » des Séries temporelles.
 type PrecisionSeriesWeapon struct {
-	WeaponID string `json:"weapon_id"`
-	Label    string `json:"label"`
-	// Role : clé du rôle de l'arme au registre ; vide pour « Toutes armes » et une arme hors registre.
-	Role      string             `json:"role,omitempty"`
+	WeaponID  string             `json:"weapon_id"`
+	Label     string             `json:"label"`
 	HeadState PrecisionHeadState `json:"head_state"`
 }
 

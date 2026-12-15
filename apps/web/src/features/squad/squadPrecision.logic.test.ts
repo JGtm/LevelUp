@@ -31,7 +31,6 @@ const block = (detail: string, weapons: ReturnType<typeof line>[], zonesCapable 
 })
 
 const PRECISION: SquadPrecision = {
-  weapons: [{ label: 'Toutes armes' }, { weapon_id: 'br75', label: 'BR75' }, { weapon_id: 'sidekick', label: 'Sidekick' }],
   players: [
     { gamertag: 'Zed', match_count: 9, block: block('available', [line('br75', 'BR75', 200, 90, 'precision')]) },
     { gamertag: 'Main', match_count: 14, block: block('available', [line('br75', 'BR75', 212, 91, 'precision'), line('mk50', 'MK50', 60, 20, 'precision'), line('sidekick', 'Sidekick', 80, 30, 'sidearm')]) },
@@ -90,7 +89,6 @@ describe('squadPrecisionZonesCapable (C20)', () => {
   it('Halo Infinite : la part des têtes existe ; Halo 5 : non', () => {
     expect(squadPrecisionZonesCapable(PRECISION)).toBe(true)
     const h5: SquadPrecision = {
-      weapons: [{ label: 'Toutes armes' }],
       players: [{ gamertag: 'A', match_count: 3, block: block('available', [], false) }],
     }
     expect(squadPrecisionZonesCapable(h5)).toBe(false)

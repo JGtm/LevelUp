@@ -15,7 +15,8 @@ type SeriesChoice struct {
 	Role     string
 }
 
-// roleOrder fixe l'ordre des premiers rôles de la liste ; les autres suivent par ordre alphabétique.
+// roleOrder fixe l'ordre des premiers rôles de la liste ; les autres suivent par ordre alphabétique. Les
+// rôles de tir du registre des armes (games/weapons) y figurent tous, ce que tient un test de ce paquet.
 var roleOrder = []string{"precision", "automatic", "sniper", "shotgun", "sidearm", "power", "special"}
 
 // BuildSeries calcule la série « précision » des Séries temporelles : la liste des armes du périmètre
@@ -39,9 +40,9 @@ func BuildSeries(in Input, choice SeriesChoice) domain.PrecisionSeries {
 	inList := choice.WeaponID == ""
 	roleWeapons := map[string]bool{}
 	roles := map[string]bool{}
-	for _, l := range weaponLines(mds, in, 0) {
+	for _, l := range weaponLines(mds, in) {
 		out.Weapons = append(out.Weapons, domain.PrecisionSeriesWeapon{
-			WeaponID: l.WeaponID, Label: l.Label, Role: l.WeaponRole, HeadState: l.Head.State,
+			WeaponID: l.WeaponID, Label: l.Label, HeadState: l.Head.State,
 		})
 		inList = inList || l.WeaponID == choice.WeaponID
 		if l.WeaponRole != "" {
@@ -62,6 +63,9 @@ func BuildSeries(in Input, choice SeriesChoice) domain.PrecisionSeries {
 	}
 	return out
 }
+
+// RoleOrder rend l'ordre fixe des rôles d'arme (une copie).
+func RoleOrder() []string { return append([]string(nil), roleOrder...) }
 
 // orderedRoles range les rôles : l'ordre fixe de roleOrder, puis les autres par ordre alphabétique.
 func orderedRoles(present map[string]bool) []string {

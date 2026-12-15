@@ -44,10 +44,9 @@ func aggregateWeapons(mds []*matchData) []*weaponAgg {
 	return out
 }
 
-// BuildBlock calcule le bloc « Précision » d'un périmètre. maxWeapons borne le nombre de lignes d'armes
-// (0 = sans limite) ; une arme a sa ligne dès MinWeaponShots tirs, les lignes se rangent par tirs
-// décroissants puis par identifiant.
-func BuildBlock(in Input, maxWeapons int) domain.PrecisionBlock {
+// BuildBlock calcule le bloc « Précision » d'un périmètre : une arme a sa ligne dès MinWeaponShots tirs, les
+// lignes se rangent par tirs décroissants puis par identifiant.
+func BuildBlock(in Input) domain.PrecisionBlock {
 	mds := prepare(in)
 	blk := domain.PrecisionBlock{
 		ZonesCapable: in.ZonesAvailable,
@@ -64,7 +63,7 @@ func BuildBlock(in Input, maxWeapons int) domain.PrecisionBlock {
 				domain.PrecisionMatchRef{MapLabel: md.ref.MapLabel})
 		}
 	}
-	blk.Weapons = weaponLines(mds, in, maxWeapons)
+	blk.Weapons = weaponLines(mds, in)
 	return blk
 }
 
@@ -85,16 +84,13 @@ func detail(mds []*matchData) domain.PrecisionDetail {
 }
 
 // weaponLines retourne les lignes d'armes du périmètre.
-func weaponLines(mds []*matchData, in Input, maxWeapons int) []domain.PrecisionLine {
+func weaponLines(mds []*matchData, in Input) []domain.PrecisionLine {
 	aggs := aggregateWeapons(mds)
 	sortByShots(aggs)
 	out := make([]domain.PrecisionLine, 0, len(aggs))
 	for _, a := range aggs {
 		if a.shots < MinWeaponShots {
 			continue
-		}
-		if maxWeapons > 0 && len(out) >= maxWeapons {
-			break
 		}
 		out = append(out, weaponLine(a, in))
 	}

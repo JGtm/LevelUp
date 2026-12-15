@@ -87,6 +87,16 @@ describe('filtre par rôle', () => {
     expect(screen.getByTestId('hit-zones-context').textContent).toBe('120 touches')
   })
 
+  it('la liste « Arme » de la carte nomme son entrée de tête du rôle filtré, « Toutes armes » sans filtre', () => {
+    show()
+    const first = () => within(screen.getByTestId('hit-zones-card').parentElement!).getAllByRole('option')[0].textContent
+    expect(first()).toBe('Toutes armes')
+    fireEvent.click(precisionChip())
+    expect(first()).toBe(precisionChip().textContent)
+    fireEvent.click(chips()[0])
+    expect(first()).toBe('Toutes armes')
+  })
+
   it('sans filtre : « Toutes armes » du serveur, inchangée', () => {
     show()
     expect(screen.getByTestId('precision-row-total').textContent).toContain('Toutes armes')

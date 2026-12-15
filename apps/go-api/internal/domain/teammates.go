@@ -114,12 +114,6 @@ type SquadMatchSeriesPoint struct {
 	SessionLabel     *string  `json:"session_label,omitempty"`
 }
 
-// SquadPrecisionWeapon est une arme de la liste des choix de la précision Escouade.
-type SquadPrecisionWeapon struct {
-	WeaponID string `json:"weapon_id,omitempty"`
-	Label    string `json:"label"`
-}
-
 // SquadPrecisionPlayer est le bloc « Précision » d'un joueur de l'escouade sur les matchs partagés.
 type SquadPrecisionPlayer struct {
 	Gamertag   string         `json:"gamertag"`
@@ -128,10 +122,8 @@ type SquadPrecisionPlayer struct {
 }
 
 // SquadPrecision alimente la comparaison « Précision » multi-joueurs de la page Escouade. Players suit
-// l'ordre canonique (joueur principal, puis coéquipiers) ; Weapons liste les armes tirées par au moins un
-// joueur, « Toutes armes » d'abord (identifiant vide).
+// l'ordre canonique (joueur principal, puis coéquipiers).
 type SquadPrecision struct {
-	Weapons []SquadPrecisionWeapon `json:"weapons"`
 	Players []SquadPrecisionPlayer `json:"players"`
 }
 

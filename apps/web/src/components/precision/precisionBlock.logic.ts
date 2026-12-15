@@ -109,6 +109,11 @@ export function matchesShotsLabel(matches: number, shots: number, locale: Locale
   return `${matchesLabel(matches, locale)} · ${shotsLabel(shots, locale)}`
 }
 
+/** Clé d'une ligne d'arme : l'identifiant de l'arme, à défaut (absent ou vide) son libellé. */
+export function precisionLineKey(line: PrecisionLine): string {
+  return line.weapon_id || line.label
+}
+
 /** Ligne à barre ; défauts : clé = arme, libellé = celui de l'API, petit texte = nombre de tirs. */
 export function precisionLineRow(
   line: PrecisionLine,
@@ -117,7 +122,7 @@ export function precisionLineRow(
 ): PrecisionLineRow {
   const weaponClass = opts.withClass === false ? undefined : fragClassOfServed(line.weapon_class)
   return {
-    key: opts.key ?? line.weapon_id ?? line.label,
+    key: opts.key ?? precisionLineKey(line),
     label: opts.label ?? line.label,
     sub: opts.sub ?? shotsLabel(line.shots, locale),
     line,

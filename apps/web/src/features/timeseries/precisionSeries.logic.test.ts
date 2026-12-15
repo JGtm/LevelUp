@@ -6,13 +6,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { PrecisionSeries, PrecisionSeriesPoint } from '@/lib/api/types'
 
+import { precisionRoleLabel } from '@/components/precision/precisionClass.logic'
+
 import {
   buildPrecisionSeriesView,
   effectivePrecisionChoice,
   effectivePrecisionWeapon,
   pickableWeapons,
   precisionChipOptions,
-  precisionRoleLabel,
   pressedChip,
 } from './precisionSeries.logic'
 

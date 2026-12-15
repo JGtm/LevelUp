@@ -28,13 +28,18 @@ async function labelsOf(testId: string): Promise<string[]> {
   return (JSON.parse(stub.textContent ?? '{}') as { yAxis: { data: string[] } }).yAxis.data
 }
 
-function render(n: number, zonesWeaponId?: string) {
+function dataOf(n: number, zonesWeaponId?: string) {
   const rows = rowsOf(n)
   const weapons = [{ weapon_id: '', label: 'Toutes armes' }, ...rows.slice(1).map((r) => ({ weapon_id: r.weapon_id ?? '', label: r.label }))]
-  const data = response({ weapon_precision: { rows }, weapon_zones: weaponZones({ weapons, selected_weapon_id: zonesWeaponId ?? '' }) })
-  return renderWithProviders(
-    <TendancesWeaponPrecision locale="fr" data={data} view="solo" zonesWeaponId={zonesWeaponId} onZonesWeaponChange={() => {}} />,
-  )
+  return response({ weapon_precision: { rows }, weapon_zones: weaponZones({ weapons, selected_weapon_id: zonesWeaponId ?? '' }) })
+}
+
+const card = (n: number, zonesWeaponId?: string) => (
+  <TendancesWeaponPrecision locale="fr" data={dataOf(n, zonesWeaponId)} view="solo" zonesWeaponId={zonesWeaponId} onZonesWeaponChange={() => {}} />
+)
+
+function render(n: number, zonesWeaponId?: string) {
+  return renderWithProviders(card(n, zonesWeaponId))
 }
 
 describe('« Autres armes »', () => {
@@ -68,6 +73,18 @@ describe('« Autres armes »', () => {
     render(11, 'w10')
     expect(screen.getByRole('button', { name: 'Autres armes (3)' })).toHaveAttribute('aria-expanded', 'true')
     expect(await labelsOf('tendances-weapons-accuracy')).toContain('Arme 10')
+  })
+
+  it('chaque changement vers une arme repliée redéplie ; un repli manuel tient tant que l arme ne change pas', () => {
+    const { rerender } = render(11, 'w9')
+    const button = () => screen.getByRole('button', { name: 'Autres armes (3)' })
+    expect(button()).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(button())
+    expect(button()).toHaveAttribute('aria-expanded', 'false')
+    rerender(card(11, 'w9'))
+    expect(button()).toHaveAttribute('aria-expanded', 'false')
+    rerender(card(11, 'w10'))
+    expect(button()).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('une arme parmi les huit premières laisse la liste repliée', async () => {

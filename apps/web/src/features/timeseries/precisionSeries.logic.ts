@@ -7,9 +7,8 @@ import type { SegmentedOption } from '@/components/ui/segmented'
 import type { PrecisionSeriesChartPoint } from '@/components/charts/precisionSeriesOption'
 import { matchesLabel, precisionTooltipLines } from '@/components/precision/precisionBlock.logic'
 import type { PrecisionLine, PrecisionSeries, PrecisionSeriesPoint, PrecisionSeriesWeapon } from '@/lib/api/types'
+import { precisionRoleLabel } from '@/components/precision/precisionClass.logic'
 import { intlLocale } from '@/lib/formatters/intlLocale'
-import { fragsManifest } from '@/lib/i18n/generated/frags'
-import { formatMessage } from '@/lib/i18n/format'
 import type { Locale } from '@/lib/i18n/locale'
 
 import { PRECISION_SERIES_TEXT } from './precisionSeries.text'
@@ -56,12 +55,6 @@ export function effectivePrecisionChoice(
   const weaponId = effectivePrecisionWeapon(chosen.weaponId, weapons)
   if (weaponId !== '') return { weaponId, role: '' }
   return { weaponId: '', role: (roles ?? []).includes(chosen.role) ? chosen.role : '' }
-}
-
-/** Libellé d'un rôle ; une clé hors manifeste s'écrit telle quelle, jamais `frags.role.<clé>`. */
-export function precisionRoleLabel(role: string, locale: Locale): string {
-  const label = formatMessage(fragsManifest, `frags.role.${role}` as never, locale)
-  return label === `frags.role.${role}` ? role : label
 }
 
 /** Puces de la rangée : « Toutes armes » (valeur vide) puis un rôle par puce, dans l'ordre servi. */

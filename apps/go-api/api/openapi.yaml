@@ -26412,8 +26412,6 @@ components:
           type: string
         label:
           type: string
-        role:
-          type: string
         weapon_id:
           type: string
       required:
@@ -32157,14 +32155,7 @@ components:
           type:
             - array
             - "null"
-        weapons:
-          items:
-            $ref: '#/components/schemas/SquadPrecisionWeapon'
-          type:
-            - array
-            - "null"
       required:
-        - weapons
         - players
       type: object
     SquadPrecisionPlayer:
@@ -32181,16 +32172,6 @@ components:
         - gamertag
         - match_count
         - block
-      type: object
-    SquadPrecisionWeapon:
-      additionalProperties: false
-      properties:
-        label:
-          type: string
-        weapon_id:
-          type: string
-      required:
-        - label
       type: object
     SquadRecord:
       additionalProperties: false

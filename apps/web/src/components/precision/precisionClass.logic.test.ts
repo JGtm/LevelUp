@@ -1,4 +1,6 @@
 /** Classes et rôles des armes : libellés, ordre fixe des rôles, classes des lignes affichées. */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { precisionLineRow, type PrecisionRow } from './precisionBlock.logic'
@@ -7,6 +9,7 @@ import {
   precisionClassKeys,
   precisionClassLabel,
   precisionRoleLabel,
+  PRECISION_ROLE_ORDER,
   precisionRolesPresent,
 } from './precisionClass.logic'
 import { classedLine } from './precisionZones.testutil'
@@ -51,5 +54,13 @@ describe('classes des lignes affichées', () => {
     const group = (expanded: boolean): PrecisionRow => ({ ...precisionLineRow(classedLine('g', 'g', undefined, 'precision', 10, 5), 'fr'), group: { expanded, children: [child] } })
     expect(precisionClassKeys([group(false)])).toEqual([])
     expect(precisionClassKeys([group(true)])).toEqual(['melee'])
+  })
+})
+
+describe('ordre fixe des rôles', () => {
+  it('les sept rôles d\'arme du manifeste frags, dans l\'ordre où il les déclare', () => {
+    const toml = readFileSync(resolve(process.cwd(), 'src/lib/i18n/manifests/frags.toml'), 'utf8')
+    const declared = [...toml.matchAll(/^\[frags\.role\.(\w+)\]/gm)].map((m) => m[1])
+    expect(declared.slice(0, PRECISION_ROLE_ORDER.length)).toEqual([...PRECISION_ROLE_ORDER])
   })
 })

@@ -17,7 +17,7 @@ import {
 
 export interface PrecisionZoneLink {
   block: { selectedKey: string; onSelect: (key: string) => void }
-  card: Pick<HitZonesCardProps, 'zones' | 'weapons' | 'selectedKey' | 'onSelectWeapon'>
+  card: Pick<HitZonesCardProps, 'zones' | 'weapons' | 'selectedKey' | 'allWeaponsLabel' | 'onSelectWeapon'>
 }
 
 export function usePrecisionZoneLink(link: ZoneLinkRows): PrecisionZoneLink {
@@ -29,6 +29,7 @@ export function usePrecisionZoneLink(link: ZoneLinkRows): PrecisionZoneLink {
       zones: selectedZones(link, key),
       weapons: zoneLinkWeapons(link),
       selectedKey: cardKeyOf(key, link.total.key),
+      allWeaponsLabel: link.total.label,
       onSelectWeapon: (cardKey) => setChosen(blockKeyOf(cardKey, link.total.key)),
     },
   }

@@ -17,7 +17,7 @@ func br75Zones() *domain.WeaponZoneHits {
 
 func TestBuildBlock_CasAnnexeBR75(t *testing.T) {
 	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{row("m1", br75, 4824, 2067.2, br75Zones())}, nil)
-	blk := BuildBlock(in, 0)
+	blk := BuildBlock(in)
 	if blk.Detail != domain.PrecisionDetailAvailable || !blk.ZonesCapable || blk.MatchCount != 1 {
 		t.Fatalf("bloc inattendu : %+v", blk)
 	}
@@ -47,7 +47,7 @@ func TestBuildBlock_ToutesArmesCompteurEtZones(t *testing.T) {
 	in := infinite(scope("m1"),
 		[]domain.WeaponPrecisionRow{row("m1", br75, 212, 91, zh(26, 40, 25)), row("m1", needler, 40, 20, zh(2, 10, 8))},
 		[]domain.MatchShotCounter{counter("m1", 300, 130)})
-	blk := BuildBlock(in, 0)
+	blk := BuildBlock(in)
 	// Précision : compteur du jeu, jamais approximative ; zones : toutes les armes à libellé, Needler compris.
 	near(t, "précision totale", blk.Total.Accuracy, 130.0/300.0)
 	if blk.Total.Shots != 300 || blk.Total.Approximate {
@@ -67,7 +67,7 @@ func TestBuildBlock_Fiesta(t *testing.T) {
 	r := row("m1", br75, 100, 40, nil)
 	r.Approx = true
 	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{r}, []domain.MatchShotCounter{counter("m1", 120, 50)})
-	blk := BuildBlock(in, 0)
+	blk := BuildBlock(in)
 	if !blk.Weapons[0].Approximate {
 		t.Error("l'arme approximative doit l'être")
 	}
@@ -76,7 +76,7 @@ func TestBuildBlock_Fiesta(t *testing.T) {
 	}
 	// Sans compteur : somme des armes du match, approximative.
 	in.Counters = nil
-	blk = BuildBlock(in, 0)
+	blk = BuildBlock(in)
 	if !blk.Total.Approximate || blk.Total.Shots != 100 {
 		t.Errorf("repli sur les armes : %+v", blk.Total)
 	}
@@ -86,7 +86,7 @@ func TestBuildBlock_FilmIncompletEtAbsent(t *testing.T) {
 	bad := row("m1", br75, 100, 40, nil)
 	bad.Sufficient = false
 	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{bad}, []domain.MatchShotCounter{counter("m1", 120, 50)})
-	blk := BuildBlock(in, 0)
+	blk := BuildBlock(in)
 	if blk.Detail != domain.PrecisionDetailIncomplete || len(blk.Weapons) != 0 {
 		t.Errorf("incomplet : %+v", blk)
 	}
@@ -100,7 +100,7 @@ func TestBuildBlock_FilmIncompletEtAbsent(t *testing.T) {
 	near(t, "précision du compteur", blk.Total.Accuracy, 50.0/120.0)
 
 	in.Rows = nil
-	if d := BuildBlock(in, 0).Detail; d != domain.PrecisionDetailUnread {
+	if d := BuildBlock(in).Detail; d != domain.PrecisionDetailUnread {
 		t.Errorf("film absent : %v", d)
 	}
 }
@@ -110,7 +110,7 @@ func TestBuildBlock_SessionMelangeFilmComplet(t *testing.T) {
 		[]domain.WeaponPrecisionRow{row("m1", br75, 100, 50, zh(10, 30, 10)), row("m2", br75, 100, 50, nil)},
 		[]domain.MatchShotCounter{counter("m1", 100, 50), counter("m2", 100, 50), counter("m3", 100, 50)})
 	in.Rows[1].Sufficient = false
-	blk := BuildBlock(in, 0)
+	blk := BuildBlock(in)
 	if blk.Detail != domain.PrecisionDetailAvailable || blk.MatchCount != 3 || len(blk.IncompleteMatches) != 2 {
 		t.Errorf("session : %+v", blk)
 	}
@@ -125,7 +125,7 @@ func TestBuildBlock_SessionMelangeFilmComplet(t *testing.T) {
 func TestBuildBlock_PerimetreMeleParts(t *testing.T) {
 	in := infinite(scope("m1", "m2"),
 		[]domain.WeaponPrecisionRow{row("m1", br75, 100, 50, zh(10, 30, 10)), row("m2", br75, 100, 20, nil)}, nil)
-	l := BuildBlock(in, 0).Weapons[0]
+	l := BuildBlock(in).Weapons[0]
 	near(t, "précision du périmètre entier", l.Accuracy, 70.0/200.0)
 	near(t, "touches des zones : match connu seulement", l.Zones.Hits, 50)
 	near(t, "part des têtes", *l.Head.Share, 0.2)
@@ -134,7 +134,7 @@ func TestBuildBlock_PerimetreMeleParts(t *testing.T) {
 
 func TestBuildBlock_AucunMatchConnu(t *testing.T) {
 	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{row("m1", br75, 100, 50, nil)}, nil)
-	blk := BuildBlock(in, 0)
+	blk := BuildBlock(in)
 	for _, l := range []domain.PrecisionLine{blk.Total, blk.Weapons[0]} {
 		if l.Zones.State != domain.PrecisionZonesUnknown || l.Zones.Hits != 0 ||
 			l.Head.State != domain.PrecisionHeadUnknown || l.Head.Share != nil {
@@ -150,7 +150,7 @@ func TestBuildBlock_ArmeSansAucuneZone(t *testing.T) {
 	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{
 		row("m1", br75, 100, 50, zh(10, 30, 10)), row("m1", m41, 39, 30, zh(0, 0, 30)),
 	}, nil)
-	l := BuildBlock(in, 0).Weapons[1]
+	l := BuildBlock(in).Weapons[1]
 	if l.WeaponID != m41 || l.Zones.State != domain.PrecisionZonesKnown {
 		t.Fatalf("ligne : %+v", l)
 	}
@@ -164,7 +164,7 @@ func TestBuildBlock_ArmeSansAucuneZone(t *testing.T) {
 func TestBuildBlock_Halo5(t *testing.T) {
 	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{row("m1", br75, 100, 40, nil)}, []domain.MatchShotCounter{counter("m1", 100, 40)})
 	in.ZonesAvailable = false
-	blk := BuildBlock(in, 0)
+	blk := BuildBlock(in)
 	if blk.ZonesCapable || blk.Total.Head.State != domain.PrecisionHeadUnavailable ||
 		blk.Total.Zones.State != domain.PrecisionZonesUnavailable ||
 		blk.Weapons[0].Zones.State != domain.PrecisionZonesUnavailable || blk.IncompleteMatches != nil {
@@ -178,7 +178,7 @@ func TestBuildBlock_Halo5(t *testing.T) {
 func TestBuildBlock_ToucheFractionnaire(t *testing.T) {
 	in := infinite(scope("m1", "m2"),
 		[]domain.WeaponPrecisionRow{row("m1", br75, 50, 10.25, nil), row("m2", br75, 50, 20.5, nil)}, nil)
-	l := BuildBlock(in, 0).Weapons[0]
+	l := BuildBlock(in).Weapons[0]
 	near(t, "touches BR75", l.Hits, 30.75)
 	if l.Approximate {
 		t.Error("BR75 non plafonnée")
@@ -190,7 +190,7 @@ func TestBuildBlock_ToucheFractionnaire(t *testing.T) {
 func TestBuildBlock_PlafondReduitLesZones(t *testing.T) {
 	z := &domain.WeaponZoneHits{Head: 7, Chest: 3.5, Unknown: 3.5} // 14 touches pour 10 tirs
 	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{row("m1", needler, 10, 14, z)}, nil)
-	l := BuildBlock(in, 0).Weapons[0]
+	l := BuildBlock(in).Weapons[0]
 	near(t, "touches plafonnées", l.Hits, 10)
 	if !l.Approximate || l.Accuracy != 1 {
 		t.Errorf("plafond : %+v", l)
@@ -209,22 +209,18 @@ func TestBuildBlock_DeuxLignesMemeArmeSeSomment(t *testing.T) {
 	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{
 		row("m1", br75, 50, 20, zh(5, 10, 5)), row("m1", br75, 50, 10, zh(1, 8, 1)),
 	}, nil)
-	l := BuildBlock(in, 0).Weapons[0]
+	l := BuildBlock(in).Weapons[0]
 	near(t, "touches", l.Hits, 30)
 	near(t, "têtes", l.Zones.Head, 6)
 	near(t, "zones", l.Zones.Hits, 30)
 }
 
-func TestBuildBlock_SeuilDeTirsEtLimite(t *testing.T) {
+func TestBuildBlock_SeuilDeTirs(t *testing.T) {
 	in := infinite(scope("m1"), []domain.WeaponPrecisionRow{
 		row("m1", br75, 100, 40, nil), row("m1", needler, 50, 10, nil), row("m1", "0xFEW", 4, 2, nil),
 	}, nil)
-	if got := len(BuildBlock(in, 0).Weapons); got != 2 {
+	if got := len(BuildBlock(in).Weapons); got != 2 {
 		t.Errorf("sous 5 tirs écartée : %d lignes", got)
-	}
-	blk := BuildBlock(in, 1)
-	if len(blk.Weapons) != 1 || blk.Weapons[0].WeaponID != br75 {
-		t.Errorf("limite : %+v", blk.Weapons)
 	}
 }
 
@@ -238,7 +234,7 @@ func TestBuildBlock_LibelleEtJoueurs(t *testing.T) {
 		}
 		return "BR75", true
 	}
-	blk := BuildBlock(in, 0)
+	blk := BuildBlock(in)
 	if len(blk.Weapons) != 1 || blk.Weapons[0].Label != "BR75" || blk.Total.Shots != 100 {
 		t.Errorf("libellé, autre joueur et arme écartée : %+v", blk)
 	}
@@ -252,7 +248,7 @@ func TestBuildBlock_ChampsSansLecteurNonServis(t *testing.T) {
 	in := infinite(scope("m1", "m2"),
 		[]domain.WeaponPrecisionRow{bad, row("m2", br75, 212, 91, zh(26, 40, 25))},
 		[]domain.MatchShotCounter{counter("m1", 120, 50), counter("m2", 300, 130)})
-	raw, err := json.Marshal(BuildBlock(in, 0))
+	raw, err := json.Marshal(BuildBlock(in))
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -283,7 +279,7 @@ func TestBuildBlock_ClasseEtRoleSurLArme(t *testing.T) {
 		}
 		return "", ""
 	}
-	blk := BuildBlock(in, 0)
+	blk := BuildBlock(in)
 	if l := blk.Weapons[0]; l.WeaponClass != domain.FragClassShoulder || l.WeaponRole != "precision" {
 		t.Errorf("classe et rôle de l'arme : %+v", l)
 	}
@@ -291,7 +287,7 @@ func TestBuildBlock_ClasseEtRoleSurLArme(t *testing.T) {
 		t.Errorf("« Toutes armes » sans classe ni rôle : %+v", blk.Total)
 	}
 	in.Kind = nil
-	if l := BuildBlock(in, 0).Weapons[0]; l.WeaponClass != "" || l.WeaponRole != "" {
+	if l := BuildBlock(in).Weapons[0]; l.WeaponClass != "" || l.WeaponRole != "" {
 		t.Errorf("sans résolveur : %+v", l)
 	}
 }

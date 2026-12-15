@@ -184,8 +184,23 @@ export function otherWeaponIds(precision: TrendsWeaponPrecision | null | undefin
 }
 
 /**
+ * Le dépliage de « Autres armes » après un passage : chaque fois que l'arme choisie pour « Zones touchées »
+ * CHANGE et qu'elle est parmi les armes repliées, la liste se déplie ; sinon l'état courant tient (un repli
+ * manuel dure tant que l'arme choisie ne change pas).
+ */
+export function expandedAfterChoice(
+  expanded: boolean,
+  previousWeapon: string,
+  chosenWeapon: string,
+  others: readonly string[],
+): boolean {
+  return chosenWeapon !== previousWeapon && chosenWeapon !== '' && others.includes(chosenWeapon) ? true : expanded
+}
+
+/**
  * Les grilles de la carte : « Précision » toujours (si la réponse porte des lignes), « Têtes »
- * seulement quand au moins une ligne a des têtes (absente sous Halo 5). Aucune arme n'est écartée : la
+ * seulement quand au moins une arme servie a des têtes (absente sous Halo 5), montrée ou repliée : la grille
+ * n'apparaît donc pas au dépliage. Aucune arme n'est écartée : la
  * tête est la zone tête du film, mesurée pour toute arme. Les libellés se départagent sur toutes les lignes
  * servies, montrées ou non, pour que le clic d'une étiquette retrouve la même arme repliée ou dépliée.
  * `showAll` faux : les `VISIBLE_WEAPON_ROWS` premières armes seulement.
@@ -204,7 +219,7 @@ export function buildWeaponGrids(
   const rows = idx.map((i) => all[i])
   const labels = idx.map((i) => allLabels[i])
   const grids = [gridOf(rows, labels, 'accuracy', cles, locale)]
-  if (rows.some((r) => r.heads != null)) grids.push(gridOf(rows, labels, 'heads', cles, locale))
+  if (all.some((r) => r.heads != null)) grids.push(gridOf(rows, labels, 'heads', cles, locale))
   return grids
 }
 

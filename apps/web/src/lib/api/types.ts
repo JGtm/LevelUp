@@ -1081,7 +1081,6 @@ export type SquadWeaponTools = components['schemas']['SquadWeaponTools']
  *  bloc par joueur sur les matchs partagés. Absent pour un titre sans précision par arme. */
 export type SquadPrecision = components['schemas']['SquadPrecision']
 export type SquadPrecisionPlayer = components['schemas']['SquadPrecisionPlayer']
-export type SquadPrecisionWeapon = components['schemas']['SquadPrecisionWeapon']
 
 /** Breakdown mécaniques natives Halo 5 par coéquipier (barres empilées, Escouade). */
 export type SquadKillMechanics = components['schemas']['SquadKillMechanics']

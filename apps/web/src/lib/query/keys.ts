@@ -458,10 +458,9 @@ export const queryKeys = {
     playerSlug: string,
     titleSlug: string,
     filterHash: string,
-    weaponId: string,
-    role: string,
+    choice: { weaponId: string; role: string },
     locale: string,
-  ) => ['timeseries', 'precision', playerSlug, titleSlug, filterHash, weaponId, role, locale] as const,
+  ) => ['timeseries', 'precision', playerSlug, titleSlug, filterHash, choice.weaponId, choice.role, locale] as const,
 
   // Tendances (Solo) — titre en 2e segment ; vue, type de partie, locale, composition
   // (gamertags triés, joints par une virgule ; vide en vue Solo) et option stricte : une autre

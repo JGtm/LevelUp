@@ -31,7 +31,6 @@ const block = (detail: string, weapons: ReturnType<typeof line>[], state = 'know
 })
 
 const PRECISION: SquadPrecision = {
-  weapons: [{ label: 'Toutes armes' }],
   players: [
     {
       gamertag: 'Main',
@@ -129,7 +128,6 @@ describe('SquadPrecisionBlock', () => {
 
   it('C20 : Halo 5, légende Touché / Manqué, aucune part de têtes', () => {
     const h5: SquadPrecision = {
-      weapons: [{ label: 'Toutes armes' }],
       players: [{ gamertag: 'Main', match_count: 14, block: block('available', [], 'unavailable') }],
     }
     renderBlock(h5)
@@ -156,7 +154,6 @@ describe('Z22 / Z23 — barre décomposée, pas de silhouette', () => {
 
   it('zones lues : segments par zone sur la ligne de tête, aucune carte ni ligne cliquable', () => {
     const p: SquadPrecision = {
-      weapons: [{ label: 'Toutes armes' }],
       players: [{ gamertag: 'Main', match_count: 14, block: { ...block('available', []), total: zoned(undefined, '', 400, 160) } }],
     }
     renderBlock(p)
@@ -168,7 +165,6 @@ describe('Z22 / Z23 — barre décomposée, pas de silhouette', () => {
 
   it('titre sans zones : barre bleue, aucune carte', () => {
     const h5: SquadPrecision = {
-      weapons: [{ label: 'Toutes armes' }],
       players: [{ gamertag: 'Main', match_count: 3, block: block('available', [], 'unavailable') }],
     }
     renderBlock(h5)

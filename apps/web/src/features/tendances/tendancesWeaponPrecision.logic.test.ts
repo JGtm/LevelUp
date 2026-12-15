@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { MONTHS } from './tendances.fixture'
 import {
   buildWeaponGrids,
+  expandedAfterChoice,
   formatWeaponTooltip,
   otherWeaponIds,
   VISIBLE_WEAPON_ROWS,
@@ -167,6 +168,22 @@ describe('« Autres armes » : huit armes puis le reste', () => {
 
   it('les autres armes sont celles après la huitième', () => {
     expect(otherWeaponIds({ rows: manyRows(11) })).toEqual(['w9', 'w10', 'w11'])
+  })
+
+  it('la grille « Têtes » se décide sur toutes les armes servies : présente repliée même si seule une arme repliée a des têtes', () => {
+    const rows = manyRows(11).map((r, i, all) => (i === all.length - 1 ? r : { ...r, heads: undefined }))
+    expect(buildWeaponGrids({ rows }, MONTHS, 'fr', false).map((g) => g.metric)).toEqual(['accuracy', 'heads'])
+    expect(buildWeaponGrids({ rows }, MONTHS, 'fr', true).map((g) => g.metric)).toEqual(['accuracy', 'heads'])
+  })
+
+  it('le dépliage suit chaque changement d arme vers une arme repliée, un repli manuel tient sinon', () => {
+    const others = ['w9', 'w10']
+    expect(expandedAfterChoice(false, '', 'w9', others)).toBe(true)
+    expect(expandedAfterChoice(false, 'w9', 'w9', others)).toBe(false)
+    expect(expandedAfterChoice(false, 'w9', 'w10', others)).toBe(true)
+    expect(expandedAfterChoice(false, 'w9', 'w2', others)).toBe(false)
+    expect(expandedAfterChoice(false, 'w9', '', others)).toBe(false)
+    expect(expandedAfterChoice(true, 'w9', 'w2', others)).toBe(true)
   })
 
   it('sans ligne « Toutes armes » servie, huit armes restent montrées', () => {

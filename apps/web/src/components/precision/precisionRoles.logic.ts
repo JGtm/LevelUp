@@ -13,6 +13,7 @@ import type { Locale } from '@/lib/i18n/locale'
 import {
   PRECISION_DETAIL,
   precisionComparator,
+  precisionLineKey,
   precisionLineRow,
   precisionOffRow,
   shotsLabel,
@@ -40,9 +41,6 @@ export function toggleExpanded(expanded: ReadonlySet<string>, key: string): Read
   if (!next.delete(key)) next.add(key)
   return next
 }
-
-/** Clé d'une arme dans l'alignement : l'identifiant de l'arme, à défaut son libellé. */
-const weaponKey = (line: PrecisionLine): string => line.weapon_id || line.label
 
 const roleOfLine = (line: PrecisionLine): string => precisionRoleOf(line) ?? OTHER_ROLE
 
@@ -88,7 +86,7 @@ function commonOrder(blocks: readonly PrecisionBlock[], sort: PrecisionSort): Co
       }
       const seen = weapons.get(role)!
       for (const line of lines) {
-        if (!seen.some((w) => w.key === weaponKey(line))) seen.push({ key: weaponKey(line), label: line.label })
+        if (!seen.some((w) => w.key === precisionLineKey(line))) seen.push({ key: precisionLineKey(line), label: line.label })
       }
     }
   }
@@ -102,7 +100,7 @@ function blockRows(block: PrecisionBlock, order: CommonOrder, opts: PrecisionRol
   return order.roles.map((role) => {
     const key = precisionRoleKey(role)
     const label = role === OTHER_ROLE ? PRECISION_TEXT[locale].otherRoles : precisionRoleLabel(role, locale)
-    const own = new Map((block.weapons ?? []).filter((l) => roleOfLine(l) === role).map((l) => [weaponKey(l), l]))
+    const own = new Map((block.weapons ?? []).filter((l) => roleOfLine(l) === role).map((l) => [precisionLineKey(l), l]))
     if (own.size === 0) return precisionOffRow(key, label, absent)
     const sum = sumPrecisionLines([...own.values()], label)
     const sub = `${weaponsLabel(own.size, locale)} · ${shotsLabel(sum.shots, locale)}`

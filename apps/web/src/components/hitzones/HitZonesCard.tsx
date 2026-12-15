@@ -48,6 +48,8 @@ export interface HitZonesCardProps {
   /** Les armes du bloc ; « Toutes armes » est ajoutée en tête par la carte. */
   weapons: readonly HitZonesWeaponOption[]
   selectedKey: string
+  /** Libellé de l'entrée de tête de la liste (la ligne de tête du bloc : « Toutes armes », ou le rôle filtré) ; absent : « Toutes armes ». */
+  allWeaponsLabel?: string
   /** Absent : la carte n'a pas de liste « Arme » (variante compacte). */
   onSelectWeapon?: (key: string) => void
   compact?: boolean
@@ -191,7 +193,15 @@ function CardNotes({ t, locale, known, none }: NotesProps) {
   )
 }
 
-function HitZonesCardBody({ zones, weapons, selectedKey, onSelectWeapon, compact = false, playerName }: HitZonesCardProps) {
+function HitZonesCardBody({
+  zones,
+  weapons,
+  selectedKey,
+  allWeaponsLabel,
+  onSelectWeapon,
+  compact = false,
+  playerName,
+}: HitZonesCardProps) {
   const locale = useAppShellStore((s) => s.locale)
   const { palette, theme } = useZonePaint()
   const t = HIT_ZONES_TEXT[locale]
@@ -200,7 +210,7 @@ function HitZonesCardBody({ zones, weapons, selectedKey, onSelectWeapon, compact
   const rows = hitZoneRows(zones)
   const none = hitZoneNone(zones)
   const known = zonesAreKnown(zones)
-  const options: HitZonesWeaponOption[] = [{ key: ALL_WEAPONS_KEY, label: t.allWeapons }, ...weapons]
+  const options: HitZonesWeaponOption[] = [{ key: ALL_WEAPONS_KEY, label: allWeaponsLabel ?? t.allWeapons }, ...weapons]
   const weaponLabel = options.find((o) => o.key === selectedKey)?.label ?? t.allWeapons
 
   const context = compact && playerName ? compactContext(playerName, weaponLabel) : hitZonesContext(zones, locale)

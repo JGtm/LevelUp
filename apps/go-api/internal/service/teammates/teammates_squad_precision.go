@@ -5,7 +5,6 @@ package teammates
 
 import (
 	"context"
-	"sort"
 
 	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/domain"
@@ -47,7 +46,6 @@ func (s *TeammatesService) buildSquadPrecision(
 			Gamertag: gt, MatchCount: block.MatchCount, Block: block,
 		})
 	}
-	out.Weapons = squadPrecisionWeapons(ctx, out.Players)
 	return out
 }
 
@@ -66,36 +64,6 @@ func squadPrecisionScope(rows []domain.SquadMatchRow) []weaponprecision.ScopeMat
 			label = r.MapName
 		}
 		out = append(out, weaponprecision.ScopeMatch{ID: r.MatchID, MapLabel: label, Start: r.StartTime})
-	}
-	return out
-}
-
-// squadPrecisionWeapons liste les choix d'arme de la comparaison : « Toutes armes » d'abord (identifiant
-// vide), puis les armes tirées par au moins un joueur, par volume de tirs décroissant de l'escouade,
-// libellé en départage.
-func squadPrecisionWeapons(ctx context.Context, players []domain.SquadPrecisionPlayer) []domain.SquadPrecisionWeapon {
-	shots := map[string]int64{}
-	labels := map[string]string{}
-	for _, p := range players {
-		for _, w := range p.Block.Weapons {
-			shots[w.WeaponID] += w.Shots
-			labels[w.WeaponID] = w.Label
-		}
-	}
-	ids := make([]string, 0, len(shots))
-	for id := range shots {
-		ids = append(ids, id)
-	}
-	sort.Slice(ids, func(i, j int) bool {
-		if shots[ids[i]] != shots[ids[j]] {
-			return shots[ids[i]] > shots[ids[j]]
-		}
-		return labels[ids[i]] < labels[ids[j]]
-	})
-	out := make([]domain.SquadPrecisionWeapon, 0, 1+len(ids))
-	out = append(out, domain.SquadPrecisionWeapon{Label: weaponprecisionload.AllWeaponsLabel(ctx)})
-	for _, id := range ids {
-		out = append(out, domain.SquadPrecisionWeapon{WeaponID: id, Label: labels[id]})
 	}
 	return out
 }
