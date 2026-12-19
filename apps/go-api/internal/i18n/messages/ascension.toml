@@ -1,0 +1,199 @@
+# Ascension : libellés du profil par dimensions.
+
+[ascension.dim.shooting]
+fr = "Tir"
+en = "Shooting"
+[ascension.dim.survival]
+fr = "Survie"
+en = "Survival"
+[ascension.dim.duels]
+fr = "Duels"
+en = "Duels"
+[ascension.dim.teamplay]
+fr = "Jeu d'équipe"
+en = "Teamplay"
+[ascension.dim.objective]
+fr = "Objectif"
+en = "Objective"
+[ascension.dim.resources]
+fr = "Ressources"
+en = "Resources"
+
+[ascension.type.shooting]
+fr = "Tireur"
+en = "Shooter"
+[ascension.type.survival]
+fr = "Survivant"
+en = "Survivor"
+[ascension.type.duels]
+fr = "Duelliste"
+en = "Duelist"
+[ascension.type.teamplay]
+fr = "Joueur d'équipe"
+en = "Team player"
+[ascension.type.objective]
+fr = "Joueur d'objectif"
+en = "Objective player"
+[ascension.type.resources]
+fr = "Gestionnaire de ressources"
+en = "Resource manager"
+
+[ascension.measure.accuracy]
+fr = "Précision"
+en = "Accuracy"
+[ascension.measure.weapon_accuracy]
+fr = "Précision de l'arme principale"
+en = "Main weapon accuracy"
+[ascension.measure.damage_per_kill]
+fr = "Dégâts par frag"
+en = "Damage per kill"
+[ascension.measure.perfect_kills]
+fr = "Frags parfaits"
+en = "Perfect kills"
+[ascension.measure.life_duration]
+fr = "Durée de vie moyenne"
+en = "Average life duration"
+[ascension.measure.damage_taken_per_death]
+fr = "Dégâts encaissés par mort"
+en = "Damage taken per death"
+[ascension.measure.shield_recharges]
+fr = "Recharges de bouclier"
+en = "Shield recharges"
+[ascension.measure.isolated_death_share]
+fr = "Morts à l'écart des coéquipiers"
+en = "Deaths away from teammates"
+[ascension.measure.outnumbered_death_share]
+fr = "Morts en infériorité numérique"
+en = "Deaths while outnumbered"
+[ascension.measure.lost_duel_shield]
+fr = "Bouclier au début d'un duel perdu"
+en = "Shield at the start of a lost duel"
+[ascension.measure.isolated_kill_share]
+fr = "Frags faits à l'écart des coéquipiers"
+en = "Kills made away from teammates"
+[ascension.measure.first_blood_balance]
+fr = "Bilan des ouvertures"
+en = "Opening duel balance"
+[ascension.measure.shieldless_kills]
+fr = "Frags sans bouclier"
+en = "Shieldless kills"
+[ascension.measure.revenge_kills]
+fr = "Vengeances"
+en = "Revenge kills"
+[ascension.measure.kill_distance]
+fr = "Distance des frags"
+en = "Kill distance"
+[ascension.measure.death_distance]
+fr = "Distance des morts"
+en = "Death distance"
+[ascension.measure.assists]
+fr = "Assistances"
+en = "Assists"
+[ascension.measure.prepared_kill_share]
+fr = "Frags préparés par un coéquipier"
+en = "Kills set up by a teammate"
+[ascension.measure.near_teammate_time]
+fr = "Temps près d'un coéquipier"
+en = "Time near a teammate"
+[ascension.measure.teammate_distance]
+fr = "Distance aux coéquipiers"
+en = "Distance to teammates"
+[ascension.measure.mvp_share]
+fr = "Temps de meilleur joueur"
+en = "Time as best player"
+[ascension.measure.objective_take_share]
+fr = "Part des prises d'objectif"
+en = "Share of objective captures"
+[ascension.measure.objective_defend_share]
+fr = "Part des défenses d'objectif"
+en = "Share of objective defenses"
+[ascension.measure.objective_hold_share]
+fr = "Part de la tenue d'objectif"
+en = "Share of objective holding"
+[ascension.measure.objective_kills]
+fr = "Frags d'objectif"
+en = "Objective kills"
+[ascension.measure.flag_grabs_net]
+fr = "Prises de drapeau"
+en = "Flag grabs"
+[ascension.measure.power_weapons_taken]
+fr = "Armes de puissance prises"
+en = "Power weapons taken"
+[ascension.measure.power_kills_per_pickup]
+fr = "Frags par arme de puissance prise"
+en = "Kills per power weapon taken"
+[ascension.measure.bonus_taken]
+fr = "Bonus activés"
+en = "Powerups activated"
+[ascension.measure.bonus_kills]
+fr = "Frags sous bonus"
+en = "Kills under powerups"
+[ascension.measure.equipment_used_share]
+fr = "Utilisations par équipement pris"
+en = "Uses per equipment taken"
+
+[ascension.component.kills_vs_expected]
+fr = "Frags par rapport à l'attendu"
+en = "Kills versus expected"
+[ascension.component.deaths_vs_expected]
+fr = "Morts par rapport à l'attendu"
+en = "Deaths versus expected"
+[ascension.component.win_factor]
+fr = "Facteur de victoire"
+en = "Win factor"
+[ascension.component.damage_efficiency]
+fr = "Efficacité des dégâts"
+en = "Damage efficiency"
+[ascension.component.accuracy_delta]
+fr = "Écart de précision"
+en = "Accuracy delta"
+[ascension.component.medal_exploit]
+fr = "Médailles"
+en = "Medals"
+[ascension.component.offensive_conversion]
+fr = "Conversion offensive"
+en = "Offensive conversion"
+[ascension.component.defensive_resistance]
+fr = "Résistance défensive"
+en = "Defensive resistance"
+
+[ascension.context.unknown_map]
+fr = "Carte inconnue"
+en = "Unknown map"
+
+# Rythme d'un objectif en cours (route de progression).
+[ascension.progress.pace.reached]
+fr = "Cible atteinte"
+en = "Target reached"
+[ascension.progress.pace.not_started]
+fr = "Pas encore commencé"
+en = "Not started yet"
+[ascension.progress.pace.on_track]
+fr = "Dans les temps pour l'échéance"
+en = "On track for the deadline"
+[ascension.progress.pace.behind]
+fr = "En retard sur l'échéance"
+en = "Behind the deadline"
+[ascension.progress.pace.open]
+fr = "Sans échéance"
+en = "No deadline"
+
+# Libellés des axes de l'ancien radar, relus par l'historique des caps clos d'une ancienne version.
+[ascension.progress.axis.combat]
+fr = "Combat"
+en = "Combat"
+[ascension.progress.axis.survival]
+fr = "Survie"
+en = "Survival"
+[ascension.progress.axis.support]
+fr = "Soutien"
+en = "Support"
+[ascension.progress.axis.score]
+fr = "Score"
+en = "Score"
+[ascension.progress.axis.objective]
+fr = "Objectif"
+en = "Objective"
+[ascension.progress.axis.impact]
+fr = "Impact"
+en = "Impact"

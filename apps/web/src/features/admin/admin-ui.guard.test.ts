@@ -12,7 +12,8 @@
  *     de countersTrend.ts (définitions), du hook, et des tests.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 const ADMIN_ROOT = resolve(__dirname)

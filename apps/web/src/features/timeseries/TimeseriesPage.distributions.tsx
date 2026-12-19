@@ -43,7 +43,7 @@ export function TimeseriesDistributionsTabView({
       <SectionTitle>{t('timeseries.tabs.distributions')}</SectionTitle>
       {/* 6 histogrammes en grille 3×2, chacun avec médiane verticale.
           Performance utilise un coloring par tier (perf-tier-1..5). */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-3">
         {([
           // `hidden: true` (accuracy nil, ex. Halo 5) → entrée filtrée plus bas,
           // l'histogramme « Précision » n'est jamais monté (pas de carte vide).
@@ -135,7 +135,7 @@ export function TimeseriesDistributionsTabView({
 
       <SectionTitle>{t('timeseries.distributions.correlations_title')}</SectionTitle>
       {/* 4 scatters en grille 2×2 + MMR seul en bas (pleine largeur). */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @grille-sm/page:grid-cols-2">
         {([
           {
             metricXKey: 'lifespan',

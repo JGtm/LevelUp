@@ -12,8 +12,13 @@
 import { useCallback, useState } from 'react'
 
 import type { HeatmapMode, HeatmapSpan } from '../../../lib/replay/heatPaint'
-import { persistPreference, readStoredChoice, readStoredNumber } from './replayPreferences'
+import {
+  persistPreference, PLAN_FEED_DEFAULT, PLAN_FEED_KEY, readStoredChoice, readStoredNumber, SCENE3D_SCORE_BAR_DEFAULT,
+  SCENE3D_SCORE_BAR_KEY,
+} from './replayPreferences'
+import { migrateReplayPreferences } from './settingsMigration'
 import { usePersistedFlag } from './usePersistedFlag'
+import { useChatterPrefs, type ChatterPrefs } from './useChatterPrefs'
 import { useReplayLivesFlags, type ReplayLivesFlags } from './useReplayLivesFlags'
 import { useReplayTerrainFlags, type ReplayTerrainFlags } from './useReplayTerrainFlags'
 
@@ -120,7 +125,7 @@ const MARKER_COLORS_DEFAULT: MarkerColorsMode = 'team'
 // « fiches compactes va devenir la seule et unique option donc on va virer le réglage ») :
 // la fiche compacte est devenue LA fiche, la variante longue est partie avec sa clé.
 
-export interface ReplaySettings extends ReplayTerrainFlags, ReplayLivesFlags {
+export interface ReplaySettings extends ReplayTerrainFlags, ReplayLivesFlags, ChatterPrefs {
   /** Calque de visée (direction du regard). Allumé par défaut, comme aujourd'hui. */
   showAim: boolean
   toggleAim: () => void
@@ -159,6 +164,12 @@ export interface ReplaySettings extends ReplayTerrainFlags, ReplayLivesFlags {
   /** Couleur des points des joueurs : par équipe (défaut) ou distincte par joueur. */
   markerColors: MarkerColorsMode
   setMarkerColors: (mode: MarkerColorsMode) => void
+  /** Le fil des éliminations posé sur le plan (Cinéma, rangée posée). AFFICHÉ par défaut (cf. PLAN_FEED_KEY). */
+  showPlanFeed: boolean
+  togglePlanFeed: () => void
+  /** La barre de score de la scène 3D. AFFICHÉE par défaut (cf. SCENE3D_SCORE_BAR_KEY). */
+  showScoreBar3d: boolean
+  toggleScoreBar3d: () => void
   /**
    * LA LECTURE DÉMARRE-T-ELLE SEULE à l'ouverture du rejeu ? ÉTEINTE par défaut (cf.
    * AUTOPLAY_DEFAULT). Ce n'est PAS une commande de transport : basculer ce réglage ne met
@@ -174,21 +185,19 @@ export interface ReplaySettings extends ReplayTerrainFlags, ReplayLivesFlags {
 
 
 export function useReplaySettings(): ReplaySettings {
+  // LA REPRISE DES PRÉFÉRENCES D'AVANT passe AVANT toute lecture : les interrupteurs ci-dessous lisent leur clé au montage.
+  useState(migrateReplayPreferences)
   const [showAim, toggleAim] = usePersistedFlag(SHOW_AIM_KEY, true)
   const [showZones, toggleZones] = usePersistedFlag(SHOW_ZONES_KEY, true)
   const [showTrail, toggleTrail] = usePersistedFlag(SHOW_TRAIL_KEY, true)
   const [showHeatmap, toggleHeatmap] = usePersistedFlag(SHOW_HEATMAP_KEY, SHOW_HEATMAP_DEFAULT)
   const [showShotFx, toggleShotFx] = usePersistedFlag(SHOW_SHOT_FX_KEY, SHOW_SHOT_FX_DEFAULT)
   const [showKillFx, toggleKillFx] = usePersistedFlag(SHOW_KILL_FX_KEY, SHOW_KILL_FX_DEFAULT)
+  const [showPlanFeed, togglePlanFeed] = usePersistedFlag(PLAN_FEED_KEY, PLAN_FEED_DEFAULT)
+  const [showScoreBar3d, toggleScoreBar3d] = usePersistedFlag(SCENE3D_SCORE_BAR_KEY, SCENE3D_SCORE_BAR_DEFAULT)
   const terrain = useReplayTerrainFlags()
-  // L'état des treize calques d'avant le lot : il décide si le préréglage retenu prolonge ses défauts aux vies.
-  const lives = useReplayLivesFlags({
-    aim: showAim, trail: showTrail, zones: showZones, weaponPads: terrain.showWeaponPads,
-    groundWeapons: terrain.showGroundWeapons, vehicles: terrain.showVehicles, placements: terrain.showPlacements,
-    droppedPlacements: terrain.showDroppedPlacements, modeObjectives: terrain.showModeObjectives,
-    flagCarries: terrain.showFlagCarries, vipCrown: terrain.showVipCrown, skullCarrier: terrain.showSkullCarrier,
-    bombCarrier: terrain.showBombCarrier,
-  })
+  const lives = useReplayLivesFlags()
+  const chatter = useChatterPrefs()
   const [heatmapMode, setHeatmapModeState] = useState(() =>
     readStoredChoice(HEATMAP_MODE_KEY, HEATMAP_MODE_DEFAULT, HEATMAP_MODES),
   )
@@ -242,8 +251,13 @@ export function useReplaySettings(): ReplaySettings {
     toggleKillFx,
     ...terrain,
     ...lives,
+    ...chatter,
     markerColors,
     setMarkerColors,
+    showPlanFeed,
+    togglePlanFeed,
+    showScoreBar3d,
+    toggleScoreBar3d,
     autoPlay,
     toggleAutoPlay,
     speed,

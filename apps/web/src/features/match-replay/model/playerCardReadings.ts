@@ -1,14 +1,9 @@
 /**
  * playerCardReadings.ts — TOUT CE QU'UNE FICHE LIT À UNE IMAGE, sans React.
  *
- * EXTRAIT DE `ReplayTeams.tsx` LE 2026-09-06 (plan fiches compactes, item 1.3) : ces lectures
- * vivaient dans le corps du composant `PlayerCard`, mêlées au rendu. Les sortir donne deux
- * choses : une tuile qui ne fait plus que rendre ce qu'on lui dit, et une mesure du MODÈLE
- * SEUL (`ui/ReplayTeams.perf.test.tsx`) qui ne passe pas par la réconciliation.
- *
- * AUCUNE RÈGLE N'A CHANGÉ AU PASSAGE — les commentaires qui suivent sont ceux de la fiche,
- * déplacés avec le code qu'ils expliquent. La règle n° 1 des fiches vaut ici : une valeur non
- * lue est une LACUNE (`null`), jamais un zéro.
+ * Ces lectures sont sorties du rendu : la fiche (`ui/ReplayPlayerCard.tsx`) ne fait que rendre ce
+ * qu'on lui dit, et le modèle se mesure seul, sans la réconciliation de React. La règle n° 1
+ * des fiches vaut ici : une valeur non lue est une LACUNE (`null`), jamais un zéro.
  */
 import {
   playerCountersAt,
@@ -16,25 +11,22 @@ import {
   type ReplayScoreTimelineReady,
 } from '@/lib/replay/scoreTimeline'
 import { stripBotSuffix } from '@/lib/players/displayName'
+import type { MatchScoreboardRow } from '@/lib/api/types'
 
-import { activeEquipmentAt } from './equipmentFx'
+import { departuresOf, hasLeftAt } from './departureLogic'
+import { activeEquipmentAt, type ActiveEquipment } from './equipmentFx'
 import { NO_ZONES, zonePresenceAt, type ZonePresence, type ZoneScene } from './equipmentZones'
 import { equippedWeapons, type EquippedReading } from './equippedLogic'
 import { objectiveMarkAt, type ObjectiveMarkKind } from './objectiveMark'
 import { lastTeleport, type TranslocationMoment } from './placementTeleport'
 import { playerCardFx, type CardFx } from './playerCardFx'
+import { vitalityEventsAt, type VitalityWindows } from './vitalityEvents'
 import type { ReplayText } from '../i18n/i18nContract'
 import type { PlacementWindowTime } from '../layers/equipmentPlacementsLayer'
 import { positionAt, trackWindow } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
-import {
-  playerName,
-  playerStateAt,
-  rosterEntryKey,
-  type PlayerState,
-  type ReplayPlayer,
-  type VitalityPresence,
-} from '../../../lib/replay/rosterLogic'
+import { playerName, rosterEntryKey, type ReplayPlayer } from '../../../lib/replay/rosterLogic'
+import { playerStateAt, type PlayerState, type VitalityPresence } from '../../../lib/replay/playerState'
 
 /**
  * Ce que les EFFETS d'une fiche lisent en dehors d'elle-même : la scène des zones (poses +
@@ -54,6 +46,8 @@ export interface PlayerCardInput {
   presence: VitalityPresence
   /** Durée des éclats d'événement, en images (cf. `FLASH_MS` de la colonne). */
   flashFrames: number
+  /** Les fenêtres du coup reçu, du bris et de la recharge du bouclier, en images (`CardScene.vitalityWindows`). */
+  vitalityWindows: VitalityWindows
   /** Calque de score du film, déjà passé par la garde d'horloge. */
   scoreTimeline?: ReplayScoreTimelineReady
   fxScene: CardFxScene
@@ -72,11 +66,13 @@ export interface PlayerCardReadings {
   filmIndex: number | null
   zones: ZonePresence
   objective: ObjectiveMarkKind | null
+  /** L'état actif d'équipement de la vie courante (camouflage, surbouclier) ; `null` : mort, ou pas de vie. */
+  equipment: ActiveEquipment | null
   fx: CardFx
 }
 
 /**
- * cardName — LE NOM D'UNE TUILE DE PLACE, écrit une seule fois pour la fiche et pour la tuile
+ * cardName — LE NOM D'UNE FICHE DE PLACE, écrit une seule fois pour la fiche d'un joueur et pour la fiche
  * « pas encore apparu » : le nom du joueur (`playerName` : la base d'abord, le film ensuite), le
  * suffixe de donnée « [bot] » retiré, et le repli « joueur inconnu ».
  */
@@ -87,15 +83,49 @@ export function cardName(player: ReplayPlayer, t: ReplayText): string {
   return (rawName ? stripBotSuffix(rawName) : null) ?? t.unknownPlayer
 }
 
+/**
+ * countersShown — LES COMPTEURS QUE LE TRIPLET AFFICHE : ceux du film à l'instant lu quand ce joueur
+ * est publié, sinon les totaux de la base ; `null` sans l'un ni l'autre. Partagé entre le triplet de la fiche et
+ * celui de la ligne de la colonne, qui l'affiche sous une autre forme.
+ */
+export function countersShown(
+  live: PlayerCounters | null,
+  board: MatchScoreboardRow | undefined,
+): { kills?: number | null; deaths?: number | null; assists?: number | null } | null {
+  if (live) return live
+  if (!board) return null
+  return { kills: board.kills, deaths: board.deaths, assists: board.assists }
+}
+
+/** Ce que dit une place qui ne rend aucune fiche : le nom de l'occupant qui la tient (`null` = place libre), l'état écrit et son infobulle. */
+export interface SeatWaitingReading {
+  name: string | null
+  label: string
+  hint: string
+}
+
+/**
+ * seatWaitingReading — LA RÈGLE D'UNE PLACE EN ATTENTE, écrite une seule fois pour toutes les
+ * formes de la fiche : sans occupant (Q20), la place est LIBRE et ne montre aucun nom ; avec un
+ * occupant qui n'a pas encore de corps (Q21), il est nommé comme sur sa fiche (`cardName`) et « pas encore
+ * apparu ». Rien d'autre n'est dit : ni vitalité, ni armes, ni compteurs.
+ */
+export function seatWaitingReading(occupant: ReplayPlayer | null, t: ReplayText): SeatWaitingReading {
+  const name = occupant ? cardName(occupant, t) : null
+  return name === null
+    ? { name, label: t.seatVacant, hint: t.seatVacantHint }
+    : { name, label: t.seatNotSpawned, hint: t.seatNotSpawnedHint }
+}
+
 export function playerCardReadings({
-  player, doc, frame, presence, flashFrames, scoreTimeline, fxScene, text: t,
+  player, doc, frame, presence, flashFrames, vitalityWindows, scoreTimeline, fxScene, text: t,
 }: PlayerCardInput): PlayerCardReadings {
   // LES COMPTEURS DU FILM, quand ce joueur est publié. `null` veut dire « pas publié », pas
   // « à zéro » : sur le témoin Slayer 6 joueurs sur 8 en portent, et le mode Oddball n'en
   // publie aucun (0/32 en phase 0). La fiche retombe alors sur les totaux de la BASE, qui
   // valent pour tout le match — c'est ce qu'elle affichait avant ce lot.
   const live = playerCountersAt(scoreTimeline, player.xuid, frame)
-  const state = playerStateAt(player, frame, presence)
+  const state = playerStateAt(player, frame, presence, hasLeftAt(departuresOf(doc), player.xuid, frame))
   const name = cardName(player, t)
   const equipped = state.life ? equippedWeapons(doc, state.life.slot, frame) : null
   // L'index de FILM du joueur : la clé des lancers de grenade (l'auteur y est écrit).
@@ -109,7 +139,8 @@ export function playerCardReadings({
   // Les DEUX éclats d'événement : le coup fatal et la réapparition. Ils durent le temps de
   // leur animation ; le délai NÉGATIF la fait reprendre à son avancement réel, donc elle
   // reste juste après un saut dans le temps de lecture (cf. globals.css).
-  const deathAge = state.sinceDeath
+  // Un joueur PARTI n'est pas mort : aucun éclat de mort ne se joue sur sa fiche.
+  const deathAge = state.departed ? -1 : state.sinceDeath
   const lifeAge = state.alive && state.life && trackWindow(state.life).start > 0
     ? frame - trackWindow(state.life).start
     : -1
@@ -130,7 +161,7 @@ export function playerCardReadings({
   // L'OBJECTIF PORTÉ : drapeau, crâne, VIP (des périodes attribuées, donc un état qui dure),
   // ou la prise de base (un instant attribué, tenu quelques secondes — cf. objectiveMark.ts).
   // Comme pour l'équipement et les zones, une fiche morte n'en porte aucun : un mort a lâché
-  // ce qu'il tenait, et la tuile ne dit plus que la mort.
+  // ce qu'il tenait, et la fiche ne dit plus que la mort.
   const objective = state.alive ? objectiveMarkAt(doc, player.xuid, frame) : null
   const teleport = state.alive && state.life
     ? lastTeleport(fxScene.teleports, state.life.slot, frame)
@@ -145,10 +176,12 @@ export function playerCardReadings({
     teleportAge: teleport?.age ?? -1,
     teleportPose: teleport?.pose ?? false,
     flashFrames,
+    frameMs: fxScene.time.frameMs,
+    vitality: vitalityEventsAt(state, frame, vitalityWindows),
     equipment,
     zones,
     objective,
     text: t,
   })
-  return { live, state, name, equipped, filmIndex, zones, objective, fx }
+  return { live, state, name, equipped, filmIndex, zones, objective, equipment, fx }
 }

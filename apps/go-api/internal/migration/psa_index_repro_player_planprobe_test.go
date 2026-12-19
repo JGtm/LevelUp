@@ -121,7 +121,7 @@ func playerProbeForms(d playerProbeData) []msrProbeForm {
 			`SELECT match_id, value FROM lusr_component_history_latest
 			 WHERE component_name = ? AND match_id IN (` + lchIn + `)`,
 			append([]any{d.component}, lchArgs...), true},
-			msrProbeForm{"L2", "lusr_component_history_latest, agregat par composante (progression/profile/queries.go)", `
+			msrProbeForm{"L2", "lusr_component_history_latest, agregat par composante (platform/duckdb/profilerepo/player.go)", `
 			WITH ranked AS (
 				SELECT component_name, value,
 					ROW_NUMBER() OVER (PARTITION BY component_name ORDER BY computed_at DESC) AS rk_desc,

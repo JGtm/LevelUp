@@ -10,7 +10,7 @@
  */
 import type { Palette } from '../semantic-tokens'
 import { ENCOUNTER_BADGE_COLORS } from './_encounterColors'
-import { IMPACT_GREEN_RED } from './_impactRoleColors'
+import { MAP_MARKER_OUTLINE } from './_mapMarkerOutline'
 
 export const defaultPalette: Palette = {
   // ── Perf tiers (source : perf-color.ts) ────────────────────────────────────
@@ -42,6 +42,9 @@ export const defaultPalette: Palette = {
   // palettes daltoniennes rendaient déjà `divergent-neutral` gris — elles n'avaient donc pas le
   // défaut, et donnent ici la même valeur qu'elles utilisent déjà pour « pas de direction ».
   'zone-neutral': '#9CA3AF',
+
+  // ── Rôle « ni MVP ni LVP » ─────────────────────────────────────────────────
+  'role-none': '#808080', // gris neutre, plus foncé que zone-neutral : 3:1 sur la carte claire et séparé du vert MVP sous deutéranopie
 
   // ── Statuts UI ─────────────────────────────────────────────────────────────
   'success':     '#10B981',
@@ -85,12 +88,19 @@ export const defaultPalette: Palette = {
   'assist-received': '#A16207', // yellow-700 — « il te sert »
   'assist-given': '#7C3AED',    // violet-600 — « tu le sers »
 
+  // ── Précision — barre des tirs (precisionTokens.test.ts) ──
+  'precision-head':    '#EA299B', // rose vif — tête (3:1 sur la piste sombre, la valeur #C0267E de la maquette y tombe à 2,75:1)
+  'precision-body':    '#2F6FE0', // bleu — corps
+  'precision-unknown': '#6E7069', // gris neutre — zone inconnue (le gris ardoise se confondait avec le rose en deutéranopie)
+
   // ── Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) ──────
   // Aligné sur le "Légendaire" du Battlepass (rarity.ts : bg/glow amber-400,
   // rgba(251,191,36)) pour que "légendaire" désigne la MÊME teinte partout dans
   // l'app. Distinct de `warning` (#F59E0B, amber-500) : un ton plus clair/doré,
   // moins orangé — les deux ne se confondent pas côte à côte.
   'legendary': '#FBBF24', // amber-400
+  // Repère « rejeu 3D » des listes : pastille ambre et son texte (la pastille porte le texte, contraste ≥ 4.5)
+  'replay-3d': '#F59E0B', 'replay-3d-text': '#1C1917',
 
   // ── Extrême rare — l'accent violet du sommet d'une rampe d'intensité ──────
   // Fuchsia plutôt que purple : le violet prolonge le ROUGE vers le magenta, ce qui
@@ -119,8 +129,6 @@ export const defaultPalette: Palette = {
   // (set sombre distinct AA-blanc, palette-invariant — cf. _encounterColors.ts)
   ...ENCOUNTER_BADGE_COLORS,
 
-  // ── Rôles d'impact — vert / rouge, rampe claire (cf. _impactRoleColors.ts) ──
-  ...IMPACT_GREEN_RED.light,
 
   // ── Classes de frags — famille dédiée (2026-08-29) ─────────────────────────
   // Valeurs = EXACTEMENT celles que résolvaient les anciens tokens empruntés
@@ -170,6 +178,10 @@ export const defaultPalette: Palette = {
   'heatmap-divergent-high': '#00DC82', // K/D haut
   'heatmap-freq-low':       '#1E3A5F', // fréquence faible — bleu sombre (neutre)
   'heatmap-freq-high':      '#60A5FA', // fréquence forte  — bleu vif   (neutre)
+
+  // ── Fond Relief et cerne des pions ──────────────────────────────────
+  'map-relief-base': '#3F7D8F', // Pétrole
+  ...MAP_MARKER_OUTLINE,
 
   // ── Équipes — défauts "Red vs Blue" classique Halo ─────────────────────────
   'team-ally':  '#3B82F6', // bleu  — overridable via settings accessibilité

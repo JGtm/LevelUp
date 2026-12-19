@@ -57,6 +57,7 @@ export const SORT_ARIA_LABEL_KEYS: Record<string, ExplorerManifestKey> = {
   mode_ui: 'explorer.filters.mode',
   is_with_friends: 'explorer.matches.col_squad',
   outcome_code: 'explorer.matches.col_outcome',
+  lobby_rank: 'explorer.matches.col_place',
   dominance_flag: 'explorer.matches.col_dominance',
   kills: 'explorer.matches.col_kills_long',
   deaths: 'explorer.matches.col_deaths_long',

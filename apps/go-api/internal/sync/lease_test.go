@@ -148,7 +148,7 @@ func TestAcquireLease_NoGoroutineLeak(t *testing.T) {
 // commit 7 db-concurrency : le lease acquis via sync.AcquireLeaseCtx (legacy
 // API utilisée par le sync engine) bloque bien l'acquisition concurrente via
 // dblease.AcquireWriter (nouvelle API utilisée par les handlers HTTP des
-// commits 2-6). Les deux partagent le mutex `dblease.leaseMutex(path)`.
+// commits 2-6). Les deux partagent le jeton `dblease.leaseTurn(path)`.
 func TestCoordination_SyncLease_BlocksHTTPWriter(t *testing.T) {
 	path := t.TempDir() + "/coord.duckdb"
 

@@ -3,6 +3,7 @@ package pool
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
@@ -94,6 +95,7 @@ func (d *discoveryImpl) scanPlayer(ctx context.Context, player domain.PlayerSumm
 			"gamertag", player.Gamertag)
 		return nil
 	}
+	scannedAt := time.Now() // avant la lecture : une décision ultérieure n'y figure peut-être pas
 	ut, err := d.multiUserStore.Load(player.XUID)
 	if err != nil || ut == nil || ut.OAuthRefreshToken == "" {
 		slog.DebugContext(ctx, "pool: aucun refresh token store pour joueur — exclut",
@@ -114,5 +116,6 @@ func (d *discoveryImpl) scanPlayer(ctx context.Context, player domain.PlayerSumm
 
 		// Sans consentement enregistré, le jeton sert son seul propriétaire.
 		PoolExcluded: !ut.SharesWithPool(),
+		ScannedAt:    scannedAt,
 	}
 }

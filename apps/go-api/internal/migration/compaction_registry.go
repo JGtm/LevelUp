@@ -97,7 +97,6 @@ var tablesCompactables = []compactable{
 	dernierePasse("kill_openings", "decode_pass"),
 	dernierePasse("kill_positions", "decode_pass"),
 	dernierePasse("match_weapon_shots", "decode_pass"),
-	dernierePasse("match_weapon_hit_distance", "decode_pass"),
 	dernierePasse("match_player_positions", "positions_pass"),
 	dernierePasse("match_usage_films", "summary_pass"),
 	passeDeLaVueParente("match_usage_players", "match_usage_films_latest", "summary_pass"),
@@ -109,6 +108,12 @@ var tablesCompactables = []compactable{
 	// match_lead_share (Mainmise) : mêmes passes superseedées sans lecteur, lecture par la vue
 	// `_latest` seule.
 	dernierePasse("match_lead_share", "decode_pass"),
+	// match_role_timeline (rôles dans le temps) : mêmes passes superseedées sans lecteur, lecture par
+	// la vue `_latest` seule.
+	dernierePasse("match_role_timeline", "decode_pass"),
+	// match_weapon_accuracy (precision par arme lue du film) : memes passes superseedees sans lecteur,
+	// lecture par la vue `_latest` seule.
+	dernierePasse("match_weapon_accuracy", "decode_pass"),
 	derniereLigneParCle("match_bomb_stats", "match_id, xuid"),
 }
 

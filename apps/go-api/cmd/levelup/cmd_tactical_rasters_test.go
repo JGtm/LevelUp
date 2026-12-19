@@ -25,6 +25,7 @@ import (
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
 	titlePkg "levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/replayartifact"
 	"levelup/go-api/internal/replaybuild"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
@@ -123,7 +124,7 @@ func TestTacticalRasters_SidecarPerime(t *testing.T) {
 	perime := `{"schema_version":1,"match_id":"aaaaaaaa","short_id":"aaaaaaaa",
 	  "artifact_schema_version":20,"pas_m":0.5,"frame_interval_ms":100,
 	  "pas_echantillon_ms":250,"joueurs":[]}`
-	if err := os.WriteFile(cible, []byte(perime), 0o644); err != nil {
+	if err := poserCompresse(cible, []byte(perime), 0o644); err != nil {
 		t.Fatalf("ecrire sidecar perime: %v", err)
 	}
 	b := projeterCorpusRasters(ctx, cfg, trOptions(false), []string{"aaaaaaaa"})
@@ -131,7 +132,7 @@ func TestTacticalRasters_SidecarPerime(t *testing.T) {
 		t.Fatalf("passe = %+v, attendu 1 ecrit (le sidecar etait projete du schema 20)", b)
 	}
 	// Et il porte desormais des joueurs, ce que le sidecar perime n'avait pas.
-	s, ok := lireSidecarRaster(context.Background(), cible)
+	s, ok := replayartifact.LireSidecarRasterCourant(context.Background(), cible)
 	if !ok || len(s.Joueurs) != 2 || s.ArtifactSchemaVersion != 39 {
 		t.Fatalf("sidecar refait = %+v (ok=%v)", s, ok)
 	}
@@ -148,7 +149,7 @@ func TestTacticalRasters_SidecarDUnAutreFormat(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(cible), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	if err := os.WriteFile(cible, []byte(`{"schema_version":99,"artifact_schema_version":39}`), 0o644); err != nil {
+	if err := poserCompresse(cible, []byte(`{"schema_version":99,"artifact_schema_version":39}`), 0o644); err != nil {
 		t.Fatalf("ecrire: %v", err)
 	}
 	if sidecarAJour(context.Background(), cible) {
@@ -171,7 +172,7 @@ func TestTacticalRasters_DryRunNEcritRien(t *testing.T) {
 	if b.ecrits != 2 || b.echecs != 0 {
 		t.Fatalf("dry-run = %+v, attendu 2 « a ecrire »", b)
 	}
-	dir := titlePkg.NewPathResolver(root).TacticalRasterDir(titlePkg.DefaultSlug)
+	dir := filepath.Join(titlePkg.NewPathResolver(root).ReplayArtifactsDir(titlePkg.DefaultSlug), titlePkg.SousDossierRasters)
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Fatalf("--dry-run a cree le dossier des rasters (err = %v)", err)
 	}
@@ -202,7 +203,7 @@ func TestTacticalRasters_SansBackfill(t *testing.T) {
 	if err := runTacticalRasters(&config.AppConfig{RepoRoot: root}, nil); err == nil {
 		t.Fatal("sans --backfill : attendu un refus explicite")
 	}
-	dir := titlePkg.NewPathResolver(root).TacticalRasterDir(titlePkg.DefaultSlug)
+	dir := filepath.Join(titlePkg.NewPathResolver(root).ReplayArtifactsDir(titlePkg.DefaultSlug), titlePkg.SousDossierRasters)
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Fatalf("une invocation nue a ecrit des sidecars (err = %v)", err)
 	}
@@ -289,7 +290,7 @@ func TestTacticalRasters_UnitesPerimees(t *testing.T) {
 				t.Fatalf("passe = %+v, attendu 1 ecrit : le sidecar est au bon schema mais a "+
 					"une autre unite, et c'est justement ce que le service demande de refaire", b)
 			}
-			relu, ok := lireSidecarRaster(context.Background(),
+			relu, ok := replayartifact.LireSidecarRasterCourant(context.Background(),
 				titlePkg.NewPathResolver(root).TacticalRasterPath(titlePkg.DefaultSlug, "aaaaaaaa"))
 			if !ok {
 				t.Fatal("le sidecar reecrit n'est toujours pas courant")
@@ -307,7 +308,7 @@ func TestTacticalRasters_SidecarCorrompu(t *testing.T) {
 	root := t.TempDir()
 	trPoserArtefacts(t, root, "aaaaaaaa")
 	cible := trSidecarAuBonSchema(t, root, "aaaaaaaa")
-	if err := os.WriteFile(cible, []byte(`{"schema_version":`), 0o644); err != nil {
+	if err := poserCompresse(cible, []byte(`{"schema_version":`), 0o644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 	b := projeterCorpusRasters(context.Background(), &config.AppConfig{RepoRoot: root},
@@ -315,7 +316,7 @@ func TestTacticalRasters_SidecarCorrompu(t *testing.T) {
 	if b.ecrits != 1 || b.echecs != 0 {
 		t.Fatalf("passe = %+v, attendu 1 ecrit et 0 echec", b)
 	}
-	if _, ok := lireSidecarRaster(context.Background(), cible); !ok {
+	if _, ok := replayartifact.LireSidecarRasterCourant(context.Background(), cible); !ok {
 		t.Fatal("le sidecar corrompu n'a pas ete remplace par un fichier valide")
 	}
 }
@@ -351,10 +352,10 @@ func TestTacticalRasters_SidecarV2Reecrit(t *testing.T) {
 	v2 := `{"schema_version":2,"match_id":"aaaaaaaa","short_id":"aaaaaaaa",
 	  "artifact_schema_version":39,"pas_m":0.5,"frame_interval_ms":100,
 	  "pas_echantillon_ms":250,"points_ignores":0,"joueurs":[]}`
-	if err := os.WriteFile(cible, []byte(v2), 0o644); err != nil {
+	if err := poserCompresse(cible, []byte(v2), 0o644); err != nil {
 		t.Fatalf("ecrire sidecar v2: %v", err)
 	}
-	if _, ok := lireSidecarRaster(context.Background(), cible); ok {
+	if _, ok := replayartifact.LireSidecarRasterCourant(context.Background(), cible); ok {
 		t.Fatal("un sidecar v2 a ete lu comme courant : le parc ne serait jamais reecrit")
 	}
 	b := projeterCorpusRasters(context.Background(), &config.AppConfig{RepoRoot: root},
@@ -362,7 +363,7 @@ func TestTacticalRasters_SidecarV2Reecrit(t *testing.T) {
 	if b.ecrits != 1 || b.sautes != 0 {
 		t.Fatalf("passe = %+v, attendu 1 ecrit", b)
 	}
-	relu, ok := lireSidecarRaster(context.Background(), cible)
+	relu, ok := replayartifact.LireSidecarRasterCourant(context.Background(), cible)
 	if !ok || relu.SchemaVersion != domain.TacticalRasterSchemaVersion {
 		t.Fatalf("sidecar reecrit = %+v (ok=%v), attendu le schema courant %d",
 			relu, ok, domain.TacticalRasterSchemaVersion)
@@ -398,7 +399,7 @@ func TestTacticalRasters_LePasEstUneMarqueDeFraicheur(t *testing.T) {
 	if b := projeterCorpusRasters(ctx, cfg, trOptions(false), []string{"aaaaaaaa"}); b.ecrits != 1 || b.sautes != 0 {
 		t.Fatalf("artefact à un autre pas = %+v, attendu 1 écrit (le sidecar était à 100 ms)", b)
 	}
-	if s, ok := lireSidecarRaster(ctx, pr.TacticalRasterPath(titlePkg.DefaultSlug, "aaaaaaaa")); !ok || s.FrameIntervalMs != 33 {
+	if s, ok := replayartifact.LireSidecarRasterCourant(ctx, pr.TacticalRasterPath(titlePkg.DefaultSlug, "aaaaaaaa")); !ok || s.FrameIntervalMs != 33 {
 		t.Fatalf("sidecar refait = %+v (ok=%v), attendu à 33 ms", s, ok)
 	}
 }
@@ -410,25 +411,47 @@ func TestTacticalRasters_RaccourciExigeLePasCourant(t *testing.T) {
 	root := t.TempDir()
 	cible := trSidecarAuBonSchema(t, root, "aaaaaaaa")
 	sc := trSidecarCourant("aaaaaaaa")
-	ecrireSidecarBrut(t, cible, sc)
+	trEcrireSidecar(t, cible, sc)
 	if !sidecarAJour(context.Background(), cible) {
 		t.Fatal("un sidecar au schéma et au pas courants doit être à jour")
 	}
 	sc.FrameIntervalMs = replaybuild.HistoricalFrameIntervalMS
-	ecrireSidecarBrut(t, cible, sc)
+	trEcrireSidecar(t, cible, sc)
 	if sidecarAJour(context.Background(), cible) {
 		t.Fatal("un sidecar à un pas périmé a été pris pour à jour par le raccourci")
 	}
 }
 
-// ecrireSidecarBrut pose un sidecar en JSON clair, tel que `lireSidecarRaster` le relit.
-func ecrireSidecarBrut(t *testing.T, path string, sc domain.TacticalRasterSidecar) {
-	t.Helper()
-	raw, err := json.Marshal(sc)
+// Le fichier tactique d'une version ancienne (JSON brut, meme au schema courant) n'est jamais lu comme a jour :
+// la passe le laisse de cote, ecrit le fichier courant et retire l'ancien.
+func TestTacticalRasters_FichierAncienJamaisLu(t *testing.T) {
+	root := t.TempDir()
+	trPoserArtefacts(t, root, "aaaaaaaa")
+	pr := titlePkg.NewPathResolver(root)
+	ancien := pr.TacticalRasterLegacyPath(titlePkg.DefaultSlug, "aaaaaaaa")
+	raw, err := json.Marshal(trSidecarCourant("aaaaaaaa"))
 	if err != nil {
-		t.Fatalf("marshal: %v", err)
+		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, raw, 0o644); err != nil {
-		t.Fatalf("write: %v", err)
+	if err := os.MkdirAll(filepath.Dir(ancien), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(ancien, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cible := pr.TacticalRasterPath(titlePkg.DefaultSlug, "aaaaaaaa")
+	if sidecarAJour(context.Background(), cible) {
+		t.Fatal("le fichier ancien a ete pris pour le fichier courant")
+	}
+	b := projeterCorpusRasters(context.Background(), &config.AppConfig{RepoRoot: root},
+		trOptions(false), []string{"aaaaaaaa"})
+	if b.ecrits != 1 || b.sautes != 0 {
+		t.Fatalf("passe = %+v, attendu 1 ecrit", b)
+	}
+	if _, ok := replayartifact.LireSidecarRasterCourant(context.Background(), cible); !ok {
+		t.Error("le fichier courant n'a pas ete ecrit")
+	}
+	if _, err := os.Stat(ancien); !os.IsNotExist(err) {
+		t.Errorf("le fichier ancien devait etre retire par l'ecriture (err = %v)", err)
 	}
 }

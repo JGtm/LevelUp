@@ -1,40 +1,39 @@
 /**
- * ActivityCalendarChart — calendrier d'activité 90 j (jours joués) de l'onglet
- * Réalisations (DEC-5/D3).
+ * ActivityCalendarChart — calendrier d'activité de l'onglet Parcours.
  *
- * Rendu type « GitHub contributions » : une colonne par semaine, une ligne par
- * jour de semaine (lundi en haut). Une case remplie = un jour joué ; l'intensité
- * (rampe NEUTRE de fréquence, CVD-safe) reflète le nombre de matchs. Les jours
- * non joués restent des cases vides (fond).
- *
- * Compose `ChartCard` (wrapper ECharts partagé — pas d'echarts nu dans la feature)
- * avec un `buildOption` dédié, sur le modèle d'ExplorerActivityHeatmapChart. Tokens
- * sémantiques uniquement (rampe centralisée `heatmapColors`), i18n FR/EN.
+ * Une grille de 13 semaines (colonnes) × 7 jours (lignes, lundi en haut), SANS ECharts : c'est un
+ * problème de mise en page (cellules carrées, jours vides visibles), que CSS grid résout en une
+ * déclaration, alors qu'un axe catégoriel ECharts étire les cases à la taille du conteneur et ne
+ * dessine que les jours qui portent une valeur. Les 91 cases existent toujours ; un jour sans match
+ * est une case vide discrète, un jour joué prend une teinte de la rampe NEUTRE de fréquence
+ * (jetons sémantiques, CVD-safe). La dernière colonne est la semaine qui contient `until` ; les
+ * jours à venir de cette semaine sont des cases vides.
  */
-import { useCallback } from 'react'
-import type { ChartOption } from '@/components/charts/chartOption'
+import type { CSSProperties } from 'react'
 
-import { ChartCard, type ChartSeries } from '@/components/charts/ChartCard'
+import { ChartCard } from '@/components/charts/ChartCard'
 import { heatmapRampTokens } from '@/components/charts/heatmapColors'
-import { CHART_BG, escapeHtml, getEChartsThemeColors, getTooltipBase } from '@/components/charts/_utils'
 import { tipNumberAuto } from '@/components/charts/tipNumber'
-import { resolveToken } from '@/lib/accessibility'
-import { dowLabels, calendarChartText, formatDate, intlLocale } from '@/lib/formatters'
+import { tokenCssVar } from '@/lib/accessibility'
+import { calendarChartText, dowLabels, formatDate, intlLocale } from '@/lib/formatters'
 import { useAppShellStore } from '@/stores/appShellStore'
 import type { ManifestLocale } from '@/lib/i18n/format'
 import { getAscensionText } from './i18n'
 import type { ActivityDay } from './types'
 
 const DAY_MS = 86_400_000
+/** Nombre de semaines affichées (colonnes). */
+export const CALENDAR_WEEKS = 13
+/** Teintes de la rampe, du plus faible au plus fort (mélange entre les deux jetons de fréquence). */
+const LEVEL_PERCENTS = [25, 50, 75, 100] as const
 
 interface ActivityCalendarChartProps {
-  since: string
+  /** Dernier jour de la fenêtre (« YYYY-MM-DD », UTC) ; la dernière colonne est sa semaine. */
   until: string
   days: ActivityDay[]
-  height?: number
+  /** Rendu nu : ni titre ni cadre, pour une carte dont le bandeau porte déjà le titre. */
+  bare?: boolean
 }
-
-// ── Géométrie pure du calendrier (semaine × jour) ────────────────────────────
 
 /** Parse un jour UTC "YYYY-MM-DD" en Date UTC minuit (pas de dérive TZ locale). */
 function toUTCDate(s: string): Date {
@@ -47,129 +46,118 @@ function mondayIndex(date: Date): number {
   return (date.getUTCDay() + 6) % 7
 }
 
-interface CalendarCell {
+export interface CalendarCell {
   week: number
   weekday: number
   count: number
   date: string
 }
 
-interface CalendarGrid {
+export interface CalendarGrid {
+  /** Toujours `CALENDAR_WEEKS` × 7 cases, par semaine puis par jour. */
   cells: CalendarCell[]
   weeks: number
   maxCount: number
 }
 
-/** Projette les jours joués sur une grille semaine × jour de semaine. */
+/** Projette les jours joués sur la grille complète 13 semaines × 7 jours (jours vides inclus). */
 // eslint-disable-next-line react-refresh/only-export-components
-export function buildCalendarGrid(since: string, until: string, days: ActivityDay[]): CalendarGrid {
-  const start = toUTCDate(since)
-  // Origine = lundi de la semaine contenant `since` (colonne 0 alignée).
-  const originMonday = new Date(start.getTime() - mondayIndex(start) * DAY_MS)
-  const untilDiff = Math.round((toUTCDate(until).getTime() - originMonday.getTime()) / DAY_MS)
-  const weeks = Math.max(1, Math.floor(untilDiff / 7) + 1)
+export function buildCalendarGrid(until: string, days: ActivityDay[]): CalendarGrid {
+  const end = toUTCDate(until)
+  const lastMonday = end.getTime() - mondayIndex(end) * DAY_MS
+  const originMonday = lastMonday - (CALENDAR_WEEKS - 1) * 7 * DAY_MS
+
+  const counts = new Map<string, number>()
+  for (const d of days) {
+    if (d.count > 0) counts.set(d.date, (counts.get(d.date) ?? 0) + d.count)
+  }
 
   let maxCount = 0
   const cells: CalendarCell[] = []
-  for (const d of days) {
-    if (d.count <= 0) continue
-    const diff = Math.round((toUTCDate(d.date).getTime() - originMonday.getTime()) / DAY_MS)
-    if (diff < 0) continue
-    cells.push({
-      week: Math.floor(diff / 7),
-      weekday: diff % 7,
-      count: d.count,
-      date: d.date,
-    })
-    if (d.count > maxCount) maxCount = d.count
+  for (let i = 0; i < CALENDAR_WEEKS * 7; i++) {
+    const date = new Date(originMonday + i * DAY_MS).toISOString().slice(0, 10)
+    const count = counts.get(date) ?? 0
+    if (count > maxCount) maxCount = count
+    cells.push({ week: Math.floor(i / 7), weekday: i % 7, count, date })
   }
-  return { cells, weeks, maxCount }
+  return { cells, weeks: CALENDAR_WEEKS, maxCount }
 }
 
-// ── Option ECharts ───────────────────────────────────────────────────────────
-
-interface BuildOpts {
-  since: string
-  until: string
-  days: ActivityDay[]
-  locale: ManifestLocale
-}
-
+/** Niveau d'intensité 1..4 d'un jour joué (0 = jour sans match). */
 // eslint-disable-next-line react-refresh/only-export-components
-export function buildActivityCalendarOption(opts: BuildOpts): ChartOption {
-  const { since, until, days, locale } = opts
-  const tc = getEChartsThemeColors()
-  const DOW = dowLabels(locale)
-  const chartTxt = calendarChartText(locale)
+export function intensityLevel(count: number, maxCount: number): number {
+  if (count <= 0 || maxCount <= 0) return 0
+  return Math.min(LEVEL_PERCENTS.length, Math.max(1, Math.ceil((count / maxCount) * LEVEL_PERCENTS.length)))
+}
+
+const [RAMP_LOW, RAMP_HIGH] = heatmapRampTokens('frequency')
+
+function levelColor(level: number): string {
+  const pct = LEVEL_PERCENTS[level - 1]
+  return `color-mix(in srgb, ${tokenCssVar(RAMP_HIGH)} ${pct}%, ${tokenCssVar(RAMP_LOW)})`
+}
+
+const CELL_STYLE: CSSProperties = { aspectRatio: '1 / 1' }
+
+function CalendarLegend({ less, more }: { less: string; more: string }) {
+  return (
+    <div className="mt-2 flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
+      <span>{less}</span>
+      <span className="inline-block size-2.5 rounded-[2px] bg-muted" aria-hidden />
+      {LEVEL_PERCENTS.map((_, i) => (
+        <span key={i} className="inline-block size-2.5 rounded-[2px]" style={{ backgroundColor: levelColor(i + 1) }} aria-hidden />
+      ))}
+      <span>{more}</span>
+    </div>
+  )
+}
+
+function CalendarGridView({ until, days }: { until: string; days: ActivityDay[] }) {
+  const locale = useAppShellStore((s) => s.locale) as ManifestLocale
   const t = getAscensionText(locale)
-
-  const grid = buildCalendarGrid(since, until, days)
-  const hasData = grid.cells.length > 0
-
-  // data ECharts heatmap : [weekIndex, weekdayIndex, count] + date pour le tooltip.
-  const data = grid.cells.map((c) => ({ value: [c.week, c.weekday, c.count], date: c.date }))
-  const weekCategories = Array.from({ length: grid.weeks }, (_, i) => String(i))
-
-  return {
-    backgroundColor: CHART_BG,
-    grid: { left: 44, right: 16, top: 12, bottom: 44, containLabel: false },
-    tooltip: {
-      ...getTooltipBase(tc),
-      trigger: 'item',
-      formatter: (params: { data?: { value: [number, number, number]; date: string } }) => {
-        const d = params.data
-        if (!d) return ''
-        // "YYYY-MM-DD" lu en UTC : la date écrite est celle du jour joué, quel que soit le fuseau.
-        const day = formatDate(d.date, intlLocale(locale), { dateStyle: 'long', timeZone: 'UTC' })
-        return `${escapeHtml(day)}<br>${escapeHtml(chartTxt.matches)} : <b>${tipNumberAuto(d.value[2])}</b>`
-      },
-    },
-    xAxis: {
-      type: 'category',
-      data: weekCategories,
-      // Colonnes de semaines : repères visuels sans étiquettes (calendrier sobre).
-      axisLabel: { show: false },
-      axisTick: { show: false },
-      axisLine: { show: false },
-      splitArea: { show: false },
-    },
-    yAxis: {
-      type: 'category',
-      data: DOW,
-      inverse: true, // lundi en haut
-      axisLabel: { color: tc.axisLabel, fontSize: 10 },
-      axisTick: { show: false },
-      axisLine: { show: false },
-      splitArea: { show: false },
-    },
-    visualMap: hasData
-      ? {
-          min: 0,
-          max: grid.maxCount,
-          calculable: false,
-          show: true,
-          orient: 'horizontal',
-          left: 'center',
-          bottom: 4,
-          itemWidth: 10,
-          itemHeight: 90,
-          // Rampe NEUTRE de fréquence (mono-teinte, luminance monotone, CVD-safe) :
-          // intensité d'activité, pas une perf → rampe centralisée (heatmapColors).
-          inRange: { color: heatmapRampTokens('frequency').map(resolveToken) },
-          // Légende sobre : « Moins » … « Plus ».
-          text: [t.activityCalendarLegendMore, t.activityCalendarLegendLess],
-          textStyle: { color: tc.axisLabel, fontSize: 10 },
-        }
-      : undefined,
-    series: [
-      {
-        type: 'heatmap',
-        data,
-        itemStyle: { borderColor: CHART_BG, borderWidth: 2 },
-        emphasis: { itemStyle: { shadowBlur: 6 } },
-      },
-    ],
-  }
+  const grid = buildCalendarGrid(until, days)
+  const labels = dowLabels(locale)
+  const matchesLabel = calendarChartText(locale).matches
+  return (
+    <div data-testid="activity-calendar-grid" className="mx-auto w-full" style={{ maxWidth: '28rem' }}>
+      <div
+        className="grid gap-[3px]"
+        style={{ gridTemplateColumns: `auto repeat(${grid.weeks}, minmax(0, 1fr))` }}
+        role="img"
+        aria-label={t.activityCalendarAria}
+      >
+        {labels.map((label, row) => (
+          <span
+            key={label}
+            className="flex items-center pr-1.5 text-[10px] leading-none text-muted-foreground"
+            style={{ gridColumn: 1, gridRow: row + 1 }}
+          >
+            {label}
+          </span>
+        ))}
+        {grid.cells.map((c) => {
+          const level = intensityLevel(c.count, grid.maxCount)
+          const day = formatDate(c.date, intlLocale(locale), { dateStyle: 'long', timeZone: 'UTC' })
+          return (
+            <span
+              key={c.date}
+              data-testid={`activity-cell-${c.date}`}
+              data-count={c.count}
+              title={c.count > 0 ? `${day} : ${tipNumberAuto(c.count)} ${matchesLabel}` : day}
+              className={level === 0 ? 'rounded-[2px] bg-muted' : 'rounded-[2px]'}
+              style={{
+                ...CELL_STYLE,
+                gridColumn: c.week + 2,
+                gridRow: c.weekday + 1,
+                ...(level > 0 ? { backgroundColor: levelColor(level) } : {}),
+              }}
+            />
+          )
+        })}
+      </div>
+      <CalendarLegend less={t.activityCalendarLegendLess} more={t.activityCalendarLegendMore} />
+    </div>
+  )
 }
 
 /**
@@ -192,29 +180,28 @@ export function ActivityCalendarUnavailable({ height }: { height?: number }) {
   )
 }
 
-export function ActivityCalendarChart({ since, until, days, height }: ActivityCalendarChartProps) {
+export function ActivityCalendarChart({ until, days, bare = false }: ActivityCalendarChartProps) {
   const locale = useAppShellStore((s) => s.locale) as ManifestLocale
   const t = getAscensionText(locale)
-
-  // Série non vide uniquement s'il y a des jours joués (sinon ChartCard affiche
-  // l'état vide propre).
-  const series: ChartSeries<ActivityDay>[] =
-    days.length > 0 ? [{ key: 'activity', datapoints: days }] : []
-
-  const buildOption = useCallback(
-    () => buildActivityCalendarOption({ since, until, days, locale }),
-    [since, until, days, locale],
-  )
+  const hasPlayed = days.some((d) => d.count > 0)
 
   return (
     <section aria-label={t.activityCalendarAria}>
-      <ChartCard
-        title={t.activityCalendarTitle}
-        series={series}
-        emptyMessage={t.activityCalendarEmpty}
-        buildOption={buildOption as (s: ChartSeries<ActivityDay>[]) => ChartOption}
-        height={height ?? 180}
-      />
+      {hasPlayed ? (
+        <>
+          {bare ? null : <h3 className="mb-2 text-sm font-medium">{t.activityCalendarTitle}</h3>}
+          <CalendarGridView until={until} days={days} />
+        </>
+      ) : (
+        // Aucun jour joué : la grille n'a rien à dire, l'état vide en pointillé la remplace.
+        <ChartCard
+          {...(bare ? { frameless: true } : { title: t.activityCalendarTitle })}
+          series={[]}
+          emptyMessage={t.activityCalendarEmpty}
+          buildOption={() => ({})}
+          height={180}
+        />
+      )}
     </section>
   )
 }

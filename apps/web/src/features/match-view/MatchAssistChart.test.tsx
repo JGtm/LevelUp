@@ -4,8 +4,7 @@
  * Ce que ces tests cadenassent : un bloc absent (pas de film porteur de l'assistance) ne
  * rend rien du tout — aucune mention « non mesuré » ; un bloc à liste vide dit « aucune
  * assistance » ; un bot assistant ou finisseur compte comme un joueur ; les deux colonnes sont
- * nommées en mini-phrases (« Assistant : prépare le frag » / « Finisseur : conclut le frag »)
- * avec une flèche de sens ; les phrases d'infobulle sont à la voix active, sujet = l'assistant.
+ * nommées « Assistant » / « Finisseur » (sans mention du frag), avec une flèche de sens ; les phrases d'infobulle sont à la voix active, sujet = l'assistant.
  */
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -110,8 +109,9 @@ describe('MatchAssistChart — rendu', () => {
     )
     expect(screen.getByText(MATCH_VIEW_TEXT.fr.assistTitle)).toBeTruthy()
     const headers = screen.getByTestId('assist-flow-headers')
-    expect(headers.textContent).toContain('Assistant : prépare le frag')
-    expect(headers.textContent).toContain('Finisseur : conclut le frag')
+    expect(headers.textContent).not.toMatch(/prépare le frag|conclut le frag/)
+    expect(headers.textContent).toContain('Assistant')
+    expect(headers.textContent).toContain('Finisseur')
     expect(headers.textContent).toContain('→')
     const s = await sankey()
     expect(s.type).toBe('sankey')
@@ -172,8 +172,10 @@ describe('MatchAssistChart — rendu', () => {
         t={MATCH_VIEW_TEXT.en}
       />,
     )
-    expect(screen.getByTestId('assist-flow-headers').textContent).toContain('Assister: sets up the kill')
-    expect(screen.getByTestId('assist-flow-headers').textContent).toContain('Finisher: completes the kill')
+    const enHeaders = screen.getByTestId('assist-flow-headers').textContent ?? ''
+    expect(enHeaders).toContain('Assister')
+    expect(enHeaders).toContain('Finisher')
+    expect(enHeaders).not.toMatch(/sets up the kill|completes the kill/)
     const s = await sankey()
     expect(s.links[0].tip).toBe('Alice assisted Bob on 2 kills<br/>including 1 where the assister dealt more damage than the finisher')
     expect(s.data[0].tip).toBe('Alice: 2 assists given')

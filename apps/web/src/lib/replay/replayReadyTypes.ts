@@ -186,12 +186,30 @@ export type ReplayFireBurstReady = Omit<NonNullable<ReplayDocument['bursts']>[nu
 }
 
 /**
+ * ReplayEliminationReady — une élimination dont le tueur et la victime sont des CLÉS DU FILM : le xuid d'un humain, ou
+ * `bot:<nom>` pour un bot, que le décodeur désigne par sa place sans identifiant (`placedRows.ts`). Le tueur est
+ * toujours résolu ; la victime est absente quand le film ne la donne pas ou que sa place ne se résout pas.
+ */
+export type ReplayEliminationReady = Omit<
+  NonNullable<ReplayDocument['eliminations']>[number],
+  'xuid' | 'place' | 'victim' | 'victimPlace'
+> & { xuid: string; victim?: string }
+
+/** ReplayScoreActionReady — une action de score dont le destinataire et la cible sont des clés du film (même règle). */
+export type ReplayScoreActionReady = Omit<
+  NonNullable<ReplayDocument['scoreActions']>[number],
+  'xuid' | 'place'
+> & { xuid: string }
+
+/**
  * ReplayDocumentReady — le document tel que le rendu a le droit de le lire : chaque
  * tableau est présent, jamais null, et les coordonnées ont retrouvé leur arité.
  */
 export type ReplayDocumentReady = Omit<
   ReplayDocument,
   | 'abilities'
+  | 'eliminations'
+  | 'scoreActions'
   | 'coverage'
   | 'abilityCharges'
   | 'abilityImpulses'
@@ -210,7 +228,13 @@ export type ReplayDocumentReady = Omit<
   | 'groundWeapons'
   | 'grenadeLabels'
   | 'grenadeReads'
+  | 'damage'
+  | 'deadReads'
+  | 'eliminations'
+  | 'gestures'
+  | 'chatter'
   | 'grenades'
+  | 'hits'
   | 'identity'
   | 'inventory'
   | 'knockbacks'
@@ -223,11 +247,13 @@ export type ReplayDocumentReady = Omit<
   | 'objectives'
   | 'padPickups'
   | 'projectiles'
+  | 'reloads'
   | 'respawnCountdowns'
   | 'roster'
   | 'roundClock'
   | 'scoreActions'
   | 'scoreTimeline'
+  | 'shotStats'
   | 'shots'
   | 'skullCarries'
   | 'structure'
@@ -374,7 +400,19 @@ export type ReplayDocumentReady = Omit<
    * retombe alors sur `inventory`, exactement comme avant.
    */
   grenadeReads: ReplayGrenadeReadReady[]
+  damage: NonNullable<ReplayDocument['damage']>
+  /** Les images où le film lit la mort de chaque joueur (xuid -> images triées) ; vide = aucune santé lue (`lifeEndProof`, S3). */
+  deadReads: NonNullable<ReplayDocument['deadReads']>
+  eliminations: ReplayEliminationReady[]
+  gestures: NonNullable<ReplayDocument['gestures']>
+  /**
+   * Les répliques des Spartans, une par ligne, dans l'ordre du film : l'instant, le joueur qui parle (absent pour un bot),
+   * l'identifiant du son et le nom court que le décodeur donne à la réplique (absent sur les builds dont il ne connaît pas la
+   * disposition). Vide = film sans réplique lue.
+   */
+  chatter: NonNullable<ReplayDocument['chatter']>
   grenades: NonNullable<ReplayDocument['grenades']>
+  hits: NonNullable<ReplayDocument['hits']>
   inventory: ReplayInventoryReady[]
   loadouts: ReplayLoadoutReady[]
   medals: NonNullable<ReplayDocument['medals']>
@@ -382,9 +420,11 @@ export type ReplayDocumentReady = Omit<
   objectives: NonNullable<ReplayDocument['objectives']>
   padPickups: NonNullable<ReplayDocument['padPickups']>
   projectiles: ReplayProjectileReady[]
+  reloads: NonNullable<ReplayDocument['reloads']>
   respawnCountdowns: NonNullable<ReplayDocument['respawnCountdowns']>
   roundClock: NonNullable<ReplayDocument['roundClock']>
-  scoreActions: NonNullable<ReplayDocument['scoreActions']>
+  scoreActions: ReplayScoreActionReady[]
+  shotStats: NonNullable<ReplayDocument['shotStats']>
   roster: ReplayRosterEntryReady[]
   /**
    * LE CALQUE DE SCORE RESTE OPTIONNEL, et c'est la seule façon honnête de l'écrire : un

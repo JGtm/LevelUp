@@ -70,6 +70,7 @@ func (r *ObjectiveStatsRepo) LoadObjectiveColumnRows(
 		sel = append(sel, "COALESCE(o."+c+", 0)::DOUBLE")
 	}
 	q := "SELECT o.match_id, o.xuid, " + objectiveFamilyCaseSQL() + " AS family, " +
+		objectiveKillsMeasuredSQL("o.") + " AS kills_measured, " +
 		strings.Join(sel, ", ") + `
 		FROM match_objective_stats_latest o
 		WHERE o.match_id IN (` + Placeholders(len(matchIDs)) + `)`
@@ -83,9 +84,10 @@ func (r *ObjectiveStatsRepo) LoadObjectiveColumnRows(
 	for rows.Next() {
 		var matchID, xuid string
 		var family *string
+		var killsMeasured bool
 		values := make([]float64, len(cols))
-		dst := make([]any, 0, 3+len(cols))
-		dst = append(dst, &matchID, &xuid, &family)
+		dst := make([]any, 0, 4+len(cols))
+		dst = append(dst, &matchID, &xuid, &family, &killsMeasured)
 		for i := range values {
 			dst = append(dst, &values[i])
 		}
@@ -101,7 +103,7 @@ func (r *ObjectiveStatsRepo) LoadObjectiveColumnRows(
 		}
 		row := squadformes.ObjectiveColumnRow{
 			MatchID: matchID, XUID: xuid,
-			Family: narrative.ObjectiveFamily(*family),
+			Family: narrative.ObjectiveFamily(*family), KillsMeasured: killsMeasured,
 			Values: make(map[string]float64, len(cols)),
 		}
 		for i, c := range cols {

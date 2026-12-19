@@ -12,7 +12,7 @@
  *   - `getSeriesColors(n, tokens[])` (séries)
  *   - les palettes brutes centralisées dans `apps/web/src/lib/accessibility/palettes/`.
  *
- * Exceptions tolérées (cf. CLAUDE.md §20) :
+ * Exceptions tolérées (cf. CLAUDE.md règle 12) :
  *   - couleurs de rareté Halo (Battlepass, `rarity.ts`)
  *   - couleurs structurelles de layout SVG (fond de piste, bordure)
  *   - couleurs UI génériques sans signification métier (liked/rose, warning/amber)
@@ -20,6 +20,7 @@
  * Les motifs, les tolérances et l'analyse d'une ligne vivent dans `lint-no-hardcoded-colors.lib.mjs` (testé).
  * Exception ponctuelle : `color-allow(<genre>): <raison>` sur la ligne, qui n'excuse QUE le genre nommé
  * (hex, tailwind, fonction-couleur).
+ * Un marqueur posé là où le contrôle ne signalerait rien est lui-même une violation (genre `marqueur-inerte`).
  *
  * Usage :
  *   node tools/lint-no-hardcoded-colors.mjs
@@ -32,7 +33,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { scanLine, isAllowedFile } from './lint-no-hardcoded-colors.lib.mjs'
+import { scanLine, isAllowedFile, INERT_MARKER_KIND } from './lint-no-hardcoded-colors.lib.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..')
@@ -93,7 +94,7 @@ for (const rootDir of [featuresDir, componentsDir, libReplayDir]) {
 }
 
 if (violations.length === 0) {
-  console.log('lint-no-hardcoded-colors: clean (0 violation)')
+  console.log('lint-no-hardcoded-colors: clean (0 violation, 0 marqueur inerte)')
   process.exit(0)
 }
 
@@ -115,6 +116,13 @@ for (const [file, items] of byFile.entries()) {
   }
 }
 
+if (violations.some((v) => v.kind === INERT_MARKER_KIND)) {
+  console.log(
+    '\nmarqueur inerte : un `color-allow` sur une ligne sans couleur à excuser (ou sur une ligne de ' +
+      'commentaire) ne sert à rien. Retirez le mot du marqueur et gardez la raison en commentaire.',
+  )
+}
+
 console.log(
   '\nutilisez tokenCssVar(token) / resolveToken(token) / getSeriesColors() ' +
     'au lieu de littéraux hardcodés.\n' +
@@ -126,7 +134,7 @@ console.log(
 // soit être remplacée par un token (`tokenCssVar` / classe thème
 // `bg-warning`/`text-success`/etc.), soit annotée `// color-allow:` avec
 // une justification (couleur structurelle SVG, fallback API, thématique
-// Spartan UI, like rose, etc. — cf. CLAUDE.md §20).
+// Spartan UI, like rose, etc. — cf. CLAUDE.md règle 12).
 const RATCHET_THRESHOLD = 0
 
 if (violations.length > RATCHET_THRESHOLD) {

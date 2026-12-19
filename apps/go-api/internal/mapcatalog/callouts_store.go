@@ -23,6 +23,7 @@ package mapcatalog
 // fichier versionné par simple copie de son entrée.
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -43,11 +44,11 @@ const sourceCatalogueGenere = "runtime : zones nommées lues dans la variante .m
 //
 // Rend `ErrEntryExists` quand la carte y est déjà — y compris quand elle y est arrivée entre le
 // moment où l'appelant a constaté son absence et celui-ci.
-func AddCalloutsOverlayEntry(overlay, titleSlug, mapID string, entry replay.MapCalloutsEntry) error {
+func AddCalloutsOverlayEntry(ctx context.Context, overlay, titleSlug, mapID string, entry replay.MapCalloutsEntry) error {
 	if mapID == "" {
 		return fmt.Errorf("catalogue généré des zones : map_id vide")
 	}
-	defer prendreVerrou(overlay)()
+	defer prendreVerrou(ctx, overlay)()
 	cat, err := ChargerCatalogueGenere(overlay, titleSlug)
 	if err != nil {
 		return err

@@ -32,7 +32,7 @@ type squadScope struct {
 
 // resolveSquadScope dérive le périmètre commun (matchs partagés + xuids/gamertags ordonnés)
 // des breakdowns par-arme. Centralise la dérivation autrefois inline dans
-// buildSquadWeaponKills / buildSquadKillMechanics ; buildSquadWeaponAccuracy en serait la 3e
+// buildSquadWeaponKills / buildSquadKillMechanics ; buildSquadPrecision en serait la 3e
 // copie → factorisation obligatoire (règle CLAUDE.md ≤2 copies) gardée par le garde-rail
 // TestSquadScopeCentralized. Périmètre vide (sharedMatches ou playersOrdered vide) →
 // l'appelant retourne nil.
@@ -462,7 +462,7 @@ func (s *TeammatesService) buildSquadPerformanceSeries(
 			return nil
 		}
 		series := make([]domain.SquadPerformanceSeriesPoint, 0, len(sharedMatches))
-		for _, r := range rows {
+		for _, r := range s.sansJeu.lignesJouees(rows) { // aucun point pour un match qu'il n'a pas joué
 			idx, ok := matchOrderIndex[r.Summary.MatchID]
 			if !ok {
 				continue
@@ -479,10 +479,6 @@ func (s *TeammatesService) buildSquadPerformanceSeries(
 			if r.Self.KDA != nil {
 				v := round2(*r.Self.KDA)
 				pt.KDA = &v
-			}
-			if r.Self.Accuracy != nil {
-				v := round2(*r.Self.Accuracy)
-				pt.Accuracy = &v
 			}
 			if r.Self.AvgLifeSeconds != nil {
 				v := round2(*r.Self.AvgLifeSeconds)

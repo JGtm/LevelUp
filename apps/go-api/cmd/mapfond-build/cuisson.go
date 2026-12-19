@@ -29,10 +29,22 @@ import (
 	"github.com/JGtm/halo-infinite-map-images/himap"
 
 	"github.com/JGtm/halo-infinite-files-reader/hinavmesh"
+	"github.com/JGtm/halo-infinite-files-reader/mapvar"
 )
 
 // sourceCuisson documente la chaîne dans chaque sidecar.
 const sourceCuisson = "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)"
+
+// ancresDesObjectifs rend la position monde de chaque objectif : les ancres qui cadrent une carte,
+// déduisent son niveau de jeu et servent à la juger. C'est le SEUL endroit où un objectif devient une
+// ancre (`TestAncresConstruitesEnUnSeulPoint`).
+func ancresDesObjectifs(objectifs []mapvar.Objective) [][3]float64 {
+	out := make([][3]float64, 0, len(objectifs))
+	for _, o := range objectifs {
+		out = append(out, [3]float64{o.Pos.X, o.Pos.Y, o.Pos.Z})
+	}
+	return out
+}
 
 // cible est une carte à cuire : un dossier de module installé et les entrées de catalogue qui
 // s'y rattachent.
@@ -47,6 +59,14 @@ type cible struct {
 	// publication (nil sans maillage), et son origine pour `plan.source`.
 	maillage   *hinavmesh.Maillage
 	sourcePlan string
+	// apparitions : les points d'apparition de joueur de la variante de la carte (nil sans variante
+	// lisible), écrits au sidecar par la cuisson comme par `-apparitions-seul`.
+	apparitions []mapfondsidecar.MapBackgroundSpawn
+	// idsCatalogue : les assets du catalogue d'objectifs que cette carte native regroupe (les variantes classée et non
+	// classée d'une même carte) ; vide pour une carte Forge.
+	idsCatalogue []string
+	// variante : la variante de la carte, dont le plan par mode tire ses fermants ; nil sans variante lisible.
+	variante *mapvar.Variant
 }
 
 // ajouteNom ajoute un nom affiche s'il est non vide et pas deja present.
@@ -118,6 +138,7 @@ func (e *environnement) ciblesNatives() []cible {
 			c = &cible{cle: cle, chemin: chemin, ancreConnue: map[[3]float64]bool{}}
 			par[cle], ordre = c, append(ordre, cle)
 		}
+		c.idsCatalogue = append(c.idsCatalogue, id)
 		c.sources = append(c.sources, entree.Module)
 		c.ajouteNom(entree.PublicName)
 		// LE NOM AFFICHE, sans lequel l'asset n'est pas identifiable. `public_name` est VIDE
@@ -136,8 +157,7 @@ func (e *environnement) ciblesNatives() []cible {
 		// Ancres DÉDUPLIQUÉES par position : deux entrées de la même carte (classée et non
 		// classée) partagent la plupart de leurs objectifs. Les compter deux fois pèserait sur
 		// la médiane qui donne le niveau de jeu — un doublon n'est pas une mesure de plus.
-		for _, o := range entree.Objectives {
-			a := [3]float64{o.Pos.X, o.Pos.Y, o.Pos.Z}
+		for _, a := range ancresDesObjectifs(entree.Objectives) {
 			if !c.ancreConnue[a] {
 				c.ancreConnue[a] = true
 				c.ancres = append(c.ancres, a)
@@ -154,6 +174,11 @@ func (e *environnement) ciblesNatives() []cible {
 // publie écrit le PNG et son sidecar de calage.
 func (e *environnement) publie(ctx context.Context, c cible, rendu *himap.Rendu, b himap.BilanCuisson) bilanAsset {
 	ba := bilanAsset{Cle: c.cle, Noms: c.noms, Bilan: b}
+	if err := e.verifieLeMaillageAvantPublication(ctx, c.cle, c.maillage); err != nil {
+		ba.Err = err
+		slog.ErrorContext(ctx, "mapfond: carte non publiee", "err", err, "carte", c.cle)
+		return ba
+	}
 	img := himap.FondPNG(rendu, rendu.NX, rendu.NY, nil, e.styleDe(c.cle))
 	// LE CADRE PUBLIÉ EST CELUI DE LA MATIÈRE, pas celui de la grille : la coquille de mort a
 	// effacé hors frontière et personne ne recalculait le cadre après elle (cadre_utile.go).
@@ -177,8 +202,9 @@ func (e *environnement) publie(ctx context.Context, c cible, rendu *himap.Rendu,
 	}
 	ba.OctetsPNG = octets
 	pf := e.planDeCible(ctx, c, b, img, cal)
+	rf := reliefDeCible(ctx, c.cle, entreesDeCible(c, rendu, img, cal, pf))
 	ba.Suivi = suiviFond{Decision: e.decisionFond(c.cle), Action: actionRecuite, Plan: pf, PartRognee: partRognee(b, img)}
-	if err := e.ecritSidecar(ctx, c, b, cal, pf); err != nil {
+	if err := e.ecritSidecar(ctx, c, b, cal, annexesFond{Plan: pf, Relief: rf}); err != nil {
 		ba.Err = err
 		slog.ErrorContext(ctx, "écriture sidecar", "err", err, "carte", c.cle)
 		return ba
@@ -211,10 +237,18 @@ func ecritPNG(chemin string, img image.Image) (int64, error) {
 	return st.Size(), nil
 }
 
-// ecritSidecar écrit le calage et les stats à côté du PNG, plan des murs et image plan compris.
+// annexesFond est ce qui se publie avec un fond sans en être le fond : son plan des murs et son relief
+// (nil : la carte n'en a pas).
+type annexesFond struct {
+	Plan   *planFond
+	Relief *reliefFond
+}
+
+// ecritSidecar écrit le calage et les stats à côté du PNG, plan des murs, image plan et relief compris ; l'image « Vue 3D »
+// publiée est reprise ou retirée selon le calage (vue3d_garde.go).
 // `cal` est le calage du PNG publié, rogné à la matière : l'origine suit le rognage, l'échelle non
 // (cadre_utile.go).
-func (e *environnement) ecritSidecar(ctx context.Context, c cible, b himap.BilanCuisson, cal himap.CalageFond, pf *planFond) error {
+func (e *environnement) ecritSidecar(ctx context.Context, c cible, b himap.BilanCuisson, cal himap.CalageFond, a annexesFond) error {
 	meta := mapfondsidecar.MapBackground{MapBackground: replay.MapBackground{
 		SchemaVersion: replay.MapBackgroundSchemaVersion,
 		Module:        c.cle,
@@ -228,10 +262,18 @@ func (e *environnement) ecritSidecar(ctx context.Context, c cible, b himap.Bilan
 			WidthPx: cal.Largeur, HeightPx: cal.Hauteur, Convention: himap.ConventionCalage,
 		},
 		Stats:        statsDeBilan(b),
-		Degradations: b.Degradations,
-	}}
-	poseLePlan(ctx, e.sortieDir, c.cle, pf, &meta)
-	return mapfondsidecar.Write(filepath.Join(e.sortieDir, c.cle+".json"), meta)
+		Degradations: sansCheminAbsolu(b.Degradations, e.racineJeu, e.repoRoot),
+	}, Spawns: c.apparitions}
+	poseLePlan(ctx, e.sortieDir, c.cle, a.Plan, &meta)
+	poseLePlanParModeDeLaCuisson(ctx, e.sortieDir, c.cle, a.Plan, &meta)
+	poseLeRelief(ctx, e.sortieDir, c.cle, a.Relief, &meta)
+	chemin := filepath.Join(e.sortieDir, c.cle+".json")
+	perimee := reprendLaVue3D(ctx, chemin, &meta)
+	if err := mapfondsidecar.Write(chemin, meta); err != nil {
+		return err
+	}
+	supprimeLaVue3DPerimee(ctx, e.sortieDir, perimee)
+	return nil
 }
 
 func statsDeBilan(b himap.BilanCuisson) replay.MapBackgroundStats {
@@ -256,65 +298,6 @@ func statsDeBilan(b himap.BilanCuisson) replay.MapBackgroundStats {
 		s.AnchorMedianGapM = &ecart
 	}
 	return s
-}
-
-// ecritRapport écrit le tableau de cuisson, tel qu'il se colle dans un document de chantier.
-func ecritRapport(chemin string, bilans []bilanAsset, env *environnement) error {
-	var sb strings.Builder
-	fmt.Fprintf(&sb, "# Cuisson des fonds de carte — %s\n\n", time.Now().UTC().Format("2006-01-02"))
-	// L'habillage et l'échelle annoncés sont ceux de la CUISSON ; les cartes qui portent leur
-	// propre réglage sont comptées à côté — sans ça le tableau annoncerait `jeu` pour une carte
-	// publiée en `encre`.
-	fmt.Fprintf(&sb, "Habillage `%s` · %.4f m/px · %d réglage(s) par carte · sortie `%s`\n\n",
-		env.style, env.echelleEffective(), len(env.reglages.Cartes), env.sortieDir)
-	fmt.Fprintln(&sb, "`ancres avec sol` est l'ORACLE FAIBLE : une ancre d'objectif sans sol dessine")
-	fmt.Fprintln(&sb, "sous elle est un trou de reconstruction. `matiere` compte les instances de bsp")
-	fmt.Fprintln(&sb, "dessinees pour une carte native, et les OBJETS poses pour une carte Forge — une")
-	fmt.Fprintln(&sb, "carte Forge n'a pas d'instance de bsp dessinee, sa carte EST son rack d'objets.")
-	fmt.Fprintln(&sb, "")
-	fmt.Fprintln(&sb, "`toits` est la part de matiere qui cache un sol praticable (voie de reference,")
-	fmt.Fprintln(&sb, "himap/rendu_reference.go) : au-dela d'un tiers la carte est COUVERTE et montre")
-	fmt.Fprintln(&sb, "l'etage de jeu au lieu du plafond, dans la portee des ancres.")
-	fmt.Fprintln(&sb, "")
-	fmt.Fprintln(&sb, "| carte | noms | px | Ko | ancres avec sol | matiere | frontiere | eau | toits | degradations |")
-	fmt.Fprintln(&sb, "|---|---|---|---:|---|---|---|---:|---|---|")
-	for _, b := range bilans {
-		if b.laissee() {
-			fmt.Fprintf(&sb, "| `%s` | %s | LAISSEE (%s) | | | | | | | |\n",
-				b.Cle, strings.Join(b.Noms, ", "), b.Suivi.Decision.Etat)
-			continue
-		}
-		if b.Err != nil {
-			etat := "ECHEC"
-			if b.NonCuisinable {
-				etat = "NON CUISINABLE"
-			}
-			fmt.Fprintf(&sb, "| `%s` | %s | %s | | | | | | | %v |\n",
-				b.Cle, strings.Join(b.Noms, ", "), etat, b.Err)
-			continue
-		}
-		frontiere := "non"
-		if b.Bilan.FrontiereAppliquee {
-			frontiere = fmt.Sprintf("%d plans", b.Bilan.PlansFrontiere)
-		}
-		matiere := fmt.Sprintf("%d instances", b.Bilan.Dessinees)
-		if b.Bilan.ObjetsForge > 0 {
-			matiere = fmt.Sprintf("%d/%d objets Forge", b.Bilan.ObjetsDessines, b.Bilan.ObjetsForge)
-		}
-		toits := fmt.Sprintf("%.0f %%", 100*b.Bilan.TauxCouverture)
-		if b.Bilan.CarteCouverte {
-			toits = fmt.Sprintf("COUVERTE %.0f %% (%d px)", 100*b.Bilan.TauxCouverture, b.Bilan.CellulesSubstituees)
-		}
-		fmt.Fprintf(&sb, "| `%s` | %s | %dx%d | %d | %d/%d | %s | %s | %d | %s | %s |\n",
-			b.Cle, strings.Join(b.Noms, ", "), b.LargeurPx, b.HauteurPx, b.OctetsPNG/1024,
-			b.Bilan.AncresAvecSol, b.Bilan.AncresDansLeCadre, matiere,
-			frontiere, b.Bilan.CellulesEau, toits, strings.Join(b.Bilan.Degradations, " · "))
-	}
-	if len(env.nonInstalle) > 0 {
-		fmt.Fprintf(&sb, "\n%d modules du catalogue non installes localement : %s\n",
-			len(env.nonInstalle), strings.Join(env.nonInstalle, ", "))
-	}
-	return os.WriteFile(chemin, []byte(sb.String()), 0o644) //nolint:gosec // rapport de chantier
 }
 
 // extraitSousImage rend une image RGBA autonome bornee a `r`, origine ramenee a (0,0).

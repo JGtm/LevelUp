@@ -108,6 +108,8 @@ export interface ShotFxEntry {
   seed: number
   /** Tir d'une ARME DE VÉHICULE ; `null` pour un tir à pied ou une arme de joueur. */
   vehicleShot: VehicleShotSource | null
+  /** Rang du tir dans `doc.shots` ; absent pour un coup simulé d'une rafale, qui n'y figure pas. */
+  index?: number
 }
 
 /**
@@ -137,8 +139,11 @@ export function buildShotFx(
   // première venue lirait le regard d'une autre vie du même joueur.
   const bySlot = buildLivesBySlot(doc.tracks)
   const out: ShotFxEntry[] = []
-  for (const s of tirs) {
+  for (const [rang, s] of tirs.entries()) {
     if (seatedAtSlot && !seatedAtSlot(s.slot, s.t, s.t)) continue
+    // Un tir dont le décodeur n'a pu lire aucune position (`ps = none`) reste dans les comptes, mais n'est pas
+    // dessiné : il n'a pas d'endroit où poser son éclair.
+    if ('ps' in s && s.ps === 'none') continue
     const label = s.w ? doc.weaponLabels?.[s.w] : undefined
     // DEUX JOINTURES, DANS CET ORDRE — la MÊME que celle du son (`shotSoundStem`) : le registre
     // des armes de JOUEUR d'abord, puis le REGISTRE DES ARMES DE VÉHICULE du document (schéma 69,
@@ -160,6 +165,7 @@ export function buildShotFx(
       tint: fxTintOf(label?.tint ?? style?.tint),
       seed: s.t + s.slot,
       vehicleShot: vehicleShotSourceOf(doc, s, s.t),
+      ...(rang < doc.shots.length ? { index: rang } : {}),
     })
   }
   return out

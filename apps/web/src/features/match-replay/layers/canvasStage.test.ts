@@ -23,11 +23,11 @@ describe('prepareStage', () => {
     expect(prepareStage(sansContexte, 400, 300)).toBeNull()
   })
 
-  it('dimensionne la toile à la densité du moment', () => {
+  it('dimensionne la toile à la densité du moment, sans en faire un facteur de taille', () => {
     vi.stubGlobal('devicePixelRatio', 2)
     const { canvas } = fakeCanvas()
     const stage = prepareStage(canvas, 400, 300)
-    expect(stage?.dpr).toBe(2)
+    expect(stage?.k).toBe(1)
     expect(canvas.width).toBe(800)
     expect(canvas.height).toBe(600)
   })

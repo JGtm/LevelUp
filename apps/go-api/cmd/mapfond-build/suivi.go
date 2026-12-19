@@ -1,6 +1,6 @@
 package main
 
-// Le suivi d'une recuisson : ce que l'outil a décidé et mesuré carte par carte, et le rapport
+// Le suivi d'une cuisson : ce que l'outil a décidé et mesuré carte par carte, et le rapport
 // TSV qui le range en colonnes (`-rapport-tsv`), à comparer au sidecar d'avant (`-avant-dir`).
 
 import (
@@ -22,9 +22,11 @@ import (
 const (
 	actionRecuite  = "recuite"
 	actionPlanSeul = "plan seul"
-	// actionPublieRogne : plan seul, et le fond publié rogné à la silhouette du maillage.
-	actionPublieRogne = "publie rogne"
-	actionSautee      = "sautee"
+	// actionReliefSeul : le relief ajouté au fond publié, sans recuire.
+	actionReliefSeul = "relief seul"
+	// actionApparitionsSeul : les points d'apparition ajoutés au sidecar publié, sans recuire.
+	actionApparitionsSeul = "apparitions seules"
+	actionSautee          = "sautee"
 	// actionIgnoree : l'avis complémentaire demande de laisser la carte entièrement telle qu'elle est.
 	actionIgnoree = "ignoree (existant garde)"
 )
@@ -37,8 +39,6 @@ type suiviFond struct {
 	PartRognee *float64
 	// Plan : le plan écrit au sidecar ; nil quand la carte n'en a pas.
 	Plan *planFond
-	// Rognage : ce que le rognage du fond publié a retiré ; nil sans rognage.
-	Rognage *rognagePublie
 }
 
 // planDeCible calcule le plan d'une carte qu'on vient de cuire. Un plan impossible est journalisé
@@ -54,6 +54,7 @@ func (e *environnement) planDeCible(ctx context.Context, c cible, b himap.BilanC
 	if pf == nil {
 		return nil
 	}
+	pf.ParMode = e.planParModeOuNil(ctx, c, pf, cal)
 	nav := b.Navmesh
 	if nav.Gardees+nav.Ecartees > 0 && (nav.Gardees != pf.Retenues.Gardees || nav.Ecartees != pf.Retenues.Ecartees) {
 		slog.WarnContext(ctx, "mapfond: selection des composantes du plan differente de celle de la cuisson",
@@ -96,6 +97,7 @@ func bilanSaute(cle string, noms []string, d decisionFond) bilanAsset {
 type ancresSidecar struct {
 	AvecSol, DansLeCadre int
 	Aretes               int
+	PlanParMode          string
 	Noms                 []string
 	Lu                   bool
 }
@@ -110,12 +112,13 @@ func lisSidecarSuivi(dir, cle string) ancresSidecar {
 	if s.Plan != nil {
 		a.Aretes = len(s.Plan.Edges)
 	}
+	a.PlanParMode = resumeDuPlanParMode(s.PlanModes)
 	return a
 }
 
 // enteteTSV nomme les colonnes du rapport de recuisson.
 const enteteTSV = "cle\tnom\tetat_avis\taction\tmode\tmarge_m\tcomposantes_gardees\tcomposantes_ecartees\t" +
-	"part_rognee_pct\tancres_sol_avant\tancres_sol_apres\taretes_plan\ta_revoir\tperd_ancres\treprise\teau_retiree\tcellules_finales\tcellules_sauvees_zones"
+	"part_rognee_pct\tancres_sol_avant\tancres_sol_apres\taretes_plan\ta_revoir\tperd_ancres\treprise\teau_retiree\tcellules_finales\tcellules_sauvees_zones	plan_par_mode"
 
 // ecritRapportTSV écrit une ligne par carte traitée, triées par clé. `avantDir` porte les sidecars
 // d'avant la recuisson ; vide, les colonnes « avant » restent vides.
@@ -154,11 +157,8 @@ func ligneTSV(b bilanAsset, avantDir string, env *environnement) string {
 		}
 		gardees, ecartees = fmt.Sprint(nav.Gardees), fmt.Sprint(nav.Ecartees)
 		eau, finales, sauvees = fmt.Sprint(nav.EauRetiree), fmt.Sprint(nav.CellulesFinales), fmt.Sprint(b.Bilan.CellulesSauveesParPlan)
-	case (s.Action == actionPlanSeul || s.Action == actionPublieRogne) && s.Plan != nil:
+	case s.Action == actionPlanSeul && s.Plan != nil:
 		gardees, ecartees = fmt.Sprint(s.Plan.Retenues.Gardees), fmt.Sprint(s.Plan.Retenues.Ecartees)
-	}
-	if s.Rognage != nil {
-		mode, marge = string(s.Decision.Mode), fmt.Sprintf("%g", s.Rognage.Marge)
 	}
 	if s.PartRognee != nil {
 		part = fmt.Sprintf("%.1f", 100**s.PartRognee)
@@ -170,7 +170,7 @@ func ligneTSV(b bilanAsset, avantDir string, env *environnement) string {
 	return strings.Join([]string{
 		b.Cle, nom, s.Decision.Etat, action, mode, marge, gardees, ecartees, part,
 		formatAncres(avant), formatAncres(apres), fmt.Sprint(apres.Aretes), ouiNon(s.Decision.ARevoir), perd,
-		ouiNon(s.Decision.Reprise), eau, finales, sauvees,
+		ouiNon(s.Decision.Reprise), eau, finales, sauvees, planParModeAffiche(apres),
 	}, "\t")
 }
 
@@ -187,4 +187,12 @@ func ouiNon(v bool) string {
 		return "oui"
 	}
 	return "non"
+}
+
+// planParModeAffiche rend la colonne du plan par mode : « - » pour un sidecar absent ou sans plan par mode.
+func planParModeAffiche(a ancresSidecar) string {
+	if !a.Lu || a.PlanParMode == "" {
+		return "-"
+	}
+	return a.PlanParMode
 }

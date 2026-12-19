@@ -22,6 +22,7 @@ package duckdb
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -138,6 +139,73 @@ func loadKnownModes(ctx context.Context, meta *DB) []string {
 	if err := rows.Err(); err != nil {
 		slog.Log(ctx, degradedLookupLevel(ctx, err),
 			"fr_translations: loadKnownModes itération interrompue, liste partielle", "err", err, "modes", len(out))
+	}
+	return out
+}
+
+// modeNamesOnSQL est queryModeNameTr pour un handle `*sql.DB` (les lecteurs qui ne tiennent que le handle SQL de
+// metadata, sans le `*DB` du joueur). Best-effort : une erreur est journalisée et le résultat est nil.
+func modeNamesOnSQL(ctx context.Context, db *sql.DB, loc i18n.Locale, enKeys []string) map[string]string {
+	if db == nil || len(enKeys) == 0 {
+		return nil
+	}
+	ctx2, cancel := context.WithTimeout(ctx, modeNameTrQueryTimeout)
+	defer cancel()
+	args := make([]any, 0, len(enKeys)+1)
+	args = append(args, string(loc))
+	for _, k := range enKeys {
+		args = append(args, k)
+	}
+	rows, err := db.QueryContext(ctx2, fmt.Sprintf(selectModeNameTr, strings.TrimRight(strings.Repeat("?,", len(enKeys)), ",")), args...)
+	if err != nil {
+		if !isTableNotFoundErr(err) {
+			slog.WarnContext(ctx, "mode_name_tr: noms de mode illisibles, libellés en langue de repli", "lang", loc, "err", err)
+		}
+		return nil
+	}
+	defer rows.Close()
+	out := make(map[string]string, len(enKeys))
+	for rows.Next() {
+		var modeEN, name string
+		if err := rows.Scan(&modeEN, &name); err != nil {
+			slog.WarnContext(ctx, "mode_name_tr: ligne illisible ignorée", "err", err)
+			continue
+		}
+		if strings.TrimSpace(name) != "" {
+			out[modeEN] = name
+		}
+	}
+	if err := rows.Err(); err != nil {
+		slog.WarnContext(ctx, "mode_name_tr: lecture interrompue, noms partiels", "err", err)
+	}
+	return out
+}
+
+// knownModesOnSQL est loadKnownModes pour un handle `*sql.DB`.
+func knownModesOnSQL(ctx context.Context, db *sql.DB) []string {
+	if db == nil {
+		return nil
+	}
+	ctx2, cancel := context.WithTimeout(ctx, modeNameTrQueryTimeout)
+	defer cancel()
+	rows, err := db.QueryContext(ctx2, selectDistinctModeEN)
+	if err != nil {
+		if !isTableNotFoundErr(err) {
+			slog.WarnContext(ctx, "mode_name_tr: modes connus illisibles, variantes non rattrapées", "err", err)
+		}
+		return nil
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var m string
+		if err := rows.Scan(&m); err != nil {
+			slog.WarnContext(ctx, "mode_name_tr: mode connu illisible ignoré", "err", err)
+			continue
+		}
+		if strings.TrimSpace(m) != "" {
+			out = append(out, m)
+		}
 	}
 	return out
 }

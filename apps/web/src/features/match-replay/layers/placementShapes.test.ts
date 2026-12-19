@@ -15,7 +15,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  REPAIR_FIELD_RADIUS_M,
+  REPAIR_FIELD_RADIUS_WU,
   repairCrossAlpha,
   SEEKER_IMPULSE_MS,
   seekerImpulse,
@@ -31,7 +31,7 @@ import {
   SEEKER_ID,
   TIME,
 } from '../test/placementFixtures'
-import { SENSOR_PING_MS, SENSOR_RADIUS_M, SENSOR_SWEEP_MS } from '../model/threatSensor'
+import { SENSOR_PING_MS, SENSOR_RADIUS_WU, SENSOR_SWEEP_MS } from '../model/threatSensor'
 
 describe('seekerImpulseActive — UNE impulsion, et sa fenêtre ne se rejoue pas', () => {
   it('ouverte à l’âge zéro, fermée au terme de sa course', () => {
@@ -158,7 +158,7 @@ describe('le CHAMP de réparation — un disque au rayon déclaré', () => {
     const ops = draw([field()])
     const arcs = ops.filter((o) => o.op === 'arc')
     expect(arcs).toHaveLength(2)
-    for (const a of arcs) expect(a.args[2]).toBeCloseTo(REPAIR_FIELD_RADIUS_M * 10, 6)
+    for (const a of arcs) expect(a.args[2]).toBeCloseTo(REPAIR_FIELD_RADIUS_WU * 10, 6)
     expect(ops.some((o) => o.op === 'fill')).toBe(true)
   })
 
@@ -167,8 +167,8 @@ describe('le CHAMP de réparation — un disque au rayon déclaré', () => {
   })
 
   it('il reste SOUS la portée officielle du capteur : les deux disques ne se confondent pas', () => {
-    expect(REPAIR_FIELD_RADIUS_M).toBeGreaterThan(0)
-    expect(REPAIR_FIELD_RADIUS_M).toBeLessThan(SENSOR_RADIUS_M)
+    expect(REPAIR_FIELD_RADIUS_WU).toBeGreaterThan(0)
+    expect(REPAIR_FIELD_RADIUS_WU).toBeLessThan(SENSOR_RADIUS_WU)
   })
 
   it('aucune onde, à aucun âge : un champ soigne, il n’émet pas', () => {
@@ -188,7 +188,7 @@ describe('le CHAMP de réparation — un disque au rayon déclaré', () => {
     const ops = draw([field()])
     const rects = ops.filter((o) => o.op === 'rect')
     expect(rects).toHaveLength(2)
-    const rayon = REPAIR_FIELD_RADIUS_M * 10
+    const rayon = REPAIR_FIELD_RADIUS_WU * 10
     for (const r of rects) {
       const [x, y, w, h] = r.args as number[]
       const centre = projected(5, 5)
@@ -200,7 +200,7 @@ describe('le CHAMP de réparation — un disque au rayon déclaré', () => {
   it('la respiration ne touche QUE la croix : les deux arcs gardent leur rayon', () => {
     for (const frame of [10, 20, 30]) {
       const arcs = draw([field()], { ...TIME, frame }).filter((o) => o.op === 'arc')
-      for (const a of arcs) expect(a.args[2]).toBeCloseTo(REPAIR_FIELD_RADIUS_M * 10, 6)
+      for (const a of arcs) expect(a.args[2]).toBeCloseTo(REPAIR_FIELD_RADIUS_WU * 10, 6)
     }
   })
 

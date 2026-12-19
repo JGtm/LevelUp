@@ -21,6 +21,22 @@ describe('ChartLegend', () => {
     expect(screen.getByText('Mêlée')).toBeInTheDocument()
   })
 
+  it('une entrée à forme rend sa pastille dans cette forme', () => {
+    render(
+      <ChartLegend
+        items={[
+          { key: 'd', label: 'Losange', color: '#112233', shape: 'diamond' },
+          { key: 'c', label: 'Rond', color: '#112233', shape: 'circle' },
+          { key: 's', label: 'Carré', color: '#112233' },
+        ]}
+      />,
+    )
+    const shapes = Array.from(screen.getByTestId('chart-legend').querySelectorAll('li')).map((li) =>
+      li.querySelector('span')?.getAttribute('data-shape'),
+    )
+    expect(shapes).toEqual(['diamond', 'circle', 'square'])
+  })
+
   it('liste vide → ne rend rien', () => {
     const { container } = render(<ChartLegend items={[]} />)
     expect(container).toBeEmptyDOMElement()

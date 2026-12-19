@@ -169,6 +169,20 @@ func (b *BatchBuilder) SetLeadShare(pass *LeadShareBatch) *BatchBuilder {
 	return b
 }
 
+// SetRoleTimeline fixe les rôles dans le temps d une passe pour ce match. Set et non Add : l unité de
+// production est le MATCH ENTIER (une passe = un decode_pass).
+func (b *BatchBuilder) SetRoleTimeline(pass *RoleTimelineBatch) *BatchBuilder {
+	b.batch.Shared.RoleTimeline = pass
+	return b
+}
+
+// SetFilmWeaponAccuracy fixe la precision par arme lue du film pour ce match. Set et non Add : l unite
+// de production est le match entier.
+func (b *BatchBuilder) SetFilmWeaponAccuracy(pass *WeaponAccuracyBatch) *BatchBuilder {
+	b.batch.Shared.FilmWeaponAccuracy = pass
+	return b
+}
+
 // AddXUIDAliases ajoute les rows xuid_aliases.
 func (b *BatchBuilder) AddXUIDAliases(rows []XUIDAliasInsert) *BatchBuilder {
 	b.batch.Shared.XUIDAliases = append(b.batch.Shared.XUIDAliases, rows...)
@@ -253,6 +267,12 @@ func (b *BatchBuilder) AddModeNameTranslations(rows []ModeNameTranslationInsert)
 	}
 	b.batch.Metadata.ModeNameTranslations = append(
 		b.batch.Metadata.ModeNameTranslations, rows...)
+	return b
+}
+
+// SetKickoff pose le coup d'envoi résolu que SharedPersister comptera à l'insertion du registre.
+func (b *BatchBuilder) SetKickoff(k *domain.KickoffObservation) *BatchBuilder {
+	b.batch.Kickoff = k
 	return b
 }
 

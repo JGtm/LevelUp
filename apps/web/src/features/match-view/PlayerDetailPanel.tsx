@@ -19,7 +19,6 @@ import { playerScopedHref, useTitleSlug } from '@/lib/title-routing'
 import { formatRankDelta } from '@/lib/formatters'
 import type {
   MatchCitationSnippet,
-  MatchKillerVictimPair,
   MatchScoreboardRow,
   MatchViewHeader,
   MatchViewRank,
@@ -27,6 +26,7 @@ import type {
   PlayerWeaponKillRow,
 } from '@/lib/api/types'
 import type { MatchViewText } from './i18n'
+import type { MatchAntagonistsReading } from './MatchNemesisCards.logic'
 import { displayTierLabel } from './MatchHeader.utils'
 import { localizeTierLabel } from '@/lib/skillTiers'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -37,7 +37,8 @@ const _LIMIT_CITATIONS = 4
 
 interface Props {
   row: MatchScoreboardRow
-  killerVictim?: MatchKillerVictimPair[] | null
+  /** Némésis et souffre-douleur du joueur, lus comme la page du match (bots compris quand le rejeu existe). */
+  antagonists?: MatchAntagonistsReading
   citations?: MatchCitationSnippet[]
   header?: MatchViewHeader
   rank?: MatchViewRank
@@ -272,24 +273,14 @@ function ExpectedSection({
 // 5. Antagoniste
 // ---------------------------------------------------------------------------
 
-interface AntagonistResult { nemesisName: string; nemesisCount: number; bullyName: string; bullyCount: number }
-
-function computeAntagonists(xuid: string, pairs: MatchKillerVictimPair[]): AntagonistResult {
-  let nemesisName = '', nemesisCount = 0, bullyName = '', bullyCount = 0
-  for (const p of pairs) {
-    if (p.victim_xuid === xuid && p.kill_count > nemesisCount) { nemesisCount = p.kill_count; nemesisName = displayPlayerName(p.killer_gamertag, p.killer_xuid) }
-    if (p.killer_xuid === xuid && p.kill_count > bullyCount) { bullyCount = p.kill_count; bullyName = displayPlayerName(p.victim_gamertag, p.victim_xuid) }
-  }
-  return { nemesisName, nemesisCount, bullyName, bullyCount }
-}
-
-function AntagonistSection({ result, title, nemesisLabel, bullyLabel }: { result: AntagonistResult; title: string; nemesisLabel: string; bullyLabel: string }) {
-  if (result.nemesisCount === 0 && result.bullyCount === 0) return null
+function AntagonistSection({ result, title, nemesisLabel, bullyLabel }: { result: MatchAntagonistsReading; title: string; nemesisLabel: string; bullyLabel: string }) {
+  const { nemesis, bully } = result
+  if (!nemesis && !bully) return null
   return (
     <SectionGroup title={title}>
       <div className="space-y-0.5">
-        {result.nemesisCount > 0 && <KvRow label={nemesisLabel} value={`${result.nemesisName} (${result.nemesisCount})`} labelStyle={{ color: tokenCssVar('outcome-loss') }} />}
-        {result.bullyCount > 0 && <KvRow label={bullyLabel} value={`${result.bullyName} (${result.bullyCount})`} labelStyle={{ color: tokenCssVar('outcome-win') }} />}
+        {nemesis && <KvRow label={nemesisLabel} value={`${nemesis.gamertag} (${nemesis.count})`} labelStyle={{ color: tokenCssVar('outcome-loss') }} />}
+        {bully && <KvRow label={bullyLabel} value={`${bully.gamertag} (${bully.count})`} labelStyle={{ color: tokenCssVar('outcome-win') }} />}
       </div>
     </SectionGroup>
   )
@@ -373,12 +364,11 @@ function Footer({ isTracked, isMe, isBot, gamertag, playerSlug, t }: { isTracked
 // Composant principal
 // ---------------------------------------------------------------------------
 
-export function PlayerDetailPanel({ row, killerVictim, citations, header, rank, playerSlug, t }: Props) {
+export function PlayerDetailPanel({ row, antagonists, citations, header, rank, playerSlug, t }: Props) {
   const weapons = row.weapon_kills ?? []
   const medals = row.medals ?? []
   const myCitations = row.is_me ? (citations ?? []) : []
   const expectedItems = buildExpectedItems(row, t)
-  const antagonist = killerVictim ? computeAntagonists(row.xuid, killerVictim) : null
   const localData = buildLocalRow(row, header, rank)
   const isTracked = row.is_me || localData != null
 
@@ -397,9 +387,9 @@ export function PlayerDetailPanel({ row, killerVictim, citations, header, rank, 
           estimatedLabel={t.sbDetailLocallyEstimated}
           estimatedHint={t.sbDetailLocallyEstimatedHint}
         />
-        {antagonist && (
+        {antagonists && (
           <AntagonistSection
-            result={antagonist}
+            result={antagonists}
             title={t.sbDetailAntagonist}
             nemesisLabel={t.sbDetailNemesis}
             bullyLabel={t.sbDetailBully}

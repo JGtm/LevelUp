@@ -9,9 +9,12 @@ package replaybuild
 // marges. VUE MATCH UNIQUEMENT, aucun agrégat (couverture d'artefacts insuffisante).
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
+	"strings"
 
 	"github.com/JGtm/halo-infinite-film-decoder/decfilm"
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
@@ -119,10 +122,10 @@ func profilDeBalayageDeLaCuisson(res *decfilm.Result) *decfilm.ProfilDeBalayage 
 // pas la même population : la première crédite un TUEUR (un frag sur un bot y compte), la
 // seconde exige les DEUX identités et écarte le couple sinon.
 //
-// MÊME PORTE QUE LES MORTS SANS REVENDICATION (`Result.LineByLinePublishable`) : porte
-// fermée = les deux entrées à `Read=false`, jamais un champ à zéro qui se lirait comme une
-// mesure — c'est exactement ce que `Coverage.Equipment.KillsRead` et
-// `BombStatsCoverage.KillsRead` existent pour distinguer.
+// PORTE (`Result.LineByLinePublishable`) : fermée, les références d'équipement restent à
+// `Read=false` (jamais un champ à zéro qui se lirait comme une mesure) ; les couples du fil,
+// eux, se publient, car ils ne dépendent pas de ce que la porte mesure. `Coverage.Equipment.KillsRead` et
+// `BombStatsCoverage.KillsRead` distinguent « non lu » d'un zéro mesuré.
 //
 // LA RÉSOLUTION EST HORS LIGNE, ENTIÈREMENT FILM-NATIVE : ce paquet n'ouvre AUCUNE base (même
 // contrat que neutralDeaths et que le reste de replaybuild). `decfilm.Kill.Feed.Killer` et
@@ -147,11 +150,6 @@ func (b *Builder) killRefs(ctx context.Context, matchID string, deaths filmDeath
 	if res == nil {
 		return replay.KillsInput{}, replay.MatchKillsInput{}
 	}
-	if !res.LineByLinePublishable() {
-		slog.InfoContext(ctx, "replaybuild: attribution ligne par ligne refusée — frags sous effet actif et porteurs tués non mesurés",
-			"match_id", matchID, "kills", len(res.Kills))
-		return replay.KillsInput{}, replay.MatchKillsInput{}
-	}
 	if deaths.err != nil {
 		slog.InfoContext(ctx, "replaybuild: fil des morts illisible — frags sous effet actif et porteurs tués non mesurés",
 			"err", deaths.err, "match_id", matchID)
@@ -163,10 +161,18 @@ func (b *Builder) killRefs(ctx context.Context, matchID string, deaths filmDeath
 			"match_id", matchID, "gamertags_ambigus", ambigus)
 	}
 	r := resolveKills(res.Kills, parGamertag)
+	matchKills := replay.MatchKillsInput{Read: true, Kills: r.pairs, Dropped: len(res.Kills) - len(r.pairs)}
+	if !res.LineByLinePublishable() {
+		// LA PORTE NE PROTEGE QUE CE QU ELLE MESURE : la source du degat, le credit et l assistant, que la bijection
+		// indice -> joueur nomme. Le couple tueur-victime est ecrit par le fil des kills lui-meme et se resout par le
+		// fil des morts ; il se publie donc porte fermee, et les references d equipement restent non lues.
+		slog.InfoContext(ctx, "replaybuild: attribution ligne par ligne refusée — source des frags et porteurs tués non mesurés, couples du fil publiés",
+			"match_id", matchID, "kills", len(res.Kills), "couples", len(r.pairs))
+		return replay.KillsInput{}, matchKills
+	}
 	fb.DeclencheN(decfilm.NomAssistantNonResoluAbandonne, r.assistantsNonResolus)
 	r.log(ctx, matchID, len(res.Kills))
-	return replay.KillsInput{Read: true, Kills: r.refs, Paths: voiesDesMorts(res)},
-		replay.MatchKillsInput{Read: true, Kills: r.pairs, Dropped: len(res.Kills) - len(r.pairs)}
+	return replay.KillsInput{Read: true, Kills: r.refs, Paths: voiesDesMorts(res)}, matchKills
 }
 
 // killResolution est ce qu'UNE passe de résolution rend, POUR LES DEUX JOINTURES — plus ce
@@ -297,4 +303,14 @@ func voiesDesMorts(res *decfilm.Result) *replay.DeathsPathsCoverage {
 // mesures impossible a verifier.
 func tallyDeVoie(s decfilm.PathStats) replay.DeathsPathTally {
 	return replay.DeathsPathTally{Population: s.Population, Matched: s.Matched, Published: s.Published}
+}
+
+// trierSuccessions range les relais de bots dans un ordre TOTAL (lot J10.1, 2026-09-27, DT-9) :
+// instant de bascule, index de film, nom. Deux bots rejoignant a la MEME milliseconde restaient ex
+// aequo ; le nom est unique parmi les bots du roster du film.
+func trierSuccessions(out []replay.Succession) {
+	slices.SortFunc(out, func(a, b replay.Succession) int {
+		return cmp.Or(cmp.Compare(a.SwitchMatchMS, b.SwitchMatchMS), cmp.Compare(a.FilmIndex, b.FilmIndex),
+			strings.Compare(a.BotName, b.BotName))
+	})
 }

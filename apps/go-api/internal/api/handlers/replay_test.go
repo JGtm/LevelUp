@@ -18,7 +18,6 @@ import (
 	"levelup/go-api/internal/domain/replaydoc"
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/port"
-	"levelup/go-api/internal/replaybuild"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 )
@@ -27,6 +26,8 @@ import (
 type mockReplayService struct {
 	doc replaydoc.ReplayDocument
 	err error
+	// cadenceStale : le verdict de fraîcheur de cadence que le SERVICE rend avec le document.
+	cadenceStale bool
 	// bg / image / bgErr : le fond de carte, indépendant de l'artefact — un rejeu peut
 	// exister sans fond, et le contraire n'a pas de sens.
 	bg    *replaydoc.MapBackground
@@ -38,6 +39,9 @@ type mockReplayService struct {
 	// callouts / calloutsErr : les zones nommées, indépendantes du fond ET de l'artefact.
 	callouts    *replaydoc.MapCalloutsEntry
 	calloutsErr error
+	// forecast / forecastErr : la prevision de reapparition, independante du document.
+	forecast    replaydoc.SpawnForecast
+	forecastErr error
 	// bgMap / imageMap / bgMapErr : le fond servi PAR CARTE (grille de l'onglet Tactique).
 	// Champs DISTINCTS de ceux par match, et c'est le point : si les deux entrées
 	// partageaient leur double, rien ne prouverait que le handler appelle la bonne.
@@ -50,6 +54,13 @@ type mockReplayService struct {
 	vuMapID             string
 	// planErr : l'erreur des deux images plan (par match et par carte).
 	planErr error
+	// reliefErr : l'erreur des quatre lectures du relief (images et données, par match et par carte).
+	reliefErr error
+	// vue3dErr : l'erreur de la lecture de l'image « Vue 3D » ; vue3dPutErr : celle du dépôt, dont `vue3dPut` retient
+	// ce que le handler a transmis au service.
+	vue3dErr    error
+	vue3dPutErr error
+	vue3dPut    *port.MapVue3DUpload
 }
 
 // contentTypeOuDefaut rend "image/png" quand aucun type n'a été fixé explicitement — le
@@ -61,8 +72,8 @@ func contentTypeOuDefaut(ct string) string {
 	return ct
 }
 
-func (m *mockReplayService) GetReplay(_ context.Context, _ string) (replaydoc.ReplayDocument, error) {
-	return m.doc, m.err
+func (m *mockReplayService) GetReplay(_ context.Context, _ string) (port.ServedReplay, error) {
+	return port.ServedReplay{ReplayDocument: m.doc, CadenceStale: m.cadenceStale}, m.err
 }
 
 func (m *mockReplayService) MapBackground(_ context.Context, _ string) (*replaydoc.MapBackground, error) {
@@ -94,6 +105,46 @@ func (m *mockReplayService) MapBackgroundPlanImageForMap(_ context.Context, mapI
 	return []byte("plan-carte"), "image/webp", m.planErr
 }
 
+// Les quatre lectures du relief rendent des octets distincts de ceux du fond et du plan : un handler
+// qui servirait le fond ou le plan à la place du relief se verrait.
+func (m *mockReplayService) MapBackgroundReliefImage(_ context.Context, _ string) ([]byte, string, error) {
+	return []byte("relief-match"), "image/webp", m.reliefErr
+}
+
+func (m *mockReplayService) MapBackgroundReliefImageForMap(_ context.Context, mapID string) ([]byte, string, error) {
+	m.vuMapID = mapID
+	return []byte("relief-carte"), "image/webp", m.reliefErr
+}
+
+func (m *mockReplayService) MapBackgroundReliefData(_ context.Context, _ string) ([]byte, error) {
+	return []byte(`{"donnees":"match"}`), m.reliefErr
+}
+
+func (m *mockReplayService) MapBackgroundReliefDataForMap(_ context.Context, mapID string) ([]byte, error) {
+	m.vuMapID = mapID
+	return []byte(`{"donnees":"carte"}`), m.reliefErr
+}
+
+// MapBackgroundVue3DImage rend des octets distincts de ceux des autres fonds.
+func (m *mockReplayService) MapBackgroundVue3DImage(_ context.Context, _ string) ([]byte, string, error) {
+	return []byte("vue3d-match"), "image/webp", m.vue3dErr
+}
+
+// MapBackgroundVue3DImageForMap rend des octets distincts de ceux de la route du match.
+func (m *mockReplayService) MapBackgroundVue3DImageForMap(_ context.Context, mapID string) ([]byte, string, error) {
+	m.vuMapID = mapID
+	return []byte("vue3d-carte"), "image/webp", m.vue3dErr
+}
+
+func (m *mockReplayService) StoreMapBackgroundVue3D(_ context.Context, _ string, up port.MapVue3DUpload) error {
+	m.vue3dPut = &up
+	return m.vue3dPutErr
+}
+
+func (m *mockReplayService) SpawnForecast(_ context.Context, _ string) (replaydoc.SpawnForecast, error) {
+	return m.forecast, m.forecastErr
+}
+
 func (m *mockReplayService) MapCallouts(_ context.Context, _ string) (*replaydoc.MapCalloutsEntry, error) {
 	return m.callouts, m.calloutsErr
 }
@@ -112,7 +163,7 @@ func (m *mockReplayService) AvailableSet(_ context.Context) (port.ReplayAvailabi
 
 func newReplayRouter(factory handlers.ServiceFactory[port.ReplayService]) *chi.Mux {
 	r := chi.NewRouter()
-	h := handlers.NewReplayHandler(factory)
+	h := handlers.NewReplayHandler(factory, nil)
 	r.Route("/players/{player_slug}", func(r chi.Router) {
 		h.Mount(r)
 	})
@@ -373,23 +424,22 @@ func TestReplayBackground_PlayerNotFound(t *testing.T) {
 }
 
 // TestReplayHandler_CadenceStaleHeader — le SERVEUR dit si le pas du document servi n'est plus le pas de
-// cuisson courant ; le badge admin recopie ce verdict. Un document sans pas se lit à 100 ms.
+// cuisson courant ; le badge admin recopie ce verdict. Le service le décide et le rend avec le document
+// (la règle se teste dans le service) : le handler ne fait que l'encoder en en-tête, sans le recalculer
+// du pas du document.
 func TestReplayHandler_CadenceStaleHeader(t *testing.T) {
 	cas := []struct {
 		nom     string
-		courant int
+		verdict bool
 		pas     int
 		veut    string
 	}{
-		{"100 ms face à 33 ms", 33, 100, "true"},
-		{"100 ms face à 100 ms", 100, 100, "false"},
-		{"pas absent face à 33 ms", 33, 0, "true"},
-		{"33 ms face à 33 ms", 33, 33, "false"},
+		{"verdict périmé", true, 33, "true"},
+		{"verdict à jour", false, 100, "false"},
 	}
 	for _, c := range cas {
 		t.Run(c.nom, func(t *testing.T) {
-			defer replaybuild.ForceCookFrameIntervalMS(c.courant)()
-			mock := &mockReplayService{doc: replaydoc.ReplayDocument{
+			mock := &mockReplayService{cadenceStale: c.verdict, doc: replaydoc.ReplayDocument{
 				SchemaVersion: replay.SchemaVersion, MatchID: "000d5950", TitleSlug: "halo_infinite", FrameIntervalMS: c.pas,
 			}}
 			factory := func(_ context.Context, _ string) (port.ReplayService, error) { return mock, nil }

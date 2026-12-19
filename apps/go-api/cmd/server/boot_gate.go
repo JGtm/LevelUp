@@ -51,9 +51,8 @@ const (
 	bootStepMigrations bootStep = "migrations"
 	// bootStepDatabases : ouverture des bases, garde ART, contrôle des types, réglages.
 	bootStepDatabases bootStep = "databases"
-	// bootStepAccounts : connexion des comptes Xbox (pool de tokens).
-	bootStepAccounts bootStep = "accounts"
-	// bootStepServices : planificateurs, suivi en direct, routeur et tâches de fond.
+	// bootStepServices : pool de jetons (ses comptes se résolvent en tâche de fond, sans étape annoncée),
+	// planificateurs, suivi en direct, routeur et tâches de fond.
 	bootStepServices bootStep = "services"
 )
 

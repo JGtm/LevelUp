@@ -88,7 +88,7 @@ func TestReplayArtifactsClientsDeProductionTraversentLAssertion(t *testing.T) {
 // l appelle pas. Le test lit le pipeline plutot que de le jouer (il exige une base, des tokens
 // et un reseau) — ce qu il verrouille, c est la PRESENCE de l appel.
 func TestReplayArtifactsAppeleeParLePipeline(t *testing.T) {
-	src, err := os.ReadFile("engine_postsync.go")
+	src, err := os.ReadFile("engine_postsync_scoring.go")
 	if err != nil {
 		t.Fatalf("lecture du pipeline post-sync : %v", err)
 	}

@@ -75,10 +75,12 @@
  */
 import { drawZoneFloorContours, type ObjectiveElementReady } from './objectivesLayer'
 import { floorInRange } from './floorRings'
+import { CANVAS_FONT_FAMILY } from '@/lib/replay/canvasFont'
 import { type XY } from '../../../lib/replay/replayLogic'
 import { paintZoneState, type ZoneStateNow } from './zoneStatesPaint'
 
 import type { ReplayGaugePoint, ReplayZoneGaugeRamp } from '@/lib/api/types'
+import { lastIndexAtOrBefore } from '@/lib/indexSearch'
 import type { ReplayZoneStateReady } from '../../../lib/replay/replayNormalize'
 import { type CanvasView, projectTo, scaleOf } from '../model/replayView'
 
@@ -132,18 +134,7 @@ export function zoneGaugeAt(
   frame: number,
   holdFrames: number,
 ): number | null {
-  let lo = 0
-  let hi = gauge.length - 1
-  let idx = -1
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1
-    if (gauge[mid].t <= frame) {
-      idx = mid
-      lo = mid + 1
-    } else {
-      hi = mid - 1
-    }
-  }
+  const idx = lastIndexAtOrBefore(gauge, (g) => g.t, frame)
   if (idx < 0) return null
   const p = gauge[idx]
   const last = idx === gauge.length - 1
@@ -221,18 +212,7 @@ export function gaugeRampAt(
   frame: number,
   holdFrames: number,
 ): ReplayZoneGaugeRamp | null {
-  let lo = 0
-  let hi = ramps.length - 1
-  let idx = -1
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1
-    if (ramps[mid].t0 <= frame) {
-      idx = mid
-      lo = mid + 1
-    } else {
-      hi = mid - 1
-    }
-  }
+  const idx = lastIndexAtOrBefore(ramps, (r) => r.t0, frame)
   if (idx < 0) return null
   const r = ramps[idx]
   return frame > r.t1 + holdFrames ? null : r
@@ -291,7 +271,7 @@ export interface ZoneStatesLayerInput {
 // métier, elle porte du contraste sur les aplats de la carte, exactement comme le HUD du jeu —,
 // donc la même exception documentée que `canvasInk.ts` s'applique. Plus grande que les callouts :
 // une lettre de base est un repère de premier plan, pas une annotation.
-const ZONE_LETTER_FONT = '700 13px ui-sans-serif, system-ui, sans-serif'
+const ZONE_LETTER_FONT = `700 13px ${CANVAS_FONT_FAMILY}`
 const ZONE_LETTER_OUTLINE_WIDTH = 2.4
 const ZONE_LETTER_FILL = 'rgba(255, 255, 255, 1)' // color-allow(fonction-couleur): 2026-09-06 (revue R1, C5) — couleur STRUCTURELLE de trace (ombre / contour de lisibilite), pas une couleur qui dit quelque chose : exception de la doctrine color-tokens, deja documentee en tete
 const ZONE_LETTER_STROKE = 'rgba(0, 0, 0, 0.92)' // color-allow(fonction-couleur): 2026-09-06 (revue R1, C5) — couleur STRUCTURELLE de trace (ombre / contour de lisibilite), pas une couleur qui dit quelque chose : exception de la doctrine color-tokens, deja documentee en tete

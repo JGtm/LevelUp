@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"time"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/prestige"
 )
@@ -126,13 +127,15 @@ func (r *PrestigeChallengeRepo) UpdateTarget(
 	return err
 }
 
-func (r *PrestigeChallengeRepo) CountActiveByCadence(ctx context.Context, userID, titleSlug string, cadence prestige.Cadence) (int, error) {
+// CountActiveByCadence compte les objectifs actifs d'une cadence pour UN mode :
+// un objectif libre ou d'arc ne doit pas occuper la place d'un objectif piloté.
+func (r *PrestigeChallengeRepo) CountActiveByCadence(ctx context.Context, userID, titleSlug string, cadence prestige.Cadence, mode prestige.ChallengeMode) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	rows, err := r.db.QueryRowRecovered(ctx, `
 		SELECT COUNT(*) FROM challenge
-		WHERE user_id = ? AND title_slug = ? AND cadence = ? AND status = 'active'
-	`, userID, titleSlug, string(cadence))
+		WHERE user_id = ? AND title_slug = ? AND cadence = ? AND mode = ? AND status = 'active'
+	`, userID, titleSlug, string(cadence), string(mode))
 	if err != nil {
 		return 0, err
 	}
@@ -363,6 +366,30 @@ func (r *PrestigeTelemetryRepo) Emit(ctx context.Context, ev prestige.PrestigeTe
 		duckdb.NullableStr(ev.Source), ev.CreatedAt,
 	)
 	return err
+}
+
+// LastReachJudgement rend le dernier jugement d'atteignabilité rangé pour le joueur et le modèle (rangé dans
+// challenge_id), ok faux si aucun. Lecture du journal de télémétrie, qui est en ajout seul.
+func (r *PrestigeTelemetryRepo) LastReachJudgement(ctx context.Context, userID, templateID string) (string, bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	rows, err := r.db.QueryRowRecovered(ctx, `
+		SELECT event_type FROM prestige_telemetry
+		WHERE user_id = ? AND challenge_id = ? AND event_type IN (?, ?, ?)
+		ORDER BY created_at DESC LIMIT 1
+	`, userID, templateID, domain.CoachReachKept, domain.CoachReachTooEasy, domain.CoachReachTooHard)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	defer rows.Close()
+	var kind string
+	if err := rows.Scan(&kind); err != nil {
+		return "", false, err
+	}
+	return kind, true, nil
 }
 
 // ─────────── BaselineStateRepo ───────────

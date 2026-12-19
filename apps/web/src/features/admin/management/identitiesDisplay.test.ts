@@ -3,15 +3,17 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import type { IdentityProfileRef, IdentityRecord } from '@/lib/api/types'
+import type { IdentityAnomaly, IdentityProfileRef, IdentityRecord } from '@/lib/api/types'
 import {
   anomalyLabelKey,
   anomalySeverityToken,
   identityRowKey,
+  infoCount,
   profileStateKeys,
   tokenState,
   tokenStateToken,
   TOKEN_STATE_KEY,
+  visibleAnomalies,
   warningCount,
 } from './identitiesDisplay'
 
@@ -119,5 +121,33 @@ describe('tokenState', () => {
     expect(tokenStateToken('present')).toBe('success')
     expect(tokenStateToken('reauth')).toBe('warning')
     expect(tokenStateToken('error')).toBe('destructive')
+  })
+})
+
+describe('visibleAnomalies / infoCount', () => {
+  const anomalies: IdentityAnomaly[] = [
+    { code: 'profile_without_account', severity: 'info' },
+    { code: 'profile_without_token', severity: 'info' },
+    { code: 'token_orphan', severity: 'warning' },
+  ]
+
+  it('avec comptes : tout est montré', () => {
+    expect(visibleAnomalies(anomalies, true)).toHaveLength(3)
+  })
+
+  it('sans comptes : seul « profil sans compte » est écarté', () => {
+    expect(visibleAnomalies(anomalies, false).map((a) => a.code)).toEqual([
+      'profile_without_token',
+      'token_orphan',
+    ])
+  })
+
+  it('absence d anomalies : liste vide', () => {
+    expect(visibleAnomalies(undefined, false)).toEqual([])
+    expect(visibleAnomalies(null, true)).toEqual([])
+  })
+
+  it('infoCount ne compte que les anomalies info', () => {
+    expect(infoCount([record({ anomalies }), record({ anomalies: [] })])).toBe(2)
   })
 })

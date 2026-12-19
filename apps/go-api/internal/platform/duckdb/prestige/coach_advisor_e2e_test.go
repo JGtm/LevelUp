@@ -22,7 +22,7 @@ import (
 	"levelup/go-api/internal/migration"
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/prestige"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 
 	"levelup/go-api/internal/i18n"
 )
@@ -59,12 +59,12 @@ type e2eEnv struct {
 	sharedDB     *duckdb.DB
 	templateRepo *PrestigeTemplateRepo
 	prestigeSvc  prestige.Service
-	advisorSvc   coach_advisor.Service
+	advisorSvc   coachadvisor.Service
 	proposalRepo *duckdb.CoachProposalRepo
 }
 
 // newE2EEnv construit le full stack : 3 DBs migrées, prestige.Service réel,
-// coach_advisor.Service réel branchés ensemble. Stub BaselineProvider avec
+// coachadvisor.Service réel branchés ensemble. Stub BaselineProvider avec
 // quelques matchs accuracy ~0.42 pour permettre une création de challenge.
 func newE2EEnv(t *testing.T) *e2eEnv {
 	t.Helper()
@@ -104,14 +104,15 @@ func newE2EEnv(t *testing.T) *e2eEnv {
 
 	proposalRepo := duckdb.NewCoachProposalRepo(playerDB)
 	// Grammar inline minimale pour les tests
-	grammar := coach_advisor.DefaultSynthesisGrammar()
-	synth := coach_advisor.NewSynthesizer(grammar, coach_advisor.DefaultSynthesisConfig())
+	grammar := coachadvisor.DefaultSynthesisGrammar()
+	synth := coachadvisor.NewSynthesizer(grammar, coachadvisor.DefaultSynthesisConfig())
 
-	advisorSvc := coach_advisor.NewService(coach_advisor.ServiceDeps{
+	advisorSvc := coachadvisor.NewService(coachadvisor.ServiceDeps{
 		Repo:        proposalRepo,
 		Templates:   templateRepo,
 		Synthesizer: synth,
 		Prestige:    prestigeSvc,
+		Reach:       e2eReach{},
 		Now:         func() time.Time { return time.Date(2026, 5, 25, 0, 0, 0, 0, time.UTC) },
 	})
 
@@ -156,9 +157,9 @@ func (e *e2eEnv) seedCatalogTemplateAccuracy(t *testing.T) {
 }
 
 // strongAccuracySignal retourne un Signal LOWESS positif accuracy/combat fort.
-func strongAccuracySignal() coach_advisor.Signal {
-	return coach_advisor.Signal{
-		Kind:          coach_advisor.SignalLOWESSPositive,
+func strongAccuracySignal() coachadvisor.Signal {
+	return coachadvisor.Signal{
+		Kind:          coachadvisor.SignalLOWESSSoftNegative,
 		Metric:        "accuracy",
 		LUSRComponent: "accuracy_delta",
 		RadarAxis:     "combat",
@@ -174,11 +175,11 @@ func TestCoachAdvisor_E2E_CatalogMatch_ChallengePersistedInPrestige(t *testing.T
 	ctx := context.Background()
 
 	// 1. Générer une proposal sur signal accuracy fort → matche le catalog
-	props, err := env.advisorSvc.GenerateProposals(ctx, coach_advisor.GenerateInput{
+	props, err := env.advisorSvc.GenerateProposals(ctx, coachadvisor.GenerateInput{
 		UserID:           "test_user",
 		TitleSlug:        "halo_infinite",
 		ProactiveEnabled: true,
-		Signals:          []coach_advisor.Signal{strongAccuracySignal()},
+		Signals:          []coachadvisor.Signal{strongAccuracySignal()},
 	})
 	if err != nil {
 		t.Fatalf("GenerateProposals: %v", err)
@@ -187,10 +188,10 @@ func TestCoachAdvisor_E2E_CatalogMatch_ChallengePersistedInPrestige(t *testing.T
 		t.Fatalf("expected 1 proposal, got %d", len(props))
 	}
 	p := props[0]
-	if p.Kind != coach_advisor.ProposalKindChallenge {
+	if p.Kind != coachadvisor.ProposalKindChallenge {
 		t.Errorf("Kind: got %q, want challenge", p.Kind)
 	}
-	if p.Origin != coach_advisor.OriginCatalog {
+	if p.Origin != coachadvisor.OriginCatalog {
 		t.Errorf("Origin: got %q, want catalog", p.Origin)
 	}
 	if p.TemplateID != "halo_test.accuracy" {
@@ -202,7 +203,7 @@ func TestCoachAdvisor_E2E_CatalogMatch_ChallengePersistedInPrestige(t *testing.T
 	if err != nil {
 		t.Fatalf("proposal Get: %v", err)
 	}
-	if stored.Status != coach_advisor.ProposalPending {
+	if stored.Status != coachadvisor.ProposalPending {
 		t.Errorf("stored Status: got %q, want pending", stored.Status)
 	}
 
@@ -236,7 +237,7 @@ func TestCoachAdvisor_E2E_CatalogMatch_ChallengePersistedInPrestige(t *testing.T
 
 	// 5. Vérif proposal marquée accepted
 	finalProp, _ := env.proposalRepo.Get(ctx, p.ID)
-	if finalProp.Status != coach_advisor.ProposalAccepted {
+	if finalProp.Status != coachadvisor.ProposalAccepted {
 		t.Errorf("proposal final Status: got %q, want accepted", finalProp.Status)
 	}
 	if finalProp.ResolvedRef != res.ChallengeID {
@@ -249,11 +250,11 @@ func TestCoachAdvisor_E2E_DisabledShortCircuits_NoProposal(t *testing.T) {
 	env.seedCatalogTemplateAccuracy(t)
 	ctx := context.Background()
 
-	props, err := env.advisorSvc.GenerateProposals(ctx, coach_advisor.GenerateInput{
+	props, err := env.advisorSvc.GenerateProposals(ctx, coachadvisor.GenerateInput{
 		UserID:           "test_user",
 		TitleSlug:        "halo_infinite",
 		ProactiveEnabled: false, // ← short-circuit
-		Signals:          []coach_advisor.Signal{strongAccuracySignal()},
+		Signals:          []coachadvisor.Signal{strongAccuracySignal()},
 	})
 	if err != nil {
 		t.Fatalf("GenerateProposals: %v", err)
@@ -274,11 +275,11 @@ func TestCoachAdvisor_E2E_NoCatalogMatch_NoSynthAvailable_Skipped(t *testing.T) 
 	// pas de catalog seedé + grammaire vide → pas de synthèse
 	ctx := context.Background()
 
-	props, err := env.advisorSvc.GenerateProposals(ctx, coach_advisor.GenerateInput{
+	props, err := env.advisorSvc.GenerateProposals(ctx, coachadvisor.GenerateInput{
 		UserID:           "test_user",
 		TitleSlug:        "halo_infinite",
 		ProactiveEnabled: true,
-		Signals:          []coach_advisor.Signal{strongAccuracySignal()},
+		Signals:          []coachadvisor.Signal{strongAccuracySignal()},
 	})
 	if err != nil {
 		t.Fatalf("GenerateProposals: %v", err)
@@ -293,11 +294,11 @@ func TestCoachAdvisor_E2E_AcceptedProposal_CannotBeAcceptedAgain(t *testing.T) {
 	env.seedCatalogTemplateAccuracy(t)
 	ctx := context.Background()
 
-	props, _ := env.advisorSvc.GenerateProposals(ctx, coach_advisor.GenerateInput{
+	props, _ := env.advisorSvc.GenerateProposals(ctx, coachadvisor.GenerateInput{
 		UserID:           "test_user",
 		TitleSlug:        "halo_infinite",
 		ProactiveEnabled: true,
-		Signals:          []coach_advisor.Signal{strongAccuracySignal()},
+		Signals:          []coachadvisor.Signal{strongAccuracySignal()},
 	})
 	if len(props) != 1 {
 		t.Fatalf("expected 1 proposal, got %d", len(props))
@@ -317,11 +318,11 @@ func TestCoachAdvisor_E2E_Dismiss_TransitionsAndStaysIdempotent(t *testing.T) {
 	env.seedCatalogTemplateAccuracy(t)
 	ctx := context.Background()
 
-	props, _ := env.advisorSvc.GenerateProposals(ctx, coach_advisor.GenerateInput{
+	props, _ := env.advisorSvc.GenerateProposals(ctx, coachadvisor.GenerateInput{
 		UserID:           "test_user",
 		TitleSlug:        "halo_infinite",
 		ProactiveEnabled: true,
-		Signals:          []coach_advisor.Signal{strongAccuracySignal()},
+		Signals:          []coachadvisor.Signal{strongAccuracySignal()},
 	})
 	id := props[0].ID
 
@@ -329,7 +330,7 @@ func TestCoachAdvisor_E2E_Dismiss_TransitionsAndStaysIdempotent(t *testing.T) {
 		t.Fatalf("DismissProposal: %v", err)
 	}
 	stored, _ := env.proposalRepo.Get(ctx, id)
-	if stored.Status != coach_advisor.ProposalDismissed {
+	if stored.Status != coachadvisor.ProposalDismissed {
 		t.Errorf("Status after dismiss: got %q, want dismissed", stored.Status)
 	}
 
@@ -338,7 +339,28 @@ func TestCoachAdvisor_E2E_Dismiss_TransitionsAndStaysIdempotent(t *testing.T) {
 		t.Fatalf("DismissProposal idempotent: %v", err)
 	}
 	stored2, _ := env.proposalRepo.Get(ctx, id)
-	if stored2.Status != coach_advisor.ProposalDismissed {
+	if stored2.Status != coachadvisor.ProposalDismissed {
 		t.Errorf("Status after 2nd dismiss: got %q", stored2.Status)
 	}
+}
+
+// e2eReach : la cible a été atteinte 5 fois sur 20, quelle que soit la métrique.
+type e2eReach struct{}
+
+func (e2eReach) RecentMatches(_ context.Context, _, _ string, window int) ([]prestige.MatchData, error) {
+	out := make([]prestige.MatchData, window)
+	for i := range out {
+		if i < 5 {
+			out[i].MetricValue = 1e9
+		}
+	}
+	return out, nil
+}
+
+func (e2eReach) SliceValues(_ context.Context, _, _ string, _ bool, _, slices int, _ time.Time) ([]float64, error) {
+	out := make([]float64, slices)
+	for i := 0; i < 5 && i < slices; i++ {
+		out[i] = 1e9
+	}
+	return out, nil
 }

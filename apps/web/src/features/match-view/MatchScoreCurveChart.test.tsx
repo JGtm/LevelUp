@@ -147,6 +147,14 @@ describe('MatchScoreCurveChart — ce que l’option ECharts contient', () => {
     expect(opt.xAxis.max).toBe(480_400)
   })
 
+  it('partage l’axe et la grille des graphes empilés : les abscisses tombent à la même verticale', async () => {
+    poserArtefact({})
+    const view = afficher()
+    const opt = await waitFor(() => JSON.parse(view.getByTestId('echarts-stub').textContent ?? '{}'))
+    expect(opt.xAxis.containShape).toBe(false)
+    expect(opt.grid).toMatchObject({ bottom: 44, left: 56, right: 16, top: 12, containLabel: false })
+  })
+
   it('borne chaque série au COUP D’ENVOI et à la fin du match, jamais à l’image zéro du film', async () => {
     poserArtefact({})
     const view = afficher()

@@ -14,7 +14,7 @@
  * silhouette, qui rend un bord franc sur un fond de carte photographique, dans les deux thèmes
  * (encres RÉSOLUES par l'appelant — jamais une couleur en dur, règle color-tokens).
  *
- * LA FORME EST CELLE DU FILIGRANE DE FICHE (`ReplayObjectiveMark.tsx`, glyphe `bomb`) : un corps
+ * LA FORME EST CELLE DE L'ICÔNE DE LA FICHE (`ReplayObjectiveGlyph.tsx`, glyphe `bomb`) : un corps
  * rond, un collier, une mèche en biais — et c'est la MÈCHE, pas le corps, qui porte
  * l'identification : sans elle la bombe serait indiscernable du crâne à cette taille. Les cotes
  * pèsent comme le crâne (r=7) pour que les objets de mode aient le même poids visuel.

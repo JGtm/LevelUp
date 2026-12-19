@@ -9,4 +9,4 @@
  * ressource | Rendement » de la Vue match — l'avait OUBLIÉ : le graphe resté seul n'occupait que
  * la moitié. `pairRow.guard.test.ts` interdit le littéral hors de ce fichier (CLAUDE.md n°6).
  */
-export const PAIR_ROW_CLASS = 'grid grid-cols-1 gap-4 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2'
+export const PAIR_ROW_CLASS = 'grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2 @grille-lg/page:[&>*:only-child]:col-span-2'

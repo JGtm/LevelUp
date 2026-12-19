@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/platform/readbudget"
 )
 
 // persistTracked écrit l'instantané de carrière sous le suivi d'arrêt du process
@@ -22,7 +23,7 @@ func (s *CareerLiveService) persistTracked(
 	custom *domain.SpartanCustomizationData,
 	status FetchStatus,
 ) {
-	err := s.persistRuns.Do(context.WithoutCancel(ctx), xuid, func(runCtx context.Context) error {
+	err := s.persistRuns.Do(readbudget.Detach(ctx), xuid, func(runCtx context.Context) error {
 		persistCtx, cancel := context.WithTimeout(runCtx, careerLivePersistWait)
 		defer cancel()
 		s.persistPartial(persistCtx, xuid, progress, custom, status)

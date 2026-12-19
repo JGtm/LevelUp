@@ -24,7 +24,8 @@
  * Le rendu par `EmptyStateNotice` repasse les deux au vert. Mutations non committées — seul
  * le garde-rail l'est.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

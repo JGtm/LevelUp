@@ -62,57 +62,11 @@ WITH me_perfect AS (
     GROUP BY xuid
 )
 SELECT
-    p.xuid,
-    (` + sqlfrag.SQLIsBotCol("p.xuid") + `) AS is_bot,
-    p.team_id,
-    p.rank              AS rank_in_team,
-    COALESCE(p.outcome, 0)         AS outcome,
-    p.personal_score,
-    COALESCE(p.kills, 0)           AS kills,
-    COALESCE(p.deaths, 0)          AS deaths,
-    COALESCE(p.assists, 0)         AS assists,
-    p.kda,
-    p.accuracy,
-    p.time_played_seconds,
-    ` + analysis.SQLKnownMMR("p.team_mmr") + ` AS team_mmr,
-    ` + analysis.SQLKnownMMR("p.enemy_mmr") + ` AS enemy_mmr,
-    p.shots_fired,
-    p.shots_hit,
-    p.damage_dealt,
-    p.damage_taken,
-    p.avg_life_seconds,
-    p.headshot_kills,
-    p.max_killing_spree,
-    p.grenade_kills,
-    p.melee_kills,
-    p.power_weapon_kills,
-    p.assassination_kills,
-    p.ground_pound_kills,
-    p.shoulder_bash_kills,
-    COALESCE(m.perfect_kills, 0)   AS perfect_kills,
-    NULL::UBIGINT AS top_weapon_id, -- renseigne en Go, cf. attachTopWeapons
-    p.kills_expected,
-    p.deaths_expected,
-    p.kills_stddev,
-    p.deaths_stddev,
-    -- Participation (API PlayerParticipationInfo) : QUI a rejoint/quitté en cours de
-    -- partie, et QUAND — la source PRÉCISE des lignes d'entrée/sortie du rejeu
-    -- (2026-09-02). NULL sur les matchs d'avant la colonne : le lecteur dégrade.
-    p.joined_in_progress,
-    p.left_in_progress,
-    p.first_joined_time,
-    p.last_leave_time
+` + q12Colonnes + `
 FROM match_participants p
 LEFT JOIN me_perfect m ON p.xuid = m.xuid
 WHERE p.match_id = ?
-  AND NOT (
-    COALESCE(p.kills, 0) = 0
-    AND COALESCE(p.deaths, 0) = 0
-    AND COALESCE(p.assists, 0) = 0
-    AND COALESCE(p.personal_score, 0) = 0
-    AND (p.kills IS NOT NULL OR p.deaths IS NOT NULL
-         OR p.assists IS NOT NULL OR p.personal_score IS NOT NULL)
-  )
+  AND NOT ` + sqlfrag.SQLParticipantFantome("p") + `
 ORDER BY p.team_id ASC NULLS LAST, p.rank ASC NULLS LAST, p.xuid ASC`
 
 // Q13 : Match view — métadonnées du match.
@@ -134,7 +88,6 @@ SELECT
         THEN TRUE
         ELSE FALSE
     END AS is_ranked,
-    r.playable_duration_seconds,
     r.map_id,
     r.game_variant_name,
     r.playlist_id,
@@ -146,9 +99,9 @@ SELECT
     COALESCE(r.pair_name_fr, r.pair_name) AS pair_name_fr,
     r.pair_id,
     r.game_variant_id,
-    -- T0 offset (Match Timeline T0, Phase 3) : countdown pré-match en ms.
-    -- NULL si real_start_time absent → fallback runtime T0=0.
-    ` + T0MsSQL("r") + ` AS t0_ms,
+    -- Coup d'envoi du match (ms depuis son début canonique), NULL = inconnu : la lecture
+    -- passe par timeline.ForMatch, jamais par un remplacement local.
+    ` + sqlfrag.SQLT0Ms("r") + ` AS t0_ms,
     r.map_version_id
 FROM match_registry r
 WHERE r.match_id = ?`
@@ -161,21 +114,9 @@ const Q14MatchMedals = `
 SELECT
     me.medal_name_id,
     me.count
-FROM medals_earned me
+FROM v_medals_earned me
 WHERE me.xuid = ? AND me.match_id = ?
 ORDER BY me.count DESC`
-
-// Q15 : Events highlight d'un match (tous les joueurs).
-// Paramètre : ?1 = match_id.
-const Q15MatchEvents = `
-SELECT
-    he.event_type,
-    he.time_ms,
-    he.xuid,
-    he.type_hint
-FROM shared.highlight_events he
-WHERE he.match_id = ?
-ORDER BY he.time_ms ASC`
 
 // Q17 : Stats d'un joueur pour un match spécifique (match_participants).
 // Paramètres : ?1 = match_id, ?2 = xuid.
@@ -439,17 +380,11 @@ ORDER BY kvf.time_ms ASC`
 // portant un xuid par l'annuaire du match en portée base. Écart nommé (DA.4 (i)) : un xuid
 // qu'aucune source ne connaît reçoit « Joueur #### » là où la jointure rendait NULL (et l'écran
 // le xuid brut). Un event sans xuid garde un nom NULL.
-//
-// medal_raw : le raw_json des SEULS events `medal` — il porte le nom anglais de la
-// médaille (medal_name), parsé côté Go (medalNameFromRawJSON), jamais par une
-// extension JSON DuckDB. La colonne raw_json est garantie par la chaîne de
-// migration (ApplyHighlightEventsAutoincrement la crée avec la table).
 const Q21MatchEventsWithXUID = `
 SELECT
     he.event_type,
     he.time_ms,
-    he.xuid,
-    CASE WHEN he.event_type = 'medal' THEN he.raw_json END AS medal_raw
+    he.xuid
 FROM highlight_events he
 WHERE he.match_id = ?
 ORDER BY he.time_ms ASC NULLS LAST`

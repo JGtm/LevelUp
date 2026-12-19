@@ -78,14 +78,15 @@ func TestComputeWinsCTF_Loss(t *testing.T) {
 func TestComputeAnnexionForcee_EventsWalk(t *testing.T) {
 	ctx := domain.CitationContext{
 		PlayerXUID: "xuid1",
+		Playlist:   "bases",
 		Events: []domain.CitationEventRow{
-			{EventType: "mode", XUID: "", TimeMS: 1},
-			{EventType: "mode", XUID: "", TimeMS: 2},
-			{EventType: "mode", XUID: "", TimeMS: 3},       // streak=3 → +1
+			{EventType: "mode", XUID: "xuid1", TimeMS: 1},
+			{EventType: "mode", XUID: "xuid1", TimeMS: 2},
+			{EventType: "mode", XUID: "xuid1", TimeMS: 3},  // streak=3 → +1
 			{EventType: "death", XUID: "xuid1", TimeMS: 4}, // reset
-			{EventType: "mode", XUID: "", TimeMS: 5},
-			{EventType: "mode", XUID: "", TimeMS: 6},
-			{EventType: "mode", XUID: "", TimeMS: 7}, // streak=3 → +1
+			{EventType: "mode", XUID: "xuid1", TimeMS: 5},
+			{EventType: "mode", XUID: "xuid1", TimeMS: 6},
+			{EventType: "mode", XUID: "xuid1", TimeMS: 7}, // streak=3 → +1
 		},
 		Awards: map[string]int{},
 		Medals: map[int64]int{},
@@ -106,6 +107,48 @@ func TestComputeAnnexionForcee_FallbackAwards(t *testing.T) {
 	}
 	if got := computeAnnexionForcee(ctx); got != 3 {
 		t.Errorf("attendu 3 (9/3), got %d", got)
+	}
+}
+
+// Un temps fort « mode » écrit deux fois (même joueur, même instant : forme sans code puis forme
+// avec code, ou recopie d'un rejeu) n'est qu'une capture de zone.
+func TestComputeAnnexionForcee_UneCaptureParJoueurEtInstant(t *testing.T) {
+	var events []domain.CitationEventRow
+	for ms := int64(1); ms <= 6; ms++ {
+		// Chaque capture est lue deux fois, sauf la 3e et la 6e.
+		events = append(events, domain.CitationEventRow{EventType: "mode", XUID: "xuid1", TimeMS: ms})
+		if ms != 3 && ms != 6 {
+			events = append(events, domain.CitationEventRow{EventType: "mode", XUID: "xuid1", TimeMS: ms})
+		}
+	}
+	ctx := domain.CitationContext{
+		PlayerXUID: "xuid1", Playlist: "bases", Events: events,
+		Awards: map[string]int{}, Medals: map[int64]int{}, Stats: map[string]float64{},
+	}
+	// 6 captures distinctes : 2 séries de 3. Les 10 lignes lues en donneraient 3.
+	if got := computeAnnexionForcee(ctx); got != 2 {
+		t.Errorf("attendu 2 séries (6 captures distinctes), got %d", got)
+	}
+}
+
+// Les temps forts « mode » ne sont des captures de zone qu'en Bases : ailleurs ils désignent autre
+// chose, et la citation retombe sur les décomptes d'actions de score.
+func TestComputeAnnexionForcee_SeulementEnBases(t *testing.T) {
+	events := []domain.CitationEventRow{
+		{EventType: "mode", XUID: "xuid1", TimeMS: 1},
+		{EventType: "mode", XUID: "xuid1", TimeMS: 2},
+		{EventType: "mode", XUID: "xuid1", TimeMS: 3},
+	}
+	ctx := domain.CitationContext{
+		PlayerXUID: "xuid1", Playlist: "ctf ranked", Events: events,
+		Awards: map[string]int{}, Medals: map[int64]int{}, Stats: map[string]float64{},
+	}
+	if got := computeAnnexionForcee(ctx); got != 0 {
+		t.Errorf("hors Bases : attendu 0, got %d", got)
+	}
+	ctx.GameVariant, ctx.Playlist = "strongholds", ""
+	if got := computeAnnexionForcee(ctx); got != 1 {
+		t.Errorf("variante Bases : attendu 1, got %d", got)
 	}
 }
 
@@ -199,5 +242,39 @@ func TestPlayerVsEverything_FirefightWinsThroughEngine(t *testing.T) {
 				t.Errorf("%s: player_vs_everything delta = %d, want %d", c.name, got, c.want)
 			}
 		})
+	}
+}
+
+// La citation d'un joueur ne compte que SES captures de zone et SES morts : les captures des autres
+// joueurs du match n'allongent pas sa série, et leurs morts ne la coupent pas.
+func TestComputeAnnexionForcee_SeulementLesCapturesDuJoueur(t *testing.T) {
+	events := []domain.CitationEventRow{
+		// Le joueur 1 capture trois fois, entremêlé de six captures du joueur 2 et d'une mort du joueur 2.
+		{EventType: "mode", XUID: "xuid2", TimeMS: 1},
+		{EventType: "mode", XUID: "xuid1", TimeMS: 2},
+		{EventType: "mode", XUID: "xuid2", TimeMS: 3},
+		{EventType: "mode", XUID: "xuid2", TimeMS: 4},
+		{EventType: "death", XUID: "xuid2", TimeMS: 5},
+		{EventType: "mode", XUID: "xuid1", TimeMS: 6},
+		{EventType: "mode", XUID: "xuid2", TimeMS: 7},
+		{EventType: "mode", XUID: "xuid2", TimeMS: 8},
+		{EventType: "mode", XUID: "xuid1", TimeMS: 9},
+		{EventType: "mode", XUID: "xuid2", TimeMS: 10},
+		// Un temps fort sans joueur ne se rattache à personne.
+		{EventType: "mode", XUID: "", TimeMS: 11},
+	}
+	ctx := domain.CitationContext{
+		PlayerXUID: "xuid1", Playlist: "bases", Events: events,
+		Awards: map[string]int{}, Medals: map[int64]int{}, Stats: map[string]float64{},
+	}
+	// Joueur 1 : 3 captures sans mort entre elles = 1 série.
+	if got := computeAnnexionForcee(ctx); got != 1 {
+		t.Errorf("joueur 1 : attendu 1 série (3 captures), got %d", got)
+	}
+	// Joueur 2 : 6 captures, une mort au milieu (après 3) = 2 séries de 3 ; la mort coupe la série
+	// entre la 3e et la 4e capture, le compte reste 1 + 1.
+	ctx.PlayerXUID = "xuid2"
+	if got := computeAnnexionForcee(ctx); got != 2 {
+		t.Errorf("joueur 2 : attendu 2 séries (6 captures), got %d", got)
 	}
 }

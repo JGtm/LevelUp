@@ -112,6 +112,9 @@ func seedDemoPrestige(ctx context.Context, layout titlePkg.DemoLayout, titleSlug
 	if err := writeDemoPrestigeSocial(ctx, socialDBPath, plan, counts); err != nil {
 		return counts, fmt.Errorf("seed-demo prestige: shared_social: %w", err)
 	}
+	if err := writeDemoFriends(layout); err != nil {
+		return counts, fmt.Errorf("seed-demo prestige: amis: %w", err)
+	}
 	slog.InfoContext(ctx, "seed-demo: échantillons Prestige écrits",
 		"title_slug", titleSlug, "total_pp", plan.TotalPP, "level", plan.Level, "rows", counts)
 	return counts, nil
@@ -253,6 +256,7 @@ func writeDemoPrestigePlayer(ctx context.Context, playerDBPath, metaDBPath strin
 		{"improvement_campaign", insertDemoCampaigns},
 		{"moment_card", insertDemoMomentCards},
 		{"prestige_telemetry", insertDemoTelemetry},
+		{"coach_proposal", insertDemoCoachProposals},
 		{"baseline_state", insertDemoBaselineStates},
 		{"streak_history", insertDemoStreaks},
 		{"record_history", insertDemoRecordHistory},

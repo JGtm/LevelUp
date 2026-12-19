@@ -61,7 +61,7 @@ LEFT JOIN match_participants me ON me.xuid = ?` + campaignExclusionToken + `
 LEFT JOIN match_participants hist
     ON hist.match_id = me.match_id AND hist.xuid = tm.xuid
 GROUP BY tm.xuid, tm.is_bot, tm.team_id
-ORDER BY count_together DESC`
+ORDER BY count_together DESC, tm.xuid`
 
 // Q23bMatchEncounterStats : stats riches par encounter (chunk MV4.C').
 // Permet d'attribuer les badges narratifs ally_plus + tough_enemy via
@@ -208,7 +208,8 @@ SELECT
     mf.capture_end_utc,
     mf.duration_seconds,
     COALESCE(mf.player_slug, '') AS owner_slug,
-    COALESCE(mll.is_liked, FALSE) AS liked
+    COALESCE(mll.is_liked, FALSE) AS liked,
+    mf.origin
 FROM media_files mf
 JOIN media_match_associations_latest mma ON mf.id = mma.media_file_id
 LEFT JOIN media_likes_latest mll ON mll.media_path = mf.file_path AND mll.liker_slug = ?
@@ -224,7 +225,7 @@ SELECT
     xuid,
     medal_name_id,
     SUM(count) AS count
-FROM medals_earned
+FROM v_medals_earned
 WHERE match_id = ?
 GROUP BY xuid, medal_name_id
 ORDER BY xuid, count DESC`

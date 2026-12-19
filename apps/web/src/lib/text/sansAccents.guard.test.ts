@@ -7,7 +7,8 @@
  * 2026-10-07 (plan Tactique v2, lot L13 F6).
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 import { sansAccents } from './sansAccents'

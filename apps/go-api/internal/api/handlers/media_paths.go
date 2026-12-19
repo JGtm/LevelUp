@@ -125,7 +125,7 @@ func mediaStoredPathToURL(slug, storedPath, capturesBase, repoRoot string) strin
 
 	// Path déjà relatif (post-migration) : on l'utilise tel quel.
 	if !filepath.IsAbs(storedPath) {
-		return "/api/v1/players/" + slug + "/media/files/" + filepath.ToSlash(storedPath)
+		return domain.MediaFileURL(slug, storedPath)
 	}
 
 	// --- Mode legacy : path absolu stocké, on tente de relativiser. ---

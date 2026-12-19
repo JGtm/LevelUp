@@ -78,6 +78,13 @@ describe('SynthesisHighlightsSection', () => {
       expect(screen.getByText('4.00')).toBeInTheDocument()
     })
 
+    it('affiche la performance de chaque match, sans classe qui la masque selon la largeur', () => {
+      renderSection(fullPreview)
+      const libelles = screen.getAllByText(/Perf :/)
+      expect(libelles).toHaveLength(3)
+      for (const libelle of libelles) expect(libelle.className).not.toMatch(/\bhidden\b/)
+    })
+
     it('affiche le badge victoire (V) pour outcome=2', () => {
       renderSection(fullPreview)
       const badges = screen.getAllByText('V')

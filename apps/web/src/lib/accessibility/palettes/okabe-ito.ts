@@ -22,7 +22,7 @@
  */
 import type { Palette } from '../semantic-tokens'
 import { ENCOUNTER_BADGE_COLORS } from './_encounterColors'
-import { IMPACT_BLUE_VERMILLION } from './_impactRoleColors'
+import { MAP_MARKER_OUTLINE } from './_mapMarkerOutline'
 
 export const okabePalette: Palette = {
   // ── Perf tiers — ordinal 5 niveaux, ramp divergent bleu→jaune→vermillion ──
@@ -53,6 +53,9 @@ export const okabePalette: Palette = {
 
   // ── Objectif sans camp ─────────────────────────────────────────────────────
   'zone-neutral': '#888888', // Même gris : « aucun camp » n'a pas de direction non plus
+
+  // ── Rôle « ni MVP ni LVP » ─────────────────────────────────────────────────
+  'role-none': '#888888', // gris
 
   // ── Statuts UI ─────────────────────────────────────────────────────────────
   'success':     '#009E73', // Bluish Green (statut UI conventionnel — non binaire)
@@ -105,11 +108,18 @@ export const okabePalette: Palette = {
   'assist-received': '#E69F00', // Orange
   'assist-given': '#CC79A7',    // Reddish Purple
 
+  // ── Précision — barre des tirs (precisionTokens.test.ts) ──
+  'precision-head':    '#D55E00', // Vermillion — tête (le Reddish Purple se confondait avec le bleu en protanopie)
+  'precision-body':    '#0B7AC0', // Blue éclairci — corps (3:1 sur la piste sombre)
+  'precision-unknown': '#888888', // gris neutre — zone inconnue
+
   // ── Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) ──────
   // Yellow : le plus "or" du set CVD-safe, et DISTINCT de `warning` (Orange) —
   // contrairement au défaut (où warning et perf-tier-3 partagent déjà l'ambre),
   // Okabe-Ito n'a que 8 teintes fixes : on évite ici une collision évitable.
   'legendary': '#F0E442', // Yellow
+  // Repère « rejeu 3D » des listes : Orange d'Okabe-Ito, texte noir
+  'replay-3d': '#E69F00', 'replay-3d-text': '#000000',
 
   // ── Extrême rare — Reddish Purple, la 8e couleur d'Okabe-Ito ──────────────
   // Elle ne collapse sur aucun des deux axes de confusion (protan/deutan) avec le
@@ -149,8 +159,6 @@ export const okabePalette: Palette = {
   //  les teintes Okabe claires échouaient le texte blanc ; labels disambiguent)
   ...ENCOUNTER_BADGE_COLORS,
 
-  // ── Rôles d'impact — bleu / vermillon, rampe claire (cf. _impactRoleColors.ts)
-  ...IMPACT_BLUE_VERMILLION.light,
 
   // ── Classes de frags — famille dédiée (2026-08-29) ─────────────────────────
   // AVANT cette famille, les tokens empruntés collapsaient : lourde ≡ grenade ≡
@@ -202,6 +210,10 @@ export const okabePalette: Palette = {
   'heatmap-divergent-high': '#0072B2', // K/D haut
   'heatmap-freq-low':       '#013A63', // fréquence faible — bleu sombre (neutre, mono-teinte)
   'heatmap-freq-high':      '#56B4E9', // fréquence forte  — Sky Blue    (neutre, mono-teinte)
+
+  // ── Fond Relief et cerne des pions ──────────────────────────────────
+  'map-relief-base': '#7559B5', // Violet
+  ...MAP_MARKER_OUTLINE,
 
   // ── Équipes — axe Blue/Vermillion daltonisme-safe ──────────────────────────
   'team-ally':  '#0072B2', // Blue       — overridable via settings accessibilité

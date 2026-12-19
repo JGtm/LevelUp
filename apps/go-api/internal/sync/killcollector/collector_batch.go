@@ -39,7 +39,7 @@ import (
 func BuildKillSourceBatch(ctx context.Context, matchID string, res *decfilm.Result, ids MatchIdentities) persist.KillSourceBatch {
 	batch := persist.KillSourceBatch{
 		MatchID:     matchID,
-		DecoderRev:  decfilm.Rev,
+		DecoderRev:  KillSourceDecoderRev,
 		Publishable: res.LineByLinePublishable(),
 		Deaths:      make([]persist.KillEventInsert, 0, len(res.Kills)),
 	}

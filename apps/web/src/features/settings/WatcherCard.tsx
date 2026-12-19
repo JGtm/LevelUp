@@ -121,7 +121,7 @@ function AuthFlow({
     return <p className="text-xs text-success">✅ {t.watcherAuthSuccess}</p>
   }
   if (pollData?.status === 'failed' || pollData?.status === 'expired') {
-    return <p className="text-xs text-destructive">✗ {t.watcherAuthFailed}</p>
+    return <p className="text-xs text-destructive">✗ {pollData.message ?? t.watcherAuthFailed}</p>
   }
 
   return (

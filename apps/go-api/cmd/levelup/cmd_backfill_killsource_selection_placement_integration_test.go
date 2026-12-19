@@ -59,7 +59,7 @@ func matchAJourDeSesVies(t *testing.T, db *sql.DB, id string) {
 	executer(t, db, `INSERT INTO match_kill_events (match_id, decode_pass, decoder_rev, time_ms,
 		victim_gamertag, feed_present, assist_known, publishable, read_path, read_origin)
 		VALUES (?, 'k1', ?, 1000, 'V', TRUE, TRUE, TRUE, ?, 'concordant-test')`,
-		id, decfilm.Rev, killscope.ReadPathFilmWalk)
+		id, killcollector.KillSourceDecoderRev, killscope.ReadPathFilmWalk)
 	executer(t, db, `INSERT INTO kill_positions (match_id, decode_pass, killer_xuid, time_ms)
 		VALUES (?, 'p1', '111', 1000)`, id)
 	executer(t, db, `INSERT INTO match_participants (match_id, xuid, team_id) VALUES (?, '111', 0)`, id)
@@ -93,7 +93,7 @@ func TestMatchsAJour_ExigeLePlacementDesVies(t *testing.T) {
 	executer(t, db, `INSERT INTO match_kill_events (match_id, decode_pass, decoder_rev, time_ms,
 		victim_gamertag, feed_present, assist_known, publishable, read_path, read_origin)
 		VALUES ('sans-vies', 'k1', ?, 1000, 'V', TRUE, TRUE, TRUE, ?, 'concordant-test')`,
-		decfilm.Rev, killscope.ReadPathFilmWalk)
+		killcollector.KillSourceDecoderRev, killscope.ReadPathFilmWalk)
 
 	aJour, err := matchsAJour(context.Background(), db)
 	if err != nil {
@@ -204,4 +204,28 @@ func TestMatchsAJour_PlacementPosterieurAuxVies(t *testing.T) {
 		teammate_unplaced_ms, kills) VALUES (?, 'pl2', ?, TIMESTAMP '2026-09-25 10:00:01', '111', 0,
 		10000, 10000, 10100, 0, 0, 0, 0, 0)`, id, killcollector.PlacementRev)
 	verifier("placement reecrit apres les vies", true)
+}
+
+// TestMatchsAJour_PlacementAvantLaPorteeEnUnites_EstRecalcule — B.7 (2026-11-24). Les placements ecrits
+// avec l'ancien rayon (portee du radar transmise en metres au decodeur, qui la lit en unites du jeu)
+// portent `placement-2026-10-17` : la selection du rattrapage les veut redecodes, alors qu'un
+// placement a la revision courante est a jour.
+func TestMatchsAJour_PlacementAvantLaPorteeEnUnites_EstRecalcule(t *testing.T) {
+	db := baseDeSelection(t)
+	for _, id := range []string{"ancien-rayon", "nouveau-rayon"} {
+		matchAJourDeSesVies(t, db, id)
+	}
+	placementA(t, db, "ancien-rayon", "placement-2026-10-17")
+	placementA(t, db, "nouveau-rayon", killcollector.PlacementRev)
+
+	aJour, err := matchsAJour(context.Background(), db)
+	if err != nil {
+		t.Fatalf("matchsAJour: %v", err)
+	}
+	if aJour["ancien-rayon"] {
+		t.Error("un placement a l'ancienne revision est dit a jour : il ne serait pas recalcule")
+	}
+	if !aJour["nouveau-rayon"] {
+		t.Error("un placement a la revision courante est dit a recalculer")
+	}
 }

@@ -2,47 +2,48 @@
  * MatchNemesisCards — match_view.12 (Némésis et Souffre-douleur).
  *
  * Deux cartes côte à côte sur fond bg-card (aligné sur les autres blocs) :
- *   - Némésis : adversaire qui m'a le plus tué (max killed_me).
- *   - Souffre-douleur : adversaire que j'ai le plus tué (max i_killed).
+ *   - Némésis : adversaire qui m'a le plus éliminé.
+ *   - Souffre-douleur : adversaire que j'ai le plus éliminé.
  *
- * Source : `team_tab.nemesis` filtré pour ne garder que les adversaires
- * (team_side différent du joueur principal). Le scoreboard est utilisé
- * pour résoudre les team_side et écarter les coéquipiers (qui ne devraient
- * pas apparaître dans cette section narrative).
+ * Source : le rejeu du match quand il existe (`readFilmAntagonists`, le même modèle, le même fil et la même fonction
+ * que la page de rejeu : les bots comptent) ; sinon, repli nommé sur les éliminations de
+ * `combat_tab.highlight_events` (`readMatchAntagonists`), où le fil de la base ne nomme aucun bot. La fonction commune
+ * des antagonistes (`lib/antagonists`) lit au dernier instant : le tenant du titre garde la carte sur une égalité.
+ * Seuls les adversaires comptent (camp du film, ou camp du tableau de score en repli).
  */
+import { useMemo } from 'react'
+
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
-import type { MatchNemesisRow, MatchScoreboardRow } from '@/lib/api/types'
+import type { MatchHighlightEvent, MatchScoreboardRow, MatchViewHeader } from '@/lib/api/types'
+import type { Locale } from '@/lib/i18n/locale'
+import { useMatchReplay } from '@/lib/replay/queries'
 import { themedIconSrc } from '@/lib/themedIcon'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 import type { MatchViewText } from './i18n'
+import { readPageAntagonists, type MatchAntagonist } from './MatchNemesisCards.logic'
 
 interface Props {
-  nemesis: MatchNemesisRow[] | null | undefined
+  events: readonly MatchHighlightEvent[]
   scoreboard: MatchScoreboardRow[] | null | undefined
   meXUID: string | null
+  /** Le triplet qui alimente `useMatchReplay` (même contrat que les autres surfaces du film de la page). */
+  playerSlug: string
+  matchId: string
+  header: MatchViewHeader
+  locale: Locale
   t: MatchViewText
 }
 
-export function MatchNemesisCards({ nemesis, scoreboard, meXUID, t }: Props) {
+export function MatchNemesisCards({ events, scoreboard, meXUID, playerSlug, matchId, header, locale, t }: Props) {
   const theme = useSettingsDraftStore((state) => state.localUiPrefs.theme)
-  const sb = scoreboard ?? []
-  const nem = nemesis ?? []
-  const sbMe = meXUID ? sb.find((r) => r.xuid === meXUID) : undefined
-  const allyTeam = sbMe?.team_side ?? null
-  const teamSideByXUID = new Map<string, string | null>()
-  for (const r of sb) teamSideByXUID.set(r.xuid, r.team_side ?? null)
-
-  const enemyDuels = nem.filter((n) => {
-    if (n.xuid === meXUID) return false
-    if (allyTeam == null) return true
-    return teamSideByXUID.get(n.xuid) !== allyTeam
-  })
+  const { data: replayDoc } = useMatchReplay(playerSlug, matchId, header.replay_available === true)
 
   // Pas de `return null` quand il n'y a aucun duel : on garde les deux cartes
   // titrées (Némésis / Souffre-douleur) qui affichent leur état vide
   // (`combatNoNemesis`) au lieu de faire disparaître la section.
-  const nemesisRow = pickMax(enemyDuels, (n) => n.killed_me)
-  const bullyRow = pickMax(enemyDuels, (n) => n.i_killed)
+  const { nemesis: nemesisRow, bully: bullyRow } = useMemo(() => {
+    return readPageAntagonists({ replayDoc, header, events, scoreboard: scoreboard ?? [], locale }, meXUID)
+  }, [replayDoc, header, events, scoreboard, meXUID, locale])
 
   return (
     <div className="grid grid-cols-2 gap-4">
@@ -50,7 +51,7 @@ export function MatchNemesisCards({ nemesis, scoreboard, meXUID, t }: Props) {
         title={t.combatNemesisTitle}
         accentToken="outcome-loss"
         row={nemesisRow}
-        statLine={nemesisRow ? t.combatKilledMeFmt(nemesisRow.killed_me) : null}
+        statLine={nemesisRow ? t.combatKilledMeFmt(nemesisRow.count) : null}
         logoSrc={themedIconSrc('nemesis', theme)}
         t={t}
       />
@@ -58,7 +59,7 @@ export function MatchNemesisCards({ nemesis, scoreboard, meXUID, t }: Props) {
         title={t.combatBullyTitle}
         accentToken="outcome-win"
         row={bullyRow}
-        statLine={bullyRow ? t.combatIKilledFmt(bullyRow.i_killed) : null}
+        statLine={bullyRow ? t.combatIKilledFmt(bullyRow.count) : null}
         logoSrc={themedIconSrc('victim', theme)}
         t={t}
       />
@@ -69,7 +70,7 @@ export function MatchNemesisCards({ nemesis, scoreboard, meXUID, t }: Props) {
 interface CardProps {
   title: string
   accentToken: SemanticToken
-  row: MatchNemesisRow | null
+  row: MatchAntagonist | null
   /** null = etat vide (aucun duel) : la ligne de stat est masquee plutot que d afficher un 0 absurde. */
   statLine: string | null
   logoSrc: string
@@ -80,17 +81,12 @@ function NemesisCard({ title, accentToken, row, statLine, logoSrc, t }: CardProp
   const accent = tokenCssVar(accentToken)
   return (
     <div
-      className="relative overflow-hidden rounded-lg border border-border/60 bg-card p-5"
+      className="overflow-hidden rounded-lg border border-on-scrim/10 bg-card-dark p-5"
       style={{
         boxShadow: `inset 0 0 0 1px ${accent}33`,
       }}
     >
-      <div
-        className="absolute inset-y-0 left-0 w-1"
-        style={{ background: accent }}
-        aria-hidden="true"
-      />
-      <div className="flex items-center gap-3 pl-2">
+      <div className="flex items-center gap-3">
         <img
           src={logoSrc}
           alt=""
@@ -116,18 +112,4 @@ function NemesisCard({ title, accentToken, row, statLine, logoSrc, t }: CardProp
       </div>
     </div>
   )
-}
-
-function pickMax<T>(rows: T[], score: (r: T) => number): T | null {
-  if (rows.length === 0) return null
-  let best = rows[0]
-  let bestScore = score(best)
-  for (let i = 1; i < rows.length; i++) {
-    const s = score(rows[i])
-    if (s > bestScore) {
-      best = rows[i]
-      bestScore = s
-    }
-  }
-  return bestScore > 0 ? best : null
 }

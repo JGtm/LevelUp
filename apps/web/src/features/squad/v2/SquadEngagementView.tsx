@@ -18,6 +18,7 @@ import type { ChartOption } from '@/components/charts/chartOption'
 import { axisTooltipFormatter } from '@/components/charts/axisTooltip'
 import { tipNumber } from '@/components/charts/tipNumber'
 import { ChartCard, type ChartSeries } from '@/components/charts/ChartCard'
+import { engagementYAxisName } from '@/components/charts/engagementAxisName'
 import {
   CHART_BG,
   getAxisBase,
@@ -26,6 +27,8 @@ import {
   getTooltipBase,
 } from '@/components/charts/_utils'
 import { resolveToken, type SemanticToken } from '@/lib/accessibility'
+import { useAppShellStore } from '@/stores/appShellStore'
+import type { Locale } from '@/lib/i18n/locale'
 
 export interface SquadEngagementSessionView {
   /** Labels matchs (ex. M1, M2, ... ou date). */
@@ -80,6 +83,7 @@ export interface SquadEngagementViewProps {
  */
 export function SquadEngagementView(props: SquadEngagementViewProps) {
   const { session, state = 'ready', height = 280, seriesLabels, title } = props
+  const locale = useAppShellStore((s) => s.locale)
   const [selectedXUID, setSelectedXUID] = useState<string | null>(null)
 
   const overlayPlayer = useMemo(
@@ -88,8 +92,8 @@ export function SquadEngagementView(props: SquadEngagementViewProps) {
   )
 
   const buildOption = useCallback(
-    (): ChartOption => buildSquadEngagementOption(session, overlayPlayer, seriesLabels),
-    [session, overlayPlayer, seriesLabels],
+    (): ChartOption => buildSquadEngagementOption(session, overlayPlayer, seriesLabels, locale),
+    [session, overlayPlayer, seriesLabels, locale],
   )
 
   // Series virtuelle non vide (sinon ChartCard affiche emptyMessage).
@@ -111,7 +115,7 @@ export function SquadEngagementView(props: SquadEngagementViewProps) {
         <div className="flex flex-wrap gap-1 px-3 pb-3">
           {session.players.map((p, idx) => {
             const isActive = p.xuid === selectedXUID
-            // color-allow: hex résolu depuis semantic tokens via colorHex ou resolveToken
+            // hex résolu depuis semantic tokens via colorHex ou resolveToken
             const accentHex = p.colorHex ?? resolveToken(p.colorToken)
             return (
               <button
@@ -159,6 +163,7 @@ function buildSquadEngagementOption(
   session: SquadEngagementSessionView,
   overlay: SquadPlayerEngagementView | null,
   labels: SquadEngagementSeriesLabels,
+  locale: Locale,
 ): ChartOption {
   if (session.labels.length === 0) {
     return {} as ChartOption
@@ -275,7 +280,7 @@ function buildSquadEngagementOption(
       type: 'value',
       min: yMin,
       max: yMax,
-      name: `events / min (auto-zoom ${yMin}..${yMax})`,
+      name: engagementYAxisName(yMin, yMax, locale),
       nameLocation: 'middle',
       nameGap: 36,
       nameTextStyle: { color: tc.axisLabel, fontSize: 10 },

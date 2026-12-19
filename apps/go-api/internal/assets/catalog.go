@@ -74,8 +74,11 @@ func (c *MetadataCatalog) Classify(ctx context.Context, ref Ref) Verdict {
 	switch ref.Kind {
 	case KindMedalImage:
 		return c.classifyMedal(ctx, ref)
-	case KindMapImage:
+	case KindMapImage, KindMapHero:
+		// La grande image se juge comme la miniature : même carte, même version.
 		return c.classifyMap(ctx, ref)
+	case KindMapThumb:
+		return c.classifyMapThumb(ctx, ref)
 	default:
 		return VerdictUnverifiable
 	}
@@ -115,6 +118,33 @@ func (c *MetadataCatalog) classifyMap(ctx context.Context, ref Ref) Verdict {
 		}
 	}
 	return c.classifyPlayedVersion(ctx, ref, mapVerdict)
+}
+
+// classifyMapThumb juge la vignette d'une carte, qui n'a pas de version : connue si la carte figure au
+// catalogue local (métadonnées, traductions, registre d'images) ou si un match enregistré du titre
+// l'a jouée (WithPlayedMapVersions) ; sinon inconnue, donc refusée sans appel sortant. Une lecture
+// en échec rend VerdictUnavailable (jamais mémorisé).
+func (c *MetadataCatalog) classifyMapThumb(ctx context.Context, ref Ref) Verdict {
+	switch v := c.presence(ctx, ref,
+		probe{qMapCatalog, []any{ref.TitleID, ref.ID}},
+		probe{qAssetTranslation, []any{"map", ref.ID}},
+		probe{qMapImage, []any{ref.TitleID, ref.ID}}); v {
+	case VerdictKnown, VerdictUnavailable:
+		return v
+	}
+	if c.played == nil {
+		return VerdictUnknown
+	}
+	_, played, err := c.played.AnyVersion(ctx, ref.TitleID, ref.ID)
+	switch {
+	case err != nil:
+		logPlayedVersionsUnreadable(ctx, ref, err)
+		return VerdictUnavailable
+	case played:
+		return VerdictKnown
+	default:
+		return VerdictUnknown
+	}
 }
 
 // classifyPlayedVersion juge une version hors catalogue par les matchs joués du titre. Sans

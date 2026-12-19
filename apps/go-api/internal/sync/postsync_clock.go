@@ -33,6 +33,7 @@ var postSyncStepNames = []string{
 	"aggregates",
 	"kill_source",
 	"replay_artifacts",
+	"scoring_replay",
 	"citations",
 	"media_scan",
 	"achievements",

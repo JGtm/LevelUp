@@ -102,3 +102,11 @@ func (r *MatchViewRepo) sharedRead() SharedReader {
 	}
 	return r.pdb.SharedReadDB()
 }
+
+// WithMapDerivedImages active le renseignement de MatchMetaRaw.MapHeroURL (capability
+// `map.derived_images`). Câblé au wiring depuis la CapabilityMap du titre. Non appelé : pas de grande
+// image servie. Retourne le repo pour chaînage.
+func (r *MatchViewRepo) WithMapDerivedImages(enabled bool) *MatchViewRepo {
+	r.mapDerivedImages = enabled
+	return r
+}

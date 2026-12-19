@@ -117,9 +117,10 @@ function moduleSource(fichier: string, importsDeValeurAutorises = 0): string {
  * s'applique dans `projectTo`). `orientation.ts` n'a que des imports de type et se charge dans
  * sa propre portée (ORIENT) avant VIEW.
  *
- * `replayLogic.ts` porte 1 import de valeur, `matchClock` (lien tactique, `resolveTacticalOpenAtFrame`) : il
- * est injecté ICI en vraie fonction (`matchClock.ts`, sans import de valeur), pour que la portée de
- * `replayLogic` reste complète même si ce test n'appelle que `worldToCanvas` et `canvasScale`.
+ * `replayLogic.ts` porte 3 imports de valeur : `matchClock` (lien tactique, `resolveTacticalOpenAtFrame`),
+ * `clamp` (cadrage) et `upperBound` / `lastIndexAtOrBefore` (recherche dans les points). Chacun est injecté
+ * ICI en vraie fonction (`matchClock.ts`, `lib/clamp.ts`, `lib/indexSearch.ts`, tous sans import de valeur), pour que
+ * la portée de `replayLogic` reste complète même si ce test n'appelle que `worldToCanvas` et `canvasScale`.
  *
  * L'ORDRE DES PORTÉES SUIT LES DÉPENDANCES : `grenadeFx.ts` importe `EXPLOSION_MS` depuis
  * `explosionFx.ts` (sa fenêtre de rémanence EST la timeline de l'explosion, invariant du
@@ -130,7 +131,13 @@ function harnais(): string {
     const LOGIC = (function(){
       const matchClock = (function(){ ${moduleSource('matchClock.ts')}
         return matchClock })()
-      ${moduleSource('replayLogic.ts', 1)}
+      const clamp = (function(){ ${moduleSource('clamp.ts')}
+        return clamp })()
+      const SEARCH = (function(){ ${moduleSource('indexSearch.ts')}
+        return { upperBound, lastIndexAtOrBefore } })()
+      const upperBound = SEARCH.upperBound
+      const lastIndexAtOrBefore = SEARCH.lastIndexAtOrBefore
+      ${moduleSource('replayLogic.ts', 3)}
       return { worldToCanvas, canvasScale, layerOffset } })()
     const ORIENT = (function(){ ${moduleSource('orientation.ts')}
       return { orientAbout, turnsOf } })()

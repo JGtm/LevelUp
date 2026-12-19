@@ -11,7 +11,10 @@ package wire
 
 import (
 	"context"
+	"log/slog"
+	"time"
 
+	"levelup/go-api/internal/notifications"
 	"levelup/go-api/internal/port"
 )
 
@@ -21,19 +24,55 @@ type postSyncRunnerAdapter struct {
 	reg *ServiceRegistry
 }
 
-// BeforeSync délègue à BuildPostSyncDeltaHook(reg) qui capture le snapshot
-// before via ServiceRegistry.resolve(slug) puis retourne la closure after.
+// BeforeSync ouvre la portée de notifications du joueur (plafond par synchronisation, voir
+// notifications/budget.go), puis reprend l'état d'avant gardé par un report (post_sync_pending.go) ou, à
+// défaut, délègue à BuildPostSyncDeltaHook(reg) qui capture le snapshot before via
+// ServiceRegistry.resolve(slug) et retourne la closure after. Le finalizer rendu ferme la portée, qui écrit
+// alors les notifications retenues : après les deltas sur un succès, seul sur un report
+// (port.DeltasDeferred) ou un échec (port.SyncFailed).
 func (a *postSyncRunnerAdapter) BeforeSync(ctx context.Context, slug string) port.PostSyncFinalizer {
-	// On recrée la closure à chaque appel pour capturer correctement la
-	// snapshot par invocation (state machine du hook = capture+emit).
-	hook := BuildPostSyncDeltaHook(a.reg)
-	after := hook(ctx, slug)
-	if after == nil {
-		return nil
+	end := a.openNotificationScope(ctx, slug)
+	key := pendingKey(ctx, slug)
+	now := time.Now()
+	pb, reused := a.reg.postSyncPending.take(ctx, key, now)
+	if !reused {
+		// On recrée la closure à chaque appel pour capturer correctement la
+		// snapshot par invocation (state machine du hook = capture+emit).
+		after := BuildPostSyncDeltaHook(a.reg)(ctx, slug)
+		if after == nil {
+			end(ctx)
+			return nil
+		}
+		pb = pendingBefore{after: after, at: now}
 	}
-	// after est de type func(ctx context.Context) — compatible avec
-	// port.PostSyncFinalizer par signature.
-	return port.PostSyncFinalizer(after)
+	return deferringFinalizer(&a.reg.postSyncPending, key, end, pb, reused)
+}
+
+// closingFinalizer compose le finalizer : after (deltas, progression, notifications) ne tourne que sur un
+// succès ; end (fermeture de la portée de notifications) tourne toujours, y compris si after panique.
+func closingFinalizer(end func(context.Context), after func(context.Context)) port.PostSyncFinalizer {
+	return func(fctx context.Context) {
+		defer end(fctx)
+		if port.SyncFailed(fctx) {
+			return
+		}
+		after(fctx)
+	}
+}
+
+// openNotificationScope ouvre la portée de notifications du joueur ; sans émetteur, la fermeture est sans effet.
+func (a *postSyncRunnerAdapter) openNotificationScope(ctx context.Context, slug string) func(context.Context) {
+	pdb, err := a.reg.resolve(ctx, slug)
+	if err != nil {
+		slog.WarnContext(ctx, "post_sync: portée de notifications non ouverte", "slug", slug, "err", err)
+		return func(context.Context) {}
+	}
+	em, err := a.reg.NotificationsEmitter(ctx, slug)
+	if err != nil {
+		slog.WarnContext(ctx, "post_sync: émetteur indisponible pour la portée", "slug", slug, "err", err)
+		return func(context.Context) {}
+	}
+	return notifications.OpenSyncScope(ctx, em, parcoursScope(pdb.TitleSlug, slug))
 }
 
 // NewPostSyncRunner construit un port.PostSyncRunner depuis un ServiceRegistry.

@@ -7,7 +7,7 @@
   ],
   "image": "525451ca-0bfa-4b5c-8a0f-29524e0f2834.webp",
   "source": "cmd/mapfond-build (internal/himap, triangles du maillage de rendu)",
-  "generatedAt": "2026-11-14T00:37:03.9831546Z",
+  "generatedAt": "2026-11-30T17:15:21.7411209Z",
   "style": "encre",
   "calibration": {
     "metersPerPixel": 0.04581888755162557,
@@ -30,16 +30,177 @@
     "boundaryCellsCleared": 0,
     "waterVolumes": 0,
     "waterCells": 0,
-    "coveredShare": 0.6530110055105754,
+    "coveredShare": 0.6536053343621131,
     "covered": true,
-    "cellsSubstituted": 191674,
-    "cellsAssumedFloor": 50210,
+    "cellsSubstituted": 191680,
+    "cellsAssumedFloor": 50075,
     "forgeObjects": 5522,
     "forgeObjectsDrawn": 5464,
     "forgeObjectsWithoutModel": 35,
     "forgeDeathVolumes": 23
   },
   "planImage": "525451ca-0bfa-4b5c-8a0f-29524e0f2834.plan.webp",
+  "reliefImage": "525451ca-0bfa-4b5c-8a0f-29524e0f2834.relief.webp",
+  "reliefData": "525451ca-0bfa-4b5c-8a0f-29524e0f2834.relief.json.gz",
+  "vue3d": {
+    "image": "525451ca-0bfa-4b5c-8a0f-29524e0f2834.vue3d.webp",
+    "calibration": {
+      "metersPerPixel": 0.04581888755162557,
+      "originX": -18.078991758028668,
+      "originY": 50.34377880096434,
+      "widthPx": 789,
+      "heightPx": 1555
+    }
+  },
+  "spawns": [
+    {
+      "x": -6.355,
+      "y": -2.746,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": -6.355,
+      "y": -2.254,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": -6.355,
+      "y": -1.779,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": 6.307,
+      "y": -1.765,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": 6.307,
+      "y": -2.257,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": -6.308,
+      "y": 31.084,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": -6.308,
+      "y": 31.595,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": -6.308,
+      "y": 32.111,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": -6.281,
+      "y": 34.696,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": -6.281,
+      "y": 35.208,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": -6.281,
+      "y": 35.723,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": 6.344,
+      "y": 34.669,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": 6.265,
+      "y": 31.071,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": 6.265,
+      "y": 31.586,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": 6.265,
+      "y": 32.098,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": -6.34,
+      "y": -6.372,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": -6.34,
+      "y": -5.88,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": -6.34,
+      "y": -5.404,
+      "z": 129.9,
+      "h": 0
+    },
+    {
+      "x": 6.307,
+      "y": -2.732,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": 6.306,
+      "y": -5.391,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": 6.306,
+      "y": -5.875,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": 6.306,
+      "y": -6.358,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": 6.344,
+      "y": 35.184,
+      "z": 129.9,
+      "h": 180
+    },
+    {
+      "x": 6.344,
+      "y": 35.696,
+      "z": 129.9,
+      "h": 180
+    }
+  ],
+  "planModes": {
+    "degradation": "plan par mode : aucun fermant etiquete par mode, plan commun seul"
+  },
   "plan": {
     "source": "navmesh.blob",
     "vertices": 1285,

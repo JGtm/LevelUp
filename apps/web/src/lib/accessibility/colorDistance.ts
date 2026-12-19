@@ -26,6 +26,13 @@ const toSrgb = (v: number): number => {
   return Math.max(0, Math.min(255, Math.round(c * 255)))
 }
 
+/** sRGB (hex #RRGGBB) → RGB linéaire, chaque canal de 0 à 1 (noir quand la couleur n'est pas un hex lisible). */
+export function hexToLinearRgb(hex: string): readonly [number, number, number] {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return [0, 0, 0]
+  const [r, g, b] = parseHex(hex).map(toLinear)
+  return [r, g, b]
+}
+
 /** sRGB (hex #RRGGBB) → OKLab. */
 export function oklab(hex: string): [number, number, number] {
   const [r, g, b] = parseHex(hex).map(toLinear)

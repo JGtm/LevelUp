@@ -190,17 +190,20 @@ export function buildValueGrid(input: ValueGridInput): ValueGridModel {
   const projected = columns.map((col, colIndex) => {
     let max = 0
     let sum = 0
+    let measured = 0
     for (let r = 0; r < rows.length; r += 1) {
       const v = value(r, colIndex)
       if (v == null) continue
       sum += v
+      measured += 1
       if (v > max) max = v
     }
     const bound = valueGridBound(max)
     return {
       key: col.key,
       label: col.label,
-      totalText: col.showTotal ? format(sum, colIndex) : null,
+      // Un total sans aucune valeur mesurée serait un « 0 » inventé : le pied reste vide.
+      totalText: col.showTotal && measured > 0 ? format(sum, colIndex) : null,
       bound,
       axis: [
         format(0, colIndex),

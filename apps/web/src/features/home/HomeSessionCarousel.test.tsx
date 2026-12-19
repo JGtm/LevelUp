@@ -6,6 +6,7 @@
  */
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render-utils'
 import type { SessionSummaryItem } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -133,5 +134,46 @@ describe('HomeSessionCarousel', () => {
     expect(screen.queryByText(/Durée de la session/)).not.toBeInTheDocument()
     // aria de navigation EN.
     expect(screen.getByRole('button', { name: /View session details/i })).toBeInTheDocument()
+  })
+})
+
+describe('HomeSessionCarousel — carte cliquable sans bouton dans un bouton', () => {
+  const afficher = (onNavigate = vi.fn()) =>
+    renderWithProviders(
+      <HomeSessionCarousel
+        sessions={[makeSession()]}
+        idx={0}
+        onIdxChange={() => {}}
+        variant="solo"
+        playerSlug="p"
+        onNavigate={onNavigate}
+      />,
+    )
+
+  it('aucun bouton n’est imbriqué dans un autre (HTML valide, l’infobulle (i) est sœur de la carte)', () => {
+    const { container } = afficher()
+    expect(container.querySelectorAll('button button')).toHaveLength(0)
+    // L'infobulle de la session existe bien, et la carte aussi.
+    expect(screen.getByRole('button', { name: /informations/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Voir le détail de la session/i })).toBeInTheDocument()
+  })
+
+  it('la carte s’ouvre au clavier (Entrée et Espace) comme à la souris', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    afficher(onNavigate)
+    const carte = screen.getByRole('button', { name: /Voir le détail de la session/i })
+    carte.focus()
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+    expect(onNavigate).toHaveBeenCalledTimes(2)
+    await user.click(carte)
+    expect(onNavigate).toHaveBeenCalledTimes(3)
+  })
+
+  it('le contenu de la carte ne capte pas le clic : il tombe sur la carte', () => {
+    const { container } = afficher()
+    const contenu = container.querySelector('[data-testid="session-card-content"]')
+    expect(contenu?.className).toContain('pointer-events-none')
   })
 })

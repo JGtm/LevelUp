@@ -2,7 +2,7 @@
 name = "levelup-desktop"
 # Meme numero que `version` de tauri.conf.json (A9) : c'est ce fichier-la qui fait foi, la
 # verification d'egalite avec le tag git est une etape de release.yml (lot L17).
-version = "8.2.3"
+version = "8.3.1"
 description = "Coquille Tauri de LevelUp : fenetre, mise a jour et installeur, aucune logique metier (ADR 0045 D-18)."
 authors = ["Guillaume Sitbon"]
 license = "AGPL-3.0-or-later"
@@ -57,9 +57,9 @@ winreg = "0.56"
 tauri = { version = "2", features = ["test"] }
 
 [profile.release]
-# Binaire plus petit : la coquille ne calcule rien, elle attend.
+# Binaire plus petit : la coquille ne calcule rien, elle attend. Pas d'optimisation du programme
+# entier (lto, codegen-units = 1) : elle ne gagne qu'un peu de taille et rend chaque compilation
+# de la coquille tres longue.
 opt-level = "s"
-lto = true
-codegen-units = 1
 panic = "abort"
 strip = true

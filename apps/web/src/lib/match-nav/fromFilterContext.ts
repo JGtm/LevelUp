@@ -17,6 +17,7 @@
  * Multi-titres : ce helper est neutre — il transmet tel quel les valeurs
  * (le backend ignore silencieusement mode_category inconnu côté title).
  */
+import { dayEndUtc, dayStartUtc } from '@/lib/api/periodWire'
 import type { FilterContextInput } from '@/lib/api/types'
 import { labelsFor, type MatchFilterLabels, type MatchNavFilterSpec } from './navContext'
 
@@ -54,12 +55,12 @@ export function filterContextToMatchFilterSpec(
     if (labels) spec.mode_labels = labels
   }
 
-  // Period dates : on suppose YYYY-MM-DD côté store, on rajoute T00:00:00Z / T23:59:59Z
+  // Period dates : YYYY-MM-DD côté store, converti en début / fin de journée UTC.
   if (ctx.period?.start_date) {
-    spec.date_from = appendTime(ctx.period.start_date, '00:00:00')
+    spec.date_from = dayStartUtc(ctx.period.start_date)
   }
   if (ctx.period?.end_date) {
-    spec.date_to = appendTime(ctx.period.end_date, '23:59:59')
+    spec.date_to = dayEndUtc(ctx.period.end_date)
   }
 
   // Sessions : on prend le label dominant si pickedSession unique
@@ -84,12 +85,6 @@ export function filterContextToMatchFilterSpec(
     return null
   }
   return spec
-}
-
-function appendTime(date: string, time: string): string {
-  // Si la string contient déjà un T (ISO complet), on retourne tel quel.
-  if (date.includes('T')) return date
-  return `${date}T${time}Z`
 }
 
 function pickFirstSessionLabel(ctx: FilterContextInput): string | null {

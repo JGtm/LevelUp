@@ -1,0 +1,357 @@
+# Onglet Parcours de la section Ascension : note et événements sur 12 mois, prestige, défis du jeu,
+# journal, records, activité et séries, prochains jalons. Format ICU MessageFormat. Régénérer via :
+#   node apps/web/scripts/build_i18n_manifests.mjs
+
+# ─── États de la page ────────────────────────────────────────────────────────
+
+[ascension_parcours.state.loading]
+fr = "Chargement…"
+en = "Loading…"
+
+[ascension_parcours.state.error_title]
+fr = "Le parcours n'a pas pu être chargé"
+en = "The journey could not be loaded"
+
+[ascension_parcours.state.error_description]
+fr = "Réessayer dans quelques instants."
+en = "Try again in a few moments."
+
+[ascension_parcours.state.no_player]
+fr = "Aucun joueur sélectionné."
+en = "No player selected."
+
+# ─── Note et événements sur 12 mois ──────────────────────────────────────────
+
+[ascension_parcours.rating.title]
+fr = "Note et événements sur 12 mois"
+en = "Rating and events over 12 months"
+
+[ascension_parcours.rating.info]
+fr = "La courbe est la note LUSR. Chaque point marqué est un événement du parcours ; le survol donne le détail."
+en = "The curve is the LUSR rating. Each marked point is a journey event; hovering gives the detail."
+
+[ascension_parcours.rating.empty_title]
+fr = "Aucune note sur 12 mois"
+en = "No rating over 12 months"
+
+[ascension_parcours.rating.empty_description]
+fr = "La courbe se trace dès que la note est calculée."
+en = "The curve is drawn once the rating is computed."
+
+[ascension_parcours.rating.legend_line]
+fr = "Note LUSR"
+en = "LUSR rating"
+
+[ascension_parcours.rating.tooltip_value]
+fr = "{date} : {value}"
+en = "{date}: {value}"
+
+# ─── Prestige ────────────────────────────────────────────────────────────────
+
+[ascension_parcours.prestige.title]
+fr = "Prestige"
+en = "Prestige"
+
+[ascension_parcours.prestige.info]
+fr = "Les points de prestige récompensent les objectifs et les arcs réussis. Plus un objectif est dur, plus il rapporte. Une série en cours ajoute un bonus aux points des objectifs, des arcs et des objectifs d'escouade réussis, tant qu'elle tient."
+en = "Prestige points reward completed objectives and arcs. The harder an objective, the more it pays. A running streak adds a bonus to the points of completed objectives, arcs and squad objectives while it lasts."
+
+[ascension_parcours.prestige.level]
+fr = "Niveau"
+en = "Level"
+
+[ascension_parcours.prestige.points]
+fr = "Points"
+en = "Points"
+
+[ascension_parcours.prestige.next]
+fr = "Prochain niveau"
+en = "Next level"
+
+[ascension_parcours.prestige.next_at]
+fr = "à {threshold}"
+en = "at {threshold}"
+
+[ascension_parcours.prestige.max]
+fr = "Niveau maximal"
+en = "Maximum level"
+
+[ascension_parcours.prestige.bonus]
+fr = "Bonus de série ×{bonus}"
+en = "Streak bonus ×{bonus}"
+
+[ascension_parcours.prestige.bar_tip]
+fr = "{points} points sur les {threshold} du prochain niveau"
+en = "{points} points out of the {threshold} for the next level"
+
+[ascension_parcours.prestige.disabled_title]
+fr = "Prestige désactivé"
+en = "Prestige disabled"
+
+[ascension_parcours.prestige.disabled_description]
+fr = "Ce titre ne compte pas de points de prestige."
+en = "This title does not count prestige points."
+
+[ascension_parcours.prestige.legend_objectives]
+fr = "Objectifs"
+en = "Objectives"
+
+[ascension_parcours.prestige.legend_arcs]
+fr = "Arcs"
+en = "Arcs"
+
+[ascension_parcours.prestige.legend_streak]
+fr = "Bonus de série"
+en = "Streak bonus"
+
+[ascension_parcours.prestige.legend_other]
+fr = "Autres sources"
+en = "Other sources"
+
+[ascension_parcours.prestige.weekly_total]
+fr = "Semaine du {week} : {total, plural, =1 {1 point} other {# points}}"
+en = "Week of {week}: {total, plural, =1 {1 point} other {# points}}"
+
+[ascension_parcours.prestige.weekly_empty_title]
+fr = "Aucun point gagné sur 12 semaines"
+en = "No points earned over 12 weeks"
+
+[ascension_parcours.prestige.weekly_empty_description]
+fr = "Les points apparaissent dès qu'un objectif ou un arc est réussi."
+en = "Points appear as soon as an objective or an arc is completed."
+
+# ─── Prestige des amis ───────────────────────────────────────────────────────
+
+[ascension_parcours.friends.title]
+fr = "Prestige des amis"
+en = "Friends' prestige"
+
+[ascension_parcours.friends.info]
+fr = "Total des points de prestige de chaque ami suivi, comparé au joueur."
+en = "Total prestige points of each tracked friend, compared with the player."
+
+[ascension_parcours.friends.legend]
+fr = "Points de prestige"
+en = "Prestige points"
+
+[ascension_parcours.friends.legend_levels]
+fr = "Seuils de niveaux"
+en = "Level thresholds"
+
+[ascension_parcours.friends.tip]
+fr = "{gamertag} : {points} points de prestige"
+en = "{gamertag}: {points} prestige points"
+
+[ascension_parcours.friends.empty_title]
+fr = "Aucun ami suivi"
+en = "No tracked friend"
+
+[ascension_parcours.friends.empty_description]
+fr = "Les amis suivis apparaissent ici avec leurs points."
+en = "Tracked friends appear here with their points."
+
+# ─── Défis du jeu ────────────────────────────────────────────────────────────
+
+[ascension_parcours.game.title]
+fr = "Défis du jeu"
+en = "Game challenges"
+
+[ascension_parcours.game.info]
+fr = "Défis officiels de Halo terminés par semaine, avec l'XP gagnée en courbe sur l'axe de droite. Chaque défi terminé figure aussi dans le journal."
+en = "Official Halo challenges completed per week, with the XP earned as a line on the right axis. Each completed challenge also appears in the journal."
+
+[ascension_parcours.game.total_xp]
+fr = "XP gagnée"
+en = "XP earned"
+
+[ascension_parcours.game.total_challenges]
+fr = "Défis terminés"
+en = "Challenges completed"
+
+[ascension_parcours.game.legend_completed]
+fr = "Défis terminés"
+en = "Challenges completed"
+
+[ascension_parcours.game.legend_xp]
+fr = "XP"
+en = "XP"
+
+[ascension_parcours.game.week_tip]
+fr = "Semaine du {week}"
+en = "Week of {week}"
+
+[ascension_parcours.game.completed_tip]
+fr = "{n, plural, =0 {Aucun défi terminé} =1 {1 défi terminé} other {# défis terminés}}"
+en = "{n, plural, =0 {No challenge completed} =1 {1 challenge completed} other {# challenges completed}}"
+
+[ascension_parcours.game.xp_tip]
+fr = "{xp} XP"
+en = "{xp} XP"
+
+[ascension_parcours.game.empty_title]
+fr = "Aucun défi du jeu terminé"
+en = "No game challenge completed"
+
+[ascension_parcours.game.empty_description]
+fr = "Les défis terminés sur 12 semaines apparaissent ici."
+en = "Challenges completed over 12 weeks appear here."
+
+# ─── Journal ─────────────────────────────────────────────────────────────────
+
+[ascension_parcours.journal.title]
+fr = "Journal du parcours"
+en = "Journey log"
+
+[ascension_parcours.journal.info]
+fr = "Tous les événements au même endroit : objectifs réussis ou expirés, arcs, records, jalons, séries, paliers, caps clos et défis du jeu. Une notification ouvre directement sa ligne."
+en = "All events in one place: completed or expired objectives, arcs, records, milestones, streaks, tiers, closed focuses and game challenges. A notification opens its row directly."
+
+[ascension_parcours.journal.filter_label]
+fr = "Genre d'événement"
+en = "Event kind"
+
+[ascension_parcours.journal.filter_all]
+fr = "Tout"
+en = "All"
+
+[ascension_parcours.journal.kind_objectif]
+fr = "Objectifs"
+en = "Objectives"
+
+[ascension_parcours.journal.kind_arc]
+fr = "Arcs"
+en = "Arcs"
+
+[ascension_parcours.journal.kind_record]
+fr = "Records"
+en = "Records"
+
+[ascension_parcours.journal.kind_jalon]
+fr = "Jalons"
+en = "Milestones"
+
+[ascension_parcours.journal.kind_serie]
+fr = "Séries"
+en = "Streaks"
+
+[ascension_parcours.journal.kind_palier]
+fr = "Paliers"
+en = "Tiers"
+
+[ascension_parcours.journal.kind_defi]
+fr = "Défis du jeu"
+en = "Game challenges"
+
+[ascension_parcours.journal.kind_niveau]
+fr = "Niveaux de prestige"
+en = "Prestige levels"
+
+[ascension_parcours.journal.kind_cap]
+fr = "Caps"
+en = "Focuses"
+
+[ascension_parcours.journal.empty_title]
+fr = "Aucun événement"
+en = "No event"
+
+[ascension_parcours.journal.empty_description]
+fr = "Les événements du parcours apparaissent ici au fil des matchs."
+en = "Journey events appear here as matches are played."
+
+[ascension_parcours.journal.empty_filtered_description]
+fr = "Aucun événement de ce genre sur la période."
+en = "No event of this kind in the period."
+
+[ascension_parcours.journal.more]
+fr = "Afficher plus"
+en = "Show more"
+
+# ─── Records ─────────────────────────────────────────────────────────────────
+
+[ascension_parcours.records.title]
+fr = "Records"
+en = "Records"
+
+[ascension_parcours.records.info]
+fr = "Pour chaque mesure : le meilleur match des 90 derniers jours face au record de carrière."
+en = "For each measure: the best match of the last 90 days against the career record."
+
+[ascension_parcours.records.legend_recent]
+fr = "Meilleur match des 90 jours"
+en = "Best match of the last 90 days"
+
+[ascension_parcours.records.legend_career]
+fr = "Record de carrière"
+en = "Career record"
+
+[ascension_parcours.records.tip]
+fr = "{label} : meilleur des 90 jours {recent}, record de carrière {career}"
+en = "{label}: best of the last 90 days {recent}, career record {career}"
+
+[ascension_parcours.records.none]
+fr = "aucun"
+en = "none"
+
+[ascension_parcours.records.empty_title]
+fr = "Aucun record"
+en = "No record"
+
+[ascension_parcours.records.empty_description]
+fr = "Les records s'enregistrent au fil des matchs."
+en = "Records are recorded as matches are played."
+
+# ─── Activité et séries ──────────────────────────────────────────────────────
+
+[ascension_parcours.activity.title]
+fr = "Activité et séries"
+en = "Activity and streaks"
+
+[ascension_parcours.activity.info]
+fr = "Une case par jour sur 13 semaines. Les séries sont listées sous le calendrier : une série interrompue s'arrête au jour sans match et son bonus de points repart de zéro."
+en = "One square per day over 13 weeks. Streaks are listed under the calendar: an interrupted streak stops on the day without a match and its points bonus restarts from zero."
+
+[ascension_parcours.activity.streak_active]
+fr = "Série en cours"
+en = "Current streak"
+
+[ascension_parcours.activity.streak_paused]
+fr = "Série en pause"
+en = "Paused streak"
+
+[ascension_parcours.activity.streak_broken]
+fr = "Interrompue le {date}"
+en = "Interrupted on {date}"
+
+[ascension_parcours.activity.streak_broken_undated]
+fr = "Interrompue"
+en = "Interrupted"
+
+[ascension_parcours.activity.streak_range]
+fr = "{from} au {to}"
+en = "{from} to {to}"
+
+[ascension_parcours.activity.no_streak]
+fr = "Aucune série sur la période."
+en = "No streak in the period."
+
+# ─── Prochains jalons ────────────────────────────────────────────────────────
+
+[ascension_parcours.milestones.title]
+fr = "Prochains jalons"
+en = "Next milestones"
+
+[ascension_parcours.milestones.info]
+fr = "Seuls les jalons les plus proches sont montrés. Les jalons déjà obtenus sont dans le journal."
+en = "Only the closest milestones are shown. Milestones already earned are in the journal."
+
+[ascension_parcours.milestones.progress]
+fr = "{value} sur {threshold}"
+en = "{value} of {threshold}"
+
+[ascension_parcours.milestones.empty_title]
+fr = "Aucun jalon à venir"
+en = "No upcoming milestone"
+
+[ascension_parcours.milestones.empty_description]
+fr = "Les prochains jalons apparaissent dès qu'une mesure s'en approche."
+en = "Upcoming milestones appear once a measure gets close."

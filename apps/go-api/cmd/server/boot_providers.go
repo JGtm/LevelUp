@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"levelup/go-api/internal/analysis"
@@ -17,6 +18,7 @@ import (
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/halo_infinite/haloadapter"
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/persist"
@@ -30,6 +32,7 @@ import (
 	"levelup/go-api/internal/playerresolve"
 	"levelup/go-api/internal/service"
 	syncpkg "levelup/go-api/internal/sync"
+	"levelup/go-api/internal/sync/kickoff"
 )
 
 // bootOpenDatabases ouvre la lecture partagée et la base metadata, résout la saison CSR
@@ -190,6 +193,7 @@ func bootBuildServices(st *bootState) {
 	reauthStore := auth.NewMultiUserTokenStore(cfg.WatcherTokensDir())
 	bootSvc = bootSvc.WithReauthChecker(reauthStore.IsReauthRequired).
 		WithPoolSharingResolver(reauthStore.PoolSharingState)
+	bootSvc = bootSvc.WithReplayArtifactTitleCheck(replayArtifactTitleCheck(cfg.Roots().Resources))
 	st.bootRepo, st.bootSvc, st.us, st.groupStore, st.friendStore = bootRepo, bootSvc, us, groupStore, friendStore
 }
 
@@ -216,7 +220,9 @@ func initSettingsAndAuth(st *bootState) {
 	settingsStore := settings.NewStore(cfg.AppSettingsPath).
 		WithEnforcedDefaults(authz.Enforced(cfg.DemoMode, cfg.AuthMode)).
 		WithSystemDefaults(cfg.SystemLocale).
-		WithAutoSyncDefault(cfg.Capabilities.AutoSyncByDefault)
+		WithAutoSyncDefault(cfg.Capabilities.AutoSyncByDefault).
+		WithPresenceWatchDefault(cfg.Capabilities.PresenceWatchByDefault).
+		WithArchiveFilmsDefault(cfg.Capabilities.ArchiveFilmsByDefault)
 	// Propage le réglage global "rendement sans assistances" au package analysis
 	// dès le boot (sinon le défaut false s'applique jusqu'au premier PATCH).
 	if s, lerr := settingsStore.Load(); lerr == nil {
@@ -251,6 +257,10 @@ func openPersistQueue(st *bootState) {
 	// mid-persist (le batch est journalisé sur disque AVANT le push channel).
 	// Cycle de vie : créée 1× au boot, drainée + fermée à shutdown via
 	// autoBatchQueue.Drain() + Close() AVANT duckdb.CloseAll() (ordre critique).
+	// Les coups d'envoi résolus se comptent à l'insertion réelle du registre, quel que soit le chemin
+	// d'écriture (file, direct, import) : le crochet est posé ici, avant la première écriture.
+	kickoff.InstallCounters()
+
 	var autoBatchQueue *persist.BatchQueue
 	if !boot.isCut(stepPersistQueue) && cfg.PersistBatchAsync {
 		walDir := pr.WALDir()
@@ -391,4 +401,28 @@ func resolveXUIDForRotation(ctx context.Context, cfg *config.AppConfig, store *a
 		players = nil
 	}
 	return capturecli.ResolveXUIDForRotation(ctx, store, players, gamertag)
+}
+
+// replayArtifactTitleCheck rend le prédicat « ce titre déclare la capacité `film.replay_artifact` », mémoïsé par titre
+// (games.LoadCapabilityMap relit les fichiers de mappings à chaque appel, et /bootstrap l'appelle à chaque requête).
+// Une configuration de titre illisible se journalise UNE fois par titre et rend faux ; l'échec est mémorisé comme
+// une réponse (les fichiers de mappings sont livrés avec l'application : une réparation passe par un redémarrage),
+// sans quoi chaque requête de /bootstrap relirait les fichiers et rejournaliserait l'avertissement.
+func replayArtifactTitleCheck(resourcesRoot string) func(titleSlug string) bool {
+	var memo sync.Map
+	return func(titleSlug string) bool {
+		if v, ok := memo.Load(titleSlug); ok {
+			return v.(bool)
+		}
+		has := false
+		caps, err := games.LoadCapabilityMap(resourcesRoot, titleSlug)
+		if err != nil {
+			slog.WarnContext(context.Background(), "bootstrap: capacités du titre illisibles, génération de rejeu indisponible",
+				"titleSlug", titleSlug, "err", err)
+		} else {
+			has = caps.Has(games.CapFilmReplayArtifact)
+		}
+		memo.Store(titleSlug, has)
+		return has
+	}
 }

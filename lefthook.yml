@@ -21,9 +21,12 @@
 # contiennent que des tokens simples + le template {staged_files}.
 #
 # GRANULARITÉ DES STAGES :
-#   - pre-commit = checks RAPIDES et LOCAUX (fichiers stagés uniquement) :
-#     gofmt sur les fichiers stagés, marqueurs de conflit. Ne doit JAMAIS
-#     bloquer un commit sur de la dette située ailleurs dans l'arbre.
+#   - pre-commit = checks RAPIDES et LOCAUX : gofmt sur les fichiers stagés,
+#     marqueurs de conflit et secrets du diff stagé, et go vet, qui fait
+#     EXCEPTION : il vérifie trois arbres entiers (domain, analysis,
+#     games/weapons ; go-vet.sh) et bloque un commit sur une faute de vet
+#     située hors des fichiers stagés. Hors go vet, un check de pre-commit ne
+#     doit pas bloquer sur de la dette située ailleurs dans l'arbre.
 #   - pre-push = checks COÛTEUX / SCAN D'ARBRE COMPLET : linters ratchet JS
 #     (cross-feature, hardcoded-fields/colors), golangci-lint (module entier),
 #     tests Go, govulncheck, deploy dry-run. C'est ici que la dette globale
@@ -47,9 +50,10 @@ pre-commit:
         - "apps/go-api/**/*.go"
       run: bash scripts/git-hooks/lefthook/gofmt.sh {staged_files}
 
-    # go vet — informatif, non bloquant (|| true dans le script). Aveugle aux
-    # fichiers tagges //go:build cgo (CGO=0) : cette classe est gatee par le hook
-    # pre-push go-vet-cgo (bloquant) puis par la CI (job go-coverage).
+    # go vet — bloquant sur les cibles que la CI vete (domain, analysis, games/weapons ;
+    # CGO=0, script go-vet.sh). Aveugle aux fichiers tagges //go:build cgo (CGO=0) : cette
+    # classe est gatee par le hook pre-push go-vet-cgo (bloquant, module entier) puis par la
+    # CI (job go-coverage).
     go-vet:
       glob: "apps/go-api/**/*.go"
       run: bash scripts/git-hooks/lefthook/go-vet.sh

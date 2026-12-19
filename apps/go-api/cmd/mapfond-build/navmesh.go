@@ -22,6 +22,10 @@ const (
 	// maillage de navigation.
 	degradationSansMaillage = "aucun maillage de navigation dans le module any"
 
+	// degradationSansBlob : texte du bilan d'une carte Forge dont le dépôt hors ligne ne porte pas
+	// le `navmesh.blob` (`mapnav-fetch`).
+	degradationSansBlob = "aucun maillage de navigation au depot (navmesh.blob absent)"
+
 	// millimetre : le plan est publié au millimètre (voir aretesAuMillimetre).
 	millimetre = 1000.0
 )
@@ -29,15 +33,7 @@ const (
 // sansNavmeshDe dit si cette carte cuit sans s'appuyer sur son maillage de navigation (ni
 // référence, ni rognage). Journalisé. Le maillage reste chargé : le plan des murs n'en dépend pas.
 func (e *environnement) sansNavmeshDe(cle string) bool {
-	if e.reglages == nil {
-		return false
-	}
-	c, ok := e.reglages.Cartes[cle]
-	if !ok || !c.SansNavmesh {
-		return false
-	}
-	slog.Info("mapfond: maillage de navigation desarme pour cette carte", "carte", cle, "gateLe", c.GateLe)
-	return true
+	return valeurDe(e, cle, levierSansNavmesh)
 }
 
 // optionsNavmeshNatif rend ce qu'une carte native fait de son maillage : rognage à la marge par
@@ -55,9 +51,9 @@ func (e *environnement) optionsNavmeshNatif(cle string, m *hinavmesh.Maillage) h
 		Maillage:   m,
 		Rogne:      rogne,
 		Mode:       d.Mode,
-		Marge:      e.margeNavmeshDe(cle),
-		Tolerance:  e.toleranceNavmeshDe(cle),
-		NiveauHaut: e.maillageNiveauHautDe(cle),
+		Marge:      valeurDe(e, cle, levierMargeNavmesh),
+		Tolerance:  valeurDe(e, cle, levierToleranceNavmesh),
+		NiveauHaut: valeurDe(e, cle, levierMaillageNiveauHaut),
 	}
 }
 
@@ -70,9 +66,9 @@ func (e *environnement) optionsNavmeshForge(cle string, m *hinavmesh.Maillage) h
 		Maillage:   m,
 		Rogne:      d.Rogne || e.rogneAuNavmeshDe(cle),
 		Mode:       d.Mode,
-		Marge:      e.margeNavmeshDe(cle),
-		Tolerance:  e.toleranceNavmeshDe(cle),
-		NiveauHaut: e.maillageNiveauHautDe(cle),
+		Marge:      valeurDe(e, cle, levierMargeNavmesh),
+		Tolerance:  valeurDe(e, cle, levierToleranceNavmesh),
+		NiveauHaut: valeurDe(e, cle, levierMaillageNiveauHaut),
 	}
 }
 
@@ -80,17 +76,21 @@ func (e *environnement) optionsNavmeshForge(cle string, m *hinavmesh.Maillage) h
 // il sert alors au seul plan des murs. Rend nil, sans erreur, quand la carte n'en a pas ; la
 // dégradation à publier est alors rendue à part. Une lecture qui échoue est une erreur : la carte
 // serait cuite sans un maillage qu'elle a.
-func (e *environnement) maillageNatif(ctx context.Context, cle string) (m *hinavmesh.Maillage, degradation string, err error) {
-	m, bilan, err := himap.ChargeMaillageNatif(ctx, e.racineJeu, cle)
+//
+// Une carte dont la géométrie vit dans un module partagé (levier `moduleGeometrie`, Live Fire) a son
+// maillage dans le module `any` homonyme de ce module partagé : la brique l'y cherche, avec les ancres
+// de la carte pour départager les arènes. Toute autre carte lit son module `any`, inchangé.
+func (e *environnement) maillageNatif(ctx context.Context, c cible) (m *hinavmesh.Maillage, degradation string, err error) {
+	m, bilan, err := himap.ChargeMaillageNatifGeometriePartagee(ctx, e.racineJeu, c.cle, e.moduleGeometrieDe(c.cle), c.ancres)
 	if errors.Is(err, himap.ErrSansMaillage) {
-		slog.InfoContext(ctx, "mapfond: carte sans maillage de navigation, cuite comme avant", "carte", cle)
+		slog.InfoContext(ctx, "mapfond: carte sans maillage de navigation, cuite comme avant", "carte", c.cle)
 		return nil, degradationSansMaillage, nil
 	}
 	if err != nil {
 		return nil, "", err
 	}
-	slog.InfoContext(ctx, "mapfond: maillage de navigation charge", "carte", cle,
+	slog.InfoContext(ctx, "mapfond: maillage de navigation charge", "carte", c.cle,
 		"ressource", bilan.Ressource, "octets", bilan.Octets,
 		"secondaires", bilan.Secondaires, "illisibles", bilan.Illisibles)
-	return m, "", nil
+	return e.sansZonesHorsJeu(c.cle, m), "", nil
 }

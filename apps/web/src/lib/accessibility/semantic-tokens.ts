@@ -42,6 +42,12 @@ export type SemanticToken =
   // direction à porter. Aucune palette n'a de raison de lui donner une teinte.
   | 'zone-neutral'
 
+  // ── Rôle « ni MVP ni LVP » (1) ─────────────────────────────────────────────
+  // Troisième couleur des graphes de rôles : MVP prend `outcome-win`, LVP `outcome-loss`, le reste
+  // du temps prend ce gris. Jeton à part de `zone-neutral` (autre rôle : objectif sans camp). Une
+  // valeur par palette, la même dans les deux thèmes ; garde-rail : roleNoneToken.test.ts.
+  | 'role-none'
+
   // ── Statuts UI (4) ─────────────────────────────────────────────────────────
   | 'success'
   | 'warning'
@@ -89,13 +95,23 @@ export type SemanticToken =
   // l'utilisateur (PLAN_COULEURS_STATS_COMBAT_2026-09-17) et verrouillées par
   // combatStatTokens.test.ts. RÈGLE : une couleur qui dit « frag / mort / assistance »
   // passe par ces jetons ; une couleur d'équipe, de joueur ou d'issue reste la sienne.
-  // La PART de dégâts d'une assistance se dit en tons (opacités 35 / 65 / 100 %) de la
-  // couleur du sens, jamais par une autre teinte.
+  // La PART de dégâts d'une assistance se dit en tons de la couleur du sens (trois
+  // clarté OKLCH du jeton, calculées par `tokenTone`, jamais des opacités), jamais par une
+  // autre teinte.
   | 'stat-kills'
   | 'stat-deaths'
   | 'stat-assists'
   | 'assist-received'
   | 'assist-given'
+
+  // ── Précision (3) — barre des tirs du bloc « Précision » ──────────────────
+  // `precision-head` : touches à la tête (rose) ; `precision-body` : touches au corps, ou toutes les
+  // touches d'un titre sans zones (bleu) ; `precision-unknown` : touches dont la
+  // zone est inconnue (gris). Le manqué est la piste (`bg-muted`), pas un jeton. Garde-fou :
+  // precisionTokens.test.ts (3:1 sur la carte et la piste des deux thèmes, séparation sous daltonisme).
+  | 'precision-head'
+  | 'precision-body'
+  | 'precision-unknown'
 
   // ── Rareté (1) — accent "légendaire", réutilisable hors Battlepass ─────────
   // PAS un doublon de `rarity.ts` (qui reste la SEULE source des 5 teintes de
@@ -105,6 +121,12 @@ export type SemanticToken =
   // rare et précieux, pas un item du Battlepass). Un seul token, pas cinq : les
   // autres paliers de rareté n'ont pas d'usage hors Battlepass à ce jour.
   | 'legendary'
+
+  // ── Repère « rejeu 3D » des listes (2) — pastille ambre posée dans la colonne « Rejeu » ──
+  // `replay-3d` est le fond de la pastille, `replay-3d-text` le texte posé dessus (même couple que les
+  // badges narratifs). Dit « le rejeu 3D de ce match est prêt » : jamais une gravité (`warning`).
+  | 'replay-3d'
+  | 'replay-3d-text'
 
   // ── Extrême rare (1) — le sommet d'une rampe d'intensité ──────────────────
   // Accent VIOLET pour ce qui sort de l'ordinaire par le HAUT, au-delà de la zone
@@ -194,22 +216,6 @@ export type SemanticToken =
   | 'range-role-mid'
   | 'range-role-far'
 
-  // ── Rôles d'impact (7) — « Points d'impact par soirée et par rôle » (Escouade) ──
-  // Deux RAMPES ORDINALES : `impact-gain-1..4` pour les rôles qui ajoutent des points (1 = le
-  // plus fort barème, posé contre l'axe zéro, le plus contrasté sur la carte), `impact-loss-1..3`
-  // pour ceux qui en retirent (3 = les quatre rôles à −1, qui partagent une nuance : six nuances
-  // ne tiennent pas l'écart minimal entre voisins). Le rôle se lit à la clarté et au côté de
-  // l'axe ; chaque palette prend les rampes dans ses teintes positif / négatif
-  // (`_impactRoleColors.ts`). Ce sont les seuls jetons qui changent avec le THÈME (`paletteForTheme`) — en sombre, la clarté s'inverse
-  // pour que le pas le plus fort reste le plus contrasté. Garde-fou : impactRoleTokens.test.ts.
-  | 'impact-gain-1'
-  | 'impact-gain-2'
-  | 'impact-gain-3'
-  | 'impact-gain-4'
-  | 'impact-loss-1'
-  | 'impact-loss-2'
-  | 'impact-loss-3'
-
   // ── Heatmaps (6) ──────────────────────────────────────────────────────────
   // cold/hot + divergent : rampes À CONNOTATION (win-rate, K/D → bien/mal).
   // freq-low/high : rampe NEUTRE mono-teinte pour les heatmaps de FRÉQUENCE
@@ -220,6 +226,16 @@ export type SemanticToken =
   | 'heatmap-divergent-high'
   | 'heatmap-freq-low'
   | 'heatmap-freq-high'
+
+  // ── Fond de carte « Relief » et cerne des pions (3) — rejeu 2D, Tactique, Occupation ──
+  // `map-relief-base` : la teinte de base de la rampe du fond Relief,
+  // UNE valeur par palette et la même dans les deux thèmes ; la rampe de clarté (bas sombre, haut
+  // clair) s'en tire par `reliefRamp.ts`, jamais en jetons de plus. Les deux autres sont le CERNE
+  // DEUX TONS des pions : bande sombre contre le noyau, filet clair au bord ; mêmes
+  // valeurs partout (`palettes/_mapMarkerOutline.ts`). Garde-fou : mapReliefTokens.test.ts.
+  | 'map-relief-base'
+  | 'marker-outline-band'
+  | 'marker-outline-rim'
 
   // ── Équipes (2) — couleurs configurables via les settings d'accessibilité ─
   // Correspondent aux couleurs d'outline choisies par l'utilisateur in-game.
@@ -244,7 +260,7 @@ export const ALL_TOKENS: readonly SemanticToken[] = [
   'outcome-win', 'outcome-loss', 'outcome-draw', 'outcome-dnf',
   'perf-tier-1', 'perf-tier-2', 'perf-tier-3', 'perf-tier-4', 'perf-tier-5',
   'divergent-pos', 'divergent-neutral', 'divergent-neg',
-  'zone-neutral',
+  'zone-neutral', 'role-none',
   'success', 'warning', 'info', 'destructive',
   'compare-a', 'compare-b', 'compare-c',
   'squad-player-1', 'squad-player-2', 'squad-player-3', 'squad-player-4',
@@ -252,7 +268,9 @@ export const ALL_TOKENS: readonly SemanticToken[] = [
   'chart-series-5', 'chart-series-6', 'chart-series-7', 'chart-series-8',
   'bonus',
   'stat-kills', 'stat-deaths', 'stat-assists', 'assist-received', 'assist-given',
+  'precision-head', 'precision-body', 'precision-unknown',
   'legendary',
+  'replay-3d', 'replay-3d-text',
   'extreme',
   'narrative-dominant', 'narrative-humiliation', 'narrative-remontada',
   'narrative-debacle', 'narrative-contre-remontada',
@@ -271,9 +289,8 @@ export const ALL_TOKENS: readonly SemanticToken[] = [
   'resource-powerup', 'resource-power-weapon', 'resource-vehicle', 'resource-rack',
   'objective-role-take', 'objective-role-defend', 'objective-role-hold',
   'range-role-front', 'range-role-mid', 'range-role-far',
-  'impact-gain-1', 'impact-gain-2', 'impact-gain-3', 'impact-gain-4',
-  'impact-loss-1', 'impact-loss-2', 'impact-loss-3',
   'heatmap-cold', 'heatmap-hot', 'heatmap-divergent-low', 'heatmap-divergent-high',
   'heatmap-freq-low', 'heatmap-freq-high',
+  'map-relief-base', 'marker-outline-band', 'marker-outline-rim',
   'team-ally', 'team-enemy',
 ] as const

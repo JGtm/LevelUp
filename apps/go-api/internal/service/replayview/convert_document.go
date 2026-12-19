@@ -63,7 +63,11 @@ func toReplayDocument(v replay.ReplayDocument) replaydoc.ReplayDocument {
 		KillEffects:         v.KillEffects,
 		NeutralDeaths:       sliceOf(v.NeutralDeaths, toNeutralDeath),
 		Medals:              sliceOf(v.Medals, toMedal),
+		MedalLabels:         mapOf(v.MedalLabels, toMedalLabel),
 		ScoreActions:        sliceOf(v.ScoreActions, toScoreAction),
+		Hits:                sliceOf(v.Hits, toHit),
+		Damage:              sliceOf(v.Damage, toDamage),
+		ShotStats:           sliceOf(v.ShotStats, toShotStat),
 		Roster:              sliceOf(v.Roster, toRosterEntry),
 		MapObjectives:       ptrOf(v.MapObjectives, toMapObjectives),
 		MapWeaponPads:       ptrOf(v.MapWeaponPads, toMapWeaponPads),
@@ -85,6 +89,10 @@ func toReplayDocument(v replay.ReplayDocument) replaydoc.ReplayDocument {
 		RespawnCountdowns:   sliceOf(v.RespawnCountdowns, toRespawnCountdown),
 		Rules:               ptrOf(v.Rules, toMatchRules),
 		Identity:            ptrOf(v.Identity, toIdentitySection),
+		Reloads:             sliceOf(v.Reloads, toReload),
+		Eliminations:        sliceOf(v.Eliminations, toElimination),
+		Gestures:            sliceOf(v.Gestures, toGesture),
+		Chatter:             sliceOf(v.Chatter, toChatter),
 		// `layers` VOYAGE TEL QUEL : une table de chaines courtes, dont les cles sont les balises
 		// JSON des calques et les valeurs des revisions de couche. Rien a traduire — et surtout pas
 		// a completer : une entree absente est une reponse (« ce calque n a pas ete produit »).
@@ -115,6 +123,7 @@ func toTrack(v replay.Track) replaydoc.Track {
 		EndFrame:     v.EndFrame,
 		EndReason:    v.EndReason,
 		ReleaseFrame: v.ReleaseFrame,
+		EndCause:     v.EndCause,
 	}
 }
 
@@ -173,6 +182,7 @@ func toShot(v replay.Shot) replaydoc.Shot {
 		P:       v.P,
 		Weapon:  v.Weapon,
 		Vehicle: v.Vehicle,
+		Pos:     v.Pos,
 	}
 }
 

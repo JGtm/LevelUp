@@ -1,0 +1,29 @@
+modele	joueurs_test	part_a_3_points_ou_moins	ecart_median_points
+Fiesta, tous | aujourd hui : touches par trame / tirs numerotes	1900	27.4 %	6.74
+Fiesta, tous | touches par trame / tirs ecrits	1900	8.9 %	21.92
+Fiesta, tous | regles physiques sans ajustement (tirs: k=1, Calcineur 6,5, Dechiqueteur 3, Cremateur 2, rayon 60/s ; touches: regle proposee)	1900	28.0 %	6.52
+Fiesta, tous | k ajustes + touches regle proposee sans coefficient	1900	43.9 %	3.47
+Fiesta, tous | k et h ajustes	1900	47.2 %	3.26
+Fiesta, tous | tirs de l API + touches regle proposee (isole l erreur des touches)	1900	64.1 %	2.02
+Fiesta, tous | k ajustes + touches de l API (isole l erreur des tirs)	1900	55.9 %	2.62
+Fiesta, sans marteau | aujourd hui : touches par trame / tirs numerotes	249	44.6 %	3.61
+Fiesta, sans marteau | touches par trame / tirs ecrits	249	18.1 %	13.15
+Fiesta, sans marteau | regles physiques sans ajustement (tirs: k=1, Calcineur 6,5, Dechiqueteur 3, Cremateur 2, rayon 60/s ; touches: regle proposee)	249	53.0 %	2.75
+Fiesta, sans marteau | k ajustes + touches regle proposee sans coefficient	249	42.2 %	3.67
+Fiesta, sans marteau | k et h ajustes	249	44.6 %	3.58
+Fiesta, sans marteau | tirs de l API + touches regle proposee (isole l erreur des touches)	249	56.6 %	2.64
+Fiesta, sans marteau | k ajustes + touches de l API (isole l erreur des tirs)	249	50.6 %	2.98
+Fiesta, sans marteau ni rayon | aujourd hui : touches par trame / tirs numerotes	81	42.0 %	4.41
+Fiesta, sans marteau ni rayon | touches par trame / tirs ecrits	81	33.3 %	4.54
+Fiesta, sans marteau ni rayon | regles physiques sans ajustement (tirs: k=1, Calcineur 6,5, Dechiqueteur 3, Cremateur 2, rayon 60/s ; touches: regle proposee)	81	46.9 %	3.36
+Fiesta, sans marteau ni rayon | k ajustes + touches regle proposee sans coefficient	81	27.2 %	5.65
+Fiesta, sans marteau ni rayon | k et h ajustes	81	30.9 %	5.28
+Fiesta, sans marteau ni rayon | tirs de l API + touches regle proposee (isole l erreur des touches)	81	51.9 %	2.88
+Fiesta, sans marteau ni rayon | k ajustes + touches de l API (isole l erreur des tirs)	81	25.9 %	5.25
+Classique (temoin) | aujourd hui : touches par trame / tirs numerotes	3238	75.4 %	1.11
+Classique (temoin) | touches par trame / tirs ecrits	3238	71.8 %	1.28
+Classique (temoin) | regles physiques sans ajustement (tirs: k=1, Calcineur 6,5, Dechiqueteur 3, Cremateur 2, rayon 60/s ; touches: regle proposee)	3238	69.9 %	1.65
+Classique (temoin) | k ajustes + touches regle proposee sans coefficient	3238	73.6 %	1.42
+Classique (temoin) | k et h ajustes	3238	73.3 %	1.47
+Classique (temoin) | tirs de l API + touches regle proposee (isole l erreur des touches)	3238	85.4 %	0.69
+Classique (temoin) | k ajustes + touches de l API (isole l erreur des tirs)	3238	79.0 %	1.12

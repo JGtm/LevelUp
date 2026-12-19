@@ -167,3 +167,46 @@ func TestObjectiveStatsRepo_XUIDsByGamertag(t *testing.T) {
 		t.Errorf("got = %v, want deux xuids pour MateGT et rien pour Inconnu", got)
 	}
 }
+
+// Un joueur compté dans le lobby qui n'a jamais joué (kills, morts, assistances et score personnel mesurés à
+// zéro) ne fait pas partie de l'équipe : la feuille de match l'écarte déjà, et la part d'objectif doit en faire
+// autant, sinon la note d'objectif d'un même match diffère entre la page du match et les surfaces de moyenne
+// (équipe de 5 contre 4 : note x 1,25).
+func TestLoadObjectiveTeamRows_UnFantomeNeFaitPasPartieDeLEquipe(t *testing.T) {
+	_, db := newObjectiveStatsRepoOnMem(t, true)
+	insertParticipantTeam(t, db, "m1", "x1", 0, 600)
+	insertParticipantTeam(t, db, "m1", "x2", 0, 600)
+	insertParticipantTeam(t, db, "m1", "fantome", 0, 4)
+	insertParticipantTeam(t, db, "m1", "x4", 1, 600)
+	// x1 a joué ; fantome : quatre colonnes mesurées à zéro ; x2 : colonnes inconnues (NULL), PAS un fantôme.
+	if _, err := db.Exec(`UPDATE match_participants SET kills = 5, deaths = 2, assists = 1, personal_score = 900 WHERE xuid = 'x1';
+		UPDATE match_participants SET kills = 0, deaths = 0, assists = 0, personal_score = 0 WHERE xuid = 'fantome';`); err != nil {
+		t.Fatalf("seed participants: %v", err)
+	}
+	insertObjectiveRow(t, db, "m1", "x1", map[string]any{"flag_captures": 1})
+	insertObjectiveRow(t, db, "m1", "x2", map[string]any{"flag_captures": 1})
+	insertObjectiveRow(t, db, "m1", "fantome", map[string]any{"flag_grabs": 0})
+	insertObjectiveRow(t, db, "m1", "x4", map[string]any{"flag_captures": 1})
+
+	got, err := LoadObjectiveTeamRowsForMatches(context.Background(), db, []string{"m1"})
+	if err != nil {
+		t.Fatalf("LoadObjectiveTeamRowsForMatches: %v", err)
+	}
+	for _, r := range got["m1"] {
+		if r.XUID == "fantome" {
+			t.Fatalf("le fantôme est dans les lignes d'équipe : %+v", got["m1"])
+		}
+	}
+	share, ok := narrative.ComputeObjectiveTeamShare(got["m1"], "x1")
+	if !ok || share.TeamSize != 2 {
+		t.Fatalf("taille d'équipe = %d (ok=%v), attendu 2 : x1 et x2, sans le fantôme", share.TeamSize, ok)
+	}
+
+	forPlayer, err := LoadObjectiveTeamRowsForPlayer(context.Background(), db, "x1")
+	if err != nil {
+		t.Fatalf("LoadObjectiveTeamRowsForPlayer: %v", err)
+	}
+	if len(forPlayer["m1"]) != 3 {
+		t.Errorf("lignes par joueur = %d, attendu 3 (x1, x2, x4 ; pas le fantôme)", len(forPlayer["m1"]))
+	}
+}

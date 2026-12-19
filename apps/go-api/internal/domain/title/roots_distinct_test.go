@@ -24,7 +24,10 @@ var cheminsDeRessources = map[string]bool{
 }
 
 // Les racines elles-mêmes et les méthodes qui ne rendent pas un chemin de fichier du programme.
-var horsClassement = map[string]bool{"DataRoot": true, "LogsRoot": true, "Roots": true}
+// ReplayArtifactsSharedRoot (réglage, vide par défaut) et ReplayLayersDir (nom d'un dossier) ne sont pas des chemins de fichier.
+var horsClassement = map[string]bool{
+	"DataRoot": true, "LogsRoot": true, "Roots": true, "ReplayArtifactsSharedRoot": true, "ReplayLayersDir": true,
+}
 
 func appelle(pr *PathResolver) map[string]string {
 	pt, pv := reflect.TypeOf(pr), reflect.ValueOf(pr)

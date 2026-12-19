@@ -4,7 +4,8 @@
  * Fonts ne doit subsister dans le HTML servi (`index.html` source et `dist/index.html` construit).
  * Les fichiers de police et la licence SIL OFL 1.1 doivent exister.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 

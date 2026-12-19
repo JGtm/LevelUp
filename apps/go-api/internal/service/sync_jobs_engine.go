@@ -26,7 +26,9 @@ func (s *SyncJobService) newEngineFor(titleSlug, gamertag, xuid string, tokens *
 	engine := go_sync.NewSyncEngineForTitle(s.engineRoot(), titleSlug, gamertag, xuid, tokens, s.provider).
 		WithFriendsLoader(loader).
 		WithSessionOptionsLoader(settings_platform.SessionOptionsLoader(s.settingsStore, s.cfg.TitleSettingsPath(titleSlug))).
-		WithCSRSeasonID(s.cfg.CurrentCSRSeasonID)
+		WithCSRSeasonID(s.cfg.CurrentCSRSeasonID).
+		// La profondeur d'historique choisie par le joueur : la première synchronisation ne remonte pas au-delà.
+		WithHistoryLimit(s.cfg.HistoryLimitFor(titleSlug, gamertag))
 	if p := s.cfg.SharedProviderForTitle(titleSlug); p != nil {
 		engine = engine.WithSharedProvider(p)
 	}

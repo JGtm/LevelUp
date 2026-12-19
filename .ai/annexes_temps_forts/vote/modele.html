@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vote des moments</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #1c1f24; --muted: #596170; --line: #d6dae1; --panel: #f4f5f8;
+  --sel: #dfeaff; --accent: #2a5bd7; --on-accent: #ffffff; --field: #ffffff;
+  --bon: #1d7a3c; --bon-fond: #dff3e5;
+  --moyen: #8a5f00; --moyen-fond: #fbefcf;
+  --nul: #b3261e; --nul-fond: #fbe2df;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171c; --fg: #e6e9ee; --muted: #9aa3b2; --line: #343a45; --panel: #1d2128;
+    --sel: #1f3358; --accent: #7aa2ff; --on-accent: #0d1424; --field: #14171c;
+    --bon: #6fd08c; --bon-fond: #1b3a26;
+    --moyen: #f0c35a; --moyen-fond: #3d3216;
+    --nul: #ff8f86; --nul-fond: #43201d;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14171c; --fg: #e6e9ee; --muted: #9aa3b2; --line: #343a45; --panel: #1d2128;
+  --sel: #1f3358; --accent: #7aa2ff; --on-accent: #0d1424; --field: #14171c;
+  --bon: #6fd08c; --bon-fond: #1b3a26;
+  --moyen: #f0c35a; --moyen-fond: #3d3216;
+  --nul: #ff8f86; --nul-fond: #43201d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px 16px 96px; }
+h1 { font-size: 1.6rem; margin: 8px 0 4px; }
+h2 { font-size: 1.2rem; margin: 32px 0 8px; }
+h3 { font-size: 1.05rem; margin: 0; }
+p { margin: 6px 0; }
+.muet { color: var(--muted); }
+.petit { font-size: 0.85rem; }
+#etat { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: 8px 0; margin: 0 -16px; padding-left: 16px; padding-right: 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#etat span { white-space: nowrap; }
+#avis { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+#avis[hidden] { display: none; }
+.cadre { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--panel); font-weight: 600; font-size: 0.9rem; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.choisi td { background: var(--sel); }
+label.case { display: flex; gap: 8px; align-items: center; cursor: pointer; min-height: 32px; }
+input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+.section { border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; overflow: hidden; }
+.section > header { background: var(--panel); padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.cand { display: grid; grid-template-columns: 96px 1fr auto; gap: 8px 12px; padding: 10px 12px;
+  border-bottom: 1px solid var(--line); align-items: start; }
+.cand:last-of-type { border-bottom: 0; }
+.cand.vote { background: var(--panel); }
+.instant { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1.05rem; }
+.rang { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.quoi { font-weight: 600; }
+.ctx { color: var(--fg); }
+.signaux { font-size: 0.8rem; color: var(--muted); }
+.votes { display: flex; gap: 6px; flex-wrap: wrap; }
+button, input[type="text"] { font: inherit; color: var(--fg); }
+button { min-height: 40px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--field); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[data-v="bon"][aria-pressed="true"] { background: var(--bon-fond); color: var(--bon); border-color: var(--bon); font-weight: 600; }
+button[data-v="moyen"][aria-pressed="true"] { background: var(--moyen-fond); color: var(--moyen); border-color: var(--moyen); font-weight: 600; }
+button[data-v="nul"][aria-pressed="true"] { background: var(--nul-fond); color: var(--nul); border-color: var(--nul); font-weight: 600; }
+button.principal { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+input[type="text"] { min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+.note { grid-column: 2 / 4; }
+.note input { width: 100%; }
+.oublis { padding: 10px 12px; border-top: 1px solid var(--line); }
+.oublis form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.oublis input.instant-saisie { width: 96px; }
+.oublis input.note-saisie { flex: 1 1 220px; min-width: 0; }
+.oublis ul { list-style: none; padding: 0; margin: 6px 0; }
+.oublis li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 4px 0; }
+.erreur { color: var(--nul); }
+@media (max-width: 640px) {
+  .cand { grid-template-columns: 1fr; }
+  .note { grid-column: 1; }
+  th.cache, td.cache { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Vote des moments</h1>
+<p class="muet">Étape 1 : cochez exactement 12 matchs. Étape 2 : pour chaque match choisi, notez chaque moment proposé « bon », « moyen » ou « nul ». Chaque clic est enregistré tout de suite.</p>
+<p class="muet petit">Les moments sont classés selon la détection (le n° 1 est celui qu’elle juge le plus marquant). Chaque moment donne le score à cet instant, <strong>l’équipe du joueur actif en premier</strong>, le temps restant et ce qui vient de se passer juste avant. L’instant « m:ss » est celui du chrono du match.</p>
+
+<div id="etat" role="status" aria-live="polite">
+  <span id="n-matchs">0 match choisi sur 12</span>
+  <span id="n-votes">0 vote sur 0</span>
+  <span id="n-oublis"></span>
+  <span id="enreg" class="muet"></span>
+</div>
+<div id="avis" hidden></div>
+
+<h2>Étape 1 : choisir 12 matchs</h2>
+<p class="muet petit">Les moments proposés sont ceux du joueur actif seul : jusqu’à cinq par match. Dates et heures en heure de Paris.</p>
+<div class="cadre">
+<table>
+  <thead><tr>
+    <th>Choix</th><th>Date</th><th>Carte</th><th class="cache">Mode</th><th>Résultat</th><th class="num">Durée</th><th class="num">Moments proposés</th>
+  </tr></thead>
+  <tbody id="matchs"></tbody>
+</table>
+</div>
+
+<h2>Étape 2 : voter</h2>
+<p id="vide2" class="muet">Aucun match choisi pour le moment.</p>
+<div id="etape2"></div>
+</main>
+
+<script type="application/json" id="donnees">/*DONNEES*/</script>
+<script>
+"use strict";
+(function () {
+  var DONNEES = JSON.parse(document.getElementById("donnees").textContent);
+  var MATCHS = DONNEES.matchs;
+  var NB_CHOIX = DONNEES.nbChoix;
+  var VOTES_OK = { bon: "bon", moyen: "moyen", nul: "nul" };
+  var PAR_CLE = {};
+  MATCHS.forEach(function (m) { PAR_CLE[m.k] = m; });
+
+  var db = null;
+  var selection = new Set();
+  var votes = new Map();   // cle de candidat -> { vote, note }
+  var oublis = new Map();  // id -> { match, instant, ms, note }
+  var lignes = new Map();  // cle de candidat -> { boutons, note, ligne }
+  var listesOublis = {};   // cle de match -> <ul>
+  var signatureEtape2 = "";
+
+  var elMatchs = document.getElementById("matchs");
+  var elEtape2 = document.getElementById("etape2");
+  var elVide2 = document.getElementById("vide2");
+  var elNMatchs = document.getElementById("n-matchs");
+  var elNVotes = document.getElementById("n-votes");
+  var elNOublis = document.getElementById("n-oublis");
+  var elEnreg = document.getElementById("enreg");
+  var elAvis = document.getElementById("avis");
+
+  function h(tag, attrs, enfants) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "texte") e.textContent = attrs[k];
+      else if (k === "classe") e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    });
+    (enfants || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function texte(s) { return document.createTextNode(s); }
+  function chaine(v) { return typeof v === "string" ? v : ""; }
+  function pluriel(n, un, plusieurs) { return n + " " + (n > 1 ? plusieurs : un); }
+
+  function avis(msg) {
+    if (msg) { elAvis.textContent = msg; elAvis.hidden = false; } else { elAvis.textContent = ""; elAvis.hidden = true; }
+  }
+
+  // ---------- enregistrement : une écriture par changement, jamais au chargement ----------
+  var chaines = new Map();
+  var enAttente = 0;
+  function dire(s, erreur) {
+    elEnreg.textContent = s;
+    elEnreg.className = erreur ? "erreur" : "muet";
+  }
+  function messageErreur(e) {
+    var code = e && e.code ? e.code : "";
+    if (code === "quota_exceeded") return "Enregistrement refusé : la base est pleine.";
+    if (code === "invalid_argument") return "Enregistrement refusé : vous n'avez peut-être pas le droit d'écrire ici.";
+    if (code === "revoked") return "Enregistrement interrompu : l'accès a été retiré.";
+    return "Enregistrement impossible, réessayez" + (code ? " (" + code + ")" : "") + ".";
+  }
+  function tenter(f) {
+    return f().catch(function (e) {
+      if (e && e.code === "unavailable") {
+        return new Promise(function (ok) { setTimeout(ok, 300 + Math.random() * 700); }).then(f);
+      }
+      throw e;
+    });
+  }
+  function ecrire(chemin, action) {
+    if (!db) return;
+    enAttente++;
+    dire("Enregistrement…", false);
+    var avant = chaines.get(chemin) || Promise.resolve();
+    var p = avant.then(function () { return tenter(function () { return action(db.doc(chemin)); }); })
+      .then(function () { enAttente--; if (enAttente === 0) dire("Enregistré", false); },
+            function (e) { enAttente--; dire(messageErreur(e), true); });
+    chaines.set(chemin, p);
+  }
+
+  // ---------- étape 1 ----------
+  var cases = {};
+  var lignesMatchs = {};
+  function construireEtape1() {
+    MATCHS.forEach(function (m) {
+      var cb = h("input", { type: "checkbox", "aria-label": "Choisir le match " + m.k });
+      cb.addEventListener("change", function () { basculerMatch(m.k, cb.checked); });
+      cases[m.k] = cb;
+      var nb = String(m.proposes);
+      var tr = h("tr", null, [
+        h("td", null, [h("label", { classe: "case" }, [cb, texte(m.k)])]),
+        h("td", { texte: m.date }),
+        h("td", { texte: m.carte }),
+        h("td", { classe: "cache", texte: m.mode }),
+        h("td", { texte: m.resultat }),
+        h("td", { classe: "num", texte: m.duree }),
+        h("td", { classe: "num", texte: nb })
+      ]);
+      lignesMatchs[m.k] = tr;
+      elMatchs.appendChild(tr);
+    });
+  }
+  function rafraichirEtape1() {
+    var plein = selection.size >= NB_CHOIX;
+    MATCHS.forEach(function (m) {
+      var on = selection.has(m.k);
+      cases[m.k].checked = on;
+      cases[m.k].disabled = plein && !on;
+      lignesMatchs[m.k].className = on ? "choisi" : "";
+    });
+    var n = selection.size;
+    elNMatchs.textContent = pluriel(n, "match choisi", "matchs choisis") + " sur " + NB_CHOIX +
+      (n === NB_CHOIX ? " (sélection complète)" : "");
+  }
+  function basculerMatch(cle, on) {
+    if (on && selection.size >= NB_CHOIX) { rafraichirEtape1(); return; }
+    if (on) selection.add(cle); else selection.delete(cle);
+    rafraichirEtape1();
+    reconstruireEtape2();
+    ecrire("selection/choix", function (ref) {
+      return ref.set({ matchs: Array.from(selection).sort(), n: selection.size, maj: new Date().toISOString() });
+    });
+  }
+
+  // ---------- étape 2 ----------
+  function enregistrerVote(c, mk, vote, note) {
+    var chemin = "votes/" + c.k;
+    if (!vote && !note) {
+      votes.delete(c.k);
+      ecrire(chemin, function (ref) { return ref.delete(); });
+    } else {
+      votes.set(c.k, { vote: vote, note: note });
+      ecrire(chemin, function (ref) { return ref.set({ match: mk, candidat: c.k, vote: vote, note: note }); });
+    }
+    rafraichirVotes();
+  }
+  function construireCandidat(m, c) {
+    var boutons = {};
+    var zone = h("div", { classe: "votes", role: "group", "aria-label": "Vote pour le moment de " + c.d });
+    ["bon", "moyen", "nul"].forEach(function (v) {
+      var b = h("button", { type: "button", "data-v": v, "aria-pressed": "false", texte: v });
+      b.addEventListener("click", function () {
+        var cur = votes.get(c.k) || { vote: "", note: "" };
+        enregistrerVote(c, m.k, cur.vote === v ? "" : v, cur.note);
+      });
+      boutons[v] = b;
+      zone.appendChild(b);
+    });
+    var note = h("input", { type: "text", maxlength: "200", placeholder: "Remarque (facultatif)", "aria-label": "Remarque sur le moment de " + c.d });
+    note.addEventListener("change", function () {
+      var cur = votes.get(c.k) || { vote: "", note: "" };
+      enregistrerVote(c, m.k, cur.vote, note.value.trim());
+    });
+    var desc = h("div", null, [
+      h("div", { classe: "quoi", texte: c.t }),
+      h("div", { classe: "ctx", texte: c.x }),
+      c.a ? h("div", { classe: "ctx", texte: c.a }) : null,
+      h("div", { classe: "signaux", texte: "Chrono " + c.d + " à " + c.f })
+    ]);
+    var ligne = h("div", { classe: "cand" }, [
+      h("div", null, [h("span", { classe: "rang", texte: "n° " + c.r }), h("span", { classe: "instant", texte: c.d })]),
+      desc, zone,
+      h("div", { classe: "note" }, [note])
+    ]);
+    lignes.set(c.k, { boutons: boutons, note: note, ligne: ligne });
+    return ligne;
+  }
+  function construireOublis(m) {
+    var bloc = h("div", { classe: "oublis" });
+    bloc.appendChild(h("strong", { texte: "Ajouter un moment oublié" }));
+    bloc.appendChild(h("span", { classe: "muet petit", texte: " (facultatif : seulement si un moment marquant manque à la liste)" }));
+    var liste = h("ul");
+    listesOublis[m.k] = liste;
+    bloc.appendChild(liste);
+    var instant = h("input", { type: "text", classe: "instant-saisie", placeholder: "m:ss", inputmode: "numeric", maxlength: "6", "aria-label": "Instant du moment oublié (m:ss)" });
+    var note = h("input", { type: "text", classe: "note-saisie", maxlength: "200", placeholder: "Courte description", "aria-label": "Description du moment oublié" });
+    var bouton = h("button", { type: "submit", texte: "Ajouter" });
+    var err = h("div", { classe: "erreur petit" });
+    var form = h("form", null, [instant, note, bouton]);
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      err.textContent = "";
+      var mm = /^(\d{1,3}):([0-5]\d)$/.exec(instant.value.trim());
+      if (!mm) { err.textContent = "Instant attendu au format m:ss, par exemple 7:20."; return; }
+      var ms = (parseInt(mm[1], 10) * 60 + parseInt(mm[2], 10)) * 1000;
+      if (ms > m.dureeMs + 5000) { err.textContent = "Cet instant dépasse la durée du match (" + m.duree + ")."; return; }
+      var id = m.k + "-O" + Date.now().toString(36);
+      var doc = { match: m.k, instant: mm[1] + ":" + mm[2], ms: ms, note: note.value.trim() };
+      oublis.set(id, doc);
+      ecrire("oublis/" + id, function (ref) { return ref.set(doc); });
+      instant.value = ""; note.value = "";
+      rafraichirOublis();
+    });
+    bloc.appendChild(form);
+    bloc.appendChild(err);
+    return bloc;
+  }
+  function reconstruireEtape2() {
+    var cles = MATCHS.filter(function (m) { return selection.has(m.k); }).map(function (m) { return m.k; });
+    var sig = cles.join(",");
+    if (sig === signatureEtape2) { return; }
+    signatureEtape2 = sig;
+    elEtape2.textContent = "";
+    lignes.clear();
+    listesOublis = {};
+    elVide2.hidden = cles.length > 0;
+    cles.forEach(function (k) {
+      var m = PAR_CLE[k];
+      var tete = h("header", null, [
+        h("h3", { texte: m.k + " : " + m.carte + ", " + m.mode }),
+        h("div", { classe: "muet petit", texte: m.date + " · " + m.resultat + " · durée " + m.duree +
+          " · " + pluriel(m.proposes, "moment proposé", "moments proposés") })
+      ]);
+      var sec = h("section", { classe: "section", "aria-label": "Match " + m.k }, [tete]);
+      m.cands.forEach(function (c) { sec.appendChild(construireCandidat(m, c)); });
+      sec.appendChild(construireOublis(m));
+      elEtape2.appendChild(sec);
+    });
+    rafraichirVotes();
+    rafraichirOublis();
+  }
+  function rafraichirVotes() {
+    var faits = 0, total = 0;
+    MATCHS.forEach(function (m) {
+      if (!selection.has(m.k)) return;
+      total += m.cands.length;
+      m.cands.forEach(function (c) {
+        var cur = votes.get(c.k);
+        if (cur && VOTES_OK[cur.vote]) faits++;
+        var l = lignes.get(c.k);
+        if (!l) return;
+        Object.keys(l.boutons).forEach(function (v) {
+          l.boutons[v].setAttribute("aria-pressed", cur && cur.vote === v ? "true" : "false");
+        });
+        l.ligne.className = "cand" + (cur && VOTES_OK[cur.vote] ? " vote" : "");
+        var attendu = cur ? cur.note : "";
+        if (document.activeElement !== l.note && l.note.value !== attendu) l.note.value = attendu;
+      });
+    });
+    elNVotes.textContent = pluriel(faits, "vote", "votes") + " sur " + total;
+  }
+  function rafraichirOublis() {
+    var n = 0;
+    Object.keys(listesOublis).forEach(function (k) {
+      var ul = listesOublis[k];
+      ul.textContent = "";
+      var items = [];
+      oublis.forEach(function (o, id) { if (o.match === k) items.push({ id: id, o: o }); });
+      items.sort(function (a, b) { return a.o.ms - b.o.ms; });
+      items.forEach(function (it) {
+        n++;
+        var b = h("button", { type: "button", texte: "Retirer", "aria-label": "Retirer le moment ajouté à " + it.o.instant });
+        b.addEventListener("click", function () {
+          oublis.delete(it.id);
+          ecrire("oublis/" + it.id, function (ref) { return ref.delete(); });
+          rafraichirOublis();
+        });
+        ul.appendChild(h("li", null, [
+          h("span", { classe: "instant", texte: it.o.instant }),
+          h("span", { texte: it.o.note || "(sans description)" }),
+          b
+        ]));
+      });
+    });
+    elNOublis.textContent = n ? pluriel(n, "moment ajouté", "moments ajoutés") : "";
+  }
+
+  // ---------- base partagée ----------
+  var attente = 0, minuteur = null;
+  function finirAttente() {
+    attente--;
+    if (attente <= 0) { clearTimeout(minuteur); avis(""); }
+  }
+  function ecouter(source, recu) {
+    var premier = true;
+    return source.onSnapshot(function (snap) {
+      recu(snap);
+      if (premier && snap.metadata && snap.metadata.fromCache === false) { premier = false; finirAttente(); }
+    }, function (e) {
+      if (premier) { premier = false; finirAttente(); }
+      dire(messageErreur(e), true);
+    });
+  }
+  function branchee(base) {
+    db = base;
+    attente = 3;
+    minuteur = setTimeout(function () {
+      avis("Les votes enregistrés ne répondent pas encore : ce qui s'affiche peut être incomplet ou ancien. Vos nouveaux clics restent pris en compte.");
+    }, 10000);
+    ecouter(db.doc("selection/choix"), function (snap) {
+      if (!snap.exists) return;
+      var d = snap.data() || {};
+      var cles = Array.isArray(d.matchs) ? d.matchs : [];
+      selection = new Set(cles.filter(function (k) { return typeof k === "string" && PAR_CLE[k]; }).slice(0, NB_CHOIX));
+      rafraichirEtape1();
+      reconstruireEtape2();
+      rafraichirVotes();
+    });
+    ecouter(db.collection("votes"), function (snap) {
+      var nouveaux = new Map();
+      snap.docs.forEach(function (doc) {
+        var d = doc.data() || {};
+        var v = VOTES_OK[chaine(d.vote)] || "";
+        nouveaux.set(doc.id, { vote: v, note: chaine(d.note) });
+      });
+      votes = nouveaux;
+      rafraichirVotes();
+    });
+    ecouter(db.collection("oublis"), function (snap) {
+      var nouveaux = new Map();
+      snap.docs.forEach(function (doc) {
+        var d = doc.data() || {};
+        var mk = chaine(d.match);
+        var ms = typeof d.ms === "number" ? d.ms : 0;
+        if (PAR_CLE[mk]) nouveaux.set(doc.id, { match: mk, instant: chaine(d.instant), ms: ms, note: chaine(d.note) });
+      });
+      oublis = nouveaux;
+      rafraichirOublis();
+    });
+  }
+
+  construireEtape1();
+  rafraichirEtape1();
+  reconstruireEtape2();
+  rafraichirVotes();
+
+  var cap = null;
+  try { cap = window.claude && typeof window.claude.use === "function" ? window.claude.use("db") : null; } catch (e) { cap = null; }
+  Promise.resolve(cap).then(function (base) {
+    if (base) { branchee(base); }
+    else { dire("Enregistrement indisponible", true); avis("Enregistrement indisponible : la page reste utilisable, mais vos choix ne seront pas conservés."); }
+  }, function () {
+    dire("Enregistrement indisponible", true);
+    avis("Enregistrement indisponible : la page reste utilisable, mais vos choix ne seront pas conservés.");
+  });
+})();
+</script>
+</body>
+</html>

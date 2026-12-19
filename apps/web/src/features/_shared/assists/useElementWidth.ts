@@ -1,7 +1,7 @@
 /**
  * useElementWidth — la largeur (px) d'un élément, suivie par ResizeObserver ; `fallback` avant la
  * première mesure et sans observateur (tests, rendu serveur). Sert le diagramme de flux, dont les
- * marges de libellés dépendent de la largeur réelle.
+ * marges de libellés dépendent de la largeur réelle, et la règle des records d'armes (synthèse).
  */
 import { useEffect, useState, type RefObject } from 'react'
 

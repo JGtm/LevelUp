@@ -4,7 +4,7 @@
  * manifest, ADR 0003). Les clés sont typées (`SquadManifestKey`) : une clé absente du
  * manifest ne compile pas.
  *
- * Même forme que `squadFocusStrings` : un objet `t` ergonomique consommé par la carte et par
+ * Même forme que `squadObjectivesStrings` : un objet `t` ergonomique consommé par la carte et par
  * l'infobulle de ses cases. Ne pas remettre de littéral FR/EN en dur ici.
  */
 import { formatMessage } from '@/lib/i18n/format'
@@ -38,5 +38,3 @@ export function getSquadRangeRolesText(locale: Locale) {
     emptyDescription: m('squad.portee.empty_description'),
   }
 }
-
-export type SquadRangeRolesText = ReturnType<typeof getSquadRangeRolesText>

@@ -40,6 +40,10 @@ func (r *ServiceRegistry) cablerBlocsSessions(svc *service.SessionPageService, p
 	if caps.Has(games.CapFilmLeadShare) {
 		svc = svc.WithSessionLeadShare(duckdb.NewLeadShareRepo(pdb))
 	}
+	// Rôles MVP et LVP dans le temps : la capability fine film.role_timeline.
+	if caps.Has(games.CapFilmRoleTimeline) {
+		svc = svc.WithSessionRoleTimeline(duckdb.NewRoleTimelineRepo(pdb))
+	}
 	// Feuille d'objectif : les colonnes d'objectif quand le titre les publie (match.objective.stats).
 	if caps.Has(games.CapMatchObjectiveStats) {
 		svc = svc.WithSessionObjectives(duckdb.NewObjectiveStatsRepo(pdb))

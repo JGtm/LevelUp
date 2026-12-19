@@ -10,7 +10,7 @@ import type { ReplayDocument } from '@/lib/api/types'
 
 import type { ReplayKill } from './killFeedLogic'
 
-import { buildKillFx, MELEE_LINK_MAX_M } from './killFx'
+import { buildKillFx, MELEE_LINK_MAX_WU } from './killFx'
 import { testReplayDoc } from '../test/testDoc'
 
 /**
@@ -199,7 +199,7 @@ describe('buildKillFx', () => {
     const fx = buildKillFx(docWithCouple(), [kill({ tMs: 2_000, weaponKey: 'hinf_energy_sword' })])
     expect(fx[0].fam).toBe('melee')
     expect(fx[0].dist).not.toBeNull()
-    expect((fx[0].dist ?? Infinity) < MELEE_LINK_MAX_M).toBe(true)
+    expect((fx[0].dist ?? Infinity) < MELEE_LINK_MAX_WU).toBe(true)
   })
 })
 

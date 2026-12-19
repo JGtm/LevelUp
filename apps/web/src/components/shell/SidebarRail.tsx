@@ -5,21 +5,12 @@
  * infobulle (au survol et au focus) pour une section sans onglets, un menu volant (`RailMenu`) listant
  * les onglets pour les autres. La bascule de jeu et le joueur se réduisent au sigle et à l'initiale (leur
  * menu volant porte les noms), la cloche garde sa place. Le pied de barre porte les référentiels, un menu
- * « Plus » (Aide, signalement, Paramètres, thème, « À propos ») et le bouton qui la déplie. L'état (replié ou non) est décidé par
+ * « Plus » (Aide, signalement, Paramètres, Administration, thème, « À propos » ; `SidebarMoreMenu`) et le bouton qui la déplie. L'état (replié ou non) est décidé par
  * `useSidebarCollapse`, le contenu des sections et du joueur est calculé par `SidebarNav`.
  */
 import { Link } from '@tanstack/react-router'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
-import {
-  BookOpenIcon,
-  BookOpenTextIcon,
-  BugIcon,
-  EllipsisIcon,
-  InfoIcon,
-  PanelLeftOpenIcon,
-  SettingsIcon,
-  SunMoonIcon,
-} from '@/components/icons/lucide'
+import { BookOpenIcon, PanelLeftOpenIcon } from '@/components/icons/lucide'
 import { ASSET_PANEL_ID, ASSET_PANEL_TRIGGER_ID } from '@/features/asset-drawer'
 import { NotificationsBell } from '@/features/notifications/NotificationsBell'
 import type { PlayerSummary } from '@/lib/api/types'
@@ -34,6 +25,7 @@ import { HomeLink } from './HomeLink'
 import type { L1Section } from './navL1Sections'
 import { RailMenu, RailTip } from './RailPopover'
 import { playerInitial, titleInitials } from './railLabels'
+import { SidebarMoreMenu, type SidebarMoreItem } from './SidebarMoreMenu'
 import { SIDEBAR_TOGGLE_ATTR } from './sidebarCollapse'
 import { SIDEBAR_SHORTCUT_LABEL, useSidebarFooterActions } from './sidebarFooterActions'
 import { SectionIcon } from './sidebarIcons'
@@ -55,11 +47,6 @@ const MENU_ITEM_CLASS =
   'flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm whitespace-nowrap text-popover-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60'
 
 const ICON_CLASS = 'h-5 w-5'
-
-const MORE_ITEM_CLASS =
-  'flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm whitespace-nowrap text-popover-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none'
-
-const MORE_ICON_CLASS = 'h-4 w-4 shrink-0'
 
 export interface SidebarRailProps {
   sections: L1Section[]
@@ -231,95 +218,8 @@ function RailButton({ label, tip, active = false, children, ...rest }: RailButto
   )
 }
 
-/**
- * Les actions secondaires du pied de barre repliée (Aide, signalement, Paramètres, thème, « À propos »)
- * regroupées dans un menu volant « Plus » : cinq icônes de plus ne tiendraient pas dans une fenêtre basse.
- * Le menu monte depuis le bas de son icône.
- */
-function RailMoreMenu({
-  pathname,
-  locale,
-  onOpenAbout,
-}: Pick<SidebarRailProps, 'pathname' | 'locale' | 'onOpenAbout'>) {
-  const t = (key: CommonManifestKey) => formatMessage(commonManifest, key, locale)
-  const { openFeedback, isDark, toggleTheme } = useSidebarFooterActions()
-  const helpActive = pathname.startsWith('/help')
-  const settingsActive = pathname.startsWith('/settings')
-
-  return (
-    <RailMenu
-      label={t('common.shell.nav_more')}
-      trigger={<EllipsisIcon className={ICON_CLASS} />}
-      triggerClassName={railItemClass(helpActive || settingsActive)}
-      current={helpActive || settingsActive}
-      placement="bottom"
-    >
-      {(close) => (
-        <>
-          <Link
-            to="/help"
-            search={{ tab: 'glossary' }}
-            role="menuitem"
-            onClick={close}
-            aria-current={helpActive ? 'page' : undefined}
-            className={`${MORE_ITEM_CLASS} ${helpActive ? 'bg-accent text-accent-foreground' : ''}`}
-          >
-            <BookOpenTextIcon className={MORE_ICON_CLASS} />
-            {t('common.shell.nav_help')}
-          </Link>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              openFeedback()
-              close()
-            }}
-            className={MORE_ITEM_CLASS}
-          >
-            <BugIcon className={MORE_ICON_CLASS} />
-            {t('common.shell.nav_feedback')}
-          </button>
-          <Link
-            to="/settings"
-            search={{ tab: 'appearance' }}
-            role="menuitem"
-            onClick={close}
-            aria-current={settingsActive ? 'page' : undefined}
-            className={`${MORE_ITEM_CLASS} ${settingsActive ? 'bg-accent text-accent-foreground' : ''}`}
-          >
-            <SettingsIcon className={MORE_ICON_CLASS} />
-            {t('common.shell.nav_settings')}
-          </Link>
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={isDark}
-            onClick={() => {
-              toggleTheme()
-              close()
-            }}
-            className={MORE_ITEM_CLASS}
-          >
-            <SunMoonIcon className={MORE_ICON_CLASS} />
-            {t('common.shell.nav_theme')}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              onOpenAbout()
-              close()
-            }}
-            className={MORE_ITEM_CLASS}
-          >
-            <InfoIcon className={MORE_ICON_CLASS} />
-            {t('common.shell.nav_about')}
-          </button>
-        </>
-      )}
-    </RailMenu>
-  )
-}
+/** Entrées du menu « Plus » de la barre repliée : tout ce que son pied de trois icônes ne porte pas. */
+const RAIL_MORE_ITEMS: readonly SidebarMoreItem[] = ['help', 'feedback', 'settings', 'admin', 'theme', 'about']
 
 function RailFooter({ pathname, locale, onExpand, onOpenAbout }: Pick<SidebarRailProps, 'pathname' | 'locale' | 'onExpand' | 'onOpenAbout'>) {
   const t = (key: CommonManifestKey) => formatMessage(commonManifest, key, locale)
@@ -342,7 +242,15 @@ function RailFooter({ pathname, locale, onExpand, onOpenAbout }: Pick<SidebarRai
       >
         <BookOpenIcon className={ICON_CLASS} />
       </RailButton>
-      <RailMoreMenu pathname={pathname} locale={locale} onOpenAbout={onOpenAbout} />
+      <SidebarMoreMenu
+        items={RAIL_MORE_ITEMS}
+        pathname={pathname}
+        locale={locale}
+        onOpenAbout={onOpenAbout}
+        triggerClassName={railItemClass}
+        iconClassName={ICON_CLASS}
+        placement="bottom"
+      />
       <RailButton
         label={expandLabel}
         tip={`${expandLabel} (${SIDEBAR_SHORTCUT_LABEL})`}

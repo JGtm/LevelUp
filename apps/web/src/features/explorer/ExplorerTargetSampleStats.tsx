@@ -326,7 +326,7 @@ export function ExplorerTargetSampleKpis({ sampleStats }: ExplorerTargetSampleSt
 
   // lg : KDA (1re piste) réduite à 0.7fr, Rendement/Résistance (dernière) élargie à 1.3fr.
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[0.7fr_1fr_1fr_1fr_1fr_1.3fr]">
+    <div className="grid grid-cols-2 gap-3 @grille-sm/page:grid-cols-3 @grille-lg/page:grid-cols-[0.7fr_1fr_1fr_1fr_1fr_1.3fr]">
       <SmallTile label={t('explorer.target_profile.label_kda')} value={num(sampleStats.kda)} accent="perf-tier-2" />
       <SmallTile label={t('explorer.target_profile.label_accuracy')} value={pct(sampleStats.accuracy)} accent="info" />
       <SmallTile label={t('explorer.target_profile.label_headshot_rate')} value={pct(sampleStats.headshot_rate)} accent="chart-series-1" />

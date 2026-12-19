@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/analysis"
+	"levelup/go-api/internal/analysis/timeline"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/i18n"
@@ -272,6 +273,14 @@ func squadMapWinRate(m domain.SquadMatchRow, mapWR map[string][2]int) (*float64,
 	return &v, &total
 }
 
+// attachSquadReplay3D pose le repère « rejeu 3D » des lignes dont le rejeu 2D existe (HasReplay posé par
+// buildSquadMatchHistory) : la lecture de la scène est en mémoire, jamais un accès disque par ligne.
+func attachSquadReplay3D(rows []domain.SquadMatchHistoryRow, scene port.Replay3DAvailability) {
+	for i := range rows {
+		rows[i].HasReplay3D = scene.OpensIn3D(rows[i].MatchID, rows[i].HasReplay)
+	}
+}
+
 // buildSquadMatchHistory construit la table historique pour teammates.11 :
 // une ligne par match unique, triée par StartTime DESC. Pas de cap serveur —
 // la pagination (20/page) est gérée côté client (TanStack Table).
@@ -353,7 +362,7 @@ func buildSquadMatchHistory(
 			ScoreKind:               scoreKind,
 			HasReplay:               replays.Has(m.MatchID),
 			DurationSeconds:         m.DurationSeconds,
-			GameplayDurationSeconds: m.GameplayDurationSeconds,
+			GameplayDurationSeconds: int(timeline.ForMatch(time.Time{}, int64(m.DurationSeconds)*1000, m.T0Ms).GameplayDurationSeconds()),
 			WinRateHist:             winRate,
 			WinRateHistTotal:        winRateTotal,
 			SessionLabel:            m.SessionLabel,

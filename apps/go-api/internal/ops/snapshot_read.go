@@ -31,6 +31,11 @@ var ErrNoSnapshot = errors.New("snapshot: aucune version active")
 // tables). Le caller doit dégrader vers la lecture live (jamais servir un schéma partiel).
 var ErrSnapshotIncomplete = errors.New("snapshot: schéma shared incomplet")
 
+// ErrSnapshotStale : la version active a été produite sous un autre schéma shared que celui
+// du binaire (migration appliquée depuis le cut). Le caller dégrade vers la lecture live
+// jusqu'au cut suivant.
+var ErrSnapshotStale = errors.New("snapshot: version d'un autre schéma shared")
+
 // CurrentSnapshotVersion retourne le numéro de version active d'un titre (0 si aucune).
 // Lecture légère de CURRENT.json — sert au cache versionné d'un SharedReader snapshot.
 func CurrentSnapshotVersion(paths *title.PathResolver, titleSlug string) (int64, error) {
@@ -79,7 +84,7 @@ func createParquetViewStrict(ctx context.Context, db *sql.DB, viewName, file str
 // Les tables d'un titre seulement (sharedSnapshotTitleOwnedRaw) n'en font pas partie.
 func sharedSnapshotRequiredTables() []string {
 	out := append([]string{}, sharedSnapshotTables...)
-	out = append(out, sharedSnapshotMatchKeyedRaw...) // match_csrs, match_objective_stats, match_kill_events + résumés S0-S2 (raw)
+	out = append(out, sharedSnapshotMatchKeyedRaw...) // match_csrs, match_objective_stats, match_kill_events, résumés S0-S2, résumé d'usage (raw)
 	out = append(out, sharedSnapshotGlobalTables...)  // xuid_aliases
 	return out
 }
@@ -103,7 +108,7 @@ var vuesDesTablesDuTitre = map[string]string{
 // OpenSnapshotShared ouvre la version courante comme une DuckDB :memory: reconstruisant
 // le SCHÉMA SHARED COMPLET — toutes les tables de base + TOUTES les vues aux noms live
 // (v_gamertag_lookup, v_match_full, match_kill_events_latest, match_csrs_latest,
-// match_objective_stats_latest, mv_player_matches, et les vues des tables de
+// match_objective_stats_latest, mv_player_matches, v_medals_earned avec les vues du résumé d'usage, et les vues des tables de
 // sharedSnapshotTitleOwnedRaw que le titre porte : v_weapon_kills, match_bomb_stats_latest) → un SharedReader peut servir TOUTES les lectures shared de l'app depuis
 // le snapshot, hors fenêtre RW. Retourne ErrNoSnapshot (aucune version) ou
 // ErrSnapshotIncomplete (table requise absente) → le caller dégrade vers live (jamais de
@@ -130,6 +135,9 @@ func OpenSnapshotShared(ctx context.Context, paths *title.PathResolver, titleSlu
 	if version == 0 {
 		return nil, ErrNoSnapshot
 	}
+	if err := verifierSchemaDuCut(paths, titleSlug, version); err != nil {
+		return nil, err
+	}
 	versionDir := paths.SnapshotVersionDir(titleSlug, version)
 	sharedFile := func(name string) string { return filepath.Join(versionDir, "shared", name+".parquet") }
 
@@ -142,6 +150,22 @@ func OpenSnapshotShared(ctx context.Context, paths *title.PathResolver, titleSlu
 		return nil, err
 	}
 	return &SnapshotQuerier{DB: db, Version: version, closeFn: func() { _ = db.Close() }}, nil
+}
+
+// verifierSchemaDuCut refuse (ErrSnapshotStale) une version produite sous un autre schéma shared
+// que celui du binaire : après une migration qui ajoute une colonne, les requêtes la citent et
+// elle manque aux tables du cut. Un manifest sans empreinte (cut antérieur à ce contrôle) est
+// refusé de même. Le producteur refait un cut au prochain passage (snapshotUnchanged).
+func verifierSchemaDuCut(paths *title.PathResolver, slug string, version int64) error {
+	m, err := readManifest(paths, slug, version)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSnapshotIncomplete, err)
+	}
+	if binaire := sharedSchemaFingerprint(slug); m.SharedSchema != binaire {
+		return fmt.Errorf("%w: version %d, schéma du cut %q, schéma du binaire %q",
+			ErrSnapshotStale, version, m.SharedSchema, binaire)
+	}
+	return nil
 }
 
 // reconstruireSchemaShared matérialise les tables du snapshot dans `db` puis y recrée les vues
@@ -194,6 +218,20 @@ func reconstruireSchemaShared(ctx context.Context, db *sql.DB, sharedFile func(s
 	// ces lectures vides. La même fonction pose les vues des résumés par match (S0-S2, ADR 0039).
 	if err := migration.EnsureMatchKillEvents(db); err != nil {
 		return fmt.Errorf("snapshot read shared: match_kill_events_latest: %w", err)
+	}
+	return poserVueDesMedailles(db)
+}
+
+// poserVueDesMedailles pose `v_medals_earned` aux noms live : les vues `_latest` du résumé d'usage
+// d'abord (la vue des médailles se définit dessus), puis la vue de fusion, par les fonctions
+// canoniques de la migration. Sans elle, la vue du match servie du snapshot échouerait en Catalog
+// Error, et avec une vue posée sans le résumé d'usage elle servirait les Vengeur hérités.
+func poserVueDesMedailles(db *sql.DB) error {
+	if err := migration.ApplyMatchUsageLatestViews(db); err != nil {
+		return fmt.Errorf("snapshot read shared: vues du résumé d'usage: %w", err)
+	}
+	if err := migration.ApplyMedalsEarnedView(db); err != nil {
+		return fmt.Errorf("snapshot read shared: v_medals_earned: %w", err)
 	}
 	return nil
 }

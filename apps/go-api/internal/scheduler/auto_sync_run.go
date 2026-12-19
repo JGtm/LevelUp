@@ -1,6 +1,7 @@
-// Package scheduler — auto_sync_run.go : le cycle de sync (RunOnce / RunOnceTrigger /
+// auto_sync_run.go : le cycle de sync (RunOnce / RunOnceTrigger /
 // syncPlayersConcurrent / syncPlayer / checkSyncPreconditions + le type syncOutcome). La boucle
 // périodique vit dans auto_sync_loop.go. Extrait de auto_sync.go (K2c, 2026-07-06).
+
 package scheduler
 
 import (
@@ -67,6 +68,8 @@ func (s *AutoSyncScheduler) runCycle(ctx context.Context, trigger string) *RunOn
 	// V2 (runOnceV2 reçoit la slice déjà filtrée).
 	players = domain.SyncablePlayers(players)
 	res.Total = len(players)
+	// Les joueurs du cycle sont en vol jusqu'à sa fin (CycleEnVol), même ceux que le cycle n'a pas atteints.
+	defer s.markCyclePlayers(players)()
 	// Position de l'historique et cumul de films avant le cycle : la garde de progrès les compare à ceux d'après.
 	watch := s.watchProgress(ctx, players)
 
@@ -76,19 +79,13 @@ func (s *AutoSyncScheduler) runCycle(ctx context.Context, trigger string) *RunOn
 	// pour le signal temps-réel.
 	s.warnStaleGateClaims(ctx)
 
+	run := cycleRun{trigger: trigger, start: start, loadBefore: loadBefore, players: players, watch: watch}
 	// Séparer les titres live-only (Halo 5+) du batch moteur : l'orchestrator V2
 	// est mono-titre (Infinite) et ne sait pas router un titre live-only. Ces
 	// joueurs passent TOUJOURS par syncPlayer, qui sélectionne le runner de façon
 	// registry-driven (livesync.HandlesTitle → liveRunner), que V2 soit actif ou
 	// non. Le batch V2 ne reçoit donc que les joueurs pilotés par le SyncEngine.
-	var orchPlayers, livePlayers []domain.PlayerSummary
-	for _, p := range players {
-		if livesync.HandlesTitle(resolveTitleSlug(p)) {
-			livePlayers = append(livePlayers, p)
-		} else {
-			orchPlayers = append(orchPlayers, p)
-		}
-	}
+	orchPlayers, livePlayers := splitLiveOnlyPlayers(players)
 
 	// Dispatch (ADR 0027 — pipeline V1 supprimé au lot D1c) : le pipeline V2 est
 	// l'UNIQUE moteur de sync du cycle dès qu'il est câblé. Les joueurs MOTEUR
@@ -98,57 +95,9 @@ func (s *AutoSyncScheduler) runCycle(ctx context.Context, trigger string) *RunOn
 	// cycle suivant (pipeline append-only idempotent), jamais rejoué via l'ancien
 	// chemin UPSERT ART-unsafe.
 	if s.shouldUseV2() {
-		v2Res, v2Err := s.runOnceV2(ctx, orchPlayers)
-		if v2Err != nil {
-			slog.ErrorContext(ctx, "auto_sync: cycle V2 en échec (pas de fallback V1 — re-tenté au prochain cycle)",
-				"err", v2Err)
-			// runOnceV2 renvoie nil sur erreur globale : aucun joueur n'a pu dire où en est son historique.
-			v2Res = &RunOnceResult{debt: cycleDebt{history: s.pendingHistoryOf(ctx, orchPlayers)}}
-			s.recordFailedPasses(orchPlayers)
-		}
-		live := s.syncPlayersConcurrent(ctx, livePlayers)
-		v2Res.debt.history = append(v2Res.debt.history, live.pending...)
-		v2Res.debt.films = s.filmBacklogOf(players)
-		v2Res.Synced += live.synced
-		v2Res.Skipped += live.skipped
-		v2Res.Failed += live.failed
-		v2Res.addInserted(s.insertedSince(start))
-		v2Res.debt.progressed = s.progressedSince(ctx, watch, players, v2Res)
-		v2Res.Total = len(players)
-		// Duration couvre le cycle COMPLET (orchestrator + sync live-only) —
-		// runOnceV2 ne mesure que l'orchestrator (parité avec le filet ci-dessous).
-		v2Res.Duration = time.Since(start)
-		s.storeCycleResult(ctx, v2Res, trigger, captureCycleLoad().deltaSince(loadBefore))
-		s.notifyDiscordSyncCycle(ctx, trigger, start, v2Res)
-		return v2Res
+		return s.runCycleV2(ctx, run, orchPlayers, livePlayers)
 	}
-
-	// Filet structurel : orchestrator V2 non câblé (prérequis boot manquants —
-	// pool/queue/metaDB). On sync directement via syncPlayer (qui route Infinite ET
-	// live-only). Ce n'est PAS l'ancien pipeline V1 flag-sélectionnable (supprimé),
-	// mais une sécurité de démarrage — en prod l'orchestrator est toujours câblé.
-	// Contrat (D-18, plan 8.2.2) : ce filet ne rattrape PAS l'historique de Halo Infinite. Le moteur V1
-	// de syncPlayer est un delta pur (aucune lecture ni écriture de l'état de l'historique, jamais
-	// d'historyPending) : le rattrapage appartient au cycle de l'orchestrator V2. Halo 5 rattrape
-	// toujours, dans son runner.
-	slog.WarnContext(ctx, "auto_sync: orchestrator V2 non câblé — sync directe via syncPlayer (filet de boot)",
-		"player_count", res.Total)
-	all := s.syncPlayersConcurrent(ctx, players)
-	res.Synced, res.Skipped, res.Failed, res.debt.history = all.synced, all.skipped, all.failed, all.pending
-	res.debt.films = s.filmBacklogOf(players)
-	res.addInserted(s.insertedSince(start))
-	res.debt.progressed = s.progressedSince(ctx, watch, players, res)
-
-	// PLAN_SPARTAN_IDENTITY_REFACTOR §11 Phase 5 (2026-05-25) :
-	// customRefresher.RefreshAll(ctx) supprimé. La customisation est désormais
-	// rafraîchie en LIVE à chaque visite home (CareerLiveService.kickoff).
-
-	res.Duration = time.Since(start)
-
-	s.storeCycleResult(ctx, res, trigger, captureCycleLoad().deltaSince(loadBefore))
-	s.notifyDiscordSyncCycle(ctx, trigger, start, res)
-
-	return res
+	return s.runCycleDirect(ctx, run, res)
 }
 
 // playersTally agrège l'issue d'un lot de joueurs passés par syncPlayer.
@@ -188,6 +137,15 @@ func (s *AutoSyncScheduler) syncPlayersConcurrent(ctx context.Context, players [
 	eg.SetLimit(parallelism)
 	for _, p := range players {
 		p := p
+		// Contexte annulé (arrêt de l'application, ou fin d'un cycle V2 coupé) : aucune synchronisation ne démarre.
+		// Une synchronisation lancée sur un contexte mort ouvrirait quand même les bases du joueur et retiendrait la
+		// phase d'arrêt du scheduler ; le joueur reste à rattraper au cycle suivant.
+		if ctx.Err() != nil {
+			slog.InfoContext(ctx, "auto_sync: arrêt demandé, synchronisation du joueur non démarrée",
+				"gamertag", p.Gamertag, "title_slug", p.TitleSlug)
+			skippedN.Add(1)
+			continue
+		}
 		if plan.waits(p) {
 			// Le budget de rattrapage du titre est réparti sans lui ce cycle : le joueur reste en rattrapage
 			// et passera parmi les premiers au cycle suivant.
@@ -283,11 +241,13 @@ func (s *AutoSyncScheduler) syncPlayerWithHistory(ctx context.Context, p domain.
 	// finale appelle recordOutcome qui écrasera la valeur ; on garde la
 	// précédente pour pouvoir l'incrémenter ou la conserver selon l'outcome.
 	prevZeroInserts := s.previousZeroInsertCount(p.Gamertag)
+	prevLastMatch := s.previousLastMatchAt(p.Gamertag)
 	detail := PlayerOutcomeDetail{
 		Gamertag:               p.Gamertag,
 		XUID:                   p.XUID,
 		AttemptedAt:            startedAt,
 		ConsecutiveZeroInserts: prevZeroInserts, // défaut : préserver (cas skipped/failed)
+		LastMatchAt:            prevLastMatch,   // idem : la position survit aux cycles sautés
 	}
 	defer func() {
 		detail.Outcome = outcomeName(outcome)
@@ -392,22 +352,9 @@ func (s *AutoSyncScheduler) syncPlayerWithHistory(ctx context.Context, p domain.
 		detail.PostSync = &ps
 	}
 
-	// Counter zero-insert : reset si on insère ≥1 match, sinon incrément.
-	// Sentinelle d'API stale / format URL incorrect / gamertag changé.
-	if syncResult.MatchesInserted > 0 {
-		detail.ConsecutiveZeroInserts = 0
-	} else {
-		detail.ConsecutiveZeroInserts = prevZeroInserts + 1
-		if detail.ConsecutiveZeroInserts >= ConsecutiveZeroInsertWarnThreshold {
-			slog.WarnContext(ctx, "auto_sync: zero-insert prolongé — sync delta réussie mais 0 nouveau match sur N cycles consécutifs",
-				"gamertag", p.Gamertag,
-				"xuid", p.XUID,
-				"consecutive_zero_inserts", detail.ConsecutiveZeroInserts,
-				"threshold", ConsecutiveZeroInsertWarnThreshold,
-				"hint", "vérifier endpoint Halo + format URL + token resolved (probe /api/v1/_diag/auto-sync/probe)",
-			)
-		}
-	}
+	// Counter zero-insert : reset si un match est arrivé (inséré par ce cycle, ou rangé par une autre
+	// voie), sinon incrément. Sentinelle d'API stale / format URL incorrect / gamertag changé.
+	s.countZeroInsert(ctx, p, &detail, prevZeroInserts, prevLastMatch, syncResult.MatchesInserted)
 
 	if len(syncResult.Errors) > 0 {
 		detail.FirstError = syncResult.Errors[0]

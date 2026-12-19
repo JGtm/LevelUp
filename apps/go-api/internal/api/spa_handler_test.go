@@ -80,11 +80,11 @@ func TestNewBootPageHandler_ServeLaPageEtRenvoieLeResteAuDemarrage(t *testing.T)
 		if cc := w.Header().Get("Cache-Control"); cc != "no-cache" {
 			t.Errorf("GET %s : Cache-Control = %q, attendu no-cache (index jamais figé)", path, cc)
 		}
-		if xfo, nosniff := w.Header().Get("X-Frame-Options"), w.Header().Get("X-Content-Type-Options"); xfo != "DENY" || nosniff != "nosniff" {
+		if xfo, nosniff := w.Header().Get("X-Frame-Options"), w.Header().Get("X-Content-Type-Options"); xfo != "SAMEORIGIN" || nosniff != "nosniff" {
 			t.Errorf("GET %s : X-Frame-Options=%q X-Content-Type-Options=%q, attendu les en-têtes de sécurité du routeur",
 				path, xfo, nosniff)
 		}
-		if csp := w.Header().Get("Content-Security-Policy"); csp != "object-src 'none'; base-uri 'self'; frame-ancestors 'none'" {
+		if csp := w.Header().Get("Content-Security-Policy"); csp != "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" {
 			t.Errorf("GET %s : Content-Security-Policy = %q, attendu la politique minimale du routeur", path, csp)
 		}
 	}

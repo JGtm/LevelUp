@@ -8,7 +8,7 @@
  * vérifie que le clic change bien l'ordre et qu'un second clic l'inverse.
  */
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
@@ -21,6 +21,16 @@ vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({}),
   useNavigate: () => vi.fn(),
 }))
+
+// Correspondances d'issue du titre : sans elles le bandeau d'équipe ne montre que le nom.
+vi.mock('@/lib/i18n/fieldMappings', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/i18n/fieldMappings')>()
+  const outcomes: Record<string, { label: string; color_token: string }> = {
+    win: { label: 'Victoire', color_token: 'outcome-win' },
+    loss: { label: 'Défaite', color_token: 'outcome-loss' },
+  }
+  return { ...actual, useOutcomeMapping: (key: string) => outcomes[key] }
+})
 
 function renderScoreboard(ui: ReactNode) {
   const qc = createTestQueryClient()
@@ -113,11 +123,7 @@ describe('MatchScoreboard — tri CLIENT par en-têtes (I16)', () => {
  * citer `--ac-team-ally` / `--ac-team-enemy`, même quand la ligne porte un `team_color`.
  */
 describe('MatchScoreboard — couleurs d’équipe réglées par l’utilisateur (G.5)', () => {
-  function teamHeaders(): HTMLElement[] {
-    return [...document.querySelectorAll('thead tr:first-child th')] as HTMLElement[]
-  }
-
-  it('teinte l’en-tête avec les jetons d’accessibilité, jamais la couleur officielle du jeu', () => {
+  it('pose la pastille d’équipe avec les jetons d’accessibilité, jamais la couleur officielle du jeu', () => {
     renderScoreboard(
       <MatchScoreboard
         rows={[
@@ -127,11 +133,123 @@ describe('MatchScoreboard — couleurs d’équipe réglées par l’utilisateur
         t={MATCH_VIEW_TEXT.fr}
       />,
     )
-    const [allie, adverse] = teamHeaders()
+    const [allie, adverse] = screen.getAllByTestId('team-swatch')
     expect(allie.getAttribute('style')).toContain('--ac-team-ally')
     expect(adverse.getAttribute('style')).toContain('--ac-team-enemy')
     // La couleur fournie par le backend ne doit plus teinter quoi que ce soit ici.
     expect(allie.getAttribute('style')).not.toContain('#ff00ff')
     expect(adverse.getAttribute('style')).not.toContain('#00ff00')
+  })
+})
+
+/**
+ * Un tableau par équipe, chacun dans sa propre carte grise : le nom et l'issue de l'équipe sont dans
+ * le bandeau de la carte, plus dans une ligne de titre du tableau ni dans un cadre à trait double.
+ */
+describe('MatchScoreboard — une carte grise par équipe', () => {
+  function deuxEquipes() {
+    return [
+      makeRow({ xuid: 'a', gamertag: 'Moi', team_side: '0', team_name: 'Aigle', is_me: true, outcome: 'win' }),
+      makeRow({ xuid: 'b', gamertag: 'Allié', team_side: '0', team_name: 'Aigle', outcome: 'win' }),
+      makeRow({ xuid: 'c', gamertag: 'Eux', team_side: '1', team_name: 'Cobra', outcome: 'loss' }),
+    ]
+  }
+
+  it('chaque équipe a sa carte, avec son propre tableau', () => {
+    renderScoreboard(<MatchScoreboard rows={deuxEquipes()} t={MATCH_VIEW_TEXT.fr} />)
+    const cartes = screen.getAllByRole('region')
+    expect(cartes).toHaveLength(2)
+    for (const carte of cartes) {
+      expect(within(carte).getAllByRole('table')).toHaveLength(1)
+    }
+    expect(within(cartes[0]).getByText('Moi')).toBeInTheDocument()
+    expect(within(cartes[0]).queryByText('Eux')).toBeNull()
+    expect(within(cartes[1]).getByText('Eux')).toBeInTheDocument()
+  })
+
+  it('le bandeau porte le nom et l’issue de l’équipe, à la couleur de l’issue', () => {
+    renderScoreboard(<MatchScoreboard rows={deuxEquipes()} t={MATCH_VIEW_TEXT.fr} />)
+    const [mienne, adverse] = screen.getAllByRole('region')
+    const bandeauMien = within(mienne).getByRole('heading')
+    expect(bandeauMien).toHaveTextContent('Aigle')
+    expect(within(bandeauMien).getByTestId('team-outcome')).toHaveTextContent('Victoire')
+    expect(bandeauMien.firstElementChild?.getAttribute('style')).toContain('--ac-outcome-win')
+    const bandeauAdverse = within(adverse).getByRole('heading')
+    expect(bandeauAdverse).toHaveTextContent('Cobra')
+    expect(within(bandeauAdverse).getByTestId('team-outcome')).toHaveTextContent('Défaite')
+    expect(bandeauAdverse.firstElementChild?.getAttribute('style')).toContain('--ac-outcome-loss')
+  })
+
+  it('plus de ligne de titre dans le tableau ni de cadre à trait double', () => {
+    const { container } = renderScoreboard(<MatchScoreboard rows={deuxEquipes()} t={MATCH_VIEW_TEXT.fr} />)
+    expect(container.querySelector('[colspan]')).toBeNull()
+    expect(container.querySelector('.border-2')).toBeNull()
+    for (const table of screen.getAllByRole('table')) {
+      expect(table.querySelectorAll('thead tr')).toHaveLength(1)
+    }
+  })
+
+  it('MVP et LVP restent posés sur la cellule du joueur désigné par le serveur', () => {
+    renderScoreboard(
+      <MatchScoreboard
+        rows={[
+          makeRow({ xuid: 'a', gamertag: 'Haut', team_side: '0', kills: 20, deaths: 1, score: 3000, is_mvp: true }),
+          makeRow({ xuid: 'b', gamertag: 'Bas', team_side: '1', kills: 1, deaths: 20, score: 10, outcome: 'loss', is_lvp: true }),
+        ]}
+        t={MATCH_VIEW_TEXT.fr}
+      />,
+    )
+    const [carteHaut, carteBas] = screen.getAllByRole('region')
+    expect(within(carteHaut).getByText('Haut').closest('td')?.getAttribute('style')).toContain('--ac-outcome-win')
+    expect(within(carteBas).getByText('Bas').closest('td')?.getAttribute('style')).toContain('--ac-outcome-loss')
+  })
+
+  it('le badge suit is_mvp / is_lvp servis, pas le nombre de colonnes gagnées', () => {
+    // « Detail » gagne quatre colonnes (frags, passes, morts, dégâts) : un décompte
+    // par colonne le désignerait MVP. Le serveur pondère et désigne « Lourd »
+    // (meilleur score) ; « Mid » est LVP. Seul le serveur fait foi.
+    renderScoreboard(
+      <MatchScoreboard
+        rows={[
+          makeRow({ xuid: 'a', gamertag: 'Detail', team_side: '0', kills: 20, assists: 10, deaths: 1, damage_dealt: 5000, score: 100 }),
+          makeRow({ xuid: 'b', gamertag: 'Lourd', team_side: '0', kills: 5, assists: 2, deaths: 5, damage_dealt: 1000, score: 900, is_mvp: true }),
+          makeRow({ xuid: 'c', gamertag: 'Mid', team_side: '0', kills: 10, assists: 5, deaths: 8, damage_dealt: 2000, score: 500, is_lvp: true }),
+        ]}
+        t={MATCH_VIEW_TEXT.fr}
+      />,
+    )
+    const cellule = (nom: string) => screen.getByText(nom).closest('td') as HTMLElement
+    expect(cellule('Lourd')).toHaveTextContent('MVP')
+    expect(cellule('Lourd')).not.toHaveTextContent('LVP')
+    expect(cellule('Mid')).toHaveTextContent('LVP')
+    expect(cellule('Detail')).not.toHaveTextContent(/MVP|LVP/)
+    expect(cellule('Detail').getAttribute('style') ?? '').not.toContain('inset')
+  })
+
+  it('sans is_mvp / is_lvp servis, aucun badge et aucun recalcul dans le navigateur', () => {
+    renderScoreboard(
+      <MatchScoreboard
+        rows={[
+          makeRow({ xuid: 'a', gamertag: 'Haut', team_side: '0', kills: 20, assists: 10, deaths: 1, damage_dealt: 5000 }),
+          makeRow({ xuid: 'b', gamertag: 'Bas', team_side: '1', kills: 1, assists: 0, deaths: 20, damage_dealt: 100, outcome: 'loss' }),
+        ]}
+        t={MATCH_VIEW_TEXT.fr}
+      />,
+    )
+    expect(screen.queryByText('MVP')).toBeNull()
+    expect(screen.queryByText('LVP')).toBeNull()
+  })
+
+  it('un bot n’affiche jamais de badge, même servi', () => {
+    renderScoreboard(
+      <MatchScoreboard
+        rows={[
+          makeRow({ xuid: 'a', gamertag: 'Humain', team_side: '0' }),
+          makeRow({ xuid: 'bid(1)', gamertag: 'Robot', team_side: '0', is_bot: true, is_mvp: true }),
+        ]}
+        t={MATCH_VIEW_TEXT.fr}
+      />,
+    )
+    expect(screen.queryByText('MVP')).toBeNull()
   })
 })

@@ -183,7 +183,9 @@ type OnboardRequest struct {
 	Gamertag          string
 	XUID              string
 	InitialMaxMatches int
-	ActorUsername     string
+	// HistoryLimit : limite d'historique déjà validée par l'appelant, relayée à la création du profil ; nil = aucune.
+	HistoryLimit  *HistoryLimit
+	ActorUsername string
 	// ActorIsAdmin : la demande vient d'un admin, seul autorisé à changer le xuid
 	// d'un profil existant (domain.ErrProfileXUIDConflict sinon).
 	ActorIsAdmin bool

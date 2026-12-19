@@ -55,13 +55,13 @@ describe('useSetMatchExclusion', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.matchHistoryAll('JGtm') })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.careerAll('JGtm') })
     expect(invalidate).toHaveBeenCalledWith({
-      queryKey: queryKeys.playerProfile.profileAll('JGtm'),
+      queryKey: queryKeys.ascensionProfileAll('JGtm', 'halo_infinite'),
     })
   })
 
   it('le préfixe du profil couvre les clés de profil de toute langue et fenêtre', () => {
-    const prefix = queryKeys.playerProfile.profileAll('JGtm')
-    const key = queryKeys.playerProfile.profile('JGtm', 'halo_infinite', 'fr', 90)
+    const prefix = queryKeys.ascensionProfileAll('JGtm', 'halo_infinite')
+    const key = queryKeys.ascensionProfile('JGtm', 'halo_infinite', '90d', 'all', 'fr')
     expect(key.slice(0, prefix.length)).toEqual([...prefix])
   })
 

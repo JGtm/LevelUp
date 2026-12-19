@@ -27,7 +27,10 @@ import { HomeAscensionWidget } from './HomeAscensionWidget'
 import { HomeCitationsNearCompletion } from './HomeCitationsNearCompletion'
 import { HomeMatchesSection } from './HomeMatchesSection'
 import { useHomePage, useSeasonPassPreview } from './queries'
+import { DataUpdating } from '@/components/ui/data-updating'
+import { useDbBusyView } from '@/lib/api/useDbBusy'
 import { useSettings } from '@/features/settings/queries'
+import { GameInstallHomeCard } from '@/features/settings/GameInstallHomeCard'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
 import { DEFAULT_GAP_MINUTES } from '@/stores/filterDefaults'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -70,7 +73,9 @@ export function HomePage() {
   // de useCapability offrirait transitoirement l'affordance « personnaliser » (et monterait la
   // modale H5) sur Infinite pendant la fenêtre de re-bootstrap au switch de titre.
   const hasSpartanCustomizer = useCapabilityStrict('spartan_customizer')
-  const { data, isLoading, isError, refetch } = useHomePage(playerSlug)
+  const homeQuery = useHomePage(playerSlug)
+  const { data, isLoading, isError, refetch } = homeQuery
+  const busyView = useDbBusyView(homeQuery)
   const {
     data: seasonPass,
     isLoading: isSeasonPassLoading,
@@ -110,9 +115,20 @@ export function HomePage() {
     })
   }
 
+  if (busyView === 'blocking') {
+    // Base occupée (503 home_page_db_busy / home_page_db_recovering / db_busy) sans donnée : la page se
+    // relance seule toutes les 5 s (`useHomePage`). Avec des données déjà chargées (`banner`), la page
+    // reste et le message passe en bandeau.
+    return (
+      <div className="p-6">
+        <DataUpdating testId="home-data-updating" />
+      </div>
+    )
+  }
+
   if (isLoading) return null
 
-  if (isError) {
+  if (isError && busyView !== 'banner') {
     return (
       <div className="flex min-h-[55vh] items-center justify-center px-6 py-10">
         <div className="mx-auto w-full max-w-lg">
@@ -166,9 +182,7 @@ export function HomePage() {
   const challenges = seasonPass?.challenges
   const challengesCompleted = challenges?.completed ?? 0
   const challengesTotal = challenges?.total ?? 0
-  const challengesCompletedLabel = challenges?.available
-    ? `${challengesCompleted} / ${challengesTotal} complétés`
-    : null
+  const challengesAvailable = challenges?.available === true
   const numberLocale = intlLocale(locale)
   const kpiText = getKPIText(locale)
   // Phase D multi-titres : résout les libellés métier via le backend TOML.
@@ -196,8 +210,12 @@ export function HomePage() {
       )}
 
       <div className="relative z-10 space-y-6 bg-background px-6 pb-6 pt-6">
+        {busyView === 'banner' && <DataUpdating testId="home-data-updating" error={homeQuery.error} />}
         {/* B9 : signal discret si données partielles (compte privé) */}
         <PrivacyBanner warning={data.privacy_warning} />
+
+        {/* Application de bureau : la question de l'installation du jeu, tant qu'elle n'a pas reçu de réponse. */}
+        <GameInstallHomeCard />
 
         {/* Hero KPIs — bannière Spartan + grille 8 tuiles. P8.4 finition (revue 2026-04-29). */}
         <div>
@@ -236,7 +254,7 @@ export function HomePage() {
 
         {/* Battle Pass + Défis — masqués pour un titre sans capability season_pass. */}
         {hasSeasonPass && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+        <div className="grid grid-cols-1 gap-4 @grille-xl/page:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
           <HomeBattlePassPanel
             loading={isSeasonPassLoading}
             data={seasonPass}
@@ -258,7 +276,7 @@ export function HomePage() {
                   locale={numberLocale}
                 />
               </div>
-              {challengesCompletedLabel && (
+              {challengesAvailable && (
                 <p data-testid="home-challenges-completed" className="shrink-0 text-sm text-foreground">
                   <strong className="text-primary">{challengesCompleted}</strong> / {challengesTotal}{' '}
                   {t('home.challenges.completed_suffix')}
@@ -319,7 +337,7 @@ export function HomePage() {
         <div
           className={
             hasRanked
-              ? 'grid grid-cols-1 gap-4 xl:grid-cols-[minmax(320px,0.65fr)_minmax(0,1.35fr)]'
+              ? 'grid grid-cols-1 gap-4 @grille-xl/page:grid-cols-[minmax(320px,0.65fr)_minmax(0,1.35fr)]'
               : 'grid grid-cols-1 gap-4'
           }
         >
@@ -381,7 +399,7 @@ export function HomePage() {
 
         {/* Section Prestige (2/3) + Ascension (1/3) — masquées si show_progression=false */}
         {showProgression && (
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 @grille-xl/page:grid-cols-[2fr_1fr]">
             <HomePrestigeSection playerSlug={playerSlug} titleSlug={titleSlug} locale={locale} />
             <HomeAscensionWidget playerSlug={playerSlug} locale={locale} />
           </div>
@@ -395,7 +413,7 @@ export function HomePage() {
             <InfoTooltip content={<p>{getHighlightText(locale).section.tooltipIntro}</p>} />
           </header>
           {highlights.length > 0 ? (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
+              <div className="grid grid-cols-2 gap-2 @grille-sm/page:grid-cols-3 @grille-lg/page:flex @grille-lg/page:flex-wrap">
                 {highlights.map((h, i) => (
                   <HomeHighlightTile key={i} h={h} locale={locale} />
                 ))}

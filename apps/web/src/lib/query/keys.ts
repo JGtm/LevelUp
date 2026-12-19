@@ -29,7 +29,7 @@
  * et échoue sur une fabrique non classée ou dont le paramètre de langue ne correspond pas à son classement.
  */
 
-import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
+import type { MapBackgroundImageVariant } from '@/lib/replay/mapBackgroundVariant'
 
 export const queryKeys = {
   bootstrap: ['bootstrap'] as const,
@@ -53,6 +53,18 @@ export const queryKeys = {
   settingsBackupStatus: ['settings', 'backup-status'] as const,
   // Occupation et emplacement de l'archive des films (GET /settings/film-archive).
   filmArchive: ['film-archive'] as const,
+  // Réglage « Rejeu 3D » et état de l'installation du jeu (GET /settings/replay-3d).
+  replay3d: ['replay-3d'] as const,
+  // État d'ensemble de la préparation 3D du poste (GET /desktop/replay-3d/state) : file, place occupée, plafond,
+  // espace libre ; les textes y sont résolus dans la langue de la requête, donc la langue est le dernier segment.
+  replay3dDesktop: (locale: string) => ['replay-3d-desktop', locale] as const,
+  // Préfixe d'invalidation du précédent : toutes les langues.
+  replay3dDesktopAll: ['replay-3d-desktop'] as const,
+  // File des clips des temps forts (GET /desktop/clips) : clips en cours, en attente et récents, place occupée ; les textes
+  // (motif de pause, avertissement) y sont résolus dans la langue de la requête : la langue est le dernier segment.
+  clipQueue: (locale: string) => ['clip-queue', locale] as const,
+  // Préfixe d'invalidation du précédent : toutes les langues.
+  clipQueueAll: ['clip-queue'] as const,
   // État vivant de l'intégration au poste (GET /settings/desktop) : le jeu tourne-t-il.
   desktopStatus: ['desktop-status'] as const,
   // État de la sauvegarde périodique et de la mémoire (GET /settings/data) : codes seulement, pas de libellé localisé.
@@ -63,6 +75,8 @@ export const queryKeys = {
   // les libellés d'état dans la langue de la requête, donc la langue est le dernier segment. Sans titre : la
   // réponse porte tous les titres suivis du joueur.
   historySyncStatus: (playerSlug: string, locale: string) => ['history-sync-status', playerSlug, locale] as const,
+  // Toutes les langues de l'état de l'historique d'un joueur : l'invalidation d'après un réglage de sa limite.
+  historySyncStatusOfPlayer: (playerSlug: string) => ['history-sync-status', playerSlug] as const,
   // Décompte et état de la file de régénération des rejeux (GET /desktop/replay-regen) : codes et nombres seulement.
   replayRegen: ['replay-regen'] as const,
   // État du paquet de ressources de l'application de bureau (GET /desktop/resources) : phase, pourcentage et code d'erreur seulement.
@@ -169,16 +183,27 @@ export const queryKeys = {
   // Vue du match : noms de cartes, modes, armes, médailles... servis dans la langue de la requête.
   matchView: (playerSlug: string, titleSlug: string, matchId: string, locale: string) =>
     ['match-view', playerSlug, titleSlug, matchId, locale] as const,
+  // Préfixe de `matchView` : la vue du match dans TOUTES les langues (invalidation sans connaître la langue).
+  matchViewAllLocales: (playerSlug: string, titleSlug: string, matchId: string) =>
+    ['match-view', playerSlug, titleSlug, matchId] as const,
   matchObjectiveEvents: (playerSlug: string, titleSlug: string, matchId: string) =>
     ['match-objective-events', playerSlug, titleSlug, matchId] as const,
   matchPositions: (playerSlug: string, titleSlug: string, matchId: string) =>
     ['match-positions', playerSlug, titleSlug, matchId] as const,
+  // Temps forts d'un match : le libellé de nature est résolu par le serveur dans la langue de la requête.
+  matchHighlights: (playerSlug: string, titleSlug: string, matchId: string, locale: string) =>
+    ['match-highlights', playerSlug, titleSlug, matchId, locale] as const,
   matchReplay: (playerSlug: string, titleSlug: string, matchId: string) =>
     ['match-replay', playerSlug, titleSlug, matchId] as const,
+  // État de la génération à la demande du rejeu d'un match (codes d'état seulement : aucun libellé, donc pas de
+  // langue dans la clé).
+  matchReplayGeneration: (playerSlug: string, titleSlug: string, matchId: string) =>
+    ['match-replay-generation', playerSlug, titleSlug, matchId] as const,
   // Contexte de match de la page de rejeu (en-tête, tableau de score, fil, médias) : une forme
   // à lui, donc une clé à lui — jamais servie depuis le cache de la vue complète (`matchView`).
-  matchReplayContext: (playerSlug: string, titleSlug: string, matchId: string) =>
-    ['match-replay-context', playerSlug, titleSlug, matchId] as const,
+  // Carte, mode, playlist, rang et équipe y sont servis dans la langue de la requête : la langue scope la clé.
+  matchReplayContext: (playerSlug: string, titleSlug: string, matchId: string, locale: string) =>
+    ['match-replay-context', playerSlug, titleSlug, matchId, locale] as const,
   // Fond de carte du rejeu : clé DISTINCTE de l'artefact. Les deux ne s'invalident pas
   // ensemble — l'artefact est propre au match, le fond est propre à la carte et ne change
   // qu'à une re-cuisson.
@@ -191,12 +216,38 @@ export const queryKeys = {
     playerSlug: string,
     titleSlug: string,
     matchId: string,
-    variante: MapBackgroundVariant = 'rendu',
+    variante: MapBackgroundImageVariant = 'rendu',
   ) => ['match-replay-background-image', playerSlug, titleSlug, matchId, variante] as const,
+  // Les PRÉFIXES des deux clés ci-dessus, pour tous les matchs du joueur : l'image « Vue 3D » d'une carte, produite une
+  // fois, concerne le calage et l'image de chaque match joué sur cette carte (`useVue3dBackground`).
+  matchReplayBackgrounds: (playerSlug: string, titleSlug: string) =>
+    ['match-replay-background', playerSlug, titleSlug] as const,
+  matchReplayBackgroundImages: (playerSlug: string, titleSlug: string) =>
+    ['match-replay-background-image', playerSlug, titleSlug] as const,
+  // LE RELIEF du fond (deux fichiers, deux clés) : les données (JSON : étages, sols, traits, 50 à 126 Ko
+  // compressés) se chargent avec le calage, l'IMAGE des hauteurs seulement quand une commande s'en sert
+  // (fond Relief, traits, coupe). Propres à la carte et figés entre deux cuissons, comme le fond ;
+  // aucune langue dans la clé, rien n'y est localisé.
+  matchReplayReliefData: (playerSlug: string, titleSlug: string, matchId: string) =>
+    ['match-replay-relief-data', playerSlug, titleSlug, matchId] as const,
+  matchReplayReliefImage: (playerSlug: string, titleSlug: string, matchId: string) =>
+    ['match-replay-relief-image', playerSlug, titleSlug, matchId] as const,
   // Zones nommées (callouts) : même logique que le fond — propres à la CARTE, servies par
   // match, figées entre deux régénérations du catalogue versionné.
   matchReplayCallouts: (playerSlug: string, titleSlug: string, matchId: string) =>
     ['match-replay-callouts', playerSlug, titleSlug, matchId] as const,
+  // Probabilité de réapparition des morts du match (calque du rejeu) : les noms de zone sont résolus par
+  // le serveur dans la langue de la requête, la locale est le dernier segment.
+  matchReplaySpawnForecast: (playerSlug: string, titleSlug: string, matchId: string, locale = '') =>
+    ['match-replay-spawn-forecast', playerSlug, titleSlug, matchId, locale] as const,
+
+  // Rejeu 3D d'un match (application de bureau) : l'état de préparation aux deux qualités (GET .../replay/3d/state)
+  // porte un texte résolu dans la langue de la requête, donc la langue est le dernier segment ; le document complet
+  // pour la scène (GET .../replay/3d/document) ne porte aucun libellé.
+  matchReplay3dState: (playerSlug: string, titleSlug: string, matchId: string, locale: string) =>
+    ['match-replay-3d-state', playerSlug, titleSlug, matchId, locale] as const,
+  matchReplay3dDocument: (playerSlug: string, titleSlug: string, matchId: string) =>
+    ['match-replay-3d-document', playerSlug, titleSlug, matchId] as const,
 
   // Engagement (Phase 4 plan engagement)
   // Le nom de la carte des matchs (engagementMatch, engagementTimeseries, engagementSquadSession) est servi
@@ -309,12 +360,24 @@ export const queryKeys = {
   // `titleSlug` reste en 1er segment — une carte n'existe que dans son titre — et l'URL de
   // fetch garde le joueur (la route est derrière l'ownership).
   // La VARIANTE (rendu ou plan) est le dernier segment, comme pour l'image du fond du rejeu.
-  tacticalMapBackground: (titleSlug: string, mapId: string, variante: MapBackgroundVariant = 'rendu') =>
+  tacticalMapBackground: (titleSlug: string, mapId: string, variante: MapBackgroundImageVariant = 'rendu') =>
     ['tactical-map-background', titleSlug, mapId, variante] as const,
+  // LE RELIEF du fond d'une carte (deux fichiers, deux clés, comme celui du fond d'un match) : propre à la CARTE,
+  // jamais au joueur ni à la langue (aucun libellé), figé entre deux cuissons. L'élément décodé du fond de base n'est
+  // demandé que lorsqu'une coupe doit le moduler.
+  tacticalMapReliefData: (titleSlug: string, mapId: string) => ['tactical-map-relief-data', titleSlug, mapId] as const,
+  tacticalMapReliefImage: (titleSlug: string, mapId: string) => ['tactical-map-relief-image', titleSlug, mapId] as const,
+  tacticalMapBackgroundElement: (titleSlug: string, mapId: string, variante: MapBackgroundImageVariant = 'rendu') =>
+    ['tactical-map-background-element', titleSlug, mapId, variante] as const,
   /** Calage monde du fond d'une carte — même donnée de référence que l'image, donc même
    *  régime : versionnée par titre, jamais par joueur. */
   tacticalMapBackgroundFrame: (titleSlug: string, mapId: string) =>
     ['tactical', 'map-background-frame', titleSlug, mapId] as const,
+  // Les PRÉFIXES des clés de fond de la Tactique (images, éléments décodés, calages) pour toutes les cartes du titre : une
+  // image satellite produite en session change le calage servi et l'image de sa carte (`useVue3dBackground`).
+  tacticalMapBackgrounds: (titleSlug: string) => ['tactical-map-background', titleSlug] as const,
+  tacticalMapBackgroundElements: (titleSlug: string) => ['tactical-map-background-element', titleSlug] as const,
+  tacticalMapBackgroundFrames: (titleSlug: string) => ['tactical', 'map-background-frame', titleSlug] as const,
 
   // Raster de placement pour UNE carte et UNE question.
   tacticalRaster: (playerSlug: string, titleSlug: string, mapId: string, paramHash: string, locale: string) =>
@@ -324,6 +387,10 @@ export const queryKeys = {
   // périmètre inclut en plus l'adresse de la cellule cliquée.
   tacticalCellule: (playerSlug: string, titleSlug: string, mapId: string, paramHash: string, locale: string) =>
     ['tactical-cellule', playerSlug, titleSlug, mapId, paramHash, locale] as const,
+  // Lecture « réapparitions adverses » d'UNE carte pour UNE zone tenue : l'empreinte porte le périmètre, la
+  // composition et l'indice de la zone ; les noms de zones sont servis dans la langue de la requête.
+  tacticalReapparitionsAdverses: (playerSlug: string, titleSlug: string, mapId: string, paramHash: string, locale: string) =>
+    ['tactical-reapparitions-adverses', playerSlug, titleSlug, mapId, paramHash, locale] as const,
   // Séquence d'UNE mort (vue D) : l'empreinte porte le match, la victime et l'instant.
   tacticalSequence: (playerSlug: string, titleSlug: string, mapId: string, paramHash: string) =>
     ['tactical-sequence', playerSlug, titleSlug, mapId, paramHash] as const,
@@ -335,6 +402,10 @@ export const queryKeys = {
   // Médias (Slice 8)
   /** Préfixe broad — matche toutes les queries média du joueur (patch like/upload).
    *  Reste un préfixe `['media', playerSlug]` : matche les clés enrichies du titre. */
+  // Temps forts d'un périmètre de matchs (onglet de Médias) : `requestKey` est le corps de la requête
+  // (périmètre, joueurs, tri, page) ; libellés de moment, de carte et de mode servis dans la langue de la requête.
+  highlightsScope: (playerSlug: string, titleSlug: string, requestKey: string, locale: string) =>
+    ['highlights', playerSlug, titleSlug, 'scope', requestKey, locale] as const,
   mediaBase: (playerSlug: string) => ['media', playerSlug] as const,
   // Noms de carte et de mode des médias servis dans la langue de la requête (locale dans la clé).
   media: (playerSlug: string, titleSlug: string, requestHash: string, locale: string) =>
@@ -380,10 +451,22 @@ export const queryKeys = {
   timeseries: (playerSlug: string, titleSlug: string, filterHash: string, locale: string) =>
     ['timeseries', 'solo', playerSlug, titleSlug, filterHash, locale] as const,
 
+  // Série « Précision » d'une arme ou d'un rôle sur les Séries temporelles : même réponse que `timeseries` pour un
+  // autre `precision_weapon` ou `precision_role`. « Toutes armes » (arme et rôle vides) vient de `timeseries` et
+  // n'a pas cette clé.
+  timeseriesPrecision: (
+    playerSlug: string,
+    titleSlug: string,
+    filterHash: string,
+    choice: { weaponId: string; role: string },
+    locale: string,
+  ) => ['timeseries', 'precision', playerSlug, titleSlug, filterHash, choice.weaponId, choice.role, locale] as const,
+
   // Tendances (Solo) — titre en 2e segment ; vue, type de partie, locale, composition
   // (gamertags triés, joints par une virgule ; vide en vue Solo) et option stricte : une autre
   // vue, un autre type, une autre langue de médailles, une autre escouade ou une autre règle
-  // de composition est une autre réponse.
+  // de composition est une autre réponse. `zonesWeapon` (clé de l'arme de la carte « Zones touchées »,
+  // vide = « Toutes armes » et en vue Escouade) : une autre arme est une autre grille.
   trends: (
     playerSlug: string,
     titleSlug: string,
@@ -392,8 +475,19 @@ export const queryKeys = {
     locale: string,
     composition: string,
     exactComposition: boolean,
+    zonesWeapon: string,
   ) =>
-    ['trends', playerSlug, titleSlug, view, gameType, locale, composition, exactComposition] as const,
+    [
+      'trends',
+      playerSlug,
+      titleSlug,
+      view,
+      gameType,
+      locale,
+      composition,
+      exactComposition,
+      zonesWeapon,
+    ] as const,
 
   // Session Detail (session page revamp)
   sessionDetail: (
@@ -465,26 +559,28 @@ export const queryKeys = {
   // Dérivée des matchs du titre → titleSlug scope la clé.
   progressionStreaks: (playerSlug: string, titleSlug: string) =>
     ['progression', playerSlug, titleSlug, 'streaks'] as const,
-  progressionRecords: (playerSlug: string, titleSlug: string, historyLimit?: number) =>
-    ['progression', playerSlug, titleSlug, 'records', historyLimit ?? 50] as const,
-  // Jalons : titres et conditions servis dans la langue de la requête (locale dans la clé).
-  progressionMilestones: (playerSlug: string, titleSlug: string, locale: string) =>
-    ['progression', playerSlug, titleSlug, 'milestones', locale] as const,
-  // Pattern Engine (phases 0.2-3)
-  // Le profil porte des libellés servis dans la langue de la requête (tier, défis suggérés).
-  progressionProfile: (playerSlug: string, titleSlug: string, locale: string, windowDays = 30) =>
-    ['progression', playerSlug, titleSlug, 'profile', locale, windowDays] as const,
-  // Les libellés des contextes (cartes, modes) sont servis dans la langue de la requête.
-  progressionPatterns: (playerSlug: string, titleSlug: string, locale: string, n = 50) =>
-    ['progression', playerSlug, titleSlug, 'patterns', locale, n] as const,
-  // Calendrier d'activité (Réalisations) — jours joués sur la fenêtre (DEC-5/D3).
-  progressionActivity: (playerSlug: string, titleSlug: string, days = 90) =>
-    ['progression', playerSlug, titleSlug, 'activity', days] as const,
+  // Profil par dimensions (onglet Profil d'Ascension) : libellés servis dans la langue de la requête
+  // (locale en dernier segment), une réponse par fenêtre d'analyse et par périmètre de matchs.
+  ascensionProfile: (playerSlug: string, titleSlug: string, window: string, scope: string, locale: string) =>
+    ['ascension', playerSlug, titleSlug, 'profile', window, scope, locale] as const,
+  // Préfixe sans fenêtre ni langue : invalide le profil du titre après un changement de matchs.
+  ascensionProfileAll: (playerSlug: string, titleSlug: string) =>
+    ['ascension', playerSlug, titleSlug, 'profile'] as const,
+  // Progression d'Ascension (onglet Progresser) : cap, objectifs, suggestions et arc, libellés servis dans la
+  // langue de la requête. Le préfixe sans langue invalide toutes les langues après une mutation.
+  ascensionProgress: (playerSlug: string, titleSlug: string, locale: string) =>
+    ['ascension', playerSlug, titleSlug, 'progress', locale] as const,
+  ascensionProgressAll: (playerSlug: string, titleSlug: string) =>
+    ['ascension', playerSlug, titleSlug, 'progress'] as const,
+  // Toute la section Ascension d'un joueur et d'un titre (profil, progression, parcours), toutes langues : relue
+  // après une synchronisation terminée.
+  ascensionAll: (playerSlug: string, titleSlug: string) => ['ascension', playerSlug, titleSlug] as const,
+  // Parcours d'Ascension (onglet Parcours) : journal filtré par genres et borné, libellés dans la langue.
+  ascensionJourney: (playerSlug: string, titleSlug: string, locale: string, kinds: string, limit: number) =>
+    ['ascension', playerSlug, titleSlug, 'journey', locale, kinds, limit] as const,
+  ascensionJourneyAll: (playerSlug: string, titleSlug: string) =>
+    ['ascension', playerSlug, titleSlug, 'journey'] as const,
 
-  // Coach Advisor proposals (ADR 0020 Phase 10) — dérivé des matchs du titre.
-  // Le motif de chaque proposition est servi dans la langue de la requête (locale dans la clé).
-  coachProposals: (playerSlug: string, titleSlug: string, locale: string, status?: string) =>
-    ['coach', playerSlug, titleSlug, 'proposals', locale, status ?? 'all'] as const,
   /** Préfixe broad — invalide toutes les queries coach d'un joueur.
    *  Reste `['coach', playerSlug]` : préfixe valide des clés enrichies du titre. */
   coachAll: (playerSlug: string) => ['coach', playerSlug] as const,
@@ -509,7 +605,11 @@ export const queryKeys = {
   adminMonitoringResources: ['admin', 'monitoring', 'resources'] as const,
   adminMonitoringCrons: ['admin', 'monitoring', 'crons'] as const,
   adminMonitoringBuildQueue: ['admin', 'monitoring', 'build-queue'] as const,
+  // Suivi des propositions du coach : libellés des mesures servis dans la langue de la requête.
+  adminCoachTracking: (titleSlug: string, period: string, locale: string) =>
+    ['admin', 'monitoring', 'coach-tracking', titleSlug, period, locale] as const,
   adminActionJournal: ['admin', 'actions', 'journal'] as const,
+  adminReplaySchema: ['admin', 'monitoring', 'replay-schema'] as const,
   adminWeaponCoverage: (slug: string) => ['admin', 'monitoring', 'weapon-coverage', slug] as const,
   adminLusrGaps: (slug: string) => ['admin', 'monitoring', 'lusr-gaps', slug] as const,
   adminDataQuality: ['admin', 'data-quality', 'counts'] as const,
@@ -567,41 +667,22 @@ export const queryKeys = {
     /** Préfixe broad — invalide les défis actifs du joueur dans toutes les langues. */
     listAll: (userId: string, titleSlug: string) =>
       ['prestige', 'challenges', userId, titleSlug] as const,
-    /** Défis terminaux (historique Réalisations) — statuts distincts de `list`
-     *  (actifs), donc clé distincte. Libellés servis dans la langue de la requête. */
-    history: (userId: string, titleSlug: string, locale: string) =>
-      ['prestige', 'challenges', 'history', userId, titleSlug, locale] as const,
     one: (id: string) => ['prestige', 'challenge', id] as const,
   },
   squad: {
     mine: (userId: string) => ['prestige', 'squads', userId] as const,
     /** Le libellé de chaque défi est servi dans la langue de la requête : locale dans la clé. */
-    challenges: (squadId: string, locale: string) =>
-      ['prestige', 'squad-challenges', squadId, locale] as const,
+    challenges: (squadId: string, titleSlug: string, locale: string) =>
+      ['prestige', 'squad-challenges', squadId, titleSlug, locale] as const,
     /** Préfixe broad — invalide les défis de l'escouade dans toutes les langues. */
     challengesAll: (squadId: string) => ['prestige', 'squad-challenges', squadId] as const,
-    orientation: (squadId: string, requestedBy: string) =>
-      ['prestige', 'squad-orientation', squadId, requestedBy] as const,
-  },
-  playerProfile: {
-    /** Le profil porte des libellés servis dans la langue de la requête : locale dans la clé. */
-    profile: (playerSlug: string, titleSlug: string, locale: string, windowDays: number) =>
-      ['playerProfile', playerSlug, titleSlug, locale, windowDays] as const,
-    /** Préfixe broad — tous les `profile(playerSlug, ...)` du joueur (titres, langues et
-     *  fenêtres confondus). Ne couvre pas les clés `campaign`, qui ont leur propre préfixe. */
-    profileAll: (playerSlug: string) => ['playerProfile', playerSlug] as const,
-    activeCampaign: (playerSlug: string, titleSlug: string) =>
-      ['playerProfile', 'campaign', 'active', playerSlug, titleSlug] as const,
-    campaign: (playerSlug: string, titleSlug: string, id: string) =>
-      ['playerProfile', 'campaign', playerSlug, titleSlug, id] as const,
-    /** Campagnes closes (historique Réalisations). Sous le préfixe `campaignAll`
-     *  → invalidée par les mutations de campagne (close/abandon refont l'historique). */
-    campaignHistory: (playerSlug: string, titleSlug: string) =>
-      ['playerProfile', 'campaign', playerSlug, titleSlug, 'history'] as const,
-    /** Préfixe broad — invalide tous les `campaign(playerSlug, *)`.
-     *  Reste `['playerProfile', 'campaign', playerSlug]` : préfixe des clés du titre. */
-    campaignAll: (playerSlug: string) =>
-      ['playerProfile', 'campaign', playerSlug] as const,
+    /** Préfixe de tous les objectifs d'escouade, toutes escouades : relus après une synchronisation. */
+    everyChallenges: ['prestige', 'squad-challenges'] as const,
+    /** Préfixe de toutes les orientations d'escouade, toutes escouades : relues après une synchronisation. */
+    everyOrientation: ['prestige', 'squad-orientation'] as const,
+    /** Le libellé de chaque dimension est servi dans la langue de la requête : locale dans la clé. */
+    orientation: (squadId: string, requestedBy: string, titleSlug: string, locale: string) =>
+      ['prestige', 'squad-orientation', squadId, requestedBy, titleSlug, locale] as const,
   },
   watcher: {
     status: ['watcher', 'status'] as const,

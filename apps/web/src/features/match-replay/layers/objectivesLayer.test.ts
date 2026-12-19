@@ -25,11 +25,11 @@ const MO: ReplayMapObjectives = {
     {
       // Boîte tournée : Forward le long de +Y monde -> halfX porte sur Y, halfY sur X.
       role: 'strongholds_zone', team: OBJECTIVE_TEAM_NEUTRAL,
-      x: 5, y: 5, z: 1, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1,
+      x: 5, y: 5, z: 1, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1, upZ: 0, downZ: 0, typeId: 0,
     },
     {
       role: 'flag_delivery', team: 1,
-      x: 8, y: 2, z: 1, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0,
+      x: 8, y: 2, z: 1, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0, upZ: 0, downZ: 0, typeId: 0,
     },
   ],
   markers: [
@@ -57,7 +57,7 @@ describe('normalizeMapObjectives', () => {
 
   it('un Forward dégénéré retombe sur (1,0) — boîte alignée, jamais NaN', () => {
     const els = normalizeMapObjectives({
-      zones: [{ role: 'r', team: -1, x: 0, y: 0, z: 0, family: 'box', halfX: 1, halfY: 1, fwdX: 0, fwdY: 0 }],
+      zones: [{ role: 'r', team: -1, x: 0, y: 0, z: 0, family: 'box', halfX: 1, halfY: 1, fwdX: 0, fwdY: 0, upZ: 0, downZ: 0, typeId: 0 }],
     })
     expect(els[0].fwd).toEqual({ x: 1, y: 0 })
   })
@@ -378,7 +378,7 @@ describe('buildObjectivePulses — les frags et les assistances ne font AUCUN pu
     expect(buildObjectivePulses(doc, normalizeMapObjectives(MO))).toHaveLength(0)
   })
 
-  it('les autres familles d’objectif gardent leur pulse (crâne, VIP, bombe)', () => {
+  it('une famille ne suffit pas : la bombe garde son pulse, une désignation de VIP ou un nom inconnu de crâne non', () => {
     const doc = testReplayDoc({
       frameIntervalMs: 100,
       tracks: tracks as never,
@@ -390,7 +390,7 @@ describe('buildObjectivePulses — les frags et les assistances ne font AUCUN pu
       ],
     })
     const pulses = buildObjectivePulses(doc, normalizeMapObjectives(MO))
-    expect(pulses.map((p) => p.frame)).toEqual([10, 11, 12])
+    expect(pulses.map((p) => p.frame)).toEqual([12])
   })
 })
 

@@ -1,0 +1,7 @@
+# Sorties brutes des analyses jetables : elles peuvent porter des identifiants de joueurs.
+axes/**/*.json
+axes/**/*.log
+axes/**/*.tsv
+axes/**/sortie/
+detecteur_large/candidats*.json
+vote/recup/

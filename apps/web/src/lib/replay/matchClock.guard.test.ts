@@ -18,7 +18,8 @@
  * FILM (ses images sont son unité de travail) et convertit légitimement par `frameToMs`.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 /**

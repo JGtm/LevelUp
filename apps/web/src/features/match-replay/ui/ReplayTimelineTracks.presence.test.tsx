@@ -168,7 +168,7 @@ describe('ReplayTimelineTracks — l’ombre de présence et sa porte', () => {
     expect(ombres(rangee)[0].style.background).not.toContain('linear-gradient')
     const porte = portes(rangee)[0]
     expect(porte.getAttribute('aria-label')).toBe('1:00 — a rejoint la partie')
-    expect(porte.title).toContain('Horodatage de participation')
+    expect(porte.title).toContain("l'API")
   })
 
   /**
@@ -188,7 +188,7 @@ describe('ReplayTimelineTracks — l’ombre de présence et sa porte', () => {
     const [entree, sortie] = portes(rangee)
     expect(entree.getAttribute('aria-label')).toBe('1:00 — a rejoint la partie')
     expect(sortie.getAttribute('aria-label')).toBe('8:00 — a quitté la partie')
-    expect(sortie.title).toContain('le film ne les distingue pas')
+    expect(sortie.title).toContain('élimination définitive')
   })
 
   /**

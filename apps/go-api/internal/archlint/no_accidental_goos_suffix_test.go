@@ -18,8 +18,8 @@
 // Un fichier `.go` du module dont le nom se termine par un suffixe GOOS ou GOARCH connu, sauf s'il
 // est dans l'allowlist ci-dessous — c'est-a-dire s'il EST reellement propre a une plateforme.
 //
-// Un fichier legitime reste legitime : l'allowlist en porte cinq, tous des adaptateurs systeme
-// Windows verifies. Un fichier qui n'a rien de specifique a une plateforme se renomme (le lot des
+// Un fichier legitime reste legitime : l'allowlist ne porte que des adaptateurs systeme
+// Windows (appels Win32, registre) verifies un a un. Un fichier qui n'a rien de specifique a une plateforme se renomme (le lot des
 // bornes a rendu `round_windows.go` -> `round_bounds.go`).
 package archlint
 
@@ -51,6 +51,8 @@ var goosSuffixAllowed = map[string]string{
 		"ajoute le 2026-10-17 (lecture du detenteur du verrou de decodage)",
 	"apps/go-api/internal/filmrun/priority_windows.go":     "priorite de processus : SetPriorityClass (Win32)",
 	"apps/go-api/internal/filmrun/selfpriority_windows.go": "priorite du processus courant : Win32",
+	"libs/film/cmd/film-bench/machine_windows.go": "description de la machine de mesure (registre, MEMORYSTATUSEX) de l'outil " +
+		"film-bench de la brique, ajoute le 2026-11-24 (decodeur v1.6.0)",
 	"libs/film/internal/decodelock/priorite_windows.go": "priorite du processus d'un instrument de la brique : " +
 		"SetPriorityClass (Win32), ajoute le 2026-11-04 (lot 2.1 de la fin du decouplage)",
 	"apps/go-api/internal/platform/filelock/filelock_windows.go": "verrou de fichier entre processus : " +
@@ -76,6 +78,8 @@ var goosSuffixAllowed = map[string]string{
 		"aleatoire (HKCU), ajoute le 2026-11-04 (L22c.1)",
 	"apps/go-api/internal/platform/session/store_purge_windows_test.go": "purge de sessions : comportement " +
 		"de suppression propre a Windows",
+	"libs/himap/himap/candidats_installation_windows.go": "recherche des installations du jeu : registre " +
+		"Windows et lecteurs fixes (golang.org/x/sys/windows/registry), ajoute le 2026-11-18",
 }
 
 // TestAucunSuffixeDePlateformeAccidentel balaie l'espace de travail (`apps/go-api` et `libs/**`) et

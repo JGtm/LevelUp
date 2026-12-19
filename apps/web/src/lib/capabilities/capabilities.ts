@@ -47,6 +47,12 @@ export const TITLE_CAPABILITIES = [
   // (le serveur refuse `vies=toutes` sans elle). Miroir de title.CapSpawnForecast (registry.go), pendant
   // title-level de la capability de donnée `film.spawn_forecast` : le bootstrap ne sert que celles-ci.
   'spawn_forecast',
+  // Temps forts des matchs (détecteur et fichier par match). Miroir de title.CapHighlights (registry.go),
+  // pendant title-level de la capability de donnée `highlights` : le bootstrap ne sert que celles-ci.
+  'highlights',
+  // Zones touchées du bloc « Précision » (tête comprise). Miroir de title.CapWeaponHitZones (registry.go), pendant
+  // title-level de la capability de donnée `film.weapon_hit_zones` : le bootstrap ne sert que celles-ci.
+  'weapon_hit_zones',
 ] as const
 
 export type TitleCapability = (typeof TITLE_CAPABILITIES)[number]

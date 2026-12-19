@@ -61,6 +61,10 @@ type ParticipantRow struct {
 	Gamertag            string
 	TeamID              *int
 	PresentAtCompletion bool
+	// Ghost : un fantôme du lobby (kills, morts, assistances et score personnel tous mesurés à zéro : il n'a jamais
+	// joué). Posé par le lecteur, sur le prédicat commun `sqlfrag.SQLParticipantFantome`. Un fantôme garde son camp
+	// mais ne compte pas dans l'effectif ([TeamContext.TeamSize]).
+	Ghost bool
 }
 
 // MatchInput — un match du scope, assemblé par BuildMatchInputs.

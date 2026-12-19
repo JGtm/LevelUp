@@ -171,22 +171,24 @@ func (c *AuthCompletion) CompleteForTrackedProfile(ctx context.Context, attempt 
 // SeedCredentials rejoue les jetons en attente d'un xuid dont le profil vient d'être
 // créé (appelé par l'annuaire, entre la création du profil et le suivi live). Sans
 // jeton en attente (autre administrateur, redémarrage, délai écoulé) c'est un no-op
-// journalisé en debug : le joueur se connectera par le wizard.
-func (c *AuthCompletion) SeedCredentials(ctx context.Context, xuid string) {
+// journalisé en debug : le joueur se connectera par le wizard. Rend vrai quand des jetons ont été
+// écrits (le rappel d'écriture a alors été joué), faux sinon.
+func (c *AuthCompletion) SeedCredentials(ctx context.Context, xuid string) bool {
 	tokens := c.takePending(xuid)
 	if tokens == nil {
 		slog.DebugContext(ctx, "auth_completion: aucun jeton en attente pour ce profil", "xuid", xuid)
-		return
+		return false
 	}
 	if err := c.write(tokens); err != nil {
 		slog.ErrorContext(ctx, "auth_completion: persistance des jetons en attente échouée — jetons conservés en mémoire",
 			"xuid", xuid, "err", err)
 		c.stash(tokens)
-		return
+		return false
 	}
 	slog.InfoContext(ctx, "auth_completion: jetons en attente persistés à la création du profil",
 		"xuid", xuid, "gamertag", tokens.Gamertag, "refresh_token", tokens.OAuthRefreshToken != "")
 	c.notifyWritten(ctx, xuid)
+	return true
 }
 
 // tokensFromAttempt construit les UserTokens d'une tentative, ou nil quand elle ne porte

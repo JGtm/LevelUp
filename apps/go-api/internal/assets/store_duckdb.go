@@ -107,6 +107,22 @@ func (s *DuckDBIndexStore) Exists(ctx context.Context, query string, args ...any
 	return true, nil
 }
 
+// QueryString lit la première colonne texte de la première ligne de la requête de lecture. ok est
+// faux si la requête ne rend aucune ligne.
+func (s *DuckDBIndexStore) QueryString(ctx context.Context, query string, args ...any) (value string, ok bool, err error) {
+	db, err := s.openDB()
+	if err != nil {
+		return "", false, fmt.Errorf("duckdb index: open: %w", err)
+	}
+	switch err := db.QueryRow(ctx, query, args...).Scan(&value); {
+	case errors.Is(err, sql.ErrNoRows):
+		return "", false, nil
+	case err != nil:
+		return "", false, fmt.Errorf("duckdb index: query: %w", err)
+	}
+	return value, true, nil
+}
+
 // PersistIndex insère ou met à jour une entrée dans asset_index.
 // Appelé exclusivement par le WriteQueue (1 goroutine writer).
 func (s *DuckDBIndexStore) PersistIndex(ctx context.Context, ref Ref, e IndexEntry) error {

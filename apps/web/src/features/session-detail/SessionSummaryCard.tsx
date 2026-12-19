@@ -28,8 +28,6 @@ import { log } from './_logger'
 
 interface Props {
   entry: SessionCompareEntry | null
-  /** Colonne divisée (drawer compare ouvert) : libellés longs abrégés pour tenir sur une ligne. */
-  compact?: boolean
 }
 
 // Accent perf via la source unique perfScale (80/65/50/35, alignés sur
@@ -39,7 +37,7 @@ function perfAccent(score: number | null): SemanticToken | undefined {
   return score == null ? undefined : perfScale(score)
 }
 
-export function SessionSummaryCard({ entry, compact = false }: Props) {
+export function SessionSummaryCard({ entry }: Props) {
   const { data: fieldMappings } = useFieldMappings()
   const labelOf = (key: string): string => fieldMappings?.fields[key]?.label ?? key
   const t = useSessionT()
@@ -111,7 +109,7 @@ export function SessionSummaryCard({ entry, compact = false }: Props) {
       >
         <div className="px-3 py-2">
           <p className="text-3xs font-medium uppercase tracking-wide text-muted-foreground">
-            {t(compact ? 'session.detail.stat_off_def_short' : 'session.detail.stat_off_def')}
+            {t('session.detail.stat_off_def')}
           </p>
           <div className="mt-1.5">
             {hasOffDef ? (

@@ -20,7 +20,8 @@
  * (A3.1 : les liens partagés/bookmarks restent valides).
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 const SRC_ROOT = resolve(__dirname, '..', '..')

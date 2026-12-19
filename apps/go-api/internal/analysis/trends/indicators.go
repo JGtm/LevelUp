@@ -63,6 +63,7 @@ func registry(ms []Match, hpToKill float64) []indicator {
 	}...)
 	out = append(out, ratingIndicators(ms)...)
 	out = append(out, resultIndicators()...)
+	out = append(out, roleIndicators()...)
 	out = append(out, combatIndicators(hpToKill)...)
 	out = append(out, paceIndicators()...)
 	out = append(out, styleIndicators()...)

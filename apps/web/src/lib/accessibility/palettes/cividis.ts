@@ -19,7 +19,7 @@
  */
 import type { Palette } from '../semantic-tokens'
 import { ENCOUNTER_BADGE_COLORS } from './_encounterColors'
-import { IMPACT_BLUE_VERMILLION } from './_impactRoleColors'
+import { MAP_MARKER_OUTLINE } from './_mapMarkerOutline'
 
 // Échantillons Cividis aux positions t = 0.00, 0.10, 0.25, 0.40, 0.50, 0.60, 0.75, 0.90, 1.00
 // Source : nuñez/cividis lookup table (PLOS ONE 2018, supplément S1)
@@ -84,6 +84,9 @@ export const cividisPalette: Palette = {
   // ── Objectif sans camp ─────────────────────────────────────────────────────
   'zone-neutral':      SAFE_GREY,
 
+  // ── Rôle « ni MVP ni LVP » ─────────────────────────────────────────────────
+  'role-none':         SAFE_GREY,
+
   // ── Statuts UI ─────────────────────────────────────────────────────────────
   'success':     SAFE_BLUE,
   'warning':     CIVIDIS_T75, // ocre Cividis (entre jaune et orange)
@@ -133,12 +136,19 @@ export const cividisPalette: Palette = {
   'assist-received': ASSIST_RECEIVED_OLIVE,
   'assist-given': ASSIST_GIVEN_PURPLE,
 
+  // ── Précision — barre des tirs (precisionTokens.test.ts) ──
+  'precision-head':    '#BE7C1C', // ocre — tête
+  'precision-body':    '#0B7AC0', // bleu sûr éclairci — corps (3:1 sur la piste sombre)
+  'precision-unknown': '#7D6D6E', // gris chaud — zone inconnue
+
   // ── Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) ──────
   // Extrémité chaude de la rampe (t=1.00) : la seule teinte "or" disponible dans
   // une palette séquentielle bleu→jaune. Déjà réutilisée par plusieurs tokens
   // (outcome-draw, narrative-dominant...) — même pattern de partage que le reste
   // de cette palette à 9 échantillons pour N rôles sémantiques.
   'legendary': CIVIDIS_LIGHTEST, // #FEE838, t=1.00
+  // Repère « rejeu 3D » des listes : jaune clair, texte noir
+  'replay-3d': CIVIDIS_LIGHTEST, 'replay-3d-text': '#000000',
 
   // ── Extrême rare — emprunt Okabe-Ito, comme les couples binaires ──────────
   // Les neuf échantillons Cividis sont déjà tous affectés, et Cividis ne définit
@@ -172,8 +182,6 @@ export const cividisPalette: Palette = {
   //  labels disambiguent pour les daltoniens)
   ...ENCOUNTER_BADGE_COLORS,
 
-  // ── Rôles d'impact — bleu / vermillon, rampe claire (cf. _impactRoleColors.ts)
-  ...IMPACT_BLUE_VERMILLION.light,
 
   // ── Classes de frags — famille dédiée (2026-08-29) ─────────────────────────
   // AVANT cette famille : lourde ≡ capacité spartan (#00224E) et épaule ≡
@@ -224,6 +232,10 @@ export const cividisPalette: Palette = {
   'heatmap-divergent-high': SAFE_BLUE,
   'heatmap-freq-low':       '#00204D', // fréquence faible — navy cividis (séquentiel CVD-safe)
   'heatmap-freq-high':      '#FFEA46', // fréquence forte  — jaune cividis (séquentiel CVD-safe)
+
+  // ── Fond Relief et cerne des pions ──────────────────────────────────
+  'map-relief-base': '#3F8C4F', // Vert
+  ...MAP_MARKER_OUTLINE,
 
   // ── Équipes — axe blue/vermillion CVD-safe ─────────────────────────────────
   'team-ally':  SAFE_BLUE,       // overridable via settings accessibilité

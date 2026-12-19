@@ -88,14 +88,6 @@ const (
 	// rattrapait deja les zones (zones_rattrapage.go, passesDeZones). Etat normal d un cycle
 	// multi-joueur, jamais un echec.
 	CompteurZonesPasseDejaEnCours = "postsync_zones_passe_deja_en_cours_total"
-	// Report du coup d'envoi mesure dans le film vers `match_registry` (cf. t0film.go).
-	// CompteurT0FilmReportes : lignes de registre corrigees ; CompteurT0FilmDejaLa : matchs
-	// deja marques `film_movement` a la meme valeur (la garde a mordu) ; CompteurT0FilmEchecs :
-	// writer indisponible, absent du cablage, ou UPDATE refuse — un defaut, jamais un etat
-	// normal.
-	CompteurT0FilmReportes = "postsync_replay_t0_film_reportes_total"
-	CompteurT0FilmDejaLa   = "postsync_replay_t0_film_deja_a_jour_total"
-	CompteurT0FilmEchecs   = "postsync_replay_t0_film_echecs_total"
 	// Resume d'usage equipement/socles derive des artefacts cuits dans le cycle, ecrit dans
 	// `match_usage_films` + `match_usage_players` (cf. usage.go). CompteurUsageEcrits :
 	// passes persistees ; CompteurUsageEchecs : artefact illisible, writer indisponible,
@@ -147,6 +139,22 @@ const (
 	CompteurMainmiseEcrites     = "postsync_replay_lead_share_ecrites_total"
 	CompteurMainmiseEchecs      = "postsync_replay_lead_share_echecs_total"
 	CompteurMainmiseNonMesurees = "postsync_replay_lead_share_non_mesurees_total"
+	// Rôles MVP et LVP dans le temps projetés des artefacts rangés, écrits dans `match_role_timeline`
+	// (cf. roles.go). Même lecture que la Mainmise : écrites (refus compris), échecs (un défaut),
+	// non mesurées (un état normal, compté pour ne jamais se confondre avec zéro).
+	CompteurRolesEcrits     = "postsync_replay_role_timeline_ecrits_total"
+	CompteurRolesEchecs     = "postsync_replay_role_timeline_echecs_total"
+	CompteurRolesNonMesures = "postsync_replay_role_timeline_non_mesures_total"
+	// Precision par arme lue du film, projetee des artefacts ranges, ecrite dans
+	// `match_weapon_accuracy` (cf. weaponaccuracy.go). CompteurPrecisionArmeEcrits : passes persistees ;
+	// CompteurPrecisionArmeEchecs : writer indisponible, capabilities illisibles ou INSERT refuse, un
+	// defaut. UN ARTEFACT SANS BILAN PAR ARME (schema anterieur a 130) NE COMPTE NI DANS L UN NI DANS
+	// L AUTRE : rien a projeter, dit en DEBUG.
+	CompteurPrecisionArmeEcrits = "postsync_replay_weapon_accuracy_ecrites_total"
+	CompteurPrecisionArmeEchecs = "postsync_replay_weapon_accuracy_echecs_total"
+	// CompteurPrecisionArmeZonesIncoherentes : lignes dont la somme des zones s ecarte des touches du bilan ; leurs
+	// zones restent inconnues (NULL), le reste de la passe s ecrit.
+	CompteurPrecisionArmeZonesIncoherentes = "postsync_replay_weapon_accuracy_zones_incoherentes_total"
 	// Positions joueurs projetees des artefacts ranges, ecrites dans `match_player_positions`
 	// (cf. positions.go, decision utilisateur 1). CompteurPositionsEcrites : passes persistees ;
 	// CompteurPositionsEchecs : writer indisponible, absent du cablage, ou INSERT refuse — un
@@ -171,6 +179,10 @@ const (
 	// sidecar (celui-la est NON MESURE pour la lecture d'occupation).
 	CompteurRastersEcrits = "postsync_replay_rasters_ecrits_total"
 	CompteurRastersEchecs = "postsync_replay_rasters_echecs_total"
+	// CompteurRastersSansLectureFilm : sidecars projetes depuis un document sans aucune lecture de fin
+	// de vie du film (artefact anterieur a ces champs) : ils ne portent aucune reapparition. Une
+	// degradation nommee, jamais un echec ; elle s'eteint avec la regeneration du parc.
+	CompteurRastersSansLectureFilm = "postsync_replay_rasters_sans_lecture_du_film_total"
 )
 
 // SignalerClientSansChunks journalise et compte l'échec de l'assertion `ChunksFetcher` faite

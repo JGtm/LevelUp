@@ -61,10 +61,10 @@ export function ExplorerTargetVersusDonuts({ encounterStats }: Props) {
   if (wrTogether == null && wrVersus == null && !hasFragGap) return null
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3" data-testid="explorer-target-versus">
+    <div className="grid gap-4 @grille-lg/page:grid-cols-3" data-testid="explorer-target-versus">
       {/* Colonne donuts : empilés (1/3) quand le graphe est présent, sinon côte
           à côte pleine largeur. */}
-      <div className={hasFragGap ? 'flex flex-col gap-4' : 'grid gap-4 sm:grid-cols-2 lg:col-span-3'}>
+      <div className={hasFragGap ? 'flex flex-col gap-4' : 'grid gap-4 @grille-sm/page:grid-cols-2 @grille-lg/page:col-span-3'}>
         <DonutCard
           caption={t('explorer.target_profile.wr_together_caption')}
           winRate={wrTogether}
@@ -80,7 +80,7 @@ export function ExplorerTargetVersusDonuts({ encounterStats }: Props) {
       </div>
 
       {hasFragGap && (
-        <div className="overflow-hidden rounded-lg border border-border bg-card lg:col-span-2">
+        <div className="overflow-hidden rounded-lg border border-border bg-card @grille-lg/page:col-span-2">
           <div className="border-b border-border px-3 py-2 text-sm font-medium">
             {t('explorer.target_profile.frag_gap_title')}
           </div>

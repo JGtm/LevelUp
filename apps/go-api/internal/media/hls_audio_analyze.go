@@ -224,23 +224,25 @@ func analyzeAudioLayout(ctx context.Context, src string, audioStreams []AVStream
 		return layout, dec.R2, nil
 	}
 	layout.Track0FullMix = true
-	layout.GameComponent = gameComponentIndex(ctx, src, audioStreams)
+	layout.GameComponent = gameComponentIndex(audioStreams, dec, comps)
 	return layout, dec.R2, nil
 }
 
 // gameComponentIndex choisit l'index audio (0:a:N, N ≥ 1) de la composante « jeu » d'un
-// layout full-mix : le TITRE de piste (métadonnée OBS « game »/« jeu ») fait foi quand
-// il désigne une composante ; sinon repli sur classifyGameComponent (continuité
-// acoustique / taux de silence). Le titre est autoritaire là où le taux de silence se
-// trompe (voix Discord plus continue que le jeu ; piste muette de silence nul). IO
-// (le repli décode l'audio).
-func gameComponentIndex(ctx context.Context, src string, audioStreams []AVStreamDetail) int {
+// layout full-mix : met en forme les entrées (titres des composantes, taux de silence
+// des enveloppes déjà décodées) pour electGameComponent, qui porte la règle
+// (hls_audio_game_election.go). Aucune IO : l'audio est décodé une seule fois par
+// l'appelant. comps[j] est l'enveloppe de la composante 0:a:(j+1).
+func gameComponentIndex(audioStreams []AVStreamDetail, dec fullMixDecision, comps [][]float64) int {
+	titles := make([]string, 0, len(audioStreams))
 	for i := 1; i < len(audioStreams); i++ {
-		if titleIsGame(audioStreams[i].Title) {
-			return i
-		}
+		titles = append(titles, audioStreams[i].Title)
 	}
-	return classifyGameComponent(ctx, src, len(audioStreams))
+	silence := make([]float64, len(comps))
+	for j, c := range comps {
+		silence[j] = silenceRatio(c)
+	}
+	return electGameComponent(titles, dec, silence)
 }
 
 // titleIsGame indique si un titre de piste OBS désigne la composante jeu.
@@ -307,7 +309,7 @@ func AnalyzeAudioLayoutReport(ctx context.Context, src string) (AudioLayoutRepor
 		rep.SilenceRatios[i] = silenceRatio(c)
 	}
 	if dec.IsFullMix {
-		rep.GameComponent = gameComponentIndex(ctx, src, audioStreams)
+		rep.GameComponent = gameComponentIndex(audioStreams, dec, comps)
 	}
 	return rep, nil
 }
@@ -328,32 +330,4 @@ func silenceRatio(env []float64) float64 {
 		}
 	}
 	return float64(c) / float64(len(env))
-}
-
-// classifyGameComponent identifie la composante « jeu » parmi les pistes 1..N-1 : le
-// son de jeu est CONTINU (taux de silence le plus bas), la voix (micro/Discord)
-// intermittente. Indépendant du volume ET de l'ordre des pistes. Repli sur la 1ère
-// composante (index 1) si le décodage échoue ou si les deux plus continues sont à
-// égalité (marge < gameClassifyMarginRatio). IO ffmpeg (best-effort, n'échoue pas).
-func classifyGameComponent(ctx context.Context, src string, nAudio int) int {
-	best, second := 1, -1
-	bestSil, secondSil := 2.0, 2.0
-	for i := 1; i < nAudio; i++ {
-		env, err := audioEnvelope(ctx, src, "", fmt.Sprintf("0:a:%d", i))
-		if err != nil {
-			continue
-		}
-		sil := silenceRatio(env)
-		switch {
-		case sil < bestSil:
-			second, secondSil = best, bestSil
-			best, bestSil = i, sil
-		case sil < secondSil:
-			second, secondSil = i, sil
-		}
-	}
-	if second != -1 && secondSil-bestSil < gameClassifyMarginRatio {
-		return 1 // égalité → convention positionnelle
-	}
-	return best
 }

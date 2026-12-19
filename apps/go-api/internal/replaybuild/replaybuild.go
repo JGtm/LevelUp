@@ -21,14 +21,11 @@
 package replaybuild
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
 	"path/filepath"
-	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"levelup/go-api/internal/domain/title"
@@ -89,14 +86,16 @@ type Builder struct {
 	// VICTOIRE publiee avec la courbe de score. Chargee une fois au NewBuilder, best-effort :
 	// table absente ou illisible = aucune cible, jamais un echec (le client a son repli).
 	regulation *mappings.RegulationSet
-	// sansFaitsPersistes force la branche DECODE : les faits sur disque sont IGNORES (cf.
-	// `SansFaitsPersistes`).
+	// sansFaitsPersistes force la branche DECODE : faits sur disque IGNORES (cf. `SansFaitsPersistes`).
 	sansFaitsPersistes bool
-	// sansEcritureDesFaits : la cuisson n'ECRIT pas ses faits sur disque (cf.
-	// `SansEcritureDesFaits`).
+	// sansEcritureDesFaits : la cuisson n'ECRIT pas ses faits sur disque (cf. `SansEcritureDesFaits`).
 	sansEcritureDesFaits bool
-	// observer recoit chaque etape de BuildBytes et de BuildFromFilm avec sa sortie (cf.
-	// replay/observe.go et cmd/replay-equiv). Nil = aucun appel, aucun cout.
+	// killCauses : la source des causes des frags, rangees a cote du rejeu (cf. `WithKillCauses`). Nil = aucune.
+	killCauses KillCauseSource
+	// fils : fils que le decodeur peut employer (cf. `AvecFils`) ; 0 = un fil.
+	fils int
+	// observer recoit chaque etape de BuildBytes et de BuildFromFilm avec sa sortie (cf. replay/observe.go et
+	// cmd/replay-equiv). Nil = aucun appel, aucun cout.
 	observer replay.Observer
 }
 
@@ -256,7 +255,7 @@ func (b *Builder) BuildBytes(ctx context.Context, matchID string, mapNames []str
 	if err != nil {
 		return Built{}, err
 	}
-	stats := assemblerFilmStats(ctx, matchID, src.statborg, facts, src.deaths)
+	stats := assemblerFilmStats(ctx, matchID, src, facts)
 	b.observe("score", stats.score)
 	b.observe("objectives", stats.objectives)
 	b.observe("vip", stats.vip)
@@ -278,6 +277,8 @@ func (b *Builder) BuildBytes(ctx context.Context, matchID string, mapNames []str
 	if !cuit.depuisLesFaits {
 		b.rangerLesFaits(ctx, matchID, built.Blob, cuit.aPersister)
 	}
+	// LES CAUSES DES FRAGS, tirees du resultat killsource DEJA tenu (cf. kill_causes.go) : ni decodage ni film en plus.
+	b.rangerLesCauses(ctx, matchID, built.Blob, src.kills, cuit.doc)
 	return built, nil
 }
 
@@ -549,14 +550,4 @@ func (b *Builder) observe(step string, v any) {
 	if b.observer != nil {
 		b.observer(step, v)
 	}
-}
-
-// trierSuccessions range les relais de bots dans un ordre TOTAL (lot J10.1, 2026-09-27, DT-9) :
-// instant de bascule, index de film, nom. Deux bots rejoignant a la MEME milliseconde restaient ex
-// aequo ; le nom est unique parmi les bots du roster du film.
-func trierSuccessions(out []replay.Succession) {
-	slices.SortFunc(out, func(a, b replay.Succession) int {
-		return cmp.Or(cmp.Compare(a.SwitchMatchMS, b.SwitchMatchMS), cmp.Compare(a.FilmIndex, b.FilmIndex),
-			strings.Compare(a.BotName, b.BotName))
-	})
 }

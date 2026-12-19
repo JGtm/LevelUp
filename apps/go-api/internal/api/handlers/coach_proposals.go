@@ -10,7 +10,7 @@
 //
 // MIGRÉ vers Huma (Phase 3b) : Mount crée humacore.NewAPI(r) sur le sous-routeur
 // (hérite ownership/title + lit {player_slug} parent) et enregistre via huma.*.
-// Logique métier inchangée (coach_advisor.Service), seul le wrapping HTTP change.
+// Logique métier inchangée (coachadvisor.Service), seul le wrapping HTTP change.
 //
 // Réf : ADR 0020 §"Architecture proposée".
 package handlers
@@ -28,17 +28,17 @@ import (
 	"levelup/go-api/internal/api/humacore"
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/i18n"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 )
 
-// CoachAdvisorResolver retourne le coach_advisor.Service + le userID (xuid)
+// CoachAdvisorResolver retourne le coachadvisor.Service + le userID (xuid)
 // pour un joueur donné. Le userID est aligné sur la colonne coach_proposal.user_id
 // (xuid du PlayerDB, cf. EvaluateProgressionAfterSync). Implémenté côté
 // server.go (composé via les bundles + reg.resolve).
 //
 // Erreur si le joueur n'existe pas ou si le coach_advisor n'est pas
 // configuré (bundles manquants).
-type CoachAdvisorResolver func(ctx context.Context, playerSlug string) (svc coach_advisor.Service, userID string, err error)
+type CoachAdvisorResolver func(ctx context.Context, playerSlug string) (svc coachadvisor.Service, userID string, err error)
 
 // CoachProposalsHandler regroupe les endpoints HTTP du coach_advisor.
 type CoachProposalsHandler struct {
@@ -90,21 +90,24 @@ type dismissOutput struct{ Body dismissResponse }
 // ─── DTOs ───
 
 type proposalDTO struct {
-	ID            string     `json:"id"`
-	Kind          string     `json:"kind"` // "challenge" | "arc"
-	TemplateID    string     `json:"template_id,omitempty"`
-	SuggestedTier string     `json:"suggested_tier,omitempty"`
-	SourceSignal  string     `json:"source_signal"`
-	SourceMetric  string     `json:"source_metric,omitempty"`
-	RadarAxis     string     `json:"radar_axis,omitempty"`
-	Strength      float64    `json:"strength"`
-	Origin        string     `json:"origin"`                  // "catalog" | "synthesized"
-	ReasonKey     string     `json:"reason_key,omitempty"`    // clé d'i18n du motif dans la langue de la requête (repli `en`)
-	ReasonParams  string     `json:"reason_params,omitempty"` // JSON : libellés (`label`, `title`, `description`) dans la langue de la requête
-	Status        string     `json:"status"`
-	CreatedAt     time.Time  `json:"created_at"`
-	ResolvedAt    *time.Time `json:"resolved_at,omitempty"`
-	ResolvedRef   string     `json:"resolved_ref,omitempty"`
+	ID            string  `json:"id"`
+	Kind          string  `json:"kind"` // "challenge" | "arc"
+	TemplateID    string  `json:"template_id,omitempty"`
+	SuggestedTier string  `json:"suggested_tier,omitempty"`
+	SourceSignal  string  `json:"source_signal"`
+	SourceMetric  string  `json:"source_metric,omitempty"`
+	RadarAxis     string  `json:"radar_axis,omitempty"`
+	Strength      float64 `json:"strength"`
+	Origin        string  `json:"origin"`                  // "catalog" | "synthesized"
+	ReasonKey     string  `json:"reason_key,omitempty"`    // clé d'i18n du motif dans la langue de la requête (repli `en`)
+	ReasonParams  string  `json:"reason_params,omitempty"` // JSON : libellés (`label`, `title`, `description`) dans la langue de la requête
+	// Reach : preuve d'atteignabilité de la cible (atteinte `hits` fois sur `of` unités récentes) ;
+	// absente d'une proposition écrite avant son introduction.
+	Reach       *coachadvisor.Reach `json:"reach,omitempty"`
+	Status      string              `json:"status"`
+	CreatedAt   time.Time           `json:"created_at"`
+	ResolvedAt  *time.Time          `json:"resolved_at,omitempty"`
+	ResolvedRef string              `json:"resolved_ref,omitempty"`
 }
 
 type proposalsListResponse struct {
@@ -134,7 +137,7 @@ func (h *CoachProposalsHandler) handleListProposals(ctx context.Context, in *coa
 		return nil, err
 	}
 
-	status := coach_advisor.ProposalStatus(in.Status)
+	status := coachadvisor.ProposalStatus(in.Status)
 	props, err := svc.ListProposals(ctx, userID, requestTitleSlug(ctx, h.titleSlug), status)
 	if err != nil {
 		slog.WarnContext(ctx, "coach_proposals: list", "err", err, "player", in.PlayerSlug)
@@ -163,9 +166,9 @@ func (h *CoachProposalsHandler) handleAcceptProposal(ctx context.Context, in *co
 
 	result, err := svc.AcceptProposal(ctx, in.ID)
 	switch {
-	case errors.Is(err, coach_advisor.ErrProposalNotFound):
+	case errors.Is(err, coachadvisor.ErrProposalNotFound):
 		return nil, humacore.NewErrorFrom(ctx, http.StatusNotFound, "proposal_not_found", err)
-	case errors.Is(err, coach_advisor.ErrProposalNotAcceptable):
+	case errors.Is(err, coachadvisor.ErrProposalNotAcceptable):
 		return nil, humacore.NewErrorFrom(ctx, http.StatusConflict, "proposal_not_acceptable", err)
 	case err != nil:
 		slog.WarnContext(ctx, "coach_proposals: accept", "err", err, "id", in.ID)
@@ -202,7 +205,7 @@ func (h *CoachProposalsHandler) handleDismissProposal(ctx context.Context, in *c
 // resolveOr404 résout le service coach + userID pour le slug courant, ou renvoie
 // l'erreur Huma au contrat d'origine (503 coach_advisor_disabled si resolve nil,
 // 404 player_not_found si introuvable, 503 coach_advisor_unavailable si service nil).
-func (h *CoachProposalsHandler) resolveOr404(ctx context.Context, playerSlug string) (coach_advisor.Service, string, error) {
+func (h *CoachProposalsHandler) resolveOr404(ctx context.Context, playerSlug string) (coachadvisor.Service, string, error) {
 	if h.resolve == nil {
 		return nil, "", humacore.NewError(http.StatusServiceUnavailable, "coach_advisor_disabled",
 			"coach_advisor not configured")
@@ -218,15 +221,19 @@ func (h *CoachProposalsHandler) resolveOr404(ctx context.Context, playerSlug str
 	return svc, userID, nil
 }
 
-func toProposalDTO(ctx context.Context, p coach_advisor.Proposal, loc i18n.Locale) proposalDTO {
+func toProposalDTO(ctx context.Context, p coachadvisor.Proposal, loc i18n.Locale) proposalDTO {
 	// Les libellés stockés une fois par langue (`label_fr`, `title_en`...) sortent en une seule clé,
 	// dans la langue de la requête. Un JSON illisible est journalisé et servi tel quel : mieux vaut
 	// un motif brut qu'une liste de propositions vide.
-	reasonParams, err := coach_advisor.ResolveReasonParams(p.ReasonParams, loc)
+	reasonParams, err := coachadvisor.ResolveProposalParams(p, loc)
 	if err != nil {
 		slog.WarnContext(ctx, "coach_proposals: reason_params illisibles, servis bruts",
 			"err", err, "proposal_id", p.ID)
 		reasonParams = p.ReasonParams
+	}
+	var reach *coachadvisor.Reach
+	if r, ok := coachadvisor.ReachFromParams(p.ReasonParams); ok {
+		reach = &r
 	}
 	return proposalDTO{
 		ID:            p.ID,
@@ -240,6 +247,7 @@ func toProposalDTO(ctx context.Context, p coach_advisor.Proposal, loc i18n.Local
 		Origin:        string(p.Origin),
 		ReasonKey:     p.ReasonKey.PickOptional(loc),
 		ReasonParams:  reasonParams,
+		Reach:         reach,
 		Status:        string(p.Status),
 		CreatedAt:     p.CreatedAt,
 		ResolvedAt:    p.ResolvedAt,

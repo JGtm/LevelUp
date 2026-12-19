@@ -3,10 +3,10 @@
 // avant l'ajout de ces surfaces. Le collect normal les saute (idempotence
 // match_registry) ; comme personne ne (re)joue ces matchs, il faut re-fetch /events
 // (endpoint PAR-MATCH → un seul token sain couvre tout l'historique partagé) et écrire
-// uniquement les surfaces dérivées, idempotent (DELETE-puis-INSERT ciblé).
+// uniquement les surfaces dérivées, idempotent (insertion du surplus par persist, jamais de DELETE).
 //
 // Token EMPRUNTÉ (LEVELUP_H5_AUTH_AS, défaut JGtm = RT sain). Écriture offline
-// single-writer (serveur arrêté). Idempotent (re-DELETE+INSERT les mêmes lignes).
+// single-writer (serveur arrêté). Idempotent (un second passage n'insère rien de ce qui est déjà là).
 //
 //	Usage : LEVELUP_REPO_ROOT=<repo principal> [LEVELUP_H5_AUTH_AS=<sain>] \
 //	        go run ./cmd/h5-events-backfill [Gamertag-auth] [maxMatches]

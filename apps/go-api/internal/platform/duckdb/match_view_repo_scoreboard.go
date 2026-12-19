@@ -89,31 +89,25 @@ func (r *MatchViewRepo) GetMatchScoreboard(ctx context.Context, matchID string) 
 	return results, nil
 }
 
-// lireTableauDeScore lit Q12 (lignes sans nom).
+// lireTableauDeScore lit Q12 (lignes sans nom) pour le titre du joueur : la lecture que partage la
+// projection des rôles dans le temps ([LireTableauFinal]).
 func (r *MatchViewRepo) lireTableauDeScore(ctx context.Context, db *sql.DB, matchID string) ([]domain.ScoreboardRaw, error) {
-	// Q12 utilise 2 fois match_id : CTE des medailles, puis WHERE. Set perfect-kill
-	// resolu pour le titre du joueur (HINF byte-identique).
-	q := resolvePerfectKillClause(Q12MatchScoreboard, "medal_name_id", pdbTitleSlug(r.pdb))
-	rows, err := db.QueryContext(ctx, q, matchID, matchID)
+	results, err := LireTableauFinal(ctx, db, pdbTitleSlug(r.pdb), matchID)
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchScoreboard: %w", err)
 	}
-	defer rows.Close()
-
-	var results []domain.ScoreboardRaw
-	for rows.Next() {
-		s, scanErr := scanScoreboardRow(rows)
-		if scanErr != nil {
-			return nil, fmt.Errorf("MatchViewRepo.GetMatchScoreboard scan: %w", scanErr)
-		}
-		results = append(results, s)
-	}
-	return results, rows.Err()
+	return results, nil
 }
 
 // scanScoreboardRow scanne une ligne de Q12 et sanitize les flottants.
 // Extrait de GetMatchScoreboard (seuil 80 lignes/fonction).
 func scanScoreboardRow(rows *sql.Rows) (domain.ScoreboardRaw, error) {
+	return scanScoreboardRowAfter(rows)
+}
+
+// scanScoreboardRowAfter scanne une ligne dont les colonnes de [q12Colonnes] suivent les colonnes de
+// tête `head` (destinations de Scan), dans cet ordre.
+func scanScoreboardRowAfter(rows *sql.Rows, head ...any) (domain.ScoreboardRaw, error) {
 	var s domain.ScoreboardRaw
 	// top_weapon_id est UBIGINT côté DuckDB → scanner en *uint64 pour
 	// éviter l'overflow int64 sur les hash de filmshell (bit63=1).
@@ -122,7 +116,7 @@ func scanScoreboardRow(rows *sql.Rows) (domain.ScoreboardRaw, error) {
 	// des types nus (la leçon Q20 du 2026-09-02 : une seule ligne NULL casse tout le scan).
 	var joined, left sql.NullBool
 	var firstJoined, lastLeave sql.NullTime
-	if err := rows.Scan(
+	if err := rows.Scan(append(head,
 		&s.XUID,
 		&s.IsBot,
 		&s.TeamID,
@@ -160,7 +154,7 @@ func scanScoreboardRow(rows *sql.Rows) (domain.ScoreboardRaw, error) {
 		&left,
 		&firstJoined,
 		&lastLeave,
-	); err != nil {
+	)...); err != nil {
 		return domain.ScoreboardRaw{}, err
 	}
 	applyParticipation(&s, joined, left, firstJoined, lastLeave)

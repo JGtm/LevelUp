@@ -23,7 +23,8 @@
  *   - `lib/api/` — le contrat (types et descriptions OpenAPI générés), jamais rendu tel quel ;
  *   - les littéraux d'identifiant (minuscules sans espace : clés, `data-testid`, chemins).
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, sep } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

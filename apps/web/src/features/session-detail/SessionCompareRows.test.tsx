@@ -142,7 +142,7 @@ describe('SessionDetailPage — rangees partagees (D16), une par carte', () => {
     expect(left).toEqual(keys.slice(half))
     expect(new Set(left).size).toBe(left.length)
     const kills = left.slice(left.indexOf('frag_donut'), left.indexOf('matches'))
-    expect(kills).toEqual(['frag_donut', 'tools', 'control', 'fil', 'grid', 'mine', 'production', 'yield', 'lives', 'objective_balance', 'objective_sheet'])
+    expect(kills).toEqual(['frag_donut', 'tools', 'control', 'fil', 'grid', 'mine', 'production', 'yield', 'lives', 'objective_balance', 'objective_sheet', 'objective_kills'])
     expect(left).not.toContain('usage')
     expect(left).not.toContain('frags')
   })

@@ -1,7 +1,7 @@
 //go:build integration
 
 // temps_canonique_e3_test.go — temps
-// canonique (règle n°8) du filtre et du tri de CampaignSampleProvider et de
+// canonique (règle n°8) du filtre et du tri de
 // ListRecentPvPMatchIDs, et erreurs de lecture visibles dans EngagementScoreRepo.
 //
 // Fixture « import OpenSpartan » : start_time NULL mais start_time_utc posé (ligne mA),
@@ -17,8 +17,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"levelup/go-api/internal/campaign"
 )
 
 const e3XUID = "2533274800000009"
@@ -66,41 +64,6 @@ var (
 	e3Since = time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 	e3Until = time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 )
-
-// E3.1 — LoadAxisSamples (radar) : filtre de fenêtre et tri sur le temps canonique.
-func TestE3_LoadAxisSamples_TempsCanonique(t *testing.T) {
-	got, err := NewCampaignSampleProvider(newE3PlayerDB(t)).LoadAxisSamples(context.Background(),
-		e3XUID, "halo_infinite", "combat", campaign.AxisKindRadar, "all", e3Since, e3Until)
-	if err != nil {
-		t.Fatalf("LoadAxisSamples : %v", err)
-	}
-	if want := []float64{1, 2, 3}; fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Errorf("échantillons %v, attendu %v (ordre et fenêtre sur start_time_utc)", got, want)
-	}
-}
-
-// E3.1 — loadLUSRMatchIDsInWindow (composante LUSR) : même exigence.
-func TestE3_LoadAxisSamples_LUSRTempsCanonique(t *testing.T) {
-	pdb := newE3PlayerDB(t)
-	ctx := context.Background()
-	if _, err := pdb.Player.Exec(ctx, `CREATE TABLE lusr_component_history_latest
-		(match_id VARCHAR, component_name VARCHAR, value DOUBLE)`); err != nil {
-		t.Fatal(err)
-	}
-	for id, v := range map[string]float64{"mA": 0.1, "mB": 0.2, "mC": 0.3, "mD": 0.9} {
-		if _, err := pdb.Player.Exec(ctx, `INSERT INTO lusr_component_history_latest VALUES (?, 'k', ?)`, id, v); err != nil {
-			t.Fatal(err)
-		}
-	}
-	got, err := NewCampaignSampleProvider(pdb).LoadAxisSamples(ctx, e3XUID, "halo_infinite",
-		"k", campaign.AxisKindLUSRComponent, "all", e3Since, e3Until)
-	if err != nil {
-		t.Fatalf("LoadAxisSamples LUSR : %v", err)
-	}
-	if want := []float64{0.1, 0.2, 0.3}; fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Errorf("échantillons %v, attendu %v", got, want)
-	}
-}
 
 // E3.2 — ListRecentPvPMatchIDs : les N plus récents au temps canonique, rendus du plus
 // ancien au plus récent ; un import à start_time NULL n'est pas écarté.

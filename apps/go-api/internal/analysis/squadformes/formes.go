@@ -44,6 +44,10 @@ type ObjectiveColumnRow struct {
 	XUID    string
 	Family  narrative.ObjectiveFamily
 	Values  map[string]float64
+	// KillsMeasured : l'une au moins des cinq colonnes d'élimination liées à l'objectif
+	// (narrative.ObjectiveKillColumns) est renseignée (non NULL) sur cette ligne, AVANT le COALESCE de
+	// `Values` : la définition de « match mesuré » des Séries temporelles, partagée par Sessions et Escouade.
+	KillsMeasured bool
 	// FlagJuggleWindowSeconds : la fenêtre sous laquelle les prises nettes de
 	// cette ligne ont été calculées. Zéro = la ligne n'en porte pas.
 	FlagJuggleWindowSeconds float64
@@ -74,6 +78,10 @@ type Input struct {
 	Matches []sessionusage.MatchInput
 	// Objectives : les lignes d'objectif du scope, les deux camps.
 	Objectives []ObjectiveColumnRow
+	// NotPlayed : vrai quand le joueur xuid est inscrit au match sans y avoir joué (jeu planté). Sa
+	// ligne d'objectif de ce match reste dans la feuille du match, mais n'entre pas dans ses
+	// éliminations liées à l'objectif (ni match mesuré, ni cumul). Nil : chaque ligne compte.
+	NotPlayed func(matchID, xuid string) bool
 }
 
 // Build assemble le bloc. Scope vide ⇒ bloc Available avec zéro match : « 0 sur
@@ -126,6 +134,7 @@ func Build(in Input) domain.SquadFormesBlock {
 		}
 		out.Matches = append(out.Matches, m)
 	}
+	out.ObjectiveKills = buildObjectiveKills(in.PlayerXUID, in.SquadPlayers, in.Metas, in.Objectives, in.NotPlayed)
 	return out
 }
 

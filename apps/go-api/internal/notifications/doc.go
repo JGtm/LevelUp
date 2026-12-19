@@ -13,6 +13,9 @@
 //   - NoopEmitter   : impl no-op pour tests / désactivation par config.
 //   - Notification  : modèle exposé par l'API.
 //   - Repository    : port consommé par Service.
+//   - SyncScoper    : portée d'une synchronisation (BeginSync / EndSync, OpenSyncScope) ; plafond de
+//     MaxNotificationsPerSync nouveautés, le reste regroupé sous une ligne « N autres nouveautés »
+//     (budget.go : table de priorité et exemptions ; syncscope.go : application).
 //
 // Stockage : 2 tables DuckDB per-player (stats.duckdb) :
 //   - player_notifications     : flux de notifs (id snowflake-like)

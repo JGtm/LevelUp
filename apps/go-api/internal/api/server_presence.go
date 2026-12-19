@@ -9,8 +9,8 @@
 // Aucune sortie réseau ici : le compteur « amis en jeu » se déduit de l'état du
 // watcher et de la propriété des profils (décision produit du 2026-08-25).
 //
-// Extrait de server_apiv1.go, qui est un assembleur déjà exempté du seuil de
-// 500 lignes : on n'y ajoute pas d'adaptateurs.
+// Extrait de server_apiv1.go, qui est un assembleur de montage sans logique :
+// on n'y ajoute pas d'adaptateurs.
 package api
 
 import (

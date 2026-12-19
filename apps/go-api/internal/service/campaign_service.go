@@ -41,15 +41,6 @@ func (s *CampaignService) Start(ctx context.Context, playerSlug string, p campai
 	return svc.StartCampaign(ctx, p, now)
 }
 
-// Active rend la campagne active du joueur pour le titre.
-func (s *CampaignService) Active(ctx context.Context, playerSlug, titleSlug string) (campaign.ImprovementCampaign, error) {
-	sc, svc, err := s.scope(ctx, playerSlug)
-	if err != nil {
-		return campaign.ImprovementCampaign{}, err
-	}
-	return svc.GetActive(ctx, sc.XUID, titleSlug)
-}
-
 // Ended rend les campagnes closes du joueur pour le titre.
 func (s *CampaignService) Ended(ctx context.Context, playerSlug, titleSlug string) ([]campaign.ImprovementCampaign, error) {
 	sc, svc, err := s.scope(ctx, playerSlug)
@@ -57,15 +48,6 @@ func (s *CampaignService) Ended(ctx context.Context, playerSlug, titleSlug strin
 		return nil, err
 	}
 	return svc.ListEnded(ctx, sc.XUID, titleSlug)
-}
-
-// ByID rend une campagne et ses défis liés.
-func (s *CampaignService) ByID(ctx context.Context, playerSlug, id string) (campaign.ImprovementCampaign, error) {
-	_, svc, err := s.scope(ctx, playerSlug)
-	if err != nil {
-		return campaign.ImprovementCampaign{}, err
-	}
-	return svc.GetByID(ctx, id)
 }
 
 // Pause met une campagne active en pause.
@@ -93,13 +75,4 @@ func (s *CampaignService) Close(ctx context.Context, playerSlug, id string, now 
 		return err
 	}
 	return svc.CloseCampaign(ctx, id, now)
-}
-
-// Abandon abandonne une campagne.
-func (s *CampaignService) Abandon(ctx context.Context, playerSlug, id string, now time.Time) error {
-	_, svc, err := s.scope(ctx, playerSlug)
-	if err != nil {
-		return err
-	}
-	return svc.AbandonCampaign(ctx, id, now)
 }

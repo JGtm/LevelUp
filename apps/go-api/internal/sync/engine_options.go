@@ -96,6 +96,14 @@ func (e *SyncEngine) WithPrestigeHook(hook func(ctx context.Context, gamertag, t
 	return e
 }
 
+// WithHistoryLimit attache la profondeur d'historique que le joueur a choisie (fiche de son profil suivi). Le
+// parcours de la liste de l'API s'arrête à la première entrée qu'elle exclut, pour tout appel dont les options
+// ne portent pas de limite : l'auto-sync, le delta manuel et le watcher passent tous par BuildEngine.
+func (e *SyncEngine) WithHistoryLimit(limit domain.HistoryLimit) *SyncEngine {
+	e.historyLimit = limit
+	return e
+}
+
 // WithResolver attache un Resolver pour le pré-warming des images d'achievements.
 // Retourne le même engine pour permettre le chaînage.
 func (e *SyncEngine) WithResolver(r assets.Resolver) *SyncEngine {
@@ -214,11 +222,14 @@ func (e *SyncEngine) WithMediaScanHook(hook func(ctx context.Context)) *SyncEngi
 //
 // LE HOOK PORTE LA CAPACITÉ FilmCatchUp DU PROFIL (replayartifacts.NewHook) : les deux étapes film du
 // post-sync, celle des rejeux et la source des frags, prennent leurs bornes par cycle chez lui, pour
-// qu'un seul point de câblage les décide.
+// qu'un seul point de câblage les décide. Il porte aussi le réglage « archiver les films » : la source des
+// frags l'y relit à chaque film (Hook.Archive) et, coupé, n'écrit rien, dans aucun profil. Le client Halo du
+// serveur n'a pas de cache de film : la passe des rejeux télécharge de toute façon, un film écrit « en relais »
+// par la source des frags n'éviterait aucun téléchargement.
 func (e *SyncEngine) WithReplayArtifacts(h *replayartifacts.Hook) *SyncEngine {
 	e.replayArtifacts = h
 	if h != nil && e.killSource != nil {
-		e.killSource.WithFilmCatchUp(h.FilmCatchUp)
+		e.killSource.WithFilmCatchUp(h.FilmCatchUp).WithArchive(func(context.Context) bool { return h.Archive() })
 	}
 	return e
 }

@@ -20,6 +20,11 @@ export function dmgPerDeath(e: LeaderboardEntry): number | null {
   return e.damage_taken != null && e.deaths ? e.damage_taken / e.deaths : null
 }
 
+/** Matchs de la colonne « Matchs » du relevé mondial (cumulés quand le relevé les donne). null si aucun compte. */
+export function worldMatchCount(e: LeaderboardEntry): number | null {
+  return e.cumulative_match_count ?? e.match_count ?? null
+}
+
 export type HighlightKey =
   | 'csr'
   | 'fda'

@@ -1,5 +1,5 @@
 // Package service - teammates_squad_charts_impact_events.go : builders du premier frag /
-// premiere mort et des kills par arme (la matrice d'impact vit dans teammates_squad_impact.go).
+// premiere mort et des kills par arme (le tableau d'impact par session vit dans teammates_squad_impact.go).
 package teammates
 
 import (
@@ -89,11 +89,16 @@ func (s *TeammatesService) buildSquadFirstBlood(
 	byXUID := narrative.ComputeFirstEventsByActor(actors, xuidsOrdered, matchIDs)
 
 	// 4. Projection en séries produit — un joueur sans aucun événement exploitable
-	//    n'a pas de bande (pas de lane vide dans le chart).
+	//    n'a pas de bande (pas de lane vide dans le chart). Aucun point pour un match où le
+	//    joueur est inscrit sans avoir joué (teammates_matchs_sans_jeu.go) : il ne compte pas
+	//    dans ses matchs.
 	out := make([]domain.FirstBloodPlayerSeries, 0, len(xuidsOrdered))
 	for _, xuid := range xuidsOrdered {
 		points := make([]domain.FirstBloodMatchPoint, 0, len(matchIDs))
 		for _, r := range byXUID[xuid] {
+			if !s.sansJeu.aJoue(r.MatchID, xuid) {
+				continue
+			}
 			points = append(points, domain.NewFirstBloodPoint(
 				r.MatchID, r.FirstKillMS, r.FirstDeathMS, metaByMatch[r.MatchID]))
 		}

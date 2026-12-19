@@ -15,6 +15,7 @@ import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 import { useSettings, useUpdateSettings } from '@/features/settings/queries'
 import { getSettingsText } from '@/features/settings/i18n'
 import { AccessibilityTab } from '@/features/settings/AccessibilityTab'
+import { StickyTabBar } from '@/components/foundations/StickyTabBar'
 import { SetPasswordCard } from '@/features/auth/SetPasswordCard'
 import { NotificationsSettingsTab } from '@/features/notifications/NotificationsSettingsTab'
 import type { SettingsResponse } from '@/lib/api/types'
@@ -85,6 +86,18 @@ export function SettingsPage() {
 
   const merged: Partial<SettingsResponse> = localSettings
 
+  // « Sauvegarde » a migré vers Admin · Système ; « Synchronisation » et « Utilisateurs » vers
+  // Admin · Sync & Jobs / Accès.
+  const tabs: { id: SettingsTab; label: string }[] = [
+    { id: 'appearance', label: t.tabAppearance },
+    { id: 'titles', label: t.tabTitles },
+    { id: 'analyse', label: t.tabAnalyse },
+    { id: 'notifications', label: t.tabNotifications },
+    { id: 'data', label: t.tabData },
+    { id: 'account', label: t.tabAccount },
+    ...(hasDesktopTab ? [{ id: 'desktop' as SettingsTab, label: t.tabDesktop }] : []),
+  ]
+
   if (isLoading) return null
 
   return (
@@ -99,39 +112,13 @@ export function SettingsPage() {
       )}
       <SaveStatusBadge />
 
-      {/* Onglets */}
-      <div className="border-b border-border px-6">
-        <nav className="-mb-px flex gap-4" aria-label={tc('common.settings.tabs_aria')}>
-          {(
-            [
-              { id: 'appearance', label: t.tabAppearance },
-              { id: 'titles', label: t.tabTitles },
-              { id: 'analyse', label: t.tabAnalyse },
-              { id: 'notifications', label: t.tabNotifications },
-              { id: 'data', label: t.tabData },
-              { id: 'account', label: t.tabAccount },
-              ...(hasDesktopTab ? [{ id: 'desktop' as SettingsTab, label: t.tabDesktop }] : []),
-              // « Sauvegarde » a migré vers Admin · Système ; « Synchronisation » et
-              // « Utilisateurs » vers Admin · Sync & Jobs / Accès.
-            ] as { id: SettingsTab; label: string }[]
-          ).map(({ id, label }) => (
-            <button
-              key={id}
-              onClick={() => setActiveTab(id)}
-              className={[
-                'whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-colors',
-                activeTab === id
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
-              ].join(' ')}
-              aria-selected={activeTab === id}
-              role="tab"
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-      </div>
+      {/* Onglets : collés en haut au défilement ; le bandeau de démo et le badge restent au-dessus. */}
+      <StickyTabBar<SettingsTab>
+        tabs={tabs}
+        active={activeTab}
+        onChange={setActiveTab}
+        ariaLabel={tc('common.settings.tabs_aria')}
+      />
 
       <div className="space-y-6 p-6">
         {activeTab === 'appearance' && (

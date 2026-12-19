@@ -1,0 +1,78 @@
+/**
+ * frames.i18n.ts — LES TEXTES DES DEUX CADRES DU LECTEUR (Standard, Cinéma) : le
+ * contrat (`FramesText`) et ses deux langues. Le choix du cadre, la sortie du Cinéma, le retour, le lien vers les détails du match,
+ * la position « Auto » de l'orientation et le commutateur 2D / 3D.
+ *
+ * UN SOUS-DICTIONNAIRE À PART, comme `playerPanel.i18n.ts` : `fr.ts` et `en.ts` sont au plafond de
+ * taille du dépôt. Servi par `REPLAY_TEXT[locale].frames` ; la parité FR/EN reste tenue par le typage
+ * (`satisfies FramesText` dans chaque langue, `satisfies ReplayText` au-dessus).
+ */
+import type { ReplayFrame } from '../model/replayFrame'
+
+export interface FramesText {
+  /** Le nom accessible du groupe de boutons qui choisit le cadre. */
+  groupLabel: string
+  /**
+   * Le nom accessible et l'infobulle de l'icône d'un cadre : le nom du cadre suivi de la touche qui
+   * y mène, entre parenthèses (« Cinéma (F) ») ; le nom seul pour un cadre sans touche.
+   */
+  frameTip: (frame: ReplayFrame) => string
+  /** Le bouton qui sort du Cinéma et rend le Standard. */
+  exit: string
+  /** Le nom de la touche qui sort du Cinéma, écrit dans la capsule du bouton « Quitter ». */
+  escapeKey: string
+  /** Le nom accessible du bouton qui revient en arrière (en-tête du Cinéma). */
+  back: string
+  /** Le lien vers la page du match (en-tête du Standard), tel que son texte l'écrit. */
+  sheet: string
+  /** La position « Auto » de l'orientation dans le panneau Vue, et sa phrase d'aide (infobulle). */
+  orientationAuto: string
+  orientationAutoHint: string
+  /** Le nom accessible du groupe 2D / 3D posé à gauche du bouton Vue (les libellés « 2D » et « 3D » ne se traduisent pas). */
+  dimensionGroup: string
+  /** L'option du panneau Vue qui pose le fil des éliminations sur le plan, et sa phrase d'aide (infobulle). */
+  planFeed: string
+  planFeedHint: string
+}
+
+/** La touche de chaque cadre qui en a une : celle que `useReplayShortcuts` câble sur F. */
+const FRAME_KEYS: Partial<Record<ReplayFrame, string>> = { cinema: 'F' }
+
+/** Compose le nom d'un cadre et le rappel de sa touche, dans une langue. */
+function tipOf(names: Record<ReplayFrame, string>) {
+  return (frame: ReplayFrame): string => {
+    const key = FRAME_KEYS[frame]
+    return key ? `${names[frame]} (${key})` : names[frame]
+  }
+}
+
+const FR_FRAME_NAMES: Record<ReplayFrame, string> = { standard: 'Standard', cinema: 'Cinéma' }
+const EN_FRAME_NAMES: Record<ReplayFrame, string> = { standard: 'Standard', cinema: 'Cinema' }
+
+export const FR_FRAMES = {
+  groupLabel: 'Cadre du lecteur',
+  frameTip: tipOf(FR_FRAME_NAMES),
+  exit: 'Quitter',
+  escapeKey: 'Échap',
+  back: 'Retour',
+  sheet: 'Détails du match',
+  orientationAuto: 'Auto',
+  orientationAutoHint: 'La carte se tourne seule quand elle gagne de la place.',
+  dimensionGroup: 'Dimension du rejeu',
+  planFeed: 'Fil posé sur le plan',
+  planFeedHint: 'Les cinq dernières éliminations, en bas à gauche du plan.',
+} satisfies FramesText
+
+export const EN_FRAMES = {
+  groupLabel: 'Player layout',
+  frameTip: tipOf(EN_FRAME_NAMES),
+  exit: 'Exit',
+  escapeKey: 'Esc',
+  back: 'Back',
+  sheet: 'Match details',
+  orientationAuto: 'Auto',
+  orientationAutoHint: 'The map turns by itself when it gains room.',
+  dimensionGroup: 'Replay dimension',
+  planFeed: 'Feed on the map',
+  planFeedHint: 'The last five eliminations, at the bottom left of the map.',
+} satisfies FramesText

@@ -47,7 +47,7 @@ export function SquadAppuiPorteeSection({ assistPairs, rangeProfiles, emprise, r
         <InfoTooltip content={<TooltipParagraphs items={t.sections.appuiPorteeHelp} />} />
       </SectionTitle>
       {measured ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="squad-appui-portee-row">
+        <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2" data-testid="squad-appui-portee-row">
           {assistPairs && <SquadAppuiCard block={assistPairs} roster={roster} colorByPlayer={colorByPlayer} />}
           {rangeProfiles && <SquadRangeRolesCard bloc={rangeProfiles} roster={roster} colorByPlayer={colorByPlayer} />}
         </div>

@@ -56,6 +56,11 @@ func (p *SharedSocialPersister) Persist(ctx context.Context, batch *SharedSocial
 		return fmt.Errorf("shared_social: persist player_records: %w", err)
 	}
 
+	if err := p.persistMomentVotes(ctx, tx, batch.MomentVotes); err != nil {
+		rollback()
+		return fmt.Errorf("shared_social: persist moment_votes: %w", err)
+	}
+
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("shared_social: commit: %w", err)
 	}
@@ -80,6 +85,7 @@ func (p *SharedSocialPersister) Persist(ctx context.Context, batch *SharedSocial
 		"notifications", len(batch.Notifications),
 		"notification_reads", len(batch.NotificationReads),
 		"player_records_appended", len(batch.PlayerRecordsAppend),
+		"moment_votes", len(batch.MomentVotes),
 		"duration_ms", time.Since(start).Milliseconds())
 
 	return nil
@@ -228,16 +234,38 @@ func (p *SharedSocialPersister) persistFavorites(ctx context.Context, tx *sql.Tx
 	return nil
 }
 
+// persistMomentVotes — APPEND-ONLY : un INSERT pur par vote dans highlight_moment_votes_history (jamais d'UPDATE ni de
+// DELETE). L'état courant se lit via la vue highlight_moment_votes_latest.
+func (p *SharedSocialPersister) persistMomentVotes(ctx context.Context, tx *sql.Tx, rows []MomentVoteAppend) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	stmt, err := tx.PrepareContext(ctx, `
+		INSERT INTO highlight_moment_votes_history (voter_slug, match_id, moment_id, xuid, vote, window_start_ms, window_end_ms)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
+	`)
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+	for _, r := range rows {
+		if _, err := stmt.ExecContext(ctx, r.VoterSlug, r.MatchID, r.MomentID, r.XUID, r.Vote, r.WindowStartMs, r.WindowEndMs); err != nil {
+			return fmt.Errorf("moment vote %s/%s: %w", r.MatchID, r.MomentID, err)
+		}
+	}
+	return nil
+}
+
 func (p *SharedSocialPersister) persistNotifications(ctx context.Context, tx *sql.Tx, adds []NotificationInsert, reads []NotificationReadUpdate) error {
 	if len(adds) > 0 {
-		// APPEND-ONLY : INSERT pur d'un event create (read_at NULL, is_deleted FALSE)
+		// APPEND-ONLY : INSERT pur d'un event create (read_at NULL, ou renseigné pour une insertion déjà lue ; is_deleted FALSE)
 		// dans player_notifications_history. La vue _latest expose l'état courant.
 		stmt, err := tx.PrepareContext(ctx, `
 			INSERT INTO player_notifications_history (
 				xuid, id, category, severity, title_key, body_key, params,
 				target_route, target_search, actor_xuid, actor_name, source,
 				created_at, read_at, is_deleted, written_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, FALSE, CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP))
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP))
 		`)
 		if err != nil {
 			return err
@@ -245,7 +273,7 @@ func (p *SharedSocialPersister) persistNotifications(ctx context.Context, tx *sq
 		for _, r := range adds {
 			if _, err := stmt.ExecContext(ctx,
 				r.XUID, r.ID, r.Category, r.Severity, r.TitleKey, r.BodyKey, r.Params,
-				r.TargetRoute, r.TargetSearch, r.ActorXUID, r.ActorName, r.Source, r.CreatedAt,
+				r.TargetRoute, r.TargetSearch, r.ActorXUID, r.ActorName, r.Source, r.CreatedAt, r.ReadAt,
 			); err != nil {
 				stmt.Close()
 				return fmt.Errorf("notification insert xuid=%s id=%d: %w", r.XUID, r.ID, err)

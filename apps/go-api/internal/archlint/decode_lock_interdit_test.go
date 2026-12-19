@@ -100,7 +100,7 @@ func TestAucunVerrouDeDecodageDePaquet(t *testing.T) {
 		"Il a ete retire au lot 2.3 parce que `grammar` n a plus AUCUNE variable de paquet\n"+
 		"ecrite (ratchet `filmdec_package_vars_test.go`) : deux films peuvent se decoder en\n"+
 		"parallele, et un verrou de paquet ne ferait que les serialiser. Ce qu il faut a la\n"+
-		"place : passer le profil et l observateur par `filmdec.ContexteDeLecture`.\n\n"+
+		"place : passer le profil et l observateur par `grammar.ContexteDeLecture`.\n\n"+
 		"Le verrou INTER-PROCESSUS de la machine (`filmrun.AcquireSolo` chez l hote) n est PAS vise : il\n"+
 		"borne la memoire du poste, pas la correction du decodage.",
 		len(fautes), strings.Join(fautes, "\n  "))

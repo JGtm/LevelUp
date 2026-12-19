@@ -29,6 +29,7 @@ func RenderText(rep Report) string {
 	renderMetrics(&b, rep)
 	renderOrphans(&b, rep)
 	renderSummary(&b, rep)
+	renderCoachTracking(&b, rep)
 	return b.String()
 }
 
@@ -120,4 +121,23 @@ func statusTag(s Status) string {
 	default:
 		return "INSUFFISANT"
 	}
+}
+
+// renderCoachTracking : le suivi des propositions du coach (entonnoir, par mesure, filtre d'atteignabilité).
+func renderCoachTracking(b *strings.Builder, rep Report) {
+	t := rep.CoachTracking
+	if t == nil {
+		return
+	}
+	f := t.Funnel
+	fmt.Fprintf(b, "\n-- Suivi des propositions du coach (%s, depuis %s) --\n", t.Period, t.Since)
+	fmt.Fprintf(b, "  proposees=%d acceptees=%d ignorees=%d expirees=%d remplacees=%d obsoletes=%d en attente=%d abouties=%d\n",
+		f.Proposed, f.Accepted, f.Ignored, f.Expired, f.Superseded, f.Obsoleted, f.Pending, f.Succeeded)
+	for _, m := range t.ByMeasure {
+		fmt.Fprintf(b, "  [%s] %-28s proposees=%d acceptees=%d ignorees=%d abouties=%d\n",
+			m.Kind, m.Key, m.Proposed, m.Accepted, m.Ignored, m.Succeeded)
+	}
+	rf := t.ReachFilter
+	fmt.Fprintf(b, "  atteignabilite : candidates=%d retenues=%d trop faciles=%d trop dures=%d\n",
+		rf.Candidates, rf.Kept, rf.TooEasy, rf.TooHard)
 }

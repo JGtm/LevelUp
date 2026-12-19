@@ -8,11 +8,11 @@
  */
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
-import type { ColorPalette } from '@/stores/settingsDraftStore'
-import { tokenCssVar } from '@/lib/accessibility'
-import { HALO_OUTLINE_COLORS } from '@/lib/halo/outline-colors'
 import type { SettingsText } from '@/features/settings/i18n'
 import type { Locale } from '@/lib/i18n/locale'
+import { ColorSwatch } from './appearance/ColorSwatch'
+import { OutlineColorPicker } from './appearance/OutlineColorPicker'
+import { PaletteOption } from './appearance/PaletteOption'
 
 interface Props {
   t: SettingsText
@@ -49,134 +49,6 @@ const SQUAD_PLAYER_TOKENS = [
   'squad-player-3',
   'squad-player-4',
 ] as const
-
-function PaletteOption({
-  value,
-  label,
-  description,
-  selected,
-  onSelect,
-}: {
-  value: ColorPalette
-  label: string
-  description: string
-  selected: boolean
-  onSelect: (v: ColorPalette) => void
-}) {
-  return (
-    <label
-      className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors ${
-        selected ? 'border-primary bg-primary/5' : 'border-border hover:border-border/80'
-      }`}
-    >
-      <input
-        type="radio"
-        name="colorPalette"
-        value={value}
-        checked={selected}
-        onChange={() => onSelect(value)}
-        className="mt-1 accent-primary"
-      />
-      <div>
-        <p className="text-sm font-medium text-foreground">{label}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
-      </div>
-    </label>
-  )
-}
-
-// swatchText : légende affichée sous la pastille quand elle diffère du libellé
-// accessible (ex. « 1 » sous la pastille, « Joueurs d'escouade 1 » pour le lecteur
-// d'écran). Par défaut la légende EST le libellé.
-function ColorSwatch({
-  token,
-  label,
-  swatchText,
-}: {
-  token: string
-  label: string
-  swatchText?: string
-}) {
-  return (
-    <div className="flex flex-col items-center gap-1">
-      <div
-        className="h-7 w-7 rounded-full border border-border shadow-sm"
-        style={{ backgroundColor: tokenCssVar(token as Parameters<typeof tokenCssVar>[0]) }}
-        aria-label={label}
-        title={label}
-      />
-      <span className="text-[9px] text-muted-foreground leading-none">{swatchText ?? label}</span>
-    </div>
-  )
-}
-
-function OutlineColorPicker({
-  label,
-  value,
-  defaultLabel,
-  onChange,
-  locale,
-}: {
-  label: string
-  value: string | null
-  defaultLabel: string
-  onChange: (id: string | null) => void
-  locale: Locale
-}) {
-  const selected = HALO_OUTLINE_COLORS.find((c) => c.id === value)
-  const selectedName = selected
-    ? selected.name[locale]
-    : null
-
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <p className="text-sm font-medium text-foreground">{label}</p>
-        {selectedName && (
-          <span className="text-xs text-muted-foreground">— {selectedName}</span>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {/* Swatch "défaut palette" */}
-        <button
-          type="button"
-          title={defaultLabel}
-          aria-label={defaultLabel}
-          aria-pressed={value === null}
-          onClick={() => onChange(null)}
-          className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs transition-all ${
-            value === null
-              ? 'border-primary bg-primary/10 text-primary scale-110 shadow-md'
-              : 'border-border text-muted-foreground hover:border-border/60'
-          }`}
-        >
-          —
-        </button>
-
-        {HALO_OUTLINE_COLORS.map((color) => {
-          const name = color.name[locale]
-          const isSelected = value === color.id
-          return (
-            <button
-              key={color.id}
-              type="button"
-              title={name}
-              aria-label={name}
-              aria-pressed={isSelected}
-              onClick={() => onChange(isSelected ? null : color.id)}
-              className={`h-8 w-8 rounded-full border-2 transition-all ${
-                isSelected
-                  ? 'scale-110 border-on-scrim shadow-lg ring-2 ring-on-scrim/40'
-                  : 'border-transparent hover:scale-105 hover:border-on-scrim/30'
-              }`}
-              style={{ backgroundColor: color.hex }}
-            />
-          )
-        })}
-      </div>
-    </div>
-  )
-}
 
 export function AccessibilityTab({ t, locale }: Props) {
   const colorPalette = useSettingsDraftStore((s) => s.localUiPrefs.colorPalette)

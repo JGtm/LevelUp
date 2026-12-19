@@ -88,7 +88,7 @@ func TestUneSeuleTroncatureDeMatchID(t *testing.T) {
 //
 // LE SOUS-DOSSIER EST LA CONDITION DE COHABITATION, pas une preference de rangement :
 // les deux parcours du dossier d'artefacts (AvailableSet, purge recurrente) ne comptent
-// que les `.json` de PREMIER NIVEAU. A plat, un sidecar aurait ete lu comme l'artefact
+// que les artefacts de PREMIER NIVEAU. A plat, un sidecar aurait ete lu comme l'artefact
 // d'un match inexistant par l'un, et supprime comme un artefact indatable par l'autre.
 func TestTacticalRasterPath(t *testing.T) {
 	p := NewPathResolver("/depot")
@@ -97,7 +97,7 @@ func TestTacticalRasterPath(t *testing.T) {
 	if court != complet {
 		t.Errorf("les deux formes du match_id donnent deux chemins :\n  court   %s\n  complet %s", court, complet)
 	}
-	if !strings.HasSuffix(filepath.ToSlash(court), "data/cache/replays/halo_infinite/rasters/000d5950.json") {
+	if !strings.HasSuffix(filepath.ToSlash(court), "data/cache/replays/halo_infinite/rasters/000d5950.json.gz") {
 		t.Errorf("chemin inattendu : %s", court)
 	}
 	// Le sidecar est SOUS le dossier des artefacts, et n'est PAS un fichier de son
@@ -109,5 +109,43 @@ func TestTacticalRasterPath(t *testing.T) {
 	if filepath.Dir(court) == p.ReplayArtifactsDir(DefaultSlug) {
 		t.Errorf("le sidecar est POSE A PLAT dans le dossier des artefacts (%s) : "+
 			"AvailableSet le compterait comme un match, la purge le supprimerait", court)
+	}
+}
+
+// Le fichier tactique courant et celui d'une version ancienne se construisent au meme endroit, par le
+// resolveur ou depuis le seul dossier d'artefacts (la purge), et ne different que par l'extension.
+func TestTacticalRasterLegacyPath(t *testing.T) {
+	p := NewPathResolver("/depot")
+	const complet = "000d5950-1234-4abc-9def-0123456789ab"
+	courant := p.TacticalRasterPath(DefaultSlug, complet)
+	ancien := p.TacticalRasterLegacyPath(DefaultSlug, complet)
+	if filepath.Dir(courant) != filepath.Dir(ancien) {
+		t.Errorf("deux dossiers : %s et %s", courant, ancien)
+	}
+	if !strings.HasSuffix(filepath.ToSlash(ancien), "rasters/000d5950.json") {
+		t.Errorf("chemin ancien inattendu : %s", ancien)
+	}
+	if got := TacticalRasterLegacyOf(courant); got != ancien {
+		t.Errorf("TacticalRasterLegacyOf(%s) = %s, attendu %s", courant, got, ancien)
+	}
+	if got := TacticalRasterLegacyOf(ancien); got != "" {
+		t.Errorf("un chemin sans l'extension courante n'a pas de voisin ancien : %q", got)
+	}
+	dir := p.ReplayArtifactsDir(DefaultSlug)
+	if TacticalRasterFileIn(dir, "000d5950") != courant || TacticalRasterLegacyFileIn(dir, "000d5950") != ancien {
+		t.Errorf("la construction depuis le dossier d'artefacts diverge du resolveur")
+	}
+}
+
+// Le fichier brut d'une version ancienne de l'artefact est le voisin `{short8}.json` du `{short8}.json.gz`.
+func TestReplayArtifactLegacyOf(t *testing.T) {
+	courant := filepath.Join("dir", "000d5950"+ReplayArtifactExt)
+	if got, want := ReplayArtifactLegacyOf(courant), filepath.Join("dir", "000d5950.json"); got != want {
+		t.Errorf("ReplayArtifactLegacyOf(%s) = %s, attendu %s", courant, got, want)
+	}
+	for _, sans := range []string{filepath.Join("dir", "000d5950.json"), "", ReplayArtifactExt, "dir/x.meta"} {
+		if got := ReplayArtifactLegacyOf(sans); got != "" {
+			t.Errorf("%q n'a pas de voisin ancien, rendu %q", sans, got)
+		}
 	}
 }

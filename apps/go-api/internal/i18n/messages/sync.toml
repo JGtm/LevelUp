@@ -15,6 +15,28 @@ en = "A sync has just finished: try again in {seconds} s."
 fr = "Complet"
 en = "Complete"
 
+# Fin d'historique vue sous une limite choisie par le joueur.
+[sync.history.state.complete_since]
+fr = "Historique complet depuis le {date}"
+en = "History complete since {date}"
+
+[sync.history.state.complete_last]
+fr = "Historique complet : {n} derniers matchs"
+en = "History complete: last {n} matches"
+
+# La limite d'historique choisie, telle que l'écran la rappelle.
+[sync.history.limit.all]
+fr = "Tout l'historique"
+en = "Full history"
+
+[sync.history.limit.since]
+fr = "Depuis le {date}"
+en = "Since {date}"
+
+[sync.history.limit.last]
+fr = "Les {n} derniers matchs"
+en = "The last {n} matches"
+
 [sync.history.state.catching_up]
 fr = "Rattrapage en cours"
 en = "Catching up"

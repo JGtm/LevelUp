@@ -54,6 +54,15 @@ type SessionCompareEntry struct {
 	// le nombre de ces matchs mesurés. Les deux absents quand aucun match n'est mesuré.
 	LeadShare        *float64 `json:"lead_share,omitempty"`
 	LeadShareMatches int      `json:"lead_share_matches,omitempty"`
+	// RoleTime : temps passé MVP, LVP et classé, sommé sur les matchs MESURÉS de la session (rôles
+	// MVP et LVP dans le temps). Absent quand aucun match n'est mesuré ou que le titre ne les mesure pas.
+	RoleTime *RoleTime `json:"role_time,omitempty"`
+	// RoleTimeStatus : pourquoi `role_time` est présent ou vide. `measured` : au moins un match mesuré ;
+	// `no_film` : aucune mesure rangée pour les matchs de la session (film absent, ou pas encore lu) ;
+	// `unmeasured` : un film est lu mais aucun match n'a pu être mesuré ; `player_absent` : des matchs sont
+	// mesurés mais le joueur n'a de ligne dans aucun. Absent quand le titre ne mesure pas les rôles ou que
+	// la lecture a échoué.
+	RoleTimeStatus string `json:"role_time_status,omitempty" enum:"measured,no_film,unmeasured,player_absent" doc:"no_film : rien de rangé ; unmeasured : film non mesurable ; player_absent : joueur absent des mesures."`
 	// MatchSeries : données par match pour les charts de progression (K/D, cumul, précision).
 	MatchSeries []SessionMatchPoint `json:"match_series"`
 	// Skill rating (LUSR ou CSR) — dernier match de la session.
@@ -83,12 +92,9 @@ type SessionCompareEntry struct {
 	// TopWeaponKills : frags par arme (top N) de la session, enrichis class/role — pour
 	// le breakdown recoloré par classe accolé au sunburst. Nil/vide si indisponible.
 	TopWeaponKills []SynthesisWeaponKillEntry `json:"top_weapon_kills,omitempty"`
-	// WeaponAccuracy : précision par arme de la session (Halo 5 natif, table
-	// weapon_accuracy). Omis pour les titres qui ne peuplent pas cette donnée
-	// (Infinite). MÊME source/format que Synthesis (builder partagé
-	// buildWeaponAccuracy) : accuracy = tirs au but / tirs tirés (0..1), tri
-	// précision décroissante, cap top N (synthesisWeaponChartTopN).
-	WeaponAccuracy []SynthesisWeaponAccuracyEntry `json:"weapon_accuracy,omitempty"`
+	// Precision : bloc « Précision » de la session (toutes armes, par arme, part des têtes), sur les
+	// matchs de la session. Omis pour un titre sans précision par arme.
+	Precision *PrecisionBlock `json:"precision,omitempty"`
 	// WeaponTools : « Outils de destruction » du joueur sur la session — chaque frag nommé, un
 	// seul joueur (même builder que l'Escouade, squadagg.BuildWeaponTools). Nil sans frag.
 	WeaponTools *SquadWeaponTools `json:"weapon_tools,omitempty"`

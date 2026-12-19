@@ -1,0 +1,78 @@
+# Témoin AVANT, item D.6 (n° 33). Commande, depuis apps/go-api, golangci-lint v2.12.2, sans ratchet :
+#   golangci-lint run --allow-parallel-runners --timeout 30m ./internal/config/... ./internal/api/handlers/... ./cmd/levelup/... ./internal/service/replay3d/...
+# 59 constats. internal/service/replay3d : 0. Aucun dans un fichier de test.
+
+## Par paquet et par linter
+     17 cmd/levelup	noctx
+      8 cmd/levelup	gocyclo
+      2 cmd/levelup	revive
+      2 cmd/levelup	unparam
+      1 cmd/levelup	funlen
+      1 cmd/levelup	lll
+     18 internal/api/handlers	goconst
+      2 internal/api/handlers	funlen
+      2 internal/api/handlers	revive
+      4 internal/config	goconst
+      1 internal/config	gocyclo
+      1 internal/config	staticcheck
+
+## Liste (fichier:ligne ; linter ; texte)
+cmd/levelup/cmd_backfill.go:43 ; gocyclo ; cyclomatic complexity 29 of func `runBackfill` is high (> 12)
+cmd/levelup/cmd_backfill_killsource.go:176 ; gocyclo ; cyclomatic complexity 13 of func `runBackfillKillSource` is high (> 12)
+cmd/levelup/cmd_backfill_replay.go:174 ; gocyclo ; cyclomatic complexity 13 of func `runBackfillReplay` is high (> 12)
+cmd/levelup/cmd_backfill_squad_creators.go:45 ; gocyclo ; cyclomatic complexity 13 of func `runBackfillSquadCreators` is high (> 12)
+cmd/levelup/cmd_data.go:206 ; gocyclo ; cyclomatic complexity 19 of func `runSeedDemo` is high (> 12)
+cmd/levelup/cmd_engagement_coefs.go:36 ; lll ; The line is 226 characters long, which exceeds the maximum of 220 characters.
+cmd/levelup/cmd_populate_assets.go:290 ; revive ; argument-limit: maximum number of arguments per function exceeded; max 7 but got 12
+cmd/levelup/cmd_populate_assets.go:75 ; revive ; argument-limit: maximum number of arguments per function exceeded; max 7 but got 9
+cmd/levelup/cmd_replay_events.go:27 ; gocyclo ; cyclomatic complexity 14 of func `runReplayEvents` is high (> 12)
+cmd/levelup/cmd_replay_parc_vies_comparer.go:40 ; gocyclo ; cyclomatic complexity 13 of func `comparerParcVies` is high (> 12)
+cmd/levelup/cmd_reset_bitmasks.go:106 ; noctx ; (*database/sql.DB).Exec must not be called. use (*database/sql.DB).ExecContext
+cmd/levelup/cmd_reset_bitmasks.go:108 ; noctx ; (*database/sql.DB).QueryRow must not be called. use (*database/sql.DB).QueryRowContext
+cmd/levelup/cmd_reset_bitmasks.go:116 ; noctx ; (*database/sql.DB).Exec must not be called. use (*database/sql.DB).ExecContext
+cmd/levelup/cmd_reset_bitmasks.go:127 ; noctx ; (*database/sql.DB).Exec must not be called. use (*database/sql.DB).ExecContext
+cmd/levelup/cmd_reset_bitmasks.go:140 ; noctx ; (*database/sql.DB).Exec must not be called. use (*database/sql.DB).ExecContext
+cmd/levelup/cmd_reset_bitmasks.go:156 ; noctx ; (*database/sql.DB).Exec must not be called. use (*database/sql.DB).ExecContext
+cmd/levelup/cmd_reset_bitmasks.go:169 ; noctx ; (*database/sql.DB).Exec must not be called. use (*database/sql.DB).ExecContext
+cmd/levelup/cmd_reset_bitmasks.go:171 ; noctx ; (*database/sql.DB).Exec must not be called. use (*database/sql.DB).ExecContext
+cmd/levelup/cmd_reset_bitmasks.go:185 ; noctx ; (*database/sql.DB).Exec must not be called. use (*database/sql.DB).ExecContext
+cmd/levelup/cmd_reset_bitmasks.go:73 ; unparam ; previewReset - result 0 (error) is always nil
+cmd/levelup/cmd_reset_bitmasks.go:76 ; noctx ; (*database/sql.DB).QueryRow must not be called. use (*database/sql.DB).QueryRowContext
+cmd/levelup/cmd_reset_bitmasks.go:85 ; noctx ; (*database/sql.DB).QueryRow must not be called. use (*database/sql.DB).QueryRowContext
+cmd/levelup/cmd_reset_bitmasks.go:97 ; noctx ; (*database/sql.DB).QueryRow must not be called. use (*database/sql.DB).QueryRowContext
+cmd/levelup/cmd_restore_csr.go:249 ; unparam ; findLegacyCSRTable - result 2 (error) is always nil
+cmd/levelup/cmd_restore_csr.go:253 ; noctx ; (*database/sql.DB).QueryRow must not be called. use (*database/sql.DB).QueryRowContext
+cmd/levelup/cmd_restore_csr.go:267 ; noctx ; (*database/sql.DB).Query must not be called. use (*database/sql.DB).QueryContext
+cmd/levelup/cmd_restore_csr.go:274 ; noctx ; (*database/sql.DB).Query must not be called. use (*database/sql.DB).QueryContext
+cmd/levelup/cmd_restore_csr.go:302 ; noctx ; (*database/sql.DB).Query must not be called. use (*database/sql.DB).QueryContext
+cmd/levelup/cmd_restore_csr.go:335 ; noctx ; (*database/sql.DB).Query must not be called. use (*database/sql.DB).QueryContext
+cmd/levelup/main.go:233 ; funlen ; Function 'printUsage' is too long (164 > 80)
+cmd/levelup/main.go:73 ; gocyclo ; cyclomatic complexity 65 of func `main` is high (> 12)
+internal/api/handlers/admin.go:218 ; goconst ; string `admin` has 4 occurrences, make it a constant
+internal/api/handlers/admin.go:261 ; goconst ; string `unknown` has 4 occurrences, but such constant `unknownTaskState` already exists
+internal/api/handlers/admin_actions.go:162 ; goconst ; string `code` has 4 occurrences, but such constant `browserLoginCodeParam` already exists
+internal/api/handlers/admin_actions.go:163 ; goconst ; string `message` has 4 occurrences, but such constant `jsonKeyMessage` already exists
+internal/api/handlers/admin_actions.go:164 ; goconst ; string `retryable` has 4 occurrences, but such constant `jsonKeyRetryable` already exists
+internal/api/handlers/admin_actions_catalog_drain.go:95 ; goconst ; string `code` has 4 occurrences, but such constant `browserLoginCodeParam` already exists
+internal/api/handlers/admin_actions_catalog_drain.go:96 ; goconst ; string `message` has 4 occurrences, but such constant `jsonKeyMessage` already exists
+internal/api/handlers/admin_actions_catalog_drain.go:97 ; goconst ; string `retryable` has 4 occurrences, but such constant `jsonKeyRetryable` already exists
+internal/api/handlers/admin_data_quality.go:70 ; revive ; argument-limit: maximum number of arguments per function exceeded; max 7 but got 8
+internal/api/handlers/admin_monitoring.go:101 ; revive ; argument-limit: maximum number of arguments per function exceeded; max 7 but got 10
+internal/api/handlers/capabilities.go:118 ; goconst ; string `application/json` has 7 occurrences, but such constant `typeDonneesRelief` already exists
+internal/api/handlers/capabilities.go:119 ; goconst ; string `public, max-age=300` has 4 occurrences, but such constant `catalogCacheControl` already exists
+internal/api/handlers/feature_matrix.go:128 ; goconst ; string `application/json` has 7 occurrences, but such constant `typeDonneesRelief` already exists
+internal/api/handlers/feature_matrix.go:129 ; goconst ; string `public, max-age=300` has 4 occurrences, but such constant `catalogCacheControl` already exists
+internal/api/handlers/field_mappings.go:242 ; goconst ; string `application/json` has 7 occurrences, but such constant `typeDonneesRelief` already exists
+internal/api/handlers/field_mappings.go:243 ; goconst ; string `public, max-age=300` has 4 occurrences, but such constant `catalogCacheControl` already exists
+internal/api/handlers/helpers.go:194 ; goconst ; string `code` has 4 occurrences, but such constant `browserLoginCodeParam` already exists
+internal/api/handlers/helpers.go:195 ; goconst ; string `message` has 4 occurrences, but such constant `jsonKeyMessage` already exists
+internal/api/handlers/helpers.go:196 ; goconst ; string `retryable` has 4 occurrences, but such constant `jsonKeyRetryable` already exists
+internal/api/handlers/home.go:146 ; goconst ; string `application/json` has 7 occurrences, but such constant `typeDonneesRelief` already exists
+internal/api/handlers/media_upload.go:66 ; funlen ; Function 'PostUploadMedia' is too long (85 > 80)
+internal/api/handlers/setup.go:176 ; funlen ; Function 'handleCreatePlayer' is too long (103 > 80)
+internal/config/config.go:396 ; goconst ; string `true` has 18 occurrences, but such constant `demoModeEnabledValue` already exists
+internal/config/config.go:411 ; goconst ; string `false` has 10 occurrences, make it a constant
+internal/config/config.go:414 ; goconst ; string `auto` has 6 occurrences, make it a constant
+internal/config/config.go:528 ; gocyclo ; cyclomatic complexity 13 of func `loadEnvLocal` is high (> 12)
+internal/config/config.go:578 ; goconst ; string `http://localhost:5173` has 5 occurrences, make it a constant
+internal/config/config_players.go:176 ; staticcheck ; ST1016: methods on the same type should have the same receiver name (seen 2x "cfg", 35x "c")

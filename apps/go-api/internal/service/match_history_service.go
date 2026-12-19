@@ -67,13 +67,6 @@ var availableColumns = []string{
 type MatchHistoryService struct {
 	repo           port.MatchHistoryRepository
 	waypointPlayer string
-	// dataAdapter (optionnel, Phase C+ multi-titres) : point d'extension pour
-	// router LoadMatchSummaries via la couche canonique quand elle évoluera
-	// pour porter tous les champs MatchHistoryRawRow. À ce jour, le service
-	// utilise le repo direct car canonical.MatchSummary ne couvre pas encore
-	// la totalité du payload (delta_mmr, performance_score, etc.). Le hook
-	// est en place pour permettre une bascule incrémentale.
-	dataAdapter games.TitleDataAdapter
 	// playerMatchesRepo (optionnel) : utilisé pour charger les canonical rows
 	// nécessaires au calcul de BriefingKPIs (alimente <SessionBriefing> en haut
 	// de page). Si non câblé, BriefingKPIs reste nil → briefing absent côté front.
@@ -126,9 +119,18 @@ type MatchHistoryService struct {
 	// lister les matchs ayant un artefact (colonne « Rejeu » + filtre replay_scope).
 	// Nil → aucune ligne ne porte de rejeu (titre sans film cuit, dégradation propre).
 	replaySvc port.ReplayService
+	// replay3D (optionnel) : lecture en mémoire de la scène 3D du bureau (index de la préparation), pour le
+	// repère « rejeu 3D » de la colonne « Rejeu » et le filtre « Avec rejeu 3D ». Nil → aucun repère.
+	replay3D port.Replay3DAvailabilitySource
 	// mapGroups (optionnel) : table des groupes de cartes (une variante est comptée sous sa carte de
 	// base). Nil → chaque identifiant de carte reste seul.
 	mapGroups port.MapGroupReader
+	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte des lignes. Nil -> pas de vignette.
+	mapThumb domain.MapThumbURLFunc
+	// finalScoreboards / finalScoreboardsXUID (optionnels) : place et titre de fin de match des lignes
+	// de la page (match_history_service_placement.go). Nil -> lignes sans place.
+	finalScoreboards     port.FinalScoreboardRepository
+	finalScoreboardsXUID string
 }
 
 // NewMatchHistoryService crée un MatchHistoryService.
@@ -193,6 +195,13 @@ func (s *MatchHistoryService) WithReplay(svc port.ReplayService) *MatchHistorySe
 	return s
 }
 
+// WithReplay3D injecte la lecture de la scène 3D : les lignes portent has_replay_3d et le filtre replay_scope
+// accepte « with_3d ». Sans injection, ou hors bureau, aucune ligne ne porte le repère.
+func (s *MatchHistoryService) WithReplay3D(src port.Replay3DAvailabilitySource) *MatchHistoryService {
+	s.replay3D = src
+	return s
+}
+
 // WithMapGroups injecte le lecteur des groupes de cartes : le taux de victoire par carte et le
 // briefing comptent une variante sous sa carte de base. Sans injection, aucune variante n'est regroupée.
 func (s *MatchHistoryService) WithMapGroups(r port.MapGroupReader) *MatchHistoryService {
@@ -200,10 +209,10 @@ func (s *MatchHistoryService) WithMapGroups(r port.MapGroupReader) *MatchHistory
 	return s
 }
 
-// replayAvailability liste les matchs ayant un artefact de rejeu — UN listing de
-// dossier par requête. Service non câblé ou listing en échec (déjà journalisé par le
-// service de rejeu) : ensemble vide, la page se sert sans la colonne plutôt qu'en 500.
-func (s *MatchHistoryService) replayAvailability(ctx context.Context) port.ReplayAvailability {
+// replayAvailability résout UNE FOIS par requête ce que les lignes savent du rejeu : le listing des artefacts 2D
+// (un listing de dossier) et la lecture de la scène 3D (en mémoire). Service non câblé ou listing en échec (déjà
+// journalisé par le service de rejeu) : rien, la page se sert sans la colonne plutôt qu'en 500.
+func (s *MatchHistoryService) replayAvailability(ctx context.Context) *replayPresence {
 	if s.replaySvc == nil {
 		return nil
 	}
@@ -211,7 +220,11 @@ func (s *MatchHistoryService) replayAvailability(ctx context.Context) port.Repla
 	if err != nil {
 		return nil
 	}
-	return set
+	p := &replayPresence{twoD: set}
+	if s.replay3D != nil {
+		p.scene = s.replay3D()
+	}
+	return p
 }
 
 // rowFormatters construit les résolveurs title-agnostic injectés dans
@@ -221,8 +234,8 @@ func (s *MatchHistoryService) replayAvailability(ctx context.Context) port.Repla
 //
 // replays : ensemble des matchs ayant un artefact de rejeu, résolu une fois par
 // requête par l'appelant (nil = aucun rejeu publié sur les lignes).
-func (s *MatchHistoryService) rowFormatters(replays port.ReplayAvailability, groups domain.GroupesDeCartes) rowFormatters {
-	f := rowFormatters{replays: replays, mapGroups: groups}
+func (s *MatchHistoryService) rowFormatters(replays *replayPresence, groups domain.GroupesDeCartes) rowFormatters {
+	f := rowFormatters{replays: replays, mapGroups: groups, mapThumb: s.mapThumb}
 	// Libellé de playlist résolu via le chokepoint unique (strip + override) —
 	// même « Super Fiesta » que la Match View / les tuiles home.
 	cfg := s.playlistDisplay
@@ -256,13 +269,6 @@ func (s *MatchHistoryService) rowFormatters(replays port.ReplayAvailability, gro
 // que rowFormatters, le mot vient de outcomes.toml — jamais une map Go (D5, 2026-09-07).
 func (s *MatchHistoryService) OutcomeText(ctx context.Context, code int) string {
 	return outcomeText(outcomesOf(s.semantic), ctxkeys.Locale(ctx), code)
-}
-
-// WithDataAdapter injecte le DataAdapter multi-titres pour activer une
-// future bascule LoadMatchSummaries. Dégradation gracieuse si nil.
-func (s *MatchHistoryService) WithDataAdapter(a games.TitleDataAdapter) *MatchHistoryService {
-	s.dataAdapter = a
-	return s
 }
 
 // WithPlayerMatchesRepo injecte le loader canonical-aware utilisé pour calculer
@@ -330,8 +336,8 @@ func (s *MatchHistoryService) GetPage(
 	filtered := filterMatchHistoryRows(rawRows, req.Filters)
 
 	// §5 plan Squad/Sessions : filtre multi-sessions solo (post-FilterContext).
-	if len(req.PickedSoloSessionLabels) > 0 {
-		filtered = filterMatchHistoryRowsBySoloSessions(filtered, req.PickedSoloSessionLabels)
+	if len(req.PickedSoloSessionLabels) > 0 || len(req.PickedSquadSessionLabels) > 0 {
+		filtered = filterMatchHistoryRowsBySessions(filtered, req.PickedSoloSessionLabels, req.PickedSquadSessionLabels)
 	}
 
 	// Capture des rows post-cascade post-PickedSoloSessions, avant tout filtre
@@ -377,6 +383,7 @@ func (s *MatchHistoryService) GetPage(
 
 	// Pagination
 	page, pageItems := paginate(items, req.Pagination)
+	s.attachPlacements(ctx, pageItems)
 
 	var exportHint *domain.ExportHint
 	if req.IncludeExportHint && totalScoped > 0 {

@@ -1,97 +1,121 @@
 /**
- * ReplayViewMenu.test.tsx — LE BOUTON « VUE » de la carte : il nomme la vue active, dit par
- * `aria-expanded` si le panneau est ouvert, l'ouvre et le ferme au clavier comme à la souris, et
- * Échap le ferme en rendant le focus au bouton.
+ * ReplayViewMenu.test.tsx — LE BOUTON DES RÉGLAGES de la carte : une icône seule, avec un point quand les réglages diffèrent
+ * de la vue, qui annonce par `aria-expanded` si le panneau est ouvert, l'ouvre et le ferme à la souris comme au clavier, et Échap le ferme en
+ * rendant le focus au bouton. L'emplacement du commutateur 2D / 3D vit dans le même conteneur, à sa gauche.
  */
-import { useReplaySettings } from './useReplaySettings'
-import { useReplayViewMenu } from './useReplayViewMenu'
-import { ReplayViewMenu } from './ReplayViewMenu'
-import type { FilmLayerAvailability } from './viewPresetLogic'
-import type { ReplayLocale } from '../i18n/i18n'
-import type { ReplaySound } from '../sound/useReplaySound'
-
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-const FILM: FilmLayerAvailability = {
-  zones: true,
-  placements: { drawable: true, unnamed: false, dropped: false },
-  weaponPads: true,
-  groundWeapons: true,
-  modeObjectives: true,
-  flagCarries: false,
-  vipCrown: false,
-  skullCarrier: false,
-  bombCarrier: false,
-  vehicles: true,
-  wallPlan: true,
-  lives: { spawns: true, deaths: true, killers: true, followedKnown: true },
-}
+import { renderOpenPanel, renderViewMenu } from './replayViewPanelHarness'
 
-const SOUND = { available: false, categories: {} } as unknown as ReplaySound
-const ORIENTATION = { turns: 0 as const, setTurns: () => {}, available: true }
+describe('le bouton des réglages', () => {
+  beforeEach(() => window.localStorage.clear())
 
-function Harness({ locale }: { locale: ReplayLocale }) {
-  const settings = useReplaySettings()
-  const view = useReplayViewMenu({
-    settings,
-    orientation: ORIENTATION,
-    sound: SOUND,
-    available: FILM,
-    heat: { mode: 'presence', killsAvailable: true },
-    planBackground: { available: false, shown: false },
-    locale,
-  })
-  return (
-    <div className="relative">
-      <ReplayViewMenu {...view} />
-    </div>
-  )
-}
-
-describe('ReplayViewMenu', () => {
-  beforeEach(() => {
-    window.localStorage.clear()
-  })
-
-  it('le bouton est fermé au départ et nomme la vue active', () => {
-    render(<Harness locale="fr" />)
-    const btn = screen.getByRole('button', { name: 'Vue Complet' })
+  it('est fermé au départ, sans mot ni point', () => {
+    renderViewMenu()
+    const btn = screen.getByRole('button', { name: 'Réglages' })
+    expect(btn.textContent).toBe('')
     expect(btn).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('region', { name: 'Vue' })).toBeNull()
+    expect(btn).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('le clic ouvre le panneau (aria-expanded) et un second clic le referme', () => {
-    render(<Harness locale="fr" />)
-    const btn = screen.getByRole('button', { name: 'Vue Complet' })
+  it('le clic ouvre le panneau et un second clic le referme', () => {
+    renderViewMenu()
+    const btn = screen.getByRole('button', { name: 'Réglages' })
     fireEvent.click(btn)
     expect(btn).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('region', { name: 'Vue' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Réglages du rejeu' })).toBeInTheDocument()
     fireEvent.click(btn)
     expect(btn).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('region', { name: 'Vue' })).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('choisir un préréglage change le nom porté par le bouton, un calque à la main dit Personnalisé', () => {
-    render(<Harness locale="fr" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Vue Complet' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Combat' }))
-    expect(screen.getByRole('button', { name: 'Vue Combat' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('switch', { name: 'Zones' }))
-    expect(screen.getByRole('button', { name: 'Vue Personnalisé' })).toBeTruthy()
+  it('un réglage changé à la main pose un point sur le bouton et le dit dans son nom ; le rétablir l’enlève', () => {
+    renderOpenPanel()
+    fireEvent.click(screen.getByRole('switch', { name: 'Visée' }))
+    const btn = screen.getByRole('button', { name: 'Réglages (différents de la vue)' })
+    expect(btn.querySelector('[data-settings-dot]')).not.toBeNull()
+    expect(btn.textContent).toBe('')
+    fireEvent.click(screen.getByRole('switch', { name: 'Visée' }))
+    expect(screen.getByRole('button', { name: 'Réglages' }).querySelector('[data-settings-dot]')).toBeNull()
   })
 
   it('Échap ferme le panneau et le focus revient au bouton', () => {
-    render(<Harness locale="fr" />)
-    const btn = screen.getByRole('button', { name: 'Vue Complet' })
+    renderViewMenu()
+    const btn = screen.getByRole('button', { name: 'Réglages' })
     fireEvent.click(btn)
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByRole('region', { name: 'Vue' })).toBeNull()
-    expect(document.activeElement).toBe(btn)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(btn).toHaveFocus()
   })
 
-  it('en anglais : View Full', () => {
-    render(<Harness locale="en" />)
-    expect(screen.getByRole('button', { name: 'View Full' })).toBeTruthy()
+  it('en anglais : Settings', () => {
+    renderViewMenu({ locale: 'en' })
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
+  })
+})
+
+describe('le fil posé sur le plan, retenu', () => {
+  const KEY = 'replay-show-plan-feed'
+  const option = () => screen.queryByRole('switch', { name: 'Fil posé sur le plan' })
+  const ouvrir = (planFeedAvailable: boolean) => {
+    renderOpenPanel({ planFeedAvailable })
+    fireEvent.click(screen.getByRole('tab', { name: /^Carte/ }))
+  }
+
+  beforeEach(() => window.localStorage.clear())
+
+  it('affiché par défaut : l’interrupteur est allumé, sans rien avoir retenu', () => {
+    ouvrir(true)
+    expect(option()).toHaveAttribute('aria-checked', 'true')
+    expect(window.localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it('l’éteindre est retenu, l’allumer aussi, et il le reste après remontage', () => {
+    ouvrir(true)
+    fireEvent.click(option()!)
+    expect(window.localStorage.getItem(KEY)).toBe('false')
+    fireEvent.click(option()!)
+    expect(window.localStorage.getItem(KEY)).toBe('true')
+    fireEvent.click(option()!)
+    expect(option()).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('en anglais, la ligne porte son libellé anglais', () => {
+    renderOpenPanel({ locale: 'en' })
+    fireEvent.click(screen.getByRole('tab', { name: /^Map/ }))
+    expect(screen.getByRole('switch', { name: 'Feed on the map' })).toBeInTheDocument()
+  })
+})
+
+describe('l’emplacement du commutateur 2D / 3D', () => {
+  const groupe = () => screen.queryByRole('radiogroup', { name: 'Dimension du rejeu' })
+
+  beforeEach(() => window.localStorage.clear())
+
+  it('vue 3D non offerte : rien n’est rendu, le bouton des réglages reste seul', () => {
+    renderViewMenu()
+    expect(groupe()).toBeNull()
+    expect(screen.queryByRole('radio', { name: '3D' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Réglages' })).toBeInTheDocument()
+  })
+
+  it('vue 3D offerte : le segment est rendu À GAUCHE du bouton des réglages, dans le même conteneur', () => {
+    renderViewMenu({ dimensionAvailable: true })
+    const segment = groupe()
+    const vue = screen.getByRole('button', { name: 'Réglages' })
+    expect(segment).toBeTruthy()
+    expect(segment!.parentElement).toBe(vue.parentElement)
+    expect(segment!.compareDocumentPosition(vue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('la bascule change la dimension choisie, sans toucher au panneau des réglages', () => {
+    renderViewMenu({ dimensionAvailable: true })
+    expect(screen.getByRole('radio', { name: '2D' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: '3D' }))
+    expect(screen.getByRole('radio', { name: '3D' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: '2D' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('button', { name: 'Réglages' })).toHaveAttribute('aria-expanded', 'false')
   })
 })

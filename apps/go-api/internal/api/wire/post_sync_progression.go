@@ -36,9 +36,9 @@ import (
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/duckdb/profilerepo"
 	"levelup/go-api/internal/progression/coach"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
+	"levelup/go-api/internal/progression/lusrread"
 	"levelup/go-api/internal/progression/milestones"
-	"levelup/go-api/internal/progression/profile"
 	"levelup/go-api/internal/progression/records"
 	"levelup/go-api/internal/progression/streaks"
 )
@@ -67,19 +67,23 @@ type ProgressionDeps struct {
 	StreaksEvaluator   *streaks.Evaluator
 	RecordsDetector    *records.Detector
 	MilestonesDetector *milestones.Detector
-	ProfileService     *profile.Service
-	CampaignService    *campaign.Service
-	CoachGenerator     *coach.Generator
-	Emitter            notifications.Emitter
-	NotificationsRepo  notifications.Repository
+	// LUSR lit la note du joueur pour le coach (note, prochain sous-palier, tendance) ; nil : le coach ne lit pas la note.
+	LUSR              lusrread.LUSRSource
+	CampaignService   *campaign.Service
+	CoachGenerator    *coach.Generator
+	Emitter           notifications.Emitter
+	NotificationsRepo notifications.Repository
 
 	// CoachAdvisor invoque la génération de proposals (ADR 0020 Phase 8).
 	// Nil → étape ignorée gracieusement (pipeline reste fonctionnel).
-	CoachAdvisor coach_advisor.Service
+	CoachAdvisor coachadvisor.Service
 	// CoachProactiveMode est lu depuis settings.AppSettings.CoachProactiveMode.
-	// True (défaut, DEC-2) → coach_advisor.GenerateProposals actif. Un opt-out
+	// True (défaut, DEC-2) → coachadvisor.GenerateProposals actif. Un opt-out
 	// explicite (false) short-circuit GenerateProposals en interne.
 	CoachProactiveMode bool
+	// ToImprove lit les mesures « à travailler » du profil par dimensions ; nil → le coach ne lit que ses
+	// signaux d'alerte.
+	ToImprove ToImproveSource
 }
 
 // ProgressionResult capture l'état post-évaluation pour observabilité (tests
@@ -141,13 +145,13 @@ func EvaluateProgressionAfterSync(
 		// non bloquant
 	}
 
-	var prof *profile.PlayerProfile
-	if deps.ProfileService != nil {
-		p, err := deps.ProfileService.Load(ctx, userID, titleSlug, coach.LOWESSObservationWindow, now)
+	var lusr *coachLUSRInput
+	if deps.LUSR != nil {
+		snap, trends, err := lusrread.LoadCoachInput(ctx, deps.LUSR, coach.LOWESSObservationWindow, now)
 		if err != nil {
-			slog.WarnContext(ctx, "progression: load profile", "err", err)
+			slog.WarnContext(ctx, "progression: load LUSR", "err", err)
 		} else {
-			prof = p
+			lusr = &coachLUSRInput{snapshot: snap, trends: trends}
 		}
 	}
 
@@ -166,7 +170,7 @@ func EvaluateProgressionAfterSync(
 	if deps.CoachGenerator == nil {
 		return res, nil
 	}
-	alerts := generateCoachAlerts(ctx, deps, userID, titleSlug, now, &res, cb, prof, activities)
+	alerts := generateCoachAlerts(ctx, deps, userID, titleSlug, now, &res, cb, lusr, activities)
 	res.AlertsGenerated = len(alerts)
 
 	deduped := dedupCoachAlerts(ctx, deps, alerts, now)
@@ -197,11 +201,17 @@ func generateCoachAdvisorProposals(
 	if deps.CoachAdvisor == nil {
 		return 0
 	}
-	signals := coach_advisor.SignalsFromAlerts(alerts)
+	// Les leviers de la note puis les mesures à travailler du profil passent en premier : ils choisissent les propositions, les
+	// signaux d'alerte (record proche, tendance, schéma de combat) complètent.
+	var signals []coachadvisor.Signal
+	if deps.ToImprove != nil {
+		signals = coachadvisor.SignalsFromProfileInput(deps.ToImprove(ctx, now))
+	}
+	signals = append(signals, coachadvisor.SignalsFromAlerts(alerts)...)
 	if len(signals) == 0 {
 		return 0
 	}
-	proposals, err := deps.CoachAdvisor.GenerateProposals(ctx, coach_advisor.GenerateInput{
+	proposals, err := deps.CoachAdvisor.GenerateProposals(ctx, coachadvisor.GenerateInput{
 		UserID:           userID,
 		TitleSlug:        titleSlug,
 		Now:              now,
@@ -209,7 +219,7 @@ func generateCoachAdvisorProposals(
 		Signals:          signals,
 	})
 	if err != nil {
-		slog.WarnContext(ctx, "progression: coach_advisor.GenerateProposals",
+		slog.WarnContext(ctx, "progression: coachadvisor.GenerateProposals",
 			"err", err, "user", userID, "titleSlug", titleSlug)
 		return 0
 	}
@@ -286,11 +296,17 @@ func detectMilestones(
 	return results
 }
 
+// coachLUSRInput : la note LUSR du joueur et sa tendance, telles que le coach les lit.
+type coachLUSRInput struct {
+	snapshot coach.LUSRSnapshot
+	trends   []coach.LOWESSTrend
+}
+
 // generateCoachAlerts construit l'input coach et invoque le CoachGenerator.
 func generateCoachAlerts(
 	ctx context.Context, deps ProgressionDeps,
 	userID, titleSlug string, now time.Time,
-	res *ProgressionResult, cb comebackContext, prof *profile.PlayerProfile,
+	res *ProgressionResult, cb comebackContext, lusr *coachLUSRInput,
 	activities []streaks.MatchActivity,
 ) []coach.Alert {
 	coachInput := coach.GenerateInput{
@@ -303,18 +319,14 @@ func generateCoachAlerts(
 		LastMatchAt:      cb.PrevMatchAt,
 		HasNewActivity:   cb.HasNewActivity,
 	}
-	if prof != nil {
-		coachInput.LUSR = coach.LUSRSnapshot{
-			Mu:           prof.LUSR.Mu,
-			NextTierName: prof.NextTier.Label,
-			NextTierMu:   prof.NextTier.LowerMu,
-		}
-		if prof.MuTrend.IsPositive(coach.LOWESSObservationWindow) {
-			coachInput.LOWESSTrends = []coach.LOWESSTrend{{
-				Component: prof.MuTrend.Metric,
-				Slope:     prof.MuTrend.Slope,
-				Window:    prof.MuTrend.Window,
-			}}
+	if lusr != nil {
+		coachInput.LUSR = lusr.snapshot
+		// La tendance part dans les deux sens : le générateur en tire une alerte de hausse ou de
+		// baisse soutenue selon le signe de la pente.
+		for _, t := range lusr.trends {
+			if t.Window >= coach.LOWESSObservationWindow {
+				coachInput.LOWESSTrends = append(coachInput.LOWESSTrends, t)
+			}
 		}
 	}
 	mOC := medianOC(activities)
@@ -394,21 +406,15 @@ func emitCoachAlerts(ctx context.Context, deps ProgressionDeps, deduped []coach.
 // attachées (Metadata ou SharedSocial). Dans ce cas le pipeline dégrade
 // gracieusement (les détecteurs concernés sont skippés via AssertProgressionDeps
 // au boot, ou silencieusement à l'évaluation).
-func BuildPlayerProgressionDeps(pdb *duckdb.PlayerDB, emitter notifications.Emitter) ProgressionDeps {
+func BuildPlayerProgressionDeps(pdb *duckdb.PlayerDB, emitter notifications.Emitter, samples campaign.SampleProvider) ProgressionDeps {
 	deps := ProgressionDeps{Emitter: emitter}
 	if pdb == nil {
 		return deps
 	}
 	if pdb.Player != nil {
 		deps.StreaksEvaluator = streaks.NewEvaluator(duckdb.NewStreaksRepo(pdb.Player))
-		deps.ProfileService = profile.NewService(profilerepo.ForPlayer(pdb))
-		// V2 §4 : LeverageProvider câblé depuis le ProfileService pour
-		// permettre à campaign.Evaluate de checker R5 condition 2
-		// ("axe sort des leviers prioritaires").
-		deps.CampaignService = campaign.NewService(
-			duckdb.NewCampaignRepo(pdb.Player),
-			duckdb.NewCampaignSampleProvider(pdb),
-		).WithLeverageProvider(newProfileLeverageProvider(pdb))
+		deps.LUSR = profilerepo.New(pdb)
+		deps.CampaignService = campaign.NewService(duckdb.NewCampaignRepo(pdb.Player), samples)
 		// History repo (stats.duckdb) + PB repo (shared_social via pdb).
 		history := duckdb.NewRecordHistoryRepo(pdb.Player)
 		if pdb.SharedSocial != nil {
@@ -430,21 +436,20 @@ func BuildPlayerProgressionDeps(pdb *duckdb.PlayerDB, emitter notifications.Emit
 }
 
 // BuildPlayerProgressionDepsWithAdvisor étend BuildPlayerProgressionDeps avec
-// le coach_advisor (Phase 8, ADR 0020). Tous les paramètres advisor sont
-// optionnels — si advisorBundle ou prestigeBundle vaut nil, l'étape 8 est
-// gracefully skippée.
+// le coach_advisor (Phase 8, ADR 0020) et la mesure des caps du registre. Si le
+// registre n'a pas de bundle coach ou Prestige, l'étape 8 est gracefully skippée.
 //
 // `proactiveMode` est lu depuis settings.AppSettings.CoachProactiveMode au
 // moment de l'invocation (rebuild par sync → toggle dynamique sans restart).
 func BuildPlayerProgressionDepsWithAdvisor(
 	pdb *duckdb.PlayerDB,
 	emitter notifications.Emitter,
-	advisorBundle *CoachAdvisorBundle,
-	prestigeBundle *PrestigeBundle,
+	reg *ServiceRegistry,
 	proactiveMode bool,
 	playerSlug string,
 ) ProgressionDeps {
-	deps := BuildPlayerProgressionDeps(pdb, emitter)
+	deps := BuildPlayerProgressionDeps(pdb, emitter, reg.campaignSamples(pdb))
+	advisorBundle, prestigeBundle := reg.CoachAdvisorBundle(), reg.PrestigeBundle()
 	if advisorBundle == nil || prestigeBundle == nil || pdb == nil || pdb.Player == nil {
 		return deps
 	}
@@ -485,7 +490,7 @@ func BuildProgressionAfterSyncHook(reg *ServiceRegistry, cfg *config.AppConfig) 
 		if eerr != nil {
 			emitter = nil
 		}
-		deps := BuildPlayerProgressionDeps(pdb, emitter)
+		deps := BuildPlayerProgressionDeps(pdb, emitter, reg.campaignSamples(pdb))
 		if _, err := EvaluateProgressionAfterSync(ctx, pdb, titleSlug, deps, time.Now().UTC()); err != nil {
 			slog.WarnContext(ctx, "progression after-sync: evaluate", "titleSlug", titleSlug, "err", err)
 		}
@@ -506,8 +511,8 @@ func AssertProgressionDeps(d ProgressionDeps) error {
 	if d.MilestonesDetector == nil {
 		missing = append(missing, "MilestonesDetector")
 	}
-	if d.ProfileService == nil {
-		missing = append(missing, "ProfileService")
+	if d.LUSR == nil {
+		missing = append(missing, "LUSR")
 	}
 	if d.CampaignService == nil {
 		missing = append(missing, "CampaignService")
@@ -525,37 +530,6 @@ func AssertProgressionDeps(d ProgressionDeps) error {
 		return nil
 	}
 	return fmt.Errorf("ProgressionDeps incomplete: missing %v", missing)
-}
-
-// profileLeverageProvider adapte profile.Service.BuildProfile en un
-// campaign.LeverageProvider. V2 §4 — R5 condition 2.
-//
-// Optimisation : on construit un profil minimaliste (fenêtre 30j default)
-// puis on extrait les composantes des leviers identifiés. Le coût est ~1
-// query agrégée + 8 round-trips trend (cf. profile.computeComponentTrend).
-// Accepté dans le hook post-sync : le hook tourne après ingestion d'un
-// match, latence ajoutée ~50-200ms négligeable face au sync HTTP.
-type profileLeverageProvider struct {
-	pdb *duckdb.PlayerDB
-}
-
-func newProfileLeverageProvider(pdb *duckdb.PlayerDB) *profileLeverageProvider {
-	return &profileLeverageProvider{pdb: pdb}
-}
-
-func (p *profileLeverageProvider) CurrentLeverageComponents(
-	ctx context.Context, userID, titleSlug string,
-) ([]string, error) {
-	svc := profile.NewService(profilerepo.ForPlayer(p.pdb))
-	prof, err := svc.BuildProfile(ctx, userID, titleSlug, 30, time.Now().UTC())
-	if err != nil {
-		return nil, err
-	}
-	out := make([]string, 0, len(prof.Leverages))
-	for _, lv := range prof.Leverages {
-		out = append(out, lv.Component)
-	}
-	return out, nil
 }
 
 // medianKDA retourne la médiane des valeurs `kda` extraites des

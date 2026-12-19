@@ -27,7 +27,7 @@ const T_FR = getSyncNowText('fr')
 const T_EN = getSyncNowText('en')
 
 function title(state: TitleHistoryStatus['state']): TitleHistoryStatus {
-  return { title_slug: 'halo_infinite', title_name: 'Halo Infinite', state, state_label: state, match_count: 10, films_pending: false }
+  return { title_slug: 'halo_infinite', title_name: 'Halo Infinite', state, state_label: state, match_count: 10, films_pending: false, limit: { kind: 'all' }, limit_label: 'Tout' }
 }
 
 function status(over: Partial<HistorySyncStatus> = {}): HistorySyncStatus {

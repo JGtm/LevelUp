@@ -8,7 +8,8 @@
  * `-black.png` / `-white.png` littéral réapparaît ailleurs dans `src/`.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 import { themedIconSrc } from './themedIcon'

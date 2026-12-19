@@ -15,10 +15,43 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FolderPickButton } from '@/components/ui/FolderPickButton'
 import { Select } from '@/components/ui/select'
 import { useScanMedia } from '@/features/settings/queries'
+import { useSetAccountLocale } from '@/features/setup/queries'
+import { localeStorage } from '@/features/setup/setupRouting'
+import { useSetupAudience } from '@/features/setup/useSetupAudience'
+import { useAppShellStore } from '@/stores/appShellStore'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 import { DEFAULT_LOCALE, normalizeLocale } from '@/lib/i18n/locale'
 import { ToggleRow, type TabProps } from './_settingsShared'
+
+/**
+ * Choix de la langue (D-16). Instance à comptes : la langue est celle du compte, rangée par la
+ * mutation du compte (l'écran montre donc la langue courante du store, pas celle de l'instance).
+ * Sans comptes et en démo : réglage d'instance via `handleChange`, comme avant.
+ */
+function LanguageRow({ merged, handleChange, t }: Pick<TabProps, 'merged' | 'handleChange' | 't'>) {
+  const storeLocale = useAppShellStore((s) => s.locale)
+  const onAccount = localeStorage(useSetupAudience()) === 'account'
+  const setAccountLocale = useSetAccountLocale()
+  return (
+    <div className="flex items-center justify-between py-2">
+      <span className="text-sm text-foreground">{t.langLabel}</span>
+      <Select
+        value={onAccount ? storeLocale : (merged.lang ?? DEFAULT_LOCALE)}
+        onChange={(e) => {
+          const next = normalizeLocale(e.target.value)
+          if (onAccount) setAccountLocale.mutate(next)
+          else handleChange('lang', next)
+        }}
+        disabled={onAccount && setAccountLocale.isPending}
+        className="w-auto"
+      >
+        <option value="fr">{t.langFr}</option>
+        <option value="en">{t.langEn}</option>
+      </Select>
+    </div>
+  )
+}
 
 export function InterfaceCard({ merged, handleChange, t, frozen }: TabProps) {
   // Préférence purement LOCALE (jamais envoyée au backend) — cf. showWaypointColumn
@@ -35,17 +68,7 @@ export function InterfaceCard({ merged, handleChange, t, frozen }: TabProps) {
         <CardTitle className="text-base">{t.interfaceTitle}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-1 divide-y divide-border/50">
-        <div className="flex items-center justify-between py-2">
-          <span className="text-sm text-foreground">{t.langLabel}</span>
-          <Select
-            value={merged.lang ?? DEFAULT_LOCALE}
-            onChange={(e) => handleChange('lang', normalizeLocale(e.target.value))}
-            className="w-auto"
-          >
-            <option value="fr">{t.langFr}</option>
-            <option value="en">{t.langEn}</option>
-          </Select>
-        </div>
+        <LanguageRow merged={merged} handleChange={handleChange} t={t} />
         <div className="flex items-center justify-between py-2">
           <span className="text-sm text-foreground">{t.timezoneLabel}</span>
           <Select

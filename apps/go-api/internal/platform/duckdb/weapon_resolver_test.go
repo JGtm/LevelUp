@@ -21,7 +21,6 @@ import (
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/games/weapons"
 	"levelup/go-api/internal/i18n"
-	"levelup/go-api/internal/port"
 )
 
 func resolverTestMeta(t *testing.T, withRegistry bool) *DB {
@@ -306,11 +305,9 @@ func TestMatchViewWeaponLabels_FollowRequestLocale(t *testing.T) {
 		if got := resolveWeaponKeyDimensions(ctx, meta, "halo_5", []string{"h5_vehicle_warthog"})["h5_vehicle_warthog"].displayLabel(ctxkeys.Locale(ctx)); got != c.want {
 			t.Errorf("locale %q : weaponKeyResolved.displayLabel = %q, want %q", c.locale, got, c.want)
 		}
-		// « Précision par arme » (Synthèse / Session / Escouade) : même défaut, même correction.
-		rows := []port.WeaponAccuracyRow{{WeaponID: warthogID, ShotsFired: 10, ShotsLanded: 5}}
-		NewWeaponAccuracyRepo(repo.pdb).attachWeaponLabels(ctx, "halo_5", rows)
-		if rows[0].Label != c.want {
-			t.Errorf("locale %q : attachWeaponLabels = %q, want %q", c.locale, rows[0].Label, c.want)
+		// « Précision par arme » (lecture par match) : même défaut, même correction.
+		if got := NewWeaponAccuracyRepo(repo.pdb).resolveIDsMeta(ctx, "halo_5", []int64{warthogID})[warthogID].displayLabel(ctxkeys.Locale(ctx)); got != c.want {
+			t.Errorf("locale %q : resolveIDsMeta.displayLabel = %q, want %q", c.locale, got, c.want)
 		}
 	}
 }

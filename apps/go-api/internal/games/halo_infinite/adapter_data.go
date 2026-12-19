@@ -185,17 +185,9 @@ func fallbackCapabilities() games.CapabilityMap {
 		games.CapMatchEventsTimeline:  games.CapDegraded,
 		games.CapMatchKillfeedPerKill: games.CapDegraded,
 		games.CapMatchEventsSpatial:   games.CapNotExposed,
-		// Précision par arme : REMISÉE le 2026-09-01 (not_exposed). Le numérateur film
-		// (touches, reconstruit par l'appariement tir↔dégât — passe killcollector/hits.go)
-		// s'est révélé NON FIABLE au recalage : le pairing rate ~40 %+ des touches et les
-		// armes automatiques ressortent à 0,9-3,3 % vs ~40 % côté API
-		// (RECALAGE_WEAPON_ACCURACY_FILM_2026-09-01, commit 945c9fdb7). On REMISE : le code
-		// backend (décodeur, mapper, persister, table match_weapon_hit_distance) est
-		// conservé, seule l'exposition est retirée. Cette clé data-level gate le numérateur
-		// film (collectHits) : not_exposed ⇒ la passe film ne s'exécute pas pour Infinite.
-		// La précision GLOBALE reste servie par l'API. Reprise : piste compteur ECS.
-		// Cf. capabilities.toml.
-		games.CapWeaponAccuracy: games.CapNotExposed,
+		// Précision par arme : lue du bilan du film (shared.match_weapon_accuracy), servie avec
+		// l'indication « approximatif » par arme (mesure finale du 2026-12-07, cf. capabilities.toml).
+		games.CapWeaponAccuracy: games.CapSupported,
 		// Libellés de playlist préfixés d'une catégorie matchmaking à retirer pour
 		// l'affichage (analysis.NormalizePlaylistLabel) — trait Halo Infinite,
 		// absent des autres titres (cf. capabilities.toml).
@@ -249,6 +241,17 @@ func fallbackCapabilities() games.CapabilityMap {
 		// l artefact -> shared.match_lead_share. Gouverne la production post-sync (replayartifacts),
 		// le backfill CLI et l exposition (cf. capabilities.toml).
 		games.CapFilmLeadShare: games.CapSupported,
+		// LES RÔLES MVP ET LVP DANS LE TEMPS lus des compteurs de joueur de l artefact et du tableau
+		// final -> shared.match_role_timeline. Gouverne la production post-sync, le rattrapage CLI et
+		// l exposition (cf. capabilities.toml).
+		games.CapFilmRoleTimeline: games.CapSupported,
+		// LA PRECISION PAR ARME lue du bilan `shotStats[].weapons[]` de l artefact ->
+		// shared.match_weapon_accuracy. Gouverne la production post-sync et le rattrapage CLI ; son
+		// exposition est match.weapon.accuracy (cf. capabilities.toml).
+		games.CapFilmWeaponAccuracy: games.CapSupported,
+		// Les TOUCHES PAR ZONE DU CORPS de cette précision par arme (colonnes zone_*) et la part des têtes
+		// servie (cf. capabilities.toml).
+		games.CapFilmWeaponHitZones: games.CapSupported,
 		// L ARTEFACT DE REJEU 2D lui-meme (data/cache/replays/{slug}/{match}.json) : la
 		// SOURCE dont les quatre cles film.* ci-dessus sont des projections. Gouverne la
 		// PRODUCTION (etape post-sync replayartifacts : sans la cle, rien n est mis en
@@ -260,16 +263,20 @@ func fallbackCapabilities() games.CapabilityMap {
 		// La PREVISION DE REAPPARITION (modele de choix du point, poids sous reference/) : se mesure sur
 		// les artefacts mais s arme a part (cf. capabilities.toml).
 		games.CapFilmSpawnForecast: games.CapSupported,
+		// Le REJEU 3D : carte et pièces construites depuis l installation locale du jeu (bureau seulement ;
+		// cf. capabilities.toml).
+		games.CapFilmReplay3D: games.CapSupported,
 		// Les ZONES NOMMEES des cartes Forge, lues dans la variante .mvar de la carte et rangees
 		// au catalogue genere des zones. Gouverne le rattrapage au fetch de film et la commande
 		// backfill-map-callouts (cf. capabilities.toml).
 		games.CapMapForgeCallouts: games.CapSupported,
+		// Les temps forts du match (cf. capabilities.toml).
+		games.CapHighlights: games.CapSupported,
+		// Les images de carte DERIVEES (grande image de l en-tete, vignette des tableaux), tirees de
+		// Discovery UGC et gardees en cache. Gouverne les champs map_hero_url et map_thumb_url et
+		// l obtention des octets (cf. capabilities.toml).
+		games.CapMapDerivedImages: games.CapSupported,
 	}
-}
-
-// LoadMatchSummaries n'est pas câblée en Phase B. Elle remontera en Phase C.
-func (a *DataAdapter) LoadMatchSummaries(ctx context.Context, matchIDs []string) ([]canonical.MatchSummary, error) {
-	return nil, games.ErrCapabilityNotSupported
 }
 
 // LoadPlayerStats n'est pas câblée en Phase B.

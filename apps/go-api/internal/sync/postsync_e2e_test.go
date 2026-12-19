@@ -140,7 +140,7 @@ func (env *psEnv) jouer(t *testing.T) (avant psFinal, ordre []string) {
 		t.Fatalf("premier écrit: %d persisté(s), insérés=%v", n, result.InsertedMatchIDs)
 	}
 	avant = env.lireFinal(t)
-	r := env.e.runPostSyncPipeline(ctx, env.player, NewPinnedSharedAccess(env.shared), env.client, result.InsertedMatchIDs)
+	r := env.e.runPostSyncPipeline(ctx, env.player, nil, NewPinnedSharedAccess(env.shared), env.client, result.InsertedMatchIDs)
 	return avant, etapesDuResultat(r)
 }
 

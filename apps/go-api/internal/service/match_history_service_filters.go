@@ -17,7 +17,6 @@ import (
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/i18n"
-	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/mapgroups"
 )
 
@@ -38,6 +37,37 @@ func filterMatchHistoryRowsBySoloSessions(
 			continue
 		}
 		if _, ok := allowed[*r.SessionLabel]; ok {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// filterMatchHistoryRowsBySessions applique les sessions choisies : les sessions solo ([filterMatchHistoryRowsBySoloSessions])
+// et les sessions d'escouade, qui gardent tous les matchs de leur label, avec ou sans ami (un match d'une session
+// d'escouade joué sans ami y reste). Les deux listes s'additionnent ; vides ensemble : aucun filtre.
+func filterMatchHistoryRowsBySessions(rows []domain.MatchHistoryRawRow, solo, squad []string) []domain.MatchHistoryRawRow {
+	if len(squad) == 0 {
+		return filterMatchHistoryRowsBySoloSessions(rows, solo)
+	}
+	inSolo := make(map[string]struct{}, len(solo))
+	for _, l := range solo {
+		inSolo[l] = struct{}{}
+	}
+	inSquad := make(map[string]struct{}, len(squad))
+	for _, l := range squad {
+		inSquad[l] = struct{}{}
+	}
+	out := rows[:0:0]
+	for _, r := range rows {
+		if r.SessionLabel == nil {
+			continue
+		}
+		if _, ok := inSquad[*r.SessionLabel]; ok {
+			out = append(out, r)
+			continue
+		}
+		if _, ok := inSolo[*r.SessionLabel]; ok && !r.IsWithFriends {
 			out = append(out, r)
 		}
 	}
@@ -320,7 +350,7 @@ func filterByMatchIDsWhitelist(rows []domain.MatchHistoryRawRow, ids []string) [
 // requête par l'appelant (nil = présence non résolue → le filtre replay_scope « avec
 // rejeu » ne garde rien).
 func applyExplorerMatchFilters(
-	rows []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays port.ReplayAvailability,
+	rows []domain.MatchHistoryRawRow, req domain.MatchHistoryQueryRequest, replays *replayPresence,
 ) []domain.MatchHistoryRawRow {
 	rows = filterByMatchIDsWhitelist(rows, req.MatchIDs)
 	rows = filterByExplorerDateRange(rows, req.MatchStartDate, req.MatchEndDate)

@@ -48,6 +48,10 @@ Full schema and rationale: [ARCHITECTURE_V6.md](ARCHITECTURE_V6.md).
 
 Started by the server at boot (`internal/watcher` daemon). For each player it runs a presence FSM (RTA WebSocket, Steam/REST fallback) and, on match completion, enqueues a coordinated delta sync. Auth is delegated to the shared token pool. No configuration beyond having the player declared in `db_profiles.json` with a valid token (see Auth below).
 
+### Quick check while the game runs (desktop only)
+
+On the desktop app, while the game is running on the PC (the game detection that pauses heavy tasks), the server reads the recent match history of the PC player every 30 s (`internal/sync/gamelive`) and, when a new match appears, runs the usual delta sync for that player. It never reads Xbox presence and never starts the presence tracking, covers only the player signed in on this PC, skips a turn when a sync of that player is already running, and stops when the game closes (the end-of-game sync stays). Counters: `game_live_check_*`.
+
 ### Auto-sync scheduler
 
 `AutoSyncScheduler` reads `app_settings.json` at boot and on each tick. Relevant keys:
@@ -61,7 +65,7 @@ Started by the server at boot (`internal/watcher` daemon). For each player it ru
 Each cycle, for every player in `db_profiles.json`:
 1. Skip if the player has no entry in the token pool, or if the watcher already has an active session for them.
 2. Build a `PooledHaloClient` pinned to that player.
-3. Run `SyncEngine.RunDelta` (parallel internal fetches). Repeated zero-insert cycles raise a warning (incident guard: 14 days of silent zero inserts in mai 2026).
+3. Run `SyncEngine.RunDelta` (parallel internal fetches). Repeated zero-insert cycles raise a warning (incident guard: 14 days of silent zero inserts in mai 2026). A match stored by another route between two cycles (the end-of-game trigger of the live watch) counts as a match: the counter also reads the latest known match of the player, and the warning only fires when no match arrived by any route over the window, once at the threshold, then every 48 cycles.
 
 Diagnostics are exposed via the admin endpoint `/api/v1/_diag/auto-sync/snapshot`.
 

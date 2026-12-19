@@ -165,6 +165,8 @@ jobs:
               - 'apps/go-api/internal/analysis/weapon_range.go'
               - 'apps/go-api/internal/testfixtures/testdata/cartes/nommage_zone_cas.json'
               - 'apps/go-api/internal/analysis/leadshare/testdata/meneur_cas.json'
+              - 'apps/go-api/internal/analysis/testdata/par_minute_cas.json'
+              - 'apps/go-api/internal/api/handlers/testdata/highlights_scope_request.json'
               - 'apps/go-api/go.mod'
               - 'apps/go-api/internal/games/mappings/loader_replay_labels*.go'
             autre:
@@ -614,7 +616,7 @@ jobs:
     name: Go Windows + CGO (build, arrêt propre, verrous)
     if: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/release/') }}
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 50
     env:
       CGO_ENABLED: "1"
     defaults:
@@ -633,6 +635,14 @@ jobs:
 
       - name: Build du serveur (CGO, DuckDB lié)
         run: go build ./cmd/server
+
+      # Le serveur du bureau (ADR 0051) : la scène 3D compile du C++ et se lie à DuckDB. Sans ces deux étapes,
+      # aucun fichier sous l'étiquette `scene3d` n'est compilé ni testé en CI.
+      - name: Build du serveur du bureau (étiquette scene3d)
+        run: go build -tags=scene3d ./cmd/server
+
+      - name: Tests de la scène 3D et gardes de frontière (étiquette scene3d)
+        run: go test -count=1 -timeout 40m -tags=scene3d ./internal/scene3d/... ./internal/archlint/...
 
       - name: Tests apps/go-api (serveur, lanceur de dev, espace disque, entrée de démarrage, lanceur de films, verrou de fichier, CLI)
         run: go test -count=1 ./cmd/server/... ./cmd/devlaunch/... ./internal/platform/diskfree/... ./internal/platform/startupentry/... ./internal/platform/filelock/... ./internal/filmrun/... ./cmd/levelup/...
@@ -920,14 +930,15 @@ jobs:
     if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') || needs.changes.outputs.go == 'true' }}
     # ubuntu-latest dispose de GCC — CGO_ENABLED=1 fonctionne sans config supplémentaire
     runs-on: ubuntu-latest
-    # ~2x le plus long lot estimé (~12 min, marge pour une machine lente ou un cache froid).
-    timeout-minutes: 30
+    # Au-dessus du délai de test de 40 min du lot qui porte `archlint` (marge pour une machine lente
+    # ou un cache froid) ; les autres lots durent environ 12 min au plus.
+    timeout-minutes: 50
     strategy:
       # Un lot rouge n'annule pas les autres : le job de fusion juge l'ensemble, et un second
       # lot rouge est une information de plus, pas du bruit.
       fail-fast: false
       matrix:
-        lot: [persist-ops, platform, sync, server-rattrapage-1, server-rattrapage-2, server-rattrapage-3, server, reste, film-grammar-lourd, film-grammar-moyen, film-grammar-reste, film, haloapi]
+        lot: [persist-ops, platform, sync, server-rattrapage-1, server-rattrapage-2, server-rattrapage-3, server, reste, film-grammar-lourd, film-grammar-moyen, film-grammar-bobines, film-grammar-fils, film-grammar-reste, film-replay-fils, film-replay-reste, film, haloapi]
     defaults:
       run:
         working-directory: apps/go-api

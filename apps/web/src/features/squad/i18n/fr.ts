@@ -4,6 +4,7 @@ import type { SquadText } from './contract'
 
 export const FR_TEXT = {
   intlLocale: intlLocale('fr'),
+  loading: 'Chargement…',
   title: {
     teammates: 'Coéquipiers',
     allTeammates: 'Tous les coéquipiers',
@@ -19,7 +20,7 @@ export const FR_TEXT = {
     fragsArmes: 'Frags et armes',
     appuiPortee: 'Appui et portée',
     appuiPorteeHelp: [
-      "Appui : assistances entre joueurs de l'escouade, de l'assistant qui prépare le frag au finisseur qui le conclut, sur les matchs de la sélection.",
+      "Appui : assistances entre joueurs de l'escouade, de l'assistant au finisseur, sur les matchs de la sélection.",
       'Portée : écart de la distance médiane des frags de chaque joueur à celle du lobby, match par match, sur les films décodés.',
     ],
   },
@@ -158,8 +159,10 @@ export const FR_TEXT = {
   assists: {
     title: 'Appui',
     description:
-      'Chaque ruban relie un assistant, qui prépare le frag, à un finisseur, qui le conclut ; sa largeur est le nombre d\'assistances, sur les matchs de la sélection.',
+      'Chaque ruban relie un assistant à un finisseur ; sa largeur est le nombre d\'assistances, sur les matchs de la sélection.',
     noPairs: "Aucune assistance entre membres de l'escouade sur les matchs de la sélection.",
+    assistantHeader: 'Assistant',
+    finisherHeader: 'Finisseur',
     tooltipShare: (share) => `${share} des assistances de l'escouade`,
   },
   timeline: {
@@ -184,17 +187,9 @@ export const FR_TEXT = {
   },
   impact: {
     title: 'Impact des coéquipiers',
-    colPlayer: 'Joueur',
-    colScore: 'Score',
-    colBadge: 'Rang',
-    colScoreTooltip: 'Score d\'impact cumulé : chaque pastille positive ajoute, chaque négative retire.',
-    colBadgeTooltip: 'Rôle dans l\'escouade : Champion (1er), Passager clandestin ou Maillon faible (dernier).',
     badgeChampion: 'Champion (rang #1)',
-    badgeChampionShort: 'Champion',
     badgeWeakLink: 'Maillon faible (rang dernier, score négatif)',
-    badgeWeakLinkShort: 'Maillon faible',
     badgeStowaway: 'Passager clandestin (rang dernier, score positif ou nul)',
-    badgeStowawayShort: 'Passager clandestin',
     badgeNames: {
       first_blood: 'Premier sang',
       clutch_finisher: 'Finisseur',
@@ -204,9 +199,9 @@ export const FR_TEXT = {
       silent_hero: 'Héros silencieux',
       false_brother: 'Faux-frère',
       top_killer: 'Bourreau (top frags)',
-      top_gun: 'Top Gun',
       kamikaze: 'Kamikaze',
       thief: 'Voleur',
+      glass_jaw: 'Os de verre',
     },
     badgeDescriptions: {
       first_blood: 'Premier frag du match, toutes équipes confondues',
@@ -217,9 +212,9 @@ export const FR_TEXT = {
       silent_hero: 'Joueur (hors Bourreau) avec le plus d\'assistances et le moins de morts',
       false_brother: 'Joueur (hors Bourreau) avec le plus de morts et le moins d\'assistances',
       top_killer: 'Joueur avec le plus grand nombre de frags du match',
-      top_gun: 'Premier membre de l\'équipe à atteindre 10 frags',
       kamikaze: 'Joueur le plus tué dans les 1,5 s qui suivent ses frags',
       thief: 'Joueur avec le plus de frags volés à un ami : assisté par cet ami, 10 % des dégâts ou moins, ami vivant juste avant et juste après le frag',
+      glass_jaw: 'Joueur dont le bouclier a été brisé le plus souvent dans le match',
     },
   },
   perMinute: {
@@ -293,7 +288,6 @@ export const FR_TEXT = {
       'Bonus = assistances ÷ 3 : dans le FDA, 3 assistances valent 1 frag (FDA = (frags + assistances/3) − morts). La série empile ce bonus au-dessus des frags du match ; elle est masquée par défaut.',
     assistsTitle: 'Assistances',
     kdaTitle: 'FDA',
-    accuracyTitle: 'Précision',
     avgLifeTitle: 'Durée de vie moyenne',
     performanceTitle: 'Performance',
     maxSpreeTitle: 'Folie meurtrière max',
@@ -331,10 +325,6 @@ export const FR_TEXT = {
     explosiveObject: 'Objet explosif (bidon)',
     environment: 'Chute, environnement',
     killsShare: (kills, sharePct) => `${kills} frag${kills > 1 ? 's' : ''} (${sharePct} % des siens)`,
-  },
-  weaponAccuracy: {
-    title: 'Précision par rôle',
-    shotsLabel: 'Tirs',
   },
   killMechanics: {
     title: 'Mécaniques de frag',

@@ -9,7 +9,7 @@
  * prop `legend`) nous intéresse ici.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import { Heatmap2DChart, type HeatmapCellPoint } from './Heatmap2DChart'
 import type { ChartSeries } from './ChartCard'
@@ -20,7 +20,14 @@ vi.mock('@/lib/accessibility', async (importOriginal) => ({
 }))
 
 vi.mock('echarts-for-react', () => ({
-  default: () => <div data-testid="heatmap-echarts-stub" />,
+  default: ({ onEvents }: { onEvents?: Record<string, (p: unknown) => void> }) => (
+    <div data-testid="heatmap-echarts-stub">
+      <button onClick={() => onEvents?.click?.({ componentType: 'yAxis', targetType: 'axisLabel', value: 'BR75' })}>
+        etiquette
+      </button>
+      <button onClick={() => onEvents?.click?.({ componentType: 'series', value: [0, 1, 4] })}>case</button>
+    </div>
+  ),
 }))
 
 const SERIES_AVEC_CASE_VIDE: ChartSeries<HeatmapCellPoint>[] = [
@@ -59,5 +66,25 @@ describe('Heatmap2DChart — aucune légende de case vide', () => {
     render(<Heatmap2DChart series={SERIES_AVEC_CASE_VIDE} legend={<p data-testid="legende-appelant">paliers</p>} />)
     await screen.findByTestId('heatmap-echarts-stub')
     expect(screen.getByTestId('legende-appelant').textContent).toBe('paliers')
+  })
+})
+
+describe('Heatmap2DChart : clic sur une ligne', () => {
+  it('un clic sur une étiquette de l axe Y rend la catégorie', async () => {
+    const onRowClick = vi.fn()
+    render(<Heatmap2DChart series={SERIES_SANS_CASE_VIDE} onRowClick={onRowClick} />)
+    fireEvent.click(await screen.findByText('etiquette'))
+    expect(onRowClick).toHaveBeenCalledExactlyOnceWith('BR75')
+  })
+
+  it('un clic sur une case n appelle rien, et sans onRowClick aucun événement n est posé', async () => {
+    const onRowClick = vi.fn()
+    const { unmount } = render(<Heatmap2DChart series={SERIES_SANS_CASE_VIDE} onRowClick={onRowClick} />)
+    fireEvent.click(await screen.findByText('case'))
+    expect(onRowClick).not.toHaveBeenCalled()
+    unmount()
+    render(<Heatmap2DChart series={SERIES_SANS_CASE_VIDE} />)
+    fireEvent.click(await screen.findByText('etiquette'))
+    expect(onRowClick).not.toHaveBeenCalled()
   })
 })

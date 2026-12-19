@@ -1,137 +1,195 @@
 /**
- * cardGabarit.ts — LES COTES D'UNE FICHE JOUEUR, en un seul objet, et ses DEUX gabarits.
+ * cardGabarit.ts — LES COTES DE LA FICHE DE JOUEUR, une seule fiche en trois formes.
  *
- * POURQUOI UN OBJET (plan fiches compactes 2026-09-06, I1). Sept constantes de cotes vivaient
- * dans quatre fichiers (`WEAPON_CELL_W`, `AMMO_CELL_W`, `GRENADES_BOX_W`, `SCORE_CELL_W`,
- * `COUNT_CELL_W`, `GRENADE_ICON_PX`, `HUD_ICON_PX`, `WATERMARK_PX`…) et les hauteurs de
- * jauges étaient écrites dans la fiche. Le jour où une Grande équipe (12v12) demande une tuile
- * plus dense, chaque composant devrait apprendre un second jeu de valeurs — c'est exactement
- * la forme que le commit `10fe3228a` (2026-08-25) a supprimée : une prop `compact` drillée
- * avec sa branche `if (compact)` dans chaque rangée. Ici, les composants reçoivent DES NOMBRES
- * ET DES BOOLÉENS, jamais un mot de densité : ils rendent ce qu'on leur donne, et c'est
- * `cardDensity.ts` — et lui seul — qui choisit lequel des deux objets donner.
+ * UNE FICHE, TROIS FORMES. La ligne (`'ligne'`, colonne du Standard), la tuile (`'tuile'`, rangée du
+ * Cinéma) et la mini (`'mini'`, grandes équipes) partagent le même squelette : un nom, des cellules
+ * d'équipement, les compteurs F / M / A, une colonne d'actions, et le bouclier au-dessus de la santé sur toute
+ * la largeur. Seules les cotes changent d'une forme à l'autre : elles sont ici, en nombres, et la fiche les pose en
+ * variables CSS (`ui/ficheVars.ts`) que la feuille `styles/replay-card.css` lit. Les composants reçoivent des
+ * nombres et des booléens, jamais un mot de densité, et aucune cote ne revient en constante locale d'un composant
+ * (`ui/cardGabarit.guard.test.ts`).
  *
- * `GABARIT_NORMAL` porte EXACTEMENT les constantes d'aujourd'hui : c'est ce qui garantit que
- * la fiche d'un match qui n'est pas une Grande équipe rend le même DOM, nœud pour nœud
- * (fixation `ui/__fixtures__/replayTeams.4v4.html`, prise avant ce module).
- * `GABARIT_COMPACT` porte les cotes de la maquette A2 (tuile 115 × 62, deux colonnes par camp).
- *
- * TROIS COTES RESTENT DES CLASSES, PAS DES NOMBRES APPLIQUÉS EN STYLE : la hauteur du corps
- * (`h-[35px]` / `h-[31px]`), la taille du nom (`text-[11.5px]`) et la typographie du triplet
- * (corps, gap, marge du fond FDA) sont des valeurs arbitraires Tailwind, qui n'existent que si
- * le littéral est écrit en clair dans une classe — une interpolation ne produit AUCUNE règle,
- * en silence (`rosterHeight.guard.test.ts` documente le piège). `bodyPx`, `namePx` et
- * `countCellW` sont donc ici la VÉRITÉ que les composants traduisent en classe par une TABLE
- * FERMÉE (`Record<CardGabarit['bodyPx'], string>`…) : leurs types sont des UNIONS DE LITTÉRAUX,
- * pour que la table soit close à la compilation — une cote qui n'y figure pas ne compile pas,
- * elle ne rend pas une classe vide. Le garde-rail `ui/cardGabarit.guard.test.ts` interdit qu'une
- * cote revienne en constante dans un composant.
+ * `minW` est la largeur MINIMALE de la fiche ; la rangée et la colonne la font grandir (la colonne du nom absorbe
+ * l'excédent), jamais rétrécir. `heightPx` est sa hauteur, la même vivante, morte, sélectionnée, suivie, masquée
+ * ou en attente : tout emplacement est réservé.
  */
 
-export interface CardGabarit {
-  /** Nombre de cellules d'arme : deux (main + rangée) ou une (main seule, l'autre en infobulle). */
-  weaponCells: 1 | 2
-  /** Largeur d'UNE cellule d'arme, px. */
-  weaponCellW: number
-  /** Cellule de munitions de la main rendue (sinon : dans l'infobulle de l'arme). */
-  showAmmo: boolean
-  /** Largeur de la cellule de munitions, px — sans effet quand `showAmmo` est faux. */
-  ammoCellW: number
-  /** Boîte des trois stocks de grenades rendue (sinon : la grenade sélectionnée seule). */
-  showGrenadeStock: boolean
-  /** Largeur de la boîte de grenades, px — sans effet quand `showGrenadeStock` est faux. */
-  grenadesBoxW: number
-  /**
-   * Les MARQUES SOUPLES de la rangée d'inventaire rendues en texte à côté des cellules (vrai) —
-   * « Mort » / « Inventaire indisponible », « ×N » / « plein » des charges — ou reportées dans
-   * les infobulles des cellules concernées (faux, décision D5). Les deux autres marques
-   * (« dégainée ? », « grenade en main : inconnue ») suivent la cellule qui les porte : `showAmmo`,
-   * `showGrenadeStock`.
-   */
-  showInventoryMarks: boolean
-  /** Cellule du score personnel rendue (toujours, même vide — c'est elle qui aligne). */
-  showScore: boolean
-  /** Largeur minimale de la cellule de score, px — sans effet quand `showScore` est faux. */
-  scoreCellW: number
-  /**
-   * Largeur minimale d'UN compteur du triplet F/M/A, px — et l'ÉCHELLE du triplet : sa
-   * typographie (corps mono 10 px, gap 3, fond `px-1` pour 15 ; corps 9 px, gap 2, fond 3 px
-   * pour 10) suit par une table fermée dans `ReplayCountersBadge` (littéraux Tailwind).
-   */
-  countCellW: 15 | 10
-  /** Hauteur de la jauge de bouclier, px (au-dessus de la santé : l'ordre du jeu). */
-  gaugeShieldPx: number
-  /** Hauteur de la jauge de santé, px. */
-  gaugeHealthPx: number
-  /**
-   * Hauteur FIXE du corps de la fiche, px — la même vivant et mort (règle du 2026-08-24). C'est
-   * aussi la cote STRUCTURELLE de la tuile : la mise en page de `ReplayPlayerCard` (deux lignes
-   * sur un corps de 35, trois sur un corps de 31) et celle de l'encadré « Éliminé » se lisent
-   * dans une table fermée par cette valeur.
-   */
-  bodyPx: 35 | 31
-  /** Côté de la vignette d'un type de grenade, px. */
-  iconGrenadePx: number
-  /** Côté de la vignette de capacité, px. */
-  iconAbilityPx: number
-  /** Côté du filigrane de porteur d'objectif, px (critère : « reste un fond »). */
-  watermarkPx: number
-  /** Nombre d'éclairs de l'écran occultant (largeurs absolues sur une tuile étroite). */
-  boltCount: number
-  /** Taille du nom, px — une seule valeur aujourd'hui, en classe (`text-[11.5px]`). */
-  namePx: 11.5
-  /** Sièges d'un camp en grille à remplissage automatique (vrai) ou en colonne simple (faux). */
-  seatGrid: boolean
+/** Les trois formes de la fiche. */
+export type FicheForme = 'ligne' | 'tuile' | 'mini'
+
+export interface FicheGabarit {
+  forme: FicheForme
+  /** Largeur minimale, bordures et marges comprises, px. */
+  minW: number
+  /** Hauteur, bordures comprises, px. */
+  heightPx: number
+  /** Marges intérieures, px. */
+  padTop: number
+  padBottom: number
+  padLeft: number
+  padRight: number
+  /** Écart entre colonnes et entre rangées, px. */
+  colGapPx: number
+  rowGapPx: number
+  /** Largeur minimale de la colonne du nom, du bloc F / M / A et de la colonne des actions (boutons et marge droite comprises). */
+  nameColW: number
+  kdaColW: number
+  actionsColW: number
+  /** Hauteur de la rangée du nom, des cellules d'équipement (0 : absentes ; sur la ligne elles partagent la rangée du nom) et de la zone des barres. */
+  nameRowPx: number
+  kitRowPx: number
+  barsPx: number
+  /** Hauteur du bouclier (au-dessus) et de la santé. */
+  shieldPx: number
+  healthPx: number
+  /** Tailles de texte : nom, F / M / A, compte à rebours, états des places en attente. */
+  namePx: number
+  kdaPx: number
+  respawnPx: number
+  seatTextPx: number
+  /** Côté d'un bouton d'action, de son icône, écart entre les deux boutons. */
+  actionBtnPx: number
+  actionIconPx: number
+  actionGapPx: number
+  /** Marge intérieure à droite des boutons d'action : la même que la marge gauche de la fiche. */
+  actionsMarginPx: number
+  /** Vrai = le compte à rebours s'écrit sous sa forme courte (« Réapp. 4,2 s »). */
+  respawnShort: boolean
 }
 
-/** La fiche d'aujourd'hui, valeur pour valeur — 235 px de large, corps de 35 px. */
-export const GABARIT_NORMAL: CardGabarit = Object.freeze({
-  weaponCells: 2,
-  weaponCellW: 40,
-  showAmmo: true,
-  ammoCellW: 32,
-  showGrenadeStock: true,
-  grenadesBoxW: 56,
-  showInventoryMarks: true,
-  showScore: true,
-  scoreCellW: 30,
-  countCellW: 15,
-  gaugeShieldPx: 5,
-  gaugeHealthPx: 3,
-  bodyPx: 35,
-  iconGrenadePx: 14,
-  iconAbilityPx: 16,
-  watermarkPx: 46,
-  boltCount: 3,
-  namePx: 11.5,
-  seatGrid: false,
+/** Bordure et rayon communs aux trois formes. */
+const BORDURE_PX = 1
+export const RAYON_FICHE_PX = 8
+
+/** Côté de la pastille de camp devant le nom. */
+export const PASTILLE_CAMP_PX = 7
+
+/**
+ * Les cellules d'équipement (ligne et tuile), 95 px en tout : arme en main, seconde arme, grenade, équipement,
+ * objectif porté, séparées de `ecartPx`. La grenade et l'équipement portent leur icône et un nombre (stock,
+ * charges) ; la seconde arme est une vignette discrète.
+ */
+export const COTES_KIT = Object.freeze({
+  mainW: 25,
+  mainIconH: 10,
+  secondeW: 12,
+  secondeIconH: 5,
+  grenadeW: 18,
+  equipementW: 18,
+  objectifW: 10,
+  iconPx: 11,
+  objectifIconPx: 10,
+  nombrePx: 10,
+  ecartPx: 3,
+  hauteurPx: 16,
+  /** Opacité de la seconde arme. */
+  secondeOpacite: 0.45,
+} as const)
+
+/** La largeur du bloc des cellules : cinq cellules et quatre écarts. */
+export const LARGEUR_KIT_PX =
+  COTES_KIT.mainW + COTES_KIT.secondeW + COTES_KIT.grenadeW + COTES_KIT.equipementW + COTES_KIT.objectifW +
+  4 * COTES_KIT.ecartPx
+
+/** Ce que chaque forme a de propre ; le reste est calculé (`fiche`). */
+type CotesDeForme = Omit<FicheGabarit, 'minW' | 'heightPx' | 'padLeft' | 'padRight' | 'colGapPx' | 'actionsMarginPx' | 'forme'>
+
+function fiche(forme: FicheForme, c: CotesDeForme): FicheGabarit {
+  // La marge à droite des boutons est celle de la marge gauche : les boutons ne collent pas à la bordure.
+  const padLeft = 6
+  const padRight = 3
+  const actionsMarginPx = padLeft
+  const colGapPx = 4
+  const avecKit = forme === 'tuile'
+  const heightPx =
+    2 * BORDURE_PX + c.padTop + c.nameRowPx + c.rowGapPx + (avecKit ? c.kitRowPx + c.rowGapPx : 0) + c.barsPx + c.padBottom
+  // La ligne met nom, cellules et F / M / A sur une rangée ; la tuile range les cellules sous le nom. Le minimum de la
+  // mini est celui du nom seul : c'est le seuil que la rangée du Cinéma lit (`COTES_RANGEE_GRANDE_EQUIPE`). Ses compteurs
+  // F / M / A ne sont posés que par la colonne (`ReplayPlayerCard`, `compteurs`), où la mini a la place de les porter.
+  const contenu =
+    forme === 'ligne'
+      ? c.nameColW + colGapPx + LARGEUR_KIT_PX + colGapPx + c.kdaColW
+      : forme === 'tuile'
+        ? LARGEUR_KIT_PX
+        : c.nameColW
+  const minW = 2 * BORDURE_PX + padLeft + padRight + contenu + c.actionsColW
+  return Object.freeze({ forme, minW, heightPx, padLeft, padRight, colGapPx, actionsMarginPx, ...c })
+}
+
+export const GABARIT_FICHE: Readonly<Record<FicheForme, FicheGabarit>> = Object.freeze({
+  ligne: fiche('ligne', {
+    padTop: 7, padBottom: 6, rowGapPx: 4,
+    nameColW: 84, kdaColW: 54, actionsColW: 22,
+    nameRowPx: 16, kitRowPx: 16, barsPx: 12, shieldPx: 4, healthPx: 3,
+    namePx: 12.5, kdaPx: 12, respawnPx: 10.5, seatTextPx: 9.5,
+    actionBtnPx: 16, actionIconPx: 11, actionGapPx: 3, respawnShort: false,
+  }),
+  tuile: fiche('tuile', {
+    padTop: 7, padBottom: 6, rowGapPx: 4,
+    nameColW: 54, kdaColW: 38, actionsColW: 22,
+    nameRowPx: 14, kitRowPx: 16, barsPx: 12, shieldPx: 4, healthPx: 3,
+    namePx: 11.5, kdaPx: 10.5, respawnPx: 10, seatTextPx: 9.5,
+    actionBtnPx: 16, actionIconPx: 11, actionGapPx: 3, respawnShort: true,
+  }),
+  mini: fiche('mini', {
+    padTop: 6, padBottom: 5, rowGapPx: 3,
+    nameColW: 54, kdaColW: 40, actionsColW: 19,
+    nameRowPx: 14, kitRowPx: 0, barsPx: 9, shieldPx: 3, healthPx: 2,
+    namePx: 11, kdaPx: 10, respawnPx: 10, seatTextPx: 9.5,
+    actionBtnPx: 13, actionIconPx: 9, actionGapPx: 2, respawnShort: true,
+  }),
+})
+
+/**
+ * L'OURLET EXTÉRIEUR à réserver autour d'une fiche : les anneaux (translocation, capteur, éclairs de l'écran)
+ * se dessinent jusqu'à 5 px hors du bord, et l'anneau de focus à 6 px. Un conteneur qui défile (la colonne du
+ * Standard) le garde en marge intérieure pour ne pas les rogner.
+ */
+export const OURLET_FICHE_PX = 6
+
+/**
+ * LES COTES DE LA RANGÉE (Cinéma) : deux camps de fiches autour du bandeau de score.
+ * Ce sont des cotes de mise en page, pas de fiche : `model/rowLayout.ts` les lit, et rien ne les
+ * recopie. `ficheMinW` est le MINIMUM d'une tuile de rangée (celui de la forme `'tuile'`) ; au-delà, la rangée
+ * répartit la place du corps à parts égales. `scoreCellW` est la largeur de la cellule du score. `ecartFiches`
+ * sépare deux fiches voisines. La marge latérale du corps, de chaque côté, est une cote PAR CADRE
+ * (`cotesCorps.ts`).
+ */
+export const COTES_RANGEE = Object.freeze({
+  ficheMinW: GABARIT_FICHE.tuile.minW,
+  ecartFiches: 6,
+  scoreCellW: 270,
 } as const)
 
 /**
- * La tuile compacte de la maquette A2 (plan 2026-09-06, « Le gabarit tranché ») : 115 × 62,
- * trois lignes (nom 14 · jauges + triplet 12 · arme 48 + grenade 14 + capacité 16 sur 16),
- * corps fixe de 31 px. Ce qui quitte la tuile passe en infobulle avec sa valeur. Rendu par
- * `ReplayPlayerCard` (trois lignes, table `TILE_LAYOUT`) et par l'encadré « Éliminé » à deux
- * lignes (`ReplayVitality`) depuis l'étape 2 du plan (2026-09-07).
+ * LES COTES DE LA RANGÉE EN GRANDE ÉQUIPE : par camp, des EMPLACEMENTS de deux fiches mini empilées au lieu
+ * d'une tuile par place. `emplacementsParCamp` est le nombre d'emplacements que la règle de tenue
+ * (`model/rowLayout.ts`) compte par camp, `fichesParEmplacement` le nombre de fiches empilées dans chacun : un
+ * camp se range donc jusqu'à leur produit, au-delà la rangée cède la place à la colonne. `ficheMinW` est le
+ * MINIMUM d'une mini (celui de la forme `'mini'`) ; au-delà, les emplacements se partagent la place à parts
+ * égales. `ecartEmplacementPx` sépare deux fiches d'un même emplacement. L'écart entre emplacements, le score et
+ * les marges sont ceux de `COTES_RANGEE`.
  */
-export const GABARIT_COMPACT: CardGabarit = Object.freeze({
-  weaponCells: 1,
-  weaponCellW: 48,
-  showAmmo: false,
-  ammoCellW: 32,
-  showGrenadeStock: false,
-  grenadesBoxW: 56,
-  showInventoryMarks: false,
-  showScore: false,
-  scoreCellW: 30,
-  countCellW: 10,
-  gaugeShieldPx: 4,
-  gaugeHealthPx: 2,
-  bodyPx: 31,
-  iconGrenadePx: 14,
-  iconAbilityPx: 16,
-  watermarkPx: 34,
-  boltCount: 2,
-  namePx: 11.5,
-  seatGrid: true,
+export const COTES_RANGEE_GRANDE_EQUIPE = Object.freeze({
+  emplacementsParCamp: 6,
+  fichesParEmplacement: 2,
+  ficheMinW: GABARIT_FICHE.mini.minW,
+  ecartEmplacementPx: 6,
+} as const)
+
+/**
+ * LES COTES DE LA COLONNE DU STANDARD pour la fiche : écart entre deux lignes et entre deux minis d'une paire,
+ * écart entre les camps, et l'en-tête d'un camp (hauteur, pastille, écart, texte).
+ */
+export const COTES_COLONNE_FICHES = Object.freeze({
+  ecartLignesPx: 6,
+  ecartPairesPx: 6,
+  ecartCampsPx: 14,
+  enteteCampPx: 20,
+  pastilleEnteteCampPx: 8,
+  ecartEnteteCampPx: 8,
+  enteteCampTextePx: 12,
+  /** Hauteur et taille de texte de l'en-tête de colonnes (F / M / A) sous le premier camp. */
+  enteteColonnesPx: 16,
+  enteteColonnesTextePx: 10.5,
 } as const)

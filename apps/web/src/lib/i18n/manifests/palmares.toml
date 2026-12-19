@@ -541,6 +541,65 @@ en = "By hour"
 fr = "Par jour"
 en = "By day"
 
+[palmares.relations.moments.heatmap_by_day_moment]
+fr = "Par jour et moment"
+en = "By day and time of day"
+
+# Titre de l'axe et libelle du tooltip du decoupage par jour et moment.
+[palmares.relations.moments.tooltip_day_moment_slot]
+fr = "Jour et moment"
+en = "Day and time of day"
+
+# Moments de la journee : nom complet (tooltip, legende) puis forme courte (colonnes).
+[palmares.relations.moments.moment_morning]
+fr = "Matin"
+en = "Morning"
+
+[palmares.relations.moments.moment_afternoon]
+fr = "Après-midi"
+en = "Afternoon"
+
+[palmares.relations.moments.moment_evening]
+fr = "Soir"
+en = "Evening"
+
+[palmares.relations.moments.moment_night]
+fr = "Nuit"
+en = "Night"
+
+[palmares.relations.moments.moment_morning_short]
+fr = "Matin"
+en = "Morn."
+
+[palmares.relations.moments.moment_afternoon_short]
+fr = "Ap.-m."
+en = "Aft."
+
+[palmares.relations.moments.moment_evening_short]
+fr = "Soir"
+en = "Eve."
+
+[palmares.relations.moments.moment_night_short]
+fr = "Nuit"
+en = "Night"
+
+# Legende du decoupage : bornes de chaque moment ; la nuit suit le soir.
+[palmares.relations.moments.moment_help_morning]
+fr = "de 6 h à 12 h"
+en = "from 6 am to 12 pm"
+
+[palmares.relations.moments.moment_help_afternoon]
+fr = "de 12 h à 18 h"
+en = "from 12 pm to 6 pm"
+
+[palmares.relations.moments.moment_help_evening]
+fr = "de 18 h à minuit"
+en = "from 6 pm to midnight"
+
+[palmares.relations.moments.moment_help_night]
+fr = "de minuit à 6 h. Elle suit le soir : un match joué à 1 h du matin le samedi compte dans la nuit du vendredi."
+en = "from midnight to 6 am. It follows the evening: a match played at 1 am on Saturday counts in Friday night."
+
 [palmares.relations.moments.day_0]
 fr = "Dim"
 en = "Sun"

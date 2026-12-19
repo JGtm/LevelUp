@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/analysis/sessionusage"
+	"levelup/go-api/internal/platform/duckdb/sqlfrag"
 )
 
 // SessionUsageRepo lit les vues S1 sur le SharedReader du joueur. Injecté gated
@@ -174,8 +175,9 @@ func (r *SessionUsageRepo) LoadParticipants(ctx context.Context, matchIDs []stri
 	// de présence n'ont pas la colonne renseignée — un participant enregistré est
 	// alors réputé présent (même lecture optimiste que l'effectif affiché).
 	// gamertag : sert à la résolution des coéquipiers suivis (contexte escouade).
+	// Fantôme : le prédicat commun de l'axe Objectif (sqlfrag.SQLParticipantFantome), jamais une copie.
 	q := `SELECT match_id, xuid, COALESCE(gamertag, ''), team_id,
-	             COALESCE(present_at_completion, TRUE)
+	             COALESCE(present_at_completion, TRUE), ` + sqlfrag.SQLParticipantFantome("") + `
 	      FROM match_participants
 	      WHERE match_id IN (` + Placeholders(len(matchIDs)) + `)`
 	rows, err := db.QueryContext(ctx, q, ToAnySlice(matchIDs)...)
@@ -186,7 +188,7 @@ func (r *SessionUsageRepo) LoadParticipants(ctx context.Context, matchIDs []stri
 	var out []sessionusage.ParticipantRow
 	for rows.Next() {
 		var p sessionusage.ParticipantRow
-		if err := rows.Scan(&p.MatchID, &p.XUID, &p.Gamertag, &p.TeamID, &p.PresentAtCompletion); err != nil {
+		if err := rows.Scan(&p.MatchID, &p.XUID, &p.Gamertag, &p.TeamID, &p.PresentAtCompletion, &p.Ghost); err != nil {
 			return nil, fmt.Errorf("SessionUsageRepo: participants scan: %w", err)
 		}
 		out = append(out, p)

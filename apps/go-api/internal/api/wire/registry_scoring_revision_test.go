@@ -1,42 +1,61 @@
 package wire
 
 import (
-	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/port"
+	syncpkg "levelup/go-api/internal/sync"
 )
 
-// Un profil sans fichier de base joueur n'a rien à recalculer : le rejeu le saute sans erreur ni issue
-// d'étape et ne crée pas la base.
-func TestScoringRevisionApplier_ProfilSansBaseJoueurSaute(t *testing.T) {
-	cfg := &config.AppConfig{RepoRoot: t.TempDir()}
-	a := scoringRevisionApplier{r: &ServiceRegistry{cfg: cfg}}
-	path := config.PlayerDBPath(cfg, "halo_infinite", "SansBase")
+// gateEnVol : un suivi des cycles qui note le titre et le gamertag demandés et rend une réponse fixe.
+type gateEnVol struct {
+	syncpkg.NopSyncGate
+	enVol           bool
+	titre, gamertag string
+}
 
-	outcomes := a.ApplyForPlayer(context.Background(), "halo_infinite",
-		domain.PlayerSummary{Gamertag: "SansBase", XUID: "1"})
-	if len(outcomes) != 0 {
-		t.Fatalf("issues = %+v, attendu aucune", outcomes)
-	}
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Fatalf("la base joueur %s existe après le saut (stat err = %v) : le rejeu ne doit pas la créer", path, err)
+func (g *gateEnVol) IsInFlightT(titleSlug, gamertag string) bool {
+	g.titre, g.gamertag = titleSlug, gamertag
+	return g.enVol
+}
+
+// SyncInFlight interroge le suivi des cycles avec le titre et le gamertag du joueur, et rend sa réponse.
+func TestScoringRevisionPlayers_SyncInFlightLitLeTitreEtLeGamertag(t *testing.T) {
+	for _, enVol := range []bool{true, false} {
+		g := &gateEnVol{enVol: enVol}
+		p := scoringRevisionPlayers{r: &ServiceRegistry{}, gate: g}
+
+		got := p.SyncInFlight("halo_5", domain.PlayerSummary{Gamertag: "Joueur", XUID: "1"})
+
+		if got != enVol {
+			t.Errorf("SyncInFlight = %v, attendu %v", got, enVol)
+		}
+		if g.titre != "halo_5" || g.gamertag != "Joueur" {
+			t.Errorf("interrogé avec (%q, %q), attendu (halo_5, Joueur)", g.titre, g.gamertag)
+		}
 	}
 }
 
-// applierAvecBase : un applicateur dont la base joueur existe (fichier vide : les étapes sont des faux) et
-// dont les deux étapes sont remplacées.
-func applierAvecBase(
-	t *testing.T,
-	kpi func() (bool, error),
-	campagnes func() (bool, error),
-) (scoringRevisionApplier, domain.PlayerSummary, *[]string) {
-	t.Helper()
+// Un profil sans fichier de base joueur n'a pas de base : faux sans erreur, et la base n'est pas créée.
+func TestScoringRevisionPlayers_ProfilSansBaseJoueur(t *testing.T) {
+	cfg := &config.AppConfig{RepoRoot: t.TempDir()}
+	p := scoringRevisionPlayers{r: &ServiceRegistry{cfg: cfg}}
+	path := config.PlayerDBPath(cfg, "halo_infinite", "SansBase")
+
+	present, err := p.HasPlayerDB("halo_infinite", domain.PlayerSummary{Gamertag: "SansBase", XUID: "1"})
+	if err != nil || present {
+		t.Fatalf("HasPlayerDB = (%v, %v), attendu (false, nil)", present, err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("la base joueur %s existe après la lecture (stat err = %v) : elle ne doit pas la créer", path, err)
+	}
+}
+
+// Un profil dont le fichier de base joueur existe a une base.
+func TestScoringRevisionPlayers_ProfilAvecBaseJoueur(t *testing.T) {
 	cfg := &config.AppConfig{RepoRoot: t.TempDir()}
 	path := config.PlayerDBPath(cfg, "halo_infinite", "Joueur")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -45,65 +64,39 @@ func applierAvecBase(
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	var appels []string
-	a := scoringRevisionApplier{
-		r: &ServiceRegistry{cfg: cfg},
-		kpiStep: func(context.Context, string, domain.PlayerSummary, string) (bool, error) {
-			appels = append(appels, "kpi")
-			return kpi()
-		},
-		campaignStep: func(context.Context, string, domain.PlayerSummary) (bool, error) {
-			appels = append(appels, "campagnes")
-			return campagnes()
-		},
-	}
-	return a, domain.PlayerSummary{Gamertag: "Joueur", XUID: "1"}, &appels
-}
+	p := scoringRevisionPlayers{r: &ServiceRegistry{cfg: cfg}}
 
-func attendreIssues(t *testing.T, got []port.RevisionOutcome, want []port.RevisionOutcome) {
-	t.Helper()
-	if len(got) != len(want) {
-		t.Fatalf("issues = %+v, attendu %+v", got, want)
-	}
-	for i := range want {
-		if got[i].Step != want[i].Step || got[i].Applied != want[i].Applied || !errors.Is(got[i].Err, want[i].Err) {
-			t.Fatalf("issue %d = %+v, attendu %+v", i, got[i], want[i])
-		}
+	present, err := p.HasPlayerDB("halo_infinite", domain.PlayerSummary{Gamertag: "Joueur", XUID: "1"})
+	if err != nil || !present {
+		t.Fatalf("HasPlayerDB = (%v, %v), attendu (true, nil)", present, err)
 	}
 }
 
-// L'étape des notes échoue : celle des campagnes tourne quand même et son issue est rendue à part.
-func TestScoringRevisionApplier_EchecDesNotesNeRetientPasLesCampagnes(t *testing.T) {
-	boom := errors.New("rejeu refusé")
-	a, p, appels := applierAvecBase(t,
-		func() (bool, error) { return false, boom },
-		func() (bool, error) { return true, nil })
+// cyclesFixes : les cycles d'auto-sync en vol, par couple (titre, gamertag).
+type cyclesFixes map[[2]string]bool
 
-	got := a.ApplyForPlayer(context.Background(), "halo_infinite", p)
-
-	if len(*appels) != 2 {
-		t.Fatalf("étapes jouées = %v, attendu les deux", *appels)
-	}
-	attendreIssues(t, got, []port.RevisionOutcome{
-		{Step: port.RevisionStepKPI, Err: boom},
-		{Step: port.RevisionStepCampaigns, Applied: true},
-	})
+func (c cyclesFixes) CycleEnVol(titleSlug, gamertag string) bool {
+	return c[[2]string{titleSlug, gamertag}]
 }
 
-// L'étape des campagnes échoue : celle des notes a tourné et reste appliquée.
-func TestScoringRevisionApplier_EchecDesCampagnesNeDefaitPasLesNotes(t *testing.T) {
-	boom := errors.New("lease refusé")
-	a, p, appels := applierAvecBase(t,
-		func() (bool, error) { return true, nil },
-		func() (bool, error) { return false, boom })
+// Watcher éteint (NopSyncGate : le gate ne voit rien) : un cycle de l'auto-sync en vol pour le joueur compte, un
+// cycle d'un autre joueur ou d'un autre titre non, et sans aucune source de cycles rien n'est en vol.
+func TestScoringRevisionPlayers_SyncInFlightVoitLesCyclesDeLAutoSyncSansWatcher(t *testing.T) {
+	joueur := domain.PlayerSummary{Gamertag: "Joueur", XUID: "1"}
+	cycles := cyclesFixes{{"halo_infinite", "Joueur"}: true}
+	p := scoringRevisionPlayers{r: &ServiceRegistry{}, gate: syncpkg.NopSyncGate{}, cycles: cycles}
 
-	got := a.ApplyForPlayer(context.Background(), "halo_infinite", p)
-
-	if len(*appels) != 2 || (*appels)[0] != "kpi" || (*appels)[1] != "campagnes" {
-		t.Fatalf("étapes jouées = %v, attendu kpi puis campagnes", *appels)
+	if !p.SyncInFlight("halo_infinite", joueur) {
+		t.Error("cycle de l'auto-sync en vol, watcher éteint : attendu en vol")
 	}
-	attendreIssues(t, got, []port.RevisionOutcome{
-		{Step: port.RevisionStepKPI, Applied: true},
-		{Step: port.RevisionStepCampaigns, Err: boom},
-	})
+	if p.SyncInFlight("halo_5", joueur) {
+		t.Error("cycle d'un autre titre : attendu pas en vol")
+	}
+	if p.SyncInFlight("halo_infinite", domain.PlayerSummary{Gamertag: "Autre", XUID: "2"}) {
+		t.Error("cycle d'un autre joueur : attendu pas en vol")
+	}
+	rien := scoringRevisionPlayers{r: &ServiceRegistry{}, gate: syncpkg.NopSyncGate{}}
+	if rien.SyncInFlight("halo_infinite", joueur) {
+		t.Error("aucun cycle suivi : attendu pas en vol")
+	}
 }

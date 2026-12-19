@@ -203,13 +203,9 @@ export interface TrackEvents {
  * buildEventTracks range les kills et les morts sur DEUX pistes : celle du POINT DE VUE, et
  * celle de ses COÉQUIPIERS.
  *
- * LA RÈGLE A CHANGÉ LE 2026-09-07 (décision 5 du plan « frise, point de vue »), et le
- * changement de comportement est assumé. La seconde piste montrait les joueurs marqués AMIS —
- * `playerMarks` marque un ami quel que soit son camp — et elle montre désormais les joueurs du
- * MÊME CAMP que le point de vue. Conséquence à connaître pour qu'aucune relecture n'y voie une
- * régression : un ami de l'équipe ADVERSE disparaît de la frise. Il reste losange sur la carte
- * et nommé dans le fil ; sa place n'était pas sur une piste qui répond à « comment mon équipe
- * s'en sortait-elle ». Les amis ne sont plus une PISTE, ils sont une FORME (cf. `TrackMark.friend`).
+ * LA SECONDE PISTE MONTRE LES JOUEURS DU MÊME CAMP que le point de vue (« comment mon équipe s'en sortait-elle »), pas
+ * les joueurs marqués AMIS : un ami de l'équipe ADVERSE n'est pas sur la frise, il reste losange sur la carte et nommé
+ * dans le fil. Les amis ne sont plus une PISTE, ils sont une FORME (cf. `TrackMark.friend`).
  *
  * Un acteur qui n'est ni le point de vue ni son coéquipier n'est sur aucune piste : la frise ne
  * parle pas de la salle entière. Un acteur sans allégeance connue (le film tait son équipe, ou
@@ -268,7 +264,11 @@ export function buildEventTracks(
     if (audience.viewpoint == null || m.xuid !== audience.viewpoint) continue
     const at = marque(m.key, m.replayMs, 'medal', m.xuid, [m.medal])
     if (at.ratio < 0 || at.ratio > 1) continue
-    own.push(at)
+    // DEUX MÉDAILLES DU MÊME INSTANT NE SE DESSINENT PAS L'UNE SUR L'AUTRE : la seconde rejoint la marque du même
+    // instant (le kill du point de vue, ou la médaille seule déjà posée), dont le badge enveloppe tous les siens.
+    const sameAt = own.findIndex((o) => o.kind !== 'death' && o.ratio === at.ratio)
+    if (sameAt >= 0) own[sameAt] = { ...own[sameAt], medals: [...own[sameAt].medals, m.medal] }
+    else own.push(at)
   }
   return { own, teammates }
 }

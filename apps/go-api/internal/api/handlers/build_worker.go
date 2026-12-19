@@ -274,7 +274,7 @@ func (h *BuildWorkerHandler) RequireWorkerToken(next http.Handler) http.Handler 
 // writeWorkerAuthError écrit le corps d'erreur du contrat API ({code, message,
 // retryable}) depuis le middleware, où huma.StatusError n'est pas disponible.
 func writeWorkerAuthError(w http.ResponseWriter, status int, code, message string) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", contentTypeJSON)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		jsonKeyCode: code, jsonKeyMessage: message, jsonKeyRetryable: false,

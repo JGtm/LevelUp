@@ -1,0 +1,33 @@
+
+== classique (tous modes) : 5080 joueurs ; avec tirs apres la fin: 2036 ; tirs hors etat 6: 82545 dont apres la derniere fin 33237
+   api_tirs ~ a*ecrits + b*ecrits_apres_fin : 1.036 [1.029;1.046]  -0.147 [-0.327;0.050]
+   api_tirs ~ a*numerotes + b*ecrits_apres_fin : 0.987 [0.977;0.996]  -0.198 [-0.364;-0.103]
+   api_tirs ~ a*ecrits + b*apres_fin + c*hors_jeu_avant_fin : 1.036 [1.029;1.045]  -0.154 [-0.338;0.048]  0.018 [-0.019;0.077]
+   api_touches ~ a*messages + b*touches_apres_fin : 0.953 [0.940;0.964]  -0.065 [-0.250;0.073]
+   api_touches ~ a*touches_trame + b*touches_apres_fin : 0.999 [0.986;1.010]  -0.120 [-0.311;0.014]
+   joueurs avec >=5 tirs apres la fin et couverture>=0,97 : 872 ; ecart median ecrits-API avec eux 9, sans eux -2 ; |ecart| median avec 10, sans 3
+   joueurs avec >=15 tirs apres la fin et couverture>=0,97 : 387 ; ecart median ecrits-API avec eux 16, sans eux -4 ; |ecart| median avec 17, sans 5
+
+== Slayer classique, une manche : 3536 joueurs ; avec tirs apres la fin: 1337 ; tirs hors etat 6: 13404 dont apres la derniere fin 13404
+   api_tirs ~ a*ecrits + b*ecrits_apres_fin : 1.040 [1.032;1.047]  -1.087 [-1.260;-0.912]
+   api_tirs ~ a*numerotes + b*ecrits_apres_fin : 0.993 [0.979;1.004]  -1.089 [-1.383;-0.790]
+   api_tirs ~ a*ecrits + b*apres_fin + c*hors_jeu_avant_fin : 1.040 [1.032;1.047]  -1.087 [-1.260;-0.912]  0.000 [0.000;0.000]
+   api_touches ~ a*messages + b*touches_apres_fin : 0.962 [0.948;0.976]  -0.857 [-1.341;-0.348]
+   api_touches ~ a*touches_trame + b*touches_apres_fin : 1.006 [0.993;1.017]  -0.898 [-1.368;-0.444]
+   joueurs avec >=5 tirs apres la fin et couverture>=0,97 : 580 ; ecart median ecrits-API avec eux 10, sans eux 0 ; |ecart| median avec 10, sans 2
+   joueurs avec >=15 tirs apres la fin et couverture>=0,97 : 234 ; ecart median ecrits-API avec eux 18, sans eux -1 ; |ecart| median avec 19, sans 2
+
+== modes a plusieurs manches : 284 joueurs ; avec tirs apres la fin: 195 ; tirs hors etat 6: 53963 dont apres la derniere fin 4655
+   api_tirs ~ a*ecrits + b*ecrits_apres_fin : 1.094 [1.005;1.244]  -0.412 [-1.584;0.333]
+   api_tirs ~ a*numerotes + b*ecrits_apres_fin : 0.996 [0.908;1.062]  -0.212 [-0.800;0.422]
+   api_tirs ~ a*ecrits + b*apres_fin + c*hors_jeu_avant_fin : 1.188 [0.994;1.408]  -0.091 [-0.729;0.343]  -0.198 [-0.475;0.040]
+   api_touches ~ a*messages + b*touches_apres_fin : 0.982 [0.913;1.048]  -0.157 [-1.008;0.437]
+   api_touches ~ a*touches_trame + b*touches_apres_fin : 1.019 [0.953;1.088]  -0.212 [-1.157;0.371]
+   joueurs avec >=5 tirs apres la fin et couverture>=0,97 : 66 ; ecart median ecrits-API avec eux 1, sans eux -16 ; |ecart| median avec 7, sans 16
+   joueurs avec >=15 tirs apres la fin et couverture>=0,97 : 46 ; ecart median ecrits-API avec eux 3, sans eux -24 ; |ecart| median avec 7.5, sans 24
+mode	joueurs	avec>=5 apres fin (couv>=0,97)	ecart median avec	sans	b [ic]
+Team Slayer	2010	370	11	0	-1.13 [-1.38;-0.87]
+Slayer	1497	203	8	-1	-1.06 [-1.34;-0.72]
+CTF	1006	209	7	-4	-0.05 [-0.21;0.18]
+King of the Hill (plusieurs manches)	203	60	1	-16	0.16 [-0.28;0.40]
+Neutral Flag CTF	139	9	11	0	-1.44 [-2.23;-0.95]

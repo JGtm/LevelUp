@@ -12,6 +12,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 
 import { useReplayClock } from './useReplayClock'
+import { formatClock, frameToMs } from '../../../lib/replay/replayLogic'
+import { displayClockMs } from '../model/replayWindow'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayWindowBounds } from '../model/replayWindow'
 
@@ -65,5 +67,42 @@ describe('useReplayClock — la publication de l’image', () => {
     tick(100)
     tick(599)
     expect(publish).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useReplayClock — l’horloge affichée suit la barre qui se monte', () => {
+  const FORME = /^\d+:\d{2} \/ \d+:\d{2}$/
+
+  it('une barre montée APRÈS le dernier tracé reçoit l’horloge sans qu’aucun tracé ne la réécrive', () => {
+    const { result } = renderHook(() => useReplayClock({ doc: DOC, playWindow: WINDOW }))
+    const standard = document.createElement('span')
+    result.current.clockRef.current = standard
+    result.current.tick(100)
+    expect(standard.textContent).toMatch(FORME)
+
+    // La bascule de cadre monte une AUTRE barre (autre élément) pendant que la lecture est en pause : aucun tracé ne suit.
+    result.current.clockRef.current = null
+    const cinema = document.createElement('span')
+    result.current.clockRef.current = cinema
+    expect(cinema.textContent).toMatch(FORME)
+    expect(cinema.textContent).toBe(
+      `${formatClock(displayClockMs(frameToMs(100, DOC), WINDOW))} / ${formatClock(WINDOW.endMs - WINDOW.startMs)}`,
+    )
+  })
+
+  it('avant tout tracé, une barre montée reste vide : rien n’est inventé', () => {
+    const { result } = renderHook(() => useReplayClock({ doc: DOC, playWindow: WINDOW }))
+    const el = document.createElement('span')
+    result.current.clockRef.current = el
+    expect(el.textContent).toBe('')
+  })
+
+  it('la référence rend l’élément monté, comme une référence ordinaire', () => {
+    const { result } = renderHook(() => useReplayClock({ doc: DOC, playWindow: WINDOW }))
+    const el = document.createElement('span')
+    result.current.clockRef.current = el
+    expect(result.current.clockRef.current).toBe(el)
+    result.current.clockRef.current = null
+    expect(result.current.clockRef.current).toBeNull()
   })
 })

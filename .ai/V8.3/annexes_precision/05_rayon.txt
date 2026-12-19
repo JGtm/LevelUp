@@ -1,0 +1,28 @@
+cartouches du rayon (matchs Fiesta, canal munitions lu) 298883
+  avant le premier tir ecrit du joueur (ou joueur sans tir ecrit) 21829 7.3 %
+  apres le dernier tir ecrit du joueur 24063 8.1 %
+  entre deux tirs ecrits 252991 84.6 % sur 2780 intervalles
+    dont retrouvees par le saut du numero 240872 80.6 %
+    dont perdues par tours de 256 (cartouches - saut arrondi au multiple de 256) 12032 4.0 %
+ecart (cartouches - (saut-1)) par intervalle, arrondi a 8 :
+  < -20	57	2.1 %
+  -16..16 (accord)	2672	96.1 %
+  24..224	8	0.3 %
+  232..280 (un tour)	43	1.5 %
+  288..480	0	0.0 %
+  488..536 (deux tours)	0	0.0 %
+  > 540	0	0.0 %
+exemples de tour perdu :
+00502e52 J1 t=154s cartouches=269 saut=15
+153a82d6 J2 t=405s cartouches=264 saut=15
+1bec6619 J3 t=336s cartouches=277 saut=24
+22495b4d J4 t=303s cartouches=267 saut=14
+233e34b9 J5 t=275s cartouches=236 saut=3
+23ffd885 J6 t=344s cartouches=312 saut=61
+2a03a320 J7 t=255s cartouches=275 saut=23
+30724141 J8 t=186s cartouches=261 saut=10
+395251d2 J9 t=405s cartouches=306 saut=62
+395251d2 J10 t=473s cartouches=266 saut=43
+3b986902 J11 t=373s cartouches=272 saut=22
+47a81088 J12 t=293s cartouches=307 saut=54
+intervalles avec coup(s) de marteau et sans rayon : 4420 ; saut-1 : 0:4154 1:194 2:17 3:7 5:1 6:8 7:1 8:1 9:1 12:1 14:3 15:1 17:3 19:2 20:26

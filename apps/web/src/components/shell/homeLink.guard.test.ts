@@ -8,7 +8,8 @@
  * l'accueil du joueur est, elle, légitime ailleurs : liens de pages, changement de joueur).
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve, sep } from 'node:path'
 
 const FOOTPRINTS: { name: string; re: RegExp }[] = [

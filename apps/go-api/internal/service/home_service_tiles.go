@@ -76,7 +76,7 @@ func (s *HomeService) buildTiles(ctx context.Context, in tilesInput) []domain.Re
 	stop()
 	// Lien « Rejeu 2D » : présence d'artefact résolue en UN listing de dossier.
 	replays := s.replayAvailability(ctx)
-	applyReplayAvailabilityToRecentItems(replays, items)
+	applyReplayAvailabilityToRecentItems(replays, s.replay3DScene(), items)
 	// Médailles, citations (puis commendations natives en repli, TITLE-AGNOSTIC P7) et frags
 	// assistés, une section par étape.
 	enrichTileList(ctx, s.repo, items, in.list)

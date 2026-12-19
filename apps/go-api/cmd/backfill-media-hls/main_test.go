@@ -30,3 +30,15 @@ func TestLoadCapturesBase(t *testing.T) {
 		t.Errorf("JSON invalide: loadCapturesBase = %q, want \"\"", got)
 	}
 }
+
+// TestListeFichiers : la valeur de -regen se découpe sur les virgules, sans blancs ni éléments vides.
+func TestListeFichiers(t *testing.T) {
+	got := listeFichiers(" GT/hls/a/master.m3u8 , ,GT/b.mkv,")
+	want := []string{"GT/hls/a/master.m3u8", "GT/b.mkv"}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("listeFichiers = %v, attendu %v", got, want)
+	}
+	if got := listeFichiers(""); len(got) != 0 {
+		t.Errorf("valeur vide : %v", got)
+	}
+}

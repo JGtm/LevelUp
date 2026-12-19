@@ -15,9 +15,11 @@ const (
 	ParamTitle     = "title"
 	ParamMedalName = "medal_name"
 	ParamRankName  = "rank_name"
+	// ParamLevelName : nom du niveau de prestige.
+	ParamLevelName = "level_name"
 )
 
-var localizedParamBases = []string{ParamTitle, ParamMedalName, ParamRankName}
+var localizedParamBases = []string{ParamTitle, ParamMedalName, ParamRankName, ParamLevelName}
 
 // LocalizeParams remplace, dans chaque notification de `items`, les familles de libellés par
 // langue par une clé unique dans la langue `l`. Les lignes déjà stockées avec `title_fr` /

@@ -275,3 +275,15 @@ function axisBounds(placed: PlacedBadges, yMaxData: number): { yMin: number; yMa
     placed.below.length > 0 ? Math.min(0, ...placed.below.map((y) => y - placed.chipHeightY)) : 0
   return { yMin: Math.floor(yMin), yMax: Math.ceil(yMax) }
 }
+
+/** Part de l'axe des temps, à chaque bout, où une pastille centrée sur son instant sortirait du graphique. */
+const CHIP_EDGE_SHARE = 0.12
+
+/** Ancrage de l'étiquette d'une pastille : centrée sur son instant, sauf près d'un bord, où elle rentre vers l'intérieur. */
+export function chipAlign(tMs: number, endMs: number): 'left' | 'center' | 'right' {
+  if (endMs <= 0) return 'center'
+  const share = tMs / endMs
+  if (share > 1 - CHIP_EDGE_SHARE) return 'right'
+  if (share < CHIP_EDGE_SHARE) return 'left'
+  return 'center'
+}

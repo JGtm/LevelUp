@@ -20,7 +20,7 @@ const TOUT: SessionSectionPresence = {
   range: true,
   frag_donut: true,
   tools: true,
-  weapon_accuracy: true,
+  precision: true,
   control: true,
   fil: true,
   grid: true,
@@ -30,13 +30,14 @@ const TOUT: SessionSectionPresence = {
   lives: true,
   objective_balance: true,
   objective_sheet: true,
+  objective_kills: true,
   equipment: true,
 }
 
 const CARTES = [
   'frag_donut',
   'tools',
-  'weapon_accuracy',
+  'precision',
   'control',
   'fil',
   'grid',
@@ -46,6 +47,7 @@ const CARTES = [
   'lives',
   'objective_balance',
   'objective_sheet',
+  'objective_kills',
   'equipment',
 ]
 
@@ -59,6 +61,20 @@ describe('sessionSectionKeys — la Mainmise', () => {
     expect(keys.indexOf('lead_share')).toBe(keys.indexOf('net_lives') + 1)
     expect(keys.indexOf('intensity')).toBe(keys.indexOf('lead_share') + 1)
     const run = groupSessionSections(keys).find((r) => r.keys.includes('lead_share'))
+    expect(run?.group).toBe('match_by_match')
+  })
+})
+
+describe('sessionSectionKeys — les Rôles', () => {
+  it('absente tant que la présence ne la pose pas (titre sans décodeur de film)', () => {
+    expect(sessionSectionKeys(TOUT)).not.toContain('roles')
+  })
+
+  it('posée : juste après la Mainmise, sous « Match par match »', () => {
+    const keys = sessionSectionKeys({ ...TOUT, lead_share: true, roles: true })
+    expect(keys.indexOf('roles')).toBe(keys.indexOf('lead_share') + 1)
+    expect(keys.indexOf('intensity')).toBe(keys.indexOf('roles') + 1)
+    const run = groupSessionSections(keys).find((r) => r.keys.includes('roles'))
     expect(run?.group).toBe('match_by_match')
   })
 })
@@ -87,18 +103,18 @@ describe('groupSessionSections — groupes et sous-groupes', () => {
     const ku = runs.find((r) => r.group === 'kills_usage')
     expect(ku?.keys).toEqual(CARTES)
     expect(ku?.subruns.map((s) => [s.subgroup, s.keys])).toEqual([
-      [null, ['frag_donut', 'tools', 'weapon_accuracy']],
+      [null, ['frag_donut', 'tools', 'precision']],
       ['resources', ['control', 'fil', 'grid', 'mine']],
       ['prendre', ['production', 'yield']],
       ['lives', ['lives']],
-      ['objectif', ['objective_balance', 'objective_sheet']],
+      ['objectif', ['objective_balance', 'objective_sheet', 'objective_kills']],
       ['equipment', ['equipment']],
     ])
   })
 
   it('un sous-groupe sans carte n’existe pas (pas d’intertitre au-dessus de rien)', () => {
     const runs = groupSessionSections(
-      sessionSectionKeys({ ...TOUT, objective_balance: false, objective_sheet: false }),
+      sessionSectionKeys({ ...TOUT, objective_balance: false, objective_sheet: false, objective_kills: false }),
     )
     const ku = runs.find((r) => r.group === 'kills_usage')
     expect(ku?.subruns.map((s) => s.subgroup)).not.toContain('objectif')
@@ -107,7 +123,7 @@ describe('groupSessionSections — groupes et sous-groupes', () => {
 
 describe('sessionRowOpenings — l’intertitre se pose sur la première clé PRÉSENTE', () => {
   it('groupe et sous-groupe dans la rangée de leur première clé', () => {
-    const open = sessionRowOpenings(sessionSectionKeys({ ...TOUT, frag_donut: false, tools: false, weapon_accuracy: false, control: false }))
+    const open = sessionRowOpenings(sessionSectionKeys({ ...TOUT, frag_donut: false, tools: false, precision: false, control: false }))
     // « Frags et usages » s'ouvre sur `fil` : A, B, B' et C manquent ; le sous-groupe aussi.
     expect(open.get('fil')).toEqual({ group: 'kills_usage', subgroup: 'resources' })
     expect(open.get('grid')).toBeUndefined()
@@ -126,7 +142,7 @@ describe('sessionRowOpenings — l’intertitre se pose sur la première clé PR
 
 describe('mergeSessionSectionKeys — union des deux colonnes', () => {
   it('l’ordre est l’ordre canonique, pas celui de la colonne de gauche', () => {
-    const gauche = sessionSectionKeys({ ...TOUT, objective_balance: false, objective_sheet: false })
+    const gauche = sessionSectionKeys({ ...TOUT, objective_balance: false, objective_sheet: false, objective_kills: false })
     const droite = sessionSectionKeys({ ...TOUT, mine: false })
     const union = mergeSessionSectionKeys(gauche, droite)
     expect(union).toEqual(sessionSectionKeys(TOUT))
@@ -140,7 +156,7 @@ describe('pairSessionKeys — les paires de la pleine page', () => {
     const rows = pairSessionKeys(CARTES as never)
     expect(rows).toEqual([
       ['frag_donut', 'tools'],
-      ['weapon_accuracy'],
+      ['precision'],
       ['control', 'fil'],
       ['grid'],
       ['mine'],
@@ -148,6 +164,7 @@ describe('pairSessionKeys — les paires de la pleine page', () => {
       ['lives'],
       ['objective_balance'],
       ['objective_sheet'],
+      ['objective_kills'],
       ['equipment'],
     ])
   })

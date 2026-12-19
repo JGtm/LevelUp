@@ -89,7 +89,7 @@ type NotifyConfig struct {
 	// NotifyReauth active la notification « reconnexion Xbox requise » quand le
 	// refresh_token d'un joueur meurt (PR-B). Défaut : true.
 	NotifyReauth bool
-	// NotifyDisk active les alertes disque (warn > 80 % / critical > 90 %,
+	// NotifyDisk active les alertes disque (80 % / 90 % d'occupation combinés à l'espace libre en Go,
 	// seuils ops A5.3 — lot ops 2026-07-13, suite incident disque-plein VPS).
 	// Défaut : true.
 	NotifyDisk bool

@@ -33,3 +33,14 @@ func TestSQLFragments_StableStrings(t *testing.T) {
 		})
 	}
 }
+
+func TestSQLParticipantFantome(t *testing.T) {
+	got := SQLParticipantFantome("mp")
+	want := "(COALESCE(mp.kills, 0) = 0 AND COALESCE(mp.deaths, 0) = 0 AND COALESCE(mp.assists, 0) = 0 AND COALESCE(mp.personal_score, 0) = 0 AND (mp.kills IS NOT NULL OR mp.deaths IS NOT NULL OR mp.assists IS NOT NULL OR mp.personal_score IS NOT NULL))"
+	if got != want {
+		t.Errorf("SQLParticipantFantome(\"mp\") =\n%s\nattendu\n%s", got, want)
+	}
+	if bare := SQLParticipantFantome(""); bare[:25] != "(COALESCE(kills, 0) = 0 A" {
+		t.Errorf("sans alias : %s", bare)
+	}
+}

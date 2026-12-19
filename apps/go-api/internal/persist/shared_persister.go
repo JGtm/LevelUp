@@ -139,8 +139,19 @@ func (p *SharedPersister) Persist(ctx context.Context, batch *MatchBatch) error 
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("persist: Commit %s: %w", s.Match.MatchID, err)
 	}
+	// La ligne du registre vient d'être insérée (un match déjà présent est sorti plus haut) : c'est ici,
+	// quel que soit le chemin (file, lot relu du journal, écriture directe, import), que le coup d'envoi
+	// résolu se compte, une fois.
+	if OnMatchInserted != nil && batch.Kickoff != nil {
+		OnMatchInserted(ctx, batch.TitleSlug, s.Match.MatchID, *batch.Kickoff)
+	}
 	return nil
 }
+
+// OnMatchInserted (observabilité, optionnel) : appelé par SharedPersister une fois la ligne du registre d'un
+// match réellement insérée, avec le coup d'envoi que son lot porte. Branché par le boot du serveur
+// (kickoff.InstallCounters), sans coupler persist à observability ; posé une fois, jamais muté ensuite.
+var OnMatchInserted func(ctx context.Context, titleSlug, matchID string, k domain.KickoffObservation)
 
 // ─── Helpers INSERT par table ──────────────────────────────────────────────
 
@@ -160,8 +171,8 @@ func persistMatchRegistry(ctx context.Context, tx *sql.Tx, row *domain.MatchRegi
 			pair_id, pair_name, pair_version_id,
 			game_variant_id, game_variant_name, game_variant_version_id,
 			mode_category, is_ranked, is_firefight, season_id,
-			duration_seconds, playable_duration_seconds,
-			real_start_time, team_0_score, team_1_score,
+			duration_seconds,
+			real_start_time, real_start_source, team_0_score, team_1_score,
 			team_0_ps_score, team_1_ps_score,
 			team_0_rounds_won, team_1_rounds_won, rounds_total,
 			match_intensity, backfill_completed, events_loaded,
@@ -174,8 +185,8 @@ func persistMatchRegistry(ctx context.Context, tx *sql.Tx, row *domain.MatchRegi
 			?, ?, ?,
 			?, ?, ?,
 			?, ?, ?, ?,
-			?, ?,
-			?, ?, ?,
+			?,
+			?, ?, ?, ?,
 			?, ?,
 			?, ?, ?,
 			?, ?, ?,
@@ -188,8 +199,8 @@ func persistMatchRegistry(ctx context.Context, tx *sql.Tx, row *domain.MatchRegi
 		row.PairID, row.PairName, row.PairVersionID,
 		row.GameVariantID, row.GameVariantName, row.GameVariantVersionID,
 		row.ModeCategory, row.IsRanked, row.IsFirefight, row.SeasonID,
-		row.DurationSeconds, row.PlayableDurationSeconds,
-		row.RealStartTime, row.Team0Score, row.Team1Score,
+		row.DurationSeconds,
+		row.RealStartTime, nullableStr(row.RealStartSource), row.Team0Score, row.Team1Score,
 		row.Team0PSScore, row.Team1PSScore,
 		row.Team0RoundsWon, row.Team1RoundsWon, row.RoundsTotal,
 		row.MatchIntensity, row.BackfillCompleted, eventsLoaded,

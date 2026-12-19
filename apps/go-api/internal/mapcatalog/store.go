@@ -50,6 +50,7 @@ package mapcatalog
 // pendu sur un catalogue de cartes.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -78,6 +79,13 @@ const (
 	pasAttenteVerrou   = 25 * time.Millisecond
 )
 
+// ouvrirVerrou crée le fichier de verrou en exclusivité. Une variable de paquet pour une seule raison :
+// la couture qui laisse un test obtenir l'erreur « accès refusé » que Windows rend quand l'autre
+// écrivain est en train de supprimer le fichier, sans compter sur un entrelacement de goroutines.
+var ouvrirVerrou = func(chemin string) (*os.File, error) {
+	return os.OpenFile(chemin, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+}
+
 // prendreVerrou pose un verrou consultatif a cote du catalogue et rend sa fonction de retrait.
 //
 // # LE DOSSIER SE CREE AVANT LE VERROU (constat C3 de la revue A-R1, 2026-09-06)
@@ -90,44 +98,56 @@ const (
 // sur la cause, puis ecrivait SANS exclusion mutuelle. Mesure : 8 ecrivains concurrents sur un
 // dossier absent ne conservaient qu'UNE carte sur 8, avec quatre `rename` en echec dur.
 //
-// # UN VERROU TENU EST UN `EEXIST`, ET RIEN D'AUTRE
+// # UN VERROU TENU EST UN `EEXIST`, OU UN ACCES REFUSE PENDANT QU'IL SE LIBERE
 //
-// Toute autre erreur d'ouverture (droits, dossier disparu entre-temps) n'est pas une attente :
+// Sous Windows, creer le fichier pendant que son detenteur le supprime rend « acces refuse » (ou un
+// partage refuse), pas « existe deja » : [verrouTenu] les traite comme un verrou tenu et les reessaie
+// jusqu'au delai. Les passer en force perdait l'entree de l'autre ecrivain (le test de concurrence
+// echouait environ une fois sur dix).
+//
+// Toute AUTRE erreur d'ouverture (disque plein, chemin invalide) n'est pas une attente :
 // la reessayer pendant deux secondes puis se tromper de diagnostic est pire que de le dire tout
 // de suite. Ces cas passent en force IMMEDIATEMENT, avec un journal qui nomme l'erreur reelle.
 //
 // Il ne rend JAMAIS d'erreur : au pire il force le passage en le journalisant. Faire echouer
 // une ecriture parce qu'un `.lock` traine serait transformer un garde-fou en panne.
-func prendreVerrou(chemin string) func() {
+func prendreVerrou(ctx context.Context, chemin string) func() {
 	verrou := chemin + ".lock"
 	dossier := filepath.Dir(chemin)
 	if err := os.MkdirAll(dossier, 0o755); err != nil {
-		slog.Warn("mapcatalog: dossier du catalogue non creable — passage force, ecriture sans verrou",
+		slog.WarnContext(ctx, "mapcatalog: dossier du catalogue non creable — passage force, ecriture sans verrou",
 			"dossier", dossier, "err", err,
 			"consequence", "une ecriture concurrente pourrait perdre une entree")
 		return func() {}
 	}
 	fin := time.Now().Add(dureeAttenteVerrou)
 	for {
-		f, err := os.OpenFile(verrou, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		f, err := ouvrirVerrou(verrou)
 		if err == nil {
 			_ = f.Close()
 			return func() { _ = os.Remove(verrou) }
 		}
-		if !errors.Is(err, fs.ErrExist) {
-			slog.Warn("mapcatalog: verrou d'ecriture impossible a poser — passage force",
+		if !verrouTenu(err) {
+			slog.WarnContext(ctx, "mapcatalog: verrou d'ecriture impossible a poser — passage force",
 				"verrou", verrou, "err", err,
 				"consequence", "une ecriture concurrente pourrait perdre une entree")
 			return func() {}
 		}
 		if time.Now().After(fin) {
-			slog.Warn("mapcatalog: verrou d'ecriture tenu trop longtemps — passage force",
+			slog.WarnContext(ctx, "mapcatalog: verrou d'ecriture tenu trop longtemps — passage force",
 				"verrou", verrou, "attente", dureeAttenteVerrou,
 				"consequence", "une ecriture concurrente pourrait perdre une entree")
 			return func() {}
 		}
 		time.Sleep(pasAttenteVerrou)
 	}
+}
+
+// verrouTenu dit si l'erreur d'ouverture du verrou veut dire « un autre écrivain le tient » : le fichier
+// existe déjà, ou — sous Windows — l'accès ou le partage est refusé parce que son détenteur est en train
+// de le supprimer. Ce sont des attentes, pas des pannes : elles se réessaient jusqu'au délai.
+func verrouTenu(err error) bool {
+	return errors.Is(err, fs.ErrExist) || errors.Is(err, fs.ErrPermission) || partageRefuse(err)
 }
 
 // AddOverlayEntry ajoute UNE entree a l'OVERLAY NON VERSIONNE si sa cle n'y est pas encore.
@@ -152,8 +172,8 @@ func prendreVerrou(chemin string) func() {
 //
 // LIRE-MODIFIER-ECRIRE SOUS VERROU : sans lui, deux ecrivains concurrents publiaient chacun un
 // fichier sans la carte de l'autre.
-func AddOverlayEntry(overlay, titleSlug, mapID string, entry replay.MapWeaponPadsEntry) error {
-	defer prendreVerrou(overlay)()
+func AddOverlayEntry(ctx context.Context, overlay, titleSlug, mapID string, entry replay.MapWeaponPadsEntry) error {
+	defer prendreVerrou(ctx, overlay)()
 	cat, err := chargerOuCreerOverlay(overlay, titleSlug)
 	if err != nil {
 		return err
@@ -223,5 +243,20 @@ func ecrireJSONAtomique(v any, path string) error {
 	if err := os.Chmod(tmp, 0o644); err != nil { //nolint:gosec // reference publique du titre
 		return err
 	}
-	return os.Rename(tmp, path)
+	return renommerEnAttendantLesLecteurs(tmp, path)
+}
+
+// renommerEnAttendantLesLecteurs remplace `path` par `tmp`. Sous Windows, un fichier que quelqu'un tient ouvert (un
+// lecteur du catalogue, un analyseur antivirus ou d'indexation) ne se remplace pas : le renommage est refusé (accès ou
+// partage) le temps de cette lecture. Ce refus est une attente, réessayée jusqu'à `dureeAttenteVerrou` ; toute autre
+// erreur, ou l'échéance, remonte.
+func renommerEnAttendantLesLecteurs(tmp, path string) error {
+	fin := time.Now().Add(dureeAttenteVerrou)
+	for {
+		err := os.Rename(tmp, path)
+		if err == nil || (!errors.Is(err, fs.ErrPermission) && !partageRefuse(err)) || time.Now().After(fin) {
+			return err
+		}
+		time.Sleep(pasAttenteVerrou)
+	}
 }

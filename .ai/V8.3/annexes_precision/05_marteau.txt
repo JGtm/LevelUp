@@ -1,0 +1,18 @@
+groupe	joueurs	(numerotes+cartouches rayon)/API	mediane	residu median	shots doc/API
+tous	3635	0.670	0.700	76	0.627
+sans marteau ni epee (jauge)	670	0.866	0.896	21	0.822
+sans marteau, sans epee, sans rayon	289	0.774	0.838	21	0.799
+marteau 1-3 coups, sans epee	745	0.757	0.751	59	0.707
+marteau 4-9, sans epee	633	0.584	0.563	142	0.547
+marteau >=10, sans epee	193	0.388	0.365	276	0.348
+epee >=1, sans marteau	326	0.893	0.887	22	0.857
+marteau 0-0	996	residu median 21	residu moyen 30.1
+marteau 1-2	850	residu median 50	residu moyen 57.0
+marteau 3-5	886	residu median 100	residu moyen 106.5
+marteau 6-9	582	residu median 165	residu moyen 173.5
+marteau 10-14	238	residu median 256	residu moyen 256.4
+marteau 15-99	82	residu median 357	residu moyen 373.6
+epee 0-0	2241	residu median 73	residu moyen 99.2
+epee 1-1	724	residu median 80	residu moyen 104.2
+epee 2-3	484	residu median 81	residu moyen 98.8
+epee 4-99	186	residu median 87	residu moyen 108.4

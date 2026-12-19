@@ -32,6 +32,7 @@ import { EmptyStateNotice } from '@/components/ui/empty-state'
 import { SectionCard } from '@/components/ui/section-card'
 import { resolveToken, tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import type { SynthesisWeaponRange } from '@/lib/api/types'
+import { gameUnitsToMeters } from '@/lib/formatters/distance'
 
 import { getEChartsThemeColors } from '@/lib/echarts/themeColors'
 import { formatMessage, type ManifestLocale } from '@/lib/i18n/format'
@@ -85,7 +86,7 @@ const DELTA_TOKEN: SemanticToken = 'chart-series-4'
 function RangeTiles({ range, t, f }: { range: SynthesisWeaponRange; t: Translate; f: RangeFormats }) {
   const opening = range.opening
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 @grille-md/page:grid-cols-4">
       {/* MÊME DOCTRINE QUE L'ENTAME (décision D5) : une tuile de portée n'existe QUE si son
           côté est mesuré. Le service ne retire le bloc que si AUCUN des deux côtés n'a de
           frag mesuré ; un côté vide arrive donc avec `median_*_m: 0` et `measured_*: 0`, et
@@ -94,14 +95,14 @@ function RangeTiles({ range, t, f }: { range: SynthesisWeaponRange; t: Translate
       {range.measured_kills > 0 && (
         <AccentCard
           label={t('synthesis.weapon_range.tile_median_kills')}
-          value={f.distance(range.median_kills_m)}
+          value={f.distance(gameUnitsToMeters(range.median_kills_m))}
           accent={KILLS_TOKEN}
         />
       )}
       {range.measured_deaths > 0 && (
         <AccentCard
           label={t('synthesis.weapon_range.tile_median_deaths')}
-          value={f.distance(range.median_deaths_m)}
+          value={f.distance(gameUnitsToMeters(range.median_deaths_m))}
           accent={DEATHS_TOKEN}
         />
       )}
@@ -111,7 +112,7 @@ function RangeTiles({ range, t, f }: { range: SynthesisWeaponRange; t: Translate
       {opening && (
         <AccentCard
           label={t('synthesis.weapon_range.tile_opening')}
-          value={f.distance(opening.median_m)}
+          value={f.distance(gameUnitsToMeters(opening.median_m))}
           accent={MEDIAN_TOKEN}
         />
       )}
@@ -121,7 +122,7 @@ function RangeTiles({ range, t, f }: { range: SynthesisWeaponRange; t: Translate
       {opening?.delta && (
         <AccentCard
           label={t('synthesis.weapon_range.tile_delta')}
-          value={f.signedDistance(opening.delta.median_m)}
+          value={f.signedDistance(gameUnitsToMeters(opening.delta.median_m))}
           accent={DELTA_TOKEN}
           sub={t('synthesis.weapon_range.tile_delta_sub', {
             pct: f.percent(opening.delta.closing_share_pct),
@@ -315,8 +316,8 @@ export function WeaponRangeSection({ range, aside }: WeaponRangeSectionProps) {
       {/* DEMI-LARGEUR (D11) : les étiquettes d'armes restent sur l'axe vertical et seul l'axe
           des mètres se resserre — le tableau dépliable garde la valeur exacte. La seconde
           colonne reçoit `aside` (« Rôles de portée »), à hauteur égale. Pleine largeur sous
-          `lg`. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          le seuil `lg` du conteneur de page. */}
+      <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
         <SectionCard
           title={t('synthesis.weapon_range.card_title')}
           label={t('synthesis.weapon_range.card_title')}

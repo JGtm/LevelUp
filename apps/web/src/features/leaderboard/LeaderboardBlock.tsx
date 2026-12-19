@@ -15,13 +15,7 @@ import type { ReactNode } from 'react'
 
 import { useLeaderboard, useLeaderboardCatalog } from './queries'
 import { SEASONS } from './seasons.i18n'
-import {
-  columnHighlightStyle,
-  computeColumnExtremes,
-  dmgPerKill,
-  dmgPerDeath,
-  type ColumnExtremes,
-} from './LeaderboardBlock.highlight'
+import { columnHighlightStyle, computeColumnExtremes, dmgPerKill, dmgPerDeath, hlExtract, worldMatchCount, type ColumnExtremes } from './LeaderboardBlock.highlight'
 import { DEFAULT_SORT, pickEffectiveOption, showEnrichedColumns, playlistsForSeason, resolveSort } from './LeaderboardBlock.logic'
 import { LeaderboardNotes } from './LeaderboardNotes'
 import { Selector } from './LeaderboardSelector'
@@ -42,12 +36,6 @@ import { tokenCssVar } from '@/lib/accessibility'
 import { skillDeltaScale } from '@/lib/accessibility/scales'
 
 const CSR_WORLD = 'csr-world'
-
-// Masquage responsive : le mode enrichi compte jusqu'à 10 colonnes. #, joueur et CSR
-// restent toujours visibles ; victoires/KDA apparaissent dès `sm` ; tier/parties/
-// précision/rendement/Δrang dès `lg`. Mêmes classes appliquées en-tête ET cellules.
-const COL_HIDE_SM = 'hidden sm:table-cell'
-const COL_HIDE_LG = 'hidden lg:table-cell'
 
 /**
  * Playlists classées (asset IDs stables) — FALLBACK bilingue si le catalogue
@@ -89,23 +77,24 @@ interface LeaderboardBlockProps {
 }
 
 /**
- * Colonnes triables : toutes numériques sauf le rang, croissant au premier clic. Les moyennes par match
- * (FDA, précision) sont rapportées au nombre de matchs.
+ * Colonnes triables : toutes numériques sauf le rang, croissant au premier clic. Une colonne détaillée trie
+ * la valeur que sa cellule affiche (`hlExtract`, `worldMatchCount`) : une cellule en tiret est une valeur
+ * absente, rangée en dernier dans les deux sens, jamais comptée comme 0.
  */
 const SORT_COLUMNS: Record<string, SortColumn<LeaderboardEntry>> = {
   rank: { value: (e) => e.rank, firstDir: 'asc' },
   csr: { value: (e) => e.csr_value },
   value: { value: (e) => e.value ?? 0 },
   matches: { value: (e) => e.matches_played ?? 0 },
-  world_matches: { value: (e) => e.cumulative_match_count ?? e.match_count ?? 0 },
-  kills: { value: (e) => e.kills ?? 0 },
-  deaths: { value: (e) => e.deaths ?? 0 },
-  assists: { value: (e) => e.assists ?? 0 },
-  win_rate: { value: (e) => e.win_rate ?? 0 },
-  kda: { value: (e) => (e.kda ?? 0) / (e.match_count || 1) },
-  accuracy: { value: (e) => (e.accuracy ?? 0) / (e.match_count || 1) },
-  dmg_per_kill: { value: (e) => dmgPerKill(e) ?? 0 },
-  dmg_per_death: { value: (e) => dmgPerDeath(e) ?? 0 },
+  world_matches: { value: worldMatchCount },
+  kills: { value: hlExtract.kills },
+  deaths: { value: hlExtract.deaths },
+  assists: { value: hlExtract.assists },
+  win_rate: { value: hlExtract.winRate },
+  kda: { value: hlExtract.fda },
+  accuracy: { value: hlExtract.accuracy },
+  dmg_per_kill: { value: hlExtract.dmgKill },
+  dmg_per_death: { value: hlExtract.dmgDeath },
 }
 
 /** Formate la valeur d'une catégorie de stat. */
@@ -308,16 +297,16 @@ export function LeaderboardBlock({ playerSlug, onHoverEntry }: LeaderboardBlockP
                     <SortableTh label={t('common.leaderboard.col_csr')} {...sort.header('csr')} className="px-3 py-2 font-medium text-center" />
                     {hasEnrichment && (
                       <>
-                        <SortableTh label={t('common.leaderboard.col_kda')} {...sort.header('kda')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_frags')} {...sort.header('kills')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_deaths')} {...sort.header('deaths')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_assists')} {...sort.header('assists')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_win_rate')} {...sort.header('win_rate')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_SM}`} />
-                        <SortableTh label={t('common.leaderboard.col_matches')} {...sort.header('world_matches')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_LG}`} />
-                        <SortableTh label={t('common.leaderboard.col_accuracy')} {...sort.header('accuracy')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_LG}`} />
-                        <SortableTh label={t('common.leaderboard.col_dmg_per_kill')} {...sort.header('dmg_per_kill')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_LG}`} />
-                        <SortableTh label={t('common.leaderboard.col_dmg_per_death')} {...sort.header('dmg_per_death')} className={`px-3 py-2 font-medium text-center ${COL_HIDE_LG}`} />
-                        <th className={`px-3 py-2 text-center font-medium ${COL_HIDE_LG}`}>{t('common.leaderboard.col_rank_delta')}</th>
+                        <SortableTh label={t('common.leaderboard.col_kda')} {...sort.header('kda')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_frags')} {...sort.header('kills')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_deaths')} {...sort.header('deaths')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_assists')} {...sort.header('assists')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_win_rate')} {...sort.header('win_rate')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_matches')} {...sort.header('world_matches')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_accuracy')} {...sort.header('accuracy')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_dmg_per_kill')} {...sort.header('dmg_per_kill')} className="px-3 py-2 font-medium text-center" />
+                        <SortableTh label={t('common.leaderboard.col_dmg_per_death')} {...sort.header('dmg_per_death')} className="px-3 py-2 font-medium text-center" />
+                        <th className="px-3 py-2 text-center font-medium">{t('common.leaderboard.col_rank_delta')}</th>
                       </>
                     )}
                   </>
@@ -433,31 +422,31 @@ function LeaderboardRow({
           {hasEnrichment && (
             <>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('fda', fda, extremes)}
               >
                 {fda != null ? <MetricWithTrend text={fda.toFixed(2)} trend={entry.kda_trend} tooltip={trendTooltip} /> : '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('kills', entry.kills ?? null, extremes)}
               >
                 {entry.kills?.toLocaleString(intl) ?? '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('deaths', entry.deaths ?? null, extremes)}
               >
                 {entry.deaths?.toLocaleString(intl) ?? '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('assists', entry.assists ?? null, extremes)}
               >
                 {entry.assists?.toLocaleString(intl) ?? '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_SM}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('winRate', entry.win_rate ?? null, extremes)}
               >
                 {entry.win_rate != null ? (
@@ -466,28 +455,28 @@ function LeaderboardRow({
                   '—'
                 )}
               </td>
-              <td className={`px-3 py-2 text-center font-mono text-muted-foreground ${COL_HIDE_LG}`}>
-                {(entry.cumulative_match_count ?? entry.match_count)?.toLocaleString(intl) ?? '—'}
+              <td className="px-3 py-2 text-center font-mono text-muted-foreground">
+                {worldMatchCount(entry)?.toLocaleString(intl) ?? '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_LG}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('accuracy', acc, extremes)}
               >
                 {acc != null ? `${acc.toLocaleString(intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_LG}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('dmgKill', dpk, extremes)}
               >
                 {dpk != null ? Math.round(dpk).toLocaleString(intl) : '—'}
               </td>
               <td
-                className={`px-3 py-2 text-center font-mono text-foreground ${COL_HIDE_LG}`}
+                className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('dmgDeath', dpd, extremes)}
               >
                 {dpd != null ? Math.round(dpd).toLocaleString(intl) : '—'}
               </td>
-              <td className={`px-3 py-2 text-center font-mono ${COL_HIDE_LG}`}>
+              <td className="px-3 py-2 text-center font-mono">
                 {entry.rank_delta != null && entry.rank_delta !== 0 ? (
                   <span style={{ color: tokenCssVar(skillDeltaScale(entry.rank_delta)) }} title={rankDeltaTooltip}>
                     {entry.rank_delta > 0 ? '+' : ''}

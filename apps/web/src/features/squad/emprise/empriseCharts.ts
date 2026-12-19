@@ -104,36 +104,26 @@ function smallPickupRadius(pickups: number): number {
  * dominance (plan PLAN_TIMESERIES_USAGES_EMPRISE_2026-10-05, D12).
  */
 export type FilAxe =
-  | { kind: 'match'; compact?: boolean }
+  | { kind: 'match' }
   | { kind: 'period'; dateOf: (iso: string) => string }
-
-/**
- * Le mode match COMPACT (tiroir de comparaison de Sessions, maquette Sessions `renderFil` avec `cp`) :
- * pied réduit à la seule bande (rien sous l'axe), graduations 0 / 50 / 100, points 1,6 + √n.
- */
-const compactPickupRadius = (pickups: number) => 1.6 + Math.sqrt(Math.max(0, pickups))
-const isCompact = (axe: FilAxe) => axe.kind === 'match' && axe.compact === true
 
 /**
  * Le pied du graphe selon l'axe — calculé (`layoutAxisFoot`) depuis les étiquettes qu'il porte,
  * jamais écrit à la main : match = l'heure puis la carte (2 lignes) au-dessus de la bande ;
- * période = la date du mois (1 ligne) ; compact = la bande seule, rien sous l'axe.
+ * période = la date du mois (1 ligne).
  */
 const MATCH_LABELS: FootLabels = { lines: 2, lineHeight: LABEL_LINE, margin: 4 }
 const PERIOD_LABELS: FootLabels = { lines: 1, lineHeight: LABEL_LINE, margin: 4 }
 const FIL_BAND = { height: BAND_H, gap: 4 }
 const MATCH_FOOT: AxisFootSpec = { above: MATCH_LABELS, band: FIL_BAND, below: null, pad: 4 }
 const PERIOD_FOOT: AxisFootSpec = { above: PERIOD_LABELS, band: FIL_BAND, below: null, pad: 4 }
-const COMPACT_FOOT: AxisFootSpec = { above: null, band: { height: BAND_H, gap: 8 }, below: null, pad: 12 }
 
 function footSpecFor(axe: FilAxe): AxisFootSpec {
-  if (isCompact(axe)) return COMPACT_FOOT
   return axe.kind === 'period' ? PERIOD_FOOT : MATCH_FOOT
 }
 
-/** Le rayon des points selon l'axe : compact, période chargée, ou celui de la maquette. */
+/** Le rayon des points selon l'axe : période chargée, ou celui de la maquette. */
 function radiusFor(axe: FilAxe, matches: number): (pickups: number) => number {
-  if (isCompact(axe)) return compactPickupRadius
   return axe.kind === 'period' && matches > MANY_MATCHES ? smallPickupRadius : pickupRadius
 }
 
@@ -258,7 +248,6 @@ export function buildResourceFilOption(
   const tipText: EmpriseFilText =
     axe.kind === 'period' ? { ...t, timeOf: (iso) => [axe.dateOf(iso), t.timeOf(iso)].filter(Boolean).join(' ') } : t
   const radius = radiusFor(axe, matches.length)
-  const compact = isCompact(axe)
   const spec = footSpecFor(axe)
   const foot = layoutAxisFoot(spec)
   const series = [
@@ -266,9 +255,8 @@ export function buildResourceFilOption(
     bandSeries(matches, c, tipText, axe.kind === 'match'),
   ]
   const months = axe.kind === 'period' ? periodLabels(matches, axe.dateOf) : []
-  const label = compact
-    ? () => ''
-    : axe.kind === 'period'
+  const label =
+    axe.kind === 'period'
       ? (_v: string, i: number) => (months[i] ? `{d|${months[i]}}` : '')
       : (_v: string, i: number) => `{t|${t.timeOf(matches[i]?.startTime ?? '')}}\n{m|${shortMap(matches[i]?.map ?? '')}}`
   return {
@@ -303,7 +291,7 @@ export function buildResourceFilOption(
       { gridIndex: 1, type: 'category', data: categories, show: false },
     ],
     yAxis: [
-      { ...yAxisPct(t.pctIntFmt, tc), ...(compact ? { interval: 50 } : {}) },
+      yAxisPct(t.pctIntFmt, tc),
       { gridIndex: 1, type: 'value', min: -1, max: 1, show: false },
     ],
     series,

@@ -73,4 +73,16 @@ describe('resolveTacticalOpenAtFrame — le lien tactique, du texte de l’URL �
       showMissingOriginNotice: false,
     })
   })
+
+  it('clock=moment : le début d’un temps fort, sur l’axe du film, SANS recul (ses bornes portent déjà leur amorce)', () => {
+    // 7 000 ms / 100 = frame 70 ; ni les 5 s de recul ni l’origine du film n’interviennent.
+    expect(resolveTacticalOpenAtFrame({ t: '7000', clock: 'moment' }, doc)).toEqual({
+      openAtFrame: 70,
+      showMissingOriginNotice: false,
+    })
+    expect(resolveTacticalOpenAtFrame({ t: '7000', clock: 'moment' }, docSansOrigine)).toEqual({
+      openAtFrame: 70,
+      showMissingOriginNotice: false,
+    })
+  })
 })

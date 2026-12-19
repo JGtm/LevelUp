@@ -7,8 +7,10 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
+	"levelup/go-api/internal/analysis/narrative"
 	"levelup/go-api/internal/domain"
 )
 
@@ -61,7 +63,13 @@ func (r *ObjectiveStatsRepo) LoadAggregatedByXUID(
 	             COALESCE(SUM(zone_secures), 0)::INTEGER,
 	             COALESCE(SUM(time_in_zones_seconds), 0)::DOUBLE,
 	             COALESCE(SUM(skull_grabs), 0)::INTEGER,
-	             COALESCE(SUM(time_as_skull_carrier_seconds), 0)::DOUBLE
+	             COALESCE(SUM(time_as_skull_carrier_seconds), 0)::DOUBLE,
+	             COALESCE(SUM(flag_carriers_killed), 0)::INTEGER,
+	             COALESCE(SUM(flag_returners_killed), 0)::INTEGER,
+	             COALESCE(SUM(zone_offensive_kills), 0)::INTEGER,
+	             COALESCE(SUM(zone_defensive_kills), 0)::INTEGER,
+	             COALESCE(SUM(skull_carriers_killed), 0)::INTEGER,
+	             COALESCE(SUM(vip_assists), 0)::INTEGER
 	      FROM match_objective_stats_latest
 	      WHERE xuid IN (` + Placeholders(len(xuids)) + `)
 	        AND match_id IN (` + Placeholders(len(matchIDs)) + `)
@@ -83,6 +91,8 @@ func (r *ObjectiveStatsRepo) LoadAggregatedByXUID(
 			&agg.FlagCaptures, &agg.FlagReturns, &agg.FlagSteals, &agg.FlagCarrierSeconds,
 			&agg.ZoneCaptures, &agg.ZoneSecures, &agg.ZoneSeconds,
 			&agg.SkullGrabs, &agg.SkullCarrierSeconds,
+			&agg.FlagCarriersKilled, &agg.FlagReturnersKilled, &agg.ZoneOffensiveKills,
+			&agg.ZoneDefensiveKills, &agg.SkullCarriersKilled, &agg.VipAssists,
 		); err != nil {
 			slog.WarnContext(ctx, "ObjectiveStatsRepo: scan failed", "err", err)
 			continue
@@ -92,6 +102,77 @@ func (r *ObjectiveStatsRepo) LoadAggregatedByXUID(
 		}
 		a := agg
 		out[xuid] = &a
+	}
+	return out, rows.Err()
+}
+
+// objectiveKillsMeasuredSQL est la définition UNIQUE d'un « match mesuré » pour les éliminations liées à
+// l'objectif : l'une au moins des cinq colonnes (narrative.ObjectiveKillColumns) est renseignée (non NULL) sur la
+// ligne. Un match d'un mode sans ces compteurs a une ligne d'objectif sans aucune d'elles. Lue par les Séries
+// temporelles (par match) et par la feuille d'objectif de Sessions et d'Escouade (par ligne) : jamais d'après
+// une colonne passée par COALESCE, qui fait d'un NULL un zéro mesuré.
+func objectiveKillsMeasuredSQL(alias string) string {
+	cols := narrative.ObjectiveKillColumns()
+	notNull := make([]string, len(cols))
+	for i, c := range cols {
+		notNull[i] = alias + c + " IS NOT NULL"
+	}
+	return "(" + strings.Join(notNull, " OR ") + ")"
+}
+
+// objectiveKillsSQL somme, par match, les cinq éliminations liées à l'objectif d'un joueur
+// (narrative.ObjectiveKillColumns, source unique de la liste). `measured` : [objectiveKillsMeasuredSQL]. Les
+// aides sur le VIP n'en font pas partie.
+var objectiveKillsSQL = func() string {
+	cols := narrative.ObjectiveKillColumns()
+	sum := make([]string, len(cols))
+	for i, c := range cols {
+		sum[i] = "COALESCE(" + c + ", 0)"
+	}
+	return `SELECT match_id, ` + objectiveKillsMeasuredSQL("") + ` AS measured, ` + strings.Join(sum, " + ") + ` AS kills
+FROM match_objective_stats_latest
+WHERE xuid = ? AND match_id IN (`
+}()
+
+// LoadKillsByMatch rend, par match, les éliminations liées à l'objectif du joueur (vue `_latest`).
+// Best-effort comme LoadAggregatedByXUID : une erreur de requête rend une map vide et un avertissement.
+func (r *ObjectiveStatsRepo) LoadKillsByMatch(
+	ctx context.Context, matchIDs []string, xuid string,
+) (map[string]domain.ObjectiveMatchKills, error) {
+	out := map[string]domain.ObjectiveMatchKills{}
+	if len(matchIDs) == 0 || xuid == "" {
+		return out, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+
+	db, release, err := r.pdb.SharedReadDB().Get(ctx)
+	if err != nil {
+		return out, fmt.Errorf("ObjectiveStatsRepo: shared reader: %w", err)
+	}
+	defer release()
+
+	args := make([]any, 0, len(matchIDs)+1)
+	args = append(args, xuid)
+	for _, id := range matchIDs {
+		args = append(args, id)
+	}
+	rows, err := db.QueryContext(ctx, objectiveKillsSQL+Placeholders(len(matchIDs))+`)`, args...)
+	if err != nil {
+		slog.WarnContext(ctx, "ObjectiveStatsRepo: kills by match query failed (best-effort)",
+			"match_count", len(matchIDs), "err", err)
+		return out, nil
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var matchID string
+		var k domain.ObjectiveMatchKills
+		if err := rows.Scan(&matchID, &k.Measured, &k.Kills); err != nil {
+			slog.WarnContext(ctx, "ObjectiveStatsRepo: kills by match scan failed", "err", err)
+			continue
+		}
+		out[matchID] = k
 	}
 	return out, rows.Err()
 }

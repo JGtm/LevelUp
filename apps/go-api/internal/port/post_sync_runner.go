@@ -23,7 +23,41 @@ import "context"
 // PostSyncFinalizer est la closure invoquée APRÈS la sync (le caller a déjà
 // committé les writes shared+player). Elle compare l'état avant/après et émet
 // les deltas + lance le pipeline progression V2.
+//
+// Elle est invoquée UNE fois par BeforeSync, y compris quand la sync a échoué : le contexte porte alors
+// [WithSyncFailed] et la closure ne fait que clore ce que BeforeSync a ouvert (portée de notifications),
+// sans émettre de delta.
 type PostSyncFinalizer func(ctx context.Context)
+
+type syncFailedKey struct{}
+
+// WithSyncFailed marque le contexte passé au finalizer d'une sync échouée.
+func WithSyncFailed(ctx context.Context) context.Context {
+	return context.WithValue(ctx, syncFailedKey{}, true)
+}
+
+// SyncFailed dit si le finalizer est invoqué après l'échec de la sync.
+func SyncFailed(ctx context.Context) bool {
+	v, _ := ctx.Value(syncFailedKey{}).(bool)
+	return v
+}
+
+type deltasDeferredKey struct{}
+
+// WithDeltasDeferred marque le contexte passé au finalizer d'une sync réussie dont des matchs ne sont pas
+// encore en base (file d'écriture pas encore vidée). Le finalizer clôt la portée de notifications sans
+// calculer les nouveautés, et le runner garde l'état d'avant : le BeforeSync suivant du même joueur le
+// reprend, et les nouveautés de ces matchs partent avec la synchronisation suivante, une fois en base.
+// [WithSyncFailed] l'emporte : une sync échouée n'annonce rien.
+func WithDeltasDeferred(ctx context.Context) context.Context {
+	return context.WithValue(ctx, deltasDeferredKey{}, true)
+}
+
+// DeltasDeferred dit si le finalizer doit reporter les nouveautés (voir [WithDeltasDeferred]).
+func DeltasDeferred(ctx context.Context) bool {
+	v, _ := ctx.Value(deltasDeferredKey{}).(bool)
+	return v
+}
 
 // PostSyncRunner est l'interface implémentée par l'adapter
 // `api.buildPostSyncRunner` (qui wrappe `buildPostSyncDeltaHook` + la couche
@@ -33,9 +67,12 @@ type PostSyncFinalizer func(ctx context.Context)
 //   - BeforeSync est appelé AVANT la sync. Il capture un snapshot du joueur
 //     (career_rank, citations, challenges, skill_rank, etc.) et retourne un
 //     PostSyncFinalizer.
-//   - Le SyncEngine invoque le PostSyncFinalizer APRÈS la sync (uniquement
-//     si la sync a réussi). Le finalizer recapture le snapshot, émet les
-//     deltas via notifications.Emitter, et lance EvaluateProgressionAfterSync.
+//   - Le SyncEngine invoque le PostSyncFinalizer APRÈS la sync. Sur succès, le
+//     finalizer recapture le snapshot, émet les deltas via notifications.Emitter,
+//     et lance EvaluateProgressionAfterSync. Sur échec (contexte [WithSyncFailed])
+//     il ne fait que clore la portée de notifications ouverte par BeforeSync. En mode report (contexte
+//     [WithDeltasDeferred]) il clôt la portée et garde l'état d'avant, que le BeforeSync suivant du même
+//     joueur reprend.
 //   - Si BeforeSync retourne nil (ex: resolve player échoué), aucun
 //     finalizer n'est invoqué — la sync continue normalement.
 //

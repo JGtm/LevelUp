@@ -25,6 +25,7 @@ import (
 	"levelup/go-api/internal/observability/timing"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/fragdist"
+	"levelup/go-api/internal/service/weaponprecisionload"
 )
 
 // attachSessionFragDistribution renseigne FragDistribution + TopWeaponKills sur
@@ -33,20 +34,19 @@ func (s *SessionPageService) attachSessionFragDistribution(
 	ctx context.Context,
 	entry *domain.SessionCompareEntry,
 	canonRows []canonical.PlayerMatchRow,
-	matchIDs []string,
+	matches []legacymatch.StatsMatchRow,
 ) {
 	if entry == nil {
 		return
 	}
+	matchIDs := matchIDsFromStatsRows(matches)
 	fd, top, tools := s.sessionFragDistribution(ctx, canonRows, matchIDs)
 	entry.FragDistribution = fd
 	entry.TopWeaponKills = top
 	entry.WeaponTools = tools
-	// Précision par arme (Halo 5 natif) : MÊME builder partagé que Synthesis
-	// (buildWeaponAccuracy → nil si aucune arme valide → champ omis). Découplé du
-	// gate frags (une session peut avoir des tirs mesurés) ; best-effort (repo nil /
-	// capability absente sur Infinite → nil → le front retombe sur « Détails des frags »).
-	entry.WeaponAccuracy = buildWeaponAccuracy(s.loadSessionWeaponAccuracy(ctx, matchIDs), synthesisWeaponChartTopN)
+	// Précision par arme : découplée du gate frags (une session peut avoir des tirs mesurés) ;
+	// best-effort (dépôt nil ou titre sans source → nil → bloc omis).
+	entry.Precision = s.loadSessionPrecision(ctx, matches)
 }
 
 // sessionFragDistribution construit la FragDistribution, le top armes et les « Outils de
@@ -125,32 +125,22 @@ func (s *SessionPageService) loadSessionWeaponKillRows(
 	return rows
 }
 
-// loadSessionWeaponAccuracy charge la précision agrégée par arme de la session
-// (MIROIR de loadSessionWeaponKillRows). Best-effort : nil si repo absent /
-// gamertag vide / scope vide, ou erreur (loggée, jamais avalée — capability absente
-// = Debug, titre sans table weapon_accuracy comme Infinite ; anomalie SQL/conn = Warn,
-// parité loadWeaponAccuracy Synthesis).
-func (s *SessionPageService) loadSessionWeaponAccuracy(
-	ctx context.Context, matchIDs []string,
-) []port.WeaponAccuracyRow {
+// loadSessionPrecision calcule le bloc « Précision » du joueur sur les matchs de la session : une ligne par
+// arme, sans plafond (D-5), et la liste des matchs au film incomplet pour la note de la page. Best-effort : nil si le dépôt manque, le gamertag ou la
+// session est vide, ou le titre n'a aucune source de précision par arme.
+func (s *SessionPageService) loadSessionPrecision(
+	ctx context.Context, matches []legacymatch.StatsMatchRow,
+) *domain.PrecisionBlock {
 	defer timing.FromContext(ctx).Section("weapon_accuracy")()
-	if s.weaponAccuracyRepo == nil || s.gamertag == "" || len(matchIDs) == 0 {
+	if s.weaponAccuracyRepo == nil || s.gamertag == "" {
 		return nil
 	}
-	filters := port.WeaponAccuracyFilters{MatchIDs: matchIDs, Gamertag: s.gamertag}
-	rows, err := s.weaponAccuracyRepo.LoadWeaponAccuracyAggregated(ctx, s.titleSlug, filters)
-	if err != nil {
-		if errors.Is(err, games.ErrCapabilityNotSupported) {
-			slog.DebugContext(ctx, "session page: weapon accuracy capability absente",
-				"title", s.titleSlug, "gamertag", s.gamertag)
-		} else {
-			slog.WarnContext(ctx, "session page: weapon accuracy query failed (best-effort, fallback nil)",
-				"title", s.titleSlug, "gamertag", s.gamertag,
-				"match_count", len(matchIDs), "err", err)
-		}
-		return nil
-	}
-	return rows
+	scope := weaponprecisionload.ScopeFromStats(ctx, matches)
+	return weaponprecisionload.LoadBlock(ctx, s.weaponAccuracyRepo, weaponprecisionload.Scope{
+		Slug:   s.titleSlug,
+		Filter: port.WeaponAccuracyFilters{MatchIDs: weaponprecisionload.MatchIDs(scope), Gamertag: s.gamertag},
+		Caller: "session page",
+	}, scope, weaponprecisionload.BlockOptions{IncompleteMatches: true})
 }
 
 // matchIDsFromStatsRows projette les match_id d'un lot de StatsMatchRow (scope d'une

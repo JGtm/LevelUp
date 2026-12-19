@@ -282,12 +282,14 @@ func cleDeFondSure(cle string) bool {
 
 // servedMapBackground rend le calage d'une clé de fond dans sa forme SERVIE : le sidecar complet
 // (calage du décodeur et plan des murs, `internal/mapfondsidecar`) projeté une fois sur le contrat
-// public. Un plan illisible est journalisé et laissé de côté : le calage et l'image restent servis.
+// public, avec le nom de l'image « Vue 3D » servable (publiée ou, au bureau, locale) : celle que sert la route d'image. Un plan illisible est journalisé et laissé de côté : le calage et l'image restent servis.
 func (s *replayService) servedMapBackground(ctx context.Context, key string) (*replaydoc.MapBackground, error) {
 	path := title.NewPathResolver(s.repoRoot).MapBackgroundMetaPath(s.titleSlug, key)
 	full, err := mapfondsidecar.Load(path)
 	if err == nil {
-		return replayview.MapBackgroundOf(full), nil
+		served := replayview.MapBackgroundOf(full)
+		_, served.Vue3DImage = s.vue3dImageFile(ctx, key, full.Calibration, full.Vue3D)
+		return served, nil
 	}
 	// Le sidecar complet ne se lit pas : le calage seul dit si c'est lui (fond absent ou
 	// illisible, journalisé et refusé par loadMapBackground) ou le plan.
@@ -297,7 +299,9 @@ func (s *replayService) servedMapBackground(ctx context.Context, key string) (*r
 	}
 	slog.WarnContext(ctx, "rejeu 2D : plan des murs illisible — fond servi sans plan",
 		"err", err, "cle", key, "path", path, "titleSlug", s.titleSlug)
-	return replayview.MapBackgroundOf(&mapfondsidecar.MapBackground{MapBackground: *bg}), nil
+	served := replayview.MapBackgroundOf(&mapfondsidecar.MapBackground{MapBackground: *bg})
+	_, served.Vue3DImage = s.vue3dImageFile(ctx, key, bg.Calibration, nil)
+	return served, nil
 }
 
 // loadMapBackground lit le sidecar de calage d'une clé de fond (module installé ou map_id).

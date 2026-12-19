@@ -66,7 +66,7 @@ func comptesDesRoutes(sc *domain.TacticalRasterSidecar, matchID string,
 func grappesDeLUnivers(loc i18n.Locale, sidecars map[string]*domain.TacticalRasterSidecar,
 	xuid string, zones []domain.ZoneNommee, vies string) []domain.TacticalGrappe {
 	amas := tactical.GrappesDeSpawn(tactical.GrilleParDefaut(),
-		spawnsSelonVies(sidecars, xuid, vies), zonesPures(zones))
+		spawnsSelonVies(sidecars, xuid, vies), tactical.ZonesDepuisLePort(zones))
 	out := make([]domain.TacticalGrappe, 0, len(amas))
 	for _, a := range amas {
 		out = append(out, domain.TacticalGrappe{
@@ -76,76 +76,42 @@ func grappesDeLUnivers(loc i18n.Locale, sidecars map[string]*domain.TacticalRast
 	return out
 }
 
-// zonesPures projette les zones du port vers le type du paquet d'algo, qui reste pur : nom et
-// point de référence (grappes de spawn), forme et tranche (nom en jeu d'une cellule).
-func zonesPures(zones []domain.ZoneNommee) []tactical.ZoneNommee {
-	out := make([]tactical.ZoneNommee, 0, len(zones))
-	for _, z := range zones {
-		out = append(out, tactical.ZoneNommee{
-			Nom: z.Nom, X: z.X, Y: z.Y,
-			Polygone: z.Polygone, Parties: z.Parties, Trous: z.Trous,
-			ZBas: z.ZBas, ZHaut: z.ZHaut, VolumeIndex: z.VolumeIndex,
-		})
+// joueurLu traduit un joueur du sidecar vers le type d'analysis qui porte la regle des spawns
+// (analysis/tactical/spawns_joueurs.go). `avecInstantane` : l'instantane de chaque reapparition suit ;
+// la lecture adverse le demande, celle des points de spawn non. C'est le SEUL endroit du service qui lit
+// les drapeaux de vie d'un spawn (garde-rail : archlint/no_local_spawn_depart_test.go).
+func joueurLu(j domain.TacticalRasterJoueur, avecInstantane bool) tactical.JoueurLu {
+	spawns := make([]tactical.SpawnLu, 0, len(j.Spawns))
+	for _, sp := range j.Spawns {
+		lu := tactical.SpawnLu{
+			Frame: sp.Frame, X: sp.X, Y: sp.Y, Z: sp.Z,
+			PremiereVie: sp.PremiereVie, Reapparition: sp.Reapparition, DebutDeManche: sp.DebutDeManche,
+		}
+		if avecInstantane && sp.Reapparition {
+			lu.Instantane = make([]tactical.Vivant, 0, len(sp.Instantane))
+			for _, v := range sp.Instantane {
+				lu.Instantane = append(lu.Instantane, tactical.Vivant(v))
+			}
+		}
+		spawns = append(spawns, lu)
 	}
-	return out
+	return tactical.JoueurLu{XUID: j.XUID, Equipe: j.Equipe, Spawns: spawns}
 }
 
-// spawnsDuJoueur parcourt les sidecars et rend, pour le joueur, les spawns que `retenu`
-// accepte. C'est la seule boucle de lecture des spawns : les deux definitions ci-dessous ne
-// different que par leur predicat.
-func spawnsDuJoueur(sidecars map[string]*domain.TacticalRasterSidecar, xuid string,
-	retenu func(domain.TacticalRasterSpawn) bool) []tactical.PointSpawn {
-	out := make([]tactical.PointSpawn, 0, len(sidecars))
+// spawnsSelonVies rend les points de spawn du joueur selon le parametre `vies` : `toutes` rend les
+// apparitions de toutes les vies, tout autre valeur (`depart`) la premiere vie seule. La regle est celle
+// de tactical.SpawnsSelonVies ; ici, la traduction des sidecars.
+func spawnsSelonVies(sidecars map[string]*domain.TacticalRasterSidecar,
+	xuid, vies string) []tactical.PointSpawn {
+	matchs := make(map[string][]tactical.JoueurLu, len(sidecars))
 	for matchID, sc := range sidecars {
 		for _, j := range sc.Joueurs {
-			if j.XUID != xuid {
-				continue
-			}
-			for _, sp := range j.Spawns {
-				if retenu(sp) {
-					out = append(out, tactical.PointSpawn{MatchID: matchID, Frame: sp.Frame, X: sp.X, Y: sp.Y})
-				}
+			if j.XUID == xuid {
+				matchs[matchID] = append(matchs[matchID], joueurLu(j, false))
 			}
 		}
 	}
-	return out
-}
-
-// spawnsDeDepart rend les points de PREMIERE VIE du joueur, un par match.
-//
-// C'EST LE SEUL ENDROIT QUI SAIT CE QU'EST UN SPAWN DE DEPART. Le predicat a existe en
-// TROIS exemplaires (les grappes, la resolution d'un amas, le filtre) : a la troisieme
-// copie, la regle du depot impose un helper et un garde-rail (CLAUDE.md n 6). Garde-rail :
-// archlint/no_local_spawn_depart_test.go.
-func spawnsDeDepart(sidecars map[string]*domain.TacticalRasterSidecar,
-	xuid string) []tactical.PointSpawn {
-	return spawnsDuJoueur(sidecars, xuid, func(sp domain.TacticalRasterSpawn) bool {
-		return sp.PremiereVie
-	})
-}
-
-// reapparitionsDuJoueur rend les points de TOUTES LES VIES du joueur : la premiere vie, chaque
-// reapparition apres une mort et chaque debut de manche — toutes les fois ou le jeu l'a fait
-// naitre, a plusieurs par match.
-//
-// UN DEBUT DE MANCHE N'EST PAS UNE REAPPARITION, mais c'est bien une apparition du joueur : il
-// entre ici. Une piste qui n'est rien de tout cela (vie coupee par un trou de replication) n'y
-// entre pas. Meme garde-rail que le depart : archlint/no_local_spawn_depart_test.go.
-func reapparitionsDuJoueur(sidecars map[string]*domain.TacticalRasterSidecar,
-	xuid string) []tactical.PointSpawn {
-	return spawnsDuJoueur(sidecars, xuid, func(sp domain.TacticalRasterSpawn) bool {
-		return sp.PremiereVie || sp.Reapparition || sp.DebutDeManche
-	})
-}
-
-// spawnsSelonVies choisit la definition du spawn selon le parametre `vies` : `toutes` rend les
-// apparitions de toutes les vies, tout autre valeur (`depart`) la premiere vie seule.
-func spawnsSelonVies(sidecars map[string]*domain.TacticalRasterSidecar,
-	xuid, vies string) []tactical.PointSpawn {
-	if vies == domain.TacticalViesToutes {
-		return reapparitionsDuJoueur(sidecars, xuid)
-	}
-	return spawnsDeDepart(sidecars, xuid)
+	return tactical.SpawnsSelonVies(matchs, xuid, vies == domain.TacticalViesToutes)
 }
 
 // perimetreDuSpawn resout le filtre de grappe en LISTE DE MATCHS, et rend les grappes de
@@ -303,7 +269,7 @@ func sidecarsAuxVies(sidecars map[string]*domain.TacticalRasterSidecar, xuid str
 		copie.Joueurs = append([]domain.TacticalRasterJoueur(nil), sc.Joueurs...)
 		for i := range copie.Joueurs {
 			if copie.Joueurs[i].XUID == xuid {
-				copie.Joueurs[i].Routes = routesDesVies(copie.Joueurs[i].Routes, vies[matchID])
+				copie.Joueurs[i].Routes = routesAuxInstants(copie.Joueurs[i].Routes, vies[matchID])
 			}
 		}
 		out[matchID] = &copie
@@ -311,13 +277,25 @@ func sidecarsAuxVies(sidecars map[string]*domain.TacticalRasterSidecar, xuid str
 	return out
 }
 
-// routesDesVies garde les routes dont la vie commence a l'un des instants donnes.
-func routesDesVies(routes []domain.TacticalRasterRoute, instants map[int]bool) []domain.TacticalRasterRoute {
-	out := make([]domain.TacticalRasterRoute, 0, len(routes))
+// routesAuxInstants garde les routes dont la vie commence a l'un des instants donnes (la regle est
+// tactical.RoutesAuxVies).
+func routesAuxInstants(routes []domain.TacticalRasterRoute, instants map[int]bool) []domain.TacticalRasterRoute {
+	debuts := make([]int, 0, len(routes))
 	for _, r := range routes {
-		if instants[r.DebutFrame] {
-			out = append(out, r)
-		}
+		debuts = append(debuts, r.DebutFrame)
+	}
+	rangs := tactical.RoutesAuxVies(debuts, instants)
+	out := make([]domain.TacticalRasterRoute, 0, len(rangs))
+	for _, i := range rangs {
+		out = append(out, routes[i])
 	}
 	return out
+}
+
+// reapparitionApresMort dit si le spawn est une REAPPARITION APRES UNE MORT dont la mort est connue :
+// la matiere du modele de reapparition (les points que la prevision retient comme candidats). Un
+// debut de manche, une premiere vie et une piste sans drapeau n'en sont pas. Meme garde-rail que la
+// traduction ci-dessus : archlint/no_local_spawn_depart_test.go.
+func reapparitionApresMort(sp domain.TacticalRasterSpawn) bool {
+	return sp.Reapparition && sp.Mort != nil
 }

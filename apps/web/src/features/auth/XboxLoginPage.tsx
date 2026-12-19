@@ -31,6 +31,7 @@ import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 import { isDemoRefusal } from '@/lib/api/demoReadOnly'
 import { OAuthErrorNotice } from '@/features/auth/OAuthErrorNotice'
+import { SetupLanguageSwitch } from '@/features/setup/SetupLanguageSwitch'
 
 // Relances AUTO max sur attempt_not_found avant bascule sur retry manuel.
 const MAX_AUTO_RECOVERY = 3
@@ -60,6 +61,9 @@ export function XboxLoginPage({ oauthError }: XboxLoginPageProps = {}) {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-6">
+        <div className="flex justify-end">
+          <SetupLanguageSwitch storage="none" />
+        </div>
         <div className="flex flex-col items-center gap-2">
           <img src="/logo-full-inline.png" alt="LevelUp" className="h-16 shrink-0 object-contain" />
         </div>
@@ -423,6 +427,9 @@ function AdminPasswordPanel({ onBack }: AdminPasswordPanelProps) {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-6">
+        <div className="flex justify-end">
+          <SetupLanguageSwitch storage="none" />
+        </div>
         <div className="flex flex-col items-center gap-2">
           <img src="/logo-full-inline.png" alt="LevelUp" className="h-16 shrink-0 object-contain" />
         </div>

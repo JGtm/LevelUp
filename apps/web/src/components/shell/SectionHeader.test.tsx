@@ -7,7 +7,7 @@
  * La section dont le layout rend lui-même l'en-tête (Escouade) est cadenassée par un rendu réel de
  * `SquadLayout` (`features/squad/SquadLayout.nav.test.tsx`).
  *
- * Sont aussi cadenassés ici les onglets d'Ascension (5e onglet « Tactique » derrière la capacité
+ * Sont aussi cadenassés ici les onglets d'Ascension (dernier onglet « Tactique » derrière la capacité
  * `replay`, « un onglet mort ment ») et le remplacement Citations -> Commendations des titres sans
  * citations calculées.
  */
@@ -79,7 +79,7 @@ describe('SectionHeader : chaque section L1 rend son en-tête', () => {
   const rendues = L1_SECTIONS.filter((s) => s.key !== 'home' && !s.headerInLayout)
 
   it('couvre toutes les sections hors accueil et hors en-tête de layout', () => {
-    expect(rendues.map((s) => s.key)).toEqual(['stats', 'career', 'ascension', 'community', 'media', 'explorer'])
+    expect(rendues.map((s) => s.key)).toEqual(['stats', 'career', 'ascension', 'community', 'explorer'])
   })
 
   for (const section of rendues) {
@@ -121,7 +121,7 @@ describe('SectionHeader : une section dont le layout rend l’en-tête', () => {
   })
 
   it('la liste de ces sections est connue : chacune a son rendu réel d’en-tête dans son layout', () => {
-    expect(dansLeLayout.map((s) => s.key)).toEqual(['squad'])
+    expect(dansLeLayout.map((s) => s.key)).toEqual(['squad', 'media'])
   })
 })
 
@@ -147,16 +147,31 @@ describe('chapeaux : parité des langues, phrases sans possessif ni pronom', () 
 })
 
 describe('SectionHeader : onglets', () => {
-  it('Ascension, titre AVEC `replay` : cinq onglets, Tactique en dernier', () => {
+  it('Ascension, titre AVEC `replay` : quatre onglets, Tactique en dernier', () => {
     mockPathname = '/t/un_titre/players/p/ascension'
     renderWithProviders(<SectionHeader />)
     expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual([
       'Profil',
-      'Objectifs',
-      'Entraînement',
-      'Réalisations',
+      'Progresser',
+      'Parcours',
       'Tactique',
     ])
+  })
+
+  it('Ascension : le bandeau d’astuces est au-dessus de la barre d’onglets, après le chapeau', () => {
+    mockPathname = '/t/un_titre/players/p/ascension/tactique'
+    renderWithProviders(<SectionHeader />)
+    const bandeau = screen.getByRole('region', { name: 'Astuces de jeu pour progresser' })
+    const barre = screen.getByRole('navigation')
+    const chapeau = screen.getByText(formatMessage(commonManifest, 'common.page_lead.ascension', 'fr'))
+    expect(chapeau.compareDocumentPosition(bandeau) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bandeau.compareDocumentPosition(barre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('une autre section (Carrière) ne pose aucun bandeau d’astuces', () => {
+    mockPathname = '/t/un_titre/players/p/career'
+    renderWithProviders(<SectionHeader />)
+    expect(screen.queryByRole('region')).toBeNull()
   })
 
   it('Ascension, titre SANS `replay` : pas d’onglet Tactique — un onglet mort ment', () => {
@@ -164,7 +179,7 @@ describe('SectionHeader : onglets', () => {
     mockPathname = '/t/un_titre/players/p/ascension'
     renderWithProviders(<SectionHeader />)
     expect(screen.queryByText('Tactique')).toBeNull()
-    expect(screen.getAllByRole('link')).toHaveLength(4)
+    expect(screen.getAllByRole('link')).toHaveLength(3)
   })
 
   it('Ascension : exactement un onglet actif, et c’est le bon', () => {
@@ -229,13 +244,13 @@ describe('SectionHeader : onglets', () => {
     expect(screen.getByRole('link', { name: 'Classements' })).toBeInTheDocument()
   })
 
-  it('Médias et Explorer : pas d’onglets, mais la ligne est réservée (même hauteur que Carrière)', () => {
+  it('Explorer : pas d’onglets, mais la ligne est réservée (même hauteur que Carrière)', () => {
     mockPathname = '/t/un_titre/players/p/career'
     const carriere = renderWithProviders(<SectionHeader />)
     const hauteurCarriere = carriere.container.querySelector(`.${PAGE_HEADER_TABS_HEIGHT_CLASS}`)
     expect(hauteurCarriere).not.toBeNull()
     carriere.unmount()
-    for (const path of ['/t/un_titre/players/p/media', '/t/un_titre/players/p/explorer']) {
+    for (const path of ['/t/un_titre/players/p/explorer']) {
       mockPathname = path
       const { container, unmount } = renderWithProviders(<SectionHeader />)
       expect(container.querySelector('nav')).toBeNull()

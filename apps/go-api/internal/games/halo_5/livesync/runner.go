@@ -92,6 +92,9 @@ type Deps struct {
 	// vue : le cycle fait une passe de rattrapage (catchup.go) au lieu du delta. Base illisible : delta
 	// ordinaire, HistoryPending vrai. nil → historique complet (delta inchangé, runner testable sans base joueur).
 	History HistoryStore
+	// HistoryLimit : la profondeur d'historique choisie par le joueur (fiche de db_profiles.json), appliquée
+	// à la collecte du delta et du rattrapage. Zéro = tout l'historique.
+	HistoryLimit domain.HistoryLimit
 	// CapturePage : capture d'UNE page de la passe de rattrapage. nil → halo5.CapturePageAt sur la
 	// source du cycle (injectable en test, comme Capture).
 	CapturePage CapturePageFunc
@@ -240,7 +243,7 @@ func (r *Runner) RunDelta(ctx context.Context, opts domain.SyncOptions) (domain.
 func (r *Runner) runDeltaPass(ctx context.Context, src halo5.CaptureSource, resolveXUID func(string) string,
 	known map[string]bool, opts domain.SyncOptions, res *domain.SyncResult) halo5.CaptureStats {
 	batches, stats, err := r.deps.Capture(ctx, src, r.deps.Viewer, resolveXUID,
-		mapContains(known), halo5.CaptureOptions{MaxMatches: opts.MaxMatches})
+		mapContains(known), halo5.CaptureOptions{MaxMatches: opts.MaxMatches, HistoryLimit: r.deps.HistoryLimit})
 	if err != nil {
 		res.AddError("h5 collect: " + err.Error())
 	}

@@ -115,8 +115,8 @@ func (h *CapabilitiesHandler) handleGet(ctx context.Context, in *capabilitiesInp
 
 	return &capabilitiesOutput{
 		Status:       http.StatusOK,
-		ContentType:  "application/json",
-		CacheControl: "public, max-age=300",
+		ContentType:  contentTypeJSON,
+		CacheControl: catalogCacheControl,
 		ETag:         etag,
 		Body:         body,
 	}, nil

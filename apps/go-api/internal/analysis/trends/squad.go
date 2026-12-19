@@ -22,7 +22,9 @@ type MemberStat struct {
 // SquadSamples construit l'échantillon d'escouade de chaque match (clé =
 // identifiant de match) à partir des participants de l'équipe alliée. Les lignes
 // sans identifiant de match sont ignorées ; sans xuid, elles comptent dans les
-// frags de l'équipe mais n'ont pas d'entrée dans Members.
+// frags de l'équipe mais n'ont pas d'entrée dans Members. Un allié inscrit sans
+// avoir joué (AllyParticipant.NotPlayed) n'a pas d'entrée dans Members : ce match
+// ne compte pas parmi les siens ; le match garde son échantillon.
 func SquadSamples(allies []domain.AllyParticipant) map[string]SquadSample {
 	out := map[string]SquadSample{}
 	for i := range allies {
@@ -35,7 +37,7 @@ func SquadSamples(allies []domain.AllyParticipant) map[string]SquadSample {
 			s = SquadSample{Members: map[string]MemberStat{}}
 		}
 		s.TeamKills += a.Kills
-		if a.XUID != "" {
+		if a.XUID != "" && !a.NotPlayed {
 			st := s.Members[a.XUID]
 			st.Kills += a.Kills
 			st.Deaths += a.Deaths

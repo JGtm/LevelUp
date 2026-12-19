@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +15,7 @@ import (
 
 	"levelup/go-api/internal/api/handlers"
 	"levelup/go-api/internal/campaign"
+	"levelup/go-api/internal/platform/dblease"
 	"levelup/go-api/internal/port"
 )
 
@@ -36,19 +36,9 @@ func (f *fakeCampaignService) Start(_ context.Context, player string, p campaign
 	return f.one, f.err
 }
 
-func (f *fakeCampaignService) Active(_ context.Context, player, title string) (campaign.ImprovementCampaign, error) {
-	f.called, f.player, f.title = "active", player, title
-	return f.one, f.err
-}
-
 func (f *fakeCampaignService) Ended(_ context.Context, player, title string) ([]campaign.ImprovementCampaign, error) {
 	f.called, f.player, f.title = "ended", player, title
 	return f.list, f.err
-}
-
-func (f *fakeCampaignService) ByID(_ context.Context, player, id string) (campaign.ImprovementCampaign, error) {
-	f.called, f.player, f.id = "byid", player, id
-	return f.one, f.err
 }
 
 func (f *fakeCampaignService) Pause(_ context.Context, player, id string) error {
@@ -63,11 +53,6 @@ func (f *fakeCampaignService) Resume(_ context.Context, player, id string) error
 
 func (f *fakeCampaignService) Close(_ context.Context, player, id string, _ time.Time) error {
 	f.called, f.player, f.id = "close", player, id
-	return f.err
-}
-
-func (f *fakeCampaignService) Abandon(_ context.Context, player, id string, _ time.Time) error {
-	f.called, f.player, f.id = "abandon", player, id
 	return f.err
 }
 
@@ -89,39 +74,14 @@ func doCampaign(r http.Handler, method, path, body string) *httptest.ResponseRec
 }
 
 func TestCampaignHandler_StartTransmetLeCorpsEtRepond201(t *testing.T) {
-	fake := &fakeCampaignService{one: campaign.ImprovementCampaign{ID: "c1", Axis: "combat"}}
-	rec := doCampaign(campaignRouter(fake), http.MethodPost, "/campaigns", `{"axis":"combat","axis_kind":"radar","playlist_group":"ranked"}`)
+	fake := &fakeCampaignService{one: campaign.ImprovementCampaign{ID: "c1", Axis: "shooting"}}
+	rec := doCampaign(campaignRouter(fake), http.MethodPost, "/campaigns", `{"axis":"shooting","playlist_group":"ranked"}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status = %d : %s", rec.Code, rec.Body.String())
 	}
-	if fake.player != "jg" || fake.started.Axis != "combat" || fake.started.AxisKind != campaign.AxisKindRadar ||
+	if fake.player != "jg" || fake.started.Axis != "shooting" ||
 		fake.started.PlaylistGroup != "ranked" || fake.started.TitleSlug != "halo_infinite" || fake.started.UserID != "" {
 		t.Fatalf("appel = joueur %q, params %+v", fake.player, fake.started)
-	}
-}
-
-func TestCampaignHandler_ActiveSansCampagneRendNull(t *testing.T) {
-	fake := &fakeCampaignService{err: campaign.ErrNotFound}
-	rec := doCampaign(campaignRouter(fake), http.MethodGet, "/campaigns/active", "")
-	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "null" {
-		t.Fatalf("%d %q ; attendu 200 et null", rec.Code, rec.Body.String())
-	}
-}
-
-func TestCampaignHandler_HistoriqueProjetteLeDelta(t *testing.T) {
-	final := 7.0
-	fake := &fakeCampaignService{list: []campaign.ImprovementCampaign{{
-		ID: "c1", Axis: "combat", AxisKind: campaign.AxisKindRadar, Status: campaign.StatusCompleted,
-		SnapshotValue: 5, CurrentValueRaw: &final,
-	}}}
-	rec := doCampaign(campaignRouter(fake), http.MethodGet, "/campaigns/history", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d : %s", rec.Code, rec.Body.String())
-	}
-	for _, want := range []string{`"count":1`, `"id":"c1"`, `"snapshot_value":5`} {
-		if !bytes.Contains(rec.Body.Bytes(), []byte(want)) {
-			t.Errorf("le corps ne contient pas %s : %s", want, rec.Body.String())
-		}
 	}
 }
 
@@ -134,21 +94,18 @@ func TestCampaignHandler_RefusMetierEnReponsesHTTP(t *testing.T) {
 		status                  int
 		code                    string
 	}{
-		{"démarrage : déjà active", http.MethodPost, "/campaigns", `{"axis":"a","axis_kind":"radar"}`, campaign.ErrAlreadyActive, http.StatusConflict, "campaign_already_active"},
-		{"démarrage : axe invalide", http.MethodPost, "/campaigns", `{"axis":"a","axis_kind":"radar"}`, campaign.ErrInvalidAxis, http.StatusBadRequest, "invalid_axis"},
-		{"démarrage : panne", http.MethodPost, "/campaigns", `{"axis":"a","axis_kind":"radar"}`, cause, http.StatusInternalServerError, "start_campaign_error"},
-		{"démarrage : joueur introuvable", http.MethodPost, "/campaigns", `{"axis":"a","axis_kind":"radar"}`, notFound, http.StatusNotFound, "player_not_found"},
-		{"active : panne", http.MethodGet, "/campaigns/active", "", cause, http.StatusInternalServerError, "get_active_error"},
-		{"active : joueur introuvable", http.MethodGet, "/campaigns/active", "", notFound, http.StatusNotFound, "player_not_found"},
-		{"historique : panne", http.MethodGet, "/campaigns/history", "", cause, http.StatusInternalServerError, "list_campaigns_error"},
-		{"historique : joueur introuvable", http.MethodGet, "/campaigns/history", "", notFound, http.StatusNotFound, "player_not_found"},
-		{"détail : campagne absente", http.MethodGet, "/campaigns/c1", "", campaign.ErrNotFound, http.StatusNotFound, "campaign_not_found"},
-		{"détail : panne", http.MethodGet, "/campaigns/c1", "", cause, http.StatusInternalServerError, "get_campaign_error"},
-		{"détail : joueur introuvable", http.MethodGet, "/campaigns/c1", "", notFound, http.StatusNotFound, "player_not_found"},
+		{"démarrage : axe invalide", http.MethodPost, "/campaigns", `{"axis":"a"}`, campaign.ErrInvalidAxis, http.StatusBadRequest, "invalid_axis"},
+		{"démarrage : périmètre invalide", http.MethodPost, "/campaigns", `{"axis":"duels","playlist_group":"btb"}`, campaign.ErrInvalidScope, http.StatusBadRequest, "invalid_playlist_group"},
+		{"démarrage : dimension sans mesure", http.MethodPost, "/campaigns", `{"axis":"resources"}`, campaign.ErrNoMeasure, http.StatusConflict, "dimension_without_measure"},
+		{"démarrage : base occupée", http.MethodPost, "/campaigns", `{"axis":"duels"}`, errors.Join(cause, dblease.ErrDBLocked), http.StatusServiceUnavailable, "db_busy"},
+		{"pause : base occupée", http.MethodPost, "/campaigns/c1/pause", "", errors.Join(cause, dblease.ErrDBLocked), http.StatusServiceUnavailable, "db_busy"},
+		{"reprise : base occupée", http.MethodPost, "/campaigns/c1/resume", "", errors.Join(cause, dblease.ErrDBLocked), http.StatusServiceUnavailable, "db_busy"},
+		{"clôture : base occupée", http.MethodPost, "/campaigns/c1/close", "", errors.Join(cause, dblease.ErrDBLocked), http.StatusServiceUnavailable, "db_busy"},
+		{"démarrage : panne", http.MethodPost, "/campaigns", `{"axis":"a"}`, cause, http.StatusInternalServerError, "start_campaign_error"},
+		{"démarrage : joueur introuvable", http.MethodPost, "/campaigns", `{"axis":"a"}`, notFound, http.StatusNotFound, "player_not_found"},
 		{"pause : campagne absente", http.MethodPost, "/campaigns/c1/pause", "", campaign.ErrNotFound, http.StatusNotFound, "campaign_not_found"},
 		{"reprise : transition refusée", http.MethodPost, "/campaigns/c1/resume", "", campaign.ErrInvalidStatus, http.StatusConflict, "invalid_status_transition"},
 		{"clôture : panne", http.MethodPost, "/campaigns/c1/close", "", cause, http.StatusInternalServerError, "campaign_transition_error"},
-		{"abandon : joueur introuvable", http.MethodPost, "/campaigns/c1/abandon", "", notFound, http.StatusNotFound, "player_not_found"},
 	} {
 		rec := doCampaign(campaignRouter(&fakeCampaignService{err: c.err}), c.method, c.path, c.body)
 		if rec.Code != c.status || !bytes.Contains(rec.Body.Bytes(), []byte(`"code":"`+c.code+`"`)) {
@@ -160,7 +117,7 @@ func TestCampaignHandler_RefusMetierEnReponsesHTTP(t *testing.T) {
 func TestCampaignHandler_TransitionsRepondent204(t *testing.T) {
 	for _, c := range []struct{ path, called string }{
 		{"/campaigns/c1/pause", "pause"}, {"/campaigns/c1/resume", "resume"},
-		{"/campaigns/c1/close", "close"}, {"/campaigns/c1/abandon", "abandon"},
+		{"/campaigns/c1/close", "close"},
 	} {
 		fake := &fakeCampaignService{}
 		rec := doCampaign(campaignRouter(fake), http.MethodPost, c.path, "")

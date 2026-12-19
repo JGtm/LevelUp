@@ -243,6 +243,7 @@ func containsATTACHKeyword(litValue string) bool {
 var sharedSocialFilesWhitelist = map[string]string{
 	"internal/api/wire/registry_monitoring_resources.go":                                    "monitoring A5 (2026-07-10) : os.Stat de la TAILLE du fichier shared_social.duckdb via PathResolver — lecture filesystem pure, aucune connexion ni SQL",
 	"cmd/backfill-media-hls/main.go":                                                        "outil one-shot backfill HLS média : UPDATE media_files (commentaires + flag --db référencent le chemin shared_social.duckdb, serveur arrêté)",
+	"internal/ops/media_clip.go":                                                            "clips générés depuis le rejeu 3D (2026-12-02, temps forts C.4) : INSERT du média et de son rattachement manuel (media_match_associations_history, append-only) dans UNE transaction, sous le verrou d'indexation et le handle RW du cache process, CHECKPOINT dur après écriture (ADR 0021/0022), même chemin que l'indexeur ; lectures par OpenReadForQuery ; aucun ATTACH",
 	"internal/ops/media_hls_sweep.go":                                                       "balayage « assure le HLS » partagé scan/CLI (fix HEVC 2026-06-11) : candidats hls_path NULL + UPDATE via le handle injecté par le caller (MediaIndexService in-process ou CLI serveur arrêté) — la mention shared_social est le commentaire du champ DBPath",
 	"cmd/levelup/cmd_media_capture_times.go":                                                "commande media-capture-times (2026-10-21) : recalcul des fenêtres de capture de media_files, --dry-run en lecture seule sur une copie, écriture serveur arrêté — la mention shared_social est le commentaire d usage et l aide du flag --db",
 	"internal/ops/media_capture_recalc.go":                                                  "recalcul des fenêtres de capture de media_files (2026-10-21) sur le handle injecté par l indexation (MediaIndexService in-process) ou la CLI serveur arrêté, CHECKPOINT après écriture — la mention shared_social est documentaire (message d erreur, commentaire du champ DBPath)",
@@ -271,7 +272,8 @@ var sharedSocialFilesWhitelist = map[string]string{
 	"internal/api/wire/prestige_setup.go":                                                   "init prestige (path Persister) (wire, ex-internal/api, K3)",
 	"internal/api/wire/prestige_lazy_service.go":                                            "lazy init prestige (wire, ex-internal/api, K3)",
 	"internal/api/wire/prestige_lazy_service_squad.go":                                      "méthodes escouade du service prestige paresseux, scindées de prestige_lazy_service.go (2026-10-09, seuil des 500 lignes) : la mention 'shared_social' est le commentaire du writer pris par AbandonSquadChallenge (acquireSharedSocialWriter, LeasedWriter) — aucun ATTACH ni écriture directe",
-	"internal/api/server_apiv1.go":                                                          "montage routes /api/v1 : commentaires shared_social (match favoris, init coach/prestige) — ex-server.go, split K2a",
+	"internal/api/server_apiv1_deps.go":                                                     "construction DI de /api/v1 (2026-12-06, découpe de server_apiv1.go, déplacement pur) : commentaire shared_social de l'init du bundle Prestige — aucune connexion ni SQL",
+	"internal/api/server_apiv1_players_progression.go":                                      "montage routes /api/v1 (2026-12-06, découpe de server_apiv1.go, déplacement pur) : commentaires shared_social (match favoris, Prestige) — aucune connexion ni SQL",
 	"internal/games/halo_infinite/migrations/steps_shared_social.go":                        "migrations shared_social CONSOMMATRICES title-owned (Phase 1.5 b19, voie B)",
 	"internal/games/halo_infinite/migrations/steps_shared_social_media_files_drop_liked.go": "migration retrait media_files.liked/liked_at (booléen de like GLOBAL remplacé par media_likes_history par liker, 2026-08-04)",
 	"internal/migration/registry.go":                                                        "framework migration (target TargetSharedSocial)",
@@ -285,6 +287,8 @@ var sharedSocialFilesWhitelist = map[string]string{
 	"internal/migration/steps_shared_social_purge_data_health.go":                           "migrations purge",
 	"internal/migration/steps_shared_social_drop_pn_unread_art_index.go":                    "migration drop idx_pn_xuid_unread (régression ART read_at réarmée par le rebuild purge, fix 2026-06-19)",
 	"internal/migration/steps_shared_social_favorites_append_only.go":                       "migration match_favorites append-only (élimine le DELETE, surface ART shared_social)",
+	"internal/migration/steps_shared_social_moment_votes.go":                                "2026-12-06 : migration highlight_moment_votes_history append-only dès sa création (D-12, écarter un moment ; INSERT seulement, vue _latest)",
+	"internal/migration/steps_shared_social_moment_votes_window.go":                         "2026-12-08 : colonnes window_start_ms et window_end_ms de highlight_moment_votes_history (fenêtre du moment écarté, D-20 ; ALTER ADD COLUMN, vue _latest, aucun UPDATE)",
 	"internal/migration/steps_shared_social_likes_append_only.go":                           "migration media_likes append-only (élimine DELETE + ON CONFLICT, surface ART shared_social)",
 	"internal/migration/steps_shared_social_squad_member_append_only.go":                    "migration squad_member append-only (élimine DELETE + ON CONFLICT, surface ART shared_social)",
 	"internal/migration/steps_shared_social_squad_member_gamertag.go":                       "migration squad_member_history : ajoute la colonne gamertag (snapshot d'affichage du roster) + reconstruit la vue _latest",
@@ -370,7 +374,7 @@ var sharedSocialFilesWhitelist = map[string]string{
 	"internal/persist/shared_social_persister_batch.go": "batch SocialPersister (accès shared_social via persister canonique)",
 	"internal/platform/duckdb/queries_match_detail.go":  "Q24 matchs media shared_social (commentaire)",
 	// Ajoutés 2026-06-30
-	"cmd/levelup/cmd_data.go":            "CLI unifiée levelup data : commentaire doc (associations média du shared_social du joueur, best-effort)",
+	"cmd/levelup/cmd_seed_demo.go":       "CLI unifiée levelup data seed-demo : commentaire doc (associations média du shared_social du titre, best-effort) ; extrait de cmd_data.go le 2026-12-08",
 	"cmd/levelup/main.go":                "CLI unifiée levelup : commentaire doc sur le schéma shared_social (media_files/associations)",
 	"internal/ops/seed_demo_media_h5.go": "seed démo média H5 : lit le shared_social SOURCE (prod) en read-only pour ancrer les clips démo (variante H5 de seed_demo_media.go) — pas d'ATTACH/INSERT sur RW",
 }

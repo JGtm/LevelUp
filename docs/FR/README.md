@@ -14,18 +14,27 @@
 
 ## Dernières nouveautés
 
-**v8.2 — Un rejeu plus complet, des fonds de carte plus justes et la Mainmise**
+**v8.3 — Le rejeu en 3D, les temps forts et leurs clips, une nouvelle page de rejeu et une Ascension refaite**
 
-Le rejeu 2D lit bien plus du film, les fonds de carte suivent la zone réellement jouable, et une nouvelle statistique dit qui a mené le match.
+L'application Windows montre les matchs en 3D et transforme leurs temps forts en clips, le rejeu est refait autour de trois manières de regarder, Ascension te montre quoi travailler, et la précision se lit arme par arme.
 
-- **Un rejeu qui se filtre et s'explore** — le fil se filtre par type (éliminations, objectifs, armes et bonus, véhicules, médailles, assistances), un clic sur une élimination met en pause à cet instant et met en valeur le tueur et la victime, et les destructions de véhicule entrent dans le fil.
-- **Apparitions, morts et tueurs sur la carte** — trois calques, sous « Vies » dans le panneau « Vue », montrent où chaque vie a commencé, où chaque joueur est mort et où se tenait le tueur.
-- **Des fonds de carte plus justes** — coupés à la zone réellement jouable, avec un plan des murs, un nouveau fond « Plan » teinté selon la hauteur, et une carte qu'on tourne par quarts de tour.
-- **Des rejeux plus fluides et plus légers** — 30 images par seconde, et des rejeux rangés environ cinq fois plus petits.
-- **Mainmise** — la part du match passée seul en tête du score, avec le nombre de retournements, sur la vue du match, dans Sessions, Séries temporelles et Escouade.
-- **Des notes plus justes sur les modes à objectif** — la note de performance pèse maintenant ta part du jeu d'objectif de ton équipe ; les notes sont recalculées seules au premier démarrage.
+- **Le rejeu en 3D** — dans l'application Windows, un match se regarde aussi en 3D, avec la carte, les armures et les armes du jeu installé : vue à la première ou à la troisième personne, libre ou de dessus.
+- **Les temps forts et leurs clips** — les moments marquants de chaque match, pour toi et tes amis, dans un onglet de Médias et sur la page du match ; dans l'application Windows, un clic les transforme en clips vidéo avec le son et l'affichage du jeu.
+- **Trois manières de regarder un rejeu** — Standard, Cinéma (touche T) et Plein cadre (touche F), avec les fiches des joueurs au-dessus de la carte, les dernières éliminations posées dessus et une barre de lecture sur une ligne.
+- **Une fiche de joueur bien plus complète** — un clic sur un joueur : bouclier, santé, armes et équipement à l'instant regardé, puis tout ce qu'il a fait depuis le début du match (frags par arme, tirs et dégâts, ramassages, médailles, déplacements).
+- **Générer un rejeu absent** — dans l'application Windows, un match sans rejeu propose un bouton « Générer le rejeu » ; la page affiche la place dans la file et l'avancement.
+- **Où les joueurs réapparaissent** — pendant qu'un joueur mort attend, la carte teinte les zones où il a le plus de chances de revenir ; la Tactique montre où l'adversaire réapparaît quand ton équipe tient une zone.
+- **Les Spartans parlent** — leurs répliques s'affichent en bulles sur la carte et dans le fil, avec la voix quand le son du rejeu est activé (voix françaises pour l'instant).
+- **Ascension, refaite** — ton profil te situe parmi les joueurs de tes propres matchs dans six dimensions (tir, survie, duels, jeu d'équipe, objectif, ressources) et désigne ce qui ferait le plus monter ta note ; l'onglet Parcours raconte tes douze derniers mois.
+- **Un coach aux cibles atteignables, et des objectifs d'escouade** — une suggestion n'est faite que si tu as déjà atteint sa cible dans une partie de tes matchs récents ; un objectif d'escouade est réussi quand tous les inscrits l'atteignent, et chacun est récompensé une fois.
+- **La précision par arme, et où vont tes tirs** — un même bloc Précision sur la page du match, Sessions, Escouade, Séries temporelles, Synthèse et Tendances, avec les armes rangées par rôle et, sur Halo Infinite, les zones du corps touchées (tête, torse, bassin, bras, jambes).
+- **Des fonds Satellite et Relief, un étage à la fois** — deux fonds de carte de plus montrent le terrain vu de dessus, et un choix d'étage estompe les autres, dans le rejeu, la Tactique et « Occupation du terrain ».
+- **Tes propres vues** — le panneau « Vue » est refait en cinq sections ; enregistre tes réglages comme une vue et associe-la à un type de partie.
+- **Un nouvel en-tête de match** — la grande image de la carte derrière l'en-tête, une barre d'une ligne au défilement et des onglets qui restent visibles.
+- **Des pages qui occupent l'écran** — sur un grand écran, le rejeu, la Tactique et les tableaux prennent la place dont ils ont besoin au lieu d'une largeur fixe, sur le site comme dans l'application.
+- **Un premier lancement qui t'installe** — ta langue dès le premier écran, la profondeur de l'historique (et, dans l'application Windows, le dossier des films) avant la première synchronisation, puis thème et couleurs pendant que tes matchs arrivent.
 
-**Aussi** : les stats par minute dans Tendances, Sessions, Séries temporelles et Escouade, deux nouveaux graphiques dans l'onglet Chronologie du match (écart de score et supériorité numérique), et, depuis les v8.2.2 et v8.2.3, une synchronisation automatique qui rattrape tes anciennes parties et fait arriver les nouvelles en premier, même quand Halo limite les requêtes.
+**Aussi** : des rejeux générés deux à trois fois plus vite, les plus lourds environ quatre fois plus légers à charger, des distances en vrais mètres (environ trois fois plus grandes qu'avant), un seul coup d'envoi par match sur toutes les pages, trois notifications au plus par synchronisation, et Échap ou un clic dehors ferme les écrans et les menus de la même façon partout.
 
 **À savoir** : l'application Windows (depuis la v8.1) demande Windows 10 ou 11 (64 bits). L'installeur n'est pas signé par un certificat payant : Windows affiche un avertissement à l'installation (« Informations complémentaires », puis « Exécuter quand même ») ; la page de téléchargement t'explique tout.
 
@@ -43,7 +52,7 @@ Tous les détails dans le [journal des modifications](CHANGELOG.md).
 - **25 calques à cocher** — visée, traînées, éclairs de bouche, effets de tirs et de mort, vols de grenade et explosions, étoiles de corps à corps, carte de chaleur (temps passé ou éliminations), emplacements d'armes et socles de bonus, armes laissées au sol avec leurs munitions exactes, équipements posés (mur, faille, capteur, translocateur…), objets lâchés, véhicules, zones nommées, chevrons hors cadre
 - **Les objectifs vivants** — portages et zone de retour du drapeau, crâne d'Oddball, jauge de propriété de colline en Roi de la colline, bastions A/B/C, bombe d'Assaut avec son décompte de mèche, couronne du VIP
 - **Un bandeau de score** — le score de la manche en cours, la cible de victoire, et la courbe de score du mode
-- **Le son du jeu** — 177 sons tirés du jeu (armes, grenades, corps à corps, équipements, objectifs, annonceur, fanfare de fin), coupés par défaut, filtrables par catégorie
+- **Le son du jeu** — 177 sons tirés du jeu (armes, grenades, corps à corps, équipements, objectifs, annonceur, fanfare de fin) et 519 répliques des Spartans à voix française (bulles de texte, lignes du fil et voix, filtrées par famille et par fréquence), coupés par défaut, filtrables par catégorie
 - **Zoom, glissement et cadrage** — paliers, molette, clavier ou croix directionnelle ; la toile prend tout le bloc et le zoom ne recadre jamais la carte
 - **Capture et enregistrement** — une image PNG en un clic, ou un export vidéo complet du rejeu avec sa bande-son mixée, encodé hors du temps réel
 
@@ -94,11 +103,11 @@ Tous les détails dans le [journal des modifications](CHANGELOG.md).
 - **Frise d'impact** — repères narratifs (Meilleur tueur, Héros silencieux, Faux frère…) par match
 - **Panneaux d'objectifs** — les statistiques d'objectif de l'escouade, par mode et par rôle
 
-### Ascension — profil, objectifs, entraînement, réalisations, tactique
-- **Profil** — vos axes de combat, séries, frise des records, alertes de comportement, leviers à tirer, contexte des motifs et campagnes d'amélioration
+### Ascension — profil, progresser, parcours, tactique
+- **Profil** — votre position parmi les joueurs de vos propres matchs dans six dimensions (tir, survie, duels, jeu d'équipe, objectif, ressources), sur 30 jours, 90 jours, la saison ou 12 mois, avec vos points forts, ce qu'il faut travailler d'abord et l'écart au palier suivant
 - **Objectifs** — créez des défis individuels ou d'escouade (collectifs ou compétitifs) sur n'importe quelle métrique Halo, avec des fenêtres configurables, des paliers (Normal / Heroic / Legendary / Mythic) et des arcs narratifs ; gagnez des Prestige Points (PP) à la complétion
-- **Entraînement** — des propositions construites sur vos propres motifs mesurés, pas sur une liste générique
-- **Réalisations** — la grille des jalons par titre
+- **Coach** — des propositions construites sur vos propres mesures, avec des cibles déjà atteintes dans une partie de vos matchs récents
+- **Parcours** — votre note sur 12 mois, le prestige, les records, les séries, les objectifs terminés et les prochains jalons dans un seul journal
 - **Tactique** — un écran unique en cockpit : les cartes que vous jouez avec leur bilan, une recherche et un plancher d'échantillon ; le plan de la carte qui répond à sept lectures (morts, frags, solde frags − morts, victoires − défaites, temps de présence, trajets après réapparition, morts seul, cette dernière avec un rayon lu par match dans le référentiel des variantes), ses réglages en pilules et une échelle verticale ; et la zone sélectionnée, nommée d'après les appellations du jeu, dont les mini-tuiles (ce qui s'est passé, arme, seul ou près, résultat et score) ouvrent le rejeu à l'instant exact. L'« Occupation du terrain » de la fiche du match ouvre l'onglet sur la carte du match
 
 ### Communauté
@@ -396,9 +405,12 @@ reçues.
 
 ## Remerciements
 
-LevelUp parle aux services Halo via son propre client Go — aucune bibliothèque d'API Halo tierce. Les travaux ci-dessous sont des références dont nous avons appris, pas du code embarqué :
+LevelUp parle aux services Halo via son propre client Go — aucune bibliothèque d'API Halo tierce.
 
-- **Andy Curtis** ([acurtis166](https://github.com/acurtis166)) pour [SPNKr](https://github.com/acurtis166/SPNKr) — points d'entrée et format du film Theater
+- **Jordan Hewitt** ([llampwall](https://github.com/llampwall)) pour [Installation 08](https://github.com/llampwall/installation-08) — la scène du rejeu 3D de l'application de bureau, intégrée par notre fork public [Hindsight](https://github.com/JGtm/installation-08) (AGPL-3.0)
+
+Les travaux ci-dessous sont des références dont nous avons appris, pas du code embarqué :
+
 - **Den Delimarsky** ([dend](https://github.com/dend)) pour [Grunt](https://github.com/dend/grunt) et [OpenSpartan](https://github.com/OpenSpartan) — documentation communautaire et voie d'import OpenSpartan
 - **Gravemind2401** ([Gravemind2401](https://github.com/Gravemind2401)) pour [Reclaimer](https://github.com/Gravemind2401/Reclaimer) — formats de fichiers de cartes, référence de notre décodeur de géométrie
 

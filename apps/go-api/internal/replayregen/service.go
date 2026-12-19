@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/replaybuild"
 
@@ -22,13 +21,8 @@ const (
 	MetricSkipped      = "replay_regen_skipped_total"
 	MetricFailed       = "replay_regen_failed_total"
 	MetricDeferredGame = "replay_regen_deferred_game_total"
-	// MetricCompressed / MetricCompressFailed : rejeux bruts compressés, et non compressés, à la fin des passes.
-	MetricCompressed     = "replay_regen_compressed_total"
-	MetricCompressFailed = "replay_regen_compress_failed_total"
 	// MetricStale : jauge, rejeux en retard au dernier décompte.
 	MetricStale = "replay_regen_stale"
-	// MetricRaw : jauge, rejeux bruts restants au dernier décompte.
-	MetricRaw = "replay_regen_raw"
 )
 
 // Erreurs de la file.
@@ -42,63 +36,6 @@ var (
 	ErrBusy = errors.New("replayregen: un décodage de film est déjà en cours")
 )
 
-// PendingStore : le drapeau persisté « la file était active » (réglages, `replay_regen_pending`).
-type PendingStore interface {
-	ReplayRegenPending() (bool, error)
-	SetReplayRegenPending(pending bool) error
-}
-
-// Deps : tout ce que la file demande au serveur.
-type Deps struct {
-	Paths *title.PathResolver
-	// Titles : les titres dont les rejeux se régénèrent (ceux qui déclarent la capacité de rejeu).
-	Titles func() []string
-	// FilmPresent : le film du match est dans l'archive locale ; sans lui il n'y a rien à rejouer.
-	FilmPresent func(titleSlug, matchID string) bool
-	// RefusedByRule rend, pour un titre, l'ensemble des matchs (forme courte, celle du nom du fichier) que la cuisson
-	// refuse PAR RÈGLE : un mode que le rejeu ne gère pas (replaybuild.ErrModeNonGere, lu au registre par le même
-	// prédicat que la cuisson). Le décompte les écarte d'emblée au lieu d'attendre leur premier refus de cuisson ; une
-	// erreur est journalisée et le décompte retombe sur le comportement d'avant (refus au premier essai). nil = aucun.
-	RefusedByRule func(ctx context.Context, titleSlug string) (map[string]struct{}, error)
-	// Rebuild reconstruit et range le rejeu d'UN match, hors du processus (même chemin que l'action admin). Il
-	// enveloppe ErrBusy quand un autre décodage tient la machine.
-	Rebuild func(ctx context.Context, titleSlug, matchID string) error
-	Pending PendingStore
-	// HeavyAllowed : la porte du mode jeu (gameproc.Mode.HeavyWorkAllowed), consultée avant chaque film, avant
-	// chaque nouvel essai d'un film occupé et avant chaque décompte.
-	HeavyAllowed func() bool
-	// SyncRunning : un cycle de synchronisation est en cours. La file lui CÈDE LA PLACE : entre deux films elle
-	// attend la fin du cycle (le décodage de l'étape kill source et la cuisson après synchro prennent le même
-	// verrou solo, et se reportent au cycle suivant quand la file le tient). nil = jamais.
-	SyncRunning func() bool
-	// Rythmes ; zéro = valeur de production.
-	GateEvery      time.Duration
-	BusyRetryEvery time.Duration
-	BusyRetries    int
-}
-
-const (
-	defaultGateEvery      = 15 * time.Second
-	defaultBusyRetryEvery = 20 * time.Second
-	defaultBusyRetries    = 30
-)
-
-func orDefault(v, def time.Duration) time.Duration {
-	if v > 0 {
-		return v
-	}
-	return def
-}
-
-func (d Deps) gateEvery() time.Duration { return orDefault(d.GateEvery, defaultGateEvery) }
-func (d Deps) busyEvery() time.Duration { return orDefault(d.BusyRetryEvery, defaultBusyRetryEvery) }
-func (d Deps) busyRetries() int {
-	if d.BusyRetries > 0 {
-		return d.BusyRetries
-	}
-	return defaultBusyRetries
-}
-
 // Service : le décompte et la file. Un seul film à la fois, jamais deux en parallèle.
 type Service struct {
 	mu   sync.Mutex
@@ -107,12 +44,13 @@ type Service struct {
 	wg   *sync.WaitGroup
 	// bound : Bind a été appelé.
 	bound bool
+	// demandsAdopted : les demandes que le fichier portait à la liaison sont passées dans la file ([Service.adoptPersistedDemandsLocked]).
+	demandsAdopted bool
 
 	// Décompte (hors file active). Il ne se lance QUE : au démarrage du serveur, à la fin de la file et sur
 	// demande explicite ([Service.Rescan]) ; Status ne le relance jamais.
 	checked  bool
 	stale    int
-	raw      int
 	scanning bool
 	blocked  map[string]struct{}
 	// countSeq numérote les décomptes à leur lancement ; countApplied est le numéro du dernier publié. Un
@@ -127,15 +65,24 @@ type Service struct {
 	done        int
 	total       int
 	failed      int
-	// compressing, compressed, compressFailed : la compression des bruts, en fin de passe (compress.go).
-	compressing    bool
-	compressed     int
-	compressFailed int
-	wake           chan struct{}
+	wake        chan struct{}
+
+	// Demandes explicites (demand.go, demand_run.go) : file FIFO persistée, issues terminales du processus (bornées),
+	// boucle hors lot. slot est le jeton « un film à la fois », tenu par toute demande et tout film du lot.
+	demands       []*demandEntry
+	results       map[string]domain.ReplayGenerationStatus
+	resultOrder   []string
+	demandLooping bool
+	slot          sync.Mutex
 }
 
 // New crée un service non relié.
-func New() *Service { return &Service{blocked: map[string]struct{}{}, wake: make(chan struct{}, 1)} }
+func New() *Service {
+	return &Service{
+		blocked: map[string]struct{}{}, wake: make(chan struct{}, 1),
+		results: map[string]domain.ReplayGenerationStatus{},
+	}
+}
 
 var defaultService = New()
 
@@ -146,7 +93,7 @@ func Default() *Service { return defaultService }
 func (s *Service) Bind(ctx context.Context, wg *sync.WaitGroup, deps Deps) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.ctx, s.wg, s.deps, s.bound = ctx, wg, deps, true
+	s.ctx, s.wg, s.deps, s.bound, s.demandsAdopted = ctx, wg, deps, true, false
 }
 
 // Status rend l'état courant, sans rien lancer : hors file, le décompte vient du cache (fait au démarrage, à la
@@ -155,6 +102,14 @@ func (s *Service) Status() domain.ReplayRegenStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.statusLocked()
+}
+
+// Busy dit si la file travaille : un lot actif et non mis en pause, ou une demande explicite de génération en vol (en
+// file ou en cours). Les clips des temps forts passent après elle : ils attendent tant que Busy est vrai.
+func (s *Service) Busy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return (s.running && !s.userPaused) || len(s.demands) > 0
 }
 
 // Rescan lance un décompte en arrière-plan, sous la porte du mode jeu (démarrage du serveur, demande explicite de
@@ -187,9 +142,8 @@ func (s *Service) statusLocked() domain.ReplayRegenStatus {
 		stale = max(s.total-s.done, 0)
 	}
 	return domain.ReplayRegenStatus{
-		Checked: s.checked || s.running, Stale: stale, Raw: s.raw, Running: s.running, Done: s.done, Total: s.total,
+		Checked: s.checked || s.running, Stale: stale, Running: s.running, Done: s.done, Total: s.total,
 		Paused: s.running && s.userPaused, WaitingForGame: s.running && s.waitingGame, Failed: s.failed,
-		Compressing: s.running && s.compressing, Compressed: s.compressed, CompressFailed: s.compressFailed,
 	}
 }
 
@@ -234,7 +188,6 @@ func (s *Service) start(resumed bool) (domain.ReplayRegenStatus, error) {
 	}
 	s.running, s.userPaused, s.waitingGame = true, false, false
 	s.done, s.total, s.failed = 0, 0, 0
-	s.compressing, s.compressed, s.compressFailed = false, 0, 0
 	st, ctx := s.statusLocked(), s.ctx
 	s.wg.Add(1)
 	if !resumed {
@@ -292,31 +245,46 @@ func (s *Service) persistPendingLocked(ctx context.Context, on bool) {
 	}
 }
 
-// run : la file. Prépare la liste, traite un film à la fois, puis compresse les rejeux bruts restants (compress.go).
+// run : la file. Prépare la liste, traite un film à la fois.
 func (s *Service) run(ctx context.Context) {
 	defer s.wg.Done()
-	cands, err := s.scan(ctx)
+	films, rasters, err := s.scan(ctx)
 	if err != nil {
 		slog.WarnContext(ctx, "replay_regen: liste des rejeux impossible, file arrêtée", "err", err)
 		s.finish(ctx, ctx.Err() != nil)
 		return
 	}
+	// Les fichiers tactiques à refaire sans film passent d'abord : un rejeu reprojeté, sans décodage, coûte une lecture
+	// du rejeu rangé et l'écriture d'un petit fichier.
+	cands := append(append([]Candidate{}, rasters...), films...)
 	s.mu.Lock()
 	s.total = len(cands)
 	s.mu.Unlock()
-	slog.InfoContext(ctx, "replay_regen: file démarrée", "total", len(cands))
+	slog.InfoContext(ctx, "replay_regen: file démarrée", "total", len(cands), "films", len(films), "rasters", len(rasters))
 	for _, c := range cands {
-		if !s.waitTurn(ctx) {
-			s.finish(ctx, true)
-			return
-		}
-		s.process(ctx, c)
-		if ctx.Err() != nil {
+		// Les demandes explicites passent avant le film suivant du lot.
+		if !s.serveDemands(ctx) || !s.runCandidate(ctx, c) {
 			s.finish(ctx, true)
 			return
 		}
 	}
-	s.finish(ctx, !s.compressRaw(ctx))
+	s.finish(ctx, false)
+}
+
+// runCandidate traite UN rejeu du lot sous le jeton « un film à la fois » : attend son tour, puis le régénère (ou, sans
+// film, refait son fichier tactique). Faux : ctx annulé.
+func (s *Service) runCandidate(ctx context.Context, c Candidate) bool {
+	s.slot.Lock()
+	defer s.slot.Unlock()
+	if !s.waitTurn(ctx) {
+		return false
+	}
+	if c.rasterOnly {
+		s.processRaster(ctx, c)
+	} else {
+		s.process(ctx, c)
+	}
+	return ctx.Err() == nil
 }
 
 // finish clôt la file. interrupted : l'arrêt du serveur l'a coupée, le drapeau reste posé pour la reprise.
@@ -340,6 +308,7 @@ func (s *Service) finish(ctx context.Context, interrupted bool) {
 	wasChecked := s.checked
 	s.checked = false
 	s.persistPendingLocked(ctx, false)
+	s.kickDemandLoopLocked() // les demandes arrivées pendant le lot reprennent hors lot
 	seq := s.beginCountLocked()
 	done, total, failed := s.done, s.total, s.failed
 	s.mu.Unlock()

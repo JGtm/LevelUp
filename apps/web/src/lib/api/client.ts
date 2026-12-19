@@ -8,6 +8,7 @@
  */
 
 import type { Locale } from '@/lib/i18n/locale'
+import { serializeBody } from '@/lib/api/periodWire'
 
 import type { components } from '@/lib/api/generated'
 export type ApiError = Omit<components['schemas']['ApiError'], 'status'> & {
@@ -43,6 +44,35 @@ export function apiErrorCode(err: unknown): string | undefined {
     if (typeof c === 'string' && c.length > 0) return c
   }
   return undefined
+}
+
+/**
+ * Échec réseau d'un appel `fetch` (réseau coupé, serveur injoignable, connexion réinitialisée) : le seul
+ * échec que `classifyApiError` (`dbBusy.ts`) range en panne passagère sans statut HTTP. Le marquage se fait
+ * ICI, au point du `fetch`, et non en lisant le texte du message (« Failed to fetch », « Load failed »,
+ * « NetworkError when attempting… » varient selon le navigateur) : une `TypeError` levée ailleurs par le code
+ * de l'application est un défaut de programmation et reste une erreur permanente. Reste une `TypeError`
+ * (les lecteurs qui testent `instanceof TypeError` continuent de la reconnaître) ; l'erreur d'origine est dans `cause`.
+ */
+export class NetworkFailure extends TypeError {
+  constructor(message: string, cause?: unknown) {
+    super(message, { cause })
+    this.name = 'NetworkFailure'
+  }
+}
+
+/**
+ * `fetch` du client : un rejet `TypeError` (la seule forme que `fetch` donne à un échec réseau) devient une
+ * `NetworkFailure`. Exporté pour les appels hors API LevelUp (fichiers statiques, tiers) qui n'ont pas besoin du reste du client : sans lui, leur
+ * échec réseau ne serait pas classé passager. L'annulation (`AbortError`) et le délai (`TimeoutError`) sont des `DOMException` : ils passent tels quels.
+ */
+export async function fetchOrNetworkFailure(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch (err) {
+    if (err instanceof TypeError) throw new NetworkFailure(err.message, err)
+    throw err
+  }
 }
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
@@ -221,6 +251,8 @@ function getLocaleHeader(): Record<string, string> {
 
 interface RequestOptions {
   body?: unknown
+  /** Corps BINAIRE envoyé tel quel (pas de JSON) ; son type MIME part en `Content-Type` (celui du blob, ou celui passé à `api.putBlob`). */
+  rawBody?: Blob
   headers?: Record<string, string>
   /**
    * `keepalive` fetch : la requête survit à la fermeture / au rechargement de
@@ -267,7 +299,7 @@ async function sendRequest(
   // Titre affirmé sur CETTE requête (peut être nul : page agnostique au boot). Capturé
   // avant le fetch pour la garde anti-fuite cross-titre (guardResolvedTitle).
   const sentTitle = _currentTitleSlug
-  const response = await fetch(url, {
+  const response = await fetchOrNetworkFailure(url, {
     method,
     credentials: 'include', // cookies httpOnly (session)
     keepalive: options?.keepalive,
@@ -277,9 +309,10 @@ async function sendRequest(
       Accept: 'application/json',
       ...getTitleHeader(),
       ...getLocaleHeader(),
+      ...(options?.rawBody ? { 'Content-Type': options.rawBody.type || 'application/octet-stream' } : {}),
       ...options?.headers,
     },
-    body: options?.body != null ? JSON.stringify(options.body) : undefined,
+    body: options?.rawBody ?? (options?.body != null ? serializeBody(options.body) : undefined),
   })
 
   if (!response.ok) {
@@ -388,6 +421,14 @@ export const api = {
   put: <T>(path: string, body?: unknown, headers?: Record<string, string>) =>
     request<T>('PUT', path, { body, headers }),
 
+  /**
+   * PUT d'un corps BINAIRE (image, vidéo) : le blob part tel quel, avec son type MIME en `Content-Type` (celui du blob, ou
+   * `contentType` s'il est donné). Même client que `put` : mêmes en-têtes de titre et de locale, mêmes cookies, même
+   * mapping d'erreurs. Usages : l'image du fond « Vue 3D », le MP4 d'un clip rendu.
+   */
+  putBlob: <T = void>(path: string, blob: Blob, contentType?: string) =>
+    request<T>('PUT', path, { rawBody: blob, headers: contentType ? { 'Content-Type': contentType } : undefined }),
+
   delete: <T>(path: string, headers?: Record<string, string>) =>
     request<T>('DELETE', path, { headers }),
 
@@ -398,7 +439,7 @@ export const api = {
   postForm: async <T>(path: string, form: FormData): Promise<T> => {
     const url = `${BASE_URL}${path}`
     const sentTitle = _currentTitleSlug
-    const response = await fetch(url, {
+    const response = await fetchOrNetworkFailure(url, {
       method: 'POST',
       credentials: 'include',
       headers: {

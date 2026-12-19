@@ -105,24 +105,34 @@ function buildItemChips(
   return chips
 }
 
-function StatChip({ value, label }: { value: string; label: string }) {
+/** Couleurs du texte et des filets : celles du thème, ou claires quand le résumé est posé sur une image sous voile sombre. */
+interface Ink {
+  value: string
+  label: string
+  rule: string
+}
+
+const THEME_INK: Ink = { value: 'text-foreground', label: 'text-muted-foreground', rule: 'bg-border/60' }
+const ON_IMAGE_INK: Ink = { value: 'text-on-scrim', label: 'text-on-scrim/75', rule: 'bg-on-scrim/20' }
+
+function StatChip({ value, label, ink }: { value: string; label: string; ink: Ink }) {
   return (
     <span className="flex items-baseline gap-1">
-      <span className="text-sm font-semibold tabular-nums text-foreground">{value}</span>
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className={`text-sm font-semibold tabular-nums ${ink.value}`}>{value}</span>
+      <span className={`text-xs ${ink.label}`}>{label}</span>
     </span>
   )
 }
 
-function ChipRow({ chips, compact = false }: { chips: Chip[]; compact?: boolean }) {
+function ChipRow({ chips, ink, compact = false }: { chips: Chip[]; ink: Ink; compact?: boolean }) {
   if (chips.length === 0) return null
   const gap = compact ? 'gap-x-3' : 'gap-x-5'
   return (
     <div className={`flex flex-wrap items-center ${gap} gap-y-1.5`}>
       {chips.map((chip, i) => (
         <span key={chip.key} className={`flex items-center ${gap}`}>
-          <StatChip value={chip.value} label={chip.label} />
-          {i < chips.length - 1 && <span className="h-3 w-px bg-border/60" aria-hidden="true" />}
+          <StatChip value={chip.value} label={chip.label} ink={ink} />
+          {i < chips.length - 1 && <span className={`h-3 w-px ${ink.rule}`} aria-hidden="true" />}
         </span>
       ))}
     </div>
@@ -134,11 +144,13 @@ function RarityChips({
   remaining,
   fmt,
   locale,
+  ink,
 }: {
   breakdown: Record<string, number>
   remaining: Record<string, number> | null | undefined
   fmt: ValueFormatter
   locale: string
+  ink: Ink
 }) {
   const ordered = RARITY_ORDER
     .map((tier) => ({ tier, count: breakdown[tier] ?? 0, rem: remaining?.[tier] ?? 0 }))
@@ -154,12 +166,12 @@ function RarityChips({
           <span key={tier} className="flex items-center gap-x-4">
             <span className="flex items-center gap-1.5">
               <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${styles?.segment ?? 'bg-muted'}`} />
-              <span className="text-xs text-muted-foreground">
+              <span className={`text-xs ${ink.label}`}>
                 {rarityLabel(tier, locale)}{' '}
-                <span className="font-semibold tabular-nums text-foreground">{fmt(count, rem)}</span>
+                <span className={`font-semibold tabular-nums ${ink.value}`}>{fmt(count, rem)}</span>
               </span>
             </span>
-            {i < ordered.length - 1 && <span className="h-3 w-px bg-border/60" aria-hidden="true" />}
+            {i < ordered.length - 1 && <span className={`h-3 w-px ${ink.rule}`} aria-hidden="true" />}
           </span>
         )
       })}
@@ -195,6 +207,7 @@ export function PassContentSummary({
   labels,
   locale,
   compact = false,
+  onImage = false,
 }: {
   content: SeasonPassContentSummary
   /** Contenu restant (paliers non atteints). Fourni ⇒ affichage « restant/total » (XX/YY). */
@@ -202,7 +215,10 @@ export function PassContentSummary({
   labels: ContentLabels
   locale: string
   compact?: boolean
+  /** Résumé posé sur une image sous voile sombre : texte et filets clairs dans les deux thèmes. */
+  onImage?: boolean
 }) {
+  const ink = onImage ? ON_IMAGE_INK : THEME_INK
   const showRemaining = remaining !== undefined
   const rem = remaining ?? null
   // Mode XX/YY : affiche l'ACQUIS (= total − restant) sur le total (cf. demande user :
@@ -224,8 +240,8 @@ export function PassContentSummary({
     return (
       <div className="space-y-2">
         {/* Raretés EN PREMIER, puis la ligne combinée cosmétiques/devises (cf. demande user). */}
-        {hasRarity && <RarityChips breakdown={content.rarity_breakdown!} remaining={rem?.rarity_breakdown} fmt={fmt} locale={locale} />}
-        {allChips.length > 0 && <ChipRow chips={allChips} compact />}
+        {hasRarity && <RarityChips breakdown={content.rarity_breakdown!} remaining={rem?.rarity_breakdown} fmt={fmt} locale={locale} ink={ink} />}
+        {allChips.length > 0 && <ChipRow chips={allChips} ink={ink} compact />}
       </div>
     )
   }
@@ -233,9 +249,9 @@ export function PassContentSummary({
   return (
     <div className="space-y-3">
       {/* Raretés EN PREMIER, puis items (cosmétiques), puis devises (cf. demande user). */}
-      {hasRarity && <RarityChips breakdown={content.rarity_breakdown!} remaining={rem?.rarity_breakdown} fmt={fmt} locale={locale} />}
-      <ChipRow chips={itemChips} />
-      <ChipRow chips={currencyChips} />
+      {hasRarity && <RarityChips breakdown={content.rarity_breakdown!} remaining={rem?.rarity_breakdown} fmt={fmt} locale={locale} ink={ink} />}
+      <ChipRow chips={itemChips} ink={ink} />
+      <ChipRow chips={currencyChips} ink={ink} />
       {hasTypes && <TypeTags breakdown={content.type_breakdown!} locale={locale} title={labels.typeTitle} />}
     </div>
   )

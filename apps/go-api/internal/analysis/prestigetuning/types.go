@@ -13,7 +13,11 @@
 // render.go. Le cmd (cmd/prestige-tuning-analyze) n'est qu'un point d'entrée fin.
 package prestigetuning
 
-import "time"
+import (
+	"time"
+
+	"levelup/go-api/internal/domain"
+)
 
 // Status classe le verdict d'analyse d'une métrique de grammaire.
 type Status string
@@ -151,4 +155,7 @@ type Report struct {
 	// ABSENTES de la grammaire — signalées comme orphelines (non actionnables sur
 	// le TOML, mais révèlent une dérive de nommage ou un défi legacy).
 	Orphans []MetricRecommendation `json:"orphans"`
+	// CoachTracking : le suivi des propositions du coach (même comptage que la route d'administration) ;
+	// nil si la période n'est pas demandée.
+	CoachTracking *domain.CoachTracking `json:"coach_tracking,omitempty"`
 }

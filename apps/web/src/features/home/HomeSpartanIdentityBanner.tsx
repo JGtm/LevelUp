@@ -4,6 +4,7 @@
  *
  * P8.4 finition (revue 2026-04-29) : extrait de HomePage.tsx (~160L).
  */
+import { useState } from 'react'
 import { CompositeProgressBar } from '@/components/ui/composite-progress-bar'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { intlLocale } from '@/lib/formatters'
@@ -14,6 +15,8 @@ import type { HomeSkillPeakSummary, HomeSpartanIdentity } from '@/lib/api/types'
 import { getSpartanIdentityText } from './spartanIdentity.i18n'
 import { HomeSkillPeakCard } from './HomeSkillPeakCard'
 import { resolveSkillPeakState } from './skillPeakState'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
+import { NameplateFond } from '@/features/spartan-customizer/NameplateFond'
 import { RecoloredMask } from '@/features/spartan-customizer/RecoloredMask'
 import { useSpartanAppearance } from '@/features/spartan-customizer/store'
 
@@ -64,7 +67,13 @@ export function HomeSpartanIdentityBanner({
   const spartanApp = useSpartanAppearance(currentTitleSlug, playerSlug)
   const spartanEmblemId = spartanApp.emblemId ?? '160'
   const spartanNameplateId = spartanApp.nameplateId ?? '160'
-  const activeBannerUrl = synthesizeBanner ? null : (spartanIdentity.banner_image_url ?? null)
+  const bannerUrl = synthesizeBanner ? null : (spartanIdentity.banner_image_url ?? null)
+  // Image de plaque qui échoue à charger : traitée comme absente (fond synthétisé, texte du thème).
+  const [urlEnEchec, setUrlEnEchec] = useState<string | null>(null)
+  const activeBannerUrl = bannerUrl !== null && bannerUrl !== urlEnEchec ? bannerUrl : null
+  // Texte clair seulement sur une image. Sans image, et sur le nameplate Halo 5 couvert à gauche d'un voile qui suit le
+  // thème, le texte suit le thème lui aussi : un texte clair sur le voile du thème clair serait illisible.
+  const texteIdentite = activeBannerUrl ? 'text-on-scrim' : 'text-foreground'
   const labels = spartanText.labels
 
   const careerRank = spartanIdentity.career_rank ?? null
@@ -88,16 +97,15 @@ export function HomeSpartanIdentityBanner({
     : spartanText.emptyPanel.descriptionNone
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,19.5rem)] lg:items-stretch">
+    <div className="grid gap-4 @grille-lg/page:grid-cols-[minmax(0,1fr)_minmax(18rem,19.5rem)] @grille-lg/page:items-stretch">
       <div
         data-testid="home-spartan-banner-surface"
         className={[
-          'overflow-hidden rounded-lg border border-border bg-muted/60 bg-cover bg-center shadow-sm',
+          'relative overflow-hidden rounded-lg border border-border bg-muted/60 shadow-sm',
           onSpartanClick
             ? 'cursor-pointer transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
             : '',
         ].join(' ')}
-        style={activeBannerUrl ? { backgroundImage: `url('${activeBannerUrl}')` } : undefined}
         role={onSpartanClick ? 'button' : undefined}
         tabIndex={onSpartanClick ? 0 : undefined}
         aria-label={onSpartanClick ? spartanCustomizeLabel : undefined}
@@ -113,6 +121,9 @@ export function HomeSpartanIdentityBanner({
             : undefined
         }
       >
+        {activeBannerUrl && (
+          <ImageDeFondCadree src={activeBannerUrl} onError={() => setUrlEnEchec(activeBannerUrl)} />
+        )}
         <div
           data-testid="home-spartan-identity-banner"
           className="relative overflow-hidden"
@@ -127,11 +138,10 @@ export function HomeSpartanIdentityBanner({
             // Halo 5 : le nameplate recolorisé (apparence choisie-ou-défaut) sert de fond,
             // + un scrim sémantique à gauche pour la lisibilité du gamertag/rang par-dessus.
             <>
-              <RecoloredMask
-                src={`/titles/${currentTitleSlug}/spartan/nameplates/${spartanNameplateId}.webp`}
+              <NameplateFond
+                titleSlug={currentTitleSlug}
+                nameplateId={spartanNameplateId}
                 colors={spartanApp.nameplateColors}
-                alt=""
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
               />
               <div
                 data-testid="home-spartan-nameplate-scrim"
@@ -198,14 +208,14 @@ export function HomeSpartanIdentityBanner({
               <div className="min-w-0">
                 <p
                   data-testid="home-spartan-gamertag"
-                  className="truncate text-3xl font-semibold text-foreground sm:text-4xl"
+                  className={`truncate text-3xl font-semibold ${texteIdentite} sm:text-4xl`}
                 >
                   {playerName}
                 </p>
                 {spartanIdentity.spartan_id ? (
                   <p
                     data-testid="home-spartan-id-value"
-                    className="mt-2 text-2xl font-medium italic tracking-label-3xl text-foreground sm:text-3xl"
+                    className={`mt-2 text-2xl font-medium italic tracking-label-3xl ${texteIdentite} sm:text-3xl`}
                   >
                     {spartanIdentity.spartan_id}
                   </p>
@@ -232,7 +242,10 @@ export function HomeSpartanIdentityBanner({
         </div>
 
         {careerRank && (
-          <div className="border-t border-border/70 bg-card px-5 py-4 sm:px-6">
+          <div
+            data-testid="home-career-rank-progress-row"
+            className="relative border-t border-border/70 bg-card px-5 py-4 sm:px-6"
+          >
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                 <span>
@@ -275,7 +288,7 @@ export function HomeSpartanIdentityBanner({
 
       <div
         data-testid="home-skill-peaks-panel"
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:auto-rows-fr"
+        className="grid gap-3 @grille-sm/page:grid-cols-2 @grille-lg/page:grid-cols-1 @grille-lg/page:auto-rows-fr"
       >
         {!hasRankedCap && !hasLusrCap ? null : !highestCSR &&
           !highestLUSR &&

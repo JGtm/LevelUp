@@ -95,6 +95,9 @@ const (
 	TrendsKeyHeadshotKills        = "headshot_kills"
 	TrendsKeyMaxKillingSpree      = "max_killing_spree"
 	TrendsKeyMMRGap               = "mmr_gap"
+	// Groupe « Résultats » : part du temps de jeu passée MVP et LVP (rôles dans le temps), fraction 0..1.
+	TrendsKeyRoleMVPShare = "role_mvp_share"
+	TrendsKeyRoleLVPShare = "role_lvp_share"
 
 	// Clés propres à la vue Escouade (groupes squad et members ; mmr_gap est partagée avec la vue Solo).
 	TrendsKeyWinRateAlone            = "win_rate_alone"
@@ -114,6 +117,9 @@ type TrendsQueryRequest struct {
 	ExactComposition bool `json:"exact_composition,omitempty"`
 	// Locale : langue des noms de médailles.
 	Locale string `json:"locale,omitempty"`
+	// ZonesWeapon : clé de l'arme dont la carte « Zones touchées » est servie (champ weapon_id des armes de
+	// la carte) ; vide = « Toutes armes ». Ignorée en vue Escouade.
+	ZonesWeapon string `json:"zones_weapon,omitempty"`
 }
 
 // TrendsPageResponse est la réponse de POST /pages/trends.
@@ -132,6 +138,18 @@ type TrendsPageResponse struct {
 	Mix          TrendsMix            `json:"mix"`
 	// Members : membres de l'escouade (joueur principal d'abord) ; vide en vue Solo.
 	Members []TrendsMember `json:"members"`
+	// WeaponPrecision : carte « Précision par arme » du joueur (vue Solo seulement). Nil en vue Escouade
+	// et pour un titre sans précision par arme.
+	WeaponPrecision *TrendsWeaponPrecision `json:"weapon_precision,omitempty"`
+	// WeaponZones : carte « Zones touchées » du joueur pour l'arme de la requête (vue Solo seulement). Nil en vue
+	// Escouade et pour un titre sans la capacité des zones.
+	WeaponZones *TrendsWeaponZones `json:"weapon_zones,omitempty"`
+}
+
+// TrendsWeaponPrecision regroupe les lignes de la carte « Précision par arme » : « Toutes armes » d'abord,
+// puis les armes par volume de tirs décroissant.
+type TrendsWeaponPrecision struct {
+	Rows []TrendsWeaponRow `json:"rows"`
 }
 
 // TrendsGameType est une chaîne de performance jouée sur 365 jours.
@@ -270,6 +288,7 @@ const TrendsGameTypeOther = "other"
 const (
 	trendsMaxSelectedGamertags = 3
 	trendsMaxGameTypeLen       = 64
+	trendsMaxZonesWeaponLen    = 64
 )
 
 // Validate contrôle le corps de la requête. La vue Escouade exige 1 à 3 gamertags
@@ -299,6 +318,9 @@ func (r TrendsQueryRequest) Validate() error {
 	}
 	if len(r.GameType) > trendsMaxGameTypeLen {
 		return fmt.Errorf("type de partie trop long (%d caractères au plus)", trendsMaxGameTypeLen)
+	}
+	if len(r.ZonesWeapon) > trendsMaxZonesWeaponLen {
+		return fmt.Errorf("arme des zones trop longue (%d caractères au plus)", trendsMaxZonesWeaponLen)
 	}
 	for _, c := range r.GameType {
 		if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '_' {

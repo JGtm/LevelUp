@@ -58,7 +58,7 @@ type AdminAutoSyncHandler struct {
 // que le contrat publié décrive la surface complète (V721-04). Les endpoints qui
 // en dépendent répondent alors 503 scheduler_unavailable — même contrat d'erreur
 // que POST /admin/actions/auto-sync/run. En production le wiring conditionnel de
-// server_apiv1.go reste inchangé (scheduler non nil dès que les routes existent).
+// server_apiv1_admin.go reste inchangé (scheduler non nil dès que les routes existent).
 func NewAdminAutoSyncHandler(s *scheduler.AutoSyncScheduler, cfg *config.AppConfig, provider auth.TokenProvider) *AdminAutoSyncHandler {
 	return &AdminAutoSyncHandler{scheduler: s, cfg: cfg, provider: provider}
 }

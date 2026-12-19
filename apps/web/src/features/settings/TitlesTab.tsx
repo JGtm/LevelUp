@@ -15,6 +15,7 @@ import type { ApiError } from '@/lib/api/client'
 import { useCanWritePlayer } from '@/lib/players/playerWriteAccess'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { ToggleRow } from './_settingsShared'
+import { Replay3DSection } from './Replay3DSection'
 import type { getSettingsText } from './i18n'
 import { usePlayerTitles, useSetTitleSync, usePurgeTitleData } from './queries'
 
@@ -69,42 +70,45 @@ export function TitlesTab({ t, frozen }: { t: SettingsText; frozen?: boolean }) 
   if (isLoading) return null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t.titlesSectionTitle}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-1">
-        <p className="mb-2 text-xs text-muted-foreground">{t.titlesSectionDesc}</p>
-        {enrolled.map((row) => {
-          // Le dernier titre actif ne peut être ni mis en pause ni purgé (min 1).
-          const isLastActive = row.syncEnabled && activeCount <= 1
-          const locked = frozen || readOnly || busy || isLastActive
-          return (
-            <div key={row.slug} className="flex items-center justify-between gap-3 border-b border-border/40 py-1 last:border-0">
-              <div className="flex-1">
-                <ToggleRow
-                  label={row.name}
-                  value={row.syncEnabled}
-                  onChange={(v) => handleToggle(row.slug, v)}
-                  disabled={locked}
-                  accessory={<StatusBadge active={row.syncEnabled} t={t} />}
-                />
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t.titlesSectionTitle}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-1">
+          <p className="mb-2 text-xs text-muted-foreground">{t.titlesSectionDesc}</p>
+          {enrolled.map((row) => {
+            // Le dernier titre actif ne peut être ni mis en pause ni purgé (min 1).
+            const isLastActive = row.syncEnabled && activeCount <= 1
+            const locked = frozen || readOnly || busy || isLastActive
+            return (
+              <div key={row.slug} className="flex items-center justify-between gap-3 border-b border-border/40 py-1 last:border-0">
+                <div className="flex-1">
+                  <ToggleRow
+                    label={row.name}
+                    value={row.syncEnabled}
+                    onChange={(v) => handleToggle(row.slug, v)}
+                    disabled={locked}
+                    accessory={<StatusBadge active={row.syncEnabled} t={t} />}
+                  />
+                </div>
+                <Button variant="ghost" size="sm" disabled={locked} onClick={() => handlePurge(row.slug)}>
+                  {t.titlePurgeButton}
+                </Button>
               </div>
-              <Button variant="ghost" size="sm" disabled={locked} onClick={() => handlePurge(row.slug)}>
-                {t.titlePurgeButton}
-              </Button>
-            </div>
-          )
-        })}
-        {activeCount <= 1 && enrolled.length > 0 && (
-          <p className="mt-1 text-xs text-muted-foreground">{t.titleLastActiveHint}</p>
-        )}
-        {error && (
-          <p className="mt-2 text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+            )
+          })}
+          {activeCount <= 1 && enrolled.length > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">{t.titleLastActiveHint}</p>
+          )}
+          {error && (
+            <p className="mt-2 text-sm text-destructive" role="alert">
+              {error}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+      <Replay3DSection frozen={frozen || readOnly} />
+    </div>
   )
 }

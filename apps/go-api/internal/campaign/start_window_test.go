@@ -26,7 +26,7 @@ type windowSamples struct {
 }
 
 func (w *windowSamples) LoadAxisSamples(
-	_ context.Context, _, _, _ string, _ AxisKind, _ string, since, until time.Time,
+	_ context.Context, _, _, _, _ string, since, until time.Time,
 ) ([]float64, error) {
 	k := window{since, until}
 	w.calls = append(w.calls, k)
@@ -59,7 +59,7 @@ func wantCalls(t *testing.T, got []window, want ...window) {
 	}
 }
 
-var startParamsRadar = StartParams{UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar}
+var startParamsRadar = StartParams{UserID: "u1", TitleSlug: "halo", Axis: "shooting"}
 
 // StartCampaign lit les 180 jours qui précèdent « maintenant », bornes comprises.
 func TestStartCampaign_FenetreDe180Jours(t *testing.T) {
@@ -91,22 +91,25 @@ func TestStartCampaign_PlafondA100Echantillons(t *testing.T) {
 	}
 }
 
-// Sans aucun match mesuré, le départ est NON MESURÉ : zéro échantillon, et aucun écart n'est chiffré
-// même une fois la campagne évaluée.
-func TestStartCampaign_SansMatchMesureDepartNonMesure(t *testing.T) {
+// Sans aucun match mesuré, le démarrage est refusé (ErrNoMeasure). Un cap dont le départ devient non mesuré par
+// un recalage (zéro échantillon) n'affiche aucun écart, même une fois évalué.
+func TestStartCampaign_SansMatchMesureRefuse(t *testing.T) {
 	now := utc(2026, 5, 18, 12)
 	repo := newFakeRepo()
 	svc := NewService(repo, &windowSamples{})
 
-	c, err := svc.StartCampaign(context.Background(), startParamsRadar, now)
-	if err != nil {
-		t.Fatal(err)
+	if _, err := svc.StartCampaign(context.Background(), startParamsRadar, now); !errors.Is(err, ErrNoMeasure) {
+		t.Fatalf("got %v, want ErrNoMeasure", err)
 	}
-	if c.SnapshotSample != 0 || c.StartMeasured() {
-		t.Fatalf("SnapshotSample = %d, StartMeasured = %v, attendu 0 et faux", c.SnapshotSample, c.StartMeasured())
+	if len(repo.byID) != 0 {
+		t.Errorf("%d campagnes écrites par un démarrage refusé", len(repo.byID))
 	}
+	c := ImprovementCampaign{SnapshotSample: 0}
 	raw, lowess := 55.0, 56.0
 	c.CurrentValueRaw, c.CurrentValueLOWESS = &raw, &lowess
+	if c.StartMeasured() {
+		t.Fatal("SnapshotSample = 0 ne doit pas être un départ mesuré")
+	}
 	if d := c.Delta(); d != nil {
 		t.Errorf("Delta d'un départ non mesuré = %v, attendu aucun", *d)
 	}
@@ -122,7 +125,7 @@ func TestEvaluate_FenetresEtResultatPersiste(t *testing.T) {
 	}}
 	repo := newFakeRepo()
 	c := ImprovementCampaign{
-		ID: "c1", UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar,
+		ID: "c1", UserID: "u1", TitleSlug: "halo", Axis: "shooting",
 		StartedAt: started, Status: StatusActive, PlaylistGroup: "all", SnapshotValue: 2, SnapshotSample: 3,
 	}
 	repo.byID[c.ID] = c
@@ -144,7 +147,7 @@ func TestEvaluate_FenetresEtResultatPersiste(t *testing.T) {
 func TestLoadCampaignSnapshots_PlafondA100(t *testing.T) {
 	started, now := utc(2026, 5, 18, 12), utc(2026, 6, 1, 12)
 	w := &windowSamples{byWindow: map[window][]float64{{utc(2025, 11, 19, 12), started}: sequence(150)}}
-	c := ImprovementCampaign{UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar, StartedAt: started}
+	c := ImprovementCampaign{UserID: "u1", TitleSlug: "halo", Axis: "shooting", StartedAt: started}
 
 	pre, _, err := NewService(newFakeRepo(), w).loadCampaignSnapshots(context.Background(), c, now)
 	if err != nil {
@@ -170,7 +173,7 @@ func TestEvaluate_PlateauSeulementContreUnDepartMesure(t *testing.T) {
 	}{{"départ non mesuré", 0, false}, {"départ mesuré", 12, true}} {
 		repo := newFakeRepo()
 		c := ImprovementCampaign{
-			ID: "c1", UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar,
+			ID: "c1", UserID: "u1", TitleSlug: "halo", Axis: "shooting",
 			StartedAt: started, Status: StatusActive, PlaylistGroup: "all", SnapshotValue: 0, SnapshotSample: tc.sample,
 		}
 		repo.byID[c.ID] = c
@@ -191,7 +194,7 @@ func TestEvaluate_EchantillonsIllisibles(t *testing.T) {
 	startWin, sinceWin := window{utc(2025, 11, 19, 12), started}, window{started, now}
 	boom := errors.New("lecture refusée")
 	c := ImprovementCampaign{
-		ID: "c-illisible", UserID: "u1", TitleSlug: "halo", Axis: "combat", AxisKind: AxisKindRadar,
+		ID: "c-illisible", UserID: "u1", TitleSlug: "halo", Axis: "shooting",
 		StartedAt: started, Status: StatusActive, PlaylistGroup: "all", SnapshotValue: 2, SnapshotSample: 3,
 	}
 
@@ -210,7 +213,7 @@ func TestEvaluate_EchantillonsIllisibles(t *testing.T) {
 		t.Errorf("évaluations écrites = %d, attendu aucune", len(repo.evals))
 	}
 	logs := buf.String()
-	for _, want := range []string{"level=ERROR", "campaign_id=c-illisible", "axis=combat", "lecture refusée"} {
+	for _, want := range []string{"level=ERROR", "campaign_id=c-illisible", "axis=shooting", "lecture refusée"} {
 		if !strings.Contains(logs, want) {
 			t.Errorf("le journal ne contient pas %q :"+string(rune(10))+"%s", want, logs)
 		}
@@ -225,5 +228,34 @@ func TestEvaluate_EchantillonsIllisibles(t *testing.T) {
 	}
 	if len(repo.evals) != 1 || repo.evals[0].MannWhitneyP.Valid {
 		t.Errorf("évaluations = %+v, attendu une, sans test de progression", repo.evals)
+	}
+}
+
+// Le plateau se lit en points de la dimension (0 à 100) : une courbe à moins de PlateauMaxDelta du départ
+// après plus de PlateauWindowDays jours suggère la clôture, un écart de plusieurs points non.
+func TestEvaluate_PlateauSeLitEnPointsDeDimension(t *testing.T) {
+	started := utc(2026, 3, 1, 12)
+	now := started.AddDate(0, 0, PlateauWindowDays+10)
+	for _, tc := range []struct {
+		name string
+		post []float64
+		want bool
+	}{
+		{"écart d'un demi-point", []float64{50.5, 50.5, 50.5, 50.5}, true},
+		{"écart de cinq points", []float64{55, 55, 55, 55}, false},
+	} {
+		repo := newFakeRepo()
+		c := ImprovementCampaign{
+			ID: "c1", UserID: "u1", TitleSlug: "halo", Axis: "duels",
+			StartedAt: started, Status: StatusActive, PlaylistGroup: "all", SnapshotValue: 50, SnapshotSample: 20,
+		}
+		repo.byID[c.ID] = c
+		w := &windowSamples{byWindow: map[window][]float64{{started, now}: tc.post}}
+		if err := NewService(repo, w).Evaluate(context.Background(), c, now); err != nil {
+			t.Fatalf("%s : %v", tc.name, err)
+		}
+		if got := repo.evals[0].AutoClosureSuggested; got != tc.want {
+			t.Errorf("%s : clôture suggérée = %v, attendu %v", tc.name, got, tc.want)
+		}
 	}
 }

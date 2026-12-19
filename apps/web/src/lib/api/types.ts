@@ -20,6 +20,13 @@ export type CapabilityMap = components['schemas']['CapabilityMap']
 /** Version et dossier des données de l'application de bureau (bootstrap `app_info`). */
 export type AppInfo = components['schemas']['AppInfo']
 
+// Temps forts d'un match (GET .../matches/{id}/highlights) : ré-exports du contrat.
+/** Un temps fort d'un joueur : bornes sur l'axe du rejeu et au chrono du match, nature et libellé résolu. */
+export type HighlightMoment = components['schemas']['HighlightMoment']
+export type HighlightInstant = components['schemas']['HighlightInstant']
+/** Réponse de la route des temps forts d'un match : les moments du joueur de la page et de ses amis. */
+export type MatchHighlightsPage = components['schemas']['MatchHighlightsPage']
+
 // Diagnostic apparence Spartan ID (admin, volet 2) — re-exports du contrat
 // OpenAPI (source unique), pas de mirror manuel (Lot G, règle G4).
 export type AppearanceDiagnosisResponse = components['schemas']['AppearanceDiagnosisResponse']
@@ -143,6 +150,10 @@ export interface CreatePlayerProfileRequest {
   // Multi-titre : cible le titre (prime sur le header) + nb de matchs initiaux.
   title_slug?: string
   initial_max_matches?: number
+  // Profondeur d'historique du couple joueur-titre. L'assistant l'envoie toujours, `{ kind: 'all' }` compris : le
+  // serveur la valide et la range, et une fiche déjà limitée repasse ainsi à tout l'historique. Omise (autres
+  // appelants) : le serveur laisse la limite de la fiche telle qu'elle est.
+  history_limit?: HistoryLimit
 }
 
 export type CreatePlayerProfileResponse = components['schemas']['CreatePlayerProfileResponse']
@@ -332,9 +343,23 @@ export interface BackfillStartRequest {
 
 export type SettingsResponse = components['schemas']['SettingsResponse']
 
+/**
+ * Écriture partielle de la clé `replay_3d` du PATCH /settings (réglage « Rejeu 3D »). Le corps du PATCH n'est
+ * pas un schéma du contrat : les noms suivent ceux de `Replay3DStatus`
+ * (features/_shared/replay3d/status.ts, écrit à la main : la route de lecture est réservée au bureau).
+ */
+export interface Replay3DUpdate {
+  etat?: 'non_demande' | 'refuse' | 'actif'
+  deploy?: string
+  plafond_cache?: number
+  dossier?: string
+  meme_carte_auto?: boolean
+}
+
 export type UpdateSettingsRequest = Partial<
   Omit<SettingsResponse, 'discord_webhook_url_present'> & {
     discord_webhook_url?: string
+    replay_3d?: Replay3DUpdate
   }
 >
 
@@ -499,6 +524,9 @@ export interface ExplorerMatchRow {
   start_time: string
   start_time_label: string
   map_ui: string
+  /** Vignette de la carte (route `/thumb`), lue par la colonne Carte (`MapNameCell`). Absente sans la
+   *  capability `map.derived_images` du titre, ou quand la ligne ne porte pas de carte. */
+  map_thumb_url?: string | null
   mode_ui: string
   playlist_label: string
   /** Clé canonique d'issue (MT-06) : le web localise via useOutcomeLabel/useOutcomeMapping. */
@@ -558,8 +586,17 @@ export interface ExplorerMatchRow {
   /** Un artefact de rejeu 2D existe pour ce match → la ligne porte un lien vers la
    *  page de rejeu. Absent/false = rien n'est rendu (jamais de lien vers un 404). */
   has_replay?: boolean
+  /** Le match s'ouvre en 3D (rejeu 2D et rejeu 3D prêt dans la scène 3D du bureau) : repère « 3D » de la colonne « Rejeu ». Absent hors bureau. */
+  has_replay_3d?: boolean
   /** 0=none, 1=domination, 2=humiliation, 3=remontada, 4=débandade, 5=contre-remontada. */
   dominance_flag?: number
+  /** Place du joueur au tableau des scores du match (1 = premier). Servie pour les lignes de la page lue ;
+   *  absente d'une ligne sans tableau final. Colonne « Placement ». */
+  lobby_rank?: number | null
+  /** Nombre de lignes du tableau des scores du match, bots compris. Dénominateur de la place. */
+  lobby_size?: number | null
+  /** Titre de fin de match du joueur, celui du badge de la page du match ; absent = aucun. */
+  final_role?: 'mvp' | 'lvp' | null
   /**
    * Indique qu'un coéquipier du joueur était un bot pendant le match.
    * Présent uniquement sur les best_matches de la page carrière (exclu côté
@@ -643,6 +680,15 @@ export interface ExplorerWeaponKill {
 }
 
 export type ExplorerMatchesQueryResponse = components['schemas']['ExplorerMatchesQueryResponse']
+
+/**
+ * Temps forts d'un périmètre de matchs (onglet « Temps forts » de Médias). La requête porte le même
+ * `filters` que l'Explorer (type complet de `FilterContextInput`), la réponse une ligne par moment avec les
+ * colonnes de son match au format de l'Explorer.
+ */
+export type HighlightsScopeQuery = Omit<components['schemas']['HighlightsScopeQuery'], 'filters'> & { filters?: FilterContextInput }
+export type HighlightsScopeResponse = components['schemas']['HighlightsScopeResponse']
+export type HighlightsScopeRow = components['schemas']['HighlightsScopeRow']
 
 // ─── Bandeau de briefing (mode Matchs) — alias des schémas auto-dérivés ────────
 export type ExplorerBriefing = components['schemas']['ExplorerBriefing']
@@ -791,6 +837,8 @@ export interface RecentMatchItem {
   /** Un artefact de rejeu 2D existe pour ce match : la tuile porte le lien vers la page
    *  de rejeu (résolu côté back en un listing de dossier par requête, cf. Explorer). */
   has_replay?: boolean
+  /** Le match s'ouvre en 3D (rejeu 2D et rejeu 3D prêt dans la scène 3D du bureau) : repère « 3D » de la tuile. Absent hors bureau. */
+  has_replay_3d?: boolean
   /** Le match est synchronisé mais l'analyse de son film n'est pas finie (frags assistés,
    *  citations ou rejeu 2D pas encore produits) : la tuile le dit au lieu d'afficher des trous.
    *  Règle serveur `analysis.IsAnalysisPending` (synchro < 24 h). Absent = faux. */
@@ -979,6 +1027,9 @@ export type RelationsMomentsResponse = components['schemas']['RelationsMomentsRe
 // ---------------------------------------------------------------------------
 
 export type TeammateOption = components['schemas']['TeammateOption']
+export type SquadOrientation = components['schemas']['SquadOrientation']
+export type SquadOrientationDimension = components['schemas']['SquadOrientationDimension']
+export type SquadOrientationMember = components['schemas']['SquadOrientationMember']
 export type SquadPageResponse = components['schemas']['SquadPageResponse']
 
 export interface RadarAxes {
@@ -1026,14 +1077,10 @@ export type SquadWeaponToolLine = components['schemas']['SquadWeaponToolLine']
  *  triées par total décroissant, « Non attribué » en dernier. Aucun plafond. */
 export type SquadWeaponTools = components['schemas']['SquadWeaponTools']
 
-/** Une ligne du comparatif « Précision par rôle » (Escouade) : précision + tirs par joueur,
- *  agrégés PAR RÔLE d'arme (precision/automatic/sniper/…). Shim du schéma OpenAPI (contrat
- *  fidèle : role + accuracy_by_player + shots_fired_by_player + total_shots_squad). */
-export type SquadWeaponAccuracyBar = components['schemas']['SquadWeaponAccuracyBar']
-
-/** Données du comparatif « Précision par rôle » multi-joueurs (barres groupées horizontales).
- *  Précision NATIVE Halo 5 ; absent sur Infinite (capability weapon_accuracy). */
-export type SquadWeaponAccuracy = components['schemas']['SquadWeaponAccuracy']
+/** Bloc « Précision » multi-joueurs de l'Escouade : une liste d'armes (« Toutes armes » d'abord) et un
+ *  bloc par joueur sur les matchs partagés. Absent pour un titre sans précision par arme. */
+export type SquadPrecision = components['schemas']['SquadPrecision']
+export type SquadPrecisionPlayer = components['schemas']['SquadPrecisionPlayer']
 
 /** Breakdown mécaniques natives Halo 5 par coéquipier (barres empilées, Escouade). */
 export type SquadKillMechanics = components['schemas']['SquadKillMechanics']
@@ -1066,20 +1113,8 @@ export type SquadMapHeatmapCell = components['schemas']['SquadMapHeatmapCell']
 
 export type SquadMapHeatmap = components['schemas']['SquadMapHeatmap']
 
-export type SquadImpactBadgeCount = components['schemas']['SquadImpactBadgeCount']
-
-export type SquadImpactPlayerSummary = components['schemas']['SquadImpactPlayerSummary']
-
-export type SquadImpactMatchHeader = components['schemas']['SquadImpactMatchHeader']
-
-export type SquadImpactCell = components['schemas']['SquadImpactCell']
-
-/** Données du scoreboard impact teammates.07. */
-export type SquadImpactMatrix = components['schemas']['SquadImpactMatrix']
-
-/** Points d'impact par soirée et par rôle (même barème que la matrice, calculé côté Go). */
-export type SquadImpactHistory = components['schemas']['SquadImpactHistory']
-export type SquadImpactEvening = components['schemas']['SquadImpactEvening']
+/** Impact des coéquipiers par session (une ligne par session, matrice dépliable, décompte de toutes les sessions). */
+export type SquadImpactSessions = components['schemas']['SquadImpactSessions']
 
 /**
  * Ligne du tableau historique escouade (teammates.11). Une ligne par match
@@ -1224,9 +1259,8 @@ export interface SynthesisPageResponse {
   // Répartition hiérarchique des frags v2 (sunburst classe→rôle) — title-agnostic.
   frag_distribution?: FragDistribution
 
-  // Précision par arme (Halo 5 natif) — toutes les armes tirées, accuracy 0..1.
-  // Omis pour les titres qui ne peuplent pas weapon_accuracy (Infinite).
-  weapon_accuracy?: SynthesisWeaponAccuracyEntry[]
+  // Bloc « Précision » : toutes armes, par arme, part des têtes. Omis pour un titre sans précision par arme.
+  precision?: PrecisionBlock
   // PLAN_COMBAT_PROFILE_WIRING Phase 1
   combat_profile?: CombatProfileBlock | null
   // KPI objectifs (cumul CTF/Zones/Oddball sur le scope) — omis pour un titre sans
@@ -1251,11 +1285,35 @@ export type WeaponExcludedFromRecords = components['schemas']['WeaponExcludedFro
 
 // Cumul des stats objectifs (CTF/Zones/Oddball) sur un scope — partagé Synthèse/Escouade.
 export type ObjectiveAggregate = components['schemas']['ObjectiveAggregate']
+// Éliminations liées à l'objectif par match à objectif, par période (Séries temporelles).
+export type ObjectiveKillsSeries = components['schemas']['ObjectiveKillsSeries']
+export type SquadFormesObjectiveKills = components['schemas']['SquadFormesObjectiveKills']
+export type ObjectiveKillsPeriodPoint = components['schemas']['ObjectiveKillsPeriodPoint']
 
 export type SynthesisWeaponKillEntry = components['schemas']['SynthesisWeaponKillEntry']
 
-// Précision par arme — accuracy en unité 0..1 (le composant multiplie par 100).
-export type SynthesisWeaponAccuracyEntry = components['schemas']['SynthesisWeaponAccuracyEntry']
+// Bloc « Précision » (toutes armes, par arme, part des têtes) servi par les pages Match, Sessions, Synthèse
+// et Escouade ; accuracy en unité 0..1 (le composant multiplie par 100).
+export type PrecisionBlock = components['schemas']['PrecisionBlock']
+export type PrecisionLine = components['schemas']['PrecisionLine']
+export type PrecisionHead = components['schemas']['PrecisionHead']
+// Touches par zone du corps de la cible d'une ligne du bloc (la tête est une zone).
+export type PrecisionZones = components['schemas']['PrecisionZones']
+export type PrecisionMatchRef = components['schemas']['PrecisionMatchRef']
+// Série de précision par match des Séries temporelles (liste d'armes + points de l'arme choisie).
+export type PrecisionSeries = components['schemas']['PrecisionSeries']
+export type PrecisionSeriesPoint = components['schemas']['PrecisionSeriesPoint']
+export type PrecisionSeriesWeapon = components['schemas']['PrecisionSeriesWeapon']
+// Carte « Précision par arme » de Tendances (vue Solo).
+export type TrendsWeaponPrecision = components['schemas']['TrendsWeaponPrecision']
+export type TrendsWeaponRow = components['schemas']['TrendsWeaponRow']
+export type TrendsWeaponCells = components['schemas']['TrendsWeaponCells']
+export type TrendsWeaponMonthCell = components['schemas']['TrendsWeaponMonthCell']
+export type TrendsWeaponHorizonCell = components['schemas']['TrendsWeaponHorizonCell']
+// Carte « Zones touchées » de Tendances (vue Solo, titre à zones) : six lignes de zone (bras réunis, jambes réunies), une arme à la fois.
+export type TrendsWeaponZones = components['schemas']['TrendsWeaponZones']
+export type TrendsZoneRow = components['schemas']['TrendsZoneRow']
+export type TrendsZonesWeapon = components['schemas']['TrendsZonesWeapon']
 
 // Portée par arme (frags ET morts) — le bloc entier, ses lignes, un côté, une arme sous
 // le seuil de publication, et le proxy d'entame. Re-exports du contrat OpenAPI : la forme
@@ -1318,6 +1376,8 @@ export interface NormalizedMediaItem {
   likers?: string[]
   /** Nombre total de personnes ayant liké */
   total_likers?: number
+  /** Origine du média : `replay_3d_clip` pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé. */
+  origin?: components['schemas']['MediaItem']['origin']
 }
 
 export interface MediaAvailableFilters {
@@ -1516,11 +1576,12 @@ export type MatchScoreboardObjective = components['schemas']['MatchScoreboardObj
 
 export type MatchRosterRow = components['schemas']['MatchRosterRow']
 
-export type MatchNemesisRow = components['schemas']['MatchNemesisRow']
-
 export type MatchEncounterRow = components['schemas']['MatchEncounterRow']
 
 export type MatchTeamTab = components['schemas']['MatchTeamTab']
+
+/** Rôles MVP et LVP au fil du match (onglet du tableau des scores) : statut, tranches, temps par joueur. */
+export type MatchRoleTimeline = components['schemas']['MatchRoleTimeline']
 
 /** Un media associe a un match — la forme REELLEMENT servie dans `media_tab.media_items`. */
 export type MatchAssociatedMedia = components['schemas']['MatchAssociatedMedia']
@@ -1588,6 +1649,12 @@ export type TimeseriesDistributionsTab = components['schemas']['TimeseriesDistri
 
 export interface TimeseriesQueryRequest {
   filters: FilterContextInput
+  /** Clé de l'arme dont la série de précision est servie (`weapon_id` de `precision_series.weapons`) ;
+   *  absente ou vide = « Toutes armes ». */
+  precision_weapon?: string
+  /** Clé du rôle (`precision_series.roles`) dont la série de précision est servie : somme par match des armes
+   *  de ce rôle. Avec `precision_weapon`, l'arme prime et le rôle est ignoré. */
+  precision_role?: string
 }
 
 /** RankDelta — delta de skill rating sur le scope. Miroir Go domain.RankDelta.
@@ -1625,6 +1692,9 @@ export type IntensityMatchRow = components['schemas']['IntensityMatchRow']
 export type SoloSessionPerfPoint = components['schemas']['SoloSessionPerfPoint']
 export type LeadSharePeriodPoint = components['schemas']['LeadSharePeriodPoint']
 export type SquadLeadSharePoint = components['schemas']['SquadLeadSharePoint']
+export type RolesOverTime = components['schemas']['RolesOverTime']
+export type RolePeriodPoint = components['schemas']['RolePeriodPoint']
+export type SquadMemberRoleTime = components['schemas']['SquadMemberRoleTime']
 
 /** Bloc avec granularité auto-adaptative + points. */
 export type SoloSessionPerfBlock = components['schemas']['SoloSessionPerfBlock']
@@ -1842,6 +1912,8 @@ export interface WatcherAuthStatus {
   error_code?: string
   gamertag?: string
   xuid?: string
+  /** Libellé de l'échec dans la langue de la requête, quand le serveur en donne un. */
+  message?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -1986,6 +2058,12 @@ export type PlayerConvergenceReport = components['schemas']['PlayerConvergenceRe
 export type ConvergenceTotalsSinceBoot = components['schemas']['ConvergenceTotalsSinceBoot']
 
 export type AdminConvergenceReport = components['schemas']['AdminConvergenceReport']
+
+/** Réponse GET /admin/monitoring/coach-tracking : entonnoir, découpage par mesure et règle d'atteignabilité. */
+export type CoachTracking = components['schemas']['CoachTracking']
+export type CoachFunnel = components['schemas']['CoachFunnel']
+export type CoachMeasureStat = components['schemas']['CoachMeasureStat']
+export type CoachReachFilter = components['schemas']['CoachReachFilter']
 
 // ─── Admin — Performance (agrégats expvar depuis le boot) ─────────────────────
 // Miroir de domain.AdminPerfStats (GET /admin/monitoring/perf).
@@ -2549,15 +2627,17 @@ export type ReplayDocument = components['schemas']['ReplayDocument'] &
 // calage a dû être retrouvé à la main sur des trajectoires de joueur.
 export type ReplayMapBackground = components['schemas']['MapBackground']
 export type ReplayMapBackgroundCalibration = components['schemas']['MapBackgroundCalibration']
-// Le PLAN DES MURS du fond : des arêtes monde [x1, y1, x2, y2] dans le repère du rejeu, absent des
-// cartes dont le plan n'a pas pu être extrait (Live Fire, deux cartes Forge).
-export type ReplayMapBackgroundPlan = components['schemas']['MapBackgroundPlan']
 
 // Les ZONES NOMMÉES (« callouts ») de la carte du match : polygones monde + libellés
 // FR/EN officiels, servies à part du document (résolution par carte au service, comme le
 // fond). Absentes = la carte n'en a pas (cas Forge, par construction) — pas un dégradé.
 export type ReplayMapCallouts = components['schemas']['MapCalloutsEntry']
 export type ReplayCalloutZone = components['schemas']['CalloutZone']
+
+// La PROBABILITÉ DE RÉAPPARITION de chaque mort du match (calque du rejeu) : zones nommées par
+// `volume_index` (celui de `ReplayCalloutZone`), un échantillon par seconde de compte à rebours.
+export type ReplaySpawnForecast = components['schemas']['SpawnForecast']
+export type ReplaySpawnForecastSample = components['schemas']['SpawnForecastSample']
 
 // Les OBJECTIFS STATIQUES du mode joué : zones (boîtes orientées, cylindres) et
 // marqueurs ponctuels (apparitions, livraisons, socles), joints par map_id au catalogue
@@ -2631,6 +2711,14 @@ export type TacticalEquipeALaMort = components['schemas']['TacticalEquipeALaMort
 export type TacticalSequence = components['schemas']['TacticalSequence']
 export type TacticalSequenceBody = components['schemas']['TacticalSequenceBody']
 
+// La lecture « RÉAPPARITIONS ADVERSES » (lot C) : où l'adversaire réapparaît quand l'équipe tient la zone
+// choisie, à côté de la répartition sans condition. Les raisons d'un état vide sont des codes stables : le
+// texte s'écrit côté web.
+export type TacticalReapparitionsAdverses = components['schemas']['TacticalReapparitionsAdverses']
+export type TacticalReapparitionsAdversesBody = components['schemas']['TacticalReapparitionsAdversesBody']
+export type TacticalRepartitionZones = components['schemas']['TacticalRepartitionZones']
+export type TacticalPartDeZone = components['schemas']['TacticalPartDeZone']
+
 // Le bloc COORDINATION du lot N1 (appui reçu), servi tel quel par Sessions et
 // les Séries temporelles. Alias stricts du contrat généré : un renommage
 // côté Go casse `tsc` ici plutôt que de se découvrir à l'exécution.
@@ -2660,6 +2748,8 @@ export interface TrendsQueryRequest {
   exact_composition?: boolean
   /** Langue des noms de médailles. */
   locale?: string
+  /** Clé de l'arme de la carte « Zones touchées » (champ `weapon_id` de la liste) ; vide = « Toutes armes ». */
+  zones_weapon?: string
 }
 
 export type TrendsPageResponse = components['schemas']['TrendsPageResponse']
@@ -2676,3 +2766,7 @@ export type TrendsWinLossRow = components['schemas']['TrendsWinLossRow']
 export type TrendsMedalsBlock = components['schemas']['TrendsMedalsBlock']
 export type TrendsMedalRow = components['schemas']['TrendsMedalRow']
 export type TrendsMixBucket = components['schemas']['TrendsMixBucket']
+
+// Profondeur d'historique choisie par le joueur sur un titre (tout, depuis une date, N derniers matchs).
+export type HistoryLimit = components['schemas']['HistoryLimit']
+export type TitleHistoryLimitResult = components['schemas']['TitleHistoryLimitOutputBody']

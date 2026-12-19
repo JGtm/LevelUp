@@ -13,6 +13,7 @@ import type { ColorPalette } from '@/stores/settingsDraftStore'
 
 import type { ChartSeries } from './ChartCard'
 import { heatmapRampTokens } from './heatmapColors'
+import { styledRowLabels } from './heatmapRowLabels'
 import {
   CHART_BG,
   escapeHtml,
@@ -21,7 +22,7 @@ import {
   getTooltipBase,
   type EChartsThemeColors,
 } from './_utils'
-import { tipNumber, tipNumberAuto } from './tipNumber'
+import { tipNumberAuto } from './tipNumber'
 
 
 /** Caractère affiché SUR une case vide (décision D3 : « un tiret »), au lieu de rien. */
@@ -62,7 +63,12 @@ export interface HeatmapCellPoint {
    */
   value: number | null
   detail?: Record<string, unknown>
+  /** Case d'ESPACEMENT : émise (les axes se déduisent des points) mais ni peinte, ni étiquetée, ni commentée. */
+  spacer?: boolean
 }
+
+/** Marque posée dans le `detail` du tuple d'une case d'espacement. */
+const SPACER_MARK = '__spacer'
 
 /**
  * Modes de rampe acceptes par ce wrapper — sous-ensemble de HeatmapRampMode.
@@ -102,10 +108,25 @@ export interface HeatmapAxisTuning {
   /** Écart entre les étiquettes X et le trait d'axe. */
   xLabelMargin?: number
   /**
+   * Texte écrit sous chaque colonne, à la place de sa catégorie. La catégorie reste
+   * l'IDENTITÉ de la colonne (unique, lue par l'infobulle) ; ce réglage ne change que ce qui
+   * s'affiche : une grille « jour et moment » identifie « Lun matin » mais n'écrit que « Matin ».
+   */
+  xLabelFormatter?: (category: string, index: number) => string
+  /**
    * Position du titre de l'axe Y. `'start'` le pose EN TÊTE d'axe : sur un axe inversé
    * dont les étiquettes sont des gamertags, `'middle'` tombe hors du canvas.
    */
   yNameLocation?: 'start' | 'middle'
+  /**
+   * Catégories de l'axe Y écrites en GRAS (la ligne de total d'un tableau d'armes, par exemple).
+   * Absent ou vide = étiquettes de l'axe inchangées, octet pour octet.
+   */
+  yLabelBold?: readonly string[]
+  /** Catégorie de l'axe Y choisie : en gras sur un fond teinté (ligne d'arme liée à une liste). */
+  yLabelSelected?: string
+  /** Étiquettes de l'axe Y cliquables (événement `click` de l'axe, lu par `onRowClick` du composant). */
+  yLabelClickable?: boolean
 }
 
 /**
@@ -248,12 +269,20 @@ function buildCellData(
   emptyCells: 'hatched' | 'hidden' | 'blank',
 ): HeatCellDatum[] {
   return dps.map((d) => {
+    if (d.spacer) {
+      return { value: [xs.indexOf(d.x), ys.indexOf(d.y), '-', { [SPACER_MARK]: true }], itemStyle: { color: 'transparent' } }
+    }
     const tuple: HeatCellTuple = [xs.indexOf(d.x), ys.indexOf(d.y), d.value ?? '-', d.detail]
     // Seul `hatched` donne une FORME a la case vide ; `hidden` et `blank` la laissent au
     // tuple nu, donc sans peinture propre.
     if (d.value != null || emptyCells !== 'hatched') return tuple
     return { value: tuple, itemStyle: emptyCellItemStyle(tc) }
   })
+}
+
+/** Vrai quand l'axe Y porte des lignes en gras ou une ligne choisie. */
+function rowLabelsStyled(tuning: HeatmapAxisTuning | undefined): boolean {
+  return (tuning?.yLabelBold?.length ?? 0) > 0 || tuning?.yLabelSelected != null
 }
 
 /** Ce que le visualMap doit savoir pour se construire, continu comme discret. */
@@ -362,14 +391,20 @@ export function buildHeatmap2DOption(
       ...getTooltipBase(tc),
       formatter: (params: { data: HeatCellDatum }) => {
         const [xi, yi, brut, detail] = heatCellTuple(params.data)
-        // Case vide : rien à dire, pas même « 0 ».
-        if (typeof brut !== 'number') return ''
+        if (detail?.[SPACER_MARK]) return ''
+        if (typeof brut !== 'number') {
+          // Case vide : rien à dire, pas même « 0 » — sauf quand l'appelant lui a posé un
+          // `detail` ET un formateur : lui seul sait dire POURQUOI la case est vide.
+          if (!formatTooltip || !detail) return ''
+          return formatTooltip({ x: xs[xi], y: ys[yi], value: null, detail })
+        }
         const v = brut
         if (formatTooltip) {
           return formatTooltip({ x: xs[xi], y: ys[yi], value: v, detail })
         }
-        const count = Number(detail?.count ?? 0)
-        return `${escapeHtml(ys[yi])} × ${escapeHtml(xs[xi])}<br/>Win Rate: <b>${tipNumber(v * 100, 1)} %</b><br/>Matchs: <b>${tipNumberAuto(count)}</b>`
+        // Sans formateur de l'appelant : la case et sa valeur brute, sans aucun mot, faute
+        // de savoir ce que la valeur mesure ni dans quelle langue la dire.
+        return `${escapeHtml(ys[yi])} × ${escapeHtml(xs[xi])}<br/><b>${tipNumberAuto(v)}</b>`
       },
     },
     xAxis: {
@@ -382,6 +417,7 @@ export function buildHeatmap2DOption(
         ...(axisTuning?.xLabelRotate != null ? { rotate: axisTuning.xLabelRotate } : {}),
         ...(axisTuning?.xLabelInterval != null ? { interval: axisTuning.xLabelInterval } : {}),
         ...(axisTuning?.xLabelMargin != null ? { margin: axisTuning.xLabelMargin } : {}),
+        ...(axisTuning?.xLabelFormatter ? { formatter: axisTuning.xLabelFormatter } : {}),
       },
       ...axisNameOpts(axisNames?.x, 28),
     },
@@ -391,6 +427,16 @@ export function buildHeatmap2DOption(
       data: ys,
       splitArea: { show: emptyCells === 'hatched' },
       ...axisNameOpts(axisNames?.y, 76, axisTuning?.yNameLocation),
+      ...(axisTuning?.yLabelClickable ? { triggerEvent: true } : {}),
+      ...(rowLabelsStyled(axisTuning)
+        ? {
+            axisLabel: styledRowLabels(axis.axisLabel, {
+              bold: axisTuning?.yLabelBold,
+              selected: axisTuning?.yLabelSelected,
+              selectedBackground: tc.splitAreaB,
+            }),
+          }
+        : {}),
       inverse: yAxisInverse,
     },
     visualMap: heatVisualMap({
@@ -429,10 +475,15 @@ export function buildHeatmap2DOption(
           show: showCellLabel,
           formatter: (params: { data: HeatCellDatum }) => {
             const [, , brut, detail] = heatCellTuple(params.data)
+            if (detail?.[SPACER_MARK]) return ''
             // Case vide : un tiret (décision D3) — un « 0 » se lirait comme une mesure. En
             // mode `hidden`, rien : la case n'a pas de forme, elle n'a pas d'étiquette.
             if (typeof brut !== 'number') return emptyCells === 'hatched' ? EMPTY_CELL_LABEL : ''
-            return tipNumberAuto(Number(detail?.count ?? 0))
+            // Un appelant qui a déjà formaté sa valeur (« 1,46/min ») la passe en texte : elle
+            // s'écrit telle quelle. Un nombre garde le format automatique.
+            const compte = detail?.count
+            if (typeof compte === 'string') return compte
+            return tipNumberAuto(Number(compte ?? 0))
           },
           // Encre de l'étiquette, fournie par l'appelant : lui seul sait quelle rampe il a
           // demandée, donc quelle encre s'y lit. Une CHAÎNE, jamais une fonction — un

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/sync/historystate"
 	"levelup/go-api/internal/sync/syncmeta"
 )
@@ -161,7 +162,7 @@ func TestMarkComplete_EffaceLeMarquePage(t *testing.T) {
 	ctx := context.Background()
 	historystate.SaveCursor(ctx, db, historystate.Cursor{Offset: 1200, LastMatchID: "m-1200"})
 
-	if !historystate.MarkComplete(ctx, db, "J900004") {
+	if !historystate.MarkComplete(ctx, db, "J900004", domain.HistoryLimit{}) {
 		t.Fatal("MarkComplete doit rendre vrai")
 	}
 	if _, ok := historystate.LoadCursor(ctx, db); ok {
@@ -272,7 +273,7 @@ func TestClearCursor_EtMarkComplete_EffacentLesEchecs(t *testing.T) {
 	ctx := context.Background()
 	for name, clear := range map[string]func(db *sql.DB){
 		"ClearCursor":  func(db *sql.DB) { historystate.ClearCursor(ctx, db) },
-		"MarkComplete": func(db *sql.DB) { historystate.MarkComplete(ctx, db, "alice") },
+		"MarkComplete": func(db *sql.DB) { historystate.MarkComplete(ctx, db, "alice", domain.HistoryLimit{}) },
 	} {
 		db := openMemDB(t, true)
 		historystate.SaveCursor(ctx, db, historystate.Cursor{Offset: 5, LastMatchID: "m"})

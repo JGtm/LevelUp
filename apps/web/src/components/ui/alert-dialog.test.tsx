@@ -126,7 +126,67 @@ describe('AlertDialog', () => {
     )
     const dialog = screen.getByRole('alertdialog')
     expect(dialog).toHaveAttribute('aria-modal', 'true')
-    expect(dialog).toHaveAttribute('aria-labelledby', 'alert-dialog-title')
-    expect(dialog).toHaveAttribute('aria-describedby', 'alert-dialog-description')
+    expect(dialog.getAttribute('aria-labelledby')).toBeTruthy()
+    expect(dialog.getAttribute('aria-describedby')).toBeTruthy()
+  })
+})
+
+describe('AlertDialog — portail et identifiants par instance', () => {
+  const props = {
+    onOpenChange: () => {},
+    confirmLabel: 'OK',
+    cancelLabel: 'Annuler',
+    onConfirm: () => {},
+  }
+
+  it('deux dialogues montés ensemble n’ont aucun identifiant commun', () => {
+    render(
+      <>
+        <AlertDialog open title="Premier" description="Texte un" {...props} />
+        <AlertDialog open title="Second" description="Texte deux" {...props} />
+      </>,
+    )
+    const ids = Array.from(document.querySelectorAll('[id]')).map((el) => el.id)
+    expect(ids.length).toBeGreaterThanOrEqual(4)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('chaque dialogue se nomme et se décrit par SON titre et SA description', () => {
+    render(
+      <>
+        <AlertDialog open title="Premier" description="Texte un" {...props} />
+        <AlertDialog open title="Second" description="Texte deux" {...props} />
+      </>,
+    )
+    expect(screen.getByRole('alertdialog', { name: 'Premier' })).toHaveAccessibleDescription('Texte un')
+    expect(screen.getByRole('alertdialog', { name: 'Second' })).toHaveAccessibleDescription('Texte deux')
+  })
+
+  it('se rend dans le corps du document, hors de l’ancêtre qui le monte (inert, transformé ou masqué)', () => {
+    const { container } = render(
+      <div inert data-testid="ancetre">
+        <AlertDialog open title="t" description="d" {...props} />
+      </div>,
+    )
+    const dialogue = screen.getByRole('alertdialog', { hidden: true })
+    expect(container.contains(dialogue)).toBe(false)
+    expect(dialogue.parentElement).toBe(document.body)
+  })
+
+  it('hideConfirm : seul le bouton d\'annulation reste', () => {
+    render(
+      <AlertDialog
+        open
+        onOpenChange={() => {}}
+        title="t"
+        description="d"
+        confirmLabel="Confirmer"
+        cancelLabel="Annuler"
+        hideConfirm
+        onConfirm={() => {}}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Confirmer' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument()
   })
 })

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sort"
+	"strconv"
 	"time"
 
 	"levelup/go-api/internal/domain"
@@ -100,7 +101,11 @@ func (s *HistorySyncService) titleStatus(ctx context.Context, loc i18n.Locale, p
 	if !p.SyncEnabled {
 		state = domain.HistoryStatePaused
 	}
-	st.State, st.StateLabel = state, stateLabel(loc, state)
+	st.Limit, st.LimitLabel = p.HistoryLimit, limitLabel(loc, p.HistoryLimit)
+	if st.Limit.Kind == "" {
+		st.Limit.Kind = domain.HistoryLimitAll // le contrat ne sert jamais un genre vide
+	}
+	st.State, st.StateLabel = state, stateLabel(loc, state, st.Limit)
 	st.FilmsPending = s.activity.FilmsPending(slug)
 
 	if pass, ok := s.activity.LastPass(slug, p.Gamertag); ok {
@@ -114,10 +119,18 @@ func (s *HistorySyncService) titleStatus(ctx context.Context, loc i18n.Locale, p
 	return st
 }
 
-// stateLabel rend le libellé d'un état de l'historique dans la langue demandée (catalogue sync.toml).
-func stateLabel(loc i18n.Locale, state string) string {
+// stateLabel rend le libellé d'un état de l'historique dans la langue demandée (catalogue sync.toml). Un
+// historique complet sous une limite choisie le dit : « Historique complet depuis le … » ou « … : N derniers
+// matchs ».
+func stateLabel(loc i18n.Locale, state string, limit domain.HistoryLimit) string {
 	switch state {
 	case domain.HistoryStateComplete:
+		switch limit.Kind {
+		case domain.HistoryLimitSince:
+			return i18n.Msg(loc, "sync.history.state.complete_since", i18n.Params{"date": limitDay(loc, limit.Since)})
+		case domain.HistoryLimitLast:
+			return i18n.Msg(loc, "sync.history.state.complete_last", i18n.Params{"n": limit.Matches})
+		}
 		return i18n.Msg(loc, "sync.history.state.complete", nil)
 	case domain.HistoryStateCatchingUp:
 		return i18n.Msg(loc, "sync.history.state.catching_up", nil)
@@ -140,4 +153,30 @@ func passLabel(loc i18n.Locale, status port.SyncPassStatus) string {
 	default:
 		return i18n.Msg(loc, "sync.history.pass.skipped", nil)
 	}
+}
+
+// limitLabel rend le libellé de la limite d'historique dans la langue demandée.
+func limitLabel(loc i18n.Locale, limit domain.HistoryLimit) string {
+	switch limit.Kind {
+	case domain.HistoryLimitSince:
+		return i18n.Msg(loc, "sync.history.limit.since", i18n.Params{"date": limitDay(loc, limit.Since)})
+	case domain.HistoryLimitLast:
+		return i18n.Msg(loc, "sync.history.limit.last", i18n.Params{"n": limit.Matches})
+	default:
+		return i18n.Msg(loc, "sync.history.limit.all", nil)
+	}
+}
+
+// limitDay écrit le jour d'une limite « depuis le » (AAAA-MM-JJ) dans la langue demandée ; une date
+// illisible est rendue telle quelle (la limite a été validée à l'écriture).
+func limitDay(loc i18n.Locale, day string) string {
+	d, err := time.Parse("2006-01-02", day)
+	if err != nil {
+		return day
+	}
+	return i18n.Msg(loc, "format.date_day", i18n.Params{
+		"day":  d.Day(),
+		"mon":  i18n.Msg(loc, "format.month_short."+strconv.Itoa(int(d.Month())), nil),
+		"year": d.Year(),
+	})
 }

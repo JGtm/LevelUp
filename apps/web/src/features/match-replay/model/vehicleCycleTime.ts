@@ -13,7 +13,7 @@
  *
  * L'APPARIEMENT EMPLACEMENT -> VIES SE REFAIT ICI, ET IL DOIT : le document publie l'amas (son
  * barycentre) et les vies (leur naissance), jamais le lien entre les deux. Il se retrouve à la
- * MAILLE DE LA MESURE (`VEHICLE_CYCLE_CLUSTER_M`, la constante du producteur Go), et une vie
+ * MAILLE DE LA MESURE (`VEHICLE_CYCLE_CLUSTER_WU`, la constante du producteur Go), et une vie
  * SANS naissance située n'entre dans aucun emplacement — lui en inventer un ferait naître un
  * compte à rebours entre deux endroits différents.
  *
@@ -36,14 +36,14 @@ import { respawnAt, type Respawn } from './respawnCountdown'
 import { vehicleVisibleAt } from './vehiclesLayer'
 
 /**
- * Rayon d'agglomération des naissances en UN emplacement, en mètres.
+ * Rayon d'agglomération des naissances en UN emplacement, en unités du jeu.
  *
  * C'EST LA CONSTANTE DU PRODUCTEUR, RECOPIÉE ICI PARCE QUE LE DOCUMENT NE LA PUBLIE PAS —
  * `vehicleCycleClusterM` de `film/replay/vehicle_cycles.go`. Un garde-rail la relit dans le
  * fichier Go (`vehicleCycleTime.test.ts`) : deux mailles différentes apparieraient des vies à
  * des emplacements voisins, et le décalage serait invisible à l'écran.
  */
-export const VEHICLE_CYCLE_CLUSTER_M = 2.0
+export const VEHICLE_CYCLE_CLUSTER_WU = 2.0
 
 /** La valeur de `VehicleTrack.end` qui vaut une fin DATÉE — la seule (cf. l'en-tête). */
 const VEHICLE_END_DESTROYED = 'destroyed'
@@ -61,7 +61,7 @@ export function vehicleCycleLives(
   cycle: VehicleCycle,
   tracks: readonly ReplayVehicleTrackReady[],
 ): ReplayVehicleTrackReady[] {
-  const r2 = VEHICLE_CYCLE_CLUSTER_M * VEHICLE_CYCLE_CLUSTER_M
+  const r2 = VEHICLE_CYCLE_CLUSTER_WU * VEHICLE_CYCLE_CLUSTER_WU
   const out = tracks.filter((t) => {
     if (!t.spawn) return false
     return (t.spawn.x - cycle.x) ** 2 + (t.spawn.y - cycle.y) ** 2 <= r2

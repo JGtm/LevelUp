@@ -51,15 +51,19 @@ trimestrielle** : quand un trimestre est clos, déplacer ses entrées vers
 `.ai/archive/thought_log_<AAAA>-Q<N>.md` — le journal actif ne garde que le
 trimestre courant + le précédent.
 
-**Skills agent** (`.claude/skills/*/SKILL.md`) — invoquer le skill AVANT d'agir dans son domaine :
+**Skills agent** — invoquer le skill AVANT d'agir dans son domaine. Les cinq skills de méthode
+sont généraux et vivent sur le compte claude.ai de l'utilisateur, communs à tous les projets
+(synchronisés, invoqués sous le nom `anthropic-skills:<nom>`) ;
+leur complément LevelUp vit ici (`.claude/skills/levelup-*`) et se lit avec eux. Les autres skills
+sont propres à LevelUp (`.claude/skills/*/SKILL.md`).
 
-| Skill | Quand |
-|---|---|
-| `plan-execution` | Dès qu'on exécute un plan multi-étapes (OBLIGATOIRE — anti-partiel, anti-report) |
-| `plan-review` | Avant de finaliser un plan d'implémentation |
-| `adversarial-review` | Faire relire un diff par un contexte frais avant merge (lots à risque : persist/sync, auth, algo) |
-| `adversarial-audit` | Auditer du code existant hors diff (périmètre × axe, registre daté, ne corrige pas) |
-| `delivery-checklist` | Avant tout commit / PR / « c'est livré » |
+| Skill | Complément LevelUp | Quand |
+|---|---|---|
+| `plan-execution` | `levelup-plan` | Dès qu'on exécute un plan multi-étapes (OBLIGATOIRE — anti-partiel, anti-report) |
+| `plan-review` | `levelup-plan` | Avant de finaliser un plan d'implémentation |
+| `adversarial-review` | `levelup-revue` | Faire relire un diff par un contexte frais avant merge (en fin de jalon ; par lot si persist/sync, auth, algo) |
+| `adversarial-audit` | `levelup-revue` | Auditer du code existant hors diff (périmètre × axe, registre daté, ne corrige pas) |
+| `delivery-checklist` | `levelup-livraison` | Avant tout commit / PR / « c'est livré » |
 | `arch-rules` | Code Go (couches, ports, multi-titre, logging) |
 | `canonical-types` | Types inter-titres (`internal/games/canonical/`) |
 | `db-schema` | Requêtes / schéma DuckDB |
@@ -96,10 +100,12 @@ Tous les chemins passent par `PathResolver` (`internal/domain/title/registry.go`
 | Matchs partagés (tous joueurs) | `data/titles/{slug}/warehouse/shared_matches_v2.duckdb` |
 | Référentiels (modes, armes, rangs) | `data/titles/{slug}/warehouse/metadata.duckdb` |
 | Stats PvE Firefight | `data/titles/halo_infinite/warehouse/shared_pve.duckdb` |
-| Social (followers, activité) | `data/titles/{slug}/warehouse/shared_social.duckdb` |
+| Social (médias, likes, favoris, notifications, records, escouades, prestige) | `data/titles/{slug}/warehouse/shared_social.duckdb` |
 | Enrichissements joueur | `data/titles/{slug}/players/{gamertag}/stats.duckdb` |
 | Aliases Xbox globaux | `data/global/xbox_aliases.duckdb` |
 | Archive des films (chunks zstd-3/brut/zlib + manifestes) | `PathResolver.FilmArchiveDir()` : `film_chunks/{short8}/` et `film_manifests/` (réglage `film_archive_dir`, défaut `data/cache`) ; recompression et déplacement = commandes de l'utilisateur (`levelup film recompress`, `film archive-move`), jamais automatiques |
+| Rejeux 2D générés | `PathResolver.ReplayArtifactsDir(slug)` : `data/cache/replays/{slug}/` par défaut ; avec le réglage `replay_artifacts_dir` (dossier partagé entre serveurs), `<dossier>/{slug}/couches-<empreinte>/` (empreinte des révisions de couches du décodeur, `internal/replayshare`) ; nettoyage des anciennes empreintes = commande de l'utilisateur (`levelup replay prune`, simulation par défaut), jamais automatique |
+| Images « Vue 3D » des cartes, libellé « Satellite » (image rendue par la scène + copie du calage ; calage différent de celui du fond = image absente, ADR 0051) | Publiées : `data/titles/{slug}/reference/map_backgrounds/<cle>.vue3d.webp`, déclarées par le champ `vue3d` du sidecar, versées par `mapfond-build --vue3d-seul --vue3d-depuis` ; locales (bureau seulement, lues si rien n'est publié) : `PathResolver.MapVue3DDir(slug)` = `data/titles/{slug}/map_vue3d/` |
 | Tokens auth (source unique) | `data/auth/watcher_tokens/{xuid}.json` |
 | Comptes utilisateurs (rôle, mot de passe, xuid lié) | `data/auth/users.json` |
 | Groupes / escouades | `data/auth/groups.json` |
@@ -261,8 +267,10 @@ cd apps/go-api && go test -tags=integration ./...    # inclut les tests persist 
 make go-api-test-gamefiles  # corpus cartes (paquet himap de la brique images de carte, par chemin d import) + internal/gamefilescorpus (tag `gamefiles`, EXIGE Halo installe, ~6 min)
 make go-api-lint            # golangci-lint
 make desktop-test           # coquille Rust (apps/desktop) : cargo test contre le faux serveur Go, clippy, fmt
-make gate-push              # filet local avant merge vers main (~25 min) : ratchet lint Go + typecheck/lint web + baseline de tests (voies briques et DuckDB en parallèle ; GOWORK=off) ; la CI reste le gate d'autorité
-powershell -File scripts/disk-hygiene.ps1                  # disque : simulation (caches Go dédiés, dossiers de session, C:\t) ; -Apply supprime
+make desktop-installer-quick # installeur de test (moteur seul, zlib, jamais livré) ; affiche la commande pour l'installer par-dessus l'existant
+make desktop-refresh        # remplace serveur + front de l'application INSTALLÉE sans installeur (application fermée ; -InstallDir pour une copie)
+make gate-push              # filet local avant merge vers main UNIQUEMENT, jamais avant une fusion dans la release (~40 min) : ratchet lint Go + typecheck/lint web + baseline de tests (voies briques et DuckDB en parallèle ; GOWORK=off) ; la CI reste le gate d'autorité
+powershell -File scripts/disk-hygiene.ps1                  # disque : simulation (caches Go dédiés, dossiers de session, C:\t ; jamais un dossier qui contient un dépôt ou worktree git) ; -Apply supprime
 powershell -File scripts/disk-hygiene.ps1 -Lot <lot> -Apply # clôture de lot : supprime go-build-<lot> / golangci-<lot> (convention : skill plan-execution §5)
 
 # Briques (dépôts dédiés ; détail : docs/COMMANDS.md § « Développer une brique »)
@@ -278,7 +286,8 @@ make generate-types         # openapi.yaml -> apps/web/src/lib/api/generated.ts
 make dev                    # go-api (air) + vite
 # Redémarrage du serveur air local : Start-Process détaché, puis vérifier le port 8000
 
-# Requêtes DuckDB ad hoc (pas de Python)
+# Requêtes DuckDB ad hoc (pas de Python). CLI duckdb en version 1.5.6, la même que la
+# bibliothèque embarquée par le serveur ; une CLI plus récente ne doit jamais ouvrir une base en écriture.
 duckdb data/titles/halo_infinite/warehouse/metadata.duckdb "SELECT ..."
 go run apps/go-api/cmd/inspect_bp/main.go            # outil Go (CGO : gcc msys64)
 
@@ -354,6 +363,16 @@ Référence complète des commandes : `docs/COMMANDS.md`. Déploiement : `docs/R
     pourquoi) ; l'histoire (mesures datées, lots, comptes du jour) va dans l'ADR, la chronique
     ou le journal. S'applique au code neuf et à toute affirmation fausse rencontrée, pas de
     réécriture de masse. Détail : skill `arch-rules`.
+18. **Une donnée que LevelUp calcule et sert, ou persiste, a un lecteur.** Un champ de réponse
+    d'API ou d'un fichier dérivé produit par LevelUp a un lecteur de production. Les champs du
+    document de rejeu produits par le décodeur n'entrent pas dans cette règle : le décodeur est un
+    projet public, un champ que LevelUp ne lit pas y est légitime.
+19. **Décodeur : une montée par version de LevelUp.** La régénération du parc des rejeux se
+    lance une fois, à la publication de la version, pas à chaque montée intermédiaire. Avec un dossier partagé
+    (`replay_artifacts_dir`), les rejeux se rangent par empreinte des couches du décodeur : cette régénération unique
+    sert tous les serveurs qui partagent le dossier, et les autres empreintes se retirent par `levelup replay prune`
+    (geste de l'utilisateur, simulation par défaut ; une empreinte plus récente que celle du serveur n'est supprimée
+    qu'avec `--include-newer`).
 
 ## Diagnostic de revue de code — anti-patterns interdits
 
@@ -426,8 +445,8 @@ git commit -m "refactor(phase2): ..."
   2 ratchets) · `0034` **décodeur de film** (profil immuable par build ; cinq couches
   `source`→`profile`→`grammar`→`facts`→`replay`, les quatre premières sous `internal/` du dépôt du décodeur (`halo-infinite-film-decoder`),
   fermées par le compilateur ; hors du module du décodeur, on passe par sa façade `decfilm`, dont la
-  surface est tenue par `archlint/film_facade_surface_test.go` (186 symboles et 277
-  identifiants `replay.X` hors du décodeur au 2026-09-30 ; réduction non retenue, V25) ;
+  surface est tenue par `archlint/film_facade_surface_test.go` (les plafonds de symboles et
+  d'identifiants `replay.X` se lisent dans ce test ; réduction non retenue, V25) ;
   porte unique aux octets ; build inconnu = erreur typée + film mis de côté + compteur ; une
   révision par couche, empreinte insensible aux commentaires ; faits PERSISTÉS, la
   publication rejoue depuis eux quand ils sont frais ; équipe = le film seul ; replis
@@ -470,7 +489,7 @@ git commit -m "refactor(phase2): ..."
   précise 0023) ·
   `0043` **publication des briques** (quatre modules publiables, `halo-infinite-files-reader`, `halo-infinite-map-images`,
   `halo-infinite-film-decoder` et `halo-api` (`github.com/JGtm/<dépôt>`), d'abord depuis le dépôt unique (`libs/`), depuis la bascule du
-  2026-11-12 depuis leurs seuls dépôts dédiés, que LevelUp exige à `v1.0.1` (`halo-api` retire `v0.1.0` et `v1.0.0`) ; une nouvelle version = un tag sur le dépôt dédié, posé par l'utilisateur seul,
+  2026-11-12 depuis leurs seuls dépôts dédiés, que LevelUp exige aux versions de `apps/go-api/go.mod` (`halo-api` retire `v0.1.0` et `v1.0.0`) ; une nouvelle version = un tag sur le dépôt dédié, posé par l'utilisateur seul,
   puis une montée du `require` dans `apps/go-api/go.mod` ; pseudo-version permise sur une branche de travail, tag obligatoire avant `main` (amendement du 2026-11-13 : premier usage, ADR 0048) ;
   `v1.0.0` depuis le 2026-11-09 (promesse de compatibilité semver, changement cassant = `/v2`), un numéro par module ; un README modèle unique par brique, exemple compilé
   par `example_test.go` ; licences : `gamefiles` GPL-3.0 à cause de `ooz`, `himap`, `film` et `haloapi` AGPL-3.0 ;
@@ -497,10 +516,55 @@ git commit -m "refactor(phase2): ..."
   changement de nombre : la révision se change alors à la main ; échec partiel = pas de révision rangée) ·
   `0048` **fonds de carte tenus par le maillage de navigation** (même décodeur pour le natif, module `any`, et le Forge,
   `navmesh.blob` ; le fond riche reste la base, le maillage cadre par rognage et arbitre par la référence de sol ; plan des
-  murs = vecteur `plan` du sidecar, jamais une seconde image ; orientation par quarts de tour horaires dans la projection
+  murs sous deux formes tirées du même maillage : l'image `<clé>.plan.webp`, fond « Plan » et défaut, et le vecteur `plan`
+  du sidecar, que le serveur ne sert plus depuis le 2026-12-06 faute de lecteur (chaque fond ne garde que ce qui lui est propre) ; orientation par quarts de tour horaires dans la projection
   unique, par carte, partagée par le rejeu, la Tactique et « Occupation du terrain » ; carte sans maillage = dégradation
   nommée, chaîne historique, pas de plan ; maillage secondaire ignoré et compté ; `-plan-seul` ajoute le plan sans recuire ;
-  `internal/mapfondsidecar` seul lecteur et écrivain du sidecar complet).
+  `internal/mapfondsidecar` seul lecteur et écrivain du sidecar complet) ·
+  `0049` **fond Relief et coupe par étage** (troisième fond de carte, le Plan restant le défaut : hauteur du dessus par
+  pixel, drapeaux, étages, sols du maillage et traits calculés UNE fois à la cuisson par la brique
+  `halo-infinite-map-images` v1.4.0, teintés, ombrés, coupés et dessinés par le navigateur dans un Web Worker ; fichiers
+  `<clé>.relief.webp` et `<clé>.relief.json.gz`, JAMAIS `.json`, que l'index des fonds du décodeur prendrait pour un
+  sidecar ; `mapfond-build --relief-seul` projette dans le calage PUBLIÉ du sidecar et n'y ajoute que `reliefImage` et
+  `reliefData` ; dessus relevé au sol praticable du maillage, sol sans géométrie tiré du maillage ; coupe par étage dans
+  les trois vues 2D, avec suivi de l'étage du joueur ouvert dans le rejeu ; relief périmé (calage différent) = relief
+  absent, repli sur le Plan ; une teinte par palette d'accessibilité ; cerne deux tons des marqueurs ; étages en rangs,
+  unités du jeu d'environ 3 m ; lumière en haut à gauche de l'écran ; maillage de Live Fire lu dans le module partagé,
+  frontière et eau partagées non appliquées ; crédit OpenSpartan Cartographer, Den, MIT ; amende 0048 D-3, D-4, D-5 et
+  D-8) ·
+  `0050` **coup d'envoi du match : une résolution, une écriture** (`timeline.ResolveKickoff` seul point de décision,
+  ordre fixe `film` (coup d'envoi publié par le rejeu, tel quel) > `api` (estimation par les arrivées, un appel) > inconnu ;
+  source rangée dans `match_registry.real_start_source` ; temps de jeu recalculé sur ce coup d'envoi ; hors des insertions
+  de la synchronisation, seul `persist.KickoffPersister` écrit coup d'envoi, source et temps de jeu (garde-rail
+  `archlint/kickoff_write_guard_test.go`) ; rattrapage unique `sync/kickoff.Backfill`, au démarrage quand la révision
+  `kickoff_revision` du `sync_meta` partagé diffère de `timeline.KickoffRev` (avant le rejeu des notes) ou par
+  `levelup backfill-kickoff [--dry-run]` ; `t0_quality` et `film_match_start_ms` sans écrivain ni lecteur, restées en base) ·
+  `0051` **intégration du rejeu 3D** (la scène du contributeur, module `github.com/llampwall/infinite-theater-3d`, exigée par
+  `replace` vers le fork public PERMANENT `JGtm/installation-08` (« Hindsight ») à un tag de sa branche `integration/hindsight`
+  (D-22 : on fusionne SES versions chez nous, jamais l'inverse ; outil de veille et test de contrat dans le fork) ; ce n'est pas une brique de l'ADR 0043 ; compilée seulement avec l'étiquette `-tags=scene3d`, posée
+  par les builds du serveur de bureau, jamais par le serveur hébergé, bouchon `ErrUnavailable` sans elle ; `internal/scene3d`
+  seul paquet qui l'importe, fichiers étiquetés, tenu par `archlint.TestSceneImporteSeulementParSonAdaptateur` à liste vide ;
+  première lecture du jeu par le serveur en production, chemin tiré du réglage et jamais de l'environnement ; dossier des
+  fichiers 3D choisi par le joueur ; `IT3D_EKUR_DIR` lue par la scène seule ; crédit du contributeur, clause 7(b) ;
+  amendement du 2026-11-30 : onglet Tâches `/admin/tasks` (routes `desktop/replay-3d/jobs/*`), dossier 3D commun à deux serveurs
+  (présence et dernière ouverture sous `.verrous/`, verrous de construction tenus par la scène sous `<data>/locks` depuis le 2026-12-10, file et index sous `<Data>/replay3d-state/`, tampon de format jamais
+  descendu, dernière ouverture commune `levelup-opened/`, commande `levelup replay3d move`); amendement du 2026-12-08 : images « Vue 3D » publiées avec les fonds, libellé « Satellite » ; amendement du 2026-12-10 : la scène est appelée dans le serveur de bureau (`internal/hostserver` du fork), décodeur publié sans copie, réseau = client HTTP + identifiants prêtés par LevelUp avec la garde `netguard` dans le `Transport`, verrous et révision de cache à la scène, `ErrGameNotFound` typé) ·
+  `0052` **temps forts : détection et clips** (détecteur pur `analysis/highlights`, un fichier par match à côté de l'artefact
+  de rejeu, aucune écriture en base ; signaux à poids en quatre paliers, regroupement des actes par valeur, fusion des moments
+  proches, 5 moments par joueur sans remplissage ; score non fiable = aucune lecture de score ; `highlights.Revision` rangée
+  dans le fichier, rattrapage au démarrage ; fenêtre de clip de 8 à 20 s ; file des clips d'un rendu à la fois, groupée par
+  match, clip = média de la bibliothèque (ADR 0046) ; supprimer un clip écarte son moment par un vote « nul » append-only,
+  rendu à la liste si un clip vivant le porte ; capacité `RenderClips` du bureau seul, aucune route de clips en démo ; limites
+  nommées : bombe, crâne, véhicules, table des médailles sans empreinte ; idée venue de csstat, créditée) ·
+  `0053` **Ascension : profil par dimensions, coach à cibles atteignables, objectifs d'escouade** (six dimensions de mesures
+  de `analysis/playerdims`, chacune classée par son rang en pourcentage parmi les joueurs humains des mêmes matchs,
+  calculé à la lecture, aucune table ; fenêtres 30 j / 90 j / saison / 12 mois, 30 matchs au moins sinon élargie à 50 ;
+  mesure nouvelle servie seulement avec un verdict de validité favorable, `levelup ascension-validity` sur une copie ;
+  une suggestion du coach n'est émise que si sa cible a été atteinte 3 à 12 fois sur les 20 dernières unités, cibles
+  « au moins » seulement ; objectif d'escouade réussi quand tous les INSCRITS ont atteint la cible, crédité une seule fois
+  par membre, portée des cumulatifs jugée par session commune, évaluation qui écrit après la synchronisation d'un membre,
+  lecture sans écriture ; bonus de série crédité dans un événement `streak` séparé ; Parcours = union en lecture seule ;
+  `progression/profile` et `GET .../profile` supprimés ; amende 0014, 0015, 0020).
 
 READMEs catalogues : `apps/go-api/internal/analysis/{temporal,breakdown,narrative}/README.md`,
 `apps/web/src/components/charts/README.md` (wrappers ECharts).

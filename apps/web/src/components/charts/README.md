@@ -19,7 +19,6 @@ ADR : `docs/adr/0001-charts-stack-echarts.md`. Live sandbox : `/lab/charts`.
 | 9 | `<OutcomeSequenceTape>` | RLE narrative band of recent outcomes | HomePage, MatchHistoryPage, SquadV2Page |
 | 10 | `<TimeseriesKdaBars>` (page-specific) | Bars K + bars D + line K/D ratio (dual yAxis) | TimeseriesPage summary |
 | 11 | `<FirstBloodLanes>` | One lane per player: first-kill / first-death timing clouds + median advance window | Squad "Dynamique" tab, Timeseries "Progression" tab, Session chart stack |
-| 12 | `<WeaponAccuracyChart>` | Per-weapon accuracy bars, coloured by weapon class, hover linked to the frag sunburst | Synthesis, Timeseries "Résumé" tab, Sessions (Halo 5 accuracy card) |
 
 > The chart library is only imported inside this folder (`chartsImportBoundary.guard.test.ts`): option builders elsewhere type their result with `ChartOption` from `chartOption.ts`, and a test that needs the real render uses `svgRender.testutil.ts`.
 
@@ -102,7 +101,7 @@ Single-series 2D grid from `ChartSeries<HeatmapCellPoint>[]` (`{ x, y, value, de
 
 The option builder lives next door in `heatmap2DOption.ts` (the component file was over the 500-line threshold); `Heatmap2DChart.tsx` re-exports `buildHeatmap2DOption` and the types, so importers are unchanged.
 
-Props : `paletteMode: 'sequential' | 'divergent' | 'frequency'`, `valueRange?: [min, max]`, `saturationCap?`, `formatTooltip?`, `cellLabelColor?`, `showCellLabel?`, `showVisualMap?`, `visualMapPieces?` (discrete tiers instead of a continuous ramp), `visualMapOrient/Formatter/Text?`, `yAxisInverse?`, `axisNames?`, `axisTuning?` (x-label rotation/interval/margin, y-name at axis head), `gridOverride?`, `emptyCells?: 'hatched' | 'hidden' | 'blank'`, `legend?` (DOM legend replacing the empty-cell one).
+Props : `paletteMode: 'sequential' | 'divergent' | 'frequency'`, `valueRange?: [min, max]`, `saturationCap?`, `formatTooltip?`, `cellLabelColor?`, `showCellLabel?`, `showVisualMap?`, `visualMapPieces?` (discrete tiers instead of a continuous ramp), `visualMapOrient/Formatter/Text?`, `yAxisInverse?`, `axisNames?`, `axisTuning?` (x-label rotation/interval/margin/formatter, y-name at axis head), `gridOverride?`, `emptyCells?: 'hatched' | 'hidden' | 'blank'`, `legend?` (DOM legend replacing the empty-cell one).
 
 ### `<RadarChart>`
 
@@ -159,6 +158,14 @@ import { Sparkline } from '@/components/charts/Sparkline'
 Props : `values: number[]`, `token?: SemanticToken` (default `info`), `width?` (default 96), `height?` (default 24), `ariaLabel?`. Returns `null` for an empty series.
 
 Geometry lives in `sparklineGeometry.ts` (`sparklinePoints` / `lastPoint`) — pure functions, no DOM, unit-tested in `sparklineGeometry.test.ts` (no canvas mock required). Consumers : `features/admin/convergence/PostSyncMatrix`, `features/admin/sync/SyncCycleHistory`, `features/explorer` briefing tile (win-rate trend). **Not** to be confused with `OutcomeSparkline` in `features/palmares/PalmaresRelationsPage` (a categorical W/L outcome band, a different pattern).
+
+### `<RoleTimelineGrid>` (DOM/CSS, non-ECharts)
+
+One row per player, one cell per match slice coloured by the role held at the end of the slice (`ROLE_TOKENS` from `lib/charts/roles/model`: MVP, neither, LVP), Start / Middle / End phase marks above the cells, and the time spent in each role aligned on the right. A cell before the player joined the ranking stays empty. Every measured cell is an `img` with its own accessible name. Same choice as `StackedTrack`: `Heatmap2DChart` carries neither per-row totals nor phase separators. Pure presentation: rows and texts arrive already computed (`features/match-view/matchRoleTimeline.logic.ts`). The shared legend is `<RoleLegend>`; the dashed empty state is the caller's (`EmptyStateNotice`), at the grid's minimum height.
+
+### `<PositionRows>`, `<ReferenceBars>`, `<DivergingBars>` (DOM/CSS, non-ECharts)
+
+Three aligned-column lists used by the Ascension Profile tab (`features/ascension/profil/`). `PositionRows`: one row per quantity, a 0-100 position on a graduated track (filled dot = current period, ring = previous period, dashed mark at the median 50); a row without position keeps its label and says so. `ReferenceBars`: one bar per value on a shared scale with a mark for the reference value. `DivergingBars` (and `DivergingTrack`, a single label-less track for a table cell): bars growing right of a central axis when above the reference and left when below. Same choice as `StackedTrack`: no ECharts, every track focusable and named for screen readers (`title` carries the same sentence). Pure presentation: values, bounds and sentences arrive computed (`profil_logic.ts`). Colours through semantic tokens only; no radar variant.
 
 ## Color tokens
 

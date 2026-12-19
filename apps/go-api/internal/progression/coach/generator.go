@@ -315,14 +315,15 @@ func buildLOWESSAlerts(input GenerateInput) []Alert {
 	return out
 }
 
-// LOWESSSoftNegativeThreshold : pente (sur la fenêtre, échelle 0..1) en-dessous
-// de laquelle une composante en baisse soutenue déclenche un signal de
-// stabilisation doux. Plancher anti-bruit (le gate de strength en aval filtre
-// encore davantage).
-const LOWESSSoftNegativeThreshold = -0.10
+// LOWESSSoftNegativeThreshold : pente en dessous de laquelle une composante en baisse soutenue
+// déclenche un signal de stabilisation doux. L'unité est celle de la pente fournie par la lecture de la note
+// (lusrread.LoadCoachInput) : des POINTS de rating LUSR, différence entre le dernier et le
+// premier point lissés de la fenêtre. -3 points est le plancher anti-bruit ; en aval, la force du
+// signal y vaut le seuil minimal de la synthèse (voir coachadvisor.softNegativeSaturationPoints).
+const LOWESSSoftNegativeThreshold = -3.0
 
 // buildLOWESSSoftNegativeAlerts émet une alerte par composante en tendance
-// NÉGATIVE soutenue (slope < LOWESSSoftNegativeThreshold) sur au moins
+// NÉGATIVE soutenue (slope < LOWESSSoftNegativeThreshold, en points de rating) sur au moins
 // LOWESSObservationWindow jours — symétrique de buildLOWESSAlerts. Cadrage
 // produit : opportunité de consolidation, jamais reproche.
 func buildLOWESSSoftNegativeAlerts(input GenerateInput) []Alert {

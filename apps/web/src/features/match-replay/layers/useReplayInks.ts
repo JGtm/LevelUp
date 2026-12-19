@@ -27,8 +27,10 @@ import type { SemanticToken } from '@/lib/accessibility/semantic-tokens'
 import { readInk } from './canvasInk'
 import { useExportActive } from '../export/exportLayoutStore'
 import { readFxInk, type FxInk } from './fxInk'
+import type { MarkerOutlineInk } from './markerOutline'
 import type { RiftInk } from './placementRift'
 import type { ShroudInk } from './placementShroud'
+import type { PlateInk } from './writingPaint'
 import type { PadFamily } from '../model/weaponPadFamilies'
 
 /** Fond de carte : token neutre, sans connotation directionnelle (le sujet = les joueurs). */
@@ -79,6 +81,15 @@ const GRENADE_TOKEN: SemanticToken = 'info'
  * carte qui porte deux anneaux.
  */
 const SELF_TOKEN: SemanticToken = 'success'
+
+/**
+ * LE CERNE DES PIONS : deux tokens, une bande sombre contre le noyau
+ * et un filet clair au bord, identiques dans toutes les palettes et dans les deux thèmes. Ce sont
+ * des tokens (et non des encres de mise en page lues par `readInk`) parce que le garde-fou
+ * `mapReliefTokens.test.ts` les mesure contre les fonds de carte et sous les quatre visions.
+ */
+const MARKER_OUTLINE_BAND_TOKEN: SemanticToken = 'marker-outline-band'
+const MARKER_OUTLINE_RIM_TOKEN: SemanticToken = 'marker-outline-rim'
 
 /**
  * LE MUR DE PROTECTION (W1/R2-5, verdict du 2026-08-18 : « je préférerais un orange doré »).
@@ -186,10 +197,14 @@ export interface ReplayInks {
   labelStroke: string
   /** Le voile noir de la mise en valeur d'un frag : jeton `scrim`, identique dans les deux thèmes. */
   scrim: string
+  /** Le texte posé sur ce voile : jeton `on-scrim`, identique dans les deux thèmes. */
+  onScrim: string
+  /** Le cerne deux tons des pions : bande sombre et filet clair (cf. MARKER_OUTLINE_BAND_TOKEN). */
+  markerOutline: MarkerOutlineInk
   /** Double contour et halo du joueur de la page (cf. SELF_TOKEN). */
   self: string
-  /** Le plan des murs du fond : l'encre de mise en page la plus contrastée du thème (`--foreground`). */
-  wallPlan: string
+  /** Les plaques écrites sur la carte (bulle de réplique, plaque de frag) : le fond de la carte du système de design, son texte (`--card`, `--foreground`) et le contour sombre des traits sans plaque. */
+  bubble: PlateInk
   /** Arc du mur de protection : un token FIXE, plus la couleur d'équipe (cf. WALL_TOKEN). */
   wall: string
   /** Les deux encres FIXES de la faille du translocateur (cf. RIFT_RIM_TOKEN). */
@@ -248,8 +263,10 @@ export function useReplayInks(paletteVersion: number): ReplayInks {
       grapple: readInk('--foreground'),
       labelStroke: readInk('--replay-label-stroke'),
       scrim: readInk('--scrim'),
+      onScrim: readInk('--on-scrim'),
+      markerOutline: { band: resolveToken(MARKER_OUTLINE_BAND_TOKEN), rim: resolveToken(MARKER_OUTLINE_RIM_TOKEN) },
       self: resolveToken(SELF_TOKEN),
-      wallPlan: readInk('--foreground'),
+      bubble: { fill: readInk('--card'), text: readInk('--foreground'), casing: readInk('--replay-label-stroke') },
       wall: resolveToken(WALL_TOKEN),
       rift: { rim: resolveToken(RIFT_RIM_TOKEN), core: resolveToken(RIFT_CORE_TOKEN) },
       shroud: shroudInk(resolveToken(SHROUD_GLOW_TOKEN)),

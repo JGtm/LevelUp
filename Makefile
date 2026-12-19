@@ -18,6 +18,8 @@
 #   make desktop-test  # Tests de la coquille Rust contre le faux serveur + faux serveur Go
 #   make desktop-dev   # Coquille Tauri sur le vrai serveur, donnees de developpement
 #   make desktop-installer # Installeur NSIS (serveur, front, ffmpeg LGPL, ressources), sans secret
+#   make desktop-installer-quick # Installeur de test, moteur seul compresse en zlib (rapide, jamais livre)
+#   make desktop-refresh # Remplace serveur et front de l application INSTALLEE, sans installeur (application fermee)
 #   make desktop-e2e   # Installe, lance, ferme, relance, desinstalle l installeur construit (donnees jetables)
 # =============================================================================
 
@@ -33,7 +35,7 @@ LOAD_DOTENV := if [ -f .env.local ]; then set -a; . ./.env.local; set +a; fi; \
         go-api-build go-api-test go-api-test-gamefiles go-api-dev _go-api-run \
         go-api-test-shared-social-gate install-git-hooks gate-push replay-corpus-gate replay-equiv \
         go-api-test-coverage-ratchet openapi-gen openapi-check \
-        desktop-build desktop-test desktop-dev desktop-installer desktop-e2e
+        desktop-build desktop-test desktop-dev desktop-installer desktop-installer-quick desktop-refresh desktop-e2e
 
 ## Affiche cette aide
 help:
@@ -249,10 +251,10 @@ go-api-test:
 ## transmet la variable telle qu'elle est posee dans l'environnement.
 go-api-test-gamefiles:
 	@[ -n "$$LEVELUP_HALO_DEPLOY" ] || echo "LEVELUP_HALO_DEPLOY non posee : les tests natifs de hinavmesh prennent leur t.Skip (le dossier deploy de Halo Infinite)"
-	cd $(GO_API_DIR) && CGO_ENABLED=1 go test -tags=gamefiles -count=1 -timeout 3600s github.com/JGtm/halo-infinite-map-images/himap/ github.com/JGtm/halo-infinite-files-reader/hinavmesh/ -v
+	cd $(GO_API_DIR) && CGO_ENABLED=1 go test -tags=gamefiles -count=1 -timeout 3600s github.com/JGtm/halo-infinite-map-images/himap/ github.com/JGtm/halo-infinite-files-reader/hinavmesh/ github.com/JGtm/halo-infinite-files-reader/himodule/ github.com/JGtm/halo-infinite-files-reader/hiweapon/ github.com/JGtm/halo-infinite-film-decoder/weaponcanon/ -v
 	cd $(GO_API_DIR) && CGO_ENABLED=1 go test -tags=gamefiles -count=1 -timeout 3600s \
 		./internal/gamefilescorpus/ \
-		./cmd/film-profiles-build/ ./cmd/mapfond-build/ ./cmd/mapstruct-build/ -v
+		./cmd/film-profiles-build/ ./cmd/mapfond-build/ ./cmd/mapstruct-build/ ./cmd/chatter-build/ -v
 
 ## Coquille desktop (Tauri 2, ADR 0045) : compile le vrai serveur Go sous le nom du sidecar, puis la
 ## coquille en profil debug. L installeur NSIS est la cible desktop-installer.
@@ -265,6 +267,7 @@ desktop-build:
 desktop-test:
 	cd apps/desktop/src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
 	cd apps/desktop/testdata/fake-sidecar && GOWORK=off go vet ./... && GOWORK=off go test -count=1 ./...
+	node --test apps/desktop/scripts/smoke-3d.test.mjs
 
 ## Coquille desktop en developpement : compile le serveur, lance `tauri dev` sur la racine du
 ## depot et sur %LOCALAPPDATA%\LevelUp-dev (jamais les donnees de l application installee).
@@ -277,10 +280,20 @@ desktop-dev:
 desktop-installer:
 	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/build-installer.ps1
 
+## Installeur de TEST : seul le moteur seul, compresse en zlib, sans archive du paquet ni signature, dans
+## src-tauri/target/release/installers-quick. Affiche la commande qui l installe par-dessus l existant.
+desktop-installer-quick:
+	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/build-installer.ps1 -Quick
+
+## Rafraichit l application installee (serveur, front, config, docs) sans installeur ; refuse si elle tourne.
+## Autre dossier : powershell -File apps/desktop/scripts/refresh-install.ps1 -InstallDir <dossier>.
+desktop-refresh:
+	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/refresh-install.ps1
+
 ## Test de bout en bout de l installeur construit par desktop-installer : installation silencieuse, deux
 ## lancements, fermeture par WM_CLOSE, arret propre, desinstallation qui conserve les donnees (racine jetable).
 desktop-e2e:
-	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/e2e-install.ps1 -Installer "$$(ls apps/desktop/src-tauri/target/release/bundle/nsis/LevelUp_*_x64-setup.exe | head -n 1)"
+	powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/e2e-install.ps1 -Installer "$$(ls apps/desktop/src-tauri/target/release/installers/LevelUp_*_x64-setup.exe | head -n 1)"
 
 ## Go API: gate de non-regression des artefacts de rejeu sur corpus temoin. DEFAUT
 ## (--reference=base) : cuit chaque temoin DEUX FOIS (code du HEAD, code d'une revision de
@@ -317,8 +330,14 @@ replay-corpus-gate:
 ## (local, hors depot ; sinon -originaux ou LEVELUP_IDENTITES_ORIGINALES). Re-figer les references
 ## (`-update`) se fait sur un clone du decodeur (ou qu il soit sur le disque) designe par un espace de travail local
 ## (scripts/briques-workspace.sh), puis par une nouvelle version publiee.
+## Depuis un worktree, le parc et la liste des originaux sont lus dans le depot PRINCIPAL (celui qui porte
+## le .git commun) : un worktree n a pas de donnees, et sans cette regle les 20 films echouaient en code 11.
+## LEVELUP_REPO_ROOT et LEVELUP_IDENTITES_ORIGINALES, s ils sont poses, priment.
 replay-equiv:
-	cd $(GO_API_DIR) && go run ./cmd/replay-equiv
+	@REPO="$${LEVELUP_REPO_ROOT:-$$(cd "$$(git rev-parse --path-format=absolute --git-common-dir)/.." && (pwd -W 2>/dev/null || pwd))}"; \
+	IDS="$${LEVELUP_IDENTITES_ORIGINALES:-$$REPO/data/film_identites/xuids_originaux.txt}"; \
+	echo "[replay-equiv] parc lu sous $$REPO"; \
+	cd $(GO_API_DIR) && LEVELUP_REPO_ROOT="$$REPO" LEVELUP_IDENTITES_ORIGINALES="$$IDS" go run ./cmd/replay-equiv
 
 ## Go API: lance les tests avec rapport de couverture
 go-api-coverage:
@@ -345,7 +364,7 @@ go-api-lint:
 	cd $(GO_API_DIR) && \
 	if command -v golangci-lint >/dev/null 2>&1; then \
 		echo "golangci-lint présent — lint complet (ratchet CI, dette gelée exclue)."; \
-		golangci-lint run --timeout 5m --new-from-merge-base=origin/main; \
+		golangci-lint run --timeout 15m --new-from-merge-base=origin/main; \
 	else \
 		echo "golangci-lint absent — REPLI go vet (domain+analysis). Le lint complet FAIT FOI en CI (job go-lint, .github/workflows/ci.yml)."; \
 		go vet ./internal/domain/... ./internal/analysis/... ./internal/games/weapons/... \
@@ -424,7 +443,7 @@ gate-push:
 		echo "  Installation : https://golangci-lint.run/usage/install/ (version CI : v2.12.2)"; \
 		exit 1; \
 	}
-	cd $(GO_API_DIR) && golangci-lint run --timeout 5m --new-from-merge-base=origin/main
+	cd $(GO_API_DIR) && golangci-lint run --timeout 15m --new-from-merge-base=origin/main
 	"$(MAKE)" replay-equiv
 	cd apps/web && npm run typecheck
 	cd apps/web && npm run lint

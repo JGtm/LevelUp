@@ -18,7 +18,8 @@
  * (précision dynamique selon magnitude, aucun sentinel '±0').
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // Sentinel de zéro d'un delta signé à décimales fixes : '±0' / '±0.00' (littéral

@@ -60,6 +60,13 @@ describe('politique de rafraîchissement du contexte (celle de la vue complète)
     expect(replayContextStaleTime(ctx({ sourceUnavailable: true }))).toBe(0)
   })
 
+  it('base occupée (503 db_busy) : 5 s, avant toute réponse comme sur une réponse en cache', () => {
+    const busy = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    expect(replayContextRefetchInterval(undefined, busy)).toBe(5_000)
+    expect(replayContextRefetchInterval(ctx({ sourceUnavailable: true, analysisPending: true }), busy)).toBe(5_000)
+    expect(replayContextRefetchInterval(ctx(), { status: 500, code: 'internal_error' })).toBe(false)
+  })
+
   it('rechargement toutes les 60 s et fraîcheur nulle pendant l’analyse du film', () => {
     expect(replayContextRefetchInterval(ctx({ analysisPending: true }))).toBe(60_000)
     expect(replayContextStaleTime(ctx({ analysisPending: true }))).toBe(0)

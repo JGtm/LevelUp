@@ -58,6 +58,8 @@ type TeammatesService struct {
 	// Nil/absente -> lecture en points.
 	roundsDecide map[string]bool
 	gamertag     string
+	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte de l'historique. Nil -> pas de vignette.
+	mapThumb domain.MapThumbURLFunc
 	// squadLoader (optionnel) : utilise pour charger les canonical rows des
 	// coequipiers (mode squad du SessionBriefing). Si nil, le briefing degrade
 	// en mode solo (SoloKPIs uniquement, pas de squad verdict).
@@ -66,10 +68,9 @@ type TeammatesService struct {
 	// depuis metadata.medal_definitions. Si nil, le digest est retourné sans
 	// labels (medal_id et count seulement).
 	medalDefs port.MedalDefinitionsRepository
-	// weaponAccuracyRepo (optionnel) : loader agrégé weapon_accuracy (précision native
-	// par arme). Table SHARED par titre → un repo lié à la player DB du main charge la
-	// précision de tous les xuids de l'escouade en 1 appel (filtre MatchIDs + XUIDs).
-	// Nil ou capability absente (Halo Infinite) → comparaison précision omise (best-effort).
+	// weaponAccuracyRepo (optionnel) : loader de la précision par match et par arme. Sources SHARED par
+	// titre → un repo lié à la player DB du main charge tous les xuids de l'escouade en un appel
+	// (filtre MatchIDs + XUIDs). Nil ou titre sans source → bloc Precision omis (best-effort).
 	weaponAccuracyRepo port.WeaponAccuracyRepository
 	// objectiveTeam (optionnel) : lignes d'objectif des deux camps des matchs
 	// (match_objective_stats_latest, SHARED → couvre aussi les coéquipiers non suivis)
@@ -80,6 +81,9 @@ type TeammatesService struct {
 	// lister les matchs ayant un artefact (colonne « Rejeu » du tableau historique de
 	// l'escouade). Nil → aucune ligne ne porte de rejeu (dégradation gracieuse).
 	replaySvc port.ReplayService
+	// replay3D (optionnel) : lecture en mémoire de la scène 3D du bureau, pour le repère « rejeu 3D » des lignes.
+	// Nil → aucun repère.
+	replay3D port.Replay3DAvailabilitySource
 	// mapGroups (optionnel) : groupes de cartes (variantes comptées sous leur base). nil : cartes seules.
 	mapGroups port.MapGroupReader
 	// radarRange / placementRepo (optionnels) : la table des portées de radar du titre et le
@@ -101,6 +105,7 @@ type TeammatesService struct {
 	empriseRepo         port.SquadEmpriseRepository // feuille de match de l'Emprise, cf. teammates_service_emprise.go
 	vehicleRepo         port.SquadVehicleRepository // ressource véhicules de l'Emprise, cf. teammates_service_emprise_vehicles.go
 	leadShareRepo       port.LeadShareRepository    // Mainmise de la section Dynamique, cf. teammates_service_lead_share.go
+	roleTimelineRepo    port.RoleTimelineRepository // rôles MVP et LVP par membre, cf. teammates_service_role_time.go
 	// analysisPending (optionnel) : l'avancement de l'analyse du film des matchs du périmètre, pour dire
 	// à l'Emprise « analyse en cours » plutôt que « film non analysé ». Nil : tous les matchs sans film
 	// sont « non analysés ». Cf. teammates_service_emprise_gaps.go.
@@ -109,7 +114,8 @@ type TeammatesService struct {
 	// match (lot N2, D22-5). Sans lui, pas de referentiel : le bloc « roles de portee »
 	// est omis. Cf. teammates_squad_range.go.
 	matchRangeRepo port.MatchRangeRepository
-	trends         TrendsDeps // page Tendances, vue Escouade : teammates_service_trends.go
+	trends         TrendsDeps    // page Tendances, vue Escouade : teammates_service_trends.go
+	sansJeu        matchsSansJeu // matchs non joués par membre, posé par GetPage (teammates_matchs_sans_jeu.go)
 }
 
 // NewTeammatesService crée un TeammatesService.
@@ -155,9 +161,8 @@ func (s *TeammatesService) WithMedalDefs(repo port.MedalDefinitionsRepository) *
 	return s
 }
 
-// WithWeaponAccuracyRepo injecte le loader agrégé weapon_accuracy (précision native par
-// arme). Miroir de WithWeaponKillsRepo côté Synthesis/Sessions. Si non câblé (ou capability
-// absente sur le titre), la comparaison « Précision par arme » est omise (best-effort nil).
+// WithWeaponAccuracyRepo injecte le loader de la précision par match et par arme. Si non câblé (ou titre
+// sans source), le bloc Precision est omis (best-effort nil).
 func (s *TeammatesService) WithWeaponAccuracyRepo(repo port.WeaponAccuracyRepository) *TeammatesService {
 	s.weaponAccuracyRepo = repo
 	return s
@@ -179,6 +184,21 @@ func (s *TeammatesService) WithObjectiveTeamRepo(repo port.ObjectiveTeamReposito
 func (s *TeammatesService) WithReplay(svc port.ReplayService) *TeammatesService {
 	s.replaySvc = svc
 	return s
+}
+
+// WithReplay3D injecte la lecture de la scène 3D du bureau : les lignes du tableau portent has_replay_3d. Sans
+// injection, ou hors bureau, aucune ligne ne porte le repère.
+func (s *TeammatesService) WithReplay3D(src port.Replay3DAvailabilitySource) *TeammatesService {
+	s.replay3D = src
+	return s
+}
+
+// replay3DScene rend la lecture de la scène 3D pour la requête : en mémoire, jamais un accès disque.
+func (s *TeammatesService) replay3DScene() port.Replay3DAvailability {
+	if s.replay3D == nil {
+		return port.Replay3DAvailability{}
+	}
+	return s.replay3D()
 }
 
 // replayAvailability liste les matchs ayant un artefact de rejeu. Service non câblé
@@ -328,9 +348,7 @@ func (s *TeammatesService) GetPage(
 	// résultat du filtre ci-dessous.
 	rosterRowsForTimeline := allSquadRowsForTimeline
 
-	// Équipe alliée du main par match (Q32b) : chargée UNE fois sur l'union des
-	// matchs et partagée par ses trois consommateurs (filtre composition exacte,
-	// matrice d'impact, courbe « équipe » du profil d'intensité) — cf. loadMainTeamAllies.
+	// Équipe alliée du main par match (Q32b), chargée UNE fois sur l'union des matchs (consommateurs : loadMainTeamAllies).
 	selectedXUIDs := collectSelectedXUIDs(teammates)
 	// Coéquipiers connus (amis déclarés et profils suivis, coequipiers_connus.go) : le pool de
 	// l'option, lu sous l'option seulement — hors option aucun match n'est écarté.
@@ -342,6 +360,7 @@ func (s *TeammatesService) GetPage(
 	allies, mainTeamByMatch := s.loadMainTeamAllies(
 		ctx, playerXUID, collectMatchIDs(allSquadRowsForTimeline, allSquadRows),
 		req.FilterExactComposition && len(selectedXUIDs) > 0, issues)
+	s.sansJeu = matchsSansJeuDe(playerXUID, allies) // lus par les calculs par membre, jamais par la population
 
 	// Option « composition exacte » (req.FilterExactComposition) : restreint en plus aux
 	// matchs où AUCUN autre coéquipier connu (extraPool) n'était sur l'équipe alliée du main.
@@ -454,16 +473,16 @@ func (s *TeammatesService) GetPage(
 		MatchHistory:        sec.matchHistory,
 		SessionTimeline:     sec.sessionTimeline,
 		MapHeatmap:          sec.mapHeatmap,
-		ImpactMatrix:        sec.impactMatrix,
-		SquadImpactHistory:  sec.impactHistory,
+		SquadImpactSessions: sec.impactSessions,
 		PerMinuteStats:      sec.perMinuteStats,
 		SynergyRadar:        sec.synergyRadar,
 		IntensityProfile:    sec.intensityProfile,
 		PerformanceSeries:   sec.performanceSeries,
 		LeadShareSeries:     sec.leadShareSeries,
+		RoleTimeByMember:    sec.roleTimeByMember,
 		FragClasses:         sec.fragClasses,
 		WeaponTools:         sec.weaponTools,
-		WeaponAccuracy:      sec.weaponAccuracy,
+		Precision:           sec.precision,
 		NativeKillMechanics: sec.nativeKillMechanics,
 		FirstBlood:          sec.firstBlood,
 		AssistPairs:         sec.assistPairs,

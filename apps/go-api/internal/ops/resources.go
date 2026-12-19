@@ -20,7 +20,9 @@ import (
 //   - plancher ABSOLU d'espace libre (fin de partie sur tout disque) ;
 //   - POURCENTAGE d'occupation (alerte précoce sur un disque qui se remplit —
 //     ajouté après l'incident disque-plein VPS du 2026-07-13 : à 82 % le
-//     2026-07-07, seuls les seuils absolus étaient loin, aucune alerte).
+//     2026-07-07, seuls les seuils absolus étaient loin, aucune alerte), MAIS
+//     seulement quand il reste aussi peu d'espace en Go : sur un disque de 1 To,
+//     86 % d'occupation laissent 140 Go libres et ne méritent aucune alerte.
 const (
 	// DiskFreeWarnBytes : en-dessous, statut warn (2 Go).
 	DiskFreeWarnBytes = 2 << 30
@@ -30,16 +32,25 @@ const (
 	DiskUsedWarnPercent = 80.0
 	// DiskUsedCriticalPercent : au-delà de 90 % d'occupation, statut critical.
 	DiskUsedCriticalPercent = 90.0
+	// DiskPercentWarnFreeBelowBytes : le seuil en pourcentage ne déclenche warn que si l'espace libre est
+	// strictement sous 20 Go (profil de l'incident VPS : 82 % pour 18 Go libres).
+	DiskPercentWarnFreeBelowBytes = 20 << 30
+	// DiskPercentCriticalFreeBelowBytes : le seuil en pourcentage ne déclenche critical que si l'espace libre est
+	// strictement sous 10 Go.
+	DiskPercentCriticalFreeBelowBytes = 10 << 30
 )
 
 // EvaluateDiskStatus mappe (libre, total) vers ok/warn/critical (A5.3).
 // totalBytes == 0 (info indisponible) → seuls les seuils absolus s'appliquent.
+// Le pourcentage ne compte que combiné à un espace libre en Go sous son seuil.
 func EvaluateDiskStatus(freeBytes, totalBytes uint64) string {
 	usedPct := DiskUsedPercent(freeBytes, totalBytes)
+	pctCritical := usedPct >= DiskUsedCriticalPercent && freeBytes < DiskPercentCriticalFreeBelowBytes
+	pctWarn := usedPct >= DiskUsedWarnPercent && freeBytes < DiskPercentWarnFreeBelowBytes
 	switch {
-	case freeBytes < DiskFreeCriticalBytes || usedPct >= DiskUsedCriticalPercent:
+	case freeBytes < DiskFreeCriticalBytes || pctCritical:
 		return domain.FreshnessStatusCritical
-	case freeBytes < DiskFreeWarnBytes || usedPct >= DiskUsedWarnPercent:
+	case freeBytes < DiskFreeWarnBytes || pctWarn:
 		return domain.FreshnessStatusWarn
 	default:
 		return domain.FreshnessStatusOK

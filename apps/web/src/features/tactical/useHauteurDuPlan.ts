@@ -1,6 +1,6 @@
 /**
  * useHauteurDuPlan — la hauteur que la fenêtre laisse au CADRE du plan : EXACTEMENT la règle de la toile
- * du rejeu 2D (`useReplayViewport`, pas une copie) — plancher 360 px, plafond 720 px, marge basse de
+ * du rejeu 2D (`useReplayViewport`, pas une copie) — plancher 360 px, aucun plafond, marge basse de
  * 16 px, pas de 8 px, mesure refaite à l'arrêt du redimensionnement.
  *
  * LE CHROME EST DÉDUIT, comme au rejeu : `carte` est l'élément qui porte le plan ET tout ce qui

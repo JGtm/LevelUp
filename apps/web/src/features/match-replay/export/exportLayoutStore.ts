@@ -102,6 +102,16 @@ export function canvasPixelRatio(): number {
 }
 
 /**
+ * canvasSizeFactor — le facteur que les calques appliquent à leurs TAILLES (rayons, polices, épaisseurs), distinct de la
+ * résolution de la toile. À l'écran la toile est affichée à sa taille CSS : une unité de dessin est un pixel CSS, la densité
+ * de l'écran ne sert qu'à la résolution (repère de `canvasPixelRatio`) et le facteur vaut 1. Pendant un export, la toile est
+ * le cadre logique du format rendu à la densité du format : les tailles suivent cette densité, comme avant la séparation.
+ */
+export function canvasSizeFactor(): number {
+  return applied ? applied.pixelRatio : 1
+}
+
+/**
  * Le delai au-dela duquel une mise en page demandee et jamais appliquee est une panne. En pratique
  * elle s'applique au premier retour a la boucle d'evenements (un rendu synchrone de React) ;
  * sans toile montee, elle ne s'appliquera jamais, et l'export doit le dire plutot qu'attendre.

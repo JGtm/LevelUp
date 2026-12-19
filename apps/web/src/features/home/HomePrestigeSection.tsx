@@ -23,6 +23,7 @@ import { useMyPrestige } from '@/features/prestige/hooks/usePrestige'
 import { useChallenges } from '@/features/prestige/hooks/useChallenges'
 import { intlLocale } from '@/lib/formatters'
 import { useArcs } from '@/features/prestige/hooks/useArcs'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
 import type { Challenge } from '@/lib/prestige'
 import { formatMessage, type ManifestLocale } from '@/lib/i18n/format'
 import { homeManifest, type HomeManifestKey } from '@/lib/i18n/generated/home'
@@ -164,11 +165,7 @@ export function HomePrestigeSection({ playerSlug, titleSlug, locale }: HomePrest
       </header>
       <Card data-testid="home-prestige-section" className="relative flex-1 overflow-hidden isolate">
       {/* Background décoratif Prestige (pattern hexagonal cyber). */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-60"
-        style={{ backgroundImage: "url('/static/prestige-assets/prestige-bg.webp')" }}
-      />
+      <ImageDeFondCadree src="/static/prestige-assets/prestige-bg.webp" className="-z-10 opacity-60" />
       {/* Overlay pour préserver la lisibilité du contenu. */}
       <div
         aria-hidden

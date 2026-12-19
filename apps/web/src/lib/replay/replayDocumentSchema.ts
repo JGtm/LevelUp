@@ -9,8 +9,8 @@
  *
  * # CE QU'IL VALIDE — LA RACINE, ET EXACTEMENT
  *
- * La racine est un objet STRICT : les 58 clés du contrat, ni plus ni moins. Trois manquements
- * en sortent nommés :
+ * La racine est un objet STRICT : les clés du contrat (la liste de `replayDocumentSchema` en fait foi), ni
+ * plus ni moins. Trois manquements en sortent nommés :
  *
  *  - une clé REQUISE absente (`matchId`, `bounds`, `frameCount`, `schemaVersion`, `titleSlug`,
  *    `tracks`) ;
@@ -35,7 +35,7 @@
  * réfléchie de `ReplayDocument` (`replay/document_shape_test.go`), qui refuse un changement de
  * forme sans montée de `SchemaVersion`.
  *
- * Les TABLES de libellés (`weaponLabels`, `abilityLabels`, `vehicleLabels`, `killEffects`) ne
+ * Les TABLES de libellés (`weaponLabels`, `abilityLabels`, `vehicleLabels`, `medalLabels`, `killEffects`) ne
  * sont pas strictes non plus, et ne peuvent pas l'être : leurs clés SONT la donnée (un
  * identifiant d'arme par entrée). Seule la nature de leur valeur y est tenue.
  *
@@ -92,7 +92,7 @@ const bornes = z.strictObject({
 })
 
 /**
- * replayDocumentSchema — les 63 clés de la racine, dans l'ordre du contrat généré.
+ * replayDocumentSchema — les clés de la racine, dans l'ordre du contrat généré.
  *
  * L'ORDRE EST CELUI DU CONTRAT, et ce n'est pas de la coquetterie : c'est ce qui rend la
  * confrontation lisible en revue quand le contrat gagne une clé.
@@ -111,7 +111,11 @@ export const replayDocumentSchema = z.strictObject({
   bursts: calque<Elem<'bursts'>>(),
   bounds: bornes,
   coverage: bloc<NonNullable<ReplayDocument['coverage']>>(),
+  damage: calque<Elem<'damage'>>(),
+  // Images où le film lit la mort de chaque joueur (santé à zéro), par xuid : la preuve de mort du fil, calculée à la requête.
+  deadReads: table<Valeur<'deadReads'>>(),
   durationMs: z.number().optional(),
+  eliminations: calque<Elem<'eliminations'>>(),
   equipmentChanges: calque<Elem<'equipmentChanges'>>(),
   equipmentEpisodes: calque<Elem<'equipmentEpisodes'>>(),
   equipmentPlacements: calque<Elem<'equipmentPlacements'>>(),
@@ -121,16 +125,19 @@ export const replayDocumentSchema = z.strictObject({
   frameIntervalMs: z.number().optional(),
   geometry: calque<Elem<'geometry'>>(),
   geometryBounds: bornes.optional(),
+  gestures: calque<Elem<'gestures'>>(),
   grappleLines: calque<Elem<'grappleLines'>>(),
   grenadeLabels: calque<Elem<'grenadeLabels'>>(),
   grenadeReads: calque<Elem<'grenadeReads'>>(),
   grenades: calque<Elem<'grenades'>>(),
   groundWeapons: calque<Elem<'groundWeapons'>>(),
+  hits: calque<Elem<'hits'>>(),
   identity: bloc<NonNullable<ReplayDocument['identity']>>(),
   inventory: calque<Elem<'inventory'>>(),
   killEffects: z.record(z.string(), z.string()).optional(),
   knockbacks: calque<Elem<'knockbacks'>>(),
   carriedEquipment: calque<Elem<'carriedEquipment'>>(),
+  chatter: calque<Elem<'chatter'>>(),
   riftPoses: calque<Elem<'riftPoses'>>(),
   // `layers` : nom de calque -> révision de la couche qui l'a produit (schéma 62). MÊME FORME
   // que `killEffects` — une table plate de chaînes — et MÊME RÉGIME que `coverage` : l'objet
@@ -141,6 +148,7 @@ export const replayDocumentSchema = z.strictObject({
   mapObjectives: bloc<NonNullable<ReplayDocument['mapObjectives']>>(),
   mapWeaponPads: bloc<NonNullable<ReplayDocument['mapWeaponPads']>>(),
   matchId: z.string(),
+  medalLabels: table<Valeur<'medalLabels'>>(),
   medals: calque<Elem<'medals'>>(),
   neutralDeaths: calque<Elem<'neutralDeaths'>>(),
   objectiveObjects: calque<Elem<'objectiveObjects'>>(),
@@ -149,6 +157,7 @@ export const replayDocumentSchema = z.strictObject({
   padPickups: calque<Elem<'padPickups'>>(),
   pickups: calque<Elem<'pickups'>>(),
   projectiles: calque<Elem<'projectiles'>>(),
+  reloads: calque<Elem<'reloads'>>(),
   respawnCountdowns: calque<Elem<'respawnCountdowns'>>(),
   roster: calque<Elem<'roster'>>(),
   roundClock: calque<Elem<'roundClock'>>(),
@@ -156,6 +165,9 @@ export const replayDocumentSchema = z.strictObject({
   schemaVersion: z.number(),
   scoreActions: calque<Elem<'scoreActions'>>(),
   scoreTimeline: bloc<NonNullable<ReplayDocument['scoreTimeline']>>(),
+  // Bris et recharges de bouclier par xuid (instants en ms de l'axe du document), calculés à la requête.
+  shieldCycles: table<Valeur<'shieldCycles'>>(),
+  shotStats: calque<Elem<'shotStats'>>(),
   shots: calque<Elem<'shots'>>(),
   skullCarries: calque<Elem<'skullCarries'>>(),
   stances: calque<Elem<'stances'>>(),

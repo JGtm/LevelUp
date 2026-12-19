@@ -51,6 +51,21 @@ func (s *HomeService) WithReplay(svc port.ReplayService) *HomeService {
 	return s
 }
 
+// WithReplay3D injecte la lecture de la scène 3D du bureau : les tuiles de match portent has_replay_3d. Sans
+// injection, ou hors bureau, aucune tuile ne porte le repère. Retourne le service (chaînage).
+func (s *HomeService) WithReplay3D(src port.Replay3DAvailabilitySource) *HomeService {
+	s.replay3D = src
+	return s
+}
+
+// replay3DScene rend la lecture de la scène 3D pour la requête : en mémoire, jamais un accès disque.
+func (s *HomeService) replay3DScene() port.Replay3DAvailability {
+	if s.replay3D == nil {
+		return port.Replay3DAvailability{}
+	}
+	return s.replay3D()
+}
+
 // replayAvailability liste les matchs ayant un artefact de rejeu — UN listing de
 // dossier par requête. Service non câblé ou listing en échec (déjà journalisé par le
 // service de rejeu) : ensemble vide, les tuiles se servent sans lien plutôt qu'en 500.
@@ -66,15 +81,16 @@ func (s *HomeService) replayAvailability(ctx context.Context) port.ReplayAvailab
 	return set
 }
 
-// applyReplayAvailabilityToRecentItems pose HasReplay sur les tuiles de match (récents
-// + favoris) depuis l'ensemble résolu une fois par requête. Ensemble vide/nil = no-op.
-func applyReplayAvailabilityToRecentItems(replays port.ReplayAvailability, itemLists ...[]domain.RecentMatchItem) {
+// applyReplayAvailabilityToRecentItems pose HasReplay et HasReplay3D sur les tuiles de match (récents
+// + favoris) depuis les ensembles résolus une fois par requête. Ensemble vide/nil = no-op.
+func applyReplayAvailabilityToRecentItems(replays port.ReplayAvailability, scene port.Replay3DAvailability, itemLists ...[]domain.RecentMatchItem) {
 	if len(replays) == 0 {
 		return
 	}
 	for _, items := range itemLists {
 		for i := range items {
 			items[i].HasReplay = replays.Has(items[i].MatchID)
+			items[i].HasReplay3D = scene.OpensIn3D(items[i].MatchID, items[i].HasReplay)
 		}
 	}
 }

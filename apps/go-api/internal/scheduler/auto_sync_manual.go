@@ -1,4 +1,4 @@
-// Package scheduler — auto_sync_manual.go : le cycle demandé à la main (« Synchroniser maintenant »).
+// auto_sync_manual.go : le cycle demandé à la main (« Synchroniser maintenant »).
 //
 // Le clic lance, en arrière-plan, le MÊME cycle que le tick périodique (RunOnceTrigger, déclencheur
 // "manual") : rattrapage de l'historique compris, auto-sync activée ou non. Jamais deux cycles à la fois :
@@ -6,6 +6,7 @@
 // fin d'un cycle, de n'importe quelle origine, aussi (*port.SyncCooldownError). Le tick périodique et la commande
 // du menu de la zone de notification ne sont pas soumis à ce délai. Le cycle appartient au cycle de vie du
 // serveur : il s'arrête avec son contexte et l'arrêt l'attend avant la fermeture des bases.
+
 package scheduler
 
 import (

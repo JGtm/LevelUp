@@ -30,7 +30,7 @@ describe('les mots de la maquette, en français', () => {
     expect(fr.select('Illusion')).toBe('Sélectionner Illusion')
   })
 
-  it('la carte du plan : pilules, attente d’« Escouade », états, bandeau d’état', () => {
+  it('la carte du plan : libellés des réglages, états, bandeau d’état', () => {
     expect([fr.pillReading, fr.pillPlayers, fr.pillRespawn, fr.pillRespawnAll]).toEqual([
       'Lecture',
       'Joueurs',
@@ -38,8 +38,7 @@ describe('les mots de la maquette, en français', () => {
       'Toutes',
     ])
     expect([fr.whoMe, fr.whoSquad, fr.whoOpponents]).toEqual(['Moi', 'Escouade', 'Adversaires'])
-    expect(fr.planSquadPending).toBe('Aucune composition choisie')
-    expect([fr.squadLabel, en.squadLabel, en.planSquadPending]).toEqual(['Escouade', 'Squad', 'No lineup chosen'])
+    expect([fr.squadLabel, en.squadLabel]).toEqual(['Escouade', 'Squad'])
     expect(fr.planEmptyNoMatchTitle).toBe('Aucun match sur cette carte dans le filtre')
     expect(fr.planEmptyTitle).toBe('Aucun plan à dessiner sur cette carte')
     expect(fr.planEmptyDensityTitle).toBe('Densité insuffisante pour dessiner un plan')

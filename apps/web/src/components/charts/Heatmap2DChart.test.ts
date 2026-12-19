@@ -22,6 +22,15 @@ describe('buildHeatmap2DOption', () => {
     },
   ]
 
+  it("axisTuning.xLabelFormatter écrit autre chose que la catégorie, sans changer l'axe", () => {
+    const opt = buildHeatmap2DOption(series, {
+      axisTuning: { xLabelInterval: 0, xLabelFormatter: (_c, i) => `col${i}` },
+    }) as { xAxis: { data: string[]; axisLabel: { formatter: (c: string, i: number) => string; interval: number } } }
+    expect(opt.xAxis.data).toEqual(['Aquarius', 'Recharge'])
+    expect(opt.xAxis.axisLabel.interval).toBe(0)
+    expect(opt.xAxis.axisLabel.formatter('Aquarius', 1)).toBe('col1')
+  })
+
   it('extrait les axes uniques', () => {
     const opt = buildHeatmap2DOption(series) as {
       xAxis: { data: string[] }
@@ -187,13 +196,12 @@ describe('buildHeatmap2DOption — formatTooltip', () => {
     )
   })
 
-  it('retombe sur le libellé historique quand il n’en passe pas', () => {
-    // INVERSION JOUÉE : sans la branche `if (formatTooltip)`, la matrice d'échange
-    // annoncerait « Win Rate: 400.0 % » pour 4 vengeances.
+  it('sans formateur, ne dit que la case et sa valeur brute, sans aucun mot', () => {
+    // Le repli ne doit ni prêter un sens à la valeur (l'ancien repli annonçait un
+    // taux de victoire, « 400 % » pour 4 vengeances) ni écrire dans une langue fixe.
     const opt = buildHeatmap2DOption(cellule) as unknown as Fmt
     const rendu = opt.tooltip.formatter({ data: [0, 0, 4, { count: 4 }] })
-    expect(rendu).toContain('Win Rate')
-    expect(rendu).toContain('400,0 %')
+    expect(rendu).toBe('Alice × Bob<br/><b>4</b>')
   })
 
   it('ne dit RIEN sur une case vide, pas même « 0 »', () => {
@@ -258,6 +266,16 @@ describe('buildHeatmap2DOption — absence visible (D3)', () => {
       series: { data: RawCell[]; label: { formatter: (p: { data: RawCell }) => string } }[]
     }
     expect(opt.series[0].label.formatter({ data: opt.series[0].data[0] })).toBe('4')
+  })
+
+  it('une case mesurée dont le compte est un texte déjà formaté l’écrit tel quel, jamais en tiret', () => {
+    const series: ChartSeries<HeatmapCellPoint>[] = [
+      { key: 'm', datapoints: [{ x: 'A', y: 'A', value: 1.2, detail: { count: '1,46/min' } }] },
+    ]
+    const opt = buildHeatmap2DOption(series) as {
+      series: { data: RawCell[]; label: { formatter: (p: { data: RawCell }) => string } }[]
+    }
+    expect(opt.series[0].label.formatter({ data: opt.series[0].data[0] })).toBe('1,46/min')
   })
 
   it('active aria.decal (requis par ECharts pour peindre les itemStyle.decal manuels)', () => {
@@ -360,5 +378,90 @@ describe('buildHeatmap2DOption — cases sans mesure', () => {
     const opt = buildHeatmap2DOption(avecVide, { emptyCells: 'hidden' }) as Rendu
     const mesuree = opt.series[0].data.find((d) => typeof tupleOf(d)[2] === 'number')!
     expect(opt.series[0].label.formatter({ data: mesuree })).toBe('0')
+  })
+})
+
+describe('buildHeatmap2DOption : extensions de la carte « Précision par arme »', () => {
+  const points: HeatmapCellPoint[] = [
+    { x: 'a', y: 'Toutes', value: 1, detail: { count: '42' } },
+    { x: 'a', y: 'BR75', value: null, detail: { raison: 'non utilisée' } },
+    { x: 'a', y: 'Sans detail', value: null },
+    { x: ' ', y: 'BR75', value: null, spacer: true },
+  ]
+  const series: ChartSeries<HeatmapCellPoint>[] = [{ key: 'k', datapoints: points }]
+  type Opt = {
+    tooltip: { formatter: (p: { data: unknown }) => string }
+    series: { data: unknown[]; label: { formatter: (p: { data: unknown }) => string } }[]
+    yAxis: { axisLabel?: { formatter: (c: string) => string; rich: Record<string, { fontWeight: string }> } }
+  }
+  const dataOf = (opt: Opt, i: number) => opt.series[0].data[i]
+
+  it('une case vide qui porte un detail passe par formatTooltip, valeur null', () => {
+    const formatTooltip = vi.fn(() => 'pourquoi')
+    const opt = buildHeatmap2DOption(series, { formatTooltip }) as unknown as Opt
+    expect(opt.tooltip.formatter({ data: dataOf(opt, 1) })).toBe('pourquoi')
+    expect(formatTooltip).toHaveBeenCalledWith(
+      expect.objectContaining({ x: 'a', y: 'BR75', value: null, detail: { raison: 'non utilisée' } }),
+    )
+  })
+
+  it('une case vide sans detail, ou sans formatTooltip, reste sans infobulle', () => {
+    const opt = buildHeatmap2DOption(series, { formatTooltip: () => 'x' }) as unknown as Opt
+    expect(opt.tooltip.formatter({ data: dataOf(opt, 2) })).toBe('')
+    const sans = buildHeatmap2DOption(series) as unknown as Opt
+    expect(sans.tooltip.formatter({ data: dataOf(sans, 1) })).toBe('')
+  })
+
+  it("une case d'espacement n'a ni infobulle, ni tiret, ni hachure", () => {
+    const opt = buildHeatmap2DOption(series, { formatTooltip: () => 'x' }) as unknown as Opt
+    const espace = dataOf(opt, 3)
+    expect(opt.tooltip.formatter({ data: espace })).toBe('')
+    expect(opt.series[0].label.formatter({ data: espace })).toBe('')
+    expect(JSON.stringify(espace)).not.toContain('decal')
+  })
+
+  it('une case vide ordinaire garde son tiret et sa hachure', () => {
+    const opt = buildHeatmap2DOption(series) as unknown as Opt
+    expect(opt.series[0].label.formatter({ data: dataOf(opt, 1) })).toBe('—')
+    expect(JSON.stringify(dataOf(opt, 1))).toContain('decal')
+  })
+
+  it('yLabelBold écrit seulement les lignes demandées en gras', () => {
+    const opt = buildHeatmap2DOption(series, { axisTuning: { yLabelBold: ['Toutes'] } }) as unknown as Opt
+    const fmt = opt.yAxis.axisLabel!.formatter
+    expect(fmt('Toutes')).toBe('{gras|Toutes}')
+    expect(fmt('BR75')).toBe('BR75')
+    expect(opt.yAxis.axisLabel!.rich.gras.fontWeight).toBe('bold')
+  })
+
+  it('yLabelSelected : la ligne choisie prend un fond teinté et le gras, les autres rien', () => {
+    const opt = buildHeatmap2DOption(series, {
+      axisTuning: { yLabelBold: ['Toutes'], yLabelSelected: 'BR75' },
+    }) as unknown as Opt
+    const fmt = opt.yAxis.axisLabel!.formatter
+    expect(fmt('BR75')).toBe('{choisie|BR75}')
+    expect(fmt('Toutes')).toBe('{gras|Toutes}')
+    expect(fmt('autre')).toBe('autre')
+    const rich = opt.yAxis.axisLabel!.rich as Record<string, Record<string, unknown>>
+    expect(rich.choisie.backgroundColor).toBeTruthy()
+    expect(rich.choisie.fontWeight).toBe('bold')
+  })
+
+  it('yLabelClickable : l axe Y émet ses clics (triggerEvent)', () => {
+    const sans = buildHeatmap2DOption(series) as unknown as { yAxis: { triggerEvent?: boolean } }
+    const opt = buildHeatmap2DOption(series, { axisTuning: { yLabelClickable: true } }) as unknown as {
+      yAxis: { triggerEvent?: boolean }
+    }
+    expect(opt.yAxis.triggerEvent).toBe(true)
+    expect(sans.yAxis.triggerEvent).toBeUndefined()
+  })
+
+  it("sans yLabelBold, l'axe Y garde ses étiquettes de base (rendu historique)", () => {
+    const sans = buildHeatmap2DOption(series) as unknown as Opt
+    const opt = buildHeatmap2DOption(series, { axisTuning: {} }) as unknown as Opt
+    const vide = buildHeatmap2DOption(series, { axisTuning: { yLabelBold: [] } }) as unknown as Opt
+    expect(opt.yAxis.axisLabel).toEqual(sans.yAxis.axisLabel)
+    expect(vide.yAxis.axisLabel).toEqual(sans.yAxis.axisLabel)
+    expect(opt.yAxis.axisLabel).not.toHaveProperty('formatter')
   })
 })

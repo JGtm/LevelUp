@@ -28,17 +28,32 @@ import (
 // Session label helpers
 // ---------------------------------------------------------------------------
 
+// extractSessionLabels liste les libellés de session distincts, du plus ancien au plus
+// récent. L'ordre vient du premier match de chaque session (StartTime), jamais du
+// libellé : au format jour/mois/année, le tri alphabétique place le 30 du mois
+// précédent après le 04 du mois suivant. À date égale, l'ordre des libellés départage.
 func extractSessionLabels(matches []legacymatch.StatsMatchRow) []string {
-	seen := make(map[string]bool)
+	first := make(map[string]time.Time)
 	var labels []string
 	for _, m := range matches {
-		if m.SessionLabel != nil && !seen[*m.SessionLabel] {
-			seen[*m.SessionLabel] = true
-			labels = append(labels, *m.SessionLabel)
+		if m.SessionLabel == nil {
+			continue
+		}
+		lbl := *m.SessionLabel
+		if t, ok := first[lbl]; !ok {
+			first[lbl] = m.StartTime
+			labels = append(labels, lbl)
+		} else if m.StartTime.Before(t) {
+			first[lbl] = m.StartTime
 		}
 	}
-	// Trier chronologiquement (les labels contiennent des dates).
-	sort.Strings(labels)
+	sort.SliceStable(labels, func(i, j int) bool {
+		ti, tj := first[labels[i]], first[labels[j]]
+		if !ti.Equal(tj) {
+			return ti.Before(tj)
+		}
+		return labels[i] < labels[j]
+	})
 	return labels
 }
 

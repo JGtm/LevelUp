@@ -20,9 +20,6 @@ import { fragsManifest } from '@/lib/i18n/generated/frags'
 import type { Locale } from '@/lib/i18n/locale'
 import type { SquadBarRow, SquadBarRows } from './squadWeaponKillsChart'
 
-/** Nature du reliquat (contrat Go `domain.SquadToolKindUnattributed`). */
-const UNATTRIBUTED_KIND = 'unattributed'
-
 /** Libellés des natures sans nom de registre (i18n de l'appelant). */
 export interface SquadToolKindLabels {
   melee: string
@@ -70,12 +67,10 @@ export function toolLineLabel(line: SquadWeaponToolLine, labels: SquadToolKindLa
  */
 export function buildSquadToolRows(
   tools: SquadWeaponTools | null | undefined,
-  /** `top` (vue compacte de Sessions) : les `top` premiers outils du serveur, « Non attribué » exclu. */
-  opts: { labels: SquadToolKindLabels; top?: number },
+  opts: { labels: SquadToolKindLabels },
 ): SquadBarRows | null {
   const players = tools?.players ?? []
-  const all = tools?.lines ?? []
-  const lines = opts.top == null ? all : all.filter((l) => l.kind !== UNATTRIBUTED_KIND).slice(0, opts.top)
+  const lines = tools?.lines ?? []
   if (players.length === 0 || lines.length === 0) return null
   const rows: SquadBarRow[] = lines.map((l) => ({
     key: l.kind === 'weapon' ? `weapon:${l.weapon_key ?? l.label ?? ''}` : l.kind,

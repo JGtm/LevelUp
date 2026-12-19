@@ -37,9 +37,10 @@ func MountAdminMonitoringRoutes(
 ) {
 	reg.WithAutoSyncScheduler(sched)
 
-	monitoringH := handlers.NewAdminMonitoringHandler(
-		reg.MonitoringOverview, reg.ConvergenceReport, reg.PerfStats,
-		reg.DetectionsReport, reg.SetDetectionStatus, reg.FreshnessReport, reg.ResourcesReport, reg.CronsReport, sched, jobStore).
+	monitoringH := handlers.NewAdminMonitoringHandler(handlers.AdminMonitoringDeps{
+		Overview: reg.MonitoringOverview, Convergence: reg.ConvergenceReport, Perf: reg.PerfStats,
+		Detections: reg.DetectionsReport, SetDetection: reg.SetDetectionStatus, Freshness: reg.FreshnessReport,
+		Resources: reg.ResourcesReport, Crons: reg.CronsReport, Sched: sched, Jobs: jobStore}).
 		// File de construction + ouvriers : l'état vit côté web, donc le dashboard
 		// voit le travail distant sans jamais interroger l'ouvrier (piste F §4bis).
 		WithBuildQueue(reg.BuildQueueReport)
@@ -50,6 +51,15 @@ func MountAdminMonitoringRoutes(
 	// par titre. GET /monitoring/weapon-coverage?title=.
 	coverageH := handlers.NewAdminWeaponCoverageHandler(reg.WeaponCoverage)
 	coverageH.Mount(r.With(middleware.NoStore), apiOpt)
+
+	// Rejeux rangés par version de schéma (courants, à l'ancien schéma, illisibles), par titre.
+	// GET /monitoring/replay-schema.
+	replaySchemaH := handlers.NewAdminReplaySchemaHandler(reg.ReplaySchemaReport)
+	replaySchemaH.Mount(r.With(middleware.NoStore), apiOpt)
+
+	// Suivi des propositions du coach (entonnoir, par mesure, filtre d'atteignabilité), par titre et période.
+	// GET /monitoring/coach-tracking?title=&period=.
+	handlers.NewAdminCoachTrackingHandler(reg).Mount(r.With(middleware.NoStore), apiOpt)
 
 	// Trous d'intérieur LUSR (garde-fou notes LUSR) + action replay par joueur.
 	// GET /monitoring/lusr-gaps?title= ; POST /monitoring/lusr-gaps/{player}/recompute.
@@ -63,11 +73,12 @@ func MountAdminMonitoringRoutes(
 	// Qualité données : compteurs/listes d'inconnus + actions de résolution
 	// (backfill registry names, traductions metadata) — Phase 2.
 	// Mount gère le Cache-Control:no-store des 2 GET en interne (champ header).
-	dqH := handlers.NewAdminDataQualityHandler(
-		reg.DataQualityCounts, reg.DataQualityIssues,
-		reg.RunRegistryNamesBackfill, reg.ResolveModeTranslation, reg.ResolveAssetTranslation,
-		reg.RunCatalogRefresh, reg.RunLyingBitsReset,
-		ErrActionBusy)
+	dqH := handlers.NewAdminDataQualityHandler(handlers.AdminDataQualityDeps{
+		Counts: reg.DataQualityCounts, Issues: reg.DataQualityIssues,
+		RegistryNames: reg.RunRegistryNamesBackfill, ModeTranslation: reg.ResolveModeTranslation,
+		AssetTranslation: reg.ResolveAssetTranslation,
+		CatalogRefresh:   reg.RunCatalogRefresh, LyingBitsReset: reg.RunLyingBitsReset,
+		BusyErr: ErrActionBusy})
 	dqH.Mount(r, apiOpt)
 
 	// Convergence ciblée d'un joueur (job asynchrone, claim SyncGate).
@@ -88,7 +99,7 @@ func MountAdminMonitoringRoutes(
 
 	// Construction du rejeu 2D d'un match (job asynchrone — décodage hors ligne du film
 	// en cache dans un ENFANT borne, sous le verrou solo, cf. registry_replay_build.go).
-	replayBuildH := handlers.NewAdminReplayBuildActionHandler(reg.RunReplayBuild, jobStore, serverCtx).
+	replayBuildH := handlers.NewAdminReplayBuildActionHandler(reg.RunReplayBuildAction, jobStore, serverCtx).
 		WithEnqueuer(reg.EnqueueReplayBuild).
 		WithPlacement(reg.ReplayPlacement)
 	replayBuildH.Mount(r, apiOpt) // POST /actions/replay-build/{run,enqueue}

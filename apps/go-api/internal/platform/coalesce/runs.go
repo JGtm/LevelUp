@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"sync"
 	"time"
+
+	"levelup/go-api/internal/platform/readbudget"
 )
 
 // MaxRunDuration borne chaque recalcul (et chaque rattrapage) lancé par une Runs.
@@ -35,8 +37,8 @@ var ErrDraining = errors.New("coalesce: arrêt en cours, recalcul refusé")
 //     cours, UN seul recalcul de rattrapage sert toutes les demandes notées.
 //
 // Le recalcul tourne dans sa propre goroutine, sous un contexte DÉTACHÉ de celui du
-// demandeur qui l'a lancé (context.WithoutCancel : ses valeurs, jamais son annulation ni
-// son échéance) : l'abandon de ce demandeur n'interrompt ni le recalcul ni le rattrapage
+// demandeur qui l'a lancé (readbudget.Detach : ses valeurs, jamais son annulation, son échéance ni
+// le budget d'attente de swap déjà entamé) : l'abandon de ce demandeur n'interrompt ni le recalcul ni le rattrapage
 // dû aux autres. Chaque recalcul porte sa propre échéance (MaxRunDuration) : à son terme,
 // le contexte passé à fn est annulé et l'erreur est journalisée puis rendue aux
 // demandeurs. Chaque demandeur attend au plus jusqu'à l'annulation de son propre contexte,
@@ -94,7 +96,7 @@ func (c *Runs) Do(ctx context.Context, key string, fn func(context.Context) erro
 
 	go func() {
 		defer tracker.end()
-		c.loop(context.WithoutCancel(ctx), tracker, key, run, fn)
+		c.loop(readbudget.Detach(ctx), tracker, key, run, fn)
 	}()
 	return run.wait(ctx)
 }

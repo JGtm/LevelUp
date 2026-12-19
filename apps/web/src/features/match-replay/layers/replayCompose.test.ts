@@ -43,14 +43,15 @@ const TOUT_ALLUME: ReplayScene['toggles'] = {
   placements: true,
   killFx: true,
   modeObjectives: true,
-  wallPlan: true,
   lives: { spawns: true, deaths: true, killers: true },
+  respawnForecast: true,
+  chatter: true,
 }
 
 const TOUT_A_PEINDRE: ReplayScene['has'] = {
   background: true,
   floor: true,
-  wallPlan: true,
+  reliefLines: true,
   heat: true,
   zoneNames: true,
   objectivesCooked: true,
@@ -63,6 +64,8 @@ const TOUT_A_PEINDRE: ReplayScene['has'] = {
   objectivePulses: true,
   killFx: true,
   lives: { spawns: true, deaths: true, killers: true },
+  respawnForecast: true,
+  chatter: true,
 }
 
 function scene(over: Partial<ReplayScene> = {}): ReplayScene {
@@ -99,9 +102,10 @@ function peints(s: ReplayScene, frame = 42, dpr = 2): string[] {
 const ORDRE_ATTENDU = [
   'fond-carte',
   'sol-forge',
-  'plan-murs',
+  'traits-relief',
   'chaleur',
   'zones-nommees',
+  'reapparition-fond',
   'objectifs-cuits',
   'projectiles',
   'socles-armes',
@@ -126,12 +130,15 @@ const ORDRE_ATTENDU = [
   'deflagration',
   'pulses-objectif',
   'morts',
+  'reapparition-reperes',
+  'noms',
+  'repliques',
   'mise-en-valeur',
   'etiquettes-mise-en-valeur',
 ] as const
 
 describe('sceneLayers — l’ordre de la scène', () => {
-  it('rend les trente et un calques, dans l’ordre attendu, sans doublon ni oubli', () => {
+  it('rend les trente-cinq calques, dans l’ordre attendu, sans doublon ni oubli', () => {
     const layers = sceneLayers(scene())
     expect(layers.map((l) => l.id)).toEqual([...ORDRE_ATTENDU])
     // La table de la source ne s'écarte pas de l'oracle : le second garde le premier.
@@ -159,12 +166,39 @@ describe('sceneLayers — l’ordre de la scène', () => {
     }
     expect(ordre.indexOf('trajectoires')).toBeLessThan(ordre.indexOf('tirs'))
     expect(ordre.indexOf('tirs')).toBeLessThan(ordre.indexOf('morts'))
+    // La probabilité de réapparition : la teinte avec les zones, sous tout ce qui bouge ; les repères
+    // (anneau, point réel, légende) au-dessus des pions et des morts, sous la mise en valeur d'un frag.
+    expect(ordre.indexOf('zones-nommees')).toBeLessThan(ordre.indexOf('reapparition-fond'))
+    expect(ordre.indexOf('reapparition-fond')).toBeLessThan(ordre.indexOf('trajectoires'))
+    expect(ordre.indexOf('morts')).toBeLessThan(ordre.indexOf('reapparition-reperes'))
+    expect(ordre.indexOf('reapparition-reperes')).toBeLessThan(ordre.indexOf('mise-en-valeur'))
+    // Les écrits : les noms (qui résolvent la mise en page commune) après les pions et leurs événements, avant les bulles, sous la
+    // mise en valeur d'un frag ; les plaques du frag ferment la scène, par-dessus le voile.
+    expect(ordre.indexOf('trajectoires')).toBeLessThan(ordre.indexOf('noms'))
+    expect(ordre.indexOf('vehicules')).toBeLessThan(ordre.indexOf('noms'))
+    expect(ordre.indexOf('morts')).toBeLessThan(ordre.indexOf('noms'))
+    expect(ordre.indexOf('noms')).toBeLessThan(ordre.indexOf('repliques'))
+    // Les répliques (bulles et icônes) se lisent sur les joueurs et leurs événements, sous la mise en valeur d'un frag.
+    expect(ordre.indexOf('trajectoires')).toBeLessThan(ordre.indexOf('repliques'))
+    expect(ordre.indexOf('morts')).toBeLessThan(ordre.indexOf('repliques'))
+    expect(ordre.indexOf('repliques')).toBeLessThan(ordre.indexOf('mise-en-valeur'))
   })
 
   it('transmet À CHAQUE calque l’image courante et la densité de pixels', () => {
     const { ctx, journal } = contexteEnregistreur()
     composeScene(ctx, sceneLayers(scene()), 1_337, 3)
     expect(journal.every((e) => e.endsWith('@1337/3'))).toBe(true)
+  })
+})
+
+describe('sceneLayers — le calque des répliques', () => {
+  it('se peint quand un affichage est allumé et que le film a une réplique affichable', () => {
+    expect(peints(scene())).toContain('repliques')
+  })
+
+  it('ne se peint pas quand les deux affichages sont éteints, ni sans réplique', () => {
+    expect(peints(scene({ toggles: { ...TOUT_ALLUME, chatter: false } }))).not.toContain('repliques')
+    expect(peints(scene({ has: { ...TOUT_A_PEINDRE, chatter: false } }))).not.toContain('repliques')
   })
 })
 
@@ -197,8 +231,6 @@ describe('sceneLayers — chaque interrupteur du tiroir coupe SES calques, et eu
     // Les failles du translocateur suivent la bascule des poses : un seul geste les éteint.
     ['placements', ['poses-equipement', 'failles']],
     ['killFx', ['morts']],
-    // Le plan des murs a son interrupteur, et rien d'autre ne le coupe.
-    ['wallPlan', ['plan-murs']],
     // Trois calques pour UN objet (2026-09-18) : la géométrie cuite, l'état vivant des zones
     // et les pulses d'action. Les objets PORTÉS (drapeaux, couronne, crâne, bombe) ne sont
     // PAS dans cette liste : ils ont leur propre bascule, et le « exactement » le prouve.
@@ -217,6 +249,22 @@ describe('sceneLayers — chaque interrupteur du tiroir coupe SES calques, et eu
     const coupe = peints(scene({ toggles: { ...TOUT_ALLUME, killFx: false } }))
     expect(coupe).toContain('chaleur')
     expect(coupe).not.toContain('morts')
+  })
+})
+
+describe('sceneLayers — la probabilité de réapparition : un interrupteur, deux calques', () => {
+  const DEUX: ReplayLayerId[] = ['reapparition-fond', 'reapparition-reperes']
+
+  it('interrupteur coupé : la teinte et les repères se retirent ensemble, rien d’autre', () => {
+    const complet = peints(scene())
+    const coupe = peints(scene({ toggles: { ...TOUT_ALLUME, respawnForecast: false } }))
+    expect(complet.filter((id) => !coupe.includes(id))).toEqual(DEUX)
+  })
+
+  it('réponse non prête : aucun des deux ne s’ouvre', () => {
+    const complet = peints(scene())
+    const sans = peints(scene({ has: { ...TOUT_A_PEINDRE, respawnForecast: false } }))
+    expect(complet.filter((id) => !sans.includes(id))).toEqual(DEUX)
   })
 })
 
@@ -246,7 +294,7 @@ describe('sceneLayers — les trois calques des vies', () => {
 describe('sceneLayers — un calque sans matière ne s’ouvre pas', () => {
   /** Ce que chaque absence de matière doit retirer, exactement. */
   const SANS: Array<[keyof ReplayScene['has'], ReplayLayerId[]]> = [
-    ['wallPlan', ['plan-murs']],
+    ['reliefLines', ['traits-relief']],
     ['heat', ['chaleur']],
     ['zoneNames', ['zones-nommees']],
     ['objectivesCooked', ['objectifs-cuits']],
@@ -284,6 +332,8 @@ describe('sceneLayers — un calque sans matière ne s’ouvre pas', () => {
       'crane-porte',
       'bombe-portee',
       'deflagration',
+      // Les noms résolvent la mise en page des écrits pour les trois calques suivants, même sans réplique ni frag.
+      'noms',
       // La mise en valeur d'une élimination n'a pas de condition d'ouverture : son peintre ne pose
       // rien tant qu'aucun clic n'a demandé de mise en valeur.
       'mise-en-valeur',

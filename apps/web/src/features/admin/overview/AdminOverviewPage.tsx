@@ -19,6 +19,7 @@ import { CronsPanel } from './CronsPanel'
 import { DataHealthPanel } from './DataHealthPanel'
 import { DiagnosticPanel } from './DiagnosticPanel'
 import { FreshnessPanel } from './FreshnessPanel'
+import { ReplaySchemaPanel } from './ReplaySchemaPanel'
 import { WeaponCoveragePanel } from './WeaponCoveragePanel'
 
 export function AdminOverviewPage() {
@@ -62,6 +63,8 @@ export function AdminOverviewPage() {
       </section>
 
       <WeaponCoveragePanel />
+
+      <ReplaySchemaPanel />
     </div>
   )
 }
@@ -88,7 +91,7 @@ function OverviewKpiGrid({
   const dhRan = !!data.data_health
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 @grille-lg/page:grid-cols-4">
       <AdminKpi
         label={tA('admin.overview.kpi_last_cycle')}
         value={sched.available ? adminRelativeTime(sched.last_cycle_at, locale) : '—'}

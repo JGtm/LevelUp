@@ -12,7 +12,8 @@ import (
 
 // fakeChallengeRepo permet de simuler les counts sans DB.
 type fakeChallengeRepo struct {
-	activeByCadence   map[Cadence]int
+	activeByCadence   map[Cadence]int // objectifs pilotés actifs
+	activeFreeByCad   map[Cadence]int // objectifs libres ou d'arc actifs (autres modes)
 	activeTotal       int
 	createdSince      int
 	createCalled      bool
@@ -58,8 +59,11 @@ func (r *fakeChallengeRepo) UpdateLabel(_ context.Context, _, _ string) error { 
 func (r *fakeChallengeRepo) UpdateTarget(_ context.Context, _ string, _ float64, _ Tier, _ DataTier, _ time.Time) error {
 	return nil
 }
-func (r *fakeChallengeRepo) CountActiveByCadence(_ context.Context, _, _ string, c Cadence) (int, error) {
-	return r.activeByCadence[c], nil
+func (r *fakeChallengeRepo) CountActiveByCadence(_ context.Context, _, _ string, c Cadence, mode ChallengeMode) (int, error) {
+	if mode == ModePilote {
+		return r.activeByCadence[c], nil
+	}
+	return r.activeFreeByCad[c], nil
 }
 func (r *fakeChallengeRepo) CountActiveTotal(_ context.Context, _, _ string) (int, error) {
 	return r.activeTotal, nil
@@ -316,6 +320,9 @@ func TestCreateChallenge_CompletedNoCooldown(t *testing.T) {
 type fakeNoOpPrestigeRepo struct{}
 
 func (f *fakeNoOpPrestigeRepo) EmitEvent(_ context.Context, _ PrestigeEvent) error { return nil }
+func (f *fakeNoOpPrestigeRepo) EmitEventOnce(_ context.Context, _ PrestigeEvent) (bool, error) {
+	return true, nil
+}
 func (f *fakeNoOpPrestigeRepo) GetUserPrestige(_ context.Context, _, _ string) (UserPrestige, error) {
 	return UserPrestige{}, nil
 }

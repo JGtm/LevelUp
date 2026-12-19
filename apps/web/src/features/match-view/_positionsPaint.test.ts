@@ -1,13 +1,12 @@
 /**
- * _positionsPaint.test.ts — « Occupation du terrain » suit l'orientation du rejeu : le fond, le plan des
- * murs et la chaleur tournent ensemble, un point monde connu tombe au pixel de la carte tournée, et rien
- * n'est tracé pour un plan absent. À 0 quart de tour le tracé est celui d'avant (aucune transformation).
+ * _positionsPaint.test.ts — « Occupation du terrain » suit l'orientation du rejeu : le fond et la chaleur
+ * tournent ensemble, un point monde connu tombe au pixel de la carte tournée, et aucun trait n'est posé
+ * par-dessus le fond sans les traits du relief. À 0 quart de tour aucune transformation n'est posée.
  */
 import { describe, expect, it } from 'vitest'
 
 import type { ReplayBounds } from '@/lib/api/types'
 import { orientAbout, orientBounds, pivotOf, QUARTER_TURNS, type QuarterTurns } from '@/lib/replay/orientation'
-import type { WallPlanReady } from '@/lib/replay/wallPlan'
 
 import type { MapFrame } from './_positionsHeat'
 import { fenetreDuMonde, peindreLesPositions, type PeintureDesPositions } from './_positionsPaint'
@@ -41,7 +40,6 @@ const FRAME: MapFrame = { originX: -20, originY: 60, widthM: 80, heightM: 40 }
 const MONDE: ReplayBounds = { minX: -20, maxX: 60, minY: 20, maxY: 60, minZ: 0, maxZ: 0 }
 const PIVOT = pivotOf(MONDE)
 const IMAGE = { width: 160, height: 80 } as unknown as CanvasImageSource & { width: number }
-const PLAN: WallPlanReady = { edges: [[-20, 60, 60, 60], [0, 30, 0, 50]], dropped: 0 }
 
 /** La toile à l'écran : 400 px de large, au rapport de la carte tournée. */
 function toile(turns: QuarterTurns) {
@@ -53,7 +51,7 @@ function toile(turns: QuarterTurns) {
 function peinture(turns: QuarterTurns, over: Partial<PeintureDesPositions> = {}): PeintureDesPositions {
   return {
     frame: FRAME, image: IMAGE, lissee: null, cell: 4, ramp: ['a', 'b'],
-    bounds: toile(turns).scene, turns, pivot: PIVOT, plan: PLAN, ink: 'encre', ...over,
+    bounds: toile(turns).scene, turns, pivot: PIVOT, ...over,
   }
 }
 
@@ -86,35 +84,12 @@ describe('fenetreDuMonde', () => {
 })
 
 describe('peindreLesPositions', () => {
-  it('à 0 quart de tour : le tracé d’avant, sans save ni transformation', () => {
+  it('à 0 quart de tour : aucune transformation posée, ni save ni restore', () => {
     const { ctx, ops } = contexte()
     const { width, height } = toile(0)
     peindreLesPositions(ctx, width, height, peinture(0))
-    expect(ops.filter((o) => ['save', 'translate', 'rotate', 'restore'].includes(o.op))).toHaveLength(
-      // Le plan des murs pose son propre save/restore, jamais de translate ni de rotate.
-      2,
-    )
+    expect(ops.filter((o) => ['save', 'translate', 'rotate', 'restore'].includes(o.op))).toHaveLength(0)
     expect(ops.find((o) => o.op === 'drawImage')?.args).toEqual([IMAGE, 0, 0, 160, 80, 0, 0, width, height])
-  })
-
-  it.each(QUARTER_TURNS)('à %i quart(s) de tour : le plan des murs tombe aux pixels de la carte tournée', (turns) => {
-    const { ctx, ops } = contexte()
-    const { scene, width, height } = toile(turns)
-    peindreLesPositions(ctx, width, height, peinture(turns))
-    const k = width / (scene.maxX - scene.minX)
-    const segments = ops.filter((o) => o.op === 'moveTo' || o.op === 'lineTo')
-    expect(segments).toHaveLength(4)
-    PLAN.edges.forEach(([x1, y1, x2, y2], i) => {
-      for (const [j, p] of [[0, { x: x1, y: y1 }], [1, { x: x2, y: y2 }]] as const) {
-        // L'oracle : tourner le point monde, puis le projeter dans la fenêtre tournée.
-        const q = orientAbout(p, turns, PIVOT)
-        const attendu = { x: (q.x - scene.minX) * k, y: (scene.maxY - q.y) * k }
-        const [vx, vy] = segments[2 * i + j].args as [number, number]
-        const got = surLaToile(ops, { x: vx, y: vy })
-        expect(got.x).toBeCloseTo(attendu.x, 6)
-        expect(got.y).toBeCloseTo(attendu.y, 6)
-      }
-    })
   })
 
   it.each(QUARTER_TURNS)('à %i quart(s) de tour : l’image couvre exactement la toile tournée', (turns) => {
@@ -134,25 +109,12 @@ describe('peindreLesPositions', () => {
     }
   })
 
-  it('sans plan (carte sans plan, interrupteur éteint) : aucune arête tracée', () => {
+  it('sans traits du relief, le fond ne reçoit aucun tracé vectoriel', () => {
     for (const turns of QUARTER_TURNS) {
       const { ctx, ops } = contexte()
       const { width, height } = toile(turns)
-      peindreLesPositions(ctx, width, height, peinture(turns, { plan: null }))
-      expect(ops.filter((o) => o.op === 'moveTo' || o.op === 'stroke')).toHaveLength(0)
+      peindreLesPositions(ctx, width, height, peinture(turns))
+      expect(ops.filter((o) => o.op === 'moveTo' || o.op === 'lineTo' || o.op === 'stroke')).toHaveLength(0)
     }
-  })
-
-  it('le plan des murs est tracé APRÈS le fond et AVANT la chaleur', () => {
-    const { ctx, ops } = contexte()
-    const { width, height } = toile(1)
-    const lissee = {
-      cell: 4, nx: 2, ny: 2, minX: -20, minY: 20, cells: [], lo: 0, hi: 1, filled: 0,
-    } as never
-    peindreLesPositions(ctx, width, height, peinture(1, { lissee }))
-    const iImage = ops.findIndex((o) => o.op === 'drawImage')
-    const iPlan = ops.findIndex((o) => o.op === 'stroke')
-    expect(iImage).toBeGreaterThanOrEqual(0)
-    expect(iPlan).toBeGreaterThan(iImage)
   })
 })

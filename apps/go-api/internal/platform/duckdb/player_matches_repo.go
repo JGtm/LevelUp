@@ -155,12 +155,6 @@ func StartTimeCanonicalSQL(alias string) string {
 	return sqlfrag.SQLStartTimeCanonical(alias)
 }
 
-// T0MsSQL : le T0 (countdown pré-match) en ms, NULL sans `real_start_time` — délégué de
-// sqlfrag.SQLT0Ms, seule définition de l'expression (ratchet archlint no_raw_real_start_offset).
-func T0MsSQL(alias string) string {
-	return sqlfrag.SQLT0Ms(alias)
-}
-
 // startTimeCanonicalSQL : expression canonique pour l'alias `r` (projection,
 // filtre Period, ORDER BY de player_matches_repo). Source unique via le helper.
 var startTimeCanonicalSQL = StartTimeCanonicalSQL("r")
@@ -344,15 +338,7 @@ SELECT
     ), 0)::INTEGER                                       AS perfect_kills,
     -- T0 offset (Match Timeline T0, Phase 3) : countdown pré-match en ms.
     -- NULL si real_start_time absent → fallback runtime T0=0.
-    ` + T0MsSQL("r") + `                                                  AS t0_ms
+    ` + sqlfrag.SQLT0Ms("r") + `                                                  AS t0_ms
 FROM match_participants p
 JOIN v_match_full r ON r.match_id = p.match_id
 WHERE p.xuid = ?`
-
-// loadSharedRows exécute l'étape 1 du split (query shared) et retourne les
-// playerMatchScanResult partiellement remplis (cols shared seulement).
-// LobbySizesAtCompletion compte, par match_id, les participants présents à la fin
-// (present_at_completion = TRUE, bots inclus) sur la DB partagée. Sert à dimensionner
-// l'axe du breakdown de placements : taille de lobby résistante au churn (départs/arrivées),
-// contrairement à un COUNT(DISTINCT) brut sur match_participants. Best-effort : un match
-// sans flag present_at_completion peuplé (data legacy) ressort à 0 et est ignoré côté front.

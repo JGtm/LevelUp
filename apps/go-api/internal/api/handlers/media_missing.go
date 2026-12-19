@@ -27,6 +27,8 @@ import (
 	"net/http"
 	"sync"
 
+	"levelup/go-api/internal/platform/readbudget"
+
 	"github.com/danielgtaylor/huma/v2"
 
 	"levelup/go-api/internal/api/humacore"
@@ -302,7 +304,7 @@ func (h *MediaHandler) launchRescan(ctx context.Context, slug string) {
 	if _, running := rescansInFlight.LoadOrStore(key, struct{}{}); running {
 		return
 	}
-	bg := ctxkeys.WithTitleSlug(context.WithoutCancel(ctx), titleSlug)
+	bg := ctxkeys.WithTitleSlug(readbudget.Detach(ctx), titleSlug)
 	go func() {
 		defer rescansInFlight.Delete(key)
 		h.rescan(bg, gamertag)

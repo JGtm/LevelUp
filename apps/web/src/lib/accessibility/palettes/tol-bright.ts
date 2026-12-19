@@ -26,7 +26,7 @@
  */
 import type { Palette } from '../semantic-tokens'
 import { ENCOUNTER_BADGE_COLORS } from './_encounterColors'
-import { IMPACT_TOL_BLUE_RED } from './_impactRoleColors'
+import { MAP_MARKER_OUTLINE } from './_mapMarkerOutline'
 
 // Tol Bright — catégorielles
 const TOL_BLUE   = '#4477AA'
@@ -86,6 +86,9 @@ export const tolBrightPalette: Palette = {
   // ── Objectif sans camp ─────────────────────────────────────────────────────
   'zone-neutral':      NEUTRAL_GREY,
 
+  // ── Rôle « ni MVP ni LVP » ─────────────────────────────────────────────────
+  'role-none':         NEUTRAL_GREY,
+
   // ── Statuts UI ─────────────────────────────────────────────────────────────
   'success':     TOL_GREEN,  // vert UI conventionnel (statut, pas binaire)
   'warning':     TOL_YELLOW,
@@ -131,11 +134,18 @@ export const tolBrightPalette: Palette = {
   'assist-received': '#A75324', // Tol Vibrant Orange #EE7733 × 0.70
   'assist-given': '#AA4499',    // Tol Muted Purple
 
+  // ── Précision — barre des tirs (precisionTokens.test.ts) ──
+  'precision-head':    '#D63C17', // Tol Vibrant Red éclairci — tête (3:1 sur la piste sombre)
+  'precision-body':    '#0077BB', // Tol Vibrant Blue — corps
+  'precision-unknown': '#888888', // gris neutre — zone inconnue
+
   // ── Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) ──────
   // Le plus proche d'un "or" dans le set catégoriel à 7 teintes — déjà réutilisé
   // (outcome-draw, chart-series-4, warning) : même pattern de partage que le
   // reste de cette palette (TOL_BLUE seul sert déjà 7 rôles).
   'legendary': TOL_YELLOW, // #CCBB44
+  // Repère « rejeu 3D » des listes : jaune du schéma Bright, texte noir
+  'replay-3d': TOL_YELLOW, 'replay-3d-text': '#000000',
 
   // ── Extrême rare — Purple du schéma Bright, CVD-safe par construction ─────
   'extreme': TOL_PURPLE,
@@ -164,8 +174,6 @@ export const tolBrightPalette: Palette = {
   //  labels disambiguent pour les daltoniens)
   ...ENCOUNTER_BADGE_COLORS,
 
-  // ── Rôles d'impact — bleu / rouge Tol, rampe claire (cf. _impactRoleColors.ts)
-  ...IMPACT_TOL_BLUE_RED.light,
 
   // ── Classes de frags — famille dédiée (2026-08-29) ─────────────────────────
   // Même motif que sur les autres palettes : 11 classes > 7 teintes Bright, on
@@ -214,6 +222,10 @@ export const tolBrightPalette: Palette = {
   'heatmap-divergent-high': TOL_BLUE,
   'heatmap-freq-low':       '#1A3550', // fréquence faible — bleu sombre (neutre, mono-teinte)
   'heatmap-freq-high':      TOL_CYAN, // fréquence forte  — cyan Tol Bright (neutre)
+
+  // ── Fond Relief et cerne des pions ──────────────────────────────────
+  'map-relief-base': '#7559B5', // Violet
+  ...MAP_MARKER_OUTLINE,
 
   // ── Équipes — axe Blue/Red Tol Bright ─────────────────────────────────────
   'team-ally':  TOL_BLUE, // overridable via settings accessibilité

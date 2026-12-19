@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  canSetInstanceSettings,
+  localeStorage,
   needsOwnProfile,
   resolveSetupStep,
   SETUP_PATH,
@@ -16,6 +18,7 @@ import {
 /** Compte SSO connecté, non administrateur, sans aucun profil accessible. */
 const compteSansProfil: SetupAudience = {
   canUseAccounts: true,
+  canEditSettings: true,
   currentUsername: 'inconnuaubataillon',
   isAdmin: false,
   availablePlayerCount: 0,
@@ -105,5 +108,87 @@ describe('shouldLeaveSetup', () => {
 
   it('garde dans le wizard une instance encore à configurer', () => {
     expect(shouldLeaveSetup('halo_linked_no_profile', true, false)).toBe(false)
+  })
+})
+
+const installateur: SetupAudience = {
+  canUseAccounts: false,
+  canEditSettings: true,
+  currentUsername: null,
+  isAdmin: false,
+  availablePlayerCount: 0,
+}
+const demo: SetupAudience = { ...installateur, canEditSettings: false }
+
+describe('canSetInstanceSettings', () => {
+  it('vrai pour l’installateur d’une instance sans comptes', () => {
+    expect(canSetInstanceSettings(installateur)).toBe(true)
+  })
+
+  it('vrai pour l’administrateur d’une instance à comptes', () => {
+    expect(canSetInstanceSettings({ ...compteSansProfil, isAdmin: true })).toBe(true)
+  })
+
+  it('faux pour un invité d’une instance à comptes (GET /settings lui est refusé)', () => {
+    expect(canSetInstanceSettings(compteSansProfil)).toBe(false)
+  })
+
+  it('faux quand les réglages sont figés (démo), même sans comptes', () => {
+    expect(canSetInstanceSettings(demo)).toBe(false)
+    expect(canSetInstanceSettings({ ...demo, canUseAccounts: true, isAdmin: true })).toBe(false)
+  })
+})
+
+describe('localeStorage', () => {
+  it('range la langue dans le réglage d’instance quand il n’y a pas de comptes', () => {
+    expect(localeStorage(installateur)).toBe('instance_setting')
+  })
+
+  it('range la langue sur le compte quand les comptes sont actifs, administrateur compris', () => {
+    expect(localeStorage(compteSansProfil)).toBe('account')
+    expect(localeStorage({ ...compteSansProfil, isAdmin: true })).toBe('account')
+  })
+
+  it('ne range rien en démo, avec ou sans comptes', () => {
+    expect(localeStorage(demo)).toBe('none')
+    expect(localeStorage({ ...demo, canUseAccounts: true })).toBe('none')
+  })
+})
+
+describe('étape « personalisation » (profil créé, choix d’affichage en cours)', () => {
+  const enCours = { personalisationPending: true, historyDepth: false }
+
+  it('prime sur l’état d’instance, qui dit déjà « prêt »', () => {
+    expect(resolveSetupStep('ready', false, true, enCours)).toBe('personalisation')
+  })
+
+  it('prime aussi pour un compte qui vient de créer son premier profil', () => {
+    expect(resolveSetupStep('ready', true, true, enCours)).toBe('personalisation')
+  })
+
+  it('ne retient pas le wizard hors de ce cas', () => {
+    expect(resolveSetupStep('ready', false, true)).toBe('done')
+  })
+
+  it('retient le wizard tant que le drapeau est levé, instance prête ou non', () => {
+    expect(shouldLeaveSetup('ready', false, false, true)).toBe(false)
+    expect(shouldLeaveSetup('profile_ready_no_sync', false, false, true)).toBe(false)
+  })
+
+  it('rend la main dès que le drapeau tombe', () => {
+    expect(shouldLeaveSetup('ready', false, false, false)).toBe(true)
+  })
+})
+
+describe('étape « history_depth » (profondeur de l’historique, avant toute création)', () => {
+  it('suit l’étape profil quand l’écran de profondeur est ouvert', () => {
+    const flow = { personalisationPending: false, historyDepth: true }
+    expect(resolveSetupStep('halo_linked_no_profile', false, true, flow)).toBe('history_depth')
+    expect(resolveSetupStep('ready', true, true, flow)).toBe('history_depth')
+  })
+
+  it('ne s’ouvre pas avant la liaison du compte Xbox', () => {
+    const flow = { personalisationPending: false, historyDepth: true }
+    expect(resolveSetupStep('no_halo_link', false, false, flow)).toBe('device_code')
   })
 })

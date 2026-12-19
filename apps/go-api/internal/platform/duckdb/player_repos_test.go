@@ -228,6 +228,7 @@ func seedPlayerSchema(t *testing.T, db *DB) { //nolint:funlen // liste DDL plate
 		`CREATE VIEW weapon_accuracy AS SELECT * FROM shared.weapon_accuracy`,
 		`CREATE VIEW killer_victim_pairs AS SELECT * FROM shared.killer_victim_pairs`,
 		`CREATE VIEW medals_earned AS SELECT * FROM shared.medals_earned`,
+		`CREATE VIEW v_medals_earned AS SELECT match_id, xuid, medal_name_id, count FROM shared.medals_earned`,
 		`CREATE VIEW highlight_events AS SELECT * FROM shared.highlight_events`,
 		// ── Tables player
 		// engagement_score_brut ajouté en migration (steps_engagement.go) pour
@@ -466,6 +467,9 @@ func seedSharedSocialSchema(t *testing.T, db *DB) {
 			mtime TIMESTAMPTZ,
 			indexed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 			status VARCHAR,
+			origin VARCHAR,
+			clip_moment_id VARCHAR,
+			clip_xuid VARCHAR,
 			created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 			updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 		)`,
@@ -677,6 +681,7 @@ func seedSharedDBSchema(t *testing.T, db *DB) {
 		`CREATE VIEW weapon_accuracy AS SELECT * FROM shared.weapon_accuracy`,
 		`CREATE VIEW killer_victim_pairs AS SELECT * FROM shared.killer_victim_pairs`,
 		`CREATE VIEW medals_earned AS SELECT * FROM shared.medals_earned`,
+		`CREATE VIEW v_medals_earned AS SELECT match_id, xuid, medal_name_id, count FROM shared.medals_earned`,
 		`CREATE VIEW highlight_events AS SELECT * FROM shared.highlight_events`,
 	}
 	for _, q := range ddl {
@@ -1022,8 +1027,8 @@ func TestHomeRepo_LoadHomeMatches_FallsBackToMetadataAssetTranslations(t *testin
 //
 // Appelé explicitement par les tests qui asserent tier_label / rating_value
 // (vs ceux qui veulent observer la phase de placement avec 1 match).
-// Ne pas mettre dans seedPlayerSchema : briserait TestStatsRepo_LoadLUSRHistory
-// et TestCareerRepo_GetLUSRHistory qui comptent exactement les rows seed.
+// Ne pas mettre dans seedPlayerSchema : briserait TestCareerRepo_GetLUSRHistory
+// qui compte exactement les rows seed.
 func seedMaturedSkillRankGroups(t *testing.T, pdb *PlayerDB) {
 	t.Helper()
 	ctx := context.Background()
@@ -1598,7 +1603,7 @@ func TestHomeRepo_LoadCSRAlltimePeak_PeakAchievedAt(t *testing.T) {
 	t.Run("corrélé via match_csrs", func(t *testing.T) {
 		pdb := newTestPlayerDB(t)
 		ctx := context.Background()
-		// Cas Madina validé : pic Diamond 4 (val 1400) ⟷ match du 2025-11-06 21:25.
+		// Cas joueur_075 validé : pic Diamond 4 (val 1400) ⟷ match du 2025-11-06 21:25.
 		seedCSRAlltimeAndMatchCSR(t, pdb, csrAlltimeSeed{
 			tier: "Diamond", subTier: 4, value: 1400,
 			matchID: "peak_m", matchTier: "Diamond", matchSubTier: 4, matchValue: 1400,
@@ -1746,22 +1751,6 @@ func TestStatsRepo_LoadStatsMatches_WithData(t *testing.T) {
 	}
 	if got := *rows[0].DefensiveResistance; math.Abs(got-wantDR) > 1e-9 {
 		t.Fatalf("defensive_resistance = %.16f, want %.16f", got, wantDR)
-	}
-}
-
-func TestStatsRepo_LoadLUSRHistory_WithData(t *testing.T) {
-	pdb := newTestPlayerDB(t)
-	repo := NewStatsRepo(pdb)
-	rows, err := repo.LoadLUSRHistory(context.Background())
-	if err != nil {
-		t.Fatalf("LoadLUSRHistory: %v", err)
-	}
-	// Le seed insere 2 rows dans match_skill_rank (m1 CSR + m2 LUSR).
-	// Q24LUSRHistory ne filtre pas par playlist_group : retourne tout l'historique
-	// (utilise par stats_repo pour le calcul enemy strength qui a besoin de
-	// tous les ratings, peu importe le type).
-	if len(rows) != 2 {
-		t.Errorf("attendu 2 (CSR + LUSR), obtenu %d", len(rows))
 	}
 }
 

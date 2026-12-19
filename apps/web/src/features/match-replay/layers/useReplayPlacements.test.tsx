@@ -30,7 +30,6 @@ function rendre(focusFilter?: Parameters<typeof useReplayPlacements>[0]['focusFi
         view: VIEW,
         frameRef: { current: FRAME },
         enabled: true,
-        showUnnamed: false,
         showDropped: true,
         focusFilter,
       }),

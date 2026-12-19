@@ -22,7 +22,7 @@ function mount(over: Partial<ReplayShortcutHandlers> = {}) {
     stepFrames: vi.fn(),
     restart: vi.fn(),
     toggleSound: vi.fn(),
-    toggleFullscreen: vi.fn(),
+    toggleCinema: vi.fn(),
     skipSeconds: 10,
     enabled: true,
     ...over,
@@ -80,11 +80,18 @@ describe('useReplayShortcuts — les commandes', () => {
     expect(h.restart).toHaveBeenCalledTimes(2)
   })
 
-  it('F ouvre ou ferme le plein écran — majuscule comprise, défaut du navigateur retenu', () => {
+  it('F bascule le Cinéma — majuscule comprise, défaut du navigateur retenu', () => {
     const h = mount()
     expect(press('f').defaultPrevented).toBe(true)
     press('F')
-    expect(h.toggleFullscreen).toHaveBeenCalledTimes(2)
+    expect(h.toggleCinema).toHaveBeenCalledTimes(2)
+  })
+
+  it('T ne commande plus rien : la touche reste au navigateur', () => {
+    const h = mount()
+    expect(press('t').defaultPrevented).toBe(false)
+    press('T')
+    expect(h.toggleCinema).not.toHaveBeenCalled()
   })
 
   it('une touche non traitée ne fait rien, et laisse le navigateur tranquille', () => {
@@ -125,19 +132,19 @@ describe('useReplayShortcuts — ce qu’il refuse de capter', () => {
     expect(h.restart).not.toHaveBeenCalled()
   })
 
-  it('Ctrl+F et Cmd+F cherchent dans la page — ils n’ouvrent pas le plein écran', () => {
+  it('Ctrl+F et Cmd+F cherchent dans la page, Ctrl+T et Cmd+T ouvrent un onglet — aucun ne change le cadre', () => {
     const h = mount()
     press('f', { ctrlKey: true })
     press('f', { metaKey: true })
-    expect(h.toggleFullscreen).not.toHaveBeenCalled()
+    expect(h.toggleCinema).not.toHaveBeenCalled()
   })
 
-  it('F depuis un champ de saisie écrit un f', () => {
+  it('F depuis un champ de saisie écrit la lettre', () => {
     const h = mount()
     const input = document.createElement('input')
     document.body.appendChild(input)
     press('f', { target: input })
-    expect(h.toggleFullscreen).not.toHaveBeenCalled()
+    expect(h.toggleCinema).not.toHaveBeenCalled()
   })
 
   it('un raccourci avec Alt n’est pas capté non plus', () => {

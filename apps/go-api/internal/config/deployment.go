@@ -19,6 +19,8 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+
+	"levelup/go-api/internal/authz"
 )
 
 // Deployment : la manière dont ce processus serveur est lancé.
@@ -57,6 +59,12 @@ const (
 	desktopListenHost = "127.0.0.1"
 	// environmentDevelopment : valeur de LEVELUP_ENV qui ne déclare PAS d'environnement.
 	environmentDevelopment = "development"
+	// decoderThreadsServer : un fil, le comportement des versions antérieures du décodeur.
+	decoderThreadsServer = 1
+	// decoderThreadsLocal : le gain du décodeur v1.6.0 se tasse au-delà de quatre fils (35,8 s à un fil, 27,8 s à
+	// quatre et 26,7 s à huit sur les treize films du banc du décodeur) ; il peut employer brièvement jusqu'à cinq
+	// goroutines de plus que ce nombre, et le pic de mémoire du plus gros film reste de 1,7 à 1,9 Gio.
+	decoderThreadsLocal = 4
 )
 
 // DeploymentCapabilities : les faits fins sur lesquels le reste du code branche, décidés ici
@@ -166,6 +174,12 @@ type DeploymentCapabilities struct {
 	// régénère, un film à la fois, sur demande de l'utilisateur (file de fond, mode jeu respecté ; ADR 0045).
 	// Faux sur un serveur hébergé, dont les rejeux se cuisent au fil de la synchronisation ou par un ouvrier.
 	ReplayRegen bool
+	// GenerateReplays : le serveur génère à la demande le rejeu d'UN match qui n'en a pas, dans la file des
+	// demandes explicites de `replayregen` (film téléchargé avec le jeton du joueur de la page). Placement
+	// local seulement : application de bureau, ou poste de développement NON exposé (hôte d'écoute en boucle locale,
+	// aucun environnement déclaré : [AppConfig.IsExposedDeployment]). Un développement joignable depuis le réseau
+	// n'a pas la capacité ; l'hébergé garde l'action d'administration.
+	GenerateReplays bool
 	// ResourcePackFatal : le paquet de ressources installé DOIT être celui du moteur : l'empreinte du manifeste est
 	// comparée à celle que le binaire embarque au démarrage, et une différence refuse le démarrage (même discipline
 	// qu'une migration fatale). Vraie sur un serveur hébergé et sur la démo, dont l'image embarque moteur et paquet
@@ -177,6 +191,12 @@ type DeploymentCapabilities struct {
 	// réglage préalable. Défaut des clés absentes d'app_settings.json (settings.Store.WithAutoSyncDefault) ;
 	// une valeur écrite gagne toujours. Faux sur un serveur, où l'administrateur l'active.
 	AutoSyncByDefault bool
+	// PresenceWatchByDefault : le suivi de présence (`watcher_presence_enabled` : présence Xbox des joueurs suivis
+	// toutes les 10 s, puis historique des matchs toutes les 30 s tant qu'un joueur est en jeu) est ACTIF tant que
+	// l'utilisateur n'a rien écrit (settings.Store.WithPresenceWatchDefault) : sur le bureau, les matchs arrivent
+	// pendant la session au lieu d'attendre la fermeture du jeu. Une valeur écrite gagne toujours. Faux sur un
+	// serveur, où l'administrateur l'active.
+	PresenceWatchByDefault bool
 	// KeepMediaSources : l'original d'une vidéo convertie n'est jamais supprimé par l'application. Sur un
 	// poste, le dossier des captures appartient à l'utilisateur et l'explorateur y fait foi : la
 	// suppression de l'original après conversion est interdite, le réglage correspondant est masqué et
@@ -193,6 +213,16 @@ type DeploymentCapabilities struct {
 	// choisir un dossier (une seule commande IPC, limitée à la boucle locale, ADR 0045). Vraie sur le
 	// profil desktop seulement : un navigateur n'a pas ce pont, le champ reste alors un texte à saisir.
 	PickFolder bool
+	// UseGameInstall : l application peut chercher et lire l installation locale de Halo Infinite (réglage « Rejeu 3D »,
+	// fichiers 3D construits depuis le jeu). Vraie sur le profil desktop seulement : un serveur n a pas le jeu
+	// installé, et son navigateur ne peut pas le chercher.
+	UseGameInstall bool
+	// RenderClips : le serveur peut rendre des clips des temps forts depuis le rejeu 3D (file de `service/clips`, page de
+	// rendu du bureau, MP4 rangé dans la bibliothèque des médias). Bureau seulement : il faut la carte graphique, le jeu
+	// installé et la scène 3D de l'utilisateur. C'est une capacité de PROFIL ; l'offre finale à l'interface
+	// (`can_render_clips`) y ajoute le réglage « Rejeu 3D » actif et un titre qui produit des temps forts, lus à chaque bootstrap ;
+	// la scène 3D qui n'est pas encore ouverte au lancement est une attente de la file, pas une absence de capacité.
+	RenderClips bool
 	// CompactPassesAtStartup : au démarrage, après les migrations et avant l'ouverture des bases partagées
 	// (le processus en est alors l'écrivain unique), le serveur compacte les passes de décodage supersédées
 	// d'une base dont la jauge dépasse migration.SeuilPassesParMatch. Vraie sur le profil desktop, qui n'a
@@ -200,6 +230,13 @@ type DeploymentCapabilities struct {
 	// ligne de commande : sans elle les passes s'y accumulent. Faux ailleurs, où la compaction reste un
 	// entretien serveur arrêté.
 	CompactPassesAtStartup bool
+	// DecoderThreads : le nombre de fils que le décodeur de film peut employer pour lire un film
+	// (`replay.Options.Vitesse`). Une valeur, pas un drapeau : 1 sur un serveur (hébergé ou démo), qui
+	// partage sa machine avec la synchronisation et ne gagne rien à la saturer tant qu'une mesure sur le
+	// serveur ne dit pas mieux ; [decoderThreadsLocal] sur le bureau et en développement, où le décodage
+	// d'un film est la seule tâche lourde. La sortie du décodeur ne dépend pas de cette valeur. Les
+	// appelants la reçoivent par leur construction, jamais en lisant le profil.
+	DecoderThreads int
 	// FilmCatchUp : le serveur résorbe l'arriéré de films (source des frags, artefacts de rejeu) aussi vite
 	// que le temps de la passe le permet, et le dit : les deux étapes film du post-sync ne sont bornées que par
 	// leur budget de temps (garde-fou de 200 films par passe, lecture du retard sur 2000 matchs), la cadence
@@ -210,6 +247,18 @@ type DeploymentCapabilities struct {
 	// cycle sur une lecture du retard de 64 matchs, et sa cadence ne suit que l'historique ; la démo ne
 	// synchronise rien ; le développement a la table du serveur hébergé, dont il est la répétition.
 	FilmCatchUp bool
+	// ArchiveFilmsByDefault : le réglage `archive_films` (conserver les films après leur lecture) est ACTIF tant que
+	// l'utilisateur n'a rien écrit (settings.Store.WithArchiveFilmsDefault). Vraie sur le bureau, en développement
+	// et en démo : le film d'un poste est la seule copie d'un film qui expire côté serveur Halo (ADR 0045 D-12).
+	// Fausse sur un serveur hébergé, dont le disque ne garde pas les films : il ne les cuit pas lui-même (ouvrier)
+	// et le serveur de frags les lit en mémoire. Une valeur écrite gagne toujours.
+	ArchiveFilmsByDefault bool
+	// CompressResponses : le serveur compresse (gzip) ses réponses HTTP. Faux sur le bureau : le client est la
+	// fenêtre de la même machine, sur la boucle locale, et la compression ne coûte que du temps processeur
+	// (côté serveur puis côté navigateur) sans rien gagner en débit. Vrai ailleurs : un visiteur distant paie
+	// le débit. Décidée par le profil, jamais par l'adresse du client : derrière un proxy local, tous les
+	// visiteurs d'un serveur hébergé arrivent d'une adresse de boucle locale.
+	CompressResponses bool
 }
 
 // DeploymentProfile est embarqué dans AppConfig : le profil résolu et ses capacités.
@@ -313,6 +362,7 @@ func capabilitiesOf(cfg *AppConfig) DeploymentCapabilities {
 		ShellIntegration:       desktop,
 		ScheduledRefresh:       desktop,
 		AutoSyncByDefault:      desktop,
+		PresenceWatchByDefault: desktop,
 		ResourcePackFatal:      !desktop && cfg.Deployment != DeploymentDev,
 		ParquetBackup:          desktop,
 		ImportFromSite:         desktop,
@@ -320,13 +370,28 @@ func capabilitiesOf(cfg *AppConfig) DeploymentCapabilities {
 		DiagnosticReport:       desktop,
 		MemoryLimit:            desktop,
 		ReplayRegen:            desktop,
+		GenerateReplays:        desktop || (cfg.Deployment == DeploymentDev && !cfg.IsExposedDeployment()),
 		KeepMediaSources:       desktop,
 		RevealFilesInExplorer:  desktop,
 		TrashMediaSources:      desktop,
 		PickFolder:             desktop,
+		UseGameInstall:         desktop,
+		RenderClips:            desktop,
 		CompactPassesAtStartup: desktop,
+		DecoderThreads:         decoderThreadsOf(cfg.Deployment),
 		FilmCatchUp:            desktop,
+		ArchiveFilmsByDefault:  cfg.Deployment != DeploymentHosted,
+		CompressResponses:      !desktop,
 	}
+}
+
+// decoderThreadsOf dérive le nombre de fils du décodeur du profil : le bureau et le développement en
+// emploient plusieurs, un serveur (hébergé ou démo) un seul.
+func decoderThreadsOf(d Deployment) int {
+	if d == DeploymentDesktop || d == DeploymentDev {
+		return decoderThreadsLocal
+	}
+	return decoderThreadsServer
 }
 
 // authModeAccepted : le mode d'authentification de cfg est-il une valeur admise ? Les valeurs
@@ -351,4 +416,14 @@ func (c *AppConfig) PublishedAuthMode() string {
 		return defaultAuthMode
 	}
 	return c.AuthMode
+}
+
+// LocalUserIsAdmin : l'unique utilisateur de l'instance administre-t-il d'office ? Vrai quand
+// l'authentification est coupée (none, ou desktop dérivé) hors démo : aucun compte n'existe, et
+// les routes d'administration laissent passer ([authz.AuthDisabled], middleware.RequireAdmin).
+// Faux en démo, qui refuse l'administration quel que soit le mode, et sur une instance à
+// comptes, où le rôle du compte décide. /bootstrap publie `is_admin` d'après cette règle, pour
+// que l'interface montre ce que le serveur accepte.
+func (c *AppConfig) LocalUserIsAdmin() bool {
+	return !c.DemoMode && authz.AuthDisabled(c.AuthMode)
 }

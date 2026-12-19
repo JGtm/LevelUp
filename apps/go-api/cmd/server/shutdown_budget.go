@@ -24,6 +24,7 @@ const (
 const (
 	phaseWatcherCap    = 10 * time.Second // Daemon.Stop borne déjà son attente à 8 s
 	phaseHTTPCap       = 15 * time.Second
+	phaseScene3DCap    = 5 * time.Second // replay3d.DefaultGrace (3 s) pour la construction en cours, plus la marge
 	phaseSchedulerCap  = 3 * time.Second
 	phaseGateCap       = 5 * time.Second
 	phaseBatchDrainCap = 5 * time.Second

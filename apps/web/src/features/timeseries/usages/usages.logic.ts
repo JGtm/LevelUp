@@ -177,22 +177,6 @@ export function buildMinePickups(block: SoloEmpriseBlock, nameOf: (o: SquadEmpri
   return { groups, max }
 }
 
-/** Mes prises et celles de mon camp sur une ressource (vue compacte de « Mes prises »). */
-export interface MineResource {
-  resource: string
-  me: number
-  camp: number
-}
-
-/** mineByResource — par ressource, la somme de ses objets (moi, mon camp), dans l'ordre du bilan. */
-export function mineByResource(mine: MinePickups): MineResource[] {
-  return mine.groups.map((g) => ({
-    resource: g.resource,
-    me: g.rows.reduce((a, r) => a + r.me, 0),
-    camp: g.rows.reduce((a, r) => a + r.camp, 0),
-  }))
-}
-
 // ---------------------------------------------------------------------------
 // Équipement pris, et ce que j'en ai fait
 // ---------------------------------------------------------------------------
@@ -331,7 +315,8 @@ export function usagesSections(
     mine: models.mine != null,
     prendre: models.production.length > 0 || models.yieldRows.length > 0,
     lives: models.lives != null,
-    objectif: models.objective != null,
+    // Des éliminations d'objectif mesurées (y compris à zéro) suffisent : la carte affiche « 0 par match à objectif ».
+    objectif: models.objective != null || (data.objective_kills_over_time?.points ?? []).some((p) => p.measured_matches > 0),
     equipment: models.equipment.length > 0,
   }
 }

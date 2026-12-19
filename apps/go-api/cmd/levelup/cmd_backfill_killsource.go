@@ -173,7 +173,9 @@ type killsourceOptions struct {
 	match string
 }
 
-func runBackfillKillSource(cfg *config.AppConfig, args []string) error {
+// parseKillSourceOptions lit les options de `backfill-killsource` et note si `--workers` a ete
+// ecrit (workersExplicite).
+func parseKillSourceOptions(args []string) (killsourceOptions, error) {
 	fs := flag.NewFlagSet("backfill-killsource", flag.ExitOnError)
 	o := killsourceOptions{}
 	fs.StringVar(&o.titleSlug, "title", titlePkg.DefaultSlug, "slug du titre")
@@ -199,7 +201,7 @@ func runBackfillKillSource(cfg *config.AppConfig, args []string) error {
 		killcollector.PicMemoireParFilm>>20, killcollector.PlafondMemoireDeLaPasse>>20,
 		killcollector.OuvriersMaximum()))
 	if err := fs.Parse(args); err != nil {
-		return err
+		return o, err
 	}
 	// `--workers` A-T-IL ETE DEMANDE, ou est-ce le defaut ? La question n a qu un usage —
 	// refuser `--online --workers N` sans refuser `--online` tout court (cf. validerLesOptions).
@@ -208,6 +210,14 @@ func runBackfillKillSource(cfg *config.AppConfig, args []string) error {
 			o.workersExplicite = true
 		}
 	})
+	return o, nil
+}
+
+func runBackfillKillSource(cfg *config.AppConfig, args []string) error {
+	o, err := parseKillSourceOptions(args)
+	if err != nil {
+		return err
+	}
 	// LE CONTEXTE D ARRET (lot 5.24.4) : son annulation par SIGINT/SIGTERM arrete la
 	// DISTRIBUTION des films ; ceux qui sont en vol vont au bout, ecriture comprise. Le contexte
 	// de TRAVAIL en est derive par `context.WithoutCancel` la ou il faut aller au bout.

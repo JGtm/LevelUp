@@ -26,16 +26,15 @@ type MatchHistAvgRow struct {
 
 // MatchMetaRaw : données brutes de la requête Q13 (match_registry).
 type MatchMetaRaw struct {
-	MatchID                 string
-	StartTime               *time.Time
-	DurationSeconds         *float64
-	MapName                 *string
-	PairName                *string
-	PlaylistName            *string
-	IsFirefight             bool
-	IsRanked                bool
-	PlayableDurationSeconds *int64
-	MapAssetID              *string
+	MatchID         string
+	StartTime       *time.Time
+	DurationSeconds *float64
+	MapName         *string
+	PairName        *string
+	PlaylistName    *string
+	IsFirefight     bool
+	IsRanked        bool
+	MapAssetID      *string
 	// MapVersionID : version de la map jouée (match_registry.map_version_id), pour
 	// le fetch DiscoveryUGC de l'image (endpoint /api/v1/assets/maps/.../image?v=).
 	MapVersionID    *string
@@ -65,6 +64,9 @@ type MatchMetaRaw struct {
 	// MapImageURL : URL résolue depuis map_images_registry par map_id (stable UUID).
 	// Nil si map_id absent du registry — le service retombe sur l'adapter name-based.
 	MapImageURL *string
+	// MapHeroURL : URL de la grande image de présentation (`/hero?v=`), posée par le dépôt quand le
+	// titre déclare `map.derived_images` et que MapVersionID est connu. Nil sinon.
+	MapHeroURL *string
 	// Team0Score / Team1Score : score de jeu de chaque équipe (match_registry).
 	// Ex: 50/47 pour Slayer, 3/1 pour CTF. Nil si FFA ou custom sans score.
 	Team0Score *int16
@@ -77,15 +79,9 @@ type MatchMetaRaw struct {
 	Team0RoundsWon *int16
 	Team1RoundsWon *int16
 	RoundsTotal    *int16
-	// T0Ms : offset countdown pré-match en ms (Match Timeline T0, Phase 3).
-	// Dérivé de `epoch_ms(real_start_time AT TIME ZONE 'UTC') − epoch_ms(start_time)`.
-	// Nil si real_start_time absent → BuildForMatchMs retombe sur T0=0.
+	// T0Ms : coup d'envoi du match en ms depuis son début canonique (sqlfrag.SQLT0Ms). Nil =
+	// inconnu : la chronologie part du début du match (timeline.ForMatch).
 	T0Ms *int64
-	// ElapsedSeconds : durée de JEU observée du match (médiane du temps joué des
-	// participants présents du début à la fin ; repli MAX). Chargée séparément de
-	// Q13 et best-effort (cf. duckdb/elapsed_seconds.go). Nil = non estimable →
-	// aucun flag « Prolongation ».
-	ElapsedSeconds *int
 }
 
 // PlayerMatchStatsRaw : données brutes de Q17 (match_participants filtré par xuid).
@@ -354,11 +350,6 @@ type EventRaw struct {
 	// platform/duckdb/match_view_repo_noms.go) — cascade de la vue canonique, bots compris, et
 	// « Joueur #### » pour un xuid qu'aucune source ne nomme. Nil uniquement pour un event sans xuid.
 	Gamertag *string
-	// MedalName : nom ANGLAIS de la médaille (events `medal` uniquement), extrait
-	// côté repo du raw_json de highlight_events (champ medal_name). Nil pour les
-	// autres event_types, et pour un event medal dont le raw_json est absent ou
-	// illisible — le service dégrade alors en event medal anonyme.
-	MedalName *string
 }
 
 // MedalNameMeta : l'identité d'une médaille résolue depuis son nom ANGLAIS
@@ -547,6 +538,9 @@ type MediaAssocRaw struct {
 	// OwnerSlug : propriétaire du média (media_files.player_slug), vide si inconnu.
 	OwnerSlug string
 	Liked     bool
+	// Origin : la nature d'un média que l'application a fabriqué (MediaOriginReplay3DClip) ; nil pour un fichier
+	// déposé par l'utilisateur (media_files.origin).
+	Origin *string
 }
 
 // PlayerAssistsModel contient les coefs OLS per-mode d'un joueur pour expected_assists.

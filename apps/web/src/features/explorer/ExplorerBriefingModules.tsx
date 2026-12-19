@@ -150,7 +150,7 @@ export function ExplorerBriefingModules({
           de rangée) : cartes de dimension + « Par contexte » + Classement, tous SIBLINGS
           de la MÊME grille (DP-3 — plus d'empilement en 4e colonne). */}
       {(dimensions.length > 0 || hasContextOrRanked || weapons != null) && (
-        <div className="grid grid-cols-1 gap-2 sm:[grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+        <div className="grid grid-cols-1 gap-2 @grille-sm/page:[grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
           {dimensions.map((d) => (
             <DimensionCard key={d.dimension} dim={d} t={t} hideDelta={hideDelta} minGroup={minGroup} />
           ))}

@@ -62,3 +62,15 @@ describe('useIndicatorLabeler — variante', () => {
     expect(labeler('fr')('kda', 'Alice')).toMatch(/ · Alice$/)
   })
 })
+
+describe('useIndicatorLabeler — rôles MVP / LVP', () => {
+  const labeler = (locale: 'fr' | 'en') =>
+    renderHook(() => useIndicatorLabeler(locale)).result.current
+
+  it('les parts MVP et LVP viennent du manifeste, dans les deux langues', () => {
+    expect(labeler('fr')('role_mvp_share')).toBe('Part MVP')
+    expect(labeler('fr')('role_lvp_share')).toBe('Part LVP')
+    expect(labeler('en')('role_mvp_share')).toBe('MVP share')
+    expect(labeler('en')('role_lvp_share')).toBe('LVP share')
+  })
+})

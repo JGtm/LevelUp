@@ -12,7 +12,8 @@
  * NB : l'EN « By playlist » (dimension) reste valide et n'est pas prohibé.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 const FORBIDDEN: RegExp[] = [/Par playlist/, /Pronostic/, /Prognosis/]

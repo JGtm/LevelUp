@@ -24,7 +24,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { instantaneFilm } from '../test/featureFiles'
@@ -144,8 +144,13 @@ describe('garde-rail : les types manuels des schémas 25-27 <-> les structures G
   })
 
   it('ReplayGroundWeapon porte EXACTEMENT les champs JSON de replay.GroundWeapon', () => {
+    // `flight` (décodeur v1.11.1, trajectoire d'un objet lancé) : champ du décodeur que LevelUp ne sert pas (décision
+    // « non servi » du 2026-12-10, `testutil.ReplayChampsNonServis`).
+    const NON_SERVIS = ['flight']
     expect([...GROUND_WEAPON_KEYS].sort()).toEqual(
-      goJSONTags('document_ground_weapon_items.go', 'GroundWeapon').sort(),
+      goJSONTags('document_ground_weapon_items.go', 'GroundWeapon')
+        .filter((k) => !NON_SERVIS.includes(k))
+        .sort(),
     )
   })
 

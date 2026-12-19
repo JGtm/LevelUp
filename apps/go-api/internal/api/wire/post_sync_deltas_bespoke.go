@@ -22,7 +22,7 @@ import (
 // PostSyncDeltaOptions (post_sync_deltas.go verrouillé — chantier parallèle).
 //
 // nil par défaut (dégradation gracieuse → fallback EN existant) ; câblé au
-// boot par SetRankLabelResolver depuis internal/api/server_apiv1.go, à partir
+// boot par SetRankLabelResolver depuis internal/api/server_apiv1_deps.go, à partir
 // du MÊME RankCatalog HI que CareerService (hiRanks). Gate implicite au titre
 // Halo Infinite : ce catalog ne contient que des rank_id HI et expose son
 // propre TitleSlug() — un appel pour un autre titre renvoie ok=false (pattern
@@ -32,7 +32,7 @@ type RankLabelResolver func(titleSlug string, rankID int, loc i18n.Locale) (labe
 var rankLabelResolver RankLabelResolver
 
 // SetRankLabelResolver injecte le résolveur de libellé de rang (boot-only,
-// appelé une fois depuis server_apiv1.go).
+// appelé une fois depuis server_apiv1_deps.go).
 func SetRankLabelResolver(fn RankLabelResolver) {
 	rankLabelResolver = fn
 }

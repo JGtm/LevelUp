@@ -90,9 +90,9 @@ const (
 
 	// CapWeaponAccuracy — le titre fournit la PRÉCISION PAR ARME (tirs au but /
 	// tirs tirés par arme). Halo 5 : oui (ShotsFired/ShotsLanded natifs des events
-	// weapon_drop → table weapon_accuracy) ; Halo Infinite : non (pas d'events
-	// drop, table non peuplée). Absente ⇒ le front masque le graphe « Précision
-	// par arme » de la page Synthèse. Pendant title-level de la capability
+	// weapon_drop → table weapon_accuracy) ; Halo Infinite : oui depuis le 2026-12-07 (bilan par arme
+	// lu du film, table match_weapon_accuracy, chaque arme marquée approximative ou non). Absente ⇒ le front masque
+	// le graphe « Précision par arme » de la page Synthèse. Pendant title-level de la capability
 	// data-level games.CapWeaponAccuracy ("match.weapon.accuracy"). À NE PAS
 	// confondre avec CapWeaponKills (kills par arme, complétude snapshot).
 	CapWeaponAccuracy Capability = "weapon_accuracy"
@@ -195,6 +195,24 @@ const (
 	// qui est la meme question : leur egalite est verrouillee par TestSpawnForecastCoarseFineMirror
 	// (internal/games). Le bootstrap ne sert au web que les capabilities de titre.
 	CapSpawnForecast Capability = "spawn_forecast"
+
+	// CapHighlights — le titre produit les TEMPS FORTS de ses matchs : le détecteur lit le rejeu rangé et
+	// écrit un fichier par match (service/highlights). Sans elle, ni calcul après une génération de rejeu,
+	// ni rattrapage au démarrage, ni lecture ; un appelant reçoit games.ErrCapabilityNotSupported. Halo 5
+	// ne la déclare pas : aucun détecteur n'est branché sur son format.
+	//
+	// Pendant title-level de la capability de donnée `highlights` (capabilities.toml), qui est la même
+	// question : leur égalité est verrouillée par TestHighlightsCoarseFineMirror (internal/games).
+	CapHighlights Capability = "highlights"
+
+	// CapWeaponHitZones — le titre sert les touches par zone du corps (tête comprise) dans le bloc « Précision »
+	// (colonnes `zone_*` de la précision par arme lue du film). Sans elle, le bloc est servi sans zones (état
+	// `unavailable`) et le web n'offre aucune lecture de la tête ni de la silhouette. Halo 5 ne la déclare
+	// pas : ses touches n'ont aucune zone.
+	//
+	// Pendant title-level de la capability de donnée `film.weapon_hit_zones` (capabilities.toml), qui est la
+	// même question : leur égalité est verrouillée par TestWeaponHitZonesCoarseFineMirror (internal/games).
+	CapWeaponHitZones Capability = "weapon_hit_zones"
 )
 
 // TitleDescriptor décrit un titre supporté avec ses métadonnées.
@@ -401,15 +419,18 @@ func NewRegistry() *Registry {
 			// Reapparitions et debuts de manche dans les fichiers tactiques : bascule
 			// « Toutes les vies » de la Tactique. Halo 5 ne la declare pas.
 			CapSpawnForecast,
-			// Précision par arme (CapWeaponAccuracy) : REMISÉE le 2026-09-01 — NON déclarée
-			// par Infinite. Elle avait été ajoutée au Lot 3 pour allumer les charts a/c depuis
-			// un numérateur reconstruit du film, mais ce numérateur s'est révélé NON FIABLE au
-			// recalage (armes automatiques à 0,9-3,3 % vs ~40 % API ;
-			// RECALAGE_WEAPON_ACCURACY_FILM_2026-09-01, commit 945c9fdb7). Retirée ⇒ le front
-			// useCapability('weapon_accuracy') repasse à false et masque les graphes pour
-			// Infinite. La capability reste accordée par Halo 5 (natif, title.toml) ; la
-			// précision GLOBALE d'Infinite reste servie par l'API. Reprise : piste compteur
-			// ECS.
+			// Temps forts des matchs : détecteur et fichier par match. Halo 5 ne la declare pas.
+			CapHighlights,
+			// Précision par arme (CapWeaponAccuracy) : RALLUMÉE le 2026-12-07 (retirée le 2026-09-01
+			// quand le numérateur du film était faux : armes automatiques à 0,9-3,3 % contre ~40 % à
+			// l'API). Le décodeur lit désormais les tirs et les touches par arme dans le film ; la
+			// mesure finale du plan de précision de la Fiesta (6.3) donne, pour les armes à arme
+			// dominante, un écart médian à l'API de 1,5 point au plus, et la Fiesta 70,7 % des joueurs à
+			// 3 points ou moins (écart médian 1,78 point), d'où l'indication « approximatif » servie par
+			// arme. Les données viennent de shared.match_weapon_accuracy, joueurs suffisants seulement.
+			CapWeaponAccuracy,
+			// Touches par zone du corps de cette précision par arme (colonnes zone_*), tête comprise.
+			CapWeaponHitZones,
 		},
 		IsDefault:        true,
 		XboxTitleID:      "2043073184",
@@ -892,8 +913,8 @@ func (p *PathResolver) JobsCachePath() string {
 
 // ReplayArtifactPath retourne le chemin de l'artefact de rejeu 2D d'un match (produit
 // hors ligne par cmd/replay-build, servi tel quel par l'API).
-// Ex: data/cache/replays/halo_infinite/000d5950.json.gz (un parc ancien porte encore des .json bruts,
-// que la porte de replaybuild lit aussi).
+// Ex: data/cache/replays/halo_infinite/000d5950.json.gz (seule forme d'artefact que la porte
+// `replayartifact` connaisse).
 // Sous data/cache/* (non versionné, regénérable depuis capture + film).
 //
 // La clé est la forme COURTE (cf. FilmShortMatchID) : l'artefact est un dérivé du film,
@@ -908,7 +929,7 @@ func (p *PathResolver) ReplayArtifactPath(titleSlug, matchID string) string {
 // fichier {short8}.json.gz par match). Sert la purge récurrente (replay_purge_cron) — qui
 // supprime des ARTEFACTS, jamais des films.
 func (p *PathResolver) ReplayArtifactsDir(titleSlug string) string {
-	return filepath.Join(p.roots.Data, "cache", "replays", titleSlug)
+	return p.roots.ReplayArtifactsDir(titleSlug)
 }
 
 // MapQuantBoundsPath retourne le chemin du catalogue des bornes de quantification par
@@ -1135,6 +1156,14 @@ func (p *PathResolver) MapBackgroundImageFilePath(titleSlug, nomFichier string) 
 // Ex: data/titles/halo_infinite/reference/map_backgrounds/ridgeline.json
 func (p *PathResolver) MapBackgroundMetaPath(titleSlug, module string) string {
 	return filepath.Join(p.MapBackgroundDir(titleSlug), module+".json")
+}
+
+// MapVue3DDir retourne le répertoire des images « Vue 3D » : la carte vue de dessus par la scène 3D, rendue sur le
+// poste du joueur à la première ouverture de la carte en 3D (production au bureau, ADR 0051). C'est un fichier DÉRIVÉ
+// du jeu installé, rangé sous les données du titre : jamais dans le dossier des fonds publiés (MapBackgroundDir) ; les
+// images publiées, elles, y vivent sous `<cle>.vue3d.webp`. Ex: data/titles/halo_infinite/map_vue3d/
+func (p *PathResolver) MapVue3DDir(titleSlug string) string {
+	return filepath.Join(p.TitleDataDir(titleSlug), "map_vue3d")
 }
 
 // SyncCacheDir retourne le répertoire racine du cache fetch intermédiaire

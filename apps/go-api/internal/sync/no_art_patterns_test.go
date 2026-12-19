@@ -181,10 +181,22 @@ var tablesProtegees = []string{
 	// transaction unique — aucune entree d allowlist a prevoir. Remplacer une passe = en ecrire une
 	// nouvelle ; la vue match_lead_share_latest ne rend que la derniere PASSE ENTIERE par match.
 	"match_lead_share",
-	// kill_positions / match_weapon_hit_distance (G4 du registre v2, enrôlement 2026-09-05) :
-	// les deux dernières tables du film restées HORS des deux listes anti-ART alors qu'elles
-	// sont append-only avec vue _latest depuis leur migration. Vérifié sur pièces avant
-	// enrôlement :
+	// match_role_timeline (rôles MVP et LVP dans le temps, 2026-12-06) : table append-only NET-NEUVE
+	// (rôle de chaque tranche de 30 s et temps par rôle de chaque joueur, plus une ligne `match` de
+	// couverture). Son persister (internal/persist/role_timeline_persister.go) n émet que des INSERT
+	// dans une transaction unique : aucune entrée d allowlist à prévoir. Remplacer une passe = en
+	// écrire une nouvelle ; la vue match_role_timeline_latest ne rend que la dernière PASSE ENTIÈRE.
+	"match_role_timeline",
+	// match_weapon_accuracy (precision par arme lue du film, 2026-12-07) : table append-only NET-NEUVE
+	// (tirs, touches et part approximative par match, joueur et arme, lus du document de rejeu). Son
+	// persister (internal/persist/weapon_accuracy_persister.go) n emet que des INSERT dans une
+	// transaction unique : aucune entree d allowlist a prevoir. Remplacer une passe = en ecrire une
+	// nouvelle ; la vue match_weapon_accuracy_latest ne rend que la derniere PASSE ENTIERE.
+	"match_weapon_accuracy",
+	// kill_positions (G4 du registre v2, enrôlement 2026-09-05) : table du film restée HORS des deux
+	// listes anti-ART alors qu'elle est append-only avec vue _latest depuis sa migration. (Sa jumelle
+	// match_weapon_hit_distance, enrôlée le même jour, est retirée du schéma :
+	// shared_drop_match_weapon_hit_distance_v1.) Vérifié sur pièces avant enrôlement :
 	//   - kill_positions : rebuild append-only G.2 (2026-08-30) par
 	//     games/halo_infinite/migrations/steps_appendonly_misc.go (id PK kill_positions_seq +
 	//     written_at), puis bascule sur un arbitrage PAR PASSE au lot 1.7 (2026-09-09,
@@ -193,13 +205,9 @@ var tablesProtegees = []string{
 	//     en INSERT pur : persist/kill_position_persister.go (passe film Infinite) et
 	//     persist/shared_persister.go persistKillPositionsPass (chemin builder Halo 5).
 	//     Pas de decoder_rev sur cette table, et c'est voulu (decode_pass discrimine déjà).
-	//   - match_weapon_hit_distance : CRÉÉE append-only (migration/steps_shared_weapon_hit_distance.go,
-	//     id PK seq + decode_pass + decoder_rev + written_at + vue _latest par PASSE) ; écrivain
-	//     unique persist/weapon_hit_distance_persister.go, un seul statement INSERT.
 	// Enrôlement GRATUIT : aucune violation existante, aucune entrée d'allowlist créée. Le `\b`
 	// final ne déborde pas sur les vues `_latest` (`_` est un caractère de mot).
 	"kill_positions",
-	"match_weapon_hit_distance",
 	// match_player_positions (décision utilisateur 1 du plan v2, 2026-09-06) : la table de la
 	// CARTE DE CHALEUR devient une PROJECTION DE L'ARTEFACT de rejeu, écrite dans le cycle de
 	// sync. Elle était jusque-là remplie par un outil de diagnostic en DELETE-then-INSERT sur

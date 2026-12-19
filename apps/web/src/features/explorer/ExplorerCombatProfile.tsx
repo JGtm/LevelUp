@@ -223,7 +223,7 @@ export function ExplorerCombatProfile({
       {matches.length === 0 ? (
         <EmptyStateNotice title={lbl.emptyTitle} description={lbl.empty} />
       ) : (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @grille-sm/page:grid-cols-2">
         {/* G1 — FDA + Frags/Morts/Assists (titre dans la barre ChartCard) */}
         <CombatFdaChart
           title={t('explorer.combat.fda_title')}
@@ -277,7 +277,7 @@ export function ExplorerCombatProfile({
             En direct / Local, comme les graphes, et a été retiré de l'encart du joueur
             cible (retour utilisateur — le retrait du 2026-09-20 avait supprimé la
             mauvaise des deux copies). */}
-        <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @grille-sm/page:col-span-2 @grille-sm/page:grid-cols-2">
           <DonutChart
             title={t('explorer.combat.modes_title')}
             series={modeSeries}

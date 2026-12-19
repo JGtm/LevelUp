@@ -4,7 +4,7 @@
  * de présentation, pas des données liées à un joueur).
  *
  * Persiste les boutons de la page : chips de filtre, toggle « Jamais affrontés »,
- * et le toggle de la heatmap (par heure / jour de semaine). La barre de
+ * et le découpage de la heatmap (par heure / par jour / par jour et moment). La barre de
  * segmentation (useLocalFilterBar) reste page-local/commit-based — non persistée.
  */
 import { create } from 'zustand'
@@ -14,7 +14,7 @@ import { persist } from 'zustand/middleware'
 // même union littérale → structurellement compatible). Valeur 'cross' additive :
 // aucune migration nécessaire (les états persistés existants restent valides).
 export type RelationFilter = 'all' | 'core' | 'allies' | 'rivals' | 'recent' | 'cross'
-export type RelationsHeatmapMode = 'hour' | 'day'
+export type RelationsHeatmapMode = 'hour' | 'day' | 'daymoment'
 
 interface RelationsPrefsState {
   filter: RelationFilter
@@ -35,6 +35,9 @@ interface RelationsPrefsState {
  *    masquait en réalité les relations jamais affrontées. Renommé `includeNeverFaced`,
  *    défaut MASQUÉ. Changement de sémantique assumé → réinitialisation UNIQUE à
  *    `false` ; `filter` et `heatmapMode` préservés, ancienne clé supprimée.
+ *  - v2 → v3 [2026-12-01] : troisième découpage « par jour et moment », vue par défaut.
+ *    Le choix mémorisé (`hour` ou `day`) n'était qu'un défaut jamais réexaminé : il passe
+ *    UNE fois à `daymoment`, l'utilisateur peut rebasculer ensuite.
  */
 export function migrateRelationsPrefs(persisted: unknown, version: number): RelationsPrefsState {
   const state = { ...((persisted as Record<string, unknown>) ?? {}) }
@@ -45,6 +48,9 @@ export function migrateRelationsPrefs(persisted: unknown, version: number): Rela
     delete state.includeFriends
     state.includeNeverFaced = false
   }
+  if (version < 3) {
+    state.heatmapMode = 'daymoment'
+  }
   return state as unknown as RelationsPrefsState
 }
 
@@ -53,14 +59,14 @@ export const useRelationsPrefsStore = create<RelationsPrefsState>()(
     (set) => ({
       filter: 'all',
       includeNeverFaced: false,
-      heatmapMode: 'hour',
+      heatmapMode: 'daymoment',
       setFilter: (filter) => set({ filter }),
       setIncludeNeverFaced: (includeNeverFaced) => set({ includeNeverFaced }),
       setHeatmapMode: (heatmapMode) => set({ heatmapMode }),
     }),
     {
       name: 'levelup-relations-prefs',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => migrateRelationsPrefs(persisted, version),
     },
   ),

@@ -123,20 +123,20 @@ func TestEnsureSharedSchema_ViewsIdempotent(t *testing.T) {
 }
 
 // TestPostSyncDoesNotCallRefreshSharedViews : garde-rail anti-régression
-// (assertion code, pas runtime). Vérifie que engine_postsync.go ne
-// référence plus `refreshSharedViews(`. Si quelqu'un ré-introduit ce call
-// runtime, le bug "attached in read-only mode" reviendra.
+// (assertion code, pas runtime). Vérifie que le pipeline post-sync (ses deux
+// fichiers) ne référence plus `refreshSharedViews(`. Si quelqu'un ré-introduit
+// ce call runtime, le bug "attached in read-only mode" reviendra.
 func TestPostSyncDoesNotCallRefreshSharedViews(t *testing.T) {
-	content, err := os.ReadFile("engine_postsync.go")
-	if err != nil {
-		t.Fatalf("read engine_postsync.go: %v", err)
-	}
-	text := string(content)
-
-	// On cherche uniquement les CALLs (parenthèse ouvrante après le nom).
-	// Les commentaires qui mentionnent "refreshSharedViews" sans parenthèse
-	// sont OK (documentation du fix).
-	if strings.Contains(text, "refreshSharedViews(") {
-		t.Error("REGRESSION : engine_postsync.go référence refreshSharedViews(...) — le call runtime est ré-introduit, le bug auto-attach RO reviendra (cf. logs 2026-05-27 23:57:51)")
+	for _, file := range []string{"engine_postsync.go", "engine_postsync_scoring.go"} {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatalf("read %s: %v", file, err)
+		}
+		// On cherche uniquement les CALLs (parenthèse ouvrante après le nom).
+		// Les commentaires qui mentionnent "refreshSharedViews" sans parenthèse
+		// sont OK (documentation du fix).
+		if strings.Contains(string(content), "refreshSharedViews(") {
+			t.Errorf("REGRESSION : %s référence refreshSharedViews(...) — le call runtime est ré-introduit, le bug auto-attach RO reviendra (cf. logs 2026-05-27 23:57:51)", file)
+		}
 	}
 }

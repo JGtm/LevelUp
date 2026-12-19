@@ -2,7 +2,7 @@
 
 **Status** — Proposed (2026-04-29). Pré-requis pour P4.1 pilote home (`PLAN_ACTION.md`, ADR 0007).
 
-**Deciders** — Guillaume (GS).
+**Deciders** — JGtm.
 
 ## Context
 
@@ -30,7 +30,7 @@ ne couvre pas, en particulier :
 ne devraient PAS aller dans canonical. Ils relèvent de :
 
 - `TitleSemanticAdapter` pour les labels i18n (FR/EN, RankCatalog, OutcomeLabels)
-- `TitleAssetURLAdapter` pour les URLs (MapImageURL, MedalImageURL, CSRRankImageURL)
+- `TitleAssetURLAdapter` pour les URLs (MapImageURL, CSRRankImageURL, WeaponImageURL)
 - View-models côté service (formatage final pour le DTO HTTP)
 
 Si on étend `canonical` pour absorber ces champs, on pollue le contrat

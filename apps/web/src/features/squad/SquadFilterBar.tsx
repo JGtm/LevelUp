@@ -16,8 +16,7 @@
  * stricte) reste piloté par le layout et descend ici par props : c'est lui qui
  * interroge `useTeammates` avec ces valeurs.
  */
-import type { ReactNode } from 'react'
-import { STICKY_BELOW_TABS_CLASS } from '@/components/foundations/pageHeaderLogic'
+import type { ReactNode, RefObject } from 'react'
 
 import { SessionMultiSelect } from '@/components/ui/SessionMultiSelect'
 import { FiltresPill, PeriodePill, SaisonPill, DEFAULT_PERIOD } from '@/components/shell/FilterOmnibar'
@@ -34,6 +33,8 @@ import { SquadCompositionPicker } from './SquadCompositionPicker'
 import { SquadExactCompositionOption } from './SquadExactCompositionOption'
 
 export interface SquadFilterBarProps {
+  /** Ref du bandeau : le layout en mesure la hauteur pour coller les onglets dessous. */
+  barRef: RefObject<HTMLDivElement | null>
   playerSlug: string
   locale: Locale
   /** Composition sélectionnée (appliquée en direct). */
@@ -61,6 +62,7 @@ export interface SquadFilterBarProps {
 }
 
 export function SquadFilterBar({
+  barRef,
   playerSlug,
   locale,
   selectedGts,
@@ -105,7 +107,7 @@ export function SquadFilterBar({
   } = useSquadFilterBarState({ playerSlug, locale, pickedSquadSessionLabels, compositionSessions })
 
   return (
-    <div className={`sticky ${STICKY_BELOW_TABS_CLASS} z-30 px-6`} style={{ background: 'var(--background)' }}>
+    <div ref={barRef} data-testid="squad-filter-bar" className="sticky top-0 z-30 px-6" style={{ background: 'var(--background)' }}>
       <div className="flex min-h-10 items-center gap-1.5 overflow-visible border-b border-border py-1.5">
 
         {/* Joueur actif (pill de tête non-supprimable) + coéquipiers (multi-select

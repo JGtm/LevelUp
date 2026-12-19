@@ -23,17 +23,15 @@
  * (Explorer) et « Performance par joueur × carte » (Escouade). Elles rendent désormais le
  * même graphe que « Activité par jour et heure », qui est le rendu de référence.
  *
- * Seule entrée restante :
- *   - features/ascension/ActivityCalendarChart.tsx : ce n'est PAS une grille catégorielle
- *     mais un calendrier annuel (52 semaines × 7 jours) à ses propres règles de cellule ;
- *     sa migration n'était pas au périmètre du lot 3 et reste à décider.
+ * Plus aucune entrée depuis le 2026-12-14 : le calendrier d'activité d'Ascension est passé en grille DOM.
  *
  * Retirer une entrée de cette liste EXACTEMENT quand son fichier est migré vers
  * Heatmap2DChart (plus de littéral `type: 'heatmap'` dedans) — ne jamais agrandir
  * la liste sans une justification datée du même type que celles ci-dessus.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve, sep } from 'node:path'
 
 const HEATMAP_TYPE_LITERAL = /type:\s*['"]heatmap['"]/
@@ -47,9 +45,7 @@ const CANONICAL_FILES = [
 ]
 
 /** Allowlist datée 2026-09-09 — voir le en-tête du fichier pour la justification de chaque entrée. */
-const ALLOWLIST_2026_09_09 = [
-  'features/ascension/ActivityCalendarChart.tsx',
-]
+const ALLOWLIST_2026_09_09: string[] = []
 
 function walk(dir: string): string[] {
   const out: string[] = []

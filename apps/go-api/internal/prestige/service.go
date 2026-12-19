@@ -26,9 +26,15 @@ import (
 var (
 	ErrChallengeNotFound = errors.New("prestige: challenge not found")
 	ErrArcNotFound       = errors.New("prestige: arc not found")
-	ErrUserNotFound      = errors.New("prestige: user not found")
-	ErrInvalidInput      = errors.New("prestige: invalid input")
-	ErrForbidden         = errors.New("prestige: forbidden")
+	// ErrArcNotOpen : l'arc visé par un nouvel objectif n'existe pas, appartient à un autre joueur ou à un autre
+	// titre, ou est terminé. Un seul refus pour les trois : il ne révèle pas l'existence de l'arc d'autrui.
+	ErrArcNotOpen   = errors.New("prestige: arc not open to this player")
+	ErrUserNotFound = errors.New("prestige: user not found")
+	ErrInvalidInput = errors.New("prestige: invalid input")
+	ErrForbidden    = errors.New("prestige: forbidden")
+	// ErrTargetTooEasy : la cible est déjà battue par la moyenne du joueur (écart sous le minimum). Rangé sous
+	// ErrInvalidInput pour l'appelant HTTP ; l'adoption d'un arc preset le reconnaît pour monter de palier.
+	ErrTargetTooEasy = errors.New("prestige: target too easy")
 )
 
 // ---------- Service ----------
@@ -68,6 +74,7 @@ type Service interface {
 	ListArcPresets(ctx context.Context, userID, titleSlug string) ([]PresetArc, error)
 	// AdoptPresetArc matérialise un arc preset pour le joueur : crée l'arc
 	// (IsPreset=true) + un objectif par étape (depuis le template + palier cible).
+	// Toutes les étapes sont créées, sinon l'adoption est refusée (ErrInvalidInput).
 	AdoptPresetArc(ctx context.Context, userID, titleSlug, presetID string) (Arc, error)
 
 	// Escouade
@@ -104,14 +111,19 @@ type Service interface {
 	// SquadUsualContexts dérive les playlists/modes dominants des matchs communs
 	// du roster (indice d'affichage du sélecteur, jamais stocké). Lecture seule.
 	SquadUsualContexts(ctx context.Context, rosterXUIDs []string) (playlists, modes []string, err error)
-	// EvaluateSquadChallenge recalcule la progression de chaque membre d'un défi
-	// d'escouade (no-overlap + agrégation cumulative) et la persiste. requestedBy
-	// (player_slug) doit être membre-user de l'escouade.
-	EvaluateSquadChallenge(ctx context.Context, squadChallengeID, requestedBy string) ([]SquadParticipantProgress, error)
-	// SquadOrientation retourne l'axe focal de l'escouade (le plus faible du
-	// profil de perf agrégé) — l'orientation à renforcer ; "" si pas de profil
-	// exploitable. requestedBy (player_slug) doit être membre-user.
-	SquadOrientation(ctx context.Context, squadID, requestedBy string) (string, error)
+	// EvaluateSquadChallengesForUser évalue et persiste la progression des défis d'escouade en cours
+	// des escouades d'un joueur (après sa sync) : no-overlap, agrégation cumulative, écriture append-only
+	// seulement quand la valeur ou la réussite change. Appelée par le système, sans garde d'acteur.
+	// Rend les crédits de points versés par cette évaluation, à chaque membre crédité (pas seulement à userID).
+	EvaluateSquadChallengesForUser(ctx context.Context, userID, titleSlug string) ([]SquadCredit, error)
+	// SquadProposals suggère des défis à une escouade sans objectif en cours (liste vide sinon) :
+	// modèles mesurables par l'escouade, orientés vers son axe le plus faible. requestedBy (player_slug)
+	// doit être membre-user. Lecture seule.
+	SquadProposals(ctx context.Context, squadID, requestedBy string) ([]SquadProposal, error)
+	// SquadOrientation rend l'orientation de l'escouade sur les six dimensions du profil : la valeur de chaque
+	// membre et de l'escouade, la dimension forte et celle à travailler (vides quand aucune). Un membre sans
+	// profil est servi non mesuré. requestedBy (player_slug) doit être membre-user.
+	SquadOrientation(ctx context.Context, squadID, requestedBy string) (SquadOrientation, error)
 
 	// Mode pilote (auto-attribution)
 	EnablePilotMode(ctx context.Context, userID, titleSlug string) (PilotModeAttribution, error)
@@ -190,6 +202,10 @@ type CreateChallengeRequest struct {
 	// (manuel, défaut si vide) | "pilot_mode" | "coach" (issu d'une
 	// acceptance coach_advisor proposal, cf. ADR 0020).
 	Source string
+	// SkipCooldown dispense la création de la période de repos de la métrique. Réservé à l'adoption
+	// d'un arc prédéfini, dont toutes les étapes doivent exister ; les objectifs libres et le mode
+	// pilote la respectent toujours.
+	SkipCooldown bool
 }
 
 // UpdateChallengePatch décrit une édition partielle d'un défi.
@@ -207,15 +223,15 @@ type EvaluationOutcome struct {
 	OldStatus   ChallengeStatus
 	NewStatus   ChallengeStatus
 	NewValue    float64
-	PPCredited  int
+	PPCredited  int // points crédités à la réussite : base plus bonus de série écrit
 	Reason      EvalReason
 
 	// ArcCompletedID est l'ID de l'arc clôturé par cette transition — renseigné
 	// uniquement quand la complétion de ce défi termine la dernière étape de son
 	// arc. Vide sinon (défi standalone, ou arc encore en cours).
 	ArcCompletedID string
-	// ArcPPCredited est le bonus PP crédité pour la complétion de l'arc
-	// (cf. PPForArcCompletion). 0 si aucun arc n'a été clôturé.
+	// ArcPPCredited est le total PP crédité pour la complétion de l'arc : le bonus d'arc
+	// (cf. PPForArcCompletion) plus son bonus de série écrit. 0 si aucun arc n'a été clôturé.
 	ArcPPCredited int
 }
 
@@ -236,12 +252,18 @@ type Deps struct {
 	BaselineState    BaselineStateRepo
 	Templates        TemplateRepo
 	PresetArcs       PresetArcRepo
+	ArcTexts         ArcTextSource // optionnel : textes des arcs proposés par le coach (service_localize.go)
 	SquadChallenges  SquadChallengeRepo
 	Squads           SquadRepo
 	BaselineProvider BaselineProvider     // fournit les MatchData pour calculer la baseline
 	SquadMatches     SquadMatchProvider   // métriques par match pour l'éval des défis d'escouade
-	SquadProfile     SquadProfileProvider // profil 6-axes agrégé pour le biais coach du pool (optionnel)
-	Now              func() time.Time
+	SquadProfile     SquadProfileProvider // dimensions du profil des membres : orientation et biais d'escouade (optionnel)
+	// DimensionTargets rend les métriques et composantes de note des modèles qui font progresser une
+	// dimension du profil : la table du coach personnel (optionnel ; nil : pas de biais).
+	DimensionTargets func(dimension string) (metrics, components []string)
+	// Streaks rend le multiplicateur de série des joueurs crédités (optionnel : nil = aucun bonus).
+	Streaks StreakMultiplierSource
+	Now     func() time.Time
 }
 
 // BaselineProvider est l'abstraction des sources de matchs pour la baseline.
@@ -295,23 +317,22 @@ type BaselineProvider interface {
 // de la sémantique des matchs. titleSlug est passé pour parité (la DB partagée
 // est déjà title-scopée par chemin).
 type SquadMatchProvider interface {
+	// SupportsMetric dit si la métrique canonique est mesurable match par match pour une escouade ; une
+	// métrique non mesurable ne doit pas être proposée en défi d'escouade.
+	SupportsMetric(metric string) bool
 	// SquadMatchMetrics ne compte QUE les matchs dont le start_time est >= since
 	// (borne basse). since = created_at du défi (jamais de complétion rétroactive)
 	// éventuellement resserrée par la fenêtre (rolling_days). since zéro = pas de
 	// borne (compat).
 	SquadMatchMetrics(ctx context.Context, rosterXUIDs []string, titleSlug, metric string, limit int, since time.Time) ([]SquadMatchMetric, error)
+	// SquadMatchMetricsFor lit UNE fois la liste des matchs communs et y mesure chaque métrique : mêmes
+	// matchs, mêmes bornes que SquadMatchMetrics, une entrée par métrique mesurable (une métrique non
+	// mesurable n'a pas d'entrée). Pour juger plusieurs modèles sur la même fenêtre.
+	SquadMatchMetricsFor(ctx context.Context, rosterXUIDs []string, titleSlug string, metrics []string, limit int, since time.Time) (map[string][]SquadMatchMetric, error)
 	// SquadUsualContexts dérive les playlists/modes dominants des matchs communs
 	// réels du roster (top par fréquence, labels résolus). Indice d'affichage
 	// auto-adaptatif (jamais stocké). Listes vides si aucun match commun.
 	SquadUsualContexts(ctx context.Context, rosterXUIDs []string, titleSlug string, limit int) (playlists, modes []string, err error)
-}
-
-// SquadProfileProvider fournit le profil 6-axes par membre d'une escouade
-// (réutilise la base du Synergy Radar analytics) pour orienter le coach
-// d'escouade : moyenne par axe → axe le plus faible → biais du pool de défis.
-// Optionnel dans Deps (nil → RefreshSquadPool reste un shuffle non biaisé).
-type SquadProfileProvider interface {
-	SquadAxes(ctx context.Context, rosterXUIDs []string, titleSlug string) ([]map[string]float64, error)
 }
 
 // service est l'implémentation par défaut.
@@ -341,6 +362,9 @@ func (s *service) CreateChallenge(ctx context.Context, req CreateChallengeReques
 	if err := validateCreateRequest(req); err != nil {
 		return Challenge{}, err
 	}
+	if err := s.checkArcOpen(ctx, req); err != nil {
+		return Challenge{}, err
+	}
 
 	// Vérification quotas (mode pilote uniquement). Le mode libre n'a pas de plafond.
 	if err := s.checkQuotas(ctx, req); err != nil {
@@ -351,8 +375,10 @@ func (s *service) CreateChallenge(ctx context.Context, req CreateChallengeReques
 
 	// Cooldown anti-farming (tous modes) : refuse de recréer un défi sur une
 	// métrique dont un défi précédent a été abandonné/expiré récemment.
-	if err := s.checkCooldown(ctx, req, now); err != nil {
-		return Challenge{}, err
+	if !req.SkipCooldown {
+		if err := s.checkCooldown(ctx, req, now); err != nil {
+			return Challenge{}, err
+		}
 	}
 
 	// Calculer la baseline et le palier.
@@ -361,8 +387,8 @@ func (s *service) CreateChallenge(ctx context.Context, req CreateChallengeReques
 		return Challenge{}, fmt.Errorf("baseline: %w", err)
 	}
 
-	stretch := ComputeStretchRatio(req.Target, baseline.Value, metricCeiling(req.Metric), metricKindFor(req.Metric))
-	pop, popSize, err := s.deps.BaselineProvider.PopulationPercentile(ctx, req.TitleSlug, req.Metric, req.Target)
+	stretch := StretchFor(req.Metric, req.Target, baseline.Value)
+	pop, popSize, err := s.targetPercentile(ctx, req.TitleSlug, req.Metric, req.Target)
 	if err != nil {
 		// Pop indispo : on continue avec popSize=0, le cap sera désactivé
 		slog.WarnContext(ctx, "prestige: population percentile unavailable", "err", err)
@@ -422,7 +448,7 @@ func (s *service) CreateChallenge(ctx context.Context, req CreateChallengeReques
 	// En cas de rejet "too_easy", on retourne une erreur sans persister.
 	if reject == RejectTooEasy {
 		s.emitter.EmitRejected(ctx, req.UserID, c, stretch, baseline.Value, reject)
-		return Challenge{}, fmt.Errorf("%w: stretch=%.2f below min", ErrInvalidInput, stretch)
+		return Challenge{}, fmt.Errorf("%w: stretch=%.2f below min: %w", ErrInvalidInput, stretch, ErrTargetTooEasy)
 	}
 
 	// data=tracking : on persiste mais sans bonus PP futur (DataTier déjà = tracking).
@@ -467,7 +493,7 @@ func (s *service) checkQuotas(ctx context.Context, req CreateChallengeRequest) e
 
 	cadenceMax := cadenceQuotaMax(q, req.Cadence)
 	if cadenceMax > 0 {
-		actives, err := s.deps.Challenges.CountActiveByCadence(ctx, req.UserID, req.TitleSlug, req.Cadence)
+		actives, err := s.deps.Challenges.CountActiveByCadence(ctx, req.UserID, req.TitleSlug, req.Cadence, ModePilote)
 		if err != nil {
 			return fmt.Errorf("count by cadence: %w", err)
 		}
@@ -524,6 +550,32 @@ func validateCreateRequest(req CreateChallengeRequest) error {
 	if !req.WindowType.Valid() || !req.Cadence.Valid() ||
 		!req.EvalType.Valid() || !req.Mode.Valid() {
 		return fmt.Errorf("%w: enum invalide", ErrInvalidInput)
+	}
+	if req.Position < 0 {
+		return fmt.Errorf("%w: position must be >= 0", ErrInvalidInput)
+	}
+	if req.EvalType == EvalCumulative && MetricDirection(req.Metric).AtMost() {
+		return fmt.Errorf("%w: une cible au plus ne se cumule pas (métrique %s)", ErrInvalidInput, req.Metric)
+	}
+	return nil
+}
+
+// checkArcOpen refuse un objectif rattaché à un arc que le joueur ne peut pas garnir : inconnu, d'un autre
+// joueur ou titre, ou terminé (ErrArcNotOpen). Sans arc visé, rien à contrôler. Une panne de lecture reste
+// une erreur d'infrastructure, jamais un refus d'arc.
+func (s *service) checkArcOpen(ctx context.Context, req CreateChallengeRequest) error {
+	if req.ArcID == "" {
+		return nil
+	}
+	arc, err := s.deps.Arcs.Get(ctx, req.ArcID)
+	if err != nil {
+		if errors.Is(err, ErrArcNotFound) {
+			return ErrArcNotOpen
+		}
+		return fmt.Errorf("get arc: %w", err)
+	}
+	if arc.UserID != req.UserID || arc.TitleSlug != req.TitleSlug || arc.CompletedAt != nil {
+		return ErrArcNotOpen
 	}
 	return nil
 }
@@ -588,8 +640,8 @@ func (s *service) recomputeTier(ctx context.Context, c Challenge, target float64
 	if err != nil {
 		return TierNormal, Baseline{}, 0, err
 	}
-	stretch := ComputeStretchRatio(target, baseline.Value, metricCeiling(c.Metric), metricKindFor(c.Metric))
-	pop, popSize, _ := s.deps.BaselineProvider.PopulationPercentile(ctx, c.TitleSlug, c.Metric, target)
+	stretch := StretchFor(c.Metric, target, baseline.Value)
+	pop, popSize, _ := s.targetPercentile(ctx, c.TitleSlug, c.Metric, target)
 	tier, _ := CalculatePalier(s.deps.Tuning, CalculatePalierInput{
 		Stretch:              stretch,
 		PopulationPercentile: pop,
@@ -767,17 +819,18 @@ func (s *service) SuggestNext(ctx context.Context, completedID string) ([]Templa
 
 // ---------- Helpers ----------
 
-// metricCeiling retourne le plafond physique d'une métrique (0 = pas de plafond).
+// MetricCeiling retourne le maximum de l'échelle d'une métrique (0 = pas de maximum) : 1 pour une
+// part ou une précision, 100 pour le taux de victoire en pourcentage.
 //
-// Utilisé pour le calcul de stretch normalisé sur les métriques bornées.
-// Référence : Annexe A du plan conceptuel.
-func metricCeiling(metric string) float64 {
+// Source unique de l'échelle : le calcul de stretch normalisé des métriques bornées et le plafond des
+// cibles que le coach fabrique la lisent. Une métrique du film qui est une part (valeur d'un match
+// entre 0 et 1) y figure.
+func MetricCeiling(metric string) float64 {
 	switch metric {
-	case "FieldAccuracy", "accuracy":
+	case "FieldAccuracy", "accuracy",
+		"mvp_share", "near_teammate_time":
 		return 1.0
 	case MetricWinRatePascal, MetricWinRateSnake:
-		return 100.0
-	case "performance_score":
 		return 100.0
 	}
 	return 0
@@ -788,8 +841,7 @@ func metricKindFor(metric string) MetricKind {
 	switch metric {
 	case "FieldAccuracy", "accuracy",
 		MetricWinRatePascal, MetricWinRateSnake,
-		MetricKDAPascal, "FieldKDR", "kda", "kdr",
-		"performance_score":
+		MetricKDAPascal, "FieldKDR", "kda", "kdr":
 		return MetricRatio
 	}
 	return MetricCount

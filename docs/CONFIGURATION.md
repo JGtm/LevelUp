@@ -39,7 +39,7 @@ player keeps the same XUID across every title section.
       },
       "OtherPlayer": {
         "db_path": "",
-        "xuid": "2535413181053876",
+        "xuid": "2734274180837334",
         "waypoint_player": "OtherPlayer",
         "auth_only": true
       }
@@ -325,7 +325,7 @@ Keys read by the Go backend from `app_settings.json` (some are not in the exampl
 | `discord_notifications_enabled` | bool | `false` | Enable Discord sync notifications (master switch for the whole Discord channel). |
 | `discord_notify_coach` | bool | `false` | Relay the coach's strongest proposals (progression signals) to the Discord webhook. **OFF by default — opt-in**: requires `discord_notifications_enabled` + a webhook. Emitting to an external service is a deliberate privacy choice, never on by default. Forwarded categories = coach categories only. |
 | `discord_notify_new_media` | bool | `true` | Notify on new media. |
-| `discord_notify_disk` | bool | `true` | Disk space alerts (warn > 80 % used or < 2 GB free, critical > 90 % or < 500 MB) on the data volume, sent on status change + daily reminder + recovery. |
+| `discord_notify_disk` | bool | `true` | Disk space alerts (warn at 80 % used with under 20 GB free, or under 2 GB free; critical at 90 % used with under 10 GB free, or under 500 MB free) on the data volume, sent on status change + daily reminder + recovery. |
 | `discord_notify_replay` | bool | `true` | Grouped "2D replays ready" notification. One message per 10-minute window and per title, never one per artifact: the first stored artifact arms the window, the message lists the matches at expiry. Covers every server-side write path — post-sync local build, remote worker delivery and the admin action. The CLI backfill runs in a separate process and never notifies. |
 | `discord_webhook_url` | string | `""` | Discord webhook URL (env vars take precedence). |
 | `tailscale_enabled` | bool | `false` | Enable Tailscale Funnel remote access. |
@@ -336,7 +336,7 @@ Keys read by the Go backend from `app_settings.json` (some are not in the exampl
 | `native_notifications` | bool | `false` | Desktop application only: relay the bell notifications (sync done, sync error, challenge, streak, record, rank) as Windows notifications when the window is hidden or not in the foreground. Off by default. |
 | `close_to_tray` | bool | `false` | Desktop application only: the window's close button hides the application in the notification area (icon with Open / Sync now / Quit) and the server keeps running; off, the close button quits. The icon exists only while this is on (or after a minimized start). |
 | `start_with_windows` | bool | `false` | Desktop application only: start the application, minimized in the notification area (`--minimized`), when the Windows session opens (per-user entry, never machine-wide). Off by default; applying the setting adds or removes the entry. |
-| `scheduled_refresh` | bool | `false` | Desktop application only: create a per-user Windows scheduled task `LevelUp\Refresh-<8 hex>` (the suffix identifies the data folder; every 6 hours, no elevation) that runs `levelup-server.exe -mode refresh-only` to keep the tokens alive while the application is closed; it does nothing when the application is open (instance lock). Off by default; turning it off deletes the task. |
+| `scheduled_refresh` | bool | `false` | Desktop application only: create a per-user Windows scheduled task `LevelUp\Refresh-<8 hex>` (the suffix identifies the data folder; every 6 hours, no elevation) that runs `LevelUp.exe --refresh-only` (the shell, which starts the server in `-mode refresh-only` without a window) to keep the tokens alive while the application is closed; it does nothing when the application is open (instance lock). Off by default; turning it off deletes the task. |
 | `backup_dir` | string | `""` | Desktop application only: folder of the periodic Parquet backup (absolute path, existing, writable, **not under the data folder**; the same disk as the data is accepted with a warning). Empty = no backup. Each pass writes a set `levelup-<YYYYMMDD-HHMM>/` (one zstd Parquet per table of every database, the schema, the configuration and authentication files, `manifest.json` with SHA-256 sums); the archived films are not copied. Restore: `levelup-server.exe -mode restore` (alias `levelup backup restore`, see `COMMANDS.md`). A run of partial sets never evicts the last complete one. |
 | `backup_keep` | int | `7` | Desktop application only: number of backup sets kept in `backup_dir` (1 to 60); older `levelup-*` sets are deleted, nothing else. |
 | `memory_limit_mb` | int | `0` | Desktop application only: memory ceiling of **each open DuckDB database**, in MiB (`0`, or `1024` to `32768`): the ceiling is per database, not for the process, so N databases open at once may use up to N times its value. `0` = the server default (`LEVELUP_DUCKDB_MEMORY_LIMIT`, else 512 MB). Applied at every connection open and live to the open databases; no process kill, no OS limit. The current resident memory is shown in Settings and published as `levelup.process.rss_mb`. |

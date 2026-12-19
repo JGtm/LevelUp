@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { FxInk } from './fxInk'
 import { count, recordingContext, type CanvasOp } from '../test/recordingContext'
+import { flushNames } from '../test/flushNames'
 import type { PlacementView } from './placementShapes'
 import type { ReplayVehicleRideReady, ReplayVehicleTrackReady } from '../../../lib/replay/replayNormalize'
 import { drawVehiclesLayer, type VehicleStyle } from './vehiclesPaint'
@@ -40,6 +41,7 @@ function style(shown?: VehicleStyle['shown']): VehicleStyle {
 function paint(tracks: ReplayVehicleTrackReady[], st: VehicleStyle, frame = 50): CanvasOp[] {
   const { ops, ctx } = recordingContext()
   drawVehiclesLayer(ctx, tracks, VIEW, { frame, k: 1, frameMs: 100 }, st)
+  flushNames(ctx, VIEW)
   return ops
 }
 

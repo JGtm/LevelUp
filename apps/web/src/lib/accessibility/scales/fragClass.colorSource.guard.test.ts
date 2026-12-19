@@ -19,7 +19,8 @@
  * n'existent plus : la couleur vient de la palette, plus jamais d'un littéral).
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 const CLASS_KEYS = ['shoulder', 'sidearm', 'heavy', 'melee', 'grenade', 'spartan_ability']

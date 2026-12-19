@@ -80,6 +80,9 @@ var canonicalOrder = []string{
 	// Noms d'armes par langue (ADR 0040 D-5, plan i18n 8.4) : reconstruit weapon_labels, créée par
 	// add_weapon_labels (cf. order_dependency_test.go).
 	"metadata_weapon_names_to_translations_v1", // metadata
+	// Médaille custom Cible difficile : SUIT metadata_definition_texts_to_translations_v1 (les colonnes
+	// de texte de medal_definitions n'existent plus, ses textes s'écrivent dans medal_translations).
+	"seed_custom_hard_target_medal", // metadata
 	// Baseline squashée v1 (chantier N4, plan PLAN_MIGRATION_SQUASH_BASELINE_2026-07) :
 	// remplace les 33 steps title-owned contigus create_base_player_schema..
 	// player_append_only_csr_snapshots_v1 (bornes M3a). Cf. steps_player_baseline.go.
@@ -255,6 +258,15 @@ var canonicalOrder = []string{
 	// reconstruction de la table ci-dessus. Cf. steps_shared_registry_integrity_columns.go.
 	"shared_registry_participants_bit_v1",       // shared — title-owned Halo Infinite
 	"shared_registry_drop_integrity_columns_v1", // shared
+	// steps_shared_registry_kickoff_source.go trie juste après steps_shared_registry_integrity_columns.go.
+	"shared_registry_real_start_source_v1", // shared (source du coup d'envoi à côté de sa valeur, ADR 0050)
+	// Retire t0_quality, film_match_start_ms et playable_duration_seconds, sans lecteur ni écrivain (ADR 0050) : APRÈS
+	// real_start_source, qui lit t0_quality pour amorcer la source. Cf. steps_shared_registry_retrait_coup_d_envoi.go.
+	"shared_registry_drop_kickoff_dead_columns_v1", // shared
+	// steps_shared_role_timeline.go trie entre steps_shared_registry_retrait_coup_d_envoi.go et steps_shared_skill_v2.go.
+	"shared_match_role_timeline_v1", // shared (rôles MVP et LVP par tranche de 30 s, append-only + vue _latest par passe)
+	// Après add_highlight_events_autoincrement et drop_highlight_events_gamertag (la table a sa forme finale). Title-owned Halo Infinite.
+	"shared_highlight_events_dedupe_v1", // shared (2026-11-24 : lignes de highlight_events écrites deux fois, swap sans DELETE)
 	// Phase 1.5 b27 (reorder escaladé) : skill_v2 (créateur de lusr_hyperparams_v2)
 	// AVANT le seed tier_boundaries (qui INSERT dedans). Corrige l'inversion 148/149
 	// historique. Sûr : les 2 sont title-owned → n'affecte pas l'ordre du registre global
@@ -280,6 +292,10 @@ var canonicalOrder = []string{
 	// donc droper avant ferait juste un rebuild plus court — mais l'ordre naturel
 	// (rebuild du schéma legacy, PUIS retrait de colonne) est le plus lisible.
 	"drop_media_files_liked_columns_v1",                        // shared_social
+	"add_origin_to_media_files_v1",                             // shared_social (clip généré depuis le rejeu 3D, après tout rebuild de media_files)
+	"add_clip_window_to_media_files_v1",                        // shared_social (fenêtre du moment d'un clip, après les colonnes d'origine)
+	"shared_social_highlight_moment_votes_v1",                  // shared_social (table neuve, indépendante des autres)
+	"shared_social_highlight_moment_votes_window_v1",           // shared_social (fenêtre du moment écarté, après la création de la table)
 	"shared_social_notif_prefs_append_only_v1",                 // shared_social
 	"shared_social_notifications_append_only_v1",               // shared_social
 	"create_prestige_shared_social_schema",                     // shared_social
@@ -335,21 +351,38 @@ var canonicalOrder = []string{
 	// du plan équipement, 2026-09-09). Enregistrée juste après lui, dans le même fichier.
 	"shared_match_usage_players_outcomes_v1",   // shared (les trois issues d'un objet pris, par famille)
 	"shared_match_usage_players_shieldless_v1", // shared (frags sans bouclier, citation « Presque, ça ne compte pas »)
+	"shared_match_usage_levelup_v1",            // shared (bris, recharges de bouclier et vengeances calculés par LevelUp + révision du calcul)
+	"shared_match_usage_perfect_v1",            // shared (colonnes perfect_kills / perfect_read, sans écrivain ni lecteur)
+	"shared_match_usage_duel_v1",               // shared (bouclier au début d'un duel perdu et part des frags isolés, lus dans le film)
+	"shared_medals_earned_view_v1",             // shared (vue v_medals_earned : medals_earned + médailles Vengeur et Cible difficile dérivées du film)
+	"shared_medals_earned_view_v2",             // shared (la décision « dérivé » se prend sur la passe de LevelUp mesurée, plus sur une ligne de joueur)
 	// Ressource vehicules de l Emprise (plan vehicules L7.2, 2026-09-30) : position dictee par l ordre
 	// d init (steps_shared_vehicle_takes.go trie apres steps_shared_usage_summary.go et avant
 	// steps_shared_weapon_*.go) — exigence de TestSortByCanonicalIsNoOpOnCurrentRegistry.
 	"shared_create_vehicle_takes", // shared (match_vehicle_takes, append-only + vue _latest par passe)
 	// Doit SUIVRE le créateur de la table (2026-10-09, lot C5) ; enregistré juste après lui.
 	"shared_purge_composite_vehicle_takes_v1", // shared (lignes à match_id composite, swap sans DELETE)
+	// Precision par arme lue du film (2026-12-07) : steps_shared_weapon_accuracy.go trie apres
+	// steps_shared_vehicle_takes_purge_composite.go et avant steps_shared_weapon_hit_distance.go.
+	"shared_match_weapon_accuracy_v1", // shared (precision par arme lue du film, append-only + vue _latest par passe)
+	// Tetes et revision de projection de la precision par arme (2026-12-12) : steps_shared_weapon_accuracy_head_hits.go
+	// trie apres steps_shared_weapon_accuracy.go et avant steps_shared_weapon_hit_distance.go.
+	"shared_match_weapon_accuracy_head_hits_v1", // shared (head_hits, projection_rev + recreation de la vue _latest)
+	// Touches par zone du corps (2026-12-13) : steps_shared_weapon_accuracy_zones.go trie apres
+	// steps_shared_weapon_accuracy_head_hits.go et avant steps_shared_weapon_hit_distance.go.
+	"shared_match_weapon_accuracy_zones_v1", // shared (zone_*, huit colonnes DOUBLE + recreation de la vue _latest)
 	// Table SOEUR de match_weapon_shots (distances tireur<->victime des touches, acquis du
 	// chantier precision remis le 2026-09-01). Position dictee par l'ordre d'init
 	// (alphabetique par nom de fichier) — exigence de TestSortByCanonicalIsNoOpOnCurrentRegistry.
 	// (shared_weapon_kills_v3, present sur la branche precision, n'est PAS repris : la voie v3
 	// est morte sur feat/v75 — 9b8c52622, l'arme du kill vient de la source de degat.)
 	"shared_match_weapon_hit_distance_v1", // shared (distances des touches par arme, append-only + vue _latest)
-	"shared_match_weapon_shots_v1",        // shared (J4 : ventilation des tirs par arme, append-only + vue _latest)
-	"add_team_rounds_to_match_registry",   // shared (manches gagnées par camp — le score en points ne dit pas le résultat sur un mode à manches)
-	"refresh_views_after_team_rounds",     // shared (v_match_full fige son SELECT * à sa création : la recréer pour qu'elle expose les manches)
+	// Retire la table, sa vue et sa séquence (table vide, sans écrivain ni lecteur ; une table non vide est gardée) :
+	// APRÈS leur création. Cf. steps_shared_weapon_hit_distance_retrait.go.
+	"shared_drop_match_weapon_hit_distance_v1", // shared
+	"shared_match_weapon_shots_v1",             // shared (J4 : ventilation des tirs par arme, append-only + vue _latest)
+	"add_team_rounds_to_match_registry",        // shared (manches gagnées par camp — le score en points ne dit pas le résultat sur un mode à manches)
+	"refresh_views_after_team_rounds",          // shared (v_match_full fige son SELECT * à sa création : la recréer pour qu'elle expose les manches)
 	// S2 — DERNIERS de l'ordre A DESSEIN : ils réparent le DEFAULT de `written_at` sur
 	// les tables déjà créées, donc ils doivent suivre TOUTE création de table.
 	"written_at_default_utc_shared",        // shared

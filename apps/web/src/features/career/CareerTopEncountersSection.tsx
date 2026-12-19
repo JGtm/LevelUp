@@ -1,22 +1,25 @@
 /**
- * CareerTopEncountersSection — "Joueurs les plus croisés (hors amis)".
- *
- * Réutilise MatchEncountersTable (même tableau que Match View > "Historique
- * de rencontre") avec trois overrides :
- *  - hideCardWrapper : pas de barre de titre dupliquée (le h2 de section suffit)
- *  - onPlayerClick : navigation vers Explorer mode joueur (au lieu du
- *    fallback navigation interne qui n'a pas de sens hors match-view)
- *  - showAssists={false} : le chargeur de cette section
- *    (`CareerService.GetTopEncounters`, côté Go) ne pose JAMAIS le bloc
- *    `assists` sur ses lignes — la colonne n'afficherait que des « — », avec
+ * CareerTopEncountersSection — « Joueurs les plus croisés » : une carte de section au titre neutre
+ * (l'aide, dont l'exclusion des amis configurés, est en ⓘ) qui porte `MatchEncountersTable`, le
+ * même tableau pleine largeur que l'historique de rencontre de la page Match, avec deux réglages :
+ *  - onPlayerClick : navigation vers Explorer mode joueur (au lieu du repli de navigation interne,
+ *    sans sens hors page Match) ;
+ *  - showAssists={false} : le chargeur de cette section (`CareerService.GetTopEncounters`, côté Go)
+ *    ne pose JAMAIS le bloc `assists` sur ses lignes — la colonne n'afficherait que des « — », avec
  *    une infobulle d'en-tête et un tri sans objet.
  *
- * Limit 10 résultats, amis configurés (FriendGamertags) exclus côté backend.
+ * Le tableau est posé bord à bord dans la carte (aucune marge, aucun second cadre) ; la carte rogne
+ * ses coins arrondis (`overflow-hidden`).
+ *
+ * Dix résultats au plus, amis configurés (FriendGamertags) exclus côté backend.
  */
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useTitleSlug } from '@/lib/title-routing'
 import { MatchEncountersTable } from '@/features/match-view/MatchEncountersTable'
+import { EmptyStateNotice } from '@/components/ui/empty-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Spinner } from '@/components/ui/spinner'
+import { titleWithInfo } from '@/components/ui/title-with-info'
 import { useCareerTopEncounters } from './queries'
 import { careerManifest } from '@/lib/i18n/generated/career'
 import type { ManifestLocale } from '@/lib/i18n/format'
@@ -30,6 +33,7 @@ export function CareerTopEncountersSection() {
   const titleSlug = useTitleSlug()
 
   const { data, isLoading, isError } = useCareerTopEncounters(playerSlug)
+  const items = data?.items ?? []
 
   const handlePlayerClick = (gamertag: string) => {
     void navigate({
@@ -40,27 +44,33 @@ export function CareerTopEncountersSection() {
   }
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-baseline gap-3">
-        <h2 className="text-sm font-semibold">{t('career.top_encounters.section_title')}</h2>
-        <span className="text-xs text-muted-foreground">{t('career.top_encounters.section_hint')}</span>
-      </div>
-
+    <SectionCard
+      title={t('career.top_encounters.section_title')}
+      label={t('career.top_encounters.section_title')}
+      titleAdornment={titleWithInfo(t('career.top_encounters.info'))}
+      className="overflow-hidden"
+    >
       {isLoading && (
         <div className="flex h-24 items-center justify-center">
           <Spinner size="md" />
         </div>
       )}
-      {isError && <p className="text-sm text-destructive">{t('career.errors.load_progression_failed')}</p>}
-      {!isLoading && !isError && (
+      {isError && <p className="p-3 text-sm text-destructive">{t('career.errors.load_progression_failed')}</p>}
+      {!isLoading && !isError && items.length === 0 && (
+        <EmptyStateNotice
+          className="m-3"
+          title={t('career.top_encounters.empty_title')}
+          description={t('career.top_encounters.empty')}
+        />
+      )}
+      {!isLoading && !isError && items.length > 0 && (
         <MatchEncountersTable
-          rows={data?.items ?? []}
+          rows={items}
           locale={locale}
           onPlayerClick={handlePlayerClick}
-          hideCardWrapper
           showAssists={false}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

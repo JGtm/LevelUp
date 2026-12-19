@@ -192,3 +192,11 @@ en = "Sync now"
 [desktop.tray.quit]
 fr = "Quitter"
 en = "Quit"
+
+[desktop.notify.clip_title]
+fr = "Clip prêt"
+en = "Clip ready"
+
+[desktop.notify.clip_body]
+fr = "Ton clip est rendu et rangé dans la galerie."
+en = "Your clip is rendered and saved in the gallery."

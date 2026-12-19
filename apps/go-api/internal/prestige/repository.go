@@ -3,6 +3,8 @@ package prestige
 import (
 	"context"
 	"time"
+
+	"levelup/go-api/internal/i18n"
 )
 
 // repository.go — interfaces de persistance du module Prestige.
@@ -22,7 +24,7 @@ type ChallengeRepo interface {
 	UpdateStatus(ctx context.Context, id string, status ChallengeStatus, at time.Time) error
 	UpdateLabel(ctx context.Context, id, label string) error
 	UpdateTarget(ctx context.Context, id string, target float64, tier Tier, dataTier DataTier, at time.Time) error
-	CountActiveByCadence(ctx context.Context, userID, titleSlug string, cadence Cadence) (int, error)
+	CountActiveByCadence(ctx context.Context, userID, titleSlug string, cadence Cadence, mode ChallengeMode) (int, error)
 	CountActiveTotal(ctx context.Context, userID, titleSlug string) (int, error)
 	CountCreatedSince(ctx context.Context, userID, titleSlug string, mode ChallengeMode, since time.Time) (int, error)
 	// DetachFromArc dissocie tous les défis d'un arc (arc_id = NULL) sans les
@@ -73,6 +75,10 @@ type MomentCardRepo interface {
 // PrestigeRepo gère les événements PP, totaux et leaderboards.
 type PrestigeRepo interface {
 	EmitEvent(ctx context.Context, ev PrestigeEvent) error
+	// EmitEventOnce n'écrit l'événement que si le journal n'en porte pas déjà un du même joueur, titre,
+	// genre et identifiant de source ; vrai si écrit. La vérification et l'écriture sont indivisibles et
+	// valent entre tous les services bâtis sur le dépôt (un service par synchronisation).
+	EmitEventOnce(ctx context.Context, ev PrestigeEvent) (bool, error)
 	GetUserPrestige(ctx context.Context, userID, titleSlug string) (UserPrestige, error)
 	GetUserPrestigeCrossTitle(ctx context.Context, userID string) (UserPrestige, error)
 	UpsertUserPrestige(ctx context.Context, up UserPrestige) error
@@ -123,7 +129,7 @@ type TemplateRepo interface {
 	Replace(ctx context.Context, titleSlug string, templates []Template) error
 	// UpsertOne insère ou met à jour un seul template (par ID). Sémantique
 	// identique à Replace mais explicite pour l'usage isolé (notamment par
-	// coach_advisor.Synthesizer qui persiste un nouveau template synthétisé).
+	// coachadvisor.Synthesizer qui persiste un nouveau template synthétisé).
 	UpsertOne(ctx context.Context, template Template) error
 }
 
@@ -135,6 +141,13 @@ type PresetArcRepo interface {
 	GetByID(ctx context.Context, id string) (PresetArc, error)
 	GetSteps(ctx context.Context, presetArcID string) ([]PresetArcStep, error)
 	Replace(ctx context.Context, titleSlug string, arcs []PresetArc, steps []PresetArcStep) error
+}
+
+// ArcTextSource donne les textes, dans toutes les langues, de la proposition du coach dont
+// l'acceptation a créé l'arc `arcID`. `found` est faux quand aucune proposition n'a créé cet arc
+// (arc libre, preset, ou proposition retirée). Port tenu par le dépôt des propositions du coach.
+type ArcTextSource interface {
+	ArcTexts(ctx context.Context, arcID string) (titles, descriptions i18n.Text, found bool, err error)
 }
 
 // ---------- SquadChallengeRepo (shared_social.duckdb) ----------

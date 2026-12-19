@@ -85,10 +85,11 @@ type matchViewData struct {
 }
 
 // loadMatchViewDataParallel lance en parallèle (errgroup) tous les chargements
-// secondaires nécessaires à GetMatchView. Toutes les erreurs sont loggées en
-// warn et ignorées (dégradation gracieuse, le builder gère les nil/vides).
+// secondaires nécessaires à GetMatchView. Les erreurs de chargeur sont loggées
+// et ignorées (dégradation gracieuse, le builder gère les nil/vides).
 //
-// Seul `g.Wait()` peut remonter une erreur (annulation ctx).
+// Seules remontent une erreur : `g.Wait()` (annulation ctx) et errUnreadable (les quatre sources
+// à raison dédiée ont toutes échoué).
 //
 //nolint:funlen,cyclop // routage errgroup linéaire ~20 chargements concurrents — découper davantage ne réduit pas la complexité réelle.
 func (s *MatchViewService) loadMatchViewDataParallel(ctx context.Context, matchID string) (matchViewData, error) {
@@ -236,27 +237,12 @@ func (s *MatchViewService) loadMatchViewDataParallel(ctx context.Context, matchI
 	if cerr := ctx.Err(); cerr != nil {
 		return matchViewData{}, fmt.Errorf("match_view: requête interrompue pour %s: %w", matchID, cerr)
 	}
+	// Les quatre sources principales ont échoué : rien n'a été lu, l'appelant classe la cause
+	// (base occupée : réessayer) au lieu de servir une vue vide.
+	if err := d.failures.errUnreadable(matchID); err != nil {
+		return matchViewData{}, err
+	}
 	return d, nil
-}
-
-// tugDurationMS retourne la durée (ms) servant à binner la Dominance (tug-of-war).
-// playable_duration_seconds (API) est prioritaire — Infinite le fournit toujours,
-// donc son comportement est inchangé. Fallback title-agnostic quand il est NULL
-// (cas de 100 % des matchs Halo 5, dont l'adapter n'écrit jamais ce champ) : la
-// durée de gameplay dérivée (duration_seconds − T0 via headerGameplayDurationSeconds),
-// sinon 0. Sans ce fallback, ComputeTugOfWar retourne nil (durée ≤ 0) et la
-// Dominance est vide sur tout Halo 5 alors que les paires killer/victim existent.
-func tugDurationMS(meta *domain.MatchMetaRaw) int64 {
-	if meta == nil {
-		return 0
-	}
-	if meta.PlayableDurationSeconds != nil {
-		return *meta.PlayableDurationSeconds * 1000
-	}
-	if gp := headerGameplayDurationSeconds(meta); gp != nil {
-		return *gp * 1000
-	}
-	return 0
 }
 
 // buildMatchViewFromData assemble séquentiellement la MatchViewResponse depuis
@@ -273,7 +259,7 @@ func (s *MatchViewService) buildMatchViewFromData(
 ) domain.MatchViewResponse {
 	// Recalage T0 en un point unique (cadence/rôles, fil et badges d'impact sur la même
 	// horloge) ; durée pour les bins tug-of-war (Dominance).
-	durationMS := prepareMatchViewEvents(&d, matchID, meta)
+	tl := prepareMatchViewEvents(&d, matchID, meta)
 
 	// expected_assists — uniquement pour le joueur suivi (is_me), jamais pour
 	// les autres lignes du scoreboard.
@@ -320,7 +306,7 @@ func (s *MatchViewService) buildMatchViewFromData(
 			}
 		}
 	}
-	combat := buildCombatTabFull(combatTabScope{matchID: matchID, myXUID: s.xuid, durationMS: durationMS, locale: i18n.FromContext(ctx)},
+	combat := buildCombatTabFull(combatTabScope{matchID: matchID, myXUID: s.xuid, timeline: tl, locale: i18n.FromContext(ctx)},
 		d.events, d.canonicalEvents, d.kvPairs, d.scoreboard)
 	// L'arme du kill, l'équipe du tueur et l'identité des médailles se posent APRÈS
 	// l'assemblage : décorations du feed, pas des entrées du calcul de dominance.
@@ -334,8 +320,10 @@ func (s *MatchViewService) buildMatchViewFromData(
 	// trackés : voir match_view_friends_extras.go. Une panne de lecture y est dite, pas tue.
 	friendsExtras := s.loadFriendsExtras(ctx, matchID, meta, d)
 	s.applyFriendsLocalExpected(ctx, matchID, meta, d, friendsExtras, curDurSec)
-	team := buildTeamTabFull(d.scoreboard, d.kvPairs, d.encounters, d.encounterStats, d.bulkMedals, d.bulkWeapons, s.xuid, s.titleSlug, d.enrich, d.skillRank, friendsExtras, d.sharedCSRs, s.assetURL, outcomes)
+	team := buildTeamTabFull(d.scoreboard, d.encounters, d.encounterStats, d.bulkMedals, d.bulkWeapons, s.xuid, s.titleSlug, d.enrich, d.skillRank, friendsExtras, d.sharedCSRs, s.assetURL, outcomes)
 	attachEncounterAssists(team.Encounters, d.encounterAssists)
+	// Rôles MVP et LVP dans le temps : après le tableau, dont le badge fixe la dernière tranche.
+	s.applyTeamRoleTimeline(ctx, matchID, &team)
 	// Halo 5 persisté : libellés d'équipe « Rouge/Bleu » depuis team_colors (no-op HINF
 	// et si le référentiel est vide → le front garde son libellé existant).
 	s.applyTeamNames(ctx, team.Scoreboard)
@@ -350,6 +338,7 @@ func (s *MatchViewService) buildMatchViewFromData(
 		logFragDistribution(ctx, "match view", s.titleSlug, s.xuid, *combat.FragDistribution)
 	}
 	combat.WeaponTools = s.matchWeaponTools(ctx, matchID, d.bulkWeapons, findViewerScoreboardRow(team.Scoreboard))
+	combat.Precision = s.matchPrecision(ctx, matchID)
 	// KillDistanceByWeapon (POC LOT G.3) : déjà agrégé par (xuid, weapon_key) côté
 	// repo (kill_positions_latest × match_kill_events_latest) — assemblage direct,
 	// contrairement à FragDistribution qui doit croiser scoreboard+bulkWeapons.

@@ -43,7 +43,7 @@ describe('SquadObjectiveSection', () => {
     }
     // Rapport de force | au fil de la session : la même rangée à deux colonnes.
     expect(nodes[0].parentElement).toBe(nodes[1].parentElement)
-    expect(nodes[0].parentElement?.className).toContain('lg:grid-cols-2')
+    expect(nodes[0].parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     // Le rapport de force est à même la section : ni cadre ni titre de carte (titre redondant).
     expect(nodes[0].className).not.toContain('border')
     expect(within(nodes[0]).queryByText('Rapport de force')).toBeNull()
@@ -55,6 +55,76 @@ describe('SquadObjectiveSection', () => {
     // plus dans cette section.
     expect(await screen.findAllByTestId('echarts-mock')).toHaveLength(1)
     expect(screen.queryByTestId('objective-evenings')).toBeNull()
+  })
+
+  it('éliminations liées à l’objectif : la carte suit le rapport de force dans la section, état vide sans match mesuré', async () => {
+    const b = block0709()
+    const premier = (b.matches ?? [])[0]
+    renderSection({
+      ...b,
+      objective_kills: [
+        {
+          xuid: b.main_xuid ?? '', totals: { flag_carriers_killed: 5 }, measured_matches: 1, kills: 5, per_match: 5,
+          matches: [{ match_id: premier.match_id, kills: 5 }],
+        },
+      ],
+    })
+    const section = screen.getByTestId('squad-objective-section')
+    const carte = within(section).getByTestId('objective-kills')
+    expect(carte).toHaveTextContent('Éliminations liées à l’objectif, par match à objectif')
+    expect(screen.getByTestId('objective-fil').compareDocumentPosition(carte) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Le graphe seul : la part de chaque joueur se lit dans les fiches « Répartition de l'objectif dans l'escouade ».
+    expect(within(carte).queryByTestId('objective-kills-totals')).toBeNull()
+    expect(carte).not.toHaveTextContent('Par match à objectif')
+  })
+
+  it('éliminations mesurées à zéro, aucune feuille d’objectif publiée : la carte (graphe seul) reste, pas le constat « aucun match à objectif »', async () => {
+    const b = block0709()
+    renderSection({
+      ...b,
+      matches: [],
+      objective_kills: [
+        {
+          xuid: b.main_xuid ?? '', totals: {}, measured_matches: 2, kills: 0, per_match: 0,
+          matches: [{ match_id: 'z1', kills: 0, start_time: '2026-11-02T10:00:00Z' }, { match_id: 'z2', kills: 0, start_time: '2026-11-02T10:10:00Z' }],
+        },
+      ],
+    })
+    const section = screen.getByTestId('squad-objective-section')
+    expect(within(section).getByTestId('objective-kills')).toHaveTextContent('Éliminations liées à l’objectif, par match à objectif')
+    expect(within(section).queryByTestId('objective-kills-totals')).toBeNull()
+    expect(screen.queryByTestId('squad-objective-empty')).toBeNull()
+    expect(screen.queryByTestId('objective-kills-empty')).toBeNull()
+  })
+
+  // Choix : le titre mesure l'objectif (des éliminations sont mesurées), seule la feuille manque : donnée absente, pas
+  // fonction absente. La section « Répartition » reste donc affichée, avec son constat dans un bloc parent en pointillé
+  // (« Aucune action d'objectif »), et non « Aucun match à objectif » qui serait faux ici.
+  it('éliminations mesurées, aucune feuille publiée : la section « Répartition » garde son intertitre et dit « aucune action d’objectif » dans un bloc', () => {
+    const b = block0709()
+    renderSection({
+      ...b,
+      matches: [],
+      objective_kills: [
+        {
+          xuid: b.main_xuid ?? '', totals: {}, measured_matches: 1, kills: 0, per_match: 0,
+          matches: [{ match_id: 'z1', kills: 0, start_time: '2026-11-02T10:00:00Z' }],
+        },
+      ],
+    })
+    const sheets = screen.getByTestId('squad-objective-sheets-section')
+    expect(sheets.querySelector('h3')).not.toBeNull()
+    const bloc = within(sheets).getByTestId('squad-objective-sheets-empty')
+    expect(bloc).toHaveTextContent('Aucune action d’objectif sur ce périmètre')
+    expect(bloc).not.toHaveTextContent('Aucun match à objectif')
+    expect(bloc.querySelector('.border-dashed')).not.toBeNull()
+  })
+
+  it('éliminations liées à l’objectif : sans valeur du serveur, la carte garde son titre et un état vide', () => {
+    renderSection(block0709())
+    expect(within(screen.getByTestId('squad-objective-section')).getByTestId('objective-kills-empty')).toHaveTextContent(
+      'Aucune élimination liée à l’objectif mesurée',
+    )
   })
 
   it('rapport de force : un cadre par famille, « Bases · 4 matchs », actions sous Prendre / Défendre / Tenir', () => {

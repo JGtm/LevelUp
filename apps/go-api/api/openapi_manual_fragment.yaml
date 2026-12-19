@@ -546,6 +546,17 @@ paths:
           description: Suggestions de gamertags
         '500':
           $ref: '#/components/responses/InternalError'
+  /players/{player_slug}/pages/highlights/query:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HighlightsScopeQuery'
+      responses:
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /players/{player_slug}/pages/explorer/matches-query:
     post:
       description: Retourne la liste paginée et filtrée des matchs pour la vue Explorer.
@@ -621,6 +632,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DbBusy'
   /players/{player_slug}/matches/{match_id}/exclusion:
     patch:
       description: |
@@ -713,6 +726,9 @@ paths:
         Onboarding multi-titre : appeler une fois par titre choisi, avec son
         title_slug et son initial_max_matches. title_slug du body prime sur le
         titre du contexte (header X-LevelUp-Title).
+        history_limit (facultatif) : profondeur d'historique du couple, validée comme
+        PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+        n'est créé) et rangée avec le profil, avant la première synchronisation.
       requestBody:
         required: true
         content:
@@ -735,6 +751,8 @@ paths:
                 initial_max_matches:
                   type: integer
                   description: Nb de matchs à synchroniser à l'onboarding (0 = défaut)
+                history_limit:
+                  $ref: '#/components/schemas/HistoryLimit'
       responses:
         '201':
           description: Profil créé
@@ -1836,6 +1854,66 @@ paths:
       responses:
         '200':
           description: Binary image
+  /assets/maps/{title_id}/{map_id}/hero:
+    get:
+      tags:
+        - assets
+      operationId: getMapHeroAsset
+      parameters:
+        - name: title_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: map_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: v
+          in: query
+          required: true
+          description: Version de la carte (UUID).
+          schema:
+            type: string
+      summary: Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur)
+      responses:
+        '200':
+          description: Image JPEG
+        '304':
+          description: Image inchangée (If-None-Match)
+        '400':
+          description: Version absente ou mal formée
+        '404':
+          description: Carte ou version inconnue, ou aucune grande image publiée
+        '502':
+          description: Source distante indisponible
+  /assets/maps/{title_id}/{map_id}/thumb:
+    get:
+      tags:
+        - assets
+      operationId: getMapThumbAsset
+      parameters:
+        - name: title_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: map_id
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur)
+      responses:
+        '200':
+          description: Image JPEG
+        '304':
+          description: Image inchangée (If-None-Match)
+        '404':
+          description: Carte inconnue ou aucune image disponible
+        '502':
+          description: Source distante indisponible
   /assets/medals/{title_id}/{medal_id}/image:
     get:
       tags:
@@ -1979,6 +2057,8 @@ paths:
   # 700 Kio de PNG dans ce moule ne produirait qu'un schéma qui ment. Elle est donc
   # documentée ici, comme l'export CSV et les images d'assets. Le CALAGE de ce même
   # fond, lui, est une route Huma (`/replay/background`) et se dérive tout seul.
+  # Le DÉPÔT de l'image « Vue 3D » (`PUT .../replay/background.vue3d`, corps = l'image, calage en paramètres) est une route
+  # du bureau seulement (capacité UseGameInstall) : absente de ce contrat comme les routes du rejeu 3D, décrite par l'ADR 0051.
   /players/{player_slug}/matches/{match_id}/replay/background.png:
     get:
       tags:
@@ -2001,11 +2081,16 @@ paths:
           description: |
             Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
             des composantes du maillage de navigation, mêmes dimensions et même calage que le
-            fond, à superposer). Toute autre valeur est refusée.
+            fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
+            dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+            l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+            bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis). Toute autre valeur est refusée.
           schema:
             type: string
             enum:
               - plan
+              - relief
+              - vue3d
       summary: Sert l'image du fond de carte du rejeu 2D
       description: |
         Image vue du dessus de la carte du match (PNG), cuite hors ligne par
@@ -2014,11 +2099,11 @@ paths:
         superpose à rien.
       responses:
         '200':
-          description: Image du fond de carte (PNG ou WebP), ou son image plan avec `variante=plan`
+          description: Image du fond de carte (PNG ou WebP), ou son image plan ou son relief avec `variante`
         '400':
           description: Valeur de `variante` inconnue
         '404':
-          description: Aucun fond de carte figé pour la carte de ce match (ou, avec `variante=plan`, aucun plan)
+          description: Aucun fond de carte figé pour la carte de ce match (ou, avec `variante`, aucun plan, relief ou image Vue 3D)
   # Même route, keyée par CARTE : la grille de l'onglet Tactique liste des cartes et n'a
   # aucun match sous la main. Même charge utile binaire, donc même traitement manuel.
   /players/{player_slug}/tactical/{map_id}/background.png:
@@ -2043,11 +2128,17 @@ paths:
           description: |
             Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
             des composantes du maillage de navigation, mêmes dimensions et même calage que le
-            fond, à superposer). Toute autre valeur est refusée.
+            fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
+            dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+            l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+            bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis ; revalidée
+            à chaque lecture). Toute autre valeur est refusée.
           schema:
             type: string
             enum:
               - plan
+              - relief
+              - vue3d
       summary: Sert l'image du fond d'une carte de l'onglet Tactique
       description: |
         Image vue du dessus d'une carte (PNG), cuite hors ligne par `cmd/mapfond-build`.
@@ -2058,11 +2149,83 @@ paths:
         donnée de référence versionnée, pas une trajectoire décodée d'un film.
       responses:
         '200':
-          description: Image du fond de carte (PNG ou WebP), ou son image plan avec `variante=plan`
+          description: Image du fond de carte (PNG ou WebP), ou son image plan, son relief ou son image Vue 3D avec `variante`
         '400':
           description: Valeur de `variante` inconnue
         '404':
-          description: Aucun fond de carte figé pour cette carte (ou, avec `variante=plan`, aucun plan)
+          description: Aucun fond de carte figé pour cette carte (ou, avec `variante`, aucun plan, relief ou image Vue 3D)
+  # Données du relief du fond : le JSON de la cuisson, servi tel quel (bornes de hauteur, étages,
+  # traits). Route chi BRUTE comme l'image, dont elle est la sœur (`?variante=relief`). Le service
+  # ne la sert que si le calage recopié dans le fichier est celui du fond : un relief périmé répond
+  # comme un relief absent.
+  /players/{player_slug}/matches/{match_id}/replay/background.relief.json:
+    get:
+      tags:
+        - match-view
+      operationId: getMatchReplayBackgroundReliefData
+      parameters:
+        - name: player_slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: match_id
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: Sert les données du relief du fond de carte du rejeu 2D
+      description: |
+        Données du relief de la carte du match, cuites hors ligne par `cmd/mapfond-build` : bornes de
+        hauteur, étages détectés, traits. Rangées en JSON compressé sur disque, elles sont servies en
+        clair (la compression de transport est celle du serveur). Un fichier de version de schéma
+        inconnue ou au calage différent de celui du fond est tenu pour absent. Elles vont avec l'image du relief
+        (`background.png?variante=relief`), dans le même cadre et au même calage.
+      responses:
+        '200':
+          description: Données du relief (JSON), avec ETag
+          content:
+            application/json:
+              schema:
+                type: object
+        '304':
+          description: Données inchangées (`If-None-Match`)
+        '404':
+          description: Aucun fond de carte figé pour la carte de ce match, pas de relief, ou relief périmé
+  # Même route, keyée par CARTE (grille de l'onglet Tactique).
+  /players/{player_slug}/tactical/{map_id}/background.relief.json:
+    get:
+      tags:
+        - tactical
+      operationId: getTacticalMapBackgroundReliefData
+      parameters:
+        - name: player_slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: map_id
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: Sert les données du relief du fond d'une carte de l'onglet Tactique
+      description: |
+        Données du relief d'une carte (JSON servi en clair), résolues par la même cascade que le fond mais
+        adressées par `map_id`. Elles vont avec l'image du relief
+        (`background.png?variante=relief`). Comme le fond, cette route n'est PAS restreinte à la
+        boucle locale : c'est une donnée de référence versionnée.
+      responses:
+        '200':
+          description: Données du relief (JSON), avec ETag
+          content:
+            application/json:
+              schema:
+                type: object
+        '304':
+          description: Données inchangées (`If-None-Match`)
+        '404':
+          description: Aucun fond de carte figé pour cette carte, pas de relief, ou relief périmé
   /players/{player_slug}/pages/squad/v2:
     get:
       responses:
@@ -2203,20 +2366,6 @@ paths:
       responses:
         '200':
           description: Milestones
-  /players/{player_slug}/profile:
-    get:
-      responses:
-        '200':
-          description: PlayerProfile
-        '404':
-          description: Joueur inconnu
-  /players/{player_slug}/activity-calendar:
-    get:
-      responses:
-        '200':
-          description: ActivityCalendar
-        '404':
-          description: Joueur inconnu
   /players/{player_slug}/campaigns:
     post:
       responses:
@@ -2224,25 +2373,6 @@ paths:
           description: Campagne créée
         '400':
           description: Axe invalide
-        '409':
-          description: Une campagne est déjà active
-  /players/{player_slug}/campaigns/active:
-    get:
-      responses:
-        '200':
-          description: Campagne ou null
-  /players/{player_slug}/campaigns/history:
-    get:
-      responses:
-        '200':
-          description: Liste des campagnes closes
-  /players/{player_slug}/campaigns/{id}:
-    get:
-      responses:
-        '200':
-          description: Campagne
-        '404':
-          description: Campagne inconnue
   /players/{player_slug}/campaigns/{id}/pause:
     post:
       responses:
@@ -2266,15 +2396,6 @@ paths:
       responses:
         '204':
           description: Campagne clôturée
-        '404':
-          description: Campagne inconnue
-        '409':
-          description: Campagne déjà terminée
-  /players/{player_slug}/campaigns/{id}/abandon:
-    post:
-      responses:
-        '204':
-          description: Campagne abandonnée
         '404':
           description: Campagne inconnue
         '409':
@@ -2941,6 +3062,11 @@ components:
           items:
             type: string
           nullable: true
+        picked_squad_session_labels:
+          type: array
+          items:
+            type: string
+          nullable: true
         perf_tiers:
           type: array
           items:
@@ -2992,7 +3118,7 @@ components:
           enum: ['', solo, squad]
         replay_scope:
           type: string
-          enum: ['', with, without]
+          enum: ['', with, without, with_3d]
         match_id_search:
           type: string
         match_ids:
@@ -3150,6 +3276,36 @@ components:
         selected_match_id:
           type: string
           nullable: true
+    HighlightsScopeQuery:
+      type: object
+      description: |
+        Corps de POST highlights/query, lu en brut comme celui de l'Explorer : `filters` est l'objet de
+        filtres de l'Explorer, sans libellé de session obligatoire. Tout le corps est facultatif.
+      properties:
+        filters:
+          $ref: '#/components/schemas/FilterContextInput'
+        pagination:
+          $ref: '#/components/schemas/PaginationRequest'
+        picked_solo_session_labels:
+          type: array
+          items:
+            type: string
+          nullable: true
+        picked_squad_session_labels:
+          type: array
+          items:
+            type: string
+          nullable: true
+        teammate_xuids:
+          type: array
+          items:
+            type: string
+          nullable: true
+        sort_field:
+          type: string
+        sort_dir:
+          type: string
+          enum: [asc, desc]
     ExplorerMatchesQueryRequest:
       type: object
       properties:
@@ -3214,7 +3370,7 @@ components:
           enum: ['', solo, squad]
         replay_scope:
           type: string
-          enum: ['', with, without]
+          enum: ['', with, without, with_3d]
         match_id_search:
           type: string
         match_ids:
@@ -3434,6 +3590,7 @@ components:
       required:
         - archive_films
         - film_archive_dir
+        - replay_artifacts_dir
         - game_process_watch
         - native_notifications
         - close_to_tray
@@ -3495,6 +3652,9 @@ components:
         film_archive_dir:
           type: string
           description: 'Dossier de l''archive des films (chemin absolu). Vide = emplacement par défaut. Appliqué tout de suite tant que l''archive est vide.'
+        replay_artifacts_dir:
+          type: string
+          description: 'Dossier partagé des rejeux 2D (chemin absolu). Vide = emplacement par défaut. Rangement par titre puis par empreinte des couches du décodeur ; pris au redémarrage, rien n''est déplacé.'
         game_process_watch:
           type: boolean
           description: 'Détecter le jeu en cours : pendant une partie, cuisson des rejeux et tâches lourdes en attente ; synchronisation à la fermeture du jeu. Application de bureau.'

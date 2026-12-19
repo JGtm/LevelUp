@@ -1,0 +1,60 @@
+groupe	joueurs_test	part_a_3_points	ecart_median_points	erreur_absolue_mediane_touches	tirs_API_medians
+Fiesta | tous	1900	76.2 %	1.58	4.2	288
+Fiesta | part ajustee < 10 %	90	83.3 %	1.35	2.0	145.5
+Fiesta | part ajustee 10-30 %	292	79.1 %	1.34	2.9	231.5
+Fiesta | part ajustee 30-60 %	802	73.7 %	1.76	4.5	275
+Fiesta | part ajustee >= 60 %	716	76.8 %	1.57	5.3	348
+Fiesta | sans rayon_fiesta	896	71.1 %	1.88	3.6	218
+Fiesta | avec rayon_fiesta (>=5)	944	80.5 %	1.47	5.3	358.5
+Fiesta | sans fusil_electrique	1269	77.0 %	1.56	4.1	280
+Fiesta | avec fusil_electrique (>=5)	328	71.3 %	1.86	5.2	301
+Fiesta | sans needler_aiguilles	858	73.2 %	1.79	4.0	258.5
+Fiesta | avec needler_aiguilles (>=5)	922	79.0 %	1.47	4.5	314
+Fiesta | sans disrupteur_direct	928	81.0 %	1.35	3.5	276
+Fiesta | avec disrupteur_direct (>=5)	517	67.5 %	2.19	6.3	304
+Fiesta | sans disrupteur_zone	955	81.0 %	1.35	3.5	276
+Fiesta | avec disrupteur_zone (>=5)	392	66.1 %	2.23	6.5	300
+Fiesta | sans cremateur_fiesta_tirs_ecrits	952	79.2 %	1.47	3.7	273.5
+Fiesta | avec cremateur_fiesta_tirs_ecrits (>=5)	613	71.5 %	1.77	5.1	306
+Fiesta | sans flaque_ravageur	1422	76.6 %	1.57	4.2	292
+Fiesta | avec flaque_ravageur (>=5)	27	66.7 %	1.71	4.5	248
+Fiesta | sans marteau_bipede	696	67.7 %	2.05	4.0	227
+Fiesta | avec marteau_bipede (>=5)	343	89.5 %	1.21	4.8	395
+Fiesta | sans arme_a_main_directe>objet	1375	75.5 %	1.64	4.2	272
+Fiesta | avec arme_a_main_directe>objet (>=5)	117	72.6 %	1.99	7.3	367
+Fiesta | sans arme_a_main_directe>vehicule	1747	76.9 %	1.56	4.2	281
+Fiesta | avec arme_a_main_directe>vehicule (>=5)	83	67.5 %	2.29	6.4	362
+Fiesta | sans rayon>objet_ou_vehicule	1745	76.2 %	1.57	4.1	277
+Fiesta | avec rayon>objet_ou_vehicule (>=5)	68	64.7 %	2.38	10.8	424.5
+Fiesta | sans arme_de_vehicule>objet_ou_vehicule	1849	76.4 %	1.58	4.2	283
+Fiesta | avec arme_de_vehicule>objet_ou_vehicule (>=5)	28	64.3 %	2.42	11.1	484.5
+Fiesta | sans aucun message hors bipede direct	1159	75.7 %	1.65	4.0	262
+Fiesta | tirs API >= 200	1442	81.2 %	1.39	4.9	333.5
+Fiesta | tirs API >= 200 et part ajustee < 30 %	213	89.7 %	1.07	3.2	282
+Classique | tous	3238	91.7 %	0.62	2.0	312
+Classique | part ajustee < 10 %	2772	94.8 %	0.54	1.7	314
+Classique | part ajustee 10-30 %	337	76.3 %	1.41	4.0	305
+Classique | part ajustee 30-60 %	109	66.1 %	1.77	4.9	288
+Classique | part ajustee >= 60 %	20	55.0 %	2.42	5.2	244.5
+Classique | sans rayon_fiesta	3238	91.7 %	0.62	2.0	312
+Classique | sans fusil_electrique	3021	92.0 %	0.59	2.0	309
+Classique | avec fusil_electrique (>=5)	58	79.3 %	1.38	4.8	365.5
+Classique | sans needler_aiguilles	2924	91.8 %	0.59	2.0	310
+Classique | avec needler_aiguilles (>=5)	287	90.9 %	0.80	2.7	331
+Classique | sans disrupteur_direct	3111	91.8 %	0.59	2.0	310
+Classique | avec disrupteur_direct (>=5)	82	87.8 %	1.11	4.1	372.5
+Classique | sans disrupteur_zone	3238	91.7 %	0.62	2.0	312
+Classique | sans cremateur_fiesta_tirs_ecrits	3235	91.7 %	0.62	2.0	312
+Classique | sans flaque_ravageur	3155	91.9 %	0.61	2.0	313
+Classique | avec flaque_ravageur (>=5)	48	77.1 %	1.46	4.0	274
+Classique | sans marteau_bipede	3176	91.8 %	0.61	2.0	313
+Classique | sans arme_a_main_directe>objet	2091	94.2 %	0.52	1.2	287
+Classique | avec arme_a_main_directe>objet (>=5)	398	74.9 %	1.67	5.6	387.5
+Classique | sans arme_a_main_directe>vehicule	2978	92.6 %	0.58	1.9	310
+Classique | avec arme_a_main_directe>vehicule (>=5)	158	78.5 %	1.49	4.9	373.5
+Classique | sans rayon>objet_ou_vehicule	3227	91.8 %	0.62	2.0	311
+Classique | sans arme_de_vehicule>objet_ou_vehicule	3143	92.5 %	0.60	2.0	309
+Classique | avec arme_de_vehicule>objet_ou_vehicule (>=5)	69	58.0 %	2.17	11.1	477
+Classique | sans aucun message hors bipede direct	1955	94.6 %	0.51	1.0	287
+Classique | tirs API >= 200	2451	93.9 %	0.56	2.0	364
+Classique | tirs API >= 200 et part ajustee < 30 %	2359	95.0 %	0.54	2.0	365

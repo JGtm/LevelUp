@@ -20,14 +20,14 @@ import (
 )
 
 // carnageGetter — sous-ensemble de halo5.CaptureSource réellement utilisé par le CSR
-// par match (interface-segregation). Permet de tester PersistPerMatchRatings sans
+// par match (interface-segregation). Permet de tester CollectPerMatchRatings sans
 // implémenter tout h5Source (dont un type de retour non exporté). *halo5.Client et
 // toute CaptureSource le satisfont.
 type carnageGetter interface {
 	GetMatchCarnage(ctx context.Context, matchID, mode string) (*h5api.H5CarnageResponse, error)
 }
 
-// PerMatchRatingsSummary — bilan instrumenté d'un run PersistPerMatchRatings :
+// PerMatchRatingsSummary — bilan instrumenté d'un run (CollectPerMatchRatings puis Persist) :
 // écritures + ventilation des skips PAR RAISON. Aucun skip n'est silencieux (règle
 // logging n°3 : jamais de continue avalé) — chaque skip est compté ici ET loggé
 // (Debug par match, Info agrégé côté caller). Les compteurs départagent la cause D2
@@ -43,17 +43,31 @@ type PerMatchRatingsSummary struct {
 	SkipPersist      int // persist per-match échoué
 }
 
-// PersistPerMatchRatings écrit, pour chaque matchID, depuis UN SEUL fetch du carnage :
-//   - le CSR post-match (CurrentCsr) dans match_skill_rank si le match est CLASSÉ ;
-//   - le rang SR (XpInfo.SpartanRank/TotalXP) dans career_progression (snapshot par
+// perMatchRating : les lignes qu'un match écrit dans la base du joueur.
+type perMatchRating struct {
+	matchID string
+	skill   *persist.SkillRankInsert
+	career  *persist.CareerProgressionInsert
+}
+
+// PerMatchRatings : ce que CollectPerMatchRatings a rassemblé et que Persist écrit. Deux temps, parce que
+// le premier fait du réseau et que le second écrit la base du joueur : l'appelant ne tient le verrou
+// d'écriture du joueur que pour le second.
+type PerMatchRatings struct {
+	rows    []perMatchRating
+	summary PerMatchRatingsSummary
+}
+
+// CollectPerMatchRatings rassemble, pour chaque matchID, depuis UN SEUL fetch du carnage :
+//   - le CSR post-match (CurrentCsr) à écrire dans match_skill_rank si le match est CLASSÉ ;
+//   - le rang SR (XpInfo.SpartanRank/TotalXP) à écrire dans career_progression (snapshot par
 //     match → rang/XP carrière dans le temps, title-agnostic — C3).
 //
-// Best-effort par match. Retourne un PerMatchRatingsSummary : chaque skip est compté
-// par raison et loggé (aucun continue silencieux). Append-only pour le CSR ;
-// career_progression dédupliqué par (xuid, recorded_at).
-func PersistPerMatchRatings(ctx context.Context, src carnageGetter, playerDB, shared *sql.DB, gamertag, xuid string, matchIDs []string) PerMatchRatingsSummary {
-	pp := persist.NewPlayerPersister(playerDB)
-	sum := PerMatchRatingsSummary{Processed: len(matchIDs)}
+// Elle lit le registre de la base partagée et appelle le réseau ; elle n'écrit aucune base. Best-effort par
+// match : chaque skip est compté par raison et journalisé (aucun continue silencieux).
+func CollectPerMatchRatings(ctx context.Context, src carnageGetter, shared *sql.DB, gamertag, xuid string, matchIDs []string) PerMatchRatings {
+	out := PerMatchRatings{summary: PerMatchRatingsSummary{Processed: len(matchIDs)}}
+	sum := &out.summary
 	for _, id := range matchIDs {
 		var ranked sql.NullBool
 		var start sql.NullTime
@@ -81,23 +95,32 @@ func PersistPerMatchRatings(ctx context.Context, src carnageGetter, playerDB, sh
 			sum.PlacementCSRNull++
 			slog.DebugContext(ctx, "h5 PersistPerMatchRatings: classé sans CSR (placement présumé)", "match_id", id)
 		}
-		// Écritures per-match via la couche persist (PlayerPersister), jamais en
-		// ExecContext direct — invariant ADR 0019 (E8/DEC-8). Le CSR va dans
-		// match_skill_rank (append-only), le rang SR dans career_progression (dédup
-		// par xuid+recorded_at, fait par le persister).
-		var skill *persist.SkillRankInsert
+		row := perMatchRating{matchID: id}
 		if ranked.Bool {
-			skill = buildPerMatchCSRInsert(id, stat.CurrentCsr)
+			row.skill = buildPerMatchCSRInsert(id, stat.CurrentCsr)
 		}
-		var career *persist.CareerProgressionInsert
 		if stat.XpInfo != nil {
-			career = buildCareerProgressionInsert(xuid, stat.XpInfo.SpartanRank, stat.XpInfo.TotalXP, start)
+			row.career = buildCareerProgressionInsert(xuid, stat.XpInfo.SpartanRank, stat.XpInfo.TotalXP, start)
 		}
-		csrW, srW, err := pp.PersistPerMatchRating(ctx, skill, career)
+		out.rows = append(out.rows, row)
+	}
+	return out
+}
+
+// Persist écrit les lignes rassemblées dans la base du joueur et rend le bilan complet. L'APPELANT TIENT le
+// verrou d'écriture du joueur pendant l'appel. Écritures per-match via la couche persist
+// (PlayerPersister), jamais en ExecContext direct — invariant ADR 0019 (E8/DEC-8). Le CSR va dans
+// match_skill_rank (append-only), le rang SR dans career_progression (dédup par xuid+recorded_at, fait par
+// le persister). Un match dont l'écriture échoue est compté et journalisé, les suivants s'écrivent.
+func (r PerMatchRatings) Persist(ctx context.Context, playerDB *sql.DB, gamertag string) PerMatchRatingsSummary {
+	pp := persist.NewPlayerPersister(playerDB)
+	sum := r.summary
+	for _, row := range r.rows {
+		csrW, srW, err := pp.PersistPerMatchRating(ctx, row.skill, row.career)
 		if err != nil {
 			sum.SkipPersist++
 			slog.WarnContext(ctx, "h5 PersistPerMatchRatings: persist per-match rating échoué",
-				"err", err, "match_id", id)
+				"err", err, "match_id", row.matchID)
 			continue
 		}
 		if csrW {
@@ -107,13 +130,18 @@ func PersistPerMatchRatings(ctx context.Context, src carnageGetter, playerDB, sh
 			sum.SRWritten++
 		}
 	}
+	logPerMatchRatings(ctx, gamertag, sum)
+	return sum
+}
+
+// logPerMatchRatings journalise le bilan d'un run : écritures et skips par raison.
+func logPerMatchRatings(ctx context.Context, gamertag string, sum PerMatchRatingsSummary) {
 	slog.InfoContext(ctx, "h5 PersistPerMatchRatings: bilan",
 		"gamertag", gamertag, "processed", sum.Processed,
 		"csr_written", sum.CSRWritten, "sr_written", sum.SRWritten,
 		"skip_registry", sum.SkipRegistry, "skip_carnage", sum.SkipCarnage,
 		"skip_owner_absent", sum.SkipOwnerAbsent, "placement_csr_null", sum.PlacementCSRNull,
 		"skip_persist", sum.SkipPersist)
-	return sum
 }
 
 // buildPerMatchCSRInsert construit la row match_skill_rank (rating_type='CSR',

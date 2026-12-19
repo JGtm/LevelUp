@@ -60,7 +60,7 @@ var sousTablesDesEmpreintes = []struct {
 	lignes   int
 }{
 	{"empreintesDesBuildsRecents", 4},
-	{"empreintesDesBuildsAnciens", 3},
+	{"empreintesDesBuildsAnciens", 4}, // 4 depuis le 2026-11-29 : `HI_1_5_1`
 	{"empreintesSansSectionDIdentification", 2},
 }
 

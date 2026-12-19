@@ -7,8 +7,19 @@ package domain
 
 import (
 	"io"
+	"path/filepath"
 	"time"
 )
+
+// MediaFileURL : l'adresse servie d'un fichier de la bibliothèque, sous le joueur dont la page le sert, à partir de son chemin
+// stocké en base (relatif aux captures : `{propriétaire}/thumbs/x.webp`). Vide pour un chemin vide ou absolu : un chemin du
+// disque ne se sert jamais au web.
+func MediaFileURL(playerSlug, storedPath string) string {
+	if storedPath == "" || filepath.IsAbs(storedPath) {
+		return ""
+	}
+	return "/api/v1/players/" + playerSlug + "/media/files/" + filepath.ToSlash(storedPath)
+}
 
 // ---------------------------------------------------------------------------
 // Types de requête — Médias (POST body)
@@ -120,6 +131,9 @@ type MediaFileRow struct {
 	// PlayerSlug identifie le propriétaire du média (schéma shared_social uniquement, nil en legacy).
 	// Dans ce projet playerSlug == gamertag.
 	PlayerSlug *string
+	// Origin : la nature d'un média que l'application a fabriqué (MediaOriginReplay3DClip) ; nil pour un fichier déposé
+	// par l'utilisateur.
+	Origin *string
 }
 
 // MediaLikersInfo contient les likers d'un média (max 3 noms + total).
@@ -149,8 +163,11 @@ type MediaItem struct {
 	MatchStartTime *time.Time `json:"match_start_time,omitempty"`
 	Section        string     `json:"section"`
 	OwnerGamertag  *string    `json:"owner_gamertag,omitempty"`
-	MapName        *string    `json:"map_name,omitempty"`
-	ModeName       *string    `json:"mode_name,omitempty"`
+	// Origin : `replay_3d_clip` pour un clip que l'application a généré depuis le rejeu 3D (le web affiche alors le
+	// symbole de pellicule) ; absent pour un fichier déposé par l'utilisateur.
+	Origin   *string `json:"origin,omitempty" enum:"replay_3d_clip" doc:"Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l'utilisateur."`
+	MapName  *string `json:"map_name,omitempty"`
+	ModeName *string `json:"mode_name,omitempty"`
 	// Liked : état du cœur DU VIEWER de la requête (le joueur courant de la
 	// session), pas un état du média. Depuis le 2026-08-04, deux viewers
 	// reçoivent des valeurs différentes pour le même média.

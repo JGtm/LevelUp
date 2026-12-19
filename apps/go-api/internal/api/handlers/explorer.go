@@ -13,9 +13,7 @@
 package handlers
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -85,9 +83,9 @@ func (h *ExplorerHandler) handleQueryPlayer(ctx context.Context, in *explorerQue
 		return nil, humacore.NewErrorFrom(ctx, http.StatusNotFound, "player_not_found", err)
 	}
 
-	var req domain.ExplorerPlayerQueryRequest
-	if err := json.NewDecoder(bytes.NewReader(in.RawBody)).Decode(&req); err != nil {
-		return nil, humacore.NewErrorFrom(ctx, http.StatusBadRequest, "invalid_body", err)
+	req, err := decodeRawBody[domain.ExplorerPlayerQueryRequest](ctx, in.RawBody)
+	if err != nil {
+		return nil, err
 	}
 	if req.TargetGamertag == "" && req.TargetXUID == "" {
 		return nil, humacore.NewError(http.StatusBadRequest, "missing_target", "target_gamertag ou target_xuid est requis")
@@ -109,9 +107,9 @@ func (h *ExplorerHandler) handleQueryMatches(ctx context.Context, in *explorerQu
 		return nil, humacore.NewErrorFrom(ctx, http.StatusNotFound, "player_not_found", err)
 	}
 
-	var req domain.ExplorerMatchesQueryRequest
-	if err := json.NewDecoder(bytes.NewReader(in.RawBody)).Decode(&req); err != nil {
-		return nil, humacore.NewErrorFrom(ctx, http.StatusBadRequest, "invalid_body", err)
+	req, err := decodeRawBody[domain.ExplorerMatchesQueryRequest](ctx, in.RawBody)
+	if err != nil {
+		return nil, err
 	}
 
 	// Délégation au service match-history avec les mêmes filtres/tri/pagination.

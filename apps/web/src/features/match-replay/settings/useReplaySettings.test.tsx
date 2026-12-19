@@ -13,6 +13,7 @@ import {
   TIMELINE_EXPANDED_KEY,
   useReplaySettings,
 } from './useReplaySettings'
+import { PLAN_FEED_KEY } from './replayPreferences'
 import { usePersistedFlag } from './usePersistedFlag'
 
 describe('useReplaySettings — valeurs par défaut', () => {
@@ -107,21 +108,11 @@ describe('useReplaySettings — bascules', () => {
 })
 
 describe('useReplaySettings — plan des murs', () => {
-  it('allumé par défaut, bascule et persiste sous replay-show-wall-plan', () => {
-    const { result } = renderHook(() => useReplaySettings())
-    expect(result.current.showWallPlan).toBe(true)
-    act(() => result.current.toggleWallPlan())
-    expect(result.current.showWallPlan).toBe(false)
-    expect(localStorage.getItem('replay-show-wall-plan')).toBe('false')
-    act(() => result.current.toggleWallPlan())
-    expect(result.current.showWallPlan).toBe(true)
-    expect(localStorage.getItem('replay-show-wall-plan')).toBe('true')
-  })
-
-  it('un choix déjà stocké est relu au montage', () => {
+  it('plus aucun interrupteur : une ancienne préférence enregistrée est ignorée, sans erreur', () => {
     localStorage.setItem('replay-show-wall-plan', 'false')
     const { result } = renderHook(() => useReplaySettings())
-    expect(result.current.showWallPlan).toBe(false)
+    expect(result.current).not.toHaveProperty('showWallPlan')
+    expect(result.current).not.toHaveProperty('toggleWallPlan')
   })
 })
 
@@ -305,5 +296,40 @@ describe('repli de la frise — la préférence survit à la page', () => {
     act(() => result.current[1]())
     expect(settings.result.current.showAim).toBe(true)
     expect(settings.result.current.showZones).toBe(true)
+  })
+})
+
+describe('useReplaySettings — fil des éliminations posé sur le plan', () => {
+  it('AFFICHÉ par défaut, sans rien avoir retenu', () => {
+    const { result } = renderHook(() => useReplaySettings())
+    expect(result.current.showPlanFeed).toBe(true)
+    expect(window.localStorage.getItem(PLAN_FEED_KEY)).toBeNull()
+  })
+
+  it("la bascule persiste le choix sous sa clé, qui n'en touche aucune autre", () => {
+    const { result } = renderHook(() => useReplaySettings())
+    act(() => result.current.togglePlanFeed())
+    expect(result.current.showPlanFeed).toBe(false)
+    expect(window.localStorage.getItem(PLAN_FEED_KEY)).toBe('false')
+    expect(result.current.showKillFx).toBe(true)
+    expect(result.current.showAim).toBe(true)
+  })
+
+  it('éteint, il le reste après remontage', () => {
+    const first = renderHook(() => useReplaySettings())
+    act(() => first.result.current.togglePlanFeed())
+    first.unmount()
+    const { result } = renderHook(() => useReplaySettings())
+    expect(result.current.showPlanFeed).toBe(false)
+  })
+})
+
+describe('useReplaySettings — barre de lecture fine', () => {
+  it('une ancienne préférence enregistrée est ignorée sans erreur : aucun réglage ne la porte', () => {
+    localStorage.setItem('replay-thin-bar-full-frame', 'false')
+    const { result } = renderHook(() => useReplaySettings())
+    expect(result.current).not.toHaveProperty('thinBarAtFullFrame')
+    expect(result.current).not.toHaveProperty('toggleThinBarAtFullFrame')
+    expect(result.current.showPlanFeed).toBe(true)
   })
 })

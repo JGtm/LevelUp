@@ -58,10 +58,15 @@ type CapabilityMap struct {
 	CanReportDiagnostic      bool `json:"can_report_diagnostic" doc:"Rapport de diagnostic (archive de journaux et d'état, sans secret) à joindre à un signalement."`
 	CanLimitMemory           bool `json:"can_limit_memory" doc:"Plafond mémoire des bases réglable, mémoire du processus affichée."`
 	CanRegenerateReplays     bool `json:"can_regenerate_replays" doc:"Régénération des rejeux en retard sur la version de l'application, sur demande (file de fond, un film à la fois)."`
+	CanGenerateReplays       bool `json:"can_generate_replays" doc:"Génération à la demande du rejeu d'un match qui n'en a pas (bureau et poste de développement, titre qui sait fabriquer un rejeu)."`
 	CanKeepMediaSources      bool `json:"can_keep_media_sources" doc:"L'original d'une vidéo convertie n'est jamais supprimé par l'application (réglage de rétention masqué)."`
 	CanRevealFilesInExplorer bool `json:"can_reveal_files_in_explorer" doc:"Ouverture de l'explorateur de fichiers du système sur un média."`
 	CanTrashMediaSources     bool `json:"can_trash_media_sources" doc:"Suppression d'un média : l'original part à la Corbeille du système quand le support en a une."`
 	CanPickFolder            bool `json:"can_pick_folder" doc:"Choix d'un dossier par la boîte « Parcourir » du système, demandée à la coquille de bureau."`
+	CanUseGameInstall        bool `json:"can_use_game_install" doc:"Recherche et lecture de l'installation locale de Halo Infinite (réglage « Rejeu 3D »), au bureau seulement."`
+	CanAskGameInstall        bool `json:"can_ask_game_install" doc:"La question « Où est installé Halo Infinite ? » a un sens : bureau et titre courant capable de fabriquer un rejeu 3D. Branche sa carte d'accueil."`
+	CanRenderClips           bool `json:"can_render_clips" doc:"Rendu de clips des temps forts : bureau, rejeu 3D actif et titre avec temps forts. Branche la section « Clips » de Médias et « Créer le clip »."`
+	CanViewReplay3D          bool `json:"can_view_replay_3d" doc:"Rejeu 3D offert : bureau, réglage « Rejeu 3D » actif avec un jeu désigné, titre capable de le fabriquer. Branche le commutateur 2D / 3D."`
 
 	// Deployment : nom du profil de déploiement, pour l'affichage et le diagnostic SEULEMENT.
 	Deployment string `json:"deployment" enum:"hosted,desktop,demo,dev" doc:"Profil de déploiement (affichage et diagnostic ; ne jamais brancher dessus)."`
@@ -81,6 +86,9 @@ type PlayerSummary struct {
 	SyncEnabled bool `json:"sync_enabled"`
 	// InitialMaxMatches : nombre de matchs demandés à l'onboarding (0 = défaut).
 	InitialMaxMatches int `json:"initial_max_matches,omitempty"`
+	// HistoryLimit : la profondeur d'historique que le joueur veut suivre sur ce titre. Côté serveur
+	// seulement : l'écran la lit dans l'état de l'historique (TitleHistoryStatus.Limit).
+	HistoryLimit HistoryLimit `json:"-"`
 	// AuthOnly : profil existant uniquement pour la gestion des tokens auth (pas
 	// un vrai joueur suivi). Exclu des listes front-facing (sélecteur L1, favoris
 	// gamertag) par le BootstrapService ; conservé pour les usages serveur.
@@ -179,7 +187,6 @@ type BootstrapResponse struct {
 	Capabilities        CapabilityMap        `json:"capabilities"`
 	SettingsExcerpt     SettingsExcerpt      `json:"settings_excerpt"`
 	LinkedHaloIdentity  *HaloIdentitySummary `json:"linked_halo_identity,omitempty"`
-	ActiveSyncJobID     *string              `json:"active_sync_job_id,omitempty"`
 	// Sprint 54 B : privacy du compte courant (chargée en parallèle).
 	Privacy *MatchPrivacyInfo `json:"privacy,omitempty" doc:"Sprint 54-B : informations de confidentialité des matchs du joueur actif."`
 	// Auth locale
@@ -204,7 +211,10 @@ type BootstrapResponse struct {
 	// HasPassword : l'utilisateur connecté a défini un mot de passe (opt-in PR-C).
 	// Le front l'utilise pour proposer « définir » vs « changer » et masquer la
 	// proposition en onboarding une fois faite.
-	HasPassword     bool    `json:"has_password"`
+	HasPassword bool `json:"has_password"`
+	// IsAdmin : la main d'administration. Vrai pour le compte administrateur d'une instance à comptes, et
+	// pour l'unique utilisateur d'une instance sans comptes (config.AppConfig.LocalUserIsAdmin, même règle
+	// que middleware.RequireAdmin) ; la démo ne le donne pas d'office.
 	IsAdmin         bool    `json:"is_admin"`
 	CurrentUsername *string `json:"current_username"`
 	FirstLaunch     bool    `json:"first_launch"`

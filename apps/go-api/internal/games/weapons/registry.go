@@ -397,6 +397,7 @@ var weaponRegistryFamilies = []weaponFamilyRow{
 	{"frag_grenade"},
 	{"plasma_grenade"},
 	{"dynamo_grenade"},
+	{"spike_grenade"}, // pose le 2026-12-10 avec `hinf_spike_grenade`
 	{"splinter_grenade"},
 	{"grenade_launcher"},
 	{"railgun"},
@@ -494,6 +495,9 @@ var weaponRegistryWeapons = []weaponRow{
 	{"hinf_frag_grenade", titleHINF, "Frag Grenade", clsGrenade, clsGrenade, "frag_grenade", facHuman, dmgExplosive, mfrMisriah},
 	{"hinf_plasma_grenade", titleHINF, "Plasma Grenade", clsGrenade, clsGrenade, "plasma_grenade", facCovenant, dmgPlasma, ""},
 	{"hinf_dynamo_grenade", titleHINF, "Dynamo Grenade", clsGrenade, clsGrenade, "dynamo_grenade", facBanished, "shock", ""},
+	// Grenade à pointes : clé du pont killicon (GGGL entrée 3, vignette 49 nommée `spike_grenade`), sans identifiant de
+	// film mesuré. Type de dégât et fabricant laissés vides à dessein plutôt que devinés.
+	{"hinf_spike_grenade", titleHINF, "Spike Grenade", clsGrenade, clsGrenade, "spike_grenade", facBanished, "", ""},
 	// ── Halo Infinite HORS ARSENAL (lot « kills hors arme à feu », 2026-08-29) ──
 	// Ces six entrées ne sont PAS des armes de l'arsenal : ce sont les sources de dégât
 	// LÉTALES que l'attribution arme-à-feu ne peut pas voir (elle repose sur les records
@@ -688,6 +692,9 @@ var weaponRegistryInfiniteFilmshell = []weaponNumericID{
 	{"hinf_mutilator", 0xd791556542c9679f},
 	{"hinf_pulse_carbine", 0x30484ea642c9679f},
 	{"hinf_stalker_rifle", 0xdaf193c742c9679f},
+	// Seconde famille du Stalker Rifle, la « standard » (decodeur v1.7.0, F8.1) : meme arme, autre identifiant de film ; le nom
+	// est prouve par l effet de degat de sa touche, nomme « Stalker Rifle ». Elle se publie sous la meme cle.
+	{"hinf_stalker_rifle", 0xadb7822542c9679f},
 	{"hinf_vestige_carbine", 0x3e07021742c9679f},
 	{"hinf_frag_grenade", 0xb6dbead842c9679f},
 	{"hinf_plasma_grenade", 0xc1e1bab042c9679f},

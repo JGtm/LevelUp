@@ -163,6 +163,39 @@ func TestPrestigeChallengeRepo_List_FilterByStatus(t *testing.T) {
 	}
 }
 
+func TestPrestigeChallengeRepo_CountActiveByCadence_FiltreParMode(t *testing.T) {
+	db := setupPrestigeDB(t, migration.TargetPlayer)
+	repo := NewPrestigeChallengeRepo(db)
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+
+	for i, mode := range []prestige.ChallengeMode{
+		prestige.ModeLibre, prestige.ModeLibre, prestige.ModePilote,
+	} {
+		c := prestige.Challenge{
+			ID:     "ch_mode_" + string(rune('a'+i)),
+			UserID: "u1", TitleSlug: "halo_infinite",
+			Metric: "FieldKDA", Target: 1.0,
+			WindowType: prestige.WindowSession, Cadence: prestige.CadenceDaily,
+			EvalType: prestige.EvalThreshold, Mode: mode,
+			DataTier: prestige.DataFull, Status: prestige.StatusActive, CreatedAt: now,
+		}
+		if err := repo.Create(ctx, c); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+	}
+
+	for mode, want := range map[prestige.ChallengeMode]int{prestige.ModePilote: 1, prestige.ModeLibre: 2} {
+		got, err := repo.CountActiveByCadence(ctx, "u1", "halo_infinite", prestige.CadenceDaily, mode)
+		if err != nil {
+			t.Fatalf("CountActiveByCadence(%s): %v", mode, err)
+		}
+		if got != want {
+			t.Errorf("mode %s: got %d want %d", mode, got, want)
+		}
+	}
+}
+
 func TestPrestigeChallengeRepo_List_FilterByMetric(t *testing.T) {
 	db := setupPrestigeDB(t, migration.TargetPlayer)
 	repo := NewPrestigeChallengeRepo(db)
@@ -457,5 +490,38 @@ func TestPrestigeTemplateRepo_Suggest_ExcludesIDs(t *testing.T) {
 		if t2.ID == "tpl_a" || t2.ID == "tpl_b" {
 			t.Errorf("expected exclusion, got %s", t2.ID)
 		}
+	}
+}
+
+// Un modèle retiré du catalogue sort des listes et des tirages mais se relit par son identifiant :
+// un défi déjà créé dessus garde son libellé.
+func TestPrestigeTemplateRepo_ModeleRetire_AbsentDesListesRelisParId(t *testing.T) {
+	db := setupPrestigeDB(t, migration.TargetMetadata)
+	repo := NewPrestigeTemplateRepo(db)
+	ctx := context.Background()
+	mk := func(id, source string) prestige.Template {
+		return prestige.Template{
+			ID: id, TitleSlug: "halo_infinite", Metric: "FieldCSRValue",
+			WindowType: prestige.WindowSession, Cadence: prestige.CadenceWeekly,
+			EvalType: prestige.EvalThreshold, ModeFilter: "ranked",
+			Labels:       i18n.FromColumns("Climbing", "Grimper"),
+			NormalTarget: 1, HeroicTarget: 2, LegendaryTarget: 3, MythicTarget: 4,
+			Source: source, SchemaVersion: 1, UpdatedAt: time.Now().UTC(),
+		}
+	}
+	if err := repo.Replace(ctx, "halo_infinite", []prestige.Template{mk("tpl_live", ""), mk("tpl_old", prestige.TemplateSourceRetired)}); err != nil {
+		t.Fatalf("Replace: %v", err)
+	}
+	list, err := repo.ListByTitle(ctx, "halo_infinite")
+	if err != nil || len(list) != 1 || list[0].ID != "tpl_live" {
+		t.Errorf("ListByTitle = %v (err %v), attendu seulement tpl_live", list, err)
+	}
+	sug, err := repo.Suggest(ctx, "halo_infinite", nil, 5)
+	if err != nil || len(sug) != 1 || sug[0].ID != "tpl_live" {
+		t.Errorf("Suggest = %v (err %v), attendu seulement tpl_live", sug, err)
+	}
+	old, err := repo.GetByID(ctx, "tpl_old")
+	if err != nil || old.Labels[i18n.LocaleFR] != "Grimper" {
+		t.Errorf("GetByID(tpl_old) = %+v (err %v), attendu relu avec son libellé", old, err)
 	}
 }

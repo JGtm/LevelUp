@@ -51,6 +51,7 @@ type sharedStore struct {
 func (s *sharedStore) PersistMatch(ctx context.Context, w port.OpenSpartanMatchWrite) error {
 	builder := persist.NewBatchBuilder(title.DefaultSlug, "", "", importSource)
 	builder.SetMatch(&w.Registry)
+	builder.SetKickoff(w.Kickoff)
 	if len(w.Participants) > 0 {
 		builder.AddParticipants(w.Participants)
 	}

@@ -32,8 +32,8 @@ import (
 	"levelup/go-api/internal/port"
 )
 
-// killMechanicsLoader est la capability OPTIONNELLE (type-assertion, même pattern que
-// lobbySizeProvider/objectiveScoreProvider côté session page) permettant de charger les
+// killMechanicsLoader est la capability OPTIONNELLE (type-assertion ; la taille du
+// lobby, elle, vient du tableau final : `port.FinalScoreboard.LobbySize`) permettant de charger les
 // mécaniques de kill NATIVES (assassinats + capacités spartanes) agrégées par xuid. Le repo
 // weapon_kills DuckDB concret (duckdb.WeaponKillsRepo) l'implémente ; un loader qui ne
 // l'implémente pas dégrade proprement (Mêlée non splittée, pas de classe « Capacités

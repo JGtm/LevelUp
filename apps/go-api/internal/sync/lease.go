@@ -19,7 +19,7 @@
 // ─── Coordination avec les commits 2-6 db-concurrency ───
 //
 // Les fonctions AcquireLease / AcquireLeaseCtx ci-dessous partagent le même
-// mutex sous-jacent (`dblease.leaseMutex(path)`) que les méthodes
+// jeton par chemin (`dblease.leaseTurn(path)`, file d'arrivée) que les méthodes
 // `pdb.AcquirePlayerWriterTimeout` / `pdb.AcquireSharedSocialWriterTimeout`
 // utilisées par les handlers HTTP (Prestige, Notifications, Social, Media).
 //

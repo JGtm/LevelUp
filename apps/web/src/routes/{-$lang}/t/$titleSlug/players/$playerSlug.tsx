@@ -14,7 +14,7 @@ import { SectionHeader } from '@/components/shell/SectionHeader'
 import { SoloFiltersBar } from '@/components/shell/SoloFiltersBar'
 import { resolvePlayerFallback, routeShowsSoloFilters } from '@/components/shell/shellNavigation'
 import { useFiltersResolve, useFollowLatestSession } from '@/features/filters/queries'
-import { queryKeys } from '@/lib/query/keys'
+import { invalidateAfterSync } from '@/lib/query/postSync'
 
 export const Route = createFileRoute('/{-$lang}/t/$titleSlug/players/$playerSlug')({
   // Guard synchrone avant rendu — bloque les accès directs par URL.
@@ -54,7 +54,7 @@ export const Route = createFileRoute('/{-$lang}/t/$titleSlug/players/$playerSlug
 
 function PlayerLayout() {
   const params = Route.useParams()
-  const { playerSlug } = params
+  const { playerSlug, titleSlug } = params
   const isBootstrapped = useAppShellStore((s) => s.isBootstrapped)
   const availablePlayers = useAppShellStore((s) => s.availablePlayers)
   const currentPlayer = useAppShellStore((s) => s.currentPlayer)
@@ -69,7 +69,7 @@ function PlayerLayout() {
   }, [playerSlug, availablePlayers, currentPlayer, setCurrentPlayer])
 
   // À la fin d'un sync (transition activeSyncJobId string → null), invalider la
-  // résolution de filtres pour rafraîchir `resolvedContext` (rien d'autre ne
+  // résolution de filtres, la section Ascension et l'escouade pour rafraîchir `resolvedContext` (rien d'autre ne
   // l'invalide — useJobToasts n'émet que des toasts). Le snap proprement dit est
   // ensuite géré par useFollowLatestSession quand le nouveau resolvedContext arrive.
   const queryClient = useQueryClient()
@@ -78,10 +78,8 @@ function PlayerLayout() {
     const prev = prevSyncJobId.current
     prevSyncJobId.current = activeSyncJobId
     if (prev === null || activeSyncJobId !== null) return
-    // Préfixe ['filters-resolve', playerSlug] : couvre les stores solo ET squad
-    // (cf. queryKeys.filtersResolve, lib/query/keys.ts).
-    queryClient.invalidateQueries({ queryKey: queryKeys.filtersResolveAll(playerSlug) })
-  }, [activeSyncJobId, playerSlug, queryClient])
+    invalidateAfterSync(queryClient, playerSlug, titleSlug)
+  }, [activeSyncJobId, playerSlug, titleSlug, queryClient])
 
   // Filet fresh-load DÉCLARATIF (D-8, trou n°1 de la revue v2). Le beforeLoad ci-dessus
   // couvre les navigations SPA (store hydraté, exécuté au matching) mais NE re-tourne

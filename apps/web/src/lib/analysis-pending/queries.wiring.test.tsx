@@ -9,11 +9,16 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, type Query } from '@tanstack/react-query'
 
-const hoisted = vi.hoisted(() => ({ payload: undefined as unknown }))
+const hoisted = vi.hoisted(() => ({ payload: undefined as unknown, error: undefined as unknown }))
 
 vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
-  api: { get: vi.fn(async () => hoisted.payload) },
+  api: {
+    get: vi.fn(async () => {
+      if (hoisted.error) throw hoisted.error
+      return hoisted.payload
+    }),
+  },
 }))
 
 import { useHomePage } from '@/features/home/queries'
@@ -71,6 +76,26 @@ describe('useHomePage — rechargement tant qu\'une analyse est en cours', () =>
 
 describe('useMatchView — rechargement tant que l\'analyse est en cours', () => {
   const vue = (pending: boolean) => ({ header: { analysis_pending: pending }, is_partial: false })
+
+  beforeEach(() => {
+    hoisted.error = undefined
+  })
+
+  it("5 s tant que la dernière erreur est une base occupée (503 db_busy), puis la politique de la réponse", async () => {
+    hoisted.error = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    const { client, wrapper } = setup()
+    const { result } = renderHook(() => useMatchView('chief', 'm1'), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    const { query, options } = optionsDe(client)
+    expect(options.refetchInterval(query)).toBe(5_000)
+
+    // Lecture rétablie : la politique de la réponse reprend (ici, plus rien à relire).
+    hoisted.error = undefined
+    hoisted.payload = vue(false)
+    await result.current.refetch()
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(optionsDe(client).options.refetchInterval(optionsDe(client).query)).toBe(false)
+  })
 
   it('60 s et vue jamais figée par les 10 min tant que l\'analyse est en cours', async () => {
     hoisted.payload = vue(true)

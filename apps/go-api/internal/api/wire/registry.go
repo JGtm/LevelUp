@@ -31,6 +31,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"levelup/go-api/internal/analysis"
@@ -53,6 +54,9 @@ import (
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/scheduler"
 	"levelup/go-api/internal/service"
+	"levelup/go-api/internal/service/clips"
+	"levelup/go-api/internal/service/highlights"
+	"levelup/go-api/internal/service/replay3d"
 	sync_pkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/replayartifacts"
 	"levelup/go-api/pkg/duckdbbackup"
@@ -127,7 +131,11 @@ type ServiceRegistry struct {
 	advisorBundle        *CoachAdvisorBundle                  // nil → coach_advisor désactivé (ADR 0020 Phase 8)
 	authStore            auth.UserTokenStore                  // ADR 0023 : SEULE source des tokens auth (nil → aucun refresh possible, refreshTokensFromDB rend nil)
 	publicReadTokenSrc   pooledTokenSource                    // A1 : source de token SAIN du pool pour les LECTURES PUBLIQUES de tiers (Explorer) ; nil → pas de fallback pool (comportement historique)
+	drainTokenRefused    atomic.Bool                          // épisode de refus du jeton de lecture publique en cours (haloTokensForDrain) : l'avertissement part à l'entrée de l'épisode, pas à chaque prise
 	sessionStore         *session_platform.Store              // magasin des sessions HTTP du routeur (purge périodique : cmd/server)
+	replay3D             *replay3d.Service                    // scène du rejeu 3D (replay3d.go) ; nil → aucune scène, jamais ouverte
+	clips                *clips.Service                       // file des clips des temps forts (clips.go) ; créée à la première demande
+	clipsOnce            sync.Once                            // construit clips une fois (clips.go)
 	jobStore             *jobs_platform.Store                 // nil → transcoding HLS désactivé (médias servis via remux WebM live)
 	autoSyncScheduler    *scheduler.AutoSyncScheduler         // dashboard monitoring : snapshot scheduler agrégé dans l'overview (nil → section indisponible)
 	healthScheduler      *scheduler.HealthScheduler           // dashboard monitoring : dernier audit data health + action run (nil → section indisponible)
@@ -135,7 +143,10 @@ type ServiceRegistry struct {
 	actionJournal        *adminstate.ActionJournal            // dashboard monitoring : journal JSON des actions globales (dernière exécution/issue/déclencheur — survit au reboot, C2) — nil → non journalisé, endpoint sert un journal vide
 	backupScheduler      *duckdbbackup.Scheduler              // fraîcheur A4.2 : âge du dernier backup (nil → section absente)
 	startedAt            time.Time                            // boot du process (uptime overview — posé par NewServiceRegistry)
+	postSyncPending      pendingBefores                       // états d'avant des nouveautés reportées, partagés par tous les runners d'après synchronisation (post_sync_pending.go)
 	metaHandles          []*duckdb.DB                         // handles RW "annexes" sur metadata.duckdb (seasons/playlists catalog, ouverts hors pool joueur dans NewRouter) fermés au shutdown via Close() — sinon fuite de refCount sur le cache duckdb.openDBs (cf. INCIDENT_2026-05-21)
+	highlightsOnce       sync.Once                            // construit highlightsSet une fois (registry_highlights.go)
+	highlightsSet        *highlights.Set                      // services de temps forts par titre, partagés par la tâche de fond et les routes
 	snapReaders          sync.Map                             // titleSlug → *sync.SnapshotPreferredSharedReader (pilote lecture snapshot SCOPED MatchView) — singleton par titre, cache de queriers :memory: partagé entre requêtes, fermé au shutdown
 
 	// Seams de test de la mise en file de rejeu 2D (EnqueueReplayBuild) — nil = chemin
@@ -563,7 +574,9 @@ func (r *ServiceRegistry) newMatchViewRepo(pdb *duckdb.PlayerDB) *duckdb.MatchVi
 		// Statistiques d Assaut reconstruites du film (match_bomb_stats_latest) : gatees par
 		// la capability film.bomb_stats — absente pour Halo 5, qui n a pas de decodeur de
 		// film. Jamais slug==.
-		WithBombStats(r.capabilitiesForPDB(pdb).Has(games.CapFilmBombStats))
+		WithBombStats(r.capabilitiesForPDB(pdb).Has(games.CapFilmBombStats)).
+		// Grande image de la carte (map_hero_url) : capability map.derived_images, jamais slug==.
+		WithMapDerivedImages(r.capabilitiesForPDB(pdb).Has(games.CapMapDerivedImages))
 }
 
 // playlistLabelConfigFor construit la config d'affichage title-aware du libellé

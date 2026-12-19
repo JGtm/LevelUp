@@ -17,7 +17,9 @@ import { createPlaybackStore } from '../model/playbackStore'
 import type { CanvasView } from '../model/replayView'
 import { recordingContext } from '../test/recordingContext'
 import { testReplayDoc } from '../test/testDoc'
-import { useReplayKillFocus } from './useReplayKillFocus'
+import { useReplayKillFocus, type KillFocusLayers } from './useReplayKillFocus'
+import { solveWritings, writingsOf } from './writingBoard'
+import type { PlateInk } from './writingPaint'
 
 const loaded = vi.hoisted(() => ({ withLoadedImage: vi.fn() }))
 vi.mock('./loadedImage', () => loaded)
@@ -33,6 +35,7 @@ const DOC = testReplayDoc({
 })
 
 const VIEW: CanvasView = { bounds: DOC.bounds as CanvasView['bounds'], width: 400, height: 400, pad: 0 }
+const PLATE_INK: PlateInk = { fill: 'plate-fill', text: 'plate-text', casing: 'casing-ink' }
 
 const CIBLE: KillFocusTarget = {
   entryKey: 'e1',
@@ -83,7 +86,7 @@ function monter(
         view: VIEW,
         store,
         scrimInk: 'scrim',
-        labelInk: 'label-ink',
+        plateInk: PLATE_INK,
         seatedOfXuid: () => true,
         colorOfXuid: (x) => (x === 'k' ? 'kc' : 'vc'),
         nameOfXuid: (x) => (x === 'k' ? 'Tueur' : 'Victime'),
@@ -106,10 +109,14 @@ function tourDEcran() {
 /** Les rappels d'images d'écran encore en attente (non annulés). */
 const enAttente = () => [...rafs.values()]
 
-function ops(paint: (ctx: CanvasRenderingContext2D, f: number, k: number) => void) {
-  const { ctx, ops: all } = recordingContext()
-  Reflect.set(ctx, 'measureText', (t: string) => ({ width: t.length * 8 }))
-  paint(ctx, 10, 1)
+/** Les opérations de dessin d'un des deux calques, après la résolution de la planche des écrits que la scène fait avant eux. */
+function ops(layers: KillFocusLayers, which: 'veil' | 'labels') {
+  const { ctx, ops: all } = recordingContext({ charWidth: 8 })
+  const board = writingsOf(ctx)
+  board.begin()
+  solveWritings(ctx, board, { width: VIEW.width, height: VIEW.height, k: 1 }, { bubbles: [], focus: layers.source(1) })
+  all.length = 0
+  layers[which].paint(ctx, 10, 1)
   return all
 }
 
@@ -122,32 +129,32 @@ describe('les deux calques', () => {
 
   it('sans demande, rien ne se peint et aucun nom n’est masqué', () => {
     const { result } = monter()
-    expect(ops(result.current.veil.paint).filter((o) => !o.op.startsWith('set measureText'))).toHaveLength(0)
-    expect(ops(result.current.labels.paint).filter((o) => !o.op.startsWith('set measureText'))).toHaveLength(0)
+    expect(ops(result.current, 'veil').filter((o) => !o.op.startsWith('set measureText'))).toHaveLength(0)
+    expect(ops(result.current, 'labels').filter((o) => !o.op.startsWith('set measureText'))).toHaveLength(0)
     expect(result.current.nameHiddenAtSlot(1)).toBe(false)
   })
 
   it('un clic pose les équerres sur le tueur et la victime, à leur position du film', () => {
     const { result, store } = monter()
     act(() => store.focusKill(CIBLE))
-    const veil = ops(result.current.veil.paint)
-    // Deux trous au voile, deux tracés d'équerres.
+    const veil = ops(result.current, 'veil')
+    // Deux trous au voile, deux tracés d'équerres par acteur (le trait de couleur et son filet sombre).
     expect(veil.filter((o) => o.op === 'arc')).toHaveLength(2)
-    expect(veil.filter((o) => o.op === 'stroke')).toHaveLength(2)
+    expect(veil.filter((o) => o.op === 'stroke')).toHaveLength(4)
     const traits = veil.filter((o) => o.op === 'set strokeStyle').map((o) => o.args[0])
     expect(traits).toEqual(expect.arrayContaining(['kc', 'vc']))
     // Tueur en (25, 75) du monde = (100, 100) sur la toile.
     expect(veil.filter((o) => o.op === 'translate').map((o) => o.args)).toContainEqual([100, 100])
   })
 
-  it('les étiquettes portent les deux noms', () => {
+  it('les plaques portent les deux noms', () => {
     const { result, store } = monter()
     act(() => store.focusKill(CIBLE))
-    const noms = ops(result.current.labels.paint).filter((o) => o.op === 'fillText').map((o) => o.args[0])
+    const noms = ops(result.current, 'labels').filter((o) => o.op === 'fillText').map((o) => o.args[0])
     expect(noms).toEqual(['Tueur', 'Victime'])
   })
 
-  it('le nom du pion cède la place à l’étiquette : les slots du tueur et de la victime sont masqués', () => {
+  it('le nom du pion cède la place à la plaque : les slots du tueur et de la victime sont masqués', () => {
     const { result, store } = monter()
     act(() => store.focusKill(CIBLE))
     expect(result.current.nameHiddenAtSlot(1)).toBe(true)
@@ -159,25 +166,25 @@ describe('les deux calques', () => {
     const { result, store } = monter()
     act(() => store.focusKill(CIBLE))
     act(() => store.clearFocus())
-    expect(ops(result.current.veil.paint).filter((o) => o.op === 'stroke')).toHaveLength(0)
+    expect(ops(result.current, 'veil').filter((o) => o.op === 'stroke')).toHaveLength(0)
     expect(result.current.nameHiddenAtSlot(1)).toBe(false)
   })
 
   it('une victime sans position : seul le tueur est mis en valeur', () => {
     const { result, store } = monter()
     act(() => store.focusKill({ ...CIBLE, victimXuid: 'inconnu' }))
-    expect(ops(result.current.veil.paint).filter((o) => o.op === 'stroke')).toHaveLength(1)
+    expect(ops(result.current, 'veil').filter((o) => o.op === 'stroke')).toHaveLength(2)
   })
 })
 
 describe('Seul et Masquer : un joueur non affiché n’est pas mis en valeur', () => {
-  it('le tueur masqué : ni équerre, ni trou, ni étiquette, ni nom retiré ; la victime reste', () => {
+  it('le tueur masqué : ni équerre, ni trou, ni plaque, ni nom retiré ; la victime reste', () => {
     const { result, store } = monter({ shownAtSlot: (slot) => slot !== 1 })
     act(() => store.focusKill(CIBLE))
-    const veil = ops(result.current.veil.paint)
+    const veil = ops(result.current, 'veil')
     expect(veil.filter((o) => o.op === 'arc')).toHaveLength(1)
-    expect(veil.filter((o) => o.op === 'stroke')).toHaveLength(1)
-    expect(ops(result.current.labels.paint).filter((o) => o.op === 'fillText').map((o) => o.args[0])).toEqual(['Victime'])
+    expect(veil.filter((o) => o.op === 'stroke')).toHaveLength(2)
+    expect(ops(result.current, 'labels').filter((o) => o.op === 'fillText').map((o) => o.args[0])).toEqual(['Victime'])
     expect(result.current.nameHiddenAtSlot(1)).toBe(false)
     expect(result.current.nameHiddenAtSlot(2)).toBe(true)
   })
@@ -185,8 +192,8 @@ describe('Seul et Masquer : un joueur non affiché n’est pas mis en valeur', (
   it('Seul sur un autre joueur : pas de voile du tout', () => {
     const { result, store } = monter({ shownAtSlot: (slot) => slot === 99 })
     act(() => store.focusKill(CIBLE))
-    expect(ops(result.current.veil.paint).filter((o) => o.op !== 'set measureText')).toHaveLength(0)
-    expect(ops(result.current.labels.paint).filter((o) => o.op === 'fillText')).toHaveLength(0)
+    expect(ops(result.current, 'veil').filter((o) => o.op !== 'set measureText')).toHaveLength(0)
+    expect(ops(result.current, 'labels').filter((o) => o.op === 'fillText')).toHaveLength(0)
     expect(result.current.nameHiddenAtSlot(1)).toBe(false)
   })
 
@@ -195,7 +202,7 @@ describe('Seul et Masquer : un joueur non affiché n’est pas mis en valeur', (
     const vue = renderHook(
       (p: { shown?: (slot: number, frame: number) => boolean }) =>
         useReplayKillFocus({
-          doc: DOC, view: VIEW, store, scrimInk: 'scrim', labelInk: 'label-ink',
+          doc: DOC, view: VIEW, store, scrimInk: 'scrim', plateInk: PLATE_INK,
           seatedOfXuid: () => true, colorOfXuid: (x) => (x === 'k' ? 'kc' : 'vc'),
           nameOfXuid: (x) => (x === 'k' ? 'Tueur' : 'Victime'),
           reducedMotion: false, shownAtSlot: p.shown, redraw: vi.fn(),
@@ -203,9 +210,9 @@ describe('Seul et Masquer : un joueur non affiché n’est pas mis en valeur', (
       { initialProps: {} as { shown?: (slot: number, frame: number) => boolean } },
     )
     act(() => store.focusKill(CIBLE))
-    expect(ops(vue.result.current.veil.paint).filter((o) => o.op === 'stroke')).toHaveLength(2)
+    expect(ops(vue.result.current, 'veil').filter((o) => o.op === 'stroke')).toHaveLength(4)
     vue.rerender({ shown: (slot) => slot !== 1 })
-    expect(ops(vue.result.current.veil.paint).filter((o) => o.op === 'stroke')).toHaveLength(1)
+    expect(ops(vue.result.current, 'veil').filter((o) => o.op === 'stroke')).toHaveLength(2)
   })
 })
 
@@ -274,10 +281,10 @@ describe('l’animation — le temps réel, une boucle qui s’arrête', () => {
   it('au départ la pose est celle du départ, à la fin celle d’arrivée', () => {
     const { result, store } = monter()
     act(() => store.focusKill(CIBLE))
-    const debut = ops(result.current.veil.paint)
+    const debut = ops(result.current, 'veil')
     expect((debut.filter((o) => o.op === 'set globalAlpha').pop() as { args: number[] }).args[0]).toBe(0)
     maintenant += FOCUS_MOTION_MS
-    const fin = ops(result.current.veil.paint)
+    const fin = ops(result.current, 'veil')
     expect((fin.filter((o) => o.op === 'set globalAlpha').pop() as { args: number[] }).args[0]).toBe(1)
   })
 
@@ -285,7 +292,7 @@ describe('l’animation — le temps réel, une boucle qui s’arrête', () => {
     const { result, store } = monter({ reducedMotion: true })
     act(() => store.focusKill(CIBLE))
     expect(enAttente()).toHaveLength(0)
-    const veil = ops(result.current.veil.paint)
+    const veil = ops(result.current, 'veil')
     expect((veil.filter((o) => o.op === 'set globalAlpha').pop() as { args: number[] }).args[0]).toBe(1)
     expect(veil.filter((o) => o.op === 'scale').every((o) => o.args[0] === 1)).toBe(true)
   })
@@ -318,7 +325,7 @@ describe('l’icône de l’arme', () => {
     const prete = loaded.withLoadedImage.mock.calls[0][1] as (im: unknown) => void
     act(() => prete({ width: 40, height: 20 }))
     expect(redraw).toHaveBeenCalledTimes(1)
-    const images = ops(result.current.labels.paint).filter((o) => o.op === 'drawImage')
+    const images = ops(result.current, 'labels').filter((o) => o.op === 'drawImage')
     expect(images).toHaveLength(1)
   })
 

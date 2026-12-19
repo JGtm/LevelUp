@@ -122,9 +122,13 @@ func (r *ServiceRegistry) MatchView(ctx context.Context, slug string) (port.Matc
 		// chemin dans le dépôt). Seule IsAvailable est appelée par la Match View,
 		// pour publier `replay_available` sans lire l'artefact.
 		WithReplay(r.replayServiceFor(pdb)).
+		WithReplay3D(r.replay3DSourceFor(pdb.TitleSlug)).
 		// Indicateur « analyse du film en cours » de l'en-tête (porte de titre :
 		// registry_analysis_pending.go).
-		WithAnalysisPending(r.analysisPendingFor(pdb))
+		WithAnalysisPending(r.analysisPendingFor(pdb)).
+		// Précision par arme du joueur de la page sur ce match (onglet Arsenal) ; le dépôt se
+		// dégrade seul sur un titre sans source.
+		WithWeaponAccuracyRepo(duckdb.NewWeaponAccuracyRepo(pdb))
 	// Timeline objectif v3 + positions joueurs keyframe v3 : les DEUX PROJECTIONS DE
 	// L'ARTEFACT DE REJEU servies à la Match View. Câblées SOUS CONDITION : un titre qui
 	// ne déclare pas `film.replay_artifact` n'obtient AUCUN des deux loaders, et ses deux
@@ -270,9 +274,13 @@ func (r *ServiceRegistry) SessionPage(ctx context.Context, slug string) (port.Se
 	}
 	svc := service.NewSessionPageService(duckdb.NewStatsRepo(pdb)).
 		WithPlayerMatchesRepo(r.playerMatchesAdapterFor(pdb), pdb.TitleSlug, pdb.Gamertag).
+		// Vignette de carte des lignes de match (map_thumb_url) : nil sans la capability map.derived_images.
+		WithMapThumbURL(r.mapThumbURLFor(pdb)).
 		WithWeaponKillsRepo(r.weaponKillsRepoFor(pdb)).
 		WithWeaponAccuracyRepo(duckdb.NewWeaponAccuracyRepo(pdb)).
 		WithHighlightEventsRepo(duckdb.NewHighlightEventsRepo(pdb), pdb.XUID).
+		// Taille du lobby des lignes : le tableau final du match, comme l'Explorateur (une seule définition).
+		WithFinalScoreboards(duckdb.NewFinalScoreboardRepo(pdb)).
 		// Bloc « portée des engagements » (D22-4) : câblage INCONDITIONNEL, MÊME repo et
 		// MÊME classificateur que la Synthèse et la Timeseries. Le repo est le seul à
 		// savoir si ce titre a des positions par kill — il rend

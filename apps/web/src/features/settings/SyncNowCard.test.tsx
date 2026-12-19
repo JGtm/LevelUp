@@ -123,6 +123,8 @@ const TITRE_RATTRAPAGE = {
   state_label: 'Rattrapage en cours',
   match_count: 6812,
   films_pending: false,
+  limit: { kind: 'all' },
+  limit_label: 'Tout l’historique',
   oldest_match_at: '2019-09-03T18:20:00Z',
   last_pass: { at: '2026-11-22T14:00:00Z', matches_added: 200, status: 'ok', status_label: 'Réussie' },
 }

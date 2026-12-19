@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-const minimalCSP = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+const minimalCSP = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 
 func TestRouter_MinimalCSPOnEveryKindOfResponse(t *testing.T) {
 	router := buildTestRouter(t)

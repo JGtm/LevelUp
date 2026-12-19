@@ -26,11 +26,12 @@ import type { TeammateOption } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 import { useAppShellStore } from '@/stores/appShellStore'
 
-import { getSquadTeammateColors, MAX_SELECTION, SQUAD_MAIN_PLAYER_TOKEN } from './colors'
+import { getSquadTeammateInks, MAX_SELECTION, SQUAD_MAIN_PLAYER_TOKEN } from './colors'
 import { getSquadText } from './i18n'
 import { useSquadPresets, type SquadPresetRow } from './useSquadPresets'
 
-const COULEURS = getSquadTeammateColors(MAX_SELECTION)
+/** Les encres des slots : des variables CSS, jamais une couleur lue ici (un module évalué avant la palette n'en lirait aucune). */
+const COULEURS = getSquadTeammateInks(MAX_SELECTION)
 
 export interface SquadCompositionPickerProps {
   playerSlug: string

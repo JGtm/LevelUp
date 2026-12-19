@@ -19,6 +19,8 @@ import (
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/domain"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/platform/duckdb/sharedprovider"
+	"levelup/go-api/internal/sync/playerhold"
 )
 
 // CitationCheckViolation décrit une violation d'invariant post-compute.
@@ -256,4 +258,46 @@ func buildCompositeChildCount(mappings []domain.CitationFullMapping) map[string]
 		}
 	}
 	return idx
+}
+
+// ── Citations par rafales d'écriture ───────────────────────────────────────────────────────
+
+// ecrireEnRafale écrit les citations d'un match sous le verrou du joueur repris pour la seule écriture, puis le
+// rend : un autre écrivain passe entre deux matchs. abandon : la reprise a été refusée, rien n'est écrit et le
+// lot s'arrête (chaque match suivant buterait sur le même refus). Sans tenue (hold nil), aucune cession.
+func (l lotCitations) ecrireEnRafale(ctx context.Context, matchID string, m matchCitations, cumulPre map[string]int) (abandon bool, err error) {
+	if err := l.hold.Resume(ctx, "citations_rafale"); err != nil {
+		return true, err
+	}
+	defer l.hold.Yield(ctx, "citations_entre_rafales")
+	return false, l.ecrireMatch(ctx, matchID, m, cumulPre)
+}
+
+// CitationsEntreRafales : les entrées du calcul des citations d'un lot de matchs d'un joueur dont le verrou
+// d'écriture est tenu par Hold.
+type CitationsEntreRafales struct {
+	MetadataDB, PlayerDB *sql.DB
+	Provider             sharedprovider.Provider // nil : lecture du fichier partagé par OpenReadForQuery
+	SharedPath           string
+	PVE                  *duckdbpkg.RecoveringReader
+	Xuid                 string
+	MatchIDs             []string
+	KillSource           []CitationWeaponSource
+	Hold                 *playerhold.Hold // prise par l'appelant, qui la rend à la fin
+	// ApresRegles est appelé une fois les règles lues dans la metadata : l'appelant y rend le verrou de la
+	// metadata, qu'il a pris sous le verrou du joueur (Hold, tenu à l'entrée). Le lot rend ensuite Hold, qu'il
+	// ne reprend que pour écrire un match : la metadata n'est jamais prise sans le verrou du joueur.
+	ApresRegles func()
+}
+
+// BackfillMatchCitationsEntreRafales calcule et persiste les citations du lot (contrat : BackfillMatchCitations)
+// en ne tenant le verrou du joueur que le temps d'écrire un match : l'appelant tient le verrou à l'entrée
+// (la metadata se prend sous lui) et le lot le rend après la lecture des règles, la base partagée se lit par segments courts, et le verrou est repris derrière ceux qui attendaient pour chaque
+// écriture. Une reprise refusée interrompt le lot ; les matchs restants reviennent au cycle suivant.
+func BackfillMatchCitationsEntreRafales(ctx context.Context, in CitationsEntreRafales) error {
+	return backfillCitationsLot(ctx, lotCitations{
+		metadataDB: in.MetadataDB, playerDB: in.PlayerDB, shared: lireSharedParFournisseur(ctx, in.Provider, in.SharedPath),
+		pve: in.PVE, xuid: in.Xuid, matchIDs: in.MatchIDs, killSource: in.KillSource, hold: in.Hold,
+		apresRegles: in.ApresRegles,
+	})
 }

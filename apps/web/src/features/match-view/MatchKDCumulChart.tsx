@@ -29,6 +29,7 @@ import type { ChartOption } from '@/components/charts/chartOption'
 import { useCallback, useMemo } from 'react'
 import { ChartCard, type ChartSeries } from '@/components/charts/ChartCard'
 import { CHART_BG, escapeHtml, getAxisBase, getEChartsThemeColors, getLegendBase, getTooltipBase, type EChartsThemeColors } from '@/components/charts/_utils'
+import { matchTimeAxis, matchTimeGrid, sharedMatchEndMs } from '@/components/charts/matchTimeAxis'
 import { resolveToken } from '@/lib/accessibility'
 import { formatClockMShort } from '@/lib/formatters'
 import type {
@@ -38,7 +39,7 @@ import type {
   MatchScoreboardRow,
 } from '@/lib/api/types'
 import { tipNumberAuto } from '@/components/charts/tipNumber'
-import { buildKdCumul, type KdCumul, type KdCumulBadge } from './_kdCumul'
+import { buildKdCumul, chipAlign, type KdCumul, type KdCumulBadge } from './_kdCumul'
 import type { MatchViewText } from './i18n'
 import { resolveXuidMeta } from './xuidMeta'
 
@@ -49,10 +50,15 @@ interface Props {
   meXUID: string | null
   /** Événements d'objectif (CTF captures…) — overlay de verticales pleine hauteur. */
   objectiveEvents?: MatchObjectiveEvent[] | null
+  /**
+   * Fin du match en ms (fin du film, `useMatchEndMs`) : l'axe court jusqu'à elle, comme celui des autres graphiques
+   * de l'onglet. Absente (pas de film) : l'axe s'arrête à la dernière donnée.
+   */
+  endMs?: number
   t: MatchViewText
 }
 
-export function MatchKDCumulChart({ events, badges, scoreboard, meXUID, objectiveEvents, t }: Props) {
+export function MatchKDCumulChart({ events, badges, scoreboard, meXUID, objectiveEvents, endMs, t }: Props) {
   // Le chart trace les frags cumulés par équipe : seuls les events `kill` le
   // peuplent. `events` peut être non-vide (médailles, autres faits marquants)
   // sans aucun kill → on force l'EmptyState plutôt qu'un canvas vide titré.
@@ -80,9 +86,9 @@ export function MatchKDCumulChart({ events, badges, scoreboard, meXUID, objectiv
   const buildOption = useCallback(
     (s: ChartSeries<MatchHighlightEvent>[]): ChartOption => {
       if (s.length === 0 || !model) return { backgroundColor: CHART_BG }
-      return kdCumulOption(model, getEChartsThemeColors(), t)
+      return kdCumulOption(model, getEChartsThemeColors(), t, endMs)
     },
-    [model, t],
+    [model, t, endMs],
   )
 
   return (
@@ -90,7 +96,6 @@ export function MatchKDCumulChart({ events, badges, scoreboard, meXUID, objectiv
       title={t.combatKdCumulTitle}
       series={series}
       height={340}
-      fluid
       buildOption={buildOption}
       emptyMessage={t.combatNoData}
     />
@@ -110,16 +115,20 @@ interface BadgeMarks {
  * palette d'accessibilité, et c'est ce rebuild qui la rafraîchit (cf. ChartCard,
  * dépendance `paletteVersion`).
  */
-function kdCumulOption(model: KdCumul, tc: EChartsThemeColors, t: MatchViewText): ChartOption {
+function kdCumulOption(model: KdCumul, tc: EChartsThemeColors, t: MatchViewText, filmEndMs: number | undefined): ChartOption {
   const colorAlly = resolveToken('team-ally')
   const colorEnemy = resolveToken('team-enemy')
   const accents = { good: resolveToken('success'), bad: resolveToken('warning') }
-  const marks = { ally: badgeMarks(model, 'ally', accents, tc), enemy: badgeMarks(model, 'enemy', accents, tc) }
+  const endMs = sharedMatchEndMs(model.totalMs, filmEndMs)
+  const marks = {
+    ally: badgeMarks(model, 'ally', { accents, tc, endMs }),
+    enemy: badgeMarks(model, 'enemy', { accents, tc, endMs }),
+  }
 
   const axis = getAxisBase(tc)
   return {
     backgroundColor: CHART_BG,
-    grid: { left: 50, right: 90, top: 24, bottom: 56, containLabel: true },
+    grid: matchTimeGrid(56),
     tooltip: {
       ...getTooltipBase(tc),
       trigger: 'axis',
@@ -127,18 +136,15 @@ function kdCumulOption(model: KdCumul, tc: EChartsThemeColors, t: MatchViewText)
       formatter: tooltipFormatter(t),
     },
     legend: { ...getLegendBase(tc), data: [t.combatTeamLabel, t.combatEnemyLabel] },
-    xAxis: {
-      ...axis,
-      type: 'value',
-      min: 0,
-      max: model.totalMs,
-      axisLabel: { ...axis.axisLabel, formatter: (v: number) => formatClockMShort(v) },
-    },
+    xAxis: matchTimeAxis(tc, endMs),
     yAxis: {
       ...axis,
       type: 'value',
       min: model.yMin,
       max: model.yMax,
+      // Les bornes sont la marge des pastilles (`axisBounds`), pas des valeurs à lire : leur libellé tombait contre la
+      // graduation voisine (« 65 » contre « 60 »). Le bas garde le sien quand il vaut zéro.
+      axisLabel: { ...axis.axisLabel, showMaxLabel: false, showMinLabel: model.yMin >= 0 },
     },
     series: [
       teamSeries(t.combatTeamLabel, model.ally, colorAlly, marks.ally),
@@ -178,9 +184,9 @@ function teamSeries(
 function badgeMarks(
   model: KdCumul,
   team: KdCumulBadge['team'],
-  accents: Record<KdCumulBadge['tone'], string>,
-  tc: EChartsThemeColors,
+  view: { accents: Record<KdCumulBadge['tone'], string>; tc: EChartsThemeColors; endMs: number },
 ): BadgeMarks {
+  const { accents, tc, endMs } = view
   const chipRich = (border: string) => ({
     backgroundColor: tc.tooltipBg,
     borderColor: border,
@@ -214,7 +220,7 @@ function badgeMarks(
         show: true,
         formatter: `{${toneTag}|${b.label}}`,
         rich: { g: chipRich(accents.good), b: chipRich(accents.bad) },
-        align: 'center',
+        align: chipAlign(b.tMs, endMs),
         verticalAlign: 'middle',
       },
     })

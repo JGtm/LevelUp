@@ -35,7 +35,8 @@
  *      du contrat (interdiction de les re-hand-writer).
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 import { extractContractSurface } from './contractSurface'
 
@@ -61,8 +62,6 @@ const ALLOWLIST = new Set<string>([
   'MediaUploadResponse',        // POST /media/upload — non migré Huma
   // --- fichiers feature-locaux ---
   'StreaksResponse',            // features/ascension/types.ts — Ascension V2
-  'RecordsResponse',            // features/ascension/types.ts
-  'ProposalsListResponse',      // features/coach/types.ts — coach proactif
   'NotificationsListResponse',  // features/notifications/queries.ts — alias NotificationListResult
   'ImportStartResponse',        // features/onboarding/queries.ts — OpenSpartan import
   'FieldMappingsResponse',      // lib/i18n/fieldMappings.ts — mappings TOML backend-driven
@@ -80,6 +79,18 @@ const MANUAL_CAPABILITY_TYPES = [
   { name: 'SiteImportRequest', file: 'features/settings/siteImportQueries.ts', route: 'POST /import/site' },
   { name: 'DiagnosticReport', file: 'components/shell/diagnosticReportQueries.ts', route: 'POST /desktop/diagnostic' },
   { name: 'ReplayRegenStatus', file: 'components/replay-regen/queries.ts', route: 'GET /desktop/replay-regen et POST .../start|pause|resume' },
+  { name: 'ReplayGenerationStatus', file: 'features/_shared/replayGeneration/queries.ts', route: 'GET .../replay/generation et POST .../replay/generate' },
+  { name: 'ReplayGenerationOutcome', file: 'features/_shared/replayGeneration/queries.ts', route: 'POST .../replay/generate' },
+  { name: 'Replay3DStatus', file: 'features/_shared/replay3d/status.ts', route: 'GET /settings/replay-3d' },
+  { name: 'GameInstallSearchResult', file: 'features/settings/replay3dQueries.ts', route: 'POST /desktop/game-install/search' },
+  { name: 'Replay3DMatchState', file: 'features/match-replay/scene3d/replay3dQueries.ts', route: 'GET .../replay/3d/state et POST .../replay/3d/prepare|cancel' },
+  { name: 'Replay3DQualityState', file: 'features/match-replay/scene3d/replay3dQueries.ts', route: 'GET .../replay/3d/state' },
+  { name: 'Replay3DDesktopState', file: 'features/_shared/replay3d/desktop.ts', route: 'GET /desktop/replay-3d/state' },
+  { name: 'Replay3DPurgeRequest', file: 'features/_shared/replay3d/desktop.ts', route: 'POST /desktop/replay-3d/purge' },
+  { name: 'Replay3DPurgeResult', file: 'features/_shared/replay3d/desktop.ts', route: 'POST /desktop/replay-3d/purge' },
+  { name: 'ClipQueueState', file: 'features/_shared/clips/types.ts', route: 'GET /desktop/clips' },
+  { name: 'ClipRequestOutcome', file: 'features/_shared/clips/types.ts', route: 'POST /players/{player_slug}/clips' },
+  { name: 'ClipNext', file: 'features/_shared/clips/types.ts', route: 'POST /desktop/clips/render/next' },
 ] as const
 
 // Réponses CRITIQUES (V72-01 H7) : pages à fort trafic + endpoints d'amorçage. Elles
@@ -201,12 +212,6 @@ const NEXT_DECLARATION_RE = /\n(?:export\s+|type\s|interface\s|const\s|function\
 const KEPT_MANUAL_HOMONYMS_OUTSIDE_TYPES: Readonly<Record<string, string>> = {
   'features/ascension/types.ts:StreaksResponse':
     "porte Streak, view-model dont type et statut sont des unions de littéraux que le contrat sert en chaînes",
-  'features/ascension/types.ts:RecordsResponse':
-    "porte PersonalBest et RecordHistory, view-models à période en union de littéraux",
-  'features/ascension/types.ts:PatternReport':
-    "porte ContextualPattern, BehavioralPattern et PatternLever, view-models à unions de littéraux",
-  'features/coach/types.ts:ProposalsListResponse':
-    "porte Proposal, view-model à genre et origine en unions de littéraux",
   'features/media/queries.ts:PlayerMediaAudioConfig':
     "corps du PUT : le front n'envoie ni updated_at (fixé par le serveur) ni les rôles hors mode manuel, le contrat les exige",
 }

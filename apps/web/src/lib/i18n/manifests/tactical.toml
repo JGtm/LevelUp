@@ -249,10 +249,6 @@ en = "Squad"
 fr = "Adversaires"
 en = "Opponents"
 
-[tactical.plan.squad_pending]
-fr = "Aucune composition choisie"
-en = "No lineup chosen"
-
 [tactical.plan.pill_respawn]
 fr = "Réapparition"
 en = "Respawn"
@@ -273,9 +269,9 @@ en = "Start"
 fr = "Toutes les vies"
 en = "All lives"
 
-[tactical.plan.lives_hint]
-fr = "Départ : première vie seule. Toutes les vies : première vie, réapparitions et débuts de manche ; avec une réapparition choisie, les trajets ne comptent que les vies parties de cet endroit."
-en = "Start: first life only. All lives: first life, respawns and round starts; with a respawn chosen, routes only count the lives that left from that spot."
+[tactical.plan.squad_pending]
+fr = "Aucune composition choisie"
+en = "No lineup chosen"
 
 [tactical.plan.pill_zones]
 fr = "Zones nommées"
@@ -309,6 +305,23 @@ en = "Updating…"
 [tactical.plan.legend_label]
 fr = "Échelle de la lecture, de {lo} à {hi}"
 en = "Reading scale, from {lo} to {hi}"
+
+# ── Coupe par étage : l'infobulle posée près du choix d'étage, qui liste les calques sans hauteur ─────────
+[tactical.plan.floor_note]
+fr = "Ces calques ne portent pas la hauteur et restent affichés sur tous les étages : {layers}."
+en = "These layers carry no height and stay shown on every floor: {layers}."
+
+[tactical.plan.no_height_heat]
+fr = "Chaleur"
+en = "Heat"
+
+[tactical.plan.no_height_killers]
+fr = "Tueurs et victimes"
+en = "Killers and victims"
+
+[tactical.plan.no_height_mates]
+fr = "Coéquipiers et trajets"
+en = "Teammates and routes"
 
 [tactical.status.pending]
 fr = "{n, plural, one {# match en attente de traitement} other {# matchs en attente de traitement}}"
@@ -703,3 +716,454 @@ en = "Zone reading"
 fr = "< 1 m"
 en = "< 1 m away"
 
+
+# ── Lecture « Réapparitions adverses » : où l'adversaire réapparaît quand l'équipe tient une zone ─────
+# Aucun mot de prévision : la lecture COMPTE des réapparitions observées. Les raisons d'un état vide
+# viennent du serveur en codes stables ; le texte est écrit ici.
+[tactical.reapp.question]
+fr = "Réapparitions adverses"
+en = "Opposing respawns"
+
+[tactical.reapp.pill_held]
+fr = "Zone tenue"
+en = "Held zone"
+
+[tactical.reapp.held_none]
+fr = "Aucune"
+en = "None"
+
+[tactical.reapp.held_off_floor]
+fr = "{zone} (hors de l'étage affiché)"
+en = "{zone} (outside the shown floor)"
+
+[tactical.reapp.held_off_floor_hint]
+fr = "Cette zone n'est pas sur l'étage de la coupe : elle n'est pas dessinée sur le plan, la lecture reste celle de cette zone. Choisir « Tout » ou son étage la montre."
+en = "This zone is not on the floor of the cut: it is not drawn on the plan, and the reading stays that of this zone. Choosing “All” or its floor shows it."
+
+[tactical.reapp.plan_label]
+fr = "Plan de {map}, zones nommées"
+en = "Plan of {map}, named zones"
+
+[tactical.reapp.rule]
+fr = "Une réapparition adverse compte pour la zone tenue quand au moins {n} joueurs vivants de l'équipe s'y trouvent à cet instant, bots compris."
+en = "An opposing respawn counts for the held zone when at least {n} living players from the team are in it at that moment, bots included."
+
+[tactical.reapp.plan_info]
+fr = "Où l'adversaire réapparaît quand l'équipe tient la zone choisie. {rule} Lecture affichée à partir de {matchs} matchs distincts et {reapparitions} réapparitions."
+en = "Where the opposition respawns when the team holds the chosen zone. {rule} Reading shown from {matchs} distinct matches and {reapparitions} respawns."
+
+[tactical.reapp.meta]
+fr = "{matchs, plural, one {# match} other {# matchs}} · {n, plural, one {# réapparition adverse} other {# réapparitions adverses}}"
+en = "{matchs, plural, one {# match} other {# matches}} · {n, plural, one {# opposing respawn} other {# opposing respawns}}"
+
+[tactical.reapp.held_caption]
+fr = "Zone tenue"
+en = "Held zone"
+
+[tactical.reapp.held_counts]
+fr = "{matchs, plural, one {# match} other {# matchs}} · {n, plural, one {# réapparition} other {# réapparitions}}"
+en = "{matchs, plural, one {# match} other {# matches}} · {n, plural, one {# respawn} other {# respawns}}"
+
+[tactical.reapp.chart_title]
+fr = "Réapparitions adverses, {zone} tenue"
+en = "Opposing respawns, {zone} held"
+
+[tactical.reapp.chart_title_reference]
+fr = "Réapparitions adverses, sans condition"
+en = "Opposing respawns, unconditional"
+
+[tactical.reapp.chart_info]
+fr = "{rule} Barre épaisse : part de chaque zone pendant la tenue. Barre fine : part sans condition, toutes les réapparitions adverses de la carte ({n}, {matchs, plural, one {# match} other {# matchs}}). Lecture affichée à partir de {floorMatchs} matchs distincts et {floorN} réapparitions."
+en = "{rule} Thick bar: share of each zone during the hold. Thin bar: unconditional share, all opposing respawns on the map ({n}, {matchs, plural, one {# match} other {# matches}}). Reading shown from {floorMatchs} distinct matches and {floorN} respawns."
+
+[tactical.reapp.legend_gradient]
+fr = "Part des réapparitions adverses, de 0 à {max}"
+en = "Share of opposing respawns, from 0 to {max}"
+
+[tactical.reapp.legend_grey]
+fr = "Répartition sans condition, en attendant assez de mesures"
+en = "Unconditional split, until there are enough measurements"
+
+[tactical.reapp.legend_grey_no_zone]
+fr = "Répartition sans condition"
+en = "Unconditional split"
+
+[tactical.reapp.legend_held]
+fr = "Zone tenue : au moins {n} joueurs de l'équipe dedans"
+en = "Held zone: at least {n} players from the team inside"
+
+[tactical.reapp.legend_delta]
+fr = "écart en points à la répartition sans condition"
+en = "gap in points from the unconditional split"
+
+[tactical.reapp.bar_held]
+fr = "{zone} tenue ({n, plural, one {# réapparition} other {# réapparitions}}, {matchs, plural, one {# match} other {# matchs}})"
+en = "{zone} held ({n, plural, one {# respawn} other {# respawns}}, {matchs, plural, one {# match} other {# matches}})"
+
+[tactical.reapp.bar_reference]
+fr = "Sans condition ({n}, {matchs, plural, one {# match} other {# matchs}})"
+en = "Unconditional ({n}, {matchs, plural, one {# match} other {# matches}})"
+
+[tactical.reapp.label_held]
+fr = "{zone} · zone tenue"
+en = "{zone} · held zone"
+
+[tactical.reapp.delta_above]
+fr = "{n, plural, one {# point} other {# points}} au-dessus de la répartition sans condition"
+en = "{n, plural, one {# point} other {# points}} above the unconditional split"
+
+[tactical.reapp.delta_below]
+fr = "{n, plural, one {# point} other {# points}} en dessous de la répartition sans condition"
+en = "{n, plural, one {# point} other {# points}} below the unconditional split"
+
+[tactical.reapp.delta_equal]
+fr = "Identique à la répartition sans condition"
+en = "Same as the unconditional split"
+
+[tactical.reapp.empty_floor_title]
+fr = "Pas assez de mesures quand l'équipe tient {zone}"
+en = "Not enough measurements when the team holds {zone}"
+
+[tactical.reapp.empty_reference_title]
+fr = "Pas assez de mesures sur cette carte"
+en = "Not enough measurements on this map"
+
+[tactical.reapp.empty_floor_body]
+fr = "{matchs, plural, one {# match} other {# matchs}} et {n, plural, one {# réapparition adverse} other {# réapparitions adverses}}. La lecture demande au moins {floorMatchs} matchs distincts et {floorN} réapparitions."
+en = "{matchs, plural, one {# match} other {# matches}} and {n, plural, one {# opposing respawn} other {# opposing respawns}}. The reading needs at least {floorMatchs} distinct matches and {floorN} respawns."
+
+[tactical.reapp.gauge_matchs]
+fr = "{n} sur {floor} matchs"
+en = "{n} of {floor} matches"
+
+[tactical.reapp.gauge_respawns]
+fr = "{n} sur {floor} réapparitions"
+en = "{n} of {floor} respawns"
+
+[tactical.reapp.empty_none_title]
+fr = "Aucune zone tenue choisie"
+en = "No held zone chosen"
+
+[tactical.reapp.empty_none_body]
+fr = "La zone tenue se choisit d'un clic sur le plan ou dans la pilule « Zone tenue » ; les barres comparent ensuite la répartition pendant la tenue à la répartition sans condition."
+en = "The held zone is chosen with a click on the plan or in the “Held zone” pill; the bars then compare the split during the hold with the unconditional split."
+
+[tactical.reapp.empty_no_match_title]
+fr = "Aucun match lisible sur cette carte"
+en = "No readable match on this map"
+
+[tactical.reapp.empty_no_match_body]
+fr = "Aucun match du périmètre n'a de fichier tactique lisible pour cette carte."
+en = "No match in the scope has a readable tactical file for this map."
+
+[tactical.reapp.empty_team_title]
+fr = "Équipe du joueur non nommée"
+en = "Player's team not named"
+
+[tactical.reapp.empty_team_body]
+fr = "Les matchs lus ne nomment pas l'équipe du joueur : les réapparitions adverses ne peuvent pas être séparées."
+en = "The matches read do not name the player's team: opposing respawns cannot be separated."
+
+[tactical.reapp.empty_shape_title]
+fr = "Zone sans contour"
+en = "Zone without outline"
+
+[tactical.reapp.empty_shape_body]
+fr = "La zone choisie n'a pas de contour au sol : on ne peut pas dire qui s'y trouve."
+en = "The chosen zone has no outline on the ground: who is inside cannot be told."
+
+[tactical.reapp.empty_no_zones_title]
+fr = "Aucune zone nommée sur cette carte"
+en = "No named zone on this map"
+
+[tactical.reapp.empty_no_zones_body]
+fr = "La lecture compare des zones nommées : cette carte n'en porte aucune."
+en = "The reading compares named zones: this map has none."
+
+[tactical.reapp.sub_reference]
+fr = "Sans condition, pour mémoire"
+en = "Unconditional, for reference"
+
+[tactical.reapp.plan_empty]
+fr = "Pas assez de mesures pour {zone} : répartition sans condition affichée en gris"
+en = "Not enough measurements for {zone}: unconditional split shown in grey"
+
+[tactical.reapp.loading]
+fr = "Chargement de la lecture…"
+en = "Loading the reading…"
+
+[tactical.reapp.error]
+fr = "La lecture des réapparitions adverses n'a pas pu être chargée."
+en = "The opposing respawns reading could not be loaded."
+
+# ── Panneau des réglages du plan (même famille que celui du rejeu) ──────────────────────────────
+# Un réglage indisponible n'est jamais caché : il reste grisé avec UNE phrase qui dit pourquoi (`reason_*`).
+# Une aide (`hint_*`) tient en une phrase.
+[tactical.settings.button]
+fr = "Réglages du plan"
+en = "Plan settings"
+
+[tactical.settings.button_differs]
+fr = "différents de ceux d'origine"
+en = "different from the defaults"
+
+[tactical.settings.panel_title]
+fr = "Réglages du plan"
+en = "Plan settings"
+
+[tactical.settings.close]
+fr = "Fermer les réglages (Échap)"
+en = "Close the settings (Esc)"
+
+[tactical.settings.reset]
+fr = "Réinitialiser"
+en = "Reset"
+
+[tactical.settings.reset_hint]
+fr = "Rétablit les réglages d'origine du plan."
+en = "Restores the plan's default settings."
+
+[tactical.settings.reset_ask]
+fr = "Remettre les réglages d'origine ?"
+en = "Restore the default settings?"
+
+[tactical.settings.reset_confirm]
+fr = "Confirmer"
+en = "Confirm"
+
+[tactical.settings.cancel]
+fr = "Annuler"
+en = "Cancel"
+
+[tactical.settings.status_reset]
+fr = "Réglages remis à leur état d'origine."
+en = "Settings restored to their defaults."
+
+[tactical.settings.count]
+fr = "{on} sur {total}"
+en = "{on} of {total}"
+
+[tactical.settings.master]
+fr = "Tout activer ou désactiver : {rubric}"
+en = "Turn all on or off: {rubric}"
+
+[tactical.settings.rubric_reading]
+fr = "Lecture"
+en = "Reading"
+
+[tactical.settings.rubric_reading_hint]
+fr = "Ce que le plan mesure, et pour qui."
+en = "What the plan measures, and for whom."
+
+[tactical.settings.rubric_map]
+fr = "Carte"
+en = "Map"
+
+[tactical.settings.rubric_map_hint]
+fr = "Le fond, la coupe par étage et l'orientation."
+en = "The background, the floor cut and the orientation."
+
+[tactical.settings.rubric_layers]
+fr = "Calques"
+en = "Layers"
+
+[tactical.settings.rubric_layers_hint]
+fr = "Ce qui se dessine sur la carte."
+en = "What is drawn on the map."
+
+[tactical.settings.label_orient]
+fr = "Orientation"
+en = "Orientation"
+
+[tactical.settings.label_heat]
+fr = "Chaleur"
+en = "Heat"
+
+[tactical.settings.label_killers]
+fr = "Tueurs et victimes"
+en = "Killers and victims"
+
+[tactical.settings.label_mates]
+fr = "Coéquipiers et trajets"
+en = "Teammates and routes"
+
+[tactical.settings.orient_auto]
+fr = "Auto"
+en = "Auto"
+
+[tactical.settings.orient_auto_hint]
+fr = "La carte se tourne seule quand elle gagne de la place."
+en = "The map turns by itself when that gives it more room."
+
+[tactical.settings.orient_0_hint]
+fr = "Carte droite."
+en = "Map upright."
+
+[tactical.settings.orient_1_hint]
+fr = "Un quart de tour vers la droite."
+en = "A quarter turn to the right."
+
+[tactical.settings.orient_2_hint]
+fr = "Carte à l'envers."
+en = "Map upside down."
+
+[tactical.settings.orient_3_hint]
+fr = "Un quart de tour vers la gauche."
+en = "A quarter turn to the left."
+
+[tactical.settings.hint_reading]
+fr = "Ce que mesure la carte de chaleur : une seule lecture à la fois."
+en = "What the heat map measures: one reading at a time."
+
+[tactical.settings.hint_held]
+fr = "La zone que l'équipe tient, pour voir où l'adversaire réapparaît alors."
+en = "The zone the team holds, to see where the opponent respawns then."
+
+[tactical.settings.hint_who]
+fr = "Les joueurs dont les positions sont lues : vous, une composition d'escouade, ou les adversaires."
+en = "The players whose positions are read: you, a squad composition, or the opponents."
+
+[tactical.settings.hint_lives]
+fr = "Départ : première vie seule ; Toutes les vies : première vie, réapparitions et débuts de manche."
+en = "Start: first life only; All lives: first life, respawns and round starts."
+
+[tactical.settings.hint_respawn]
+fr = "Avec une réapparition choisie, les trajets ne comptent que les vies parties de cet endroit."
+en = "With a respawn chosen, routes only count the lives that started from that spot."
+
+[tactical.settings.hint_background]
+fr = "L'image sous la carte, retenue pour toutes les cartes et partagée avec le rejeu."
+en = "The image under the map, kept for every map and shared with the replay."
+
+[tactical.settings.hint_floor]
+fr = "Coupe la carte par hauteur : l'étage choisi en plein, ceux du dessous pâles, ceux du dessus presque effacés."
+en = "Cuts the map by height: the chosen floor in full, those below pale, those above almost erased."
+
+[tactical.settings.hint_orient]
+fr = "Tourne la carte par quarts de tour ; le choix est retenu pour cette carte et suivi par le rejeu."
+en = "Turns the map by quarter turns; the choice is kept for this map and followed by the replay."
+
+[tactical.settings.hint_heat]
+fr = "La mesure de la lecture, en couleur sur la carte."
+en = "The reading's measure, in color on the map."
+
+[tactical.settings.hint_killers]
+fr = "Où se trouvaient les tueurs et les victimes des morts de la zone choisie."
+en = "Where the killers and victims of the chosen zone's deaths stood."
+
+[tactical.settings.hint_mates]
+fr = "Les coéquipiers en jeu à chaque mort de la zone choisie, et leurs trajets."
+en = "The teammates in play at each death of the chosen zone, and their routes."
+
+[tactical.settings.hint_zones]
+fr = "Les contours et les noms des zones nommées de la carte."
+en = "The outlines and names of the map's named zones."
+
+[tactical.settings.bg_plan_hint]
+fr = "La silhouette du sol, avec ses murs."
+en = "The floor's silhouette, with its walls."
+
+[tactical.settings.bg_render_hint]
+fr = "L'image du jeu, sans tracé par-dessus."
+en = "The game image, with nothing drawn over it."
+
+[tactical.settings.who_me_hint]
+fr = "Vos positions seules."
+en = "Your positions only."
+
+[tactical.settings.who_squad_hint]
+fr = "Les positions de la composition choisie dans la barre de filtres."
+en = "The positions of the composition chosen in the filter bar."
+
+[tactical.settings.who_opponents_hint]
+fr = "Les positions des adversaires."
+en = "The opponents' positions."
+
+[tactical.settings.lives_start_hint]
+fr = "La première vie seule."
+en = "The first life only."
+
+[tactical.settings.lives_all_hint]
+fr = "La première vie, les réapparitions et les débuts de manche."
+en = "The first life, the respawns and the round starts."
+
+[tactical.settings.reason_no_mesh]
+fr = "Cette carte n'a pas de maillage de navigation."
+en = "This map has no navigation mesh."
+
+[tactical.settings.reason_no_relief]
+fr = "Cette carte n'a pas de relief."
+en = "This map has no relief."
+
+[tactical.settings.reason_relief_failed]
+fr = "Le relief de cette carte n'a pas pu être lu : le plan est posé à sa place."
+en = "This map's relief could not be read: the plan is shown instead."
+
+[tactical.settings.reason_no_plan]
+fr = "Cette carte n'a pas d'image de plan."
+en = "This map has no plan image."
+
+[tactical.settings.reason_no_zones]
+fr = "Cette carte n'a pas de zones nommées."
+en = "This map has no named zones."
+
+[tactical.settings.reason_no_forecast]
+fr = "Ce titre ne mesure pas les réapparitions."
+en = "This title has no respawn data."
+
+[tactical.settings.reason_no_squad]
+fr = "Choisissez des coéquipiers dans la barre de filtres."
+en = "Choose teammates in the filter bar."
+
+[tactical.settings.reason_other_reading]
+fr = "La lecture « Réapparitions adverses » n'utilise pas ce réglage."
+en = "The “Opposing respawns” reading does not use this setting."
+
+[tactical.settings.reason_reading_no_layer]
+fr = "Cette lecture ne dessine pas ce calque."
+en = "This reading does not draw this layer."
+
+[tactical.settings.reason_reading_draws_zones]
+fr = "Cette lecture dessine déjà les zones nommées."
+en = "This reading already draws the named zones."
+
+[tactical.settings.reason_needs_reapp_reading]
+fr = "Choisissez la lecture « Réapparitions adverses »."
+en = "Choose the “Opposing respawns” reading."
+
+[tactical.settings.reason_no_zone_chosen]
+fr = "Choisissez d'abord une zone sur le plan."
+en = "Choose a zone on the plan first."
+
+[tactical.settings.floor_chip]
+fr = "Étage : {floor}"
+en = "Floor: {floor}"
+
+# ── Plein cadre ─────────────────────────────────────────────────────────────────────────────────
+[tactical.frame.enter]
+fr = "Plein cadre"
+en = "Full frame"
+
+[tactical.frame.exit]
+fr = "Quitter le plein cadre"
+en = "Exit full frame"
+
+[tactical.frame.exit_key]
+fr = "Échap"
+en = "Esc"
+
+[tactical.frame.analysis_open]
+fr = "Afficher l'analyse"
+en = "Show the analysis"
+
+[tactical.frame.analysis_close]
+fr = "Replier l'analyse"
+en = "Collapse the analysis"
+
+[tactical.frame.analysis]
+fr = "Analyse"
+en = "Analysis"
+
+[tactical.frame.map_menu]
+fr = "Changer de carte"
+en = "Change map"

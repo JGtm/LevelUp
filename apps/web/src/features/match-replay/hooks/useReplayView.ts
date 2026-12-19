@@ -23,14 +23,15 @@
  */
 import { useMemo } from 'react'
 
-import type { ReplayBounds, ReplayMapBackgroundCalibration } from '@/lib/api/types'
+import type { ReplayBounds, ReplayMapBackground, ReplayMapBackgroundCalibration } from '@/lib/api/types'
 
 import { coversPlayedArea } from '../layers/mapBackground'
 import { frameBounds, sceneBounds, usefulHeight, visibleBounds } from '../../../lib/replay/replayLogic'
+import { minimapBounds, type MinimapRadar } from '../model/minimapFrame'
 import { type CanvasView } from '../model/replayView'
 import type { MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
-import type { WallPlanReady } from '@/lib/replay/wallPlan'
 import { orientAbout, orientBounds, viewOrientation, type QuarterTurns } from '@/lib/replay/orientation'
+import { useResolvedTurns } from './useResolvedTurns'
 import { useZoomResetOnTurns } from '@/lib/replay/useZoomResetOnTurns'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { lockedZoom, useReplayZoom, withManualMove, type ReplayZoom } from './useReplayZoom'
@@ -51,17 +52,24 @@ import { useExportLayout } from '../export/exportLayoutStore'
  * Le PLANCHER est le seuil sous lequel une carte vue du dessus cesse d'etre lisible. En dessous,
  * on laisse la page defiler : le defilement a alors quelque chose a montrer.
  *
- * Le PLAFOND DUR n'est PAS le plafond utile — il ne borne que la memoire des quatre calques
- * statiques cuits hors ecran, dont la taille croit avec la surface. Le plafond qui compte est
- * calcule PAR CARTE par `usefulHeight` : au-dela, un pixel de hauteur de plus n'agrandit plus la
- * carte, il ajoute une bande vide (cf. `replayLogic.usefulHeight`).
+ * AUCUN PLAFOND FIXE : la hauteur offerte est celle que la fenetre laisse, et seule la hauteur utile
+ * de la carte la borne, PAR CARTE, par `usefulHeight` : au-dela, un pixel de hauteur de plus
+ * n'agrandit plus la carte, il ajoute une bande vide (cf. `replayLogic.usefulHeight`). La memoire des
+ * quatre calques statiques cuits hors ecran croit avec la surface, que la largeur porte autant que la
+ * hauteur : un plafond de hauteur seul ne la borne pas, et une grande fenetre doit donner une grande carte.
  *
  * Le DEFAUT est la hauteur servie avant toute mesure, le temps d'un rendu.
  */
 export const CANVAS_HEIGHT_MIN = 360
-export const CANVAS_HEIGHT_CEILING = 720
 export const CANVAS_HEIGHT_DEFAULT = 480
 export const CANVAS_PAD = 24
+/**
+ * LA TAILLE DE DESSIN DE LA MINI-CARTE de la vue 3D, en px : le côté du carré de repère dans lequel sa toile est dessinée
+ * (comme le radar du jeu, un carré, et non la forme du conteneur). L'écran la réduit au côté affiché ; ce n'est ni une
+ * hauteur offerte ni un plafond de mise en page, seulement le repère qui garde les pions et les traits à la proportion
+ * d'une mini-carte de 120 px ou plus.
+ */
+export const MINIMAP_DRAW_PX = 720
 
 /**
  * Le FOND DE CARTE : l'image cuite de la carte, et le calage qui la pose dans le repère
@@ -70,28 +78,42 @@ export const CANVAS_PAD = 24
  */
 export interface ReplayMapBackgroundLayer {
   calibration: ReplayMapBackgroundCalibration
-  image: HTMLImageElement
-  /** Le plan des murs de la carte, normalisé ; `null` = la carte n'en a pas (cf. `lib/replay/wallPlan`). */
-  plan: WallPlanReady | null
+  /** L'image posée : celle du rendu ou du plan, ou le canvas du relief teinté / d'un fond que la coupe par étage module. */
+  image: CanvasImageSource
   /**
-   * L'image posée : `plan` (vue plan à hauteurs, qui porte déjà les murs : le calque des murs se
-   * retire) ou `rendu`. Même calage, mêmes dimensions : rien d'autre ne dépend de cette valeur.
+   * L'image posée : `plan` (vue plan à hauteurs, qui porte ses murs), `rendu`, `vue3d` ou `relief` (le terrain teinté).
+   * Même calage, mêmes dimensions : seul le choix du fond de base du relief dépend de cette valeur.
    */
   variante: MapBackgroundVariant
-  /** Le fond porte-t-il une image plan ? La commande « Fond » n'est proposée que s'il en a une. */
+  /** Le fond porte-t-il une image plan ? Elle fait partie des choix de la commande « Fond ». */
   planAvailable: boolean
+  /** Le fond porte-t-il un relief (image des hauteurs et données) ? Le fond « Relief », ses traits et la coupe par étage n'existent que s'il en a un. */
+  reliefAvailable: boolean
+  /** Le calage servi annonce-t-il l'image Satellite (`vue3d` : la carte vue de dessus par la scène 3D, publiée ou produite au bureau) ? Elle prend alors la place du rendu dans les choix de la commande « Fond ». */
+  vue3dAvailable: boolean
+  /** L'image plan décodée et le calage qui la pose : le masque des zones nommées (`lib/replay/planMask`) ; `null` = zones entières. */
+  zonesClip: { calibration: ReplayMapBackgroundCalibration; image: CanvasImageSource } | null
+  /** Les points d'apparition de joueur de la carte (axe « avant » compris) : orientent la goutte d'apparition des vies. */
+  spawns?: ReplayMapBackground['spawns']
 }
 
 export interface ReplayViewOptions {
   doc: ReplayDocumentReady
+  /**
+   * LA PORTÉE de ce que le cadrage retient d'une mesure à l'autre (l'état de l'Auto : le plan est-il déjà tourné ?) :
+   * le match affiché. Un autre match repart de zéro ; absente = une portée unique.
+   */
+  scopeKey?: string
   /** Fond de carte figé, tel que la page l'a chargé. Absent = la carte n'en a pas. */
   background?: ReplayMapBackgroundLayer | null
   /**
-   * L'ORIENTATION DE LA CARTE, en quarts de tour horaires (0 = non tournée). Les bornes du
-   * cadrage et `canvasView` la portent : tout ce qui projette par le cadrage — dessin, survol,
-   * export, chaleur — suit sans la connaître (cf. `lib/replay/orientation`).
+   * LE CHOIX RETENU POUR L'ORIENTATION DE LA CARTE, en quarts de tour horaires (0 = non tournée, valeur par
+   * défaut) ; `null` = aucun choix : l'Auto décide (`useResolvedTurns`), sur la boîte `width` x `freeHeight`.
+   * L'orientation EFFECTIVE (`ReplayView.turns`) est celle que les bornes du cadrage et `canvasView` portent :
+   * tout ce qui projette par le cadrage — dessin, survol, export, chaleur — suit sans la connaître
+   * (cf. `lib/replay/orientation`).
    */
-  turns?: QuarterTurns
+  turns?: QuarterTurns | null
   /** Largeur mesurée du conteneur, en px CSS. 0 = le canvas n'est pas encore mesuré. */
   width: number
   /**
@@ -107,12 +129,28 @@ export interface ReplayViewOptions {
    * (`zoom.focusOn`) ne l'appelle pas.
    */
   onManualMove?: () => void
+  /**
+   * LA MINI-CARTE DU REJEU 3D : la toile est réduite dans un coin de la vue 3D et se cadre sur le joueur que la scène
+   * suit (`model/minimapFrame`). Le cadrage se pose À LA PLACE de celui du zoom, SANS écrire dans son état : le palier
+   * et le centre de l'utilisateur sont retrouvés tels quels au retour en 2D, et les gestes de cadrage sont éteints
+   * tant que la mini-carte est à l'écran. `null`/absent = la 2D. Sans effet pendant un export. La mini-carte se dessine
+   * dans un carré de `MINIMAP_DRAW_PX` px, que l'écran réduit ; la 2D garde sa taille de dessin.
+   */
+  minimap?: MinimapRadar | null
+  /**
+   * LE CÔTÉ AFFICHÉ DE LA MINI-CARTE, en px CSS (`overlaysOfView`) ; `null`/absent = 2D, ou pas encore de côté. Il règle la densité
+   * de dessin (`CanvasView.pixelScale`) : la toile de `MINIMAP_DRAW_PX` px de repère est dessinée avec autant de pixels
+   * que l'écran lui en donne, sans en peindre de 4 à 20 fois plus. Sans effet pendant un export.
+   */
+  minimapSidePx?: number | null
 }
 
 /** Le cadrage complet, dans l'ordre où il se décide. */
 export interface ReplayView {
   /** Le fond RETENU (`null` = écarté ou absent) : c'est lui qui décide du reste. */
   mapImage: ReplayMapBackgroundLayer | null
+  /** L'orientation EFFECTIVE (choix retenu, sinon Auto) : l'unique point de résolution, lu par tout ce qui tourne avec la carte. */
+  turns: QuarterTurns
   /**
    * Les bornes de la scène dans le repère MONDE, avant toute rotation : c'est le repère des
    * données du film (la grille de chaleur s'y accumule). Le cadrage tourné, lui, est
@@ -146,11 +184,14 @@ export interface ReplayView {
 
 export function useReplayView({
   doc,
+  scopeKey = '',
   background,
-  turns = 0,
+  turns: choice = 0,
   width,
   freeHeight,
   onManualMove,
+  minimap = null,
+  minimapSidePx = null,
 }: ReplayViewOptions): ReplayView {
   // LE FOND DE CARTE PREND LA PLACE DU SOL RECONSTRUIT, il ne s'y ajoute pas : l'image
   // porte la carte telle que le jeu la dessine, la trame d'altitudes n'en est que
@@ -165,6 +206,9 @@ export function useReplayView({
   }, [background, doc.bounds])
   // Le cadrage se décide APRÈS le fond : une image posée écarte les props du cadre (sceneBounds).
   const bounds = useMemo(() => sceneBounds(doc, mapImage !== null), [doc, mapImage])
+  // L'ORIENTATION EFFECTIVE se décide ICI, sur les bornes du monde et la boîte que l'écran offre (jamais sur
+  // la mise en page d'un export : le plan ne se retourne pas pendant qu'on l'enregistre).
+  const turns = useResolvedTurns(scopeKey, choice, bounds, width, freeHeight)
   // LA SCÈNE TOURNÉE : c'est elle, et non la scène du monde, que la hauteur utile, le cadre et le
   // zoom prennent pour référence — une carte tournée d'un quart de tour échange sa largeur et sa
   // hauteur. Les positions du film, elles, ne sont tournées qu'à la projection (`orient`).
@@ -196,8 +240,12 @@ export function useReplayView({
   // s'élargit alors au 16:9 comme il s'élargit d'ordinaire à la forme de la toile — la carte y
   // est ajustée, entourée du fond si ses proportions diffèrent, jamais rognée ni étirée.
   const exportLayout = useExportLayout()
-  const renderWidth = exportLayout ? exportLayout.width : screenWidth
-  const renderHeight = exportLayout ? exportLayout.height : screenHeight
+  // LA MINI-CARTE SE DESSINE DANS UN CARRÉ FIXE (comme le radar du jeu, et non à la forme du conteneur) : `MINIMAP_DRAW_PX`.
+  // Le style la réduit au côté affiché (`model/stageOverlayLayout`), donc les pions et les traits
+  // gardent leur proportion d'une mini-carte de 120 px ou plus. Sans effet tant que la largeur n'est pas mesurée.
+  const squareSide = minimap !== null && screenWidth > 0 ? MINIMAP_DRAW_PX : null
+  const renderWidth = exportLayout ? exportLayout.width : (squareSide ?? screenWidth)
+  const renderHeight = exportLayout ? exportLayout.height : (squareSide ?? screenHeight)
   const zRange = useMemo(
     () => ({ min: doc.bounds.minZ ?? 0, max: doc.bounds.maxZ ?? 0 }),
     [doc.bounds.minZ, doc.bounds.maxZ],
@@ -228,7 +276,8 @@ export function useReplayView({
   // cadrage « carte entière » rend la fenêtre à 1x SANS toucher à l'état du zoom — l'utilisateur
   // le retrouve tel quel à la fin. « Cadrage actuel » garde palier et centre.
   const exporting = exportLayout !== null
-  const gestureZoom = exporting ? lockedZoom(userZoom) : userZoom
+  const framing = exporting ? null : minimap
+  const gestureZoom = exporting || framing ? lockedZoom(userZoom) : userZoom
   const handZoom = onManualMove ? withManualMove(gestureZoom, onManualMove) : gestureZoom
   // LE CADRAGE PROGRAMMÉ PARLE MONDE : « Suivre » donne la position du joueur dans le repère du
   // film, et le zoom raisonne dans celui de la carte tournée. La conversion est ICI, une fois.
@@ -237,20 +286,27 @@ export function useReplayView({
     : handZoom
   const shownLevel = exportLayout?.framing === 'whole' ? 1 : zoom.level
   const viewBounds = useMemo(
-    () => visibleBounds(frame, shownLevel, zoom.center.x, zoom.center.y),
-    [frame, shownLevel, zoom.center],
+    () => (framing ? minimapBounds(frame, orient, framing) : visibleBounds(frame, shownLevel, zoom.center.x, zoom.center.y)),
+    [frame, shownLevel, zoom.center, framing, orient],
   )
   // `exportLayout` EST UNE DÉPENDANCE MÊME QUAND LES TAILLES NE CHANGENT PAS : la densité de
   // rendu, elle, change — un nouveau cadrage force la recuisson des calques statiques à la
   // densité du format (`cookLayer` lit `canvasPixelRatio`), puis à celle de l'écran au retour.
+  // LA DENSITÉ DE LA MINI-CARTE : jamais au-delà de celle de l'écran (un pixel de toile par pixel d'écran, au plus), jamais pendant
+  // un export, et seulement quand la toile est ce carré fixe (`squareSide`) ; la 2D n'a pas cette clé.
+  const pixelScale =
+    squareSide !== null && !exporting && minimapSidePx !== null && minimapSidePx > 0
+      ? Math.min(1, minimapSidePx / squareSide)
+      : undefined
   const canvasView = useMemo(
     () => {
       void exportLayout
-      return { bounds: viewBounds, width: renderWidth, height: renderHeight, pad: CANVAS_PAD, orient }
+      const view: CanvasView = { bounds: viewBounds, width: renderWidth, height: renderHeight, pad: CANVAS_PAD, orient }
+      return pixelScale === undefined ? view : { ...view, pixelScale }
     },
-    [viewBounds, renderWidth, renderHeight, exportLayout, orient],
+    [viewBounds, renderWidth, renderHeight, exportLayout, orient, pixelScale],
   )
   const screen = useMemo(() => ({ width: screenWidth, height: screenHeight }), [screenWidth, screenHeight])
 
-  return { mapImage, bounds, renderWidth, renderHeight, screen, zRange, canvasView, zoom }
+  return { mapImage, turns, bounds, renderWidth, renderHeight, screen, zRange, canvasView, zoom }
 }

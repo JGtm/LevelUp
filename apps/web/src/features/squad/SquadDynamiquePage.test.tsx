@@ -100,7 +100,7 @@ const PERF_PAGE = {
 } as unknown as TeammatesPageResponse
 
 describe('SquadDynamiquePage', () => {
-  it('Mainmise : après la rangée Vies nettes / Écart cumulé, avant Engagement, sur un titre qui décode le film', () => {
+  it('Mainmise : après la rangée Vies nettes / Écart cumulé, sur la même rangée que Engagement équipe, sur un titre qui décode le film', () => {
     setTitleCaps(['replay', 'engagement'])
     mockSquadContext({
       pageData: {
@@ -114,7 +114,29 @@ describe('SquadDynamiquePage', () => {
     const engagement = screen.getByTestId('engagement-section')
     expect(cumul).not.toBeNull()
     expect(cumul!.compareDocumentPosition(mainmise) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(mainmise.compareDocumentPosition(engagement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const rangee = container.querySelector('[data-testid="squad-engagement-row"]')
+    expect(rangee).not.toBeNull()
+    expect(rangee!.contains(engagement)).toBe(true)
+    expect(rangee!.contains(mainmise)).toBe(true)
+    expect(engagement.compareDocumentPosition(mainmise) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('Rôles : sur la rangée de la Mainmise, sur un titre qui décode le film seulement', () => {
+    setTitleCaps(['replay', 'engagement'])
+    mockSquadContext({
+      pageData: {
+        main_player: 'Main',
+        role_time_by_member: [{ gamertag: 'Main', mvp_ms: 60_000, lvp_ms: 0, ranked_ms: 600_000, matches: 1 }],
+      } as unknown as TeammatesPageResponse,
+    })
+    const { container, unmount } = renderWithProviders(<SquadDynamiquePage />)
+    const rangee = container.querySelector('[data-testid="squad-engagement-row"]')
+    expect(rangee!.contains(screen.getByTestId('role-stacked-bars'))).toBe(true)
+    unmount()
+    setTitleCaps(['analytics.timeseries'])
+    mockSquadContext({ pageData: { main_player: 'Main' } as unknown as TeammatesPageResponse })
+    renderWithProviders(<SquadDynamiquePage />)
+    expect(screen.queryByTestId('role-stacked-bars')).toBeNull()
   })
 
   it('Mainmise : aucune carte sur un titre sans décodeur de film', () => {
@@ -179,7 +201,7 @@ describe('SquadDynamiquePage', () => {
     expect(screen.queryByText('Balance des dégâts cumulée')).toBeNull()
     expect(row.children).toHaveLength(1)
     // La survivante prend toute la rangée.
-    expect(row.className).toContain('md:[&>*:only-child]:col-span-2')
+    expect(row.className).toContain('@grille-md/page:[&>*:only-child]:col-span-2')
   })
 
   it('sans expected_stats : la rangée cumulée est vide (balance masquée, FDA absente)', () => {

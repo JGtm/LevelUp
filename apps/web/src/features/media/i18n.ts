@@ -87,6 +87,7 @@ export interface MediaText {
     byMap: string
     byMode: string
     bySession: string
+    byMatch: string
   }
 }
 
@@ -198,6 +199,7 @@ export function getMediaText(loc: Locale): MediaText {
       byMap: t(loc, 'media.toolbar.group.by_map'),
       byMode: t(loc, 'media.toolbar.group.by_mode'),
       bySession: t(loc, 'media.toolbar.group.by_session'),
+      byMatch: t(loc, 'media.toolbar.group.by_match'),
     },
   }
 }

@@ -24,7 +24,7 @@ import type {
 import type { PlayerMarkKind } from '../../../lib/replay/playerMarks'
 import { FeedName } from './ReplayFeedName'
 import type { GamertagIndex, InkOf } from './ReplayFeedLines'
-import { ObjectiveBanner } from './ReplayObjectiveLine'
+import { ObjectiveBanner, ObjectiveGlyph } from './ReplayObjectiveLine'
 
 interface Props {
   line: ObjectiveStateLine
@@ -34,6 +34,8 @@ interface Props {
   marks: ReadonlyMap<string, PlayerMarkKind>
   teams: ReplayTeamCascades
   locale: ReplayLocale
+  /** La ligne concerne le joueur suivi par la caméra (le crâne seulement : une manche ou une colline n'a pas de joueur). */
+  followed?: boolean
 }
 
 export function ReplayObjectiveStateLine({ line, ...rest }: Props) {
@@ -50,14 +52,16 @@ function SkullLine({
   xuidMeta,
   marks,
   locale,
+  followed,
 }: Props & { line: SkullEventLine }) {
   const t = REPLAY_TEXT[locale].feedLines
   const color = inkOf(line.xuid)
   const name = displayPlayerName(xuidMeta.get(line.xuid)?.gamertag, line.xuid)
   const action = line.change === 'taken' ? t.skullTaken : t.skullLost
   return (
-    <ObjectiveBanner glyph="skull" color={color} replayMs={replayMs} title={`${name} ${action}`}>
+    <ObjectiveBanner color={color} replayMs={replayMs} title={`${name} ${action}`} followed={followed}>
       <FeedName kind={marks.get(line.xuid)} color={color} locale={locale} className="font-extrabold" name={name} />
+      <ObjectiveGlyph glyph="skull" color={color} />
       <span className="min-w-0 truncate text-foreground">{action}</span>
     </ObjectiveBanner>
   )
@@ -69,8 +73,9 @@ function HillLine({ line, replayMs, teams, locale }: Props & { line: HillEventLi
   const color = teamTokenCssVar(teams.allyOf(line.teamId))
   const name = teams.labelOf(line.teamId)
   return (
-    <ObjectiveBanner glyph="hill" color={color} replayMs={replayMs} title={`${name} ${action}`}>
+    <ObjectiveBanner color={color} replayMs={replayMs} title={`${name} ${action}`}>
       <FeedName kind={undefined} color={color} locale={locale} className="font-extrabold" name={name} />
+      <ObjectiveGlyph glyph="hill" color={color} />
       <span className="min-w-0 truncate text-foreground">{action}</span>
     </ObjectiveBanner>
   )
@@ -78,14 +83,15 @@ function HillLine({ line, replayMs, teams, locale }: Props & { line: HillEventLi
 
 /** La fin d'une manche : son rang, puis le score de manche de chaque camp, nommé à son encre. */
 function RoundEndLine({ line, replayMs, teams, locale }: Props & { line: RoundEndEventLine }) {
-  const label = REPLAY_TEXT[locale].feedLines.roundEnd(line.index)
+  const { roundEnd, roundEndHint } = REPLAY_TEXT[locale].feedLines
+  const label = roundEnd(line.index)
   const scores = line.scores.map((s) => ({ ...s, name: teams.labelOf(s.teamId) }))
   return (
     <ObjectiveBanner
       glyph="round"
       color={tokenCssVar('divergent-neutral')}
       replayMs={replayMs}
-      title={`${label} : ${scores.map((s) => `${s.name} ${s.score}`).join(' – ')}`}
+      title={roundEndHint(label, scores.map((s) => `${s.name} ${s.score}`).join(' – '))}
     >
       <span className="shrink-0 font-extrabold text-foreground">{label}</span>
       {scores.map((s, i) => (

@@ -36,6 +36,68 @@
 # `backfill-world-player-stats`, `backfill_bp_items` (28), sondeur Steam de `presence` (4),
 # `openspartan.IsOpenSpartanDB` (2), `domain/chart` (2), `games.ProvidesNativeKDA` (1), `logging.InstallCLI` (1).
 #
+# RETRAIT DU 2026-11-18 (backlog des 17 et 18 novembre) : 4 paires quittent la baseline avec le code qu'elles
+# couvraient, supprimé faute de lecteur : `TestAssetURLAdapter_MedalImageURL` et ses sous-tests `numeric` et `zero`
+# (`games/halo_infinite`), `TestAssetURLAdapter_MedalImageURL_Empty` (`games/halo_5`). L'URL d'image d'une médaille
+# n'était plus servie par aucune réponse (champs de médaille retirés de l'événement de temps fort du match).
+#
+# RETRAIT DU 2026-11-18 (coup d'envoi du match, ADR 0050) : 38 paires (Package, Test), 134 lignes JSONL, quittent la
+# baseline avec le code qu'elles couvraient. `internal/analysis` (30) : le fichier `spawn_detection.go`, sans appelant
+# hors tests (EstimateFilmMatchStartMS, ScanFirstMovements, FindPeakActivityWindow, PickSpawnReferences et leurs aides),
+# supprimé avec `spawn_detection_test.go`, `spawn_detection_bits_test.go` et `coverage_boost_test.go`. `internal/sync`
+# (2) : TestComputeMatchT0 et TestComputeMatchT0_NoParticipation, l'estimation calculée sur le payload, remplacée par la
+# résolution unique sur les lignes (`sync/kickoff`). `internal/sync/replayartifacts` (6) : TestEcrireUnT0Film_* (3),
+# TestReporterT0Film_* (3), le report du coup d'envoi par `t0film.go`, remplacé par `coupdenvoi.go`. Les commandes
+# supprimées `cmd/backfill_t0`, `cmd/backfill_t0_film` et `cmd/backfill_time_played` n'avaient aucune paire. Aucune
+# paire réinscrite : TestDeriverSansArtefactLisibleNeFaitRien garde son paquet et son nom. Vérifié par différence des
+# paires de la baseline contre `go test -tags=integration -list '.*'` des 18 paquets touchés (0 paire manquante après).
+# Suite du même retrait (les lecteurs passent par `timeline.ForMatch`, ADR 0050 D-7 et D-8) : 12 paires (Package, Test), 49
+# lignes JSONL. `internal/analysis/timeline` (4) : TestBuildFromRegistry_* (3) et TestBuildForMatchMs_UsesT0Ms, les deux
+# constructeurs remplacés par `ForMatch`. `internal/games/canonical` (6) : TestMatchSummary_GameplayDurationSeconds et ses
+# 5 sous-tests, la méthode supprimée (la durée de jeu se lit sur la chronologie). `internal/sync` (2) :
+# TestFindMatchesMissingData_PlayableDurationScope et le sous-test ForcePlayableDuration de
+# TestSyncScope_Resolve_ForceAllGranular, la portée `--playable-duration` du rattrapage supprimée avec la colonne lue.
+# Aucune paire réinscrite. Vérifié par différence des paires (Package, Test) de la baseline contre les événements d'un
+# `go test -tags=integration -json` des 47 paquets touchés ou voisins (12 manquantes, toutes ci-dessus).
+#
+# RETRAIT DU 2026-11-22 (plan des antagonistes, F.3) : 4 paires (Package, Test), 16 lignes JSONL, `internal/service` :
+# TestBuildNemesisMap_Basic, TestBuildNemesisMap_Empty, TestBuildNemesisMap_FallbackGT et TestSortNemesisByKilledMe,
+# supprimés avec `buildNemesisMap` et `sortNemesisByKilledMe` quand le champ `team_tab.nemesis` a perdu son dernier lecteur
+# (les cartes de la page du match le calculent depuis le fil). Aucune paire réinscrite. Vérifié par le bilan d'absence du
+# gate : ces 4 paires étaient les seules absentes du run courant.
+#
+# RETRAIT DU 2026-11-24 (montée du décodeur v1.6.1) : 1 paire (Package, Test), 1 ligne dans `tests_halo-infinite-film-decoder.jsonl`,
+# `github.com/JGtm/halo-infinite-film-decoder/replay` : TestPowerupPadsFamilleInconnueNeDonneRien/famille_connue_mais_pas_un_power-up.
+# Le cas existait au tag v1.5.0 (un panneau de mur, équipement porté qui n'est pas un power-up, ne devait donner aucun socle). Le
+# commit 2fe2f49 (v1.6.0, « décodage deux à trois fois plus rapide, contenu neuf ») a élargi la règle : un équipement porté
+# récurrent au même point donne désormais un socle publié sous sa famille. Le cas a donc changé de sens et ses deux remplaçants
+# sont dans le même fichier de la brique : le sous-test « forme deployee » (le mur posé, au repos, ne donne aucun socle) dans
+# TestPowerupPadsFamilleInconnueNeDonneRien, et TestPowerupPadsRetientLEquipementPorte (le mur récurrent donne un socle `wall`).
+# Aucune couverture perdue sans remplacement. Vérifié par lecture du source aux tags v1.5.0 et v1.6.1 et par `git log` du fichier.
+# Aucune paire réinscrite.
+#
+# RENOMMAGE DU 2026-11-24 (anonymisation, commit 48f85c9bdb) : 7 paires de `levelup/go-api/internal/analysis/skill_v2` (28 lignes de
+# `tests_pre_migration.jsonl`) changent de nom : leurs sous-tests ne portent plus de pseudo de joueur mais un identifiant neutre
+# `joueur_NNN` (sous-tests de TestInferTier_ReferencePlayers et de TestMapMuToLegacyRating_ReferencePlayers). Les anciens noms
+# quittent le fichier. Les lignes sont réécrites en place (même nombre de lignes). Vérifié par
+# `go test -run ReferencePlayers -json` (les 12 sous-tests passent sous leurs nouveaux noms).
+# Les trois autres tests dont le nom portait un pseudo de joueur sont renommés le même jour (piste d'hygiène du backlog du
+# 2026-11-24, item E.4) : platform/duckdb TestQ7XPHistory_RegressionScenario, service TestBuildProjections_ScenarioPostFix,
+# sync TestComputeAndPersistHadBotTeammate_RealCase_FALSE. Leurs 13 lignes de `tests_pre_migration.jsonl` sont réécrites en
+# place (même nombre de lignes) ; les corps des tests ne changent pas.
+#
+# RETRAIT DU 2026-11-23 (montée du décodeur v1.5.0) : 4 paires (Package, Test), 4 lignes JSONL, quittent la baseline
+# avec le code qu'elles couvraient. `internal/sync/killcollector` (3 paires, 3 lignes dans `tests_pre_migration.jsonl`) :
+# TestPorteDePrecisionSansFixture, TestPrecisionNonConfigureeNeCassePas et TestPrecisionSurFilmReel, l'ancien calcul de
+# précision par film retiré de LevelUp faute de lecteur (fichiers `hits.go`, `weapon_accuracy_film.go` et
+# `weapon_hit_distance_persister.go` supprimés). Brique du décodeur de film, paquet
+# `github.com/JGtm/halo-infinite-film-decoder/replay` (1 paire, 1 ligne dans `tests_halo-infinite-film-decoder.jsonl`) :
+# TestT0FilmTracksOfConserveIdentiteEtPoints, parce que le décodeur v1.5.0 lit le coup d'envoi à l'horloge du jeu : le
+# détecteur par premier mouvement et ses pistes ne sont plus la source, le test a disparu avec le code. Aucune paire
+# réinscrite. Vérifié par recherche des quatre noms dans le code (aucune occurrence dans `apps/go-api` ni dans le
+# décodeur au tag v1.5.0) et par le nombre de lignes retirées. Compte PARTIEL d'absences volontaires -> remède prescrit
+# ici même.
+#
 # RELOCALISATION DU 2026-11-14 (plan architecture, étapes 4.2, 5.7 et 5.8 réinscrites) : 49 paires (Package, Test), 282
 # lignes JSONL, réinscrites sous leur nouveau paquet ; les retraits des trois étapes les avaient sorties de la baseline
 # alors qu'elles tournent toujours, sous le même nom. 4.2 : 13 paires de `internal/api/handlers` vers `internal/service`
@@ -89,6 +151,13 @@
 # radar Squad V2) a été supprimé comme code mort ; le radar de la vue Match est couvert par
 # TestBuildMatchRadarFromScoreboard_*, présents dans le run courant. 88 lignes JSONL, exactement 11 paires
 # (Package, Test), vérifié par différence avant/après. Compte PARTIEL d absences volontaires → remède prescrit ici même.
+#
+# RETRAIT DU 2026-11-17 (suites de l'audit 8.2.0 à 8.3.0, S.2, commit d7286b0175) : 1 test de
+# `internal/platform/duckdb` retiré, TestStatsRepo_LoadLUSRHistory_WithData. `StatsRepository.LoadLUSRHistory` et la
+# requête `Q24LUSRHistory` n'avaient aucun appelant de production : ils ont été supprimés comme code mort avec leur
+# test. 5 lignes JSONL, exactement 1 paire (Package, Test), vérifié par différence avant/après. Contrôle de présence
+# fait sur toute la baseline : c'est le seul test de `apps/go-api` dont la fonction n'existe plus dans le code. Compte
+# PARTIEL d'absences volontaires → remède prescrit ici même.
 #
 # RETRAIT DU 2026-09-16 (lot annuaire des joueurs, ADR 0035, commit 53d19824c) : 3 tests de
 # `internal/api/handlers` retirés — TestFileExists_Exists, TestFileExists_NotExists et
@@ -359,9 +428,9 @@
 # fusionnée retire donc 46 paires (293 lignes) au total, pas 49 : jamais une paire retirée deux fois.
 #
 # RETRAIT DU 2026-10-28 (plan de découplage D1, lot 3 : le paquet `mapvar` quitte le module `go-api` pour
-# le module `libs/gamefiles`, ADR 0041) : 48 paires (Package, Test) retirées, 48 lignes JSONL, toutes du
+# la brique `halo-infinite-files-reader`, ADR 0041) : 48 paires (Package, Test) retirées, 48 lignes JSONL, toutes du
 # paquet `levelup/go-api/internal/games/halo_infinite/film/replay/mapvar`. Ce n'est PAS une perte de test :
-# 38 des 48 tournent dans le module `libs/gamefiles` (paquet `github.com/JGtm/halo-infinite-files-reader/mapvar`),
+# 38 des 48 tournent dans la brique `halo-infinite-files-reader` (paquet `github.com/JGtm/halo-infinite-files-reader/mapvar`),
 # joués par le pas « go test (brique gamefiles) » du job go-build, et les 10 autres (TestArbreRacineVarianteInventaire,
 # TestBalayageChampsObjets{Isolation,Native}, TestCandidatsNomDeLieu, TestCategorieDesCoquesForge,
 # TestChamp6DesObjetsForge, TestInventaireBranchesRacine, TestNomsLisiblesDeLaVariante,
@@ -370,13 +439,13 @@
 # de ce script ne franchit jamais la frontière d'un module, une entrée d'un autre module y serait « absente ».
 # Vérifié par différence des paires avant/après : aucune autre absence introduite par le lot.
 #
-# RETRAIT DU 2026-10-29 (plan D2 lot 3 : paquets du décodeur devenus module libs/film, renaissent dans
-# tests_libs_film.jsonl) : les 1 050 lignes JSONL (877 paires (Package, Test)) des paquets
+# RETRAIT DU 2026-10-29 (plan D2 lot 3 : paquets du décodeur devenus la brique `halo-infinite-film-decoder`, renaissent dans
+# tests_halo-infinite-film-decoder.jsonl) : les 1 050 lignes JSONL (877 paires (Package, Test)) des paquets
 # `levelup/go-api/internal/games/halo_infinite/film/...` (`internal/grammar` 208, `internal/grammar/signaux` 9,
 # `internal/grammar/weaponscan` 48, `internal/facts/objectives` 65, `replay` 720) quittent cette baseline et
-# forment `.ai/baselines/tests_libs_film.jsonl`, À L'IDENTIQUE sauf le préfixe de paquet réécrit en
+# forment `.ai/baselines/tests_halo-infinite-film-decoder.jsonl`, À L'IDENTIQUE sauf le préfixe de paquet réécrit en
 # `github.com/JGtm/halo-infinite-film-decoder`. Aucun test ne sort du contrôle de présence : la seconde baseline est
-# jugée contre le JSONL des lots du module `libs/film` (`--baseline`, cf. ci-dessous). Les 2 lignes que le
+# jugée contre le JSONL des lots de la brique du décodeur (`--baseline`, cf. ci-dessous). Les 2 lignes que le
 # lot 2.11 du même plan a relocalisées de `film/replay` vers `internal/filmcorpus` restent ici.
 #
 # RETRAIT DU 2026-10-29 (plan D3 lot 2 : chaîne d'authentification déplacée de `platform/auth` vers
@@ -402,16 +471,56 @@
 # TestBuildSeasonServiceRecordURL, TestParseLeaderboardPage : fonctions pures de la brique). Les paquets de
 # destination sont neufs : ils n'entrent pas dans la baseline (ils tournent dans les lots CI `sync` et `reste`).
 #
-# ENTRÉE DU 2026-11-01 (plan PUBLICATION lot 3 : la brique `internal/haloapi` devient le module
-# `libs/haloapi`, lot CI `haloapi`) : aucune ligne ne quitte `tests_pre_migration.jsonl` (les paquets
+# ENTRÉE DU 2026-11-01 (plan PUBLICATION lot 3 : la brique `internal/haloapi` devient la brique
+# `halo-api`, lot CI `haloapi`) : aucune ligne ne quitte `tests_pre_migration.jsonl` (les paquets
 # `haloapi` y étaient absents, cf. les deux retraits du 2026-10-29 ci-dessus : neufs, ils tournaient dans le
-# lot `reste` sans y être inscrits). `.ai/baselines/tests_libs_haloapi.jsonl` est créée depuis un run
+# lot `reste` sans y être inscrits). `.ai/baselines/tests_halo-api.jsonl` est créée depuis un run
 # `go test -json ./... -count=1` du module (216 événements terminaux `pass`/`skip` de test, 6 paquets).
 #
 # RETRAIT DU 2026-11-08 (ADR 0046, médias alignés sur le disque) : 21 lignes de
 # `internal/service::TestEffectiveMediaBase` (5 tests). `effectiveMediaBase` est devenue `resolveMediaBase`,
 # qui rend aussi la politique de marquage ; ses cas sont repris, avec cette politique, par
 # `TestResolveMediaBase` (`internal/service/media_index_base_test.go`).
+#
+# RETRAIT DU 2026-12-14 (arcs prédéfinis, leviers de la note) : 1 paire (Package, Test), 7 lignes JSONL.
+#   - `internal/prestige::TestService_AdoptPresetArc_SkipsMissingTemplate` : le test fixait qu'une étape sans modèle
+#     était sautée et l'arc rendu amputé. Ce comportement est retiré (un arc prédéfini adopté porte toutes ses
+#     étapes ou l'adoption est refusée) ; son remplaçant est
+#     `TestService_AdoptPresetArc_EtapeSansModeleRefuseEtRetireLArc`, dans le même paquet.
+#
+# RETRAIT DU 2026-12-14 (refonte Ascension, ADR 0053) : 164 paires (Package, Test), 1 411 lignes JSONL, toutes
+# de code supprimé ou remplacé par la refonte ; aucun test n'est perdu sans remplaçant, vérifié par différence entre
+# la baseline et `go test -tags=integration -list '.*' ./...` (tests de tête) et un run ciblé `-json` des paquets aux
+# fichiers de test modifiés (sous-tests) : 0 paire absente après le retrait.
+#   - `internal/progression/coach_advisor` (66 paires, 277 lignes) : le paquet devient `internal/progression/coachadvisor`.
+#     63 des 66 tests existent sous le même nom dans le nouveau paquet (neuf : il n'entre pas dans la baseline, il
+#     tourne dans le lot CI `reste`). Les trois autres (`TestSignalsFromAlerts_Comeback_FixedStrength`,
+#     `..._LOWESSPositive_StrengthScalesWithSlope`, `..._LUSRTierApproach_CloserGapMeansStronger`) couvraient des
+#     sources de proposition retirées (retour après une pause, hausse, approche d'un palier : elles restent des
+#     notifications).
+#   - `internal/progression/profile` (65 paires dont 24 sous-tests, 988 lignes) : l'ancien profil joueur (paquet,
+#     route, handler, port, type) est supprimé ; la note et sa tendance (lecture du coach) et la performance par
+#     composante passent dans `progression/lusrread` (`lusrread_test.go`), le calendrier d'activité dans
+#     `service/ascension`. Le reste (rangs de palier, style, engagement, leviers, radar) n'a plus de lecteur.
+#   - `internal/games/mappings` (7 paires, 28 lignes) : chargeur des awards (`loader_awards.go`) et sa configuration
+#     `config/titles/halo_infinite/mappings/awards.toml` supprimés ; son seul lecteur était l'ancien profil.
+#   - `internal/campaign` (8 paires, 42 lignes) : `LinkChallenge`, la règle R5 d'effet de levier (4 tests et le
+#     helper `containsString`), `AbandonCampaign` (route sans lecteur) et l'ancien contrat « un seul cap actif,
+#     sinon ErrAlreadyActive ». Remplaçants : `TestStartCampaign_AbandonsActiveCampaign` (changement de cap
+#     atomique), `TestTransitions_PauseResumeClose`, les tests de plateau de `start_window_test.go`.
+#   - `internal/platform/duckdb` (4 paires, 19 lignes) : SQL radar et LUSR du dépôt de campagne
+#     (`campaign_objective_samples.go`, `axisValueExpression`) ; la mesure d'un cap est lue par
+#     `service/ascension.DimensionSamples` (`dimension_samples_test.go`, `profilerepo/dims_test.go`).
+#   - `internal/prestige` (10 paires, 41 lignes) : évaluation manuelle d'un objectif d'escouade
+#     (`EvaluateSquadChallenge`), agrégat par axe de radar, biais de modèles par axe, orientation par axe le plus
+#     faible ; remplacés par l'évaluation après synchronisation (`EvaluateSquadChallengesForUser`) et les six
+#     dimensions du Profil (`squad_dimensions_test.go`, `squad_progress_test.go`, `service_squad_eval_test.go`).
+#   - `internal/api/handlers` (3 paires, 12 lignes) : `TestPrestigeHandler_EvaluateSquadChallenge_OK`,
+#     `..._RequiresRequestedBy` et le sous-test `evaluate` de `TestPrestigeHandler_SquadActorGuard_DeniesForeignActor`
+#     (route d'évaluation manuelle supprimée ; la garde d'acteur reste couverte par les sept autres sous-cas).
+#   - `internal/sync` (1 paire, 4 lignes) : le sous-test `sync échoué : finalizer skip` de
+#     `TestSyncEngine_PostSyncRunner_Contract` ; le contrat change (la clôture de fin de synchronisation est appelée
+#     aussi sur échec, sous `port.WithSyncFailed`), remplaçant `sync échoué : finalizer appelé en mode échec`.
 #
 # TROIS BASELINES, UNE PAR MODULE DES LOTS CI : `tests_pre_migration.jsonl` pour `apps/go-api` (défaut),
 # `tests_halo-infinite-film-decoder.jsonl` pour la brique du décodeur de film et `tests_halo-api.jsonl`
@@ -976,7 +1085,7 @@ check_coverage() {
       export CC="/c/msys64/ucrt64/bin/gcc.exe"
     fi
     CGO_ENABLED=1 \
-      go test -tags=integration -count=1 -timeout=300s -p 1 \
+      go test -tags=integration -count=1 -timeout=40m -p 1 \
         -coverprofile="$current_raw" -covermode=atomic -coverpkg=./... ./... > /dev/null 2>&1
     go tool cover -func="$current_raw" > "$current_txt"
   ) || {

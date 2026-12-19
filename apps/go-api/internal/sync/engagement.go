@@ -340,7 +340,7 @@ func loadMatchesForEngagement(ctx context.Context, sharedDB *sql.DB, xuid string
 		SELECT
 			mr.match_id,
 			COALESCE(EPOCH_MS(mr.start_time_utc), EPOCH_MS(mr.start_time)),
-			COALESCE(EPOCH_MS(mr.end_time_utc), EPOCH_MS(mr.end_time)),
+			%s,
 			COALESCE(mr.is_ranked, FALSE),
 			COALESCE(mr.is_firefight, FALSE),
 			COALESCE(mp.team_id, 0),
@@ -357,7 +357,7 @@ func loadMatchesForEngagement(ctx context.Context, sharedDB *sql.DB, xuid string
 		    OR EXISTS (SELECT 1 FROM highlight_events he WHERE he.match_id = mr.match_id)
 		  )%s
 		ORDER BY mr.start_time ASC
-	`, MBitEvents, sqlfrag.SQLExcludeCampaignByMatchIDCtx(ctx, "mr.match_id"))
+	`, sqlfrag.SQLMatchEndMs("mr"), MBitEvents, sqlfrag.SQLExcludeCampaignByMatchIDCtx(ctx, "mr.match_id"))
 	rows, err := sharedDB.QueryContext(ctx, q, xuid)
 	if err != nil {
 		return nil, err

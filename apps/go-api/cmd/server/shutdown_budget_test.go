@@ -178,7 +178,7 @@ func TestShutdownBudget_PhaseCapsFitInWaitBudget(t *testing.T) {
 	}
 	waitBudget := shutdownBudget - shutdownCloseReserve
 	for name, limit := range map[string]time.Duration{
-		"watcher": phaseWatcherCap, "http": phaseHTTPCap, "scheduler": phaseSchedulerCap, "gate": phaseGateCap,
+		"watcher": phaseWatcherCap, "http": phaseHTTPCap, "scene3d": phaseScene3DCap, "scheduler": phaseSchedulerCap, "gate": phaseGateCap,
 		"persist.drain": phaseBatchDrainCap, "persist.close": phaseBatchCloseCap, "persist.worker": phaseWorkerCap,
 		"checkpoint": phaseCheckpointCap,
 	} {

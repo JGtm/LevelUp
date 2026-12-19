@@ -65,8 +65,8 @@ fn le_plugin_opener_n_intercepte_pas_les_clics_sur_les_liens() {
 /// parte au navigateur ou non (la decision d'ouverture externe est prise avant, par `open_external`).
 #[test]
 fn la_closure_on_new_window_refuse_toute_nouvelle_fenetre() {
-    let main = lire("src/main.rs");
-    let closure = entre(&main, ".on_new_window(", ".on_download(");
+    let window = lire("src/window_tauri.rs");
+    let closure = entre(&window, ".on_new_window(", ".on_download(");
     let code = lignes_de_code(closure);
     assert_eq!(
         code.last().copied(),
@@ -99,6 +99,7 @@ fn l_entree_de_demarrage_n_est_ecrite_que_par_le_reglage() {
         "src/toast_tauri.rs",
         "src/update_setup.rs",
         "src/update_tauri.rs",
+        "src/window_tauri.rs",
     ] {
         let source = lire(fichier);
         let code = lignes_de_code(&source).concat();
@@ -127,11 +128,12 @@ fn l_entree_de_demarrage_n_est_ecrite_que_par_le_reglage() {
         code.contains("!StateFlags::MAXIMIZED") && code.contains("launch::restores_maximized_at_start(initial)"),
         "le plugin window-state ne doit pas restaurer MAXIMIZED d'une fenetre cachee au lancement"
     );
+    // La fenetre se montre par `window_tauri::bring_to_front`, au lancement comme apres une recreation.
     assert!(
         code.contains("StateFlags::MAXIMIZED)")
-            && lignes_de_code(&main)
+            && lignes_de_code(&lire("src/window_tauri.rs"))
                 .concat()
-                .contains("restore_maximized_if_pending(app, &window)"),
+                .contains("restore_maximized_if_pending(app, window)"),
         "l'etat maximise est restaure a la premiere montre apres un demarrage cache"
     );
     let shell = lire("src/shell_tauri.rs");
@@ -337,5 +339,42 @@ fn le_serveur_retire_l_entree_de_demarrage_sous_le_nom_que_la_coquille_pose() {
     assert!(
         go.contains(&format!("const EntryName = \"{nom}\"")),
         "startupentry.EntryName doit valoir \"{nom}\", le nom pose par autostart::ENTRY_NAME"
+    );
+}
+
+/// Le coeur du correctif de la tache planifiee : le serveur que le relais lance n'ouvre aucune console. Un test
+/// de comportement ne le voit pas (le drapeau de creation n'est pas lisible sur une `Command`) : `command` doit
+/// appeler `hide_window`, et `hide_window` doit poser `CREATE_NO_WINDOW` sous Windows.
+#[test]
+fn le_relais_de_la_tache_planifiee_lance_le_serveur_sans_fenetre() {
+    let relais = lire("src/refresh_only.rs");
+    let commande = entre(
+        &relais,
+        "pub fn command(",
+        "
+}
+",
+    );
+    assert!(
+        lignes_de_code(commande).contains(&"hide_window(&mut cmd);"),
+        "refresh_only::command doit appeler `hide_window(&mut cmd);`:
+{commande}"
+    );
+    let sidecar = lire("src/sidecar.rs");
+    let masque = entre(
+        &sidecar,
+        "pub fn hide_window(",
+        "
+}
+",
+    );
+    assert!(
+        lignes_de_code(masque).contains(&"cmd.creation_flags(CREATE_NO_WINDOW);"),
+        "hide_window doit poser `CREATE_NO_WINDOW`:
+{masque}"
+    );
+    assert!(
+        lignes_de_code(&sidecar).contains(&"const CREATE_NO_WINDOW: u32 = 0x0800_0000;"),
+        "CREATE_NO_WINDOW doit valoir 0x0800_0000 (winbase.h)"
     );
 }

@@ -26,6 +26,7 @@ import (
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/sync/citationsfilm"
 	"levelup/go-api/internal/sync/debrief"
+	"levelup/go-api/internal/sync/playerhold"
 )
 
 // BackfillMatchCitations calcule et persiste les citations pour une liste de matchs.
@@ -213,7 +214,7 @@ func loadWeaponNames(ctx context.Context, db *sql.DB) (map[uint64]string, error)
 func loadMedalsForMatch(ctx context.Context, db *sql.DB, matchID, xuid string) (map[int64]int, error) {
 	const q = `
 SELECT medal_name_id, count
-FROM medals_earned
+FROM v_medals_earned
 WHERE match_id = ? AND xuid = ?`
 
 	rows, err := db.QueryContext(ctx, q, matchID, xuid)
@@ -747,6 +748,13 @@ type lotCitations struct {
 	xuid                 string
 	matchIDs             []string
 	killSource           []CitationWeaponSource
+	// hold : tenue du verrou d'écriture de la base du joueur, rendue entre deux matchs et reprise avant
+	// d'écrire le suivant (une rafale par match). nil : aucune cession, l'appelant tient le verrou pour tout le lot.
+	hold *playerhold.Hold
+	// apresRegles : appelé une fois les règles lues dans la metadata, que le lot n'ouvre plus ensuite ; sert à
+	// rendre le verrou de la metadata avant que le verrou du joueur soit rendu puis repris par rafales (ordre de
+	// prise du code : joueur, puis metadata). nil : rien à rendre.
+	apresRegles func()
 }
 
 // reglesCitations : ce que le calcul lit dans la metadata, une fois par lot.
@@ -811,6 +819,10 @@ func backfillCitationsLot(ctx context.Context, l lotCitations) error {
 		return nil
 	}
 	regles, err := chargerReglesCitations(ctx, l.metadataDB, l.killSource)
+	if l.apresRegles != nil {
+		l.apresRegles()
+	}
+	l.hold.Yield(ctx, "citations_regles_lues")
 	if err != nil || regles == nil {
 		return err
 	}
@@ -840,7 +852,13 @@ func backfillCitationsLot(ctx context.Context, l lotCitations) error {
 			skipped++
 			continue
 		}
-		if err := l.ecrireMatch(ctx, matchID, m, cumulPre); err != nil {
+		abandon, err := l.ecrireEnRafale(ctx, matchID, m, cumulPre)
+		if abandon {
+			slog.WarnContext(ctx, "citations: verrou du joueur non repris — lot interrompu, matchs restants repris au cycle suivant",
+				"xuid", l.xuid, "written", written, "remaining", len(sorted)-written-skipped, "err", err)
+			return fmt.Errorf("BackfillMatchCitations: %w", err)
+		}
+		if err != nil {
 			slog.WarnContext(ctx, "BackfillMatchCitations: write", "match_id", matchID, "err", err)
 			skipped++
 			continue

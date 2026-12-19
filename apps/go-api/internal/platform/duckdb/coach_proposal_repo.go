@@ -15,7 +15,7 @@ import (
 
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/prestige"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 )
 
 const (
@@ -35,15 +35,15 @@ func NewCoachProposalRepo(db *DB) *CoachProposalRepo {
 }
 
 // Compile-time assertion.
-var _ coach_advisor.Repo = (*CoachProposalRepo)(nil)
+var _ coachadvisor.Repo = (*CoachProposalRepo)(nil)
 
 // Create insère une nouvelle proposal. Si Status est vide, applique 'pending'.
-func (r *CoachProposalRepo) Create(ctx context.Context, p coach_advisor.Proposal) error {
+func (r *CoachProposalRepo) Create(ctx context.Context, p coachadvisor.Proposal) error {
 	ctx, cancel := context.WithTimeout(ctx, coachProposalWriteTimeout)
 	defer cancel()
 
 	if p.Status == "" {
-		p.Status = coach_advisor.ProposalPending
+		p.Status = coachadvisor.ProposalPending
 	}
 	createdAt := p.CreatedAt
 	if createdAt.IsZero() {
@@ -72,27 +72,27 @@ func (r *CoachProposalRepo) Create(ctx context.Context, p coach_advisor.Proposal
 }
 
 // Get retourne une proposal par id, ErrProposalNotFound si absent.
-func (r *CoachProposalRepo) Get(ctx context.Context, id string) (coach_advisor.Proposal, error) {
+func (r *CoachProposalRepo) Get(ctx context.Context, id string) (coachadvisor.Proposal, error) {
 	ctx, cancel := context.WithTimeout(ctx, coachProposalReadTimeout)
 	defer cancel()
 
 	rows, err := r.db.QueryRowRecovered(ctx, baseSelectCoachProposal+" WHERE id = ?", id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return coach_advisor.Proposal{}, coach_advisor.ErrProposalNotFound
+		return coachadvisor.Proposal{}, coachadvisor.ErrProposalNotFound
 	}
 	if err != nil {
-		return coach_advisor.Proposal{}, fmt.Errorf("CoachProposalRepo.Get: %w", err)
+		return coachadvisor.Proposal{}, fmt.Errorf("CoachProposalRepo.Get: %w", err)
 	}
 	defer rows.Close()
 	p, err := scanCoachProposal(rows)
 	if err != nil {
-		return coach_advisor.Proposal{}, fmt.Errorf("CoachProposalRepo.Get: %w", err)
+		return coachadvisor.Proposal{}, fmt.Errorf("CoachProposalRepo.Get: %w", err)
 	}
 	return p, nil
 }
 
 // ListByUser retourne les proposals filtrées par status (vide = tous).
-func (r *CoachProposalRepo) ListByUser(ctx context.Context, userID, titleSlug string, status coach_advisor.ProposalStatus) ([]coach_advisor.Proposal, error) {
+func (r *CoachProposalRepo) ListByUser(ctx context.Context, userID, titleSlug string, status coachadvisor.ProposalStatus) ([]coachadvisor.Proposal, error) {
 	ctx, cancel := context.WithTimeout(ctx, coachProposalReadTimeout)
 	defer cancel()
 
@@ -114,7 +114,7 @@ func (r *CoachProposalRepo) ListByUser(ctx context.Context, userID, titleSlug st
 
 // ListPendingBySignalScope retourne les pending qui matchent (metric, axis).
 // Au moins l'un des deux paramètres doit matcher (OR logique) — supersession.
-func (r *CoachProposalRepo) ListPendingBySignalScope(ctx context.Context, userID, titleSlug, metric, axis string) ([]coach_advisor.Proposal, error) {
+func (r *CoachProposalRepo) ListPendingBySignalScope(ctx context.Context, userID, titleSlug, metric, axis string) ([]coachadvisor.Proposal, error) {
 	ctx, cancel := context.WithTimeout(ctx, coachProposalReadTimeout)
 	defer cancel()
 
@@ -133,7 +133,7 @@ func (r *CoachProposalRepo) ListPendingBySignalScope(ctx context.Context, userID
 }
 
 // ListPendingByAxis retourne les pending sur ce radar_axis (obsolescence).
-func (r *CoachProposalRepo) ListPendingByAxis(ctx context.Context, userID, titleSlug, axis string) ([]coach_advisor.Proposal, error) {
+func (r *CoachProposalRepo) ListPendingByAxis(ctx context.Context, userID, titleSlug, axis string) ([]coachadvisor.Proposal, error) {
 	ctx, cancel := context.WithTimeout(ctx, coachProposalReadTimeout)
 	defer cancel()
 
@@ -208,9 +208,9 @@ const baseSelectCoachProposal = `
 `
 
 // scanCoachProposal lit une ligne (RowScanner défini dans sql_scan_helpers.go).
-func scanCoachProposal(s RowScanner) (coach_advisor.Proposal, error) {
+func scanCoachProposal(s RowScanner) (coachadvisor.Proposal, error) {
 	var (
-		p              coach_advisor.Proposal
+		p              coachadvisor.Proposal
 		kind           string
 		templateID     sql.NullString
 		challengesSpec sql.NullString
@@ -241,17 +241,17 @@ func scanCoachProposal(s RowScanner) (coach_advisor.Proposal, error) {
 	if err != nil {
 		return p, err
 	}
-	p.Kind = coach_advisor.ProposalKind(kind)
+	p.Kind = coachadvisor.ProposalKind(kind)
 	p.TemplateID = templateID.String
 	p.ChallengesSpec = challengesSpec.String
 	p.SuggestedTier = prestige.Tier(suggestedTier.String)
-	p.SourceSignal = coach_advisor.SignalKind(sourceSignal)
+	p.SourceSignal = coachadvisor.SignalKind(sourceSignal)
 	p.SourceMetric = sourceMetric.String
 	p.RadarAxis = radarAxis.String
-	p.Origin = coach_advisor.ProposalOrigin(origin)
+	p.Origin = coachadvisor.ProposalOrigin(origin)
 	p.ReasonKey = i18n.FromColumns(reasonKeyEN.String, reasonKeyFR.String)
 	p.ReasonParams = reasonParams.String
-	p.Status = coach_advisor.ProposalStatus(status)
+	p.Status = coachadvisor.ProposalStatus(status)
 	if expiresAt.Valid {
 		t := expiresAt.Time
 		p.ExpiresAt = &t
@@ -273,8 +273,8 @@ func scanCoachProposal(s RowScanner) (coach_advisor.Proposal, error) {
 	return p, nil
 }
 
-func scanCoachProposalRows(rows *sql.Rows) ([]coach_advisor.Proposal, error) {
-	var out []coach_advisor.Proposal
+func scanCoachProposalRows(rows *sql.Rows) ([]coachadvisor.Proposal, error) {
+	var out []coachadvisor.Proposal
 	for rows.Next() {
 		p, err := scanCoachProposal(rows)
 		if err != nil {
@@ -293,4 +293,31 @@ func nullableExpiresAt(t *time.Time) sql.NullTime {
 		return sql.NullTime{}
 	}
 	return sql.NullTime{Time: t.UTC(), Valid: true}
+}
+
+// Compile-time assertion : le dépôt est la source des textes des arcs proposés par le coach.
+var _ prestige.ArcTextSource = (*CoachProposalRepo)(nil)
+
+// ArcTexts rend le titre et la description, dans toutes les langues, de la proposition dont
+// l'acceptation a créé l'arc `arcID` (resolved_ref). Pas de proposition : found = false.
+func (r *CoachProposalRepo) ArcTexts(ctx context.Context, arcID string) (titles, descriptions i18n.Text, found bool, err error) {
+	ctx, cancel := context.WithTimeout(ctx, coachProposalReadTimeout)
+	defer cancel()
+
+	rows, err := r.db.QueryRowRecovered(ctx,
+		baseSelectCoachProposal+" WHERE kind = ? AND status = ? AND resolved_ref = ?",
+		string(coachadvisor.ProposalKindArc), string(coachadvisor.ProposalAccepted), arcID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, false, nil
+	}
+	if err != nil {
+		return nil, nil, false, fmt.Errorf("CoachProposalRepo.ArcTexts: %w", err)
+	}
+	defer rows.Close()
+	p, err := scanCoachProposal(rows)
+	if err != nil {
+		return nil, nil, false, fmt.Errorf("CoachProposalRepo.ArcTexts: %w", err)
+	}
+	titles, descriptions, found = coachadvisor.ArcTextsFromParams(p.ReasonParams)
+	return titles, descriptions, found, nil
 }

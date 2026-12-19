@@ -31,6 +31,12 @@ type ObjectiveZoneDTO struct {
 	Radius float32 `json:"radius,omitempty"`
 	FwdX   float32 `json:"fwdX"`
 	FwdY   float32 `json:"fwdY"`
+	// UpZ et DownZ : l'étendue verticale de la forme au-dessus et au-dessous de son centre (unités du jeu) ; le mur
+	// d'une colline de la scène 3D s'étend sur elles. Zéro est une valeur.
+	UpZ   float32 `json:"upZ"`
+	DownZ float32 `json:"downZ"`
+	// TypeID : l'identifiant de type de l'objet de la zone, dont la scène 3D tire le dessin de sa frontière.
+	TypeID int32 `json:"typeId"`
 }
 
 // ObjectiveMarkerDTO est un objectif ponctuel prêt à dessiner.
@@ -105,28 +111,38 @@ type MapBackground struct {
 	Calibration   MapBackgroundCalibration `json:"calibration"`
 	Stats         MapBackgroundStats       `json:"stats"`
 	Degradations  []string                 `json:"degradations,omitempty"`
-	// Plan est le plan des murs tiré du maillage de navigation de la carte : absent quand la
-	// carte n'a pas de maillage ou que son fond a été cuit sans.
-	Plan *MapBackgroundPlan `json:"plan,omitempty"`
 	// PlanImage : nom du fichier de l'image plan de la carte (même cadre et même calage que
 	// l'image du fond), servie par la route de l'image du fond avec `?variante=plan`. Vide quand
 	// la carte n'a pas de plan : la route répond alors comme pour un fond absent.
 	PlanImage string `json:"planImage,omitempty"`
+	// ReliefImage : nom du fichier de l'image du relief de la carte (hauteurs et drapeaux, dans le
+	// cadre et au calage de l'image du fond), servie par la route de l'image du fond avec
+	// `?variante=relief`. Vide quand la carte n'a pas de relief : la route répond alors comme pour
+	// un fond absent.
+	ReliefImage string `json:"reliefImage,omitempty"`
+	// ReliefData : nom du fichier des données du relief (bornes de hauteur, étages, traits ; JSON
+	// compressé en gzip sur disque), servi décompressé par la route sœur
+	// `.../background.relief.json`. Va avec ReliefImage ; vide quand la carte n'a pas de relief.
+	ReliefData string `json:"reliefData,omitempty"`
+	// Vue3DImage : nom du fichier de l'image « Vue 3D » de la carte (la carte vue de dessus par la scène 3D, au calage
+	// de l'image du fond), servie par les routes de l'image du fond avec `?variante=vue3d`. Présent quand une image est
+	// servable : publiée avec le fond (toute instance) ou, au bureau, produite sur le poste ; et que le calage auquel
+	// elle a été rendue est celui du fond : une image périmée est absente d'ici, et la route répond comme pour une
+	// image absente.
+	Vue3DImage string `json:"vue3dImage,omitempty"`
+	// Spawns : les points d'apparition de joueur de la variante de la carte, dans le repère monde des
+	// trajectoires. Le client y rattache le départ d'une vie (à moins de 2 m) pour orienter la goutte
+	// d'apparition sur l'axe du point. Absent quand la carte n'en a pas.
+	Spawns []MapBackgroundSpawn `json:"spawns,omitempty"`
 }
 
-// MapBackgroundPlan est le plan d'une carte tiré de son maillage de navigation : les arêtes de
-// bord, celles que UNE seule face porte, donc les limites du praticable (murs, vides, bords de
-// plateforme). Les passages entre deux faces n'y figurent pas.
-type MapBackgroundPlan struct {
-	// Source nomme le maillage dont le plan est tiré (« navmesh module any » pour une carte
-	// native, « navmesh.blob » pour une carte Forge).
-	Source string `json:"source"`
-	// Vertices et Faces : taille du maillage entier, pas du plan.
-	Vertices int `json:"vertices"`
-	Faces    int `json:"faces"`
-	// Edges : une arête par ligne, `[x1, y1, x2, y2]`, en mètres dans le repère monde des
-	// trajectoires (celui de `calibration`), au millimètre.
-	Edges [][4]float64 `json:"edges"`
+// MapBackgroundSpawn est un point d'apparition de joueur : position en mètres dans le repère monde et cap
+// de son axe « avant » en degrés dans [0, 360[ (même origine et même sens que `Point.H` : 0 = +X, 90 = +Y).
+type MapBackgroundSpawn struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	Z float64 `json:"z"`
+	H float64 `json:"h"`
 }
 
 // MapBackgroundCalibration place l'image dans le repère monde.

@@ -19,7 +19,8 @@
  * sous `lib/` et n'est PAS scannee — seul `src/features/**` l'est.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // Noms de tiers FR distinctifs (differents de l'EN) comme litteral chaine.

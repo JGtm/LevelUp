@@ -88,12 +88,7 @@ func noteQueued(per map[string]PlayerOutcome, players []PlayerProfile, disc Disc
 		return
 	}
 	for _, p := range players {
-		n := 0
-		for _, id := range disc.PerPlayer[p.PlayerSlug] {
-			if queued[id] {
-				n++
-			}
-		}
+		n := queuedFor(disc, p.PlayerSlug, queued)
 		if n == 0 {
 			continue
 		}
@@ -101,4 +96,15 @@ func noteQueued(per map[string]PlayerOutcome, players []PlayerProfile, disc Disc
 		out.Warnings = append(out.Warnings, fmt.Sprintf("persist: %d matchs encore dans la file d'écriture (attente expirée), rangés en arrière-plan", n))
 		per[p.PlayerSlug] = out
 	}
+}
+
+// queuedFor compte les matchs du joueur encore dans la file d'écriture.
+func queuedFor(disc DiscoveryResult, slug string, queued map[string]bool) int {
+	n := 0
+	for _, id := range disc.PerPlayer[slug] {
+		if queued[id] {
+			n++
+		}
+	}
+	return n
 }

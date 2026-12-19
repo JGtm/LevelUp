@@ -21,17 +21,13 @@ import { TimeseriesKdaDensity } from './TimeseriesKdaDensity'
 import { FragSunburst } from '@/components/charts/FragSunburst'
 import { FragWeaponBreakdown } from '@/components/charts/FragWeaponBreakdown'
 import { buildFragDetailBreakdown } from '@/components/charts/fragDetailBreakdown'
-// Précision par arme : réutilise le graphe Synthesis (recoloré par classe + survol lié)
-// — même choix que la page Sessions. Import cross-feature durable déclaré
-// (timeseries=>synthesis, cf. tools/lint-cross-feature-imports.mjs), analogue à
-// session-detail=>synthesis.
-import { WeaponAccuracyChart } from '@/components/charts/WeaponAccuracyChart'
 import {
   TimeseriesAssistsTrend,
   TimeseriesAvgLifeTrend,
   TimeseriesKdaValueTrend,
 } from './TimeseriesFormCharts'
 import { TimeseriesFdaGapTrend } from './TimeseriesFdaGapTrend'
+import { TimeseriesPrecisionCard } from './TimeseriesPrecisionCard'
 import {
   TimeseriesNetLivesTrend,
   type TimeseriesNetLivesLabels,
@@ -41,12 +37,13 @@ import { WinRateVsHistoryBulletChart } from '@/features/squad/WinRateVsHistoryBu
 import { MapPerfVsHistoryChart } from '@/features/squad/MapPerfVsHistoryChart'
 import { LeadShareMapChart } from '@/components/charts/LeadShareMapChart'
 import { TimeseriesLeadShareByMonth } from './TimeseriesLeadShare'
+import { TimeseriesRoles } from './TimeseriesRoles'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { formatMessage } from '@/lib/i18n/format'
 import { fragsManifest } from '@/lib/i18n/generated/frags'
 import { useAppShellStore } from '@/stores/appShellStore'
 import type { FieldMappingsResponse } from '@/lib/i18n/fieldMappings'
-import type { TimeseriesPageResponse } from '@/lib/api/types'
+import type { FilterContextInput, TimeseriesPageResponse } from '@/lib/api/types'
 import { CUMULATIVE_GAP_CHARTS_SHOWN } from '@/lib/charts/cumulativeGapChartsVisibility'
 import type { TimeseriesManifestKey } from '@/lib/i18n/generated/timeseries'
 
@@ -64,6 +61,8 @@ export interface TimeseriesSummaryTabProps {
   fieldMappings: FieldMappingsResponse | undefined
   outcomeLabels: OutcomeLabels
   mapLabelOf: (mapUI: string) => string
+  /** Requête de la page : la carte « Précision » en tire la série d'une arme choisie. */
+  precisionSource: { playerSlug: string; filters: FilterContextInput; filterHash: string }
 }
 
 export function TimeseriesSummaryTab({
@@ -72,6 +71,7 @@ export function TimeseriesSummaryTab({
   fieldMappings,
   outcomeLabels,
   mapLabelOf,
+  precisionSource,
 }: TimeseriesSummaryTabProps) {
   const emptyMsg = t('timeseries.empty.no_data_description')
   // MMR par match indisponible (titre sans `team_mmr`, ex. Halo 5) → la série MMR
@@ -119,12 +119,9 @@ export function TimeseriesSummaryTab({
   const roleLabel = (r: string) => formatMessage(fragsManifest, `frags.role.${r}` as never, appLocale)
   const detailTitle = formatMessage(fragsManifest, 'frags.charts.detail_title', appLocale)
   // Armes du registre normalisées (label/kills/classe) : alimentent « Outils de
-  // destruction » (buildFragDetailBreakdown) ET la recoloration par classe du graphe
-  // précision (l'entrée précision de l'API ne porte pas la classe).
+  // destruction » (buildFragDetailBreakdown).
   const topWeaponsMapped = (data.top_weapons ?? []).map((w) => ({ label: w.label, kills: w.kills, class: w.class }))
   const breakdown = buildFragDetailBreakdown(data.frag_distribution ?? null, topWeaponsMapped, { roleLabel, classLabel })
-  // Précision par arme native (Halo 5) ; vide sur Infinite → 2e rangée = tendance FDA seule.
-  const accuracy = data.weapon_accuracy ?? []
   const fdaTrend = (
     <TimeseriesKdaValueTrend
       title={fieldMappings?.fields['kda']?.label ?? 'FDA'}
@@ -189,7 +186,7 @@ export function TimeseriesSummaryTab({
       </div>
 
       {/* Évolution Frags / Morts (gauche) | Distribution FDA (droite) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
         <TimeseriesKdaTrend
           title={t('timeseries.summary.kd_timeline_title')}
           emptyMessage={emptyMsg}
@@ -219,7 +216,7 @@ export function TimeseriesSummaryTab({
       </div>
 
       {/* Durée de vie moyenne (gauche) | Assistances (droite) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
         <TimeseriesAvgLifeTrend
           title={fieldMappings?.fields['avg_life_seconds']?.label ?? t('timeseries.summary.avg_life_fallback')}
           emptyMessage={emptyMsg}
@@ -261,7 +258,7 @@ export function TimeseriesSummaryTab({
           « Outils de destruction » (armes du registre + détail mêlée/grenade/capacités),
           survol LIÉ. title-agnostic (Infinite sans capacités spartanes, Halo 5 avec).
           Rend null si aucun frag. */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-3">
         <FragSunburst
           distribution={data.frag_distribution}
           externalHoveredClass={hoveredClass}
@@ -269,42 +266,32 @@ export function TimeseriesSummaryTab({
           hideCenterLabel
           maxWidthPx={480}
           legendSide="left"
-          className="lg:col-span-2"
+          className="@grille-lg/page:col-span-2"
         />
         <FragWeaponBreakdown
           weapons={breakdown}
           title={detailTitle}
           hoveredClass={hoveredClass}
           onClassHover={setHoveredClass}
-          className="lg:col-span-1"
+          className="@grille-lg/page:col-span-1"
           heightScale={1.1}
         />
       </div>
 
-      {/* Précision par arme (Halo 5 natif, survol lié au sunburst) | Tendance FDA. Titre
-          sans précision native (Infinite → weapon_accuracy vide) : la tendance FDA occupe
-          seule la largeur (pas de colonne vide). */}
-      {/* Précision par arme (Halo 5 natif) | FDA : la précision native est Halo-5-only
-          et exclut `expected_stats` → le chart Écart (masqué sur H5) ne s'insère pas ici. */}
-      {accuracy.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <WeaponAccuracyChart
-            weapons={accuracy}
-            weaponKills={topWeaponsMapped}
-            hoveredClass={hoveredClass}
-            onClassHover={setHoveredClass}
-            fillHeight
-          />
+      {data.precision_series ? (
+        // Précision | FDA : quand la précision existe, l'écart au FDA attendu n'est pas monté (disposition historique).
+        <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
+          <TimeseriesPrecisionCard series={data.precision_series} {...precisionSource} />
           {fdaTrend}
         </div>
       ) : hasExpectedStats ? (
         // FDA | Écart au FDA attendu, côte à côte (D1 : l'Écart à droite du FDA).
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
           {fdaTrend}
           {fdaGapTrend}
         </div>
       ) : (
-        // Ni précision native ni FDA attendu → FDA seul, pleine largeur.
+        // Sans FDA attendu → FDA seul, pleine largeur.
         <div className="grid grid-cols-1 gap-6">{fdaTrend}</div>
       )}
 
@@ -330,9 +317,12 @@ export function TimeseriesSummaryTab({
       {/* Mainmise par mois : juste apres « Performance solo », meme population solo complete. */}
       {hasFilmDecoder && <TimeseriesLeadShareByMonth months={data.lead_share_by_month} />}
 
+      {/* Rôles MVP / LVP par session : sous la Mainmise par mois, même population. */}
+      {hasFilmDecoder && <TimeseriesRoles roles={data.roles_over_time} />}
+
       {/* Taux de victoire (gauche) | Performance par carte (droite) —
           réutilisation des wrappers Escouade (teammates.02 + .13). */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @grille-lg/page:grid-cols-2">
         <WinRateVsHistoryBulletChart
           title={t('timeseries.summary.winrate_vs_history_title')}
           emptyMessage={emptyMsg}

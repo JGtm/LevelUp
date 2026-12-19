@@ -49,6 +49,26 @@ func TestIsFileLockError(t *testing.T) {
 			err:  errors.New(`IO Error: PROCESS CANNOT ACCESS THE FILE BECAUSE IT IS BEING USED BY ANOTHER PROCESS.`),
 			want: true,
 		},
+		{
+			// Poste Windows en français, SANS le marqueur DuckDB : l'OS seul parle, en français
+			// (échec observé de TestBackfillRegistryNames_BaseTenueParUnAutreProcessus sous charge).
+			name: "windows_french_os_message_without_duckdb_marker",
+			err: errors.New(`IO Error: Cannot open file "x.duckdb": ` +
+				`Le processus ne peut pas accéder au fichier car ce fichier est utilisé par un autre processus.`),
+			want: true,
+		},
+		{
+			name: "windows_french_lock_violation",
+			err: errors.New(`IO Error: Cannot open file "x.duckdb": ` +
+				`Le processus ne peut pas accéder au fichier car un autre processus en a verrouillé une partie.`),
+			want: true,
+		},
+		{
+			name: "windows_english_lock_violation",
+			err: errors.New(`IO Error: Cannot open file "x.duckdb": ` +
+				`The process cannot access the file because another process has locked a portion of the file.`),
+			want: true,
+		},
 		{"not_found_is_not_a_lock", errors.New(`IO Error: Cannot open file "x.duckdb": No such file or directory`), false},
 		{"unrelated", errors.New("Catalog Error: Table with name foo does not exist"), false},
 	}

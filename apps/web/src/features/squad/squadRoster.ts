@@ -2,7 +2,7 @@
  * squadRoster — appariement d'une composition courante à une escouade enregistrée.
  *
  * Identité d'escouade = roster EXACT par xuid des membres HORS joueur COURANT
- * (cf. backend Phase C). Partagé entre SquadFocusStrip (affiche « Gérer » si la
+ * (cf. backend Phase C). Partagé entre SquadObjectivesBlock (affiche l'objectif de l'escouade si la
  * compo est déjà une escouade) et useSquadPresets (empêche d'enregistrer un
  * doublon). Source unique → évite la divergence des deux logiques de matching.
  *

@@ -1,0 +1,16 @@
+# commande : cd apps/go-api && go test -count=1 -v -run 'Health|DataHealth' ./internal/scheduler/
+    --- PASS: TestWorldLeaderboardCron_AcceptsHealthyBatches/croissance_normale
+    --- PASS: TestWorldLeaderboardCron_AcceptsHealthyBatches/première_capture
+--- PASS: TestHealthFake_BaseInouvrableOuJoueurIndisponible
+--- PASS: TestHealthFake_LesCompteursViennentDuMagasin
+--- PASS: TestHealthFake_UneSondeEnEchecReste_Comptee
+--- PASS: TestHealthScheduler_E2E_AuditsMultipleTitles
+--- PASS: TestHealthScheduler_E2E_LUSRInteriorGap_Detected
+--- PASS: TestHealthScheduler_E2E_LUSRUnmeasured_GaugeFrozen
+--- PASS: TestHealthScheduler_E2E_NoWarnings
+--- PASS: TestHealthScheduler_E2E_OrphanXUIDs_Counted
+--- PASS: TestHealthScheduler_E2E_ResumesDuJournal_Jauge
+--- PASS: TestHealthScheduler_E2E_TitleWithoutSharedDB_SkippedGracefully
+--- PASS: TestHealthScheduler_E2E_WithAnomaly_DetectsAndLogs
+--- PASS: TestWorldLeaderboardCron_AcceptsHealthyBatches
+--- PASS: TestWorldLeaderboardCron_PartialRefusalKeepsHealthyPlaylist

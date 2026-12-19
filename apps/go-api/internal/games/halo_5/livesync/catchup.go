@@ -137,7 +137,7 @@ func (p *catchUpPass) capturePage() CapturePageFunc {
 	if p.r.deps.CapturePage != nil {
 		return p.r.deps.CapturePage
 	}
-	return capturePageFrom(p.src)
+	return capturePageFrom(p.src, p.r.deps.HistoryLimit)
 }
 
 // persistPage range une page de la reprise et en tient les compteurs du résultat.
@@ -213,7 +213,8 @@ type topDeltaResult struct {
 func (p *catchUpPass) topDelta(ctx context.Context, cur historystate.Cursor, budget int, resume *BackfillResume) topDeltaResult {
 	batches, stats, err := p.r.deps.Capture(ctx, p.src, p.r.deps.Viewer, p.resolve,
 		mapContains(p.known), halo5.CaptureOptions{
-			MaxMatches: budget, TopLimit: historystate.AnchorScanLimit(backfillDefaultPageSize)})
+			MaxMatches: budget, TopLimit: historystate.AnchorScanLimit(backfillDefaultPageSize),
+			HistoryLimit: p.r.deps.HistoryLimit})
 	if err != nil {
 		p.res.AddError("h5 collect: " + err.Error())
 	}

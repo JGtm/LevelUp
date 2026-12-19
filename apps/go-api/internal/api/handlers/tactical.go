@@ -3,8 +3,10 @@
 //	POST /players/{player_slug}/tactical/maps                    (corps : perimetre)
 //	POST /players/{player_slug}/tactical/{map_id}/raster          (corps : perimetre + lecture)
 //	POST /players/{player_slug}/tactical/{map_id}/cellule         (corps : perimetre + lecture + cellule)
+//	POST /players/{player_slug}/tactical/{map_id}/reapparitions-adverses (tactical_reapparitions.go)
 //	GET  /players/{player_slug}/tactical/{map_id}/background      (calage du fond)
-//	GET  /players/{player_slug}/tactical/{map_id}/background.png  (image du fond)
+//	GET  /players/{player_slug}/tactical/{map_id}/background.png  (image du fond, ou plan / relief / vue3d par ?variante=)
+//	GET  /players/{player_slug}/tactical/{map_id}/background.relief.json  (donnees du relief)
 //
 // Montes sur le sous-routeur /players/{player_slug} — ownership (ADR 0029) et
 // titre herites du groupe, comme /replay et /matches/{id}/events.
@@ -78,10 +80,12 @@ func (h *TacticalHandler) Mount(r chi.Router, opts ...humacore.MountOption) {
 		humacore.Op("getTacticalRaster", "Lecture de placement d'une carte (ou je meurs, ou je tue, ou je gagne, ou je passe mon temps)", "tactical"))
 	huma.Post(api, "/tactical/{map_id}/cellule", h.handleGetCellule,
 		humacore.Op("getTacticalCellule", "Detail d'une cellule : les contributions ouvrables par l'appelant, pour ouvrir le rejeu au bon instant", "tactical"))
+	h.mountReapparitionsAdverses(api)
 	huma.Get(api, "/tactical/{map_id}/background", h.handleGetMapBackground,
 		humacore.Op("getTacticalMapBackground", "Calage du fond d'une carte de l'onglet Tactique", "tactical"))
 	// Route chi nue : la charge utile est binaire, comme le fond du rejeu par match.
 	r.Get("/tactical/{map_id}/background.png", h.handleGetMapBackgroundImage)
+	r.Get("/tactical/{map_id}/background.relief.json", h.handleGetMapBackgroundReliefData)
 }
 
 // LE PERIMETRE, et il est le meme pour les deux lectures.
@@ -282,10 +286,9 @@ func (h *TacticalHandler) handleGetMapBackground(
 	return &tacticalMapBackgroundOutput{Body: *bg}, nil
 }
 
-// handleGetMapBackgroundImage sert l'image du fond d'une carte (ou son image plan avec
-// `?variante=plan`), avec le meme cache que le
-// fond par match : donnee de REFERENCE versionnee, qui ne change qu'a une re-cuisson.
-// `private` parce que la route est derriere l'ownership joueur.
+// handleGetMapBackgroundImage sert l'image du fond d'une carte (ou son image plan, son relief ou son image
+// « Vue 3D » avec `?variante=plan` / `relief` / `vue3d`), avec le meme cache que le fond par match
+// (cacheDeVariante).
 func (h *TacticalHandler) handleGetMapBackgroundImage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	slug := chi.URLParam(r, "player_slug")
@@ -302,13 +305,15 @@ func (h *TacticalHandler) handleGetMapBackgroundImage(w http.ResponseWriter, r *
 		writeErrorFrom(ctx, w, http.StatusNotFound, "player_not_found", err)
 		return
 	}
-	plan, ok := varianteFond(ctx, w, r)
+	variante, ok := varianteFond(ctx, w, r)
 	if !ok {
 		return
 	}
-	blob, contentType, err := imageDeFond(plan,
+	blob, contentType, err := imageDeFond(variante,
 		func() ([]byte, string, error) { return svc.MapBackgroundImageForMap(ctx, mapID) },
-		func() ([]byte, string, error) { return svc.MapBackgroundPlanImageForMap(ctx, mapID) })
+		func() ([]byte, string, error) { return svc.MapBackgroundPlanImageForMap(ctx, mapID) },
+		func() ([]byte, string, error) { return svc.MapBackgroundReliefImageForMap(ctx, mapID) },
+		func() ([]byte, string, error) { return svc.MapBackgroundVue3DImageForMap(ctx, mapID) })
 	if errors.Is(err, port.ErrMapBackgroundNotAvailable) {
 		writeError(ctx, w, http.StatusNotFound, "map_background_not_available",
 			messageSansFond)
@@ -321,7 +326,38 @@ func (h *TacticalHandler) handleGetMapBackgroundImage(w http.ResponseWriter, r *
 	}
 	// ETag fort + 304 centralisés (cache_http.go) : cf. plan étape 1, D7-D9. Format
 	// (PNG ou WebP) porté par la donnée, pas par cette route (D4).
-	servirBlobAvecETag(w, r, blob, contentType, "private, max-age=3600")
+	servirBlobAvecETag(w, r, blob, contentType, cacheDeVariante(variante))
+}
+
+// handleGetMapBackgroundReliefData sert les donnees du relief du fond d'une carte (JSON de la
+// cuisson, tel quel) : le pendant de `background.png?variante=relief`, avec les memes 404 et le
+// meme cache (cacheFondDeCarte).
+func (h *TacticalHandler) handleGetMapBackgroundReliefData(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	slug := chi.URLParam(r, "player_slug")
+	mapID, ok := MapIDValide(chi.URLParam(r, "map_id"))
+	if !ok {
+		writeError(ctx, w, http.StatusNotFound, "map_background_not_available",
+			messageSansFond)
+		return
+	}
+	svc, err := h.newReplay(ctx, slug)
+	if err != nil {
+		writeErrorFrom(ctx, w, http.StatusNotFound, "player_not_found", err)
+		return
+	}
+	blob, err := svc.MapBackgroundReliefDataForMap(ctx, mapID)
+	if errors.Is(err, port.ErrMapBackgroundNotAvailable) {
+		writeError(ctx, w, http.StatusNotFound, "map_background_not_available",
+			messageSansFond)
+		return
+	}
+	if err != nil {
+		slog.ErrorContext(ctx, "tactique: donnees du relief en echec", "err", err, "map_id", mapID)
+		writeErrorFrom(ctx, w, http.StatusInternalServerError, "tactical_error", err)
+		return
+	}
+	servirBlobAvecETag(w, r, blob, contentTypeJSON, cacheFondDeCarte)
 }
 
 // replayPourCarte VALIDE le map_id puis resout le service de rejeu du joueur.
@@ -411,6 +447,9 @@ func mapTacticalError(ctx context.Context, err error, probe string) error {
 		// matchs retenus, et changer de periode peut la faire passer sous le plancher.
 		// Ce n'est pas une entree invalide, c'est une selection devenue vide.
 		return humacore.NewErrorFrom(ctx, http.StatusNotFound, "tactical_spawn_unknown", err)
+	case errors.Is(err, domain.ErrTacticalZoneInconnue):
+		// Une zone depend de la carte et de son catalogue : meme nature qu'une grappe devenue inconnue.
+		return humacore.NewErrorFrom(ctx, http.StatusNotFound, "tactical_zone_unknown", err)
 	case errors.Is(err, domain.ErrTacticalCarteInconnue):
 		// LE MESSAGE CANONIQUE, JAMAIS `err.Error()` (revue R2, P1). Ce 404 a DEUX
 		// producteurs — le refus de `MapIDValide` (qui n'a rien a citer) et la carte

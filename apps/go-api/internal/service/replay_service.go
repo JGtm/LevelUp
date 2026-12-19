@@ -12,10 +12,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"levelup/go-api/internal/domain/replaydoc"
 	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/replayartifact"
+	"levelup/go-api/internal/replaybuild"
 	"levelup/go-api/internal/service/replayview"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
@@ -47,6 +48,16 @@ type replayService struct {
 	// killIcons traduit la source de dégât d'une destruction de véhicule en weapon_key
 	// (replay_destruction_causes.go). Nil = le titre n'en fournit pas : aucune clé posée.
 	killIcons port.KillSourceIconResolver
+	// caps : les capabilities du titre (replay_spawn_forecast.go). Nil = aucune : la prevision de
+	// reapparition se refuse en ErrCapabilityNotSupported.
+	caps games.CapabilityMap
+	// medalNames et medalDefs : le référentiel des médailles du titre (replay_medal_labels.go). L'un des deux
+	// nul = aucune table de médailles.
+	medalNames port.MedalNameLookup
+	medalDefs  port.MedalDefinitionsRepository
+	// vue3d : le service range et sert l'image « Vue 3D » locale des cartes (replay_map_background_vue3d.go) ; faux hors du bureau.
+	// L'image publiée avec le fond se sert sans cette option.
+	vue3d bool
 }
 
 // NewReplayService construit le service de rejeu pour un titre (résolu depuis le joueur).
@@ -188,6 +199,8 @@ func (s *replayService) retirerModesNonGeres(ctx context.Context, set port.Repla
 //     son et montage de chacune (cf. replay_vehicle_weapons.go, schéma 69).
 //   - le DÉCOR DE CARTE (VehicleScenery) : les vies posées par la carte hors de sa zone jouable
 //     (cf. replay_vehicle_scenery.go, lot M7).
+//   - le LIBELLÉ, la description, l'image et la rareté de chaque MÉDAILLE du document (MedalLabels), posés sur le
+//     document servi (cf. replay_medal_labels.go).
 //
 // L'absence de l'une ou de l'autre n'est jamais une erreur — le rejeu se sert entier sans.
 //
@@ -195,23 +208,52 @@ func (s *replayService) retirerModesNonGeres(ctx context.Context, set port.Repla
 // forme de FICHIER (`games/halo_infinite/film/replay`), enrichi des trois résolutions ci-dessus, puis PROJETÉ
 // sur la forme de FIL (`domain/replaydoc`) — c'est la seule frontière où les deux se croisent
 // (cf. internal/service/replayview).
-func (s *replayService) GetReplay(ctx context.Context, matchID string) (replaydoc.ReplayDocument, error) {
+func (s *replayService) GetReplay(ctx context.Context, matchID string) (port.ServedReplay, error) {
 	// UN MODE NON GERE N'A PAS DE REJEU, MEME SI UN ARTEFACT TRAINE dans le cache : meme reponse
 	// que l'absence d'artefact (404 replay_not_available), jamais un 500.
 	if s.modeNonGere(ctx, matchID) {
-		return replaydoc.ReplayDocument{}, port.ErrReplayNotAvailable
+		return port.ServedReplay{}, port.ErrReplayNotAvailable
 	}
 	raw, err := replayartifact.ReadBytes(s.artifactPath(matchID))
 	if errors.Is(err, os.ErrNotExist) {
-		return replaydoc.ReplayDocument{}, port.ErrReplayNotAvailable
+		return port.ServedReplay{}, port.ErrReplayNotAvailable
 	}
 	if err != nil {
-		return replaydoc.ReplayDocument{}, fmt.Errorf("lecture artefact rejeu %s: %w", matchID, err)
+		return port.ServedReplay{}, fmt.Errorf("lecture artefact rejeu %s: %w", matchID, err)
 	}
 	var doc replay.ReplayDocument
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		return replaydoc.ReplayDocument{}, fmt.Errorf("désérialisation artefact rejeu %s: %w", matchID, err)
+		return port.ServedReplay{}, fmt.Errorf("désérialisation artefact rejeu %s: %w", matchID, err)
 	}
+	s.resolveStored(ctx, matchID, &doc)
+	served := replayview.FromArtifact(doc)
+	// LE LIBELLÉ ET LE VISUEL DES MÉDAILLES, même règle et même raison : le référentiel du titre est lu à la
+	// requête, et le champ n'existe que dans le document SERVI (cf. replay_medal_labels.go).
+	s.resolveMedalLabels(ctx, &served)
+	// LES BRIS ET LES RECHARGES DE BOUCLIER, calculés sur le document STOCKÉ (les pistes) avec la définition
+	// unique de `analysis/shieldcycle`, servis par xuid (cf. replay_shield_cycles.go).
+	served.ShieldCycles = shieldCyclesOf(&doc)
+	// LES IMAGES OU LE FILM LIT UNE MORT (`vitals[].dead`), par joueur : le canal entier n'est pas servi (cf. replay_dead_reads.go).
+	served.DeadReads = deadReadsOf(&doc)
+	// LA FRAÎCHEUR DE CADENCE se décide ici, sur le pas du document lu, et voyage avec lui : le masque de
+	// démo ne touche pas au pas.
+	stale := !replaybuild.CadenceUpToDate(served.FrameIntervalMS)
+	if s.demoIndexPath != "" {
+		// DÉMO : les joueurs réels sont masqués dans le document SERVI (cf. replay_demo_mask.go).
+		masked, err := maskDemoReplay(ctx, s.demoIndexPath, served)
+		if err != nil {
+			return port.ServedReplay{}, err
+		}
+		return port.ServedReplay{ReplayDocument: masked, CadenceStale: stale}, nil
+	}
+	return port.ServedReplay{ReplayDocument: served, CadenceStale: stale}, nil
+}
+
+// resolveStored pose sur le document STOCKÉ ce que le titre résout à la requête (calques de carte, réglages de
+// niveau d'arme, libellés, registres des véhicules), dans l'ordre où chaque étape lit ce que les précédentes posent.
+// Le document 2D de la page et le document complet de la scène 3D passent tous deux par elle : la scène lit les
+// mêmes clés d'arme (réticule, éclair de bouche, son) que la page.
+func (s *replayService) resolveStored(ctx context.Context, matchID string, doc *replay.ReplayDocument) {
 	// LES CLÉS DE CARTE, UNE SEULE FOIS : deux calques statiques les partagent, et la base
 	// ne doit pas être interrogée deux fois pour la même réponse.
 	keys := s.matchMapKeys(ctx, matchID)
@@ -223,28 +265,25 @@ func (s *replayService) GetReplay(ctx context.Context, matchID string) (replaydo
 	// La CLÉ CANONIQUE et la TEINTE de chaque arme, même règle et même raison : elles se
 	// résolvent d'un catalogue du titre, donc ici et pas dans l'artefact (cf.
 	// replay_weapon_labels.go).
-	s.resolveWeaponLabels(ctx, &doc)
+	s.resolveWeaponLabels(ctx, doc)
+	// LE NOM DE CHAQUE CAPACITÉ, relu dans le manifeste courant pour qu'un nom corrigé se voie
+	// aussi sur les rejeux déjà générés (cf. replay_ability_labels.go).
+	s.resolveAbilityLabels(ctx, doc)
 	// LE SPRITE DE CHAQUE FAMILLE DE CHASSIS, même règle et même raison : une URL d'asset
 	// statique dépend du titre, et ne se fige donc pas dans l'artefact (cf.
 	// replay_vehicle_labels.go).
-	s.resolveVehicleLabels(ctx, &doc)
+	s.resolveVehicleLabels(ctx, doc)
 	// LA CLÉ D'ARME DE LA CAUSE DE CHAQUE DESTRUCTION DE VÉHICULE, même règle et même raison
 	// (cf. replay_destruction_causes.go).
-	s.resolveDestructionCauses(ctx, &doc)
+	s.resolveDestructionCauses(ctx, doc)
 	// LE REGISTRE DES ARMES DE VÉHICULE, même règle et même raison : une résolution du titre qui
 	// s'améliore (cf. replay_vehicle_weapons.go).
-	s.resolveVehicleWeapons(ctx, &doc)
+	s.resolveVehicleWeapons(ctx, doc)
 	// LE DECOR DE CARTE, meme regle et meme raison : la zone jouable est une reference de CARTE,
 	// que l artefact ne connait pas (cf. replay_vehicle_scenery.go, lot M7).
-	s.resolveVehicleScenery(ctx, &doc, matchID, keys)
+	s.resolveVehicleScenery(ctx, doc, matchID, keys)
 	// LE GARDE-RAIL DES NIVEAUX D'ARMES : il a besoin des clés canoniques que les deux
 	// résolutions ci-dessus viennent de poser, donc il passe en dernier (cf.
 	// replay_weapon_tier_check.go). Silencieux quand tout va bien.
-	s.checkWeaponTierJoin(ctx, matchID, &doc)
-	served := replayview.FromArtifact(doc)
-	if s.demoIndexPath != "" {
-		// DÉMO : les joueurs réels sont masqués dans le document SERVI (cf. replay_demo_mask.go).
-		return maskDemoReplay(ctx, s.demoIndexPath, served)
-	}
-	return served, nil
+	s.checkWeaponTierJoin(ctx, matchID, doc)
 }

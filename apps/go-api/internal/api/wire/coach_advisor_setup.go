@@ -1,7 +1,7 @@
 // Package api — coach_advisor_setup.go : boot-time bundle pour le coach_advisor.
 //
 // Charge la grammaire de synthèse (TOML) une seule fois au démarrage, puis
-// fournit une factory ServiceForPlayer pour construire un coach_advisor.Service
+// fournit une factory ServiceForPlayer pour construire un coachadvisor.Service
 // par joueur à chaque sync.
 //
 // La grammaire vide (refuse toute synthèse) est utilisée comme fallback si le
@@ -14,8 +14,9 @@ import (
 	"path/filepath"
 
 	platform_duckdb "levelup/go-api/internal/platform/duckdb"
+	prestigedb "levelup/go-api/internal/platform/duckdb/prestige"
 	"levelup/go-api/internal/prestige"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 )
 
 // CoachAdvisorBundle détient les ressources partagées process-level du
@@ -24,8 +25,8 @@ import (
 // Le Service par joueur est construit à la demande via ServiceForPlayer
 // (stateless, peu coûteux).
 type CoachAdvisorBundle struct {
-	grammar coach_advisor.SynthesisGrammar
-	cfg     coach_advisor.SynthesisConfig
+	grammar coachadvisor.SynthesisGrammar
+	cfg     coachadvisor.SynthesisConfig
 }
 
 // NewCoachAdvisorBundle charge la grammaire depuis le path standard
@@ -34,18 +35,18 @@ type CoachAdvisorBundle struct {
 // catalog uniquement) — log warn, jamais d'échec bloquant.
 func NewCoachAdvisorBundle(repoRoot string) *CoachAdvisorBundle {
 	path := filepath.Join(repoRoot, "config", "coach_advisor", "synthesis_grammar.toml")
-	grammar, err := coach_advisor.LoadSynthesisGrammar(path)
+	grammar, err := coachadvisor.LoadSynthesisGrammar(path)
 	if err != nil {
 		slog.Warn("coach_advisor: grammar not loaded, synthesis disabled",
 			"path", path, "err", err)
-		grammar = coach_advisor.DefaultSynthesisGrammar()
+		grammar = coachadvisor.DefaultSynthesisGrammar()
 	} else {
 		slog.Info("coach_advisor: grammar loaded",
 			"path", path, "metrics", len(grammar.Metrics()))
 	}
 	return &CoachAdvisorBundle{
 		grammar: grammar,
-		cfg:     coach_advisor.DefaultSynthesisConfig(),
+		cfg:     coachadvisor.DefaultSynthesisConfig(),
 	}
 }
 
@@ -58,15 +59,21 @@ func NewCoachAdvisorBundle(repoRoot string) *CoachAdvisorBundle {
 func (b *CoachAdvisorBundle) ServiceForPlayer(
 	pdb *platform_duckdb.PlayerDB,
 	templates prestige.TemplateRepo,
-	prestigeWriter coach_advisor.PrestigeWriter,
-) coach_advisor.Service {
+	prestigeWriter coachadvisor.PrestigeWriter,
+) coachadvisor.Service {
 	if b == nil || pdb == nil || pdb.Player == nil {
 		return nil
 	}
-	return coach_advisor.NewService(coach_advisor.ServiceDeps{
+	return coachadvisor.NewService(coachadvisor.ServiceDeps{
 		Repo:        platform_duckdb.NewCoachProposalRepo(pdb.Player),
 		Templates:   templates,
-		Synthesizer: coach_advisor.NewSynthesizer(b.grammar, b.cfg),
+		Synthesizer: coachadvisor.NewSynthesizer(b.grammar, b.cfg),
 		Prestige:    prestigeWriter,
+		// Même fournisseur de mesures que l'évaluation des objectifs : la preuve d'atteignabilité
+		// et la progression lisent les matchs de la même façon.
+		Reach: prestigedb.NewHaloBaselineProvider(pdb.SharedReadDB(), pdb.XUID).
+			WithMedalIDResolver(medalIDResolverFor(pdb)),
+		// Les jugements du filtre d'atteignabilité entrent dans la télémétrie Prestige du joueur.
+		Telemetry: prestigedb.NewPrestigeTelemetryRepo(pdb.Player),
 	})
 }

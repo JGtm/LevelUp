@@ -57,7 +57,7 @@ export function PostSyncMatrix({ players }: { players: SchedulerPlayerOutcome[] 
   const sortedPlayers = sort.rows
 
   if (!withPostSync.length) {
-    return <EmptyStateNotice title={tA('admin.convergence.postsync_empty')} description="" />
+    return <EmptyStateNotice title={tA('admin.convergence.postsync_empty')} />
   }
 
   return (

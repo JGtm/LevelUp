@@ -82,23 +82,34 @@ func computeWinsStrongholds(ctx domain.CitationContext) int {
 	return winIn(ctx, isStrongholdsMode)
 }
 
-// computeAnnexionForcee : séries de 3 captures de zone sans mort entre elles.
-// Utilise highlight_events si disponibles, sinon fallback sur awards["zone_captured"] / 3.
+// computeAnnexionForcee : séries de 3 captures de zone du joueur, sans mort du joueur entre elles.
+// Utilise highlight_events si disponibles ET si le match est une partie de Bases, sinon
+// fallback sur awards["zone_captured"] / 3. Hors Bases, un temps fort « mode » n'est pas une
+// capture de zone. Seuls les temps forts du joueur comptent : les événements chargés sont ceux de
+// tout le match, et les captures ou les morts des autres joueurs n'entrent ni dans sa série ni ne la
+// coupent. Une capture = un instant : un temps fort écrit deux fois (forme sans code puis forme
+// avec code, ou recopie d'un rejeu) ne compte qu'une fois.
 func computeAnnexionForcee(ctx domain.CitationContext) int {
-	if len(ctx.Events) > 0 {
+	if len(ctx.Events) > 0 && isStrongholdsMode(ctx) {
 		streak := 0
 		total := 0
+		vues := make(map[int64]struct{})
 		for _, e := range ctx.Events {
+			if e.XUID != ctx.PlayerXUID {
+				continue
+			}
 			switch e.EventType {
 			case highlightevent.EventTypeMode:
+				if _, deja := vues[e.TimeMS]; deja {
+					continue
+				}
+				vues[e.TimeMS] = struct{}{}
 				streak++
 				if streak%3 == 0 {
 					total++
 				}
 			case highlightevent.EventTypeDeath:
-				if e.XUID == ctx.PlayerXUID {
-					streak = 0
-				}
+				streak = 0
 			}
 		}
 		return total

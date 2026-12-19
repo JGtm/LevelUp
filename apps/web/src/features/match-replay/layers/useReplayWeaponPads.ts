@@ -35,6 +35,8 @@ import { useTitleSlug } from '@/lib/title-routing'
 
 import { catalogText } from '../i18n/catalogLabel'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
+import { abilityLabelOfFamily } from '../model/carriedFamily'
+import { equipmentFamilyLabel } from '../model/equipmentUsageColumns'
 import { applyPadPickupDating } from '../model/padPickupDating'
 import { refinePadPresence } from '../model/padPresenceRefine'
 import type { ReplayText } from '../i18n/i18nContract'
@@ -59,6 +61,7 @@ import {
   type PadState,
 } from '../model/weaponPadTime'
 import { drawWeaponPadsLayer, padAt, type PadIcon } from './weaponPadsLayer'
+import { canvasSizeFactor } from '../export/exportLayoutStore'
 
 /** Le catalogue d'ARMES du document, tel qu'il arrive : une table par identifiant, ou rien. */
 type PadLabels = ReplayDocumentReady['weaponLabels']
@@ -118,26 +121,38 @@ export function padScaleFor(weapon: string, labels: PadLabels): PadScale {
  *
  * 1. une famille d'équipement connue rend son libellé bilingue local (`padEquipmentFamily`) ;
  * 2. sinon le libellé bilingue du document, s'il nomme cet identifiant ;
- * 3. sinon l'identifiant lui-même — et c'est VOULU pour une arme hors catalogue du titre :
- *    l'hexadécimal est alors la seule chose vraie qu'on puisse écrire.
- *    L'EXEMPLE CITÉ ICI JUSQU'AU 2026-09-13 ÉTAIT FAUX. La famille `0xD7915565` (Mutilator)
- *    n'était pas une arme « hors catalogue » : elle était nommée depuis avril, et il ne
- *    manquait que son identifiant au registre du rejeu — un défaut, corrigé côté serveur, et
- *    non un cas assumé. Le repli reste inchangé, mais il ne se justifie plus par elle : une
- *    arme du jeu qui tombe à l'étape 3 est un manque à instruire, pas une fatalité.
- *    Une famille d'équipement, elle, ne peut jamais tomber dans ce cas : elle est nommée à
- *    l'étape 1 ou elle n'est pas dans la table.
+ * 3. une famille d'équipement du manifeste, qui n'est pas l'hexadécimal d'une arme (mur, capteur, translocateur...),
+ *    se nomme par la cascade des familles de pose (`equipmentFamilyLabel`), puis par le libellé du document
+ *    (grappin, répulseur, propulseur), puis, à défaut du bloc des noms d'équipement, par `equipmentUsage.abilityFamily` ;
+ * 4. sinon l'identifiant lui-même : pour une arme hors catalogue, l'hexadécimal est la seule chose vraie qu'on puisse
+ *    écrire. Une arme du jeu qui tombe là est un manque à instruire côté serveur, pas un cas assumé.
  */
 export function padNameFor(
   weapon: string,
   labels: PadLabels,
   t: ReplayText,
   locale: ReplayLocale,
+  abilityLabels?: ReplayDocumentReady['abilityLabels'],
 ): string {
   const family = padEquipmentFamilyOf(weapon)
   if (family) return t.padEquipmentFamily[family]
-  return catalogText(labels?.[weaponLabelKeyOf(weapon)], locale) ?? weapon
+  const catalogued = catalogText(labels?.[weaponLabelKeyOf(weapon)], locale)
+  if (catalogued) return catalogued
+  if (WEAPON_FAMILY_HEX.test(weapon)) return weapon
+  // Une famille d'équipement : les tables du rendu d'abord, puis le libellé du document (la table
+  // des capacités couvre les familles qui ne se posent pas : grappin, répulseur, propulseur).
+  const named = equipmentFamilyLabel(weapon, t)
+  if (named !== weapon) return named
+  const documented = catalogText(abilityLabelOfFamily(abilityLabels, weapon), locale)
+  if (documented) return documented
+  // Un rejeu sans le bloc des noms d'équipement : les capacités qu'aucune table de rendu ne nomme.
+  return Object.prototype.hasOwnProperty.call(t.equipmentUsage.abilityFamily, weapon)
+    ? t.equipmentUsage.abilityFamily[weapon as keyof typeof t.equipmentUsage.abilityFamily]
+    : weapon
 }
+
+/** L'écriture d'une famille d'ARME dans le document : `0x` et huit chiffres hexadécimaux. */
+const WEAPON_FAMILY_HEX = /^0x[0-9a-f]{8}$/i
 
 /** Une vignette à charger : son URL, son mode (masque à teindre ou image finie), son sens. */
 export interface PadIconRef {
@@ -364,8 +379,8 @@ export function useReplayWeaponPads({
     [labels, ink.family],
   )
   const nameOf = useCallback(
-    (weapon: string) => padNameFor(weapon, labels, t, locale),
-    [labels, t, locale],
+    (weapon: string) => padNameFor(weapon, labels, t, locale, doc.abilityLabels),
+    [labels, t, locale, doc.abilityLabels],
   )
 
   // LES VIGNETTES, cuites une fois par document ET par encre : un masque se teint hors écran,
@@ -456,7 +471,7 @@ export function useReplayWeaponPads({
         inkOf,
         countdownLabel: t.padCountdownFmt,
       }
-      const found = padAt(pads, view, style, window.devicePixelRatio || 1, at)
+      const found = padAt(pads, view, style, canvasSizeFactor(), at)
       setHover((prev) => {
         if (!found) return prev === null ? prev : null
         const frame = frameRef.current

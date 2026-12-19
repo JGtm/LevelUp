@@ -27,7 +27,8 @@
  *    Les sept fixtures par build ne gardent qu'UN POINT DE PISTE SUR CINQ (`pointsStride`,
  *    déclaré par entrée) : le document plein pèserait 5,86 Mio pour le jeu, contre un plafond
  *    de 3 Mio, et ces fixtures servent le contrat de FORME, pas la reproduction du document
- *    servi. `000d5950` reste intacte.
+ *    servi. `000d5950` reste intacte. Leurs séries à pleine cadence sont coupées de la même façon, à un
+ *    échantillon toutes les 500 ms (`fullRateStrideMS`, déclaré par entrée ; décision du 2026-12-10).
  *
  * LE DOSSIER NE PORTE QU'UN SEUL JEU, celui de la version courante : la régénération Go
  * supprime celui de la version précédente (l'historique git garde le reste).
@@ -69,6 +70,14 @@ export interface GoFixtureEntry {
    * supposer. `000d5950` reste à 1, document intact.
    */
   pointsStride: number
+  /**
+   * L'ÉCART DE TEMPS MINIMAL, en ms, gardé entre deux échantillons des séries à pleine cadence
+   * (`tracks[].fullRate`, `projectiles[].fullRate`, `groundWeapons[].flight.fullRate`) ; le premier,
+   * le dernier et les lacunes sont toujours gardés. 0 = séries intactes (`000d5950`). DÉCLARÉ pour la
+   * même raison que `pointsStride` : un test qui compterait des échantillons de pleine cadence doit
+   * lire ce pas, pas le supposer.
+   */
+  fullRateStrideMS: number
 }
 
 /** Le manifeste écrit par Go : la version du producteur et les documents publiés. */
@@ -100,7 +109,9 @@ function entreeValide(e: GoFixtureEntry): boolean {
     Number.isInteger(e.bytes) &&
     e.bytes > 0 &&
     Number.isInteger(e.pointsStride) &&
-    e.pointsStride >= 1
+    e.pointsStride >= 1 &&
+    Number.isInteger(e.fullRateStrideMS) &&
+    e.fullRateStrideMS >= 0
   )
 }
 
@@ -145,6 +156,31 @@ export function goFixtureSchemaVersion(): number {
 }
 
 /**
+ * LES CALQUES DU DOCUMENT STOCKÉ QUE L'API NE SERT PAS (décodeur v1.6.0, schéma 127, décision du 2026-11-24 ; `zoneMarkers`, v1.7.0, schéma 128, décision du 2026-11-29) : les
+ * fixtures sont les documents du décodeur, avec tout ce qu'il écrit, alors que le serveur n'envoie au web que la
+ * projection du contrat (la racine du contrat est stricte : une clé de plus est un manquement). Cette liste est celle de
+ * `testutil.ReplayChampsNonServis` pour `ReplayDocument.*` côté Go : un calque que LevelUp ne lit pas reste dans le
+ * décodeur, et la fixture le perd ici comme le serveur le perd en route. Une clé renommée d'un calque SERVI n'y est pas
+ * et reste attrapée par le contrat.
+ */
+const STORED_ONLY_LAYERS: readonly string[] = [
+  'ammoReads',
+  'announcements',
+  'attachments',
+  'drawnWeapons',
+  'grenadeItems',
+  'killCauses',
+  'objectKnockbacks',
+  'offUnitDamage',
+  'padCandidatePicks',
+  'padCandidates',
+  'pings',
+  'projectileCreations',
+  'vitals',
+  'zoneMarkers',
+]
+
+/**
  * UN document, décompressé et désérialisé.
  *
  * PARESSEUX PAR CONSTRUCTION : un document pèse de 2 à 10 Mio décompressé, et seuls les tests
@@ -156,5 +192,7 @@ export function loadGoFixture(entry: GoFixtureEntry): GoFixture {
   const json = entry.file.endsWith('.gz')
     ? gunzipSync(blob).toString('utf8')
     : blob.toString('utf8')
-  return { entry, doc: JSON.parse(json) as ReplayDocument }
+  const doc = JSON.parse(json) as Record<string, unknown>
+  for (const key of STORED_ONLY_LAYERS) delete doc[key]
+  return { entry, doc: doc as unknown as ReplayDocument }
 }

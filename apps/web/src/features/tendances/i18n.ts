@@ -45,6 +45,8 @@ const MANIFEST_INDICATORS: ReadonlySet<string> = new Set([
   'hours_played',
   'days_played',
   'dnf_rate',
+  'role_mvp_share',
+  'role_lvp_share',
   'win_rate_alone',
   'squad_share_of_team_kills',
   'member_share_of_squad_kills',
@@ -212,9 +214,56 @@ function squadTexts(m: Message) {
   }
 }
 
+/** Textes de la carte « Zones touchées » (le titre, la liste et le message d'inconnu viennent de `components/hitzones`). */
+function zonesTexts(m: Message) {
+  return {
+    zonesInfo: m('tendances.zones.info'),
+    zonesLegendEmpty: m('tendances.zones.legend_empty'),
+    zonesLegendAria: m('tendances.zones.legend_aria'),
+    zonesGridAria: m('tendances.zones.grid_aria'),
+    zonesTipHits: (value: string, hits: number) =>
+      m('tendances.zones.tip_hits', { value, hits: m('tendances.weapons.hits', { n: hits }) }),
+    zonesTipUnknown: m('tendances.zones.tip_unknown'),
+  }
+}
+
+/** Textes de la carte « Précision par arme » : titre, légende et infobulles de case. */
+function weaponTexts(m: Message) {
+  return {
+    weaponsTitle: m('tendances.weapons.title'),
+    weaponsContext: m('tendances.weapons.context'),
+    weaponsInfo: (days: number, min: number) => m('tendances.weapons.info', { days, min }),
+    weaponsGroupAccuracy: m('tendances.weapons.group_accuracy'),
+    weaponsGroupHeads: m('tendances.weapons.group_heads'),
+    weaponsLegendAbove: m('tendances.weapons.legend_above'),
+    weaponsLegendBelow: m('tendances.weapons.legend_below'),
+    weaponsLegendUnused: m('tendances.weapons.legend_unused'),
+    weaponsLegendAria: m('tendances.weapons.legend_aria'),
+    weaponsTipAccuracy: (value: string, shots: number) =>
+      m('tendances.weapons.tip_accuracy', {
+        value,
+        shots: m('tendances.weapons.shots', { n: shots }),
+      }),
+    weaponsTipHeads: (value: string, hits: number) =>
+      m('tendances.weapons.tip_heads', { value, hits: m('tendances.weapons.hits', { n: hits }) }),
+    weaponsTipBefore: (value: string) => m('tendances.weapons.tip_before', { value }),
+    weaponsOthers: (n: number) => m('tendances.weapons.others', { n }),
+    weaponsTipUnused: m('tendances.weapons.tip_unused'),
+    weaponsTipNotEnough: (n: number, min: number) =>
+      m('tendances.weapons.tip_not_enough', { n, min }),
+  }
+}
+
 export function getTendancesText(locale: Locale) {
   const m: Message = (key, values) => formatMessage(tendancesManifest, key, locale, values)
-  return { ...pageMatrixTexts(m), ...evolutionTexts(m), ...blockTexts(m), ...squadTexts(m) }
+  return {
+    ...pageMatrixTexts(m),
+    ...evolutionTexts(m),
+    ...blockTexts(m),
+    ...squadTexts(m),
+    ...weaponTexts(m),
+    ...zonesTexts(m),
+  }
 }
 
 export type TendancesText = ReturnType<typeof getTendancesText>

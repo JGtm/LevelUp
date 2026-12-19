@@ -2,7 +2,7 @@
  * Ordre des lignes de la table des joueurs surveillés (WatcherSection) après chaque clic d'en-tête :
  * figé avant et après le passage du tri sur TanStack Table (étape 7.7).
  */
-import { render } from '@testing-library/react'
+import { fireEvent, render, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { WatcherPlayerStatus } from '@/lib/api/types'
@@ -25,8 +25,10 @@ const DATA = {
   ],
 }
 
+const watcher: { current: typeof DATA } = { current: DATA }
+
 vi.mock('@/features/settings/watcher-queries', () => ({
-  useWatcherStatus: () => ({ data: DATA, isError: false }),
+  useWatcherStatus: () => ({ data: watcher.current, isError: false }),
 }))
 
 describe('WatcherSection — ordre des lignes par en-tête', () => {
@@ -49,5 +51,23 @@ describe('WatcherSection — ordre des lignes par en-tête', () => {
         "État": "1: Charlie > delta > alpha > bravo | 2: alpha > bravo > delta > Charlie | 3: Charlie > delta > alpha > bravo | aria-sort: none,ascending,none,none,none",
       }
     `)
+  })
+
+  it('un joueur suivi sur deux titres garde ses deux lignes avant et après un tri (D-20)', () => {
+    const twice = DATA.players.flatMap((p) => [p, { ...p }])
+    watcher.current = { ...DATA, players: twice }
+    try {
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { container } = render(<WatcherSection />)
+      expect(container.querySelectorAll('tbody tr')).toHaveLength(8)
+      fireEvent.click(within(container).getByRole('button', { name: 'Joueur' }))
+      expect(container.querySelectorAll('tbody tr')).toHaveLength(8)
+      fireEvent.click(within(container).getByRole('button', { name: 'Joueur' }))
+      expect(container.querySelectorAll('tbody tr')).toHaveLength(8)
+      expect(errors.mock.calls.filter((c) => String(c[0]).includes('same key'))).toHaveLength(0)
+      errors.mockRestore()
+    } finally {
+      watcher.current = DATA
+    }
   })
 })

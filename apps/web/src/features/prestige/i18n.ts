@@ -13,7 +13,6 @@ export interface PrestigeText {
   // ── Objectif (ObjectiveRow) ──
   objectiveSquadBadge: string
   objectivePPTooltip: string
-  objectiveBadgeAlt: string
   // ── Arc (ArcSummary) ──
   arcCompleted: string
   arcPreset: string
@@ -62,41 +61,22 @@ export interface PrestigeText {
   tooEasyErrorMessage: string
   /** Refus 400 invalid_input. */
   invalidInputErrorMessage: string
+  /** Message affiché si l'arc visé n'accepte plus d'objectif (409 arc_not_open). */
+  arcNotOpenErrorMessage: string
   /** Tout autre refus de création : jamais le texte du serveur. */
   createErrorGeneric: string
-  // ── Suppression d'arc (MyArcsSection) ──
-  arcDeleteButton: string
-  /** Titre du dialogue. Interpolé : `{title}`. */
-  arcDeleteTitle: string
-  /** Option cascade. Interpolé : `{n}` (nombre d'objectifs). */
-  arcDeleteWithObjectives: string
-  arcDeleteKeepObjectives: string
-  arcDeleteCancel: string
-  // ── Formulaire de création d'arc (CreateArcForm) ──
-  arcFormNew: string
-  arcFormTitle: string
-  arcFormTitlePlaceholder: string
-  arcFormDescription: string
-  arcFormDescriptionPlaceholder: string
-  arcFormCreate: string
-  // ── MomentCard ──
-  momentAchieved: string
-  momentBaseline: string
-  momentDelta: string
-  momentMatches: string
 }
 
 const FR: PrestigeText = {
   objectiveSquadBadge: 'Escouade',
   objectivePPTooltip: 'Points de Prestige gagnés à la complétion',
-  objectiveBadgeAlt: 'Objectif',
   arcCompleted: 'Accompli',
   arcPreset: 'Préréglage',
   arcTotalPPTooltip: "Points de Prestige cumulés des objectifs de l'arc",
   arcBonusBadge: 'bonus',
   arcBonusPPTooltip:
     "Bonus de complétion de l'arc, crédité une fois toutes les étapes terminées — en plus des PP de chaque objectif.",
-  formNewChallenge: 'Nouveau défi',
+  formNewChallenge: 'Nouvel objectif',
   formCancel: 'Annuler',
   formModeHybrid: 'Hybride',
   formModeAuto: 'Automatique',
@@ -116,49 +96,34 @@ const FR: PrestigeText = {
   formFieldLabel: 'Libellé (optionnel)',
   formLabelPlaceholder: 'Ex. Slayer Niv. 2',
   formLoadingSuggestions: 'Chargement des suggestions…',
-  formNoTemplates: 'Aucun modèle disponible. Bascule en mode libre pour créer un défi personnalisé.',
-  formHybridHint: 'Choisis un modèle ; ajuste la cible si tu veux.',
+  formNoTemplates: 'Aucun modèle disponible. Passer en mode libre permet de créer un objectif personnalisé.',
+  formHybridHint: 'Choisir un modèle ; la cible peut être ajustée.',
   formFieldAdjustedTarget: 'Cible ajustée',
   formGenerating: 'Génération des propositions…',
-  formAutoHint: '3 défis tirés du catalogue, à accepter directement.',
+  formAutoHint: '3 objectifs tirés du catalogue, à accepter directement.',
   formAcceptHeroic: 'Accepter (Héroïque : {target})',
   formCreating: 'Création…',
-  formCreate: 'Créer le défi',
-  cooldownBadge: 'Dispo dans {time}',
+  formCreate: "Créer l'objectif",
+  cooldownBadge: 'Disponible dans {time}',
   cooldownUnitHour: 'h',
   cooldownUnitDay: 'j',
-  cooldownErrorMessage: 'Métrique en repos (cooldown) — réessaie plus tard.',
-  tooEasyErrorMessage: 'Objectif trop facile pour ton niveau : vise plus haut.',
-  invalidInputErrorMessage: 'Vérifie les valeurs saisies.',
-  createErrorGeneric: 'Création impossible. Réessaie dans un instant.',
-  arcDeleteButton: 'Supprimer',
-  arcDeleteTitle: 'Supprimer l\'arc « {title} » ?',
-  arcDeleteWithObjectives: 'Supprimer aussi les {n} objectifs',
-  arcDeleteKeepObjectives: 'Garder les objectifs (les détacher)',
-  arcDeleteCancel: 'Annuler',
-  arcFormNew: 'Nouvel arc',
-  arcFormTitle: 'Titre',
-  arcFormTitlePlaceholder: 'Ex. Ascension du Spartan',
-  arcFormDescription: 'Description (optionnelle)',
-  arcFormDescriptionPlaceholder: 'Ex. Enchaîne les objectifs pour gravir les paliers.',
-  arcFormCreate: "Créer l'arc",
-  momentAchieved: 'Atteint',
-  momentBaseline: 'Référence',
-  momentDelta: 'Évolution',
-  momentMatches: 'matchs',
+  cooldownErrorMessage: 'Métrique en période de repos : réessayer plus tard.',
+  tooEasyErrorMessage: 'Objectif trop facile pour ce niveau : viser plus haut.',
+  invalidInputErrorMessage: 'Vérifier les valeurs saisies.',
+  arcNotOpenErrorMessage: "Cet arc n'accepte plus d'objectif : il est terminé ou introuvable.",
+  createErrorGeneric: 'Création impossible. Réessayer dans un instant.',
 }
 
 const EN: PrestigeText = {
   objectiveSquadBadge: 'Squad',
   objectivePPTooltip: 'Prestige Points earned on completion',
-  objectiveBadgeAlt: 'Objective',
   arcCompleted: 'Completed',
   arcPreset: 'Preset',
   arcTotalPPTooltip: "Total Prestige Points from the arc's objectives",
   arcBonusBadge: 'bonus',
   arcBonusPPTooltip:
     "Arc completion bonus, credited once all steps are done — on top of each objective's PP.",
-  formNewChallenge: 'New challenge',
+  formNewChallenge: 'New objective',
   formCancel: 'Cancel',
   formModeHybrid: 'Hybrid',
   formModeAuto: 'Automatic',
@@ -178,36 +143,22 @@ const EN: PrestigeText = {
   formFieldLabel: 'Label (optional)',
   formLabelPlaceholder: 'e.g. Slayer Lv.2',
   formLoadingSuggestions: 'Loading suggestions…',
-  formNoTemplates: 'No template available. Switch to free mode to create a custom challenge.',
-  formHybridHint: 'Pick a template; adjust the target if you want.',
+  formNoTemplates: 'No template available. Switching to free mode allows creating a custom objective.',
+  formHybridHint: 'Pick a template; the target can be adjusted.',
   formFieldAdjustedTarget: 'Adjusted target',
   formGenerating: 'Generating proposals…',
-  formAutoHint: '3 challenges drawn from the catalog, accept directly.',
+  formAutoHint: '3 objectives drawn from the catalog, to accept directly.',
   formAcceptHeroic: 'Accept (Heroic: {target})',
   formCreating: 'Creating…',
-  formCreate: 'Create challenge',
+  formCreate: 'Create objective',
   cooldownBadge: 'Available in {time}',
   cooldownUnitHour: 'h',
   cooldownUnitDay: 'd',
-  cooldownErrorMessage: 'Metric on cooldown — try again later.',
-  tooEasyErrorMessage: 'Target too easy for your level: aim higher.',
+  cooldownErrorMessage: 'Metric in its rest period: try again later.',
+  tooEasyErrorMessage: 'Target too easy for this level: aim higher.',
   invalidInputErrorMessage: 'Check the values entered.',
+  arcNotOpenErrorMessage: 'This arc no longer accepts objectives: it is finished or cannot be found.',
   createErrorGeneric: 'Could not create. Try again in a moment.',
-  arcDeleteButton: 'Delete',
-  arcDeleteTitle: 'Delete the arc “{title}”?',
-  arcDeleteWithObjectives: 'Also delete the {n} objectives',
-  arcDeleteKeepObjectives: 'Keep the objectives (detach them)',
-  arcDeleteCancel: 'Cancel',
-  arcFormNew: 'New arc',
-  arcFormTitle: 'Title',
-  arcFormTitlePlaceholder: 'e.g. Spartan Ascension',
-  arcFormDescription: 'Description (optional)',
-  arcFormDescriptionPlaceholder: 'e.g. Chain objectives to climb the tiers.',
-  arcFormCreate: 'Create arc',
-  momentAchieved: 'Achieved',
-  momentBaseline: 'Baseline',
-  momentDelta: 'Delta',
-  momentMatches: 'matches',
 }
 
 const TEXT: Record<ManifestLocale, PrestigeText> = { fr: FR, en: EN }

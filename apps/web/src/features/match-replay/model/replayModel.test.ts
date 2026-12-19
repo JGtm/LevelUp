@@ -22,6 +22,7 @@ import type { ReplayMatchContext } from '@/lib/replay/replayMatchContext'
 import { meXUIDOf, resolveXuidMeta } from '@/features/match-view/xuidMeta'
 
 import { testReplayDoc } from '../test/testDoc'
+import { feedAt } from './killFeedLogic'
 import { buildReplayModel } from './replayModel'
 import { finalScoreFromHeader } from './victoryLogic'
 
@@ -44,11 +45,11 @@ function doc() {
     ],
     tracks: [
       {
-        slot: 1, team: -1, xuid: 'me', startFrame: 0, endFrame: 2_000,
+        slot: 1, team: -1, xuid: 'me', startFrame: 0, endFrame: 2_000, endReason: 'deleted',
         points: [{ t: 0, x: 0, y: 0 }, { t: 2_000, x: 5, y: 5 }],
       },
       {
-        slot: 2, team: -1, xuid: 'adv', startFrame: 0, endFrame: 900,
+        slot: 2, team: -1, xuid: 'adv', startFrame: 0, endFrame: 900, endReason: 'released', releaseFrame: 901,
         points: [{ t: 0, x: 1, y: 1 }, { t: 900, x: 2, y: 2 }],
       },
     ],
@@ -60,7 +61,7 @@ function context(over: Record<string, unknown> = {}): ReplayMatchContext {
   return {
     header: {
       t0_ms: T0_MS,
-      playable_duration_seconds: 200,
+      gameplay_duration_seconds: 200,
       start_time: MATCH_START,
       score_mine: 3,
       score_theirs: 1,
@@ -115,13 +116,11 @@ describe('buildReplayModel — sans donnée, rien n’est inventé', () => {
     expect(m.scoreboard).toEqual([])
     expect(m.score).toBeNull()
     // LE FIL N'EST PAS VIDE POUR AUTANT, et c'est une mesure : sans kill de la base, il ne
-    // reste que les morts que le FILM date lui-même — les deux vies se ferment bien avant
-    // l'horizon du document (images 900 et 2 000 sur 2 999), donc deux lignes neutres.
+    // reste que les morts que le FILM prouve lui-même. Les deux vies se ferment bien avant l'horizon du document
+    // (images 900 et 2 000 sur 2 999), mais seule celle de « adv » finit par un lâcher de commande : le corps de « me »
+    // est supprimé encore commandé (fin de manche ou départ), ce que le film n'établit pas comme une mort.
     expect(m.feed.filter((e) => e.kill)).toEqual([])
-    expect(m.feed.map((e) => [e.death?.xuid, e.replayMs])).toEqual([
-      ['adv', 90_000],
-      ['me', 200_000],
-    ])
+    expect(m.feed.map((e) => [e.death?.xuid, e.replayMs])).toEqual([['adv', 90_000]])
     expect(m.t0Ms).toBe(0)
     // Le roster du film, lui, existe : il ne demande rien à la base.
     expect(m.players.map((p) => p.xuid)).toEqual(['me', 'adv'])
@@ -212,6 +211,57 @@ describe('buildReplayModel — le fil, recalé une seule fois', () => {
   })
 })
 
+describe('buildReplayModel — toute élimination du film entre au fil', () => {
+  it('une élimination datée juste après la fin de la lecture s’affiche au dernier instant', () => {
+    // 200 007 + 20 000 − 5 000 = 215 007 ms : 7 ms après la fin de gameplay (215 000 ms, image 2 150).
+    const apres = context({
+      highlight_events: [{ event_type: 'kill', actor_xuid: 'me', event_time_ms: 200_007, victim_xuid: 'adv' }],
+    })
+    const m = buildReplayModel(doc(), apres)
+    expect(m.window?.endMs).toBe(215_000)
+    const frags = m.feed.filter((e) => e.kill)
+    expect(frags.map((e) => e.replayMs)).toEqual([215_000])
+    expect(feedAt(m.feed, 215_000).filter((e) => e.kill)).toHaveLength(1)
+  })
+
+  it('l’élimination d’un bot, absente de la base, est une ligne de frag nommée par le roster', () => {
+    const avecBot = testReplayDoc({
+      frameCount: 3_000,
+      frameIntervalMs: 100,
+      originMs: ORIGIN_MS,
+      roster: [
+        { xuid: 'me', name: 'Moi', filmIndex: 0, team: 0 },
+        { xuid: '', bot: true, name: '343 Mickey [bot]', filmIndex: 1, team: 1 },
+      ],
+      tracks: [
+        { slot: 1, team: -1, xuid: 'me', startFrame: 0, endFrame: 2_000, endReason: 'deleted', points: [{ t: 0, x: 0, y: 0 }, { t: 2_000, x: 5, y: 5 }] },
+      ],
+      eliminations: [{ t: 500, xuid: 'bot:343 Mickey [bot]', victim: 'me' }],
+    } as never)
+    const { feed } = buildReplayModel(avecBot, context({ highlight_events: [] }))
+    const ligne = feed.find((e) => e.kill)
+    expect(ligne?.replayMs).toBe(50_000)
+    expect(ligne?.kill).toMatchObject({ xuid: 'bot:343 Mickey [bot]', killerGamertag: '343 Mickey', victimXuid: 'me', victimGamertag: 'Moi', weaponImageUrl: '' })
+  })
+})
+
+describe('buildReplayModel — le nom de l’arme d’un frag est celui de la langue du lecteur', () => {
+  const docNomme = testReplayDoc({
+    frameCount: 3_000, frameIntervalMs: 100, originMs: ORIGIN_MS,
+    roster: [{ xuid: 'me', name: 'Moi', filmIndex: 0, team: 0 }, { xuid: 'adv', name: 'Autre', filmIndex: 1, team: 1 }],
+    tracks: [],
+    weaponLabels: { '0x0D20C469': { en: 'Skewer', fr: 'Empaleur', key: 'hinf_skewer' } },
+  } as never)
+  const frag = [{ event_type: 'kill', actor_xuid: 'me', event_time_ms: 30_000, victim_xuid: 'adv', weapon_key: 'hinf_skewer', weapon_label: 'Skewer' }]
+  const nom = (locale: 'fr' | 'en') =>
+    buildReplayModel(docNomme, context({ highlight_events: frag }), { locale }).feed.find((e) => e.kill)?.kill?.weaponLabel
+
+  it('« Empaleur » en français, « Skewer » en anglais', () => {
+    expect(nom('fr')).toBe('Empaleur')
+    expect(nom('en')).toBe('Skewer')
+  })
+})
+
 describe('buildReplayModel — les médias et le score', () => {
   it('pose la capture à son instant absolu, moins l’origine du film', () => {
     const { media } = buildReplayModel(doc(), context())
@@ -226,7 +276,7 @@ describe('buildReplayModel — les médias et le score', () => {
 
   it('rend un score NUL quand l’en-tête ne le publie pas', () => {
     const sansScore = context({
-      header: { t0_ms: T0_MS, playable_duration_seconds: 200, start_time: MATCH_START },
+      header: { t0_ms: T0_MS, gameplay_duration_seconds: 200, start_time: MATCH_START },
     })
     expect(buildReplayModel(doc(), sansScore).score).toBeNull()
   })

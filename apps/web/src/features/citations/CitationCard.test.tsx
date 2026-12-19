@@ -49,3 +49,16 @@ describe('CitationCard', () => {
     expect(screen.queryByText('45')).toBeNull()
   })
 })
+
+describe('CitationCard — nom long (D-5)', () => {
+  it('un nom long prend la petite taille, un nom court garde 12 px', () => {
+    render(
+      <>
+        <CitationCard item={item({ key: 'a', name: 'Artilleur de Warthog lance-roquettes' })} locale="fr" />
+        <CitationCard item={item({ key: 'b', name: 'Éliminations' })} locale="fr" />
+      </>,
+    )
+    expect(screen.getByText('Artilleur de Warthog lance-roquettes')).toHaveClass('text-3xs')
+    expect(screen.getByText('Éliminations')).toHaveClass('text-[12px]')
+  })
+})

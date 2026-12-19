@@ -164,3 +164,39 @@ func TestLeNombreDeReplisSuitSesReplisAcceptes(t *testing.T) {
 		}
 	}
 }
+
+// TestUneDecisionBorneeALaValeurNeCouvrePasUnAutreEcart : avec `valeur`, le filet et le constat du banc ne sont acceptés que
+// pour la valeur d'après inscrite ; une valeur plus haute sur la même grandeur reste bloquante.
+func TestUneDecisionBorneeALaValeurNeCouvrePasUnAutreEcart(t *testing.T) {
+	ds := []Decision{
+		{Mesure: "coverage.gestures.withoutPlayer", Temoins: []string{"aaaa0001"}, Valeur: "29", Decodeur: "v1.7.0", Date: "2026-11-29", Raison: "r"},
+		{Mesure: "R-1 repli repli_a", Temoins: []string{"aaaa0001"}, Valeur: "1", Decodeur: "v1.7.0", Date: "2026-11-29", Raison: "r"},
+	}
+	vues := decisionsAppliquees{}
+	l := ligneRapport{Temoin: Temoin{ID: "aaaa0001"}, Filets: []replaydiff.Difference{
+		{Metrique: "coverage.gestures.withoutPlayer", Ancien: "0", Nouveau: "30"},
+	}}
+	accepterLesFilets(&l, ds, vues)
+	if len(l.Filets) != 1 || vues[0] != 0 {
+		t.Fatalf("une valeur plus haute que la valeur inscrite ne doit pas etre acceptee : %+v, servi %d", l.Filets, vues[0])
+	}
+	l = ligneRapport{Temoin: Temoin{ID: "aaaa0001"}, Filets: []replaydiff.Difference{
+		{Metrique: "coverage.gestures.withoutPlayer", Ancien: "0", Nouveau: "29"},
+	}}
+	accepterLesFilets(&l, ds, vues)
+	if len(l.Filets) != 0 || vues[0] != 1 {
+		t.Fatalf("la valeur inscrite doit etre acceptee : %+v, servi %d", l.Filets, vues[0])
+	}
+	c := &replayverite.Comparaison{Statut: replayverite.StatutFaux, Constats: []replayverite.Constat{
+		{Mesure: "R-1 repli repli_a", Sens: replayverite.StatutFaux, Avant: "0", Apres: "2"},
+	}}
+	appliquerLesDecisions(c, "aaaa0001", ds, vues)
+	if c.Statut != replayverite.StatutFaux || vues[1] != 0 {
+		t.Fatalf("un repli declenche 2 fois ne doit pas etre couvert par la valeur 1 : %s, servi %d", c.Statut, vues[1])
+	}
+	c.Constats[0].Apres = "1"
+	appliquerLesDecisions(c, "aaaa0001", ds, vues)
+	if c.Statut != replayverite.StatutOK || vues[1] != 1 {
+		t.Fatalf("un repli declenche 1 fois doit etre accepte : %s, servi %d", c.Statut, vues[1])
+	}
+}

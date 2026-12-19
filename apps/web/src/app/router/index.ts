@@ -14,6 +14,7 @@ import { createRouter } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import { routeTree } from '@/routeTree.gen'
 import { queryClient } from '@/app/queryClient'
+import type { Gabarit } from '@/components/shell/piedDePage'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -36,5 +37,10 @@ declare module '@tanstack/react-router' {
      * le pied de page global sous elle (il obligerait à défiler pour rien). Absent : pied de page.
      */
     piedDePage?: boolean
+    /**
+     * Gabarit de largeur de la page (`lecture`, `tableau`, `pleine`) ; la route la plus profonde qui
+     * en déclare un l'emporte. Absent : `tableau`. Cf. `gabaritDeLaRoute`.
+     */
+    gabarit?: Gabarit
   }
 }

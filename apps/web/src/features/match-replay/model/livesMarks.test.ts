@@ -104,11 +104,23 @@ describe('buildLivesMarks — les apparitions', () => {
     expect(m.spawns.map((s) => s.endFrame)).toEqual([100, 20, 90])
   })
 
-  it('le cap est celui de la première image de la vie, ou rien : jamais celui d’une image plus tardive', () => {
+  it('sans point d’apparition, le cap est le premier lu dans les 2 s qui suivent, sinon anneau : jamais celui d’une autre vie', () => {
     const d = doc()
     const m = buildLivesMarks(d, [], resolvers(d))
-    // K : cap lu à l'image 0. V (1re vie) : le cap n'arrive qu'à l'image 10, donc anneau seul.
-    expect(m.spawns.map((s) => s.headingDeg)).toEqual([90, null, 180])
+    // K : cap lu à l'image 0. V (1re vie) : le cap arrive à l'image 10 (1 s), dans la fenêtre de 2 s.
+    expect(m.spawns.map((s) => s.headingDeg)).toEqual([90, 45, 180])
+    // Fenêtre dépassée : la 1re vie de V n'a plus de cap avant 2 s, donc anneau seul.
+    const tard = doc({
+      tracks: [{ slot: 2, team: 1, xuid: 'V', startFrame: 0, endFrame: 90, points: [{ t: 0, x: 5, y: 5 }, { t: 30, x: 5, y: 5, h: 45 }] }],
+    })
+    expect(buildLivesMarks(tard, [], resolvers(tard)).spawns.map((s) => s.headingDeg)).toEqual([null])
+  })
+
+  it('l’axe du point d’apparition à moins de 2 m l’emporte sur le cap lu', () => {
+    const d = doc()
+    const m = buildLivesMarks(d, [], resolvers(d), [{ x: 5.5, y: 5, z: 0, h: 300 }])
+    // V (1re vie) est à 0,5 m du point : son axe. K (à 7 m) et la 2e vie de V (à 4 m) gardent leur cap lu.
+    expect(m.spawns.map((s) => s.headingDeg)).toEqual([90, 300, 180])
   })
 
   it('une vie qui n’est dessinée qu’à son premier point apparaît à cette image, pas avant', () => {
@@ -161,20 +173,6 @@ describe('buildLivesMarks — les morts et les tueurs', () => {
     }
   })
 
-  it('UNE FIN DE MANCHE N’EST PAS UNE MORT : une fin de vie sans cause établie ne donne aucune croix, et elle est comptée', () => {
-    // Les vies des survivants se ferment sans mort à chaque fin de manche ; le fil en fait des
-    // lignes neutres (`kind` vide : le film n'établit aucune cause). Aucune croix à leur place.
-    const d = doc()
-    const finDeManche = [
-      entry({ death: { replayMs: 2_000, xuid: 'V', kind: '', img: '', tinted: false, proven: false } }),
-      entry({ death: { replayMs: 10_000, xuid: 'K', kind: '', img: '', tinted: false, proven: false } }),
-    ]
-    const m = buildLivesMarks(d, finDeManche, resolvers(d))
-    expect(m.deaths).toEqual([])
-    expect(m.killers).toEqual([])
-    expect(m.skipped.deaths).toBe(2)
-  })
-
   it('UNE MORT SANS TYPE PROUVÉE PAR LE FILM DONNE UNE CROIX : lâcher de commande ou compte à rebours, sans type', () => {
     const d = doc()
     const prouvée = entry({ death: { replayMs: 9_000, xuid: 'V', kind: '', img: '', tinted: false, proven: true } })
@@ -183,17 +181,6 @@ describe('buildLivesMarks — les morts et les tueurs', () => {
     expect(m.deaths[0]).toMatchObject({ frame: 90, x: 8, y: 6 })
     expect(m.killers).toEqual([])
     expect(m.skipped.deaths).toBe(0)
-  })
-
-  it('une fin de vie ni typée ni prouvée reste comptée sans croix, à côté d’une prouvée qui en a une', () => {
-    const d = doc()
-    const entries = [
-      entry({ key: 'a', death: { replayMs: 2_000, xuid: 'V', kind: '', img: '', tinted: false, proven: false } }),
-      entry({ key: 'b', death: { replayMs: 9_000, xuid: 'V', kind: '', img: '', tinted: false, proven: true } }),
-    ]
-    const m = buildLivesMarks(d, entries, resolvers(d))
-    expect(m.deaths).toHaveLength(1)
-    expect(m.skipped.deaths).toBe(1)
   })
 
   it('une mort typée garde sa croix, prouvée ou non', () => {

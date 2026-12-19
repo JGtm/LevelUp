@@ -80,7 +80,10 @@ vi.mock('./MatchHeader', () => ({
   MatchBreadcrumb: () => <div />,
   MatchNavigationBar: () => <div />,
   MatchHeaderCard: () => <div />,
+  MatchNavInline: () => <div data-testid="nav-inline" />,
+  MatchFoldedBar: () => <div data-testid="folded-bar" />,
 }))
+vi.mock('./useMatchNavigation', () => ({ useMatchNavigation: () => null }))
 
 // L'ESPION : il enregistre ce que la page lui passe, et ne rend rien.
 vi.mock('./MatchViewTabChronology', () => ({

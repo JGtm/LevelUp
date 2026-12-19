@@ -23,7 +23,7 @@
  * rejouée contre sa source Go, parce qu'elle traverse la frontière.
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { WALL_PANEL_IDS } from './placementWall'

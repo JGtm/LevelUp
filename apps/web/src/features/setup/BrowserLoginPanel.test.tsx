@@ -67,11 +67,11 @@ describe('StepDeviceCode — connexion par le navigateur', () => {
   it('propose le bouton, ouvre l’adresse Microsoft dans un nouvel onglet et attend le retour', async () => {
     const started = mockBrowserLogin({ status: 'pending' })
     renderStep()
-    expect(screen.getByText(/Une fenêtre de votre navigateur s'ouvre/)).toBeInTheDocument()
+    expect(screen.getByText(/Une fenêtre de ton navigateur s'ouvre/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter avec Microsoft' }))
 
-    expect(await screen.findByText('En attente de la connexion dans votre navigateur…')).toBeInTheDocument()
+    expect(await screen.findByText('En attente de la connexion dans ton navigateur…')).toBeInTheDocument()
     expect(started).toHaveBeenCalledTimes(1)
     // L'ouverture automatique passe par un lien target=_blank que la coquille envoie au navigateur du système.
     expect(clicked).toHaveLength(1)
@@ -171,7 +171,7 @@ describe('StepDeviceCode — connexion par le navigateur', () => {
     )
     const { invalidate } = renderStep()
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter avec Microsoft' }))
-    expect(await screen.findByText('En attente de la connexion dans votre navigateur…')).toBeInTheDocument()
+    expect(await screen.findByText('En attente de la connexion dans ton navigateur…')).toBeInTheDocument()
     await waitFor(() => expect(browserPolls).toHaveBeenCalled())
 
     await userEvent.click(screen.getByRole('button', { name: /Utiliser un code/ }))

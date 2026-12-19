@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { LabelValue, MediaAuthor } from '@/lib/api/types'
 import { Select } from '@/components/ui/select'
+import { useDismissable } from '@/lib/hooks/useDismissable'
 import { useFieldMappings } from '@/lib/i18n/fieldMappings'
 import type { MediaText } from './i18n'
 import { MediaAudioConfigButton } from './MediaAudioConfigButton'
 import { getMediaModalsText } from './i18n-modals'
+import { NO_AUTHORS_SENTINEL } from './mediaAuthors.logic'
+import { GROUP_BY_MATCH } from './mediaGroups.logic'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 interface MediaToolbarProps {
@@ -45,33 +48,18 @@ interface AuthorsMultiSelectProps {
   onChange: (slugs: string[]) => void
 }
 
-// Sentinelle pour exprimer "0 sélectionné" (sinon [] = tous, sémantique backend).
-const NONE_SENTINEL = '__no_authors_selected__'
-
 function AuthorsMultiSelect({ text, authors, selected, onChange }: AuthorsMultiSelectProps) {
   const [open, setOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
-    if (!open) return
-    function handlePointer(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false)
-      }
-    }
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', handlePointer)
-    document.addEventListener('keydown', handleEscape)
-    return () => {
-      document.removeEventListener('mousedown', handlePointer)
-      document.removeEventListener('keydown', handleEscape)
-    }
-  }, [open])
+  // Échap et un clic hors du sélecteur ferment la liste ; Échap rend le focus au bouton, le clic dehors le laisse où l'on a cliqué.
+  const containerRef = useDismissable(open, (reason) => {
+    setOpen(false)
+    if (reason === 'escape') triggerRef.current?.focus()
+  })
 
   const allChecked = selected.length === 0
-  const noneChecked = selected.length === 1 && selected[0] === NONE_SENTINEL
+  const noneChecked = selected.length === 1 && selected[0] === NO_AUTHORS_SENTINEL
   const indeterminate = !allChecked && !noneChecked
 
   function isAuthorChecked(slug: string): boolean {
@@ -93,14 +81,14 @@ function AuthorsMultiSelect({ text, authors, selected, onChange }: AuthorsMultiS
   }
 
   function normalize(next: string[]): string[] {
-    if (next.length === 0) return [NONE_SENTINEL]
+    if (next.length === 0) return [NO_AUTHORS_SENTINEL]
     if (next.length === authors.length) return []
     return next
   }
 
   function toggleAll() {
     if (allChecked) {
-      onChange([NONE_SENTINEL])
+      onChange([NO_AUTHORS_SENTINEL])
     } else {
       onChange([])
     }
@@ -119,6 +107,7 @@ function AuthorsMultiSelect({ text, authors, selected, onChange }: AuthorsMultiS
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         aria-label={text.toolbar.authorsAriaLabel}
         aria-haspopup="listbox"
@@ -178,11 +167,15 @@ function AuthorsMultiSelect({ text, authors, selected, onChange }: AuthorsMultiS
   )
 }
 
-function withSelectedOption(options: LabelValue[], selectedValue: string) {
+/**
+ * Garde dans la liste l'option choisie même quand un autre filtre la retire des options proposées. `knownLabel`
+ * est le nom vu au moment du choix : sans lui, le menu écrirait l'identifiant brut (une sélection a un identifiant).
+ */
+function withSelectedOption(options: LabelValue[], selectedValue: string, knownLabel = '') {
   if (!selectedValue || options.some((option) => option.value === selectedValue)) {
     return options
   }
-  return [{ label: selectedValue, value: selectedValue, count: 0 }, ...options]
+  return [{ label: knownLabel || selectedValue, value: selectedValue, count: 0 }, ...options]
 }
 
 /**
@@ -280,8 +273,10 @@ export function MediaToolbar({
     { value: 'map', label: text.toolbar.byMap },
     { value: 'mode', label: text.toolbar.byMode },
     { value: 'session', label: text.toolbar.bySession },
+    { value: GROUP_BY_MATCH, label: text.toolbar.byMatch },
   ]
-  const safePlaylistOptions = withSelectedOption(playlistOptions, playlistFilter)
+  const [playlistLabel, setPlaylistLabel] = useState('')
+  const safePlaylistOptions = withSelectedOption(playlistOptions, playlistFilter, playlistLabel)
   const safeMapOptions = withSelectedOption(mapOptions, mapFilter)
   const safeModeOptions = withSelectedOption(modeOptions, modeFilter)
 
@@ -338,7 +333,10 @@ export function MediaToolbar({
         aria-label={text.toolbar.playlistAriaLabel}
         className={compactSelectClass}
         value={playlistFilter}
-        onChange={(event) => onPlaylistChange(event.target.value)}
+        onChange={(event) => {
+          setPlaylistLabel(event.target.selectedOptions[0]?.text ?? '')
+          onPlaylistChange(event.target.value)
+        }}
       >
         {/* "Toutes playlists" toujours présent + chaque playlist détectée
             (même si une seule — pour montrer explicitement la playlist active
@@ -365,7 +363,7 @@ export function MediaToolbar({
         onClick={() => onLikedOnlyChange(!likedOnly)}
         className={`flex h-8 items-center justify-center rounded-md border px-2 text-base leading-none transition-colors ${
           likedOnly
-            ? 'border-rose-500/60 bg-rose-500/10 text-rose-500' // color-allow(tailwind): rose pour le filtre "favoris" (heart icon) — CLAUDE.md §20 tolère rose pour liked
+            ? 'border-rose-500/60 bg-rose-500/10 text-rose-500' // color-allow(tailwind): rose pour le filtre "favoris" (heart icon) — skill color-tokens tolère rose pour liked
             : 'border-input text-muted-foreground hover:text-foreground'
         }`}
       >
@@ -380,7 +378,7 @@ export function MediaToolbar({
           onClick={() => onUnassignedOnlyChange(!unassignedOnly)}
           className={`flex h-8 items-center justify-center gap-1 rounded-md border px-2 text-xs leading-none transition-colors ${
             unassignedOnly
-              ? 'border-amber-500/60 bg-amber-500/10 text-amber-500' // color-allow(tailwind): amber pour le filtre "sans match" — CLAUDE.md §20 tolère warning/amber dans badges d'état système
+              ? 'border-amber-500/60 bg-amber-500/10 text-amber-500' // color-allow(tailwind): amber pour le filtre "sans match" — skill color-tokens tolère warning/amber dans badges d'état système
               : 'border-input text-muted-foreground hover:text-foreground'
           }`}
         >

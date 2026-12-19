@@ -1,0 +1,30 @@
+classique joueurs 1048 R2 0.9257 residu abs median 7.2
+regresseur	somme	coef (tirs API par unite)	part de l API expliquee
+ma40_ar:numerotes	150132	0.98	42.8 %
+br75:numerotes	92471	0.95	25.6 %
+sidekick:numerotes	57544	0.93	15.5 %
+needler:numerotes	6281	0.98	1.8 %
+bandit:numerotes	4806	1.51	2.1 %
+vk78_commando:numerotes	3941	0.88	1.0 %
+ma5k_avenger:numerotes	3539	1.11	1.1 %
+vestige_carbine:numerotes	2930	0.83	0.7 %
+s7_sniper:numerotes	2205	2.38	1.5 %
+bandit_evo:numerotes	2057	0.82	0.5 %
+?:cartouches	1796	-0.08	-0.0 %
+pulse_carbine:numerotes	1506	0.95	0.4 %
+ravager:numerotes	1140	3.91	1.3 %
+constante	1048	5.26	1.6 %
+disruptor:numerotes	900	1.17	0.3 %
+mangler:numerotes	802	1.04	0.2 %
+m41_spnkr:numerotes	603	3.08	0.5 %
+beam:cartouches	560	-0.32	-0.1 %
+cqs48_bulldog:numerotes	516	0.43	0.1 %
+plasma_pistol:numerotes	515	0.83	0.1 %
+mutilator:numerotes	511	1.04	0.2 %
+shock_rifle:numerotes	433	1.75	0.2 %
+cindershot:numerotes	418	0.22	0.0 %
+hydra:numerotes	399	3.30	0.4 %
+heatwave:numerotes	334	7.74	0.7 %
+fuel_rod_spnkr:numerotes	332	0.64	0.1 %
+gravity_hammer:jauge consommee	29.027106315900006	165.55	1.4 %
+energy_sword:jauge consommee	18.551648789999994	-8.91	-0.0 %

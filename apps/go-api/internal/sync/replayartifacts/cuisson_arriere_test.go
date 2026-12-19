@@ -68,3 +68,20 @@ func TestEnLots_ContexteAnnule(t *testing.T) {
 		t.Errorf("lots appliques = %d, attendu 1 : un contexte annule arrete la passe", lots)
 	}
 }
+
+// Les identifiants du bilan disent les mêmes matchs que ses compteurs : reportés examinés, puis non atteints.
+func TestBilan_AReprendreIDs_DitLesMemesMatchsQueLeCompteur(t *testing.T) {
+	work := []buildWork{{matchID: "a"}, {matchID: "b"}, {matchID: "c"}, {matchID: "d"}}
+	b := bilanCuisson{construits: 1, reportes: 1}
+	b.reprendre("b")
+	b.stopperAvant(work, 2)
+
+	ids := b.aReprendreIDs()
+	if len(ids) != b.aReprendre(len(work)) || len(ids) != 3 {
+		t.Fatalf("ids = %v, compteur = %d : attendu les trois matchs b, c, d", ids, b.aReprendre(len(work)))
+	}
+	regles := reglesDuLot(work, ids)
+	if !regles["a"] || regles["b"] || regles["c"] || regles["d"] {
+		t.Fatalf("matchs réglés = %v, attendu le seul match a", regles)
+	}
+}

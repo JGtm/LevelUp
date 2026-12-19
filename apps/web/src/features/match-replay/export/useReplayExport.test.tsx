@@ -86,7 +86,7 @@ function toileSimulee(canvas: HTMLCanvasElement, ecran = { width: 320, height: 1
   })
 }
 
-function setup() {
+function setup(over: Partial<ReplayExportOptions> = {}) {
   const canvas = document.createElement('canvas')
   canvas.width = 320
   canvas.height = 180
@@ -110,6 +110,7 @@ function setup() {
       viewpoint: null,
       titleSlug: 'halo_infinite',
       locale: 'fr',
+      ...over,
     }),
   )
   return { hook, frameRef, redraw, pause }
@@ -266,6 +267,17 @@ describe('useReplayExport — non-régressions de la revue adversariale', () => 
     const hook = setupAvecSon(null)
     await act(() => hook.result.current.run({ startFrame: 0, endFrame: 199 }))
     expect(vi.mocked(mixReplayAudio).mock.calls[0]?.[2].endMatchStems).toEqual([])
+  })
+
+  it.each([
+    ['fr', 'La scène 3D n’est pas encore chargée : réessayez dans un instant.'],
+    ['en', 'The 3D scene has not finished loading: try again in a moment.'],
+  ] as const)('export 3D avant la fin du chargement de la scène : l’échec est dit en %s, sans fichier', async (locale, message) => {
+    const { hook } = setup({ locale, scene3d: { source: () => null, camera: 'tp', pov: 'x-a' } })
+    await act(() => hook.result.current.run({ startFrame: 0, endFrame: 10 }))
+    expect(hook.result.current.state.phase).toBe('failed')
+    expect(hook.result.current.state.message).toBe(message)
+    expect(triggerDownload).not.toHaveBeenCalled()
   })
 
   it('un échec est DIT, tracé, et ne dépose aucun fichier', async () => {
@@ -488,10 +500,12 @@ describe('useReplayExport — le format du fichier', () => {
         locale: 'fr',
         soundTrack: () => ({ timeline: [{ ms: 0, stem: 'x' }], endMatchStems: [], variationPercent: 0, distancePercent: 0, families: { voice: [], music: [] }, engines: [] }),
         zoomLevel: 2,
+        soundOn: false,
       }),
     )
-    // Le palier de l'ecran est RELAYE au dialogue, qui decide d'y proposer le cadrage.
+    // Le palier de l'ecran est RELAYE au dialogue, qui decide d'y proposer le cadrage ; le son de la page aussi (case « Inclure le son »).
     expect(hook.result.current.zoomLevel).toBe(2)
+    expect(hook.result.current.soundOn).toBe(false)
     await act(() => hook.result.current.run({ startFrame: 0, endFrame: 10 }))
     expect(actifPendantLeMixage).toBe(true)
     expect(isExportActive()).toBe(false)

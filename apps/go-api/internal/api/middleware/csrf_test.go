@@ -198,3 +198,31 @@ func TestCSRF_POST_RefererFallback(t *testing.T) {
 		t.Errorf("POST with valid Referer should pass, got %d", rr.Code)
 	}
 }
+
+// OriginAllowed est la règle d'origine de CSRF en prédicat : Origin, à défaut l'origine du Referer, listée.
+func TestOriginAllowed_MemeRegleQueCSRF(t *testing.T) {
+	allowed := middleware.OriginAllowed([]string{"http://127.0.0.1:8000/"})
+	for _, tc := range []struct {
+		nom             string
+		origin, referer string
+		want            bool
+	}{
+		{"origine listée", "http://127.0.0.1:8000", "", true},
+		{"origine listée, barre finale", "http://127.0.0.1:8000/", "", true},
+		{"origine étrangère", "http://evil.example", "", false},
+		{"referer listé sans Origin", "", "http://127.0.0.1:8000/page", true},
+		{"referer étranger sans Origin", "", "http://evil.example/page", false},
+		{"aucune origine", "", "", false},
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/x", nil)
+		if tc.origin != "" {
+			req.Header.Set("Origin", tc.origin)
+		}
+		if tc.referer != "" {
+			req.Header.Set("Referer", tc.referer)
+		}
+		if got := allowed(req); got != tc.want {
+			t.Errorf("%s : %v, attendu %v", tc.nom, got, tc.want)
+		}
+	}
+}

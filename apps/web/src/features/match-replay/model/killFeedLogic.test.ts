@@ -10,17 +10,16 @@
 import { describe, expect, it } from 'vitest'
 
 import type { KillEvent } from '@/features/match-view/_momentum'
-import type { MatchHighlightEvent } from '@/lib/api/types'
 
 import {
   alignFeed,
   alignFeedByOrigin,
   alignFeedToTracks,
   buildFeedEntries,
-  collectMedalEvents,
   feedAt,
   toReplayKills,
   type MedalEvent,
+  type ReplayKill,
 } from './killFeedLogic'
 import { replayClock } from './replayClock'
 import { testReplayDoc } from '../test/testDoc'
@@ -346,47 +345,6 @@ describe('le type des morts sans revendication', () => {
   })
 })
 
-describe('collectMedalEvents', () => {
-  const ev = (over: Partial<MatchHighlightEvent>): MatchHighlightEvent => ({
-    event_type: 'medal',
-    event_time_ms: 1_000,
-    actor_xuid: 'x1',
-    medal_name: 'No Scope',
-    ...over,
-  })
-
-  it("lit les events medal avec leur identité résolue", () => {
-    const [m] = collectMedalEvents([
-      ev({
-        actor_gamertag: 'JGtm',
-        actor_team_id: 1,
-        medal_label: 'Sans lunette',
-        medal_description: 'Desc',
-        medal_image_url: '/static/medals/1.png',
-      }),
-    ])
-    expect(m).toMatchObject({
-      tMs: 1_000,
-      xuid: 'x1',
-      gamertag: 'JGtm',
-      name: 'No Scope',
-      label: 'Sans lunette',
-      imageUrl: '/static/medals/1.png',
-    })
-  })
-
-  it('écarte ce qui ne se montre pas : mauvais type, sans acteur, sans instant, sans nom', () => {
-    expect(
-      collectMedalEvents([
-        ev({ event_type: 'kill' }),
-        ev({ actor_xuid: undefined }),
-        ev({ event_time_ms: undefined }),
-        ev({ medal_name: undefined }),
-      ]),
-    ).toEqual([])
-  })
-})
-
 describe('buildFeedEntries — rattachement des médailles', () => {
   it('rattache une médaille au kill du MÊME acteur à ≤ 500 ms', () => {
     const entries = buildFeedEntries([kill(10_000)], [medal(10_240)], 0)
@@ -422,8 +380,11 @@ describe('buildFeedEntries — rattachement des médailles', () => {
 describe('buildFeedEntries — avec document : pistes, morts neutres, une seule horloge', () => {
   const kills = [kill(2_500, 'k1', 'V'), kill(8_500, 'k2', 'V')]
 
-  it('assemble kills alignés ET morts neutres, triés chronologiquement', () => {
-    const entries = buildFeedEntries(kills, [], 0, docWithLives())
+  it('assemble kills alignés ET morts neutres PROUVÉES, triés chronologiquement', () => {
+    // W finit à la frame 50 (5 000 ms) : un compte à rebours de réapparition qui commence à la frame 52 prouve la mort.
+    const countdown = { filmIndex: 3, from: 52, to: 132, seconds: 8, startRead: true, endRead: true }
+    const doc = testReplayDoc({ ...docSpec(), roster: [{ xuid: 'W', filmIndex: 3, name: 'Wiski' }], respawnCountdowns: [countdown] })
+    const entries = buildFeedEntries(kills, [], 0, doc)
     expect(entries.map((e) => [e.replayMs, e.kill ? 'kill' : 'death'])).toEqual([
       [2_000, 'kill'],
       [5_000, 'death'],
@@ -436,6 +397,72 @@ describe('buildFeedEntries — avec document : pistes, morts neutres, une seule 
     const entries = buildFeedEntries(kills, [medal(12_000, 'autre')], 0, docWithLives())
     const seule = entries.find((e) => e.medal)
     expect(seule?.replayMs).toBe(11_500)
+  })
+
+  it('pose les marques VRAIES du tableau des scores sur le frag recalé, et rien sur les autres', () => {
+    const doc = testReplayDoc({
+      ...docSpec(),
+      eliminations: [
+        { t: 20, xuid: 'k1', victim: 'V', headshot: true },
+        { t: 80, xuid: 'k2', victim: 'V', headshot: false },
+      ],
+      coverage: { eliminations: { eliminations: 2 } },
+    } as never)
+    const entries = buildFeedEntries(kills, [], 0, doc)
+    const frags = entries.filter((e) => e.kill)
+    expect(frags[0].kill?.fragMarks).toEqual({ headshot: true })
+    expect(frags[1].kill?.fragMarks).toBeUndefined()
+  })
+
+  it('sans couverture des éliminations, aucun frag n’est marqué', () => {
+    const doc = testReplayDoc({
+      ...docSpec(),
+      eliminations: [{ t: 20, xuid: 'k1', victim: 'V', headshot: true }],
+    } as never)
+    expect(buildFeedEntries(kills, [], 0, doc).every((e) => e.kill?.fragMarks === undefined)).toBe(true)
+  })
+})
+
+describe('buildFeedEntries — les éliminations d’un bot sont des lignes de frag', () => {
+  // W finit à la frame 50 (5 000 ms) : un compte à rebours de réapparition qui commence à la frame 52 prouve la mort.
+  const countdown = { filmIndex: 3, from: 52, to: 132, seconds: 8, startRead: true, endRead: true }
+  const roster = [{ xuid: 'W', filmIndex: 3, name: 'Wiski' }]
+  const kills = [kill(2_500, 'k1', 'V'), kill(8_500, 'k2', 'V')]
+  const botKill: ReplayKill = {
+    ...kill(5_000, 'bot:Mickey', 'W'),
+    killerGamertag: 'Mickey',
+    weaponKey: '',
+    weaponLabel: '',
+    weaponImageUrl: '',
+    weaponTinted: false,
+    replayMs: 5_000,
+    medals: [],
+  }
+
+  it.each([
+    ['origine publiée', { originMs: 500 }],
+    ['appariement en repli', {}],
+  ])('la mort que revendique un bot n’est plus une ligne « mort » (%s)', (_nom, origine) => {
+    const doc = testReplayDoc({ ...docSpec(), ...origine, roster, respawnCountdowns: [countdown] })
+    const sans = buildFeedEntries(kills, [], 0, doc)
+    expect(sans.some((e) => e.death?.xuid === 'W')).toBe(true)
+    const avec = buildFeedEntries(kills, [], 0, doc, [botKill])
+    expect(avec.some((e) => e.death !== null)).toBe(false)
+    const ligne = avec.find((e) => e.kill?.xuid === 'bot:Mickey')
+    expect(ligne?.replayMs).toBe(5_000)
+    expect(ligne?.kill?.victimXuid).toBe('W')
+    expect(avec.map((e) => e.replayMs)).toEqual([2_000, 5_000, 8_000])
+  })
+
+  it('le frag du bot reçoit les marques vraies que le film date pour lui', () => {
+    const doc = testReplayDoc({
+      ...docSpec(),
+      originMs: 500,
+      eliminations: [{ t: 50, xuid: 'bot:Mickey', victim: 'W', headshot: true }],
+      coverage: { eliminations: { eliminations: 1 } },
+    } as never)
+    const ligne = buildFeedEntries(kills, [], 0, doc, [botKill]).find((e) => e.kill?.xuid === 'bot:Mickey')
+    expect(ligne?.kill?.fragMarks).toEqual({ headshot: true })
   })
 })
 
@@ -513,4 +540,60 @@ describe('la preuve de mort d’une mort neutre', () => {
       expect(proven(spec(), path)).toEqual([['W', false]])
     })
   }
+})
+
+/**
+ * Le fil n'écrit une ligne « mort » que pour une fin de vie que le film PROUVE (lâcher de commande, compte à rebours) ou
+ * dont il donne le type : une fin de manche (corps supprimé encore commandé) ou un départ suivi d'un retour n'est pas
+ * une mort, et un document qui ne publie aucun signal ne prouve rien.
+ */
+describe('buildFeedEntries — aucune ligne « mort » non prouvée', () => {
+  const kills = [kill(2_500, 'k1', 'V'), kill(8_500, 'k2', 'V')]
+  const base = docSpec()
+  const avecFinDeW = (endReason?: string, releaseFrame?: number, over: Record<string, unknown> = {}) =>
+    testReplayDoc({
+      ...base,
+      originMs: 500,
+      roster: [{ xuid: 'W', filmIndex: 3, name: 'Wiski' }],
+      tracks: base.tracks.map((t) => (t.xuid === 'W' ? { ...t, endReason, releaseFrame } : t)),
+      ...over,
+    })
+  const morts = (doc: ReturnType<typeof testReplayDoc>) => buildFeedEntries(kills, [], 0, doc).filter((e) => e.death)
+
+  it('un corps supprimé encore commandé, sans compte à rebours (fin de manche) : aucune ligne', () => {
+    expect(morts(avecFinDeW('deleted'))).toEqual([])
+  })
+
+  it('un document qui ne publie aucun signal ne prouve rien : aucune ligne', () => {
+    expect(morts(avecFinDeW())).toEqual([])
+  })
+
+  it('un lâcher de commande à la fin de la vie : la ligne est écrite', () => {
+    expect(morts(avecFinDeW('released', 51)).map((e) => e.death?.xuid)).toEqual(['W'])
+  })
+
+  it('un compte à rebours de réapparition au début de la vie suivante : la ligne est écrite', () => {
+    const countdown = { filmIndex: 3, from: 52, to: 132, seconds: 8, startRead: true, endRead: true }
+    expect(morts(avecFinDeW('deleted', undefined, { respawnCountdowns: [countdown] })).map((e) => e.death?.xuid)).toEqual(['W'])
+  })
+
+  it('une santé lue à zéro rattachée à la vie prouve la mort, même loin de la fin de piste : la ligne est écrite', () => {
+    expect(morts(avecFinDeW('deleted', undefined, { deadReads: { W: [60] } })).map((e) => e.death?.xuid)).toEqual(['W'])
+  })
+
+  it('un dégât élevé répété n’est pas une preuve : aucune ligne', () => {
+    const damage = Array.from({ length: 12 }, (_, i) => ({ t: 50 + i, attacker: 'k1', victim: 'W', effect: 'e', shield: 140, body: 90 }))
+    expect(morts(avecFinDeW('deleted', undefined, { damage }))).toEqual([])
+  })
+
+  it('une fin sans preuve dont le document donne le type (chute, suicide) garde sa ligne', () => {
+    const chute = { xuid: 'W', feedMs: 5_500, kind: 'environment', img: '/s/env.png', tinted: true }
+    const lignes = morts(avecFinDeW('deleted', undefined, { neutralDeaths: [chute] }))
+    expect(lignes.map((e) => [e.death?.xuid, e.death?.kind])).toEqual([['W', 'environment']])
+  })
+
+  it('les kills et leur ordre ne changent pas : seule la ligne non prouvée disparaît', () => {
+    const entries = buildFeedEntries(kills, [], 0, avecFinDeW('deleted'))
+    expect(entries.map((e) => e.kill?.xuid)).toEqual(['k1', 'k2'])
+  })
 })

@@ -81,3 +81,22 @@ Likes are keyed by `file_path`, so any path change had to move them.
   row is not counted as taken by the thumbnail naming check; a file renamed and then deleted from the app before any pass
   keeps its stale stored path, so the original is not sent to the Recycle Bin, and a different file that now sits at that
   path would be sent instead.
+
+## Amendment of 2026-12-02 — Clips generated from the 3D replay
+
+Current state, short. A clip that the app renders from the 3D replay (highlight moments, `service/clips`) is a media
+item like any other: identity = content hash (D1), so one content never makes two items.
+
+- **Origin columns.** `media_files` gains three nullable VARCHAR columns, not indexed, written once at insertion and
+  never updated: `origin` (`replay_3d_clip`; NULL = a file the user dropped), `clip_moment_id` (the moment of the match's
+  highlights) and `clip_xuid` (the player whose view the clip shows). Migration `add_origin_to_media_files_v1` adds them
+  to existing databases before any gallery read; `ensureMediaTables` adds them for databases only the indexer created.
+  The gallery serves `origin` on each item, which the web reads for its film-strip symbol.
+- **Write path.** `ops.IngestRenderedClip`, under the same per-database lock, RW handle and hard CHECKPOINT as the
+  indexer (ADR 0021/0022). The row and its MANUAL match association (`media_match_associations_history`, append-only,
+  the capture time of a clip rendered later says nothing about its match) are written in one transaction. Same hash
+  already present and not deleted: the existing item is returned, nothing is written, the received temporary file is
+  removed. A name already taken by another content gets a numeric suffix; a file is never overwritten.
+- **Where it lives.** The player's capture folder, sub-folder `LevelUp clips`, so "open the folder" and deletion with the
+  Recycle Bin (D9, D13) are those of any media. The app never deletes a clip by itself; the space they take is shown and
+  a warning threshold (10 GB by default, adjustable) is the only automatic reaction.

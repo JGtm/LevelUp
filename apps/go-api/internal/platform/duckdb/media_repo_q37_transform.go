@@ -216,6 +216,7 @@ func toMediaFileRows(rows []mediaEnrichedRow, loc i18n.Locale) []domain.MediaFil
 			Liked:         row.Cand.Liked,
 			MatchID:       row.Cand.MatchID,
 			PlayerSlug:    row.Cand.PlayerSlug,
+			Origin:        row.Cand.Origin,
 		}
 		if row.Match != nil {
 			// MapName : label calculé (TRIM + regex strip)

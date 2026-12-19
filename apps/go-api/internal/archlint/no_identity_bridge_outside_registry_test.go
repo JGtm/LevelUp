@@ -85,6 +85,7 @@ var identityBridgeAllowlist = map[string]string{
 	"identity_registry.go":           "2026-09-08, lot P2 — le registre, seul producteur du pont",
 	"identity_registry_mutations.go": "2026-09-08, lot P2-bis — les poseurs du registre",
 	"identity_registry_pont.go":      "2026-09-08, lot E2 — la construction du pont brut",
+	"lives_unites.go":                "2026-12-10, decodeur v1.11.1 — `CoupuresContredites`, un accesseur du registre qui lit `own.CutsContradicted` (le compte de la sante du pont) : une lecture, aucune ecriture ni reconstruction ; a rapatrier dans un fichier `identity_registry*` par le decodeur",
 }
 
 // identityBridgePatterns : les motifs interdits hors de l'allowlist, avec ce qu'ils protègent.

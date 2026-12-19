@@ -28,6 +28,8 @@
  *
  * Zéro dépendance React/ECharts : testable en pur (`_scoreDelta.test.ts`).
  */
+import { lastIndexAtOrBefore } from '@/lib/indexSearch'
+
 import { buildScoreCurve, type ScoreCurveInput, type ScoreCurveSeries } from './_scoreCurve'
 
 /** Un instant de l'écart : les deux scores comparés et leur différence signée. */
@@ -120,12 +122,5 @@ function compact(points: ScoreDeltaPoint[]): ScoreDeltaPoint[] {
  */
 export function scoreDeltaAt(delta: ScoreDelta, ms: number): ScoreDeltaPoint {
   const pts = delta.points
-  let lo = 0
-  let hi = pts.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (pts[mid].ms <= ms) lo = mid
-    else hi = mid - 1
-  }
-  return pts[lo]
+  return pts[Math.max(0, lastIndexAtOrBefore(pts, (p) => p.ms, ms))]
 }

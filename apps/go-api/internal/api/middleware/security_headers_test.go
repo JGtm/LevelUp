@@ -22,7 +22,7 @@ func TestSecurityHeaders_SetsBaseHeaders(t *testing.T) {
 
 	want := map[string]string{
 		"X-Content-Type-Options":     "nosniff",
-		"X-Frame-Options":            "DENY",
+		"X-Frame-Options":            "SAMEORIGIN",
 		"Referrer-Policy":            "strict-origin-when-cross-origin",
 		"Cross-Origin-Opener-Policy": "same-origin",
 	}
@@ -70,7 +70,7 @@ func TestSecurityHeaders_HSTSViaProxyOnlyWhenTrusted(t *testing.T) {
 
 // wantMinimalCSP : politique minimale (registre sécurité C7-2, lot L9-6) — ne restreint ni les
 // scripts ni les styles du SPA.
-const wantMinimalCSP = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+const wantMinimalCSP = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 
 func TestSecurityHeaders_MinimalCSPOnEveryResponse(t *testing.T) {
 	r := chi.NewRouter()

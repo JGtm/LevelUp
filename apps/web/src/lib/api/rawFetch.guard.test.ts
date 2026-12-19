@@ -3,7 +3,7 @@
 /**
  * Garde-rail (plan architecture, étape 7.6) : le client HTTP du front est unique.
  *
- *  1. Aucun `fetch` hors de `lib/api/` et `lib/desktop/`, sauf les quatre appels de l'allowlist
+ *  1. Aucun `fetch` hors de `lib/api/` et `lib/desktop/`, sauf l'allowlist
  *     datée ci-dessous : chaque entrée dit pourquoi le client ne convient pas.
  *  2. Une seule source de la base d'URL de l'API : `VITE_API_BASE_URL` ne se lit que dans
  *     `lib/api/client.ts` (`API_BASE_URL` pour qui compose une URL de navigation), et aucun
@@ -25,7 +25,7 @@ import {
   SCAN_TIMEOUT_MS,
   scanSources,
   visitAll,
-  type Hit,
+  type ScanHit,
   type ScannedSource,
 } from '../archScan.testutil'
 
@@ -35,23 +35,15 @@ const CLIENT_FILE = 'lib/api/client.ts'
 const TEST_SUPPORT_DIRS = ['test/']
 const FETCH: ReadonlySet<string> = new Set(['fetch'])
 
-// `fetch` hors client autorisés (2026-11-13). Liste décroissante : une entrée tombe dès que son appel
-// passe par le client ou disparaît.
-const ALLOWED_RAW_FETCH: Readonly<Record<string, string>> = {
-  'features/feedback-drawer/queries.ts':
-    "api.github.com : le client y enverrait les en-têtes de titre et de locale de LevelUp à un tiers (credentials omit)",
-  'features/match-replay/sound/replayAudio.ts':
-    "sons du rejeu (fichiers statiques binaires, décodés par WebAudio, silence propre sur absence)",
-  'features/match-replay/sound/replayAudioMix.ts':
-    "sons du rejeu à l'export (mêmes fichiers statiques binaires que replayAudio)",
-  'features/match-replay/layers/useReplayVehicles.ts':
-    "manifeste statique des véhicules du rejeu (absence = aucune famille dimensionnée, avertissement)",
-}
+// `fetch` hors client autorisés : aucun depuis 2026-12-13. Les appels hors API LevelUp (api.github.com,
+// fichiers statiques du rejeu) passent par `fetchOrNetworkFailure` du client, qui marque l'échec réseau.
+// Une entrée ne se réajoute que datée et justifiée.
+const ALLOWED_RAW_FETCH: Readonly<Record<string, string>> = {}
 
 const API_PREFIX_LITERAL = /^\/api\/v1(?:\/|$)/
 
-function apiBaseUrlReads(source: ScannedSource): Hit[] {
-  const hits: Hit[] = []
+function apiBaseUrlReads(source: ScannedSource): ScanHit[] {
+  const hits: ScanHit[] = []
   visitAll(source, (node) => {
     if (ts.isPropertyAccessExpression(node) && node.name.text === 'VITE_API_BASE_URL') {
       hits.push({ file: source.rel, line: lineOf(source, node), detail: 'lit VITE_API_BASE_URL' })

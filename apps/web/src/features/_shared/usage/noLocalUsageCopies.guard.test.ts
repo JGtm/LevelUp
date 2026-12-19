@@ -23,7 +23,8 @@
  * Le bloc d'usage de Sessions a quitté l'app (plan PLAN_SESSIONS_EMPRISE_2026-10-06, S4) : les
  * motifs suivent ce qui reste des formes partagées (jauge, bande, états vides, encre des rôles).
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

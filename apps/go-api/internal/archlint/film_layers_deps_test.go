@@ -286,9 +286,32 @@ var couchesDuDecodeur = map[string]coucheFilm{
 	"libs/film/damagetag": horsCoucheFilm,
 	"libs/film/killicon":  horsCoucheFilm,
 	"libs/film/medalname": horsCoucheFilm,
+	// `bonename` : la table des noms d os du modele du Spartan (index -> nom), comme `medalname` : un catalogue, il ne
+	// lit aucun octet de film.
+	"libs/film/bonename": horsCoucheFilm,
 	// `reponsesdejeu` : la table des reponses de jeu (nom, genre et points de chaque rang de l arbre des scripts d un
 	// mode), reprise de libfilmshell, comme `medalname` : un catalogue, il ne lit aucun octet de film.
 	"libs/film/reponsesdejeu": horsCoucheFilm,
+	// `chattername` (decodeur v1.6.0, 2026-11-24) : le nom court d'une replique des Spartans, table embarquee prouvee par ses
+	// empreintes, comme `medalname` : un catalogue, il ne lit aucun octet de film.
+	"libs/film/chattername": horsCoucheFilm,
+	// `variantoption` (decodeur v1.7.0, 2026-11-29) : le nom d une option de la variante par son hachage, table embarquee reprise de
+	// libfilmshell, comme `chattername` : un catalogue, il ne lit aucun octet de film.
+	"libs/film/internal/variantoption": horsCoucheFilm,
+	// `cmd/film-bench` (decodeur v1.6.0, 2026-11-24) : l'outil de mesure de vitesse de la brique. Il appelle la facade et les
+	// couches internes pour chronometrer un decodage ; il ne decode rien pour la production et ne publie rien. Hors couche.
+	"libs/film/cmd/film-bench": horsCoucheFilm,
+	// `damageeffects` : la table des effets de degat du jeu (cause et montants de chaque effet), reprise de libfilmshell,
+	// comme `medalname` : un catalogue, il ne lit aucun octet de film.
+	"libs/film/damageeffects": horsCoucheFilm,
+	// `weaponcanon` (decodeur v1.9.0, 2026-12-07) : la table des 194 armes (canons, tirs par pression, projectiles par tir,
+	// cadence), embarquee ; `precisionrules` (idem) : les regles de comptage des tirs et touches mesurees contre l'API. Deux
+	// catalogues, comme `damageeffects` : aucun ne lit d'octet de film.
+	"libs/film/weaponcanon":    horsCoucheFilm,
+	"libs/film/precisionrules": horsCoucheFilm,
+	// `internal/filmtest` : aide de TEST (films fabriques en memoire) que seuls des tests du decodeur importent ; elle ne
+	// decode ni ne publie rien.
+	"libs/film/internal/filmtest": horsCoucheFilm,
 	// `filmcache` : le CACHE DISQUE des films (chemins, index JSON). C est de l infrastructure de
 	// stockage local au-dessus de `source`, pas une etape de decodage — meme rangement par la
 	// note §2.2, et il reste hors de `film/internal/` pour rester accessible a ses appelants.

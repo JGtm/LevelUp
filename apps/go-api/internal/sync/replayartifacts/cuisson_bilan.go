@@ -54,6 +54,34 @@ type bilanCuisson struct {
 	// document rangé. Deux listes séparées auraient divergé au premier crochet ajouté — c'est
 	// déjà ce que disait l'ancien champ `usage`, qui servait aussi les statistiques d'Assaut.
 	ranges []ArtefactRange
+	// reprises : les matchs examinés mais reportés au cycle suivant (film non finalisé, partie en cours, autre
+	// décodage en cours). Même ensemble que `reportes`, `reportesModeJeu` et `reportesVerrou`, par identifiant.
+	reprises []string
+	// nonAtteints : les matchs du lot que la boucle n'a pas examinés (budget de temps, annulation, solde sous le
+	// plancher de cuisson).
+	nonAtteints []string
+}
+
+// reprendre note un match examiné et reporté au cycle suivant.
+func (b *bilanCuisson) reprendre(matchID string) { b.reprises = append(b.reprises, matchID) }
+
+// stopperAvant note les matchs que la boucle n'atteint pas, à partir du rang `i` du lot.
+func (b *bilanCuisson) stopperAvant(work []buildWork, i int) {
+	b.nonAtteints = idsDuLot(work[i:])
+}
+
+// aReprendreIDs : les identifiants des matchs que [aReprendre] compte, ceux que la passe laisse au cycle suivant.
+func (b bilanCuisson) aReprendreIDs() []string {
+	return append(append([]string(nil), b.reprises...), b.nonAtteints...)
+}
+
+// idsDuLot rend les identifiants des matchs d'un lot.
+func idsDuLot(work []buildWork) []string {
+	ids := make([]string, 0, len(work))
+	for _, w := range work {
+		ids = append(ids, w.matchID)
+	}
+	return ids
 }
 
 // noterHorsCatalogue compte un film refusé pour sa carte hors catalogue.

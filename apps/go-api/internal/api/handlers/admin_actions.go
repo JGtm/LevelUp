@@ -159,10 +159,10 @@ func (h *AdminActionsHandler) handleRunSyncCycle(ctx context.Context, _ *struct{
 		return &runSyncCycleOutput{
 			Status: http.StatusConflict,
 			Body: map[string]any{
-				"code":      actionBusyCode,
-				"message":   "Un cycle auto-sync forcé est déjà en cours.",
-				"retryable": false,
-				"details":   map[string]string{jobDetailKeyJobID: active.JobID},
+				jsonKeyCode:      actionBusyCode,
+				jsonKeyMessage:   "Un cycle auto-sync forcé est déjà en cours.",
+				jsonKeyRetryable: false,
+				"details":        map[string]string{jobDetailKeyJobID: active.JobID},
 			},
 		}, nil
 	}

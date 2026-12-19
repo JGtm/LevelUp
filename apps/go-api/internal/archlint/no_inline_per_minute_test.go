@@ -149,7 +149,7 @@ func TestCadenceParMinuteSansDivisionEnLigne(t *testing.T) {
 // TestCadenceParMinuteAllowlistJustifiee : chaque entrée porte une raison datée.
 func TestCadenceParMinuteAllowlistJustifiee(t *testing.T) {
 	for file, why := range perMinuteAllowlist {
-		if !strings.Contains(why, "2026-") {
+		if !dateISOValide.MatchString(why) {
 			t.Errorf("%s : entrée sans raison datée (%q)", file, why)
 		}
 	}

@@ -8,25 +8,22 @@ import (
 	"time"
 )
 
-// recalibrate.go — recalage, au démarrage, du point de départ des campagnes en cours sur l'axe radar
-// « Objectif » : leur départ a été mesuré avec une ancienne mesure de l'axe, que le suivi n'utilise plus.
+// recalibrate.go — le démarrage rend les campagnes en cours cohérentes avec la mesure courante des
+// dimensions : les caps d'une ancienne version (axes d'un radar abandonné) sont clos, et le départ des caps
+// sur une dimension est recalé quand la mesure a changé.
 
-// AxisObjective est l'axe radar « Objectif » : mesuré par match comme sur le radar de la vue Match (note
-// d'objectif du match, 0-100), et non par une colonne de match_participants.
-const AxisObjective = "objective"
+// MeasureRev est la révision de la mesure d'une dimension (échantillons par match de
+// SampleProvider.LoadAxisSamples). Contrat : toute modification de cette mesure (catalogue des mesures,
+// calcul de la position par match) change la constante dans le MÊME commit. Un joueur dont la révision
+// rangée (SyncMetaMeasureRev) diffère voit, au premier démarrage qui suit, les caps d'une ancienne version
+// clos et le départ de ses caps en cours recalé avec la mesure courante (Service.ApplyMeasureRev) : sans
+// quoi le départ et le suivi ne seraient plus comparables. La révision détecte un changement de valeur, pas
+// de logique : changer de mesure sans changer la constante ne recale rien.
+const MeasureRev = "dimensions-2026-12-14"
 
-// ObjectiveAxisRev est la révision de la mesure de l'axe radar « Objectif » (échantillons par match de
-// SampleProvider.LoadAxisSamples). Contrat : toute modification de cette mesure change la constante dans le
-// MÊME commit. Un joueur dont la révision rangée (SyncMetaObjectiveAxisRev) diffère voit, au premier
-// démarrage qui suit, le départ de ses campagnes en cours sur l'axe recalé avec la mesure courante
-// (Service.ApplyObjectiveAxisRev) : sans quoi le départ et le suivi ne seraient plus comparables. La
-// révision détecte un changement de valeur, pas de logique : changer de mesure sans changer la constante
-// ne recale rien.
-const ObjectiveAxisRev = "objective-2026-11-15"
-
-// SyncMetaObjectiveAxisRev est la clé de `sync_meta` qui porte, par joueur, la dernière valeur de
-// ObjectiveAxisRev dont le recalage a réussi.
-const SyncMetaObjectiveAxisRev = "campaign_objective_axis_rev"
+// SyncMetaMeasureRev est la clé de `sync_meta` qui porte, par joueur, la dernière valeur de MeasureRev dont
+// l'application a réussi.
+const SyncMetaMeasureRev = "campaign_measure_rev"
 
 // MeasureStart est le nouveau point de départ d'une campagne en cours (Repo.RestartMeasure).
 type MeasureStart struct {
@@ -43,64 +40,72 @@ type RevisionStore interface {
 	Store(ctx context.Context, rev string) error
 }
 
-// ApplyObjectiveAxisRev recale le départ des campagnes en cours du joueur sur l'axe Objectif quand la
-// révision rangée diffère de ObjectiveAxisRev, puis range la révision ; rend le nombre de campagnes
-// recalées. Une révision à jour ne touche à rien.
+// ApplyMeasureRev met les campagnes en cours du joueur d'accord avec la mesure courante quand la
+// révision rangée diffère de MeasureRev, puis range la révision ; rend le nombre de campagnes touchées
+// (closes ou recalées). Une révision à jour ne touche à rien.
 //
-// La révision n'est rangée qu'après le succès du recalage de TOUTES les campagnes : un échec laisse
-// l'ancienne valeur et le prochain démarrage retente (idempotent : les campagnes déjà recalées le sont
-// à l'identique, leur évaluation repart à vide).
-func (s *Service) ApplyObjectiveAxisRev(
+// La révision n'est rangée qu'après le succès de TOUTES les campagnes : un échec laisse l'ancienne valeur et
+// le prochain démarrage retente (idempotent : une campagne déjà close ne l'est plus à relire, une campagne
+// déjà recalée l'est à l'identique, son évaluation repart à vide).
+func (s *Service) ApplyMeasureRev(
 	ctx context.Context, store RevisionStore, userID, titleSlug string, now time.Time,
 ) (int, error) {
 	stored, err := store.Stored(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("campaign: lecture de la révision de l'axe Objectif: %w", err)
+		return 0, fmt.Errorf("campaign: lecture de la révision de mesure: %w", err)
 	}
-	if stored == ObjectiveAxisRev {
+	if stored == MeasureRev {
 		return 0, nil
 	}
-	n, err := s.recalibrateObjectiveStarts(ctx, userID, titleSlug, now)
+	n, err := s.alignOpenCampaigns(ctx, userID, titleSlug, now)
 	if err != nil {
 		return n, err
 	}
-	if err := store.Store(ctx, ObjectiveAxisRev); err != nil {
-		return n, fmt.Errorf("campaign: rangement de la révision de l'axe Objectif: %w", err)
+	if err := store.Store(ctx, MeasureRev); err != nil {
+		return n, fmt.Errorf("campaign: rangement de la révision de mesure: %w", err)
 	}
 	return n, nil
 }
 
-// recalibrateObjectiveStarts recale chaque campagne en cours (active ou paused) du joueur sur l'axe radar
-// Objectif ; les campagnes closes et celles des autres axes ne bougent pas. Un échec est journalisé et
-// n'arrête pas les autres campagnes ; l'erreur rendue les rassemble. Un titre sans statistiques
-// d'objectif (WithObjectiveMeasure(false)) n'a rien à recaler : ses campagnes ne sont pas réécrites.
-func (s *Service) recalibrateObjectiveStarts(
+// alignOpenCampaigns clôt (abandonne) chaque campagne en cours (active ou paused) d'une ancienne version et
+// recale le départ de chaque campagne en cours sur une dimension ; les campagnes closes ne bougent pas. Un
+// échec est journalisé et n'arrête pas les autres campagnes ; l'erreur rendue les rassemble.
+func (s *Service) alignOpenCampaigns(
 	ctx context.Context, userID, titleSlug string, now time.Time,
 ) (int, error) {
-	if s.objectiveUnmeasured {
-		slog.InfoContext(ctx, "campaign: titre sans statistiques d'objectif, campagnes de l'axe Objectif laissées telles quelles",
-			"user_id", userID, "title_slug", titleSlug)
-		return 0, nil
-	}
 	open, err := s.repo.ListOpen(ctx, userID, titleSlug)
 	if err != nil {
 		return 0, fmt.Errorf("campaign: liste des campagnes en cours: %w", err)
 	}
 	var errs []error
-	recalibrated := 0
+	touched := 0
 	for _, c := range open {
-		if c.AxisKind != AxisKindRadar || c.Axis != AxisObjective {
-			continue
+		var err error
+		if c.IsLegacy() {
+			err = s.retireLegacy(ctx, c, now)
+		} else {
+			err = s.recalibrateStart(ctx, c, now)
 		}
-		if err := s.recalibrateStart(ctx, c, now); err != nil {
-			slog.ErrorContext(ctx, "campaign: recalage du départ échoué",
+		if err != nil {
+			slog.ErrorContext(ctx, "campaign: mise en accord avec la mesure échouée",
 				"campaign_id", c.ID, "user_id", c.UserID, "title_slug", c.TitleSlug, "axis", c.Axis, "err", err)
 			errs = append(errs, fmt.Errorf("campagne %s: %w", c.ID, err))
 			continue
 		}
-		recalibrated++
+		touched++
 	}
-	return recalibrated, errors.Join(errs...)
+	return touched, errors.Join(errs...)
+}
+
+// retireLegacy abandonne un cap d'une ancienne version : son axe n'est plus une dimension du profil et sa
+// valeur de départ n'est pas sur l'échelle des dimensions. Il reste à l'historique, clos.
+func (s *Service) retireLegacy(ctx context.Context, c ImprovementCampaign, now time.Time) error {
+	if err := s.repo.UpdateStatus(ctx, c.ID, StatusAbandoned, &now); err != nil {
+		return fmt.Errorf("clôture: %w", err)
+	}
+	slog.InfoContext(ctx, "campaign: cap d'une ancienne version clos",
+		"campaign_id", c.ID, "user_id", c.UserID, "title_slug", c.TitleSlug, "axis", c.Axis, "axis_kind", c.AxisKind)
+	return nil
 }
 
 // recalibrateStart recalcule le départ de `c` sur la fenêtre de son démarrage (loadStartSamples, comme
@@ -113,7 +118,7 @@ func (s *Service) recalibrateStart(ctx context.Context, c ImprovementCampaign, n
 	if err != nil {
 		return fmt.Errorf("échantillons de départ: %w", err)
 	}
-	post, err := s.samples.LoadAxisSamples(ctx, c.UserID, c.TitleSlug, c.Axis, c.AxisKind, c.PlaylistGroup, c.StartedAt, now)
+	post, err := s.samples.LoadAxisSamples(ctx, c.UserID, c.TitleSlug, c.Axis, c.PlaylistGroup, c.StartedAt, now)
 	if err != nil {
 		return fmt.Errorf("échantillons depuis le départ: %w", err)
 	}
@@ -121,7 +126,7 @@ func (s *Service) recalibrateStart(ctx context.Context, c ImprovementCampaign, n
 	if err := s.repo.RestartMeasure(ctx, c.ID, start); err != nil {
 		return fmt.Errorf("écriture: %w", err)
 	}
-	slog.InfoContext(ctx, "campaign: départ recalé sur la mesure courante de l'axe",
+	slog.InfoContext(ctx, "campaign: départ recalé sur la mesure courante de la dimension",
 		"campaign_id", c.ID, "user_id", c.UserID, "title_slug", c.TitleSlug, "axis", c.Axis, "status", c.Status,
 		"old_snapshot_value", c.SnapshotValue, "old_snapshot_sample", c.SnapshotSample,
 		"snapshot_value", start.SnapshotValue, "snapshot_sample", start.SnapshotSample,

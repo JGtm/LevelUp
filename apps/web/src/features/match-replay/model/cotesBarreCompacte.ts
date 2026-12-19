@@ -1,0 +1,117 @@
+/**
+ * cotesBarreCompacte.ts — LES COTES DE LA BARRE DE LECTURE D'UNE LIGNE (`ui/ReplayTransportCompact.tsx`)
+ * et de sa frise (`ui/ReplayTimelineCompact.tsx`), en pixels. Les composants lisent ce tableau et
+ * n'écrivent aucun nombre.
+ *
+ * Elles viennent de la maquette de la rangée (classes `.tp`, `.play`, `.ibtn`, `.time`, `.scrub`, `.ticks`,
+ * `.rail`, `.dom`, `.knob`, `.vsep`) : la frise compte 30 px de haut, et ses quatre couches
+ * (repères, rail, bande de dominance, curseur) y ont chacune leur ligne — le centre du curseur
+ * tombe sur celui du rail.
+ *
+ * Toutes s'appliquent en `style` ou par une variable CSS (`friseVars`) : une classe Tailwind
+ * arbitraire ne naît que si elle est écrite en clair, une interpolation ne produit aucune règle.
+ */
+import { THUMB_PX } from './replayTimelineTracksLogic'
+
+export interface CotesBarreCompacte {
+  /** Hauteur de la barre, écart entre deux commandes, marge latérale du socle. */
+  barreHauteurPx: number
+  ecartPx: number
+  margeXPx: number
+  /** Le bouton de lecture, rond et plein. */
+  lecturePx: number
+  /** Une commande ordinaire : carré de `boutonPx`, rayon `boutonRayonPx`, sans bordure ni fond au repos (le fond ne vient qu'au survol). */
+  boutonPx: number
+  boutonRayonPx: number
+  /** Le séparateur vertical entre deux groupes : hauteur et marge de chaque côté. */
+  separateurHauteurPx: number
+  separateurMargePx: number
+  /** Le temps « instant / durée » : largeur minimale (la frise ne bouge pas quand un chiffre change) et marge. */
+  tempsLargeurMinPx: number
+  tempsMargePx: number
+  /** La frise : hauteur, marge de chaque côté, largeur minimale (sous elle, la barre passe sur deux lignes). */
+  friseHauteurPx: number
+  friseMargePx: number
+  friseLargeurMinPx: number
+  /** Sur deux lignes : hauteur de la ligne de la frise, seule en haut, et marge verticale de chaque commande de la seconde ligne. */
+  deuxLignesFriseHauteurPx: number
+  deuxLignesCommandeMargeYPx: number
+  /** La forme fine (Cinéma, en lecture) : hauteur de la barre, et échelle des commandes (la barre pleine, réduite). */
+  fineHauteurPx: number
+  fineEchelle: number
+  /** Combien de temps la barre garde sa forme pleine après le dernier geste (survol quitté, touche), en millisecondes. */
+  fineRetenuMs: number
+  /** Les repères d'éliminations, au-dessus du rail : bande, largeur et hauteur d'un repère. */
+  reperesBandePx: number
+  repereLargeurPx: number
+  repereHauteurPx: number
+  /** Le rail : distance au haut de la frise et épaisseur. */
+  railHautPx: number
+  railEpaisseurPx: number
+  /** La bande de dominance, dessous : distance au haut de la frise et épaisseur. */
+  dominanceHautPx: number
+  dominanceEpaisseurPx: number
+  /** Le curseur : diamètre visible, et halo autour. */
+  curseurPx: number
+  curseurHaloPx: number
+  /** Un repère de média sur la bande des repères : largeur d'une photo et largeur minimale d'un clip. */
+  mediaPhotoPx: number
+  mediaClipMinPx: number
+  /** Un repère de temps fort : le pictogramme (largeur, hauteur, tout en haut de la frise) et la zone cliquable qui l'entoure. */
+  tempsFortLargeurPx: number
+  tempsFortHauteurPx: number
+  tempsFortZoneLargeurPx: number
+  tempsFortZoneHauteurPx: number
+}
+
+export const COTES_BARRE_COMPACTE: CotesBarreCompacte = Object.freeze({
+  barreHauteurPx: 56,
+  ecartPx: 6,
+  margeXPx: 12,
+  lecturePx: 36,
+  boutonPx: 30,
+  boutonRayonPx: 8,
+  separateurHauteurPx: 20,
+  separateurMargePx: 4,
+  tempsLargeurMinPx: 84,
+  tempsMargePx: 4,
+  friseHauteurPx: 30,
+  friseMargePx: 10,
+  friseLargeurMinPx: 240,
+  deuxLignesFriseHauteurPx: 38,
+  deuxLignesCommandeMargeYPx: 1,
+  fineHauteurPx: 32,
+  fineEchelle: 0.8,
+  fineRetenuMs: 1500,
+  reperesBandePx: 9,
+  repereLargeurPx: 2,
+  repereHauteurPx: 8,
+  railHautPx: 13,
+  railEpaisseurPx: 4,
+  dominanceHautPx: 23,
+  dominanceEpaisseurPx: 3,
+  curseurPx: 12,
+  curseurHaloPx: 4,
+  mediaPhotoPx: 10,
+  mediaClipMinPx: 6,
+  tempsFortLargeurPx: 6,
+  tempsFortHauteurPx: 9,
+  tempsFortZoneLargeurPx: 14,
+  // Du haut de la frise au bas du rail (`railHautPx` + `railEpaisseurPx`) : la zone couvre le pictogramme et le rail dessous.
+  tempsFortZoneHauteurPx: 17,
+})
+
+/**
+ * Les variables CSS de la frise : les classes du champ (`[&::-webkit-slider-thumb]:h-[var(--bc-boite)]`)
+ * les lisent, ce qui évite d'y écrire un nombre. La boîte du curseur natif est la largeur que le
+ * navigateur lui réserve (`THUMB_PX`), celle que suppose la géométrie des repères ; le rond visible
+ * (`curseurPx`) est dessiné à part par la frise.
+ */
+export function friseVars(c: CotesBarreCompacte = COTES_BARRE_COMPACTE): Record<string, string> {
+  return {
+    '--bc-frise': `${c.friseHauteurPx}px`,
+    '--bc-boite': `${THUMB_PX}px`,
+    // Le curseur WebKit se pose en haut de la piste du champ : il se centre par une marge haute.
+    '--bc-haut': `${(c.friseHauteurPx - THUMB_PX) / 2}px`,
+  }
+}

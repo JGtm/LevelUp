@@ -3,6 +3,11 @@ import { useAssetDrawerStore } from '@/features/asset-drawer'
 import { useFeedbackDrawerStore } from '@/features/feedback-drawer'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
+/** Une page de l'administration est ouverte : marque son entrée dans le pied de chaque barre. */
+export function isAdminPath(pathname: string): boolean {
+  return pathname === '/admin' || pathname.startsWith('/admin/')
+}
+
 /** Raccourci annoncé dans le titre et `aria-keyshortcuts` du bouton de repliement. */
 export const SIDEBAR_SHORTCUT_LABEL = 'Ctrl+B'
 

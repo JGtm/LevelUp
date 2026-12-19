@@ -55,6 +55,7 @@ import type {
   ReplayTeamHold,
   ReplayTeamScore,
 } from '@/lib/api/types'
+import { lastIndexAtOrBefore } from '@/lib/indexSearch'
 
 // ---------------------------------------------------------------------------------------
 // Les types du calque, une fois comblés
@@ -224,14 +225,7 @@ export function scoreTimelineOf(doc: ReplayScoreDocument): ReplayScoreTimelineRe
  */
 export function scoreAtFrame(points: readonly ReplayScoreTick[], frame: number): number {
   if (points.length === 0 || frame < points[0].t) return 0
-  let lo = 0
-  let hi = points.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (points[mid].t <= frame) lo = mid
-    else hi = mid - 1
-  }
-  return points[lo].v
+  return points[lastIndexAtOrBefore(points, (p) => p.t, frame)].v
 }
 
 /**

@@ -1,58 +1,13 @@
 /**
  * Hooks React Query — PlayerProfile V1 (Ascension §4-§5).
  *
- * - usePlayerProfile : profil complet (stale 5min)
- * - useActiveCampaign : campagne active (stale 1min, invalide post mutation)
- * - useCampaignMutations : start/pause/resume/close/abandon
+ * - useCampaignMutations : pause/resume/close
+ * - useChangeFocus : démarrage d'un cap, qui remplace le cap ouvert (le serveur abandonne l'ancien)
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  campaignApi,
-  playerProfileApi,
-  type CampaignHistoryItem,
-  type ImprovementCampaign,
-  type PlayerProfile,
-  type StartCampaignBody,
-} from '@/lib/playerProfile'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { campaignApi, type StartCampaignBody } from '@/lib/playerProfile'
 import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
-
-// ─── Queries ───────────────────────────────────────────────────────────────
-
-export function usePlayerProfile(playerSlug: string | undefined, windowDays = 30) {
-  const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
-  const locale = useAppShellStore((s) => s.locale)
-  return useQuery<PlayerProfile>({
-    queryKey: queryKeys.playerProfile.profile(playerSlug ?? '', titleSlug, locale, windowDays),
-    queryFn: () => playerProfileApi.getProfile(playerSlug!, windowDays),
-    enabled: !!playerSlug,
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  })
-}
-
-export function useActiveCampaign(playerSlug: string | undefined) {
-  const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
-  return useQuery<ImprovementCampaign | null>({
-    queryKey: queryKeys.playerProfile.activeCampaign(playerSlug ?? '', titleSlug),
-    queryFn: () => campaignApi.getActive(playerSlug!),
-    enabled: !!playerSlug,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
-}
-
-/** Campagnes closes (historique Réalisations). */
-export function useCampaignHistory(playerSlug: string | undefined) {
-  const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
-  return useQuery<CampaignHistoryItem[]>({
-    queryKey: queryKeys.playerProfile.campaignHistory(playerSlug ?? '', titleSlug),
-    queryFn: async () => (await campaignApi.listEnded(playerSlug!)).campaigns ?? [],
-    enabled: !!playerSlug,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
-}
 
 // ─── Mutations ─────────────────────────────────────────────────────────────
 
@@ -61,14 +16,11 @@ export function useCampaignMutations(playerSlug: string | undefined) {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   const slug = playerSlug ?? ''
   const invalidate = () => {
-    qc.invalidateQueries({ queryKey: queryKeys.playerProfile.activeCampaign(slug, titleSlug) })
-    qc.invalidateQueries({ queryKey: queryKeys.playerProfile.campaignAll(slug) })
+    qc.invalidateQueries({ queryKey: queryKeys.ascensionProgressAll(slug, titleSlug) })
+    // Un cap clos ou abandonné entre au journal du parcours.
+    qc.invalidateQueries({ queryKey: queryKeys.ascensionJourneyAll(slug, titleSlug) })
   }
   return {
-    start: useMutation({
-      mutationFn: (body: StartCampaignBody) => campaignApi.start(slug, body),
-      onSuccess: invalidate,
-    }),
     pause: useMutation({
       mutationFn: (id: string) => campaignApi.pause(slug, id),
       onSuccess: invalidate,
@@ -81,9 +33,23 @@ export function useCampaignMutations(playerSlug: string | undefined) {
       mutationFn: (id: string) => campaignApi.close(slug, id),
       onSuccess: invalidate,
     }),
-    abandon: useMutation({
-      mutationFn: (id: string) => campaignApi.abandon(slug, id),
-      onSuccess: invalidate,
-    }),
   }
+}
+
+/**
+ * Changer de cap : un seul appel. Le serveur n'admet qu'un cap ouvert et abandonne (sans pénalité) celui qui
+ * est actif ou en pause en démarrant le nouveau ; si le démarrage échoue, l'ancien cap est intact.
+ */
+export function useChangeFocus(playerSlug: string | undefined) {
+  const qc = useQueryClient()
+  const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
+  const slug = playerSlug ?? ''
+  return useMutation({
+    mutationFn: (body: StartCampaignBody) => campaignApi.start(slug, body),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.ascensionProgressAll(slug, titleSlug) })
+      // Un cap clos ou abandonné entre au journal du parcours.
+    qc.invalidateQueries({ queryKey: queryKeys.ascensionJourneyAll(slug, titleSlug) })
+    },
+  })
 }

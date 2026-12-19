@@ -35,6 +35,36 @@ type SquadFormesBlock struct {
 	Squad    []SessionUsageSquadPlayer `json:"squad,omitempty"`
 	// Matches : les matchs À OBJECTIF du scope, dans l'ordre chronologique de la page.
 	Matches []SquadFormesMatch `json:"matches,omitempty"`
+	// ObjectiveKills : par joueur du bloc, ses éliminations liées à l'objectif (cumul, matchs à objectif mesurés,
+	// moyenne par match à objectif). Une entrée par joueur qui a une feuille d'objectif sur le scope ; absent
+	// quand aucun match du scope n'a ses éliminations mesurées.
+	ObjectiveKills []SquadFormesObjectiveKills `json:"objective_kills,omitempty"`
+}
+
+// SquadFormesObjectiveKills — les éliminations liées à l'objectif d'UN joueur sur le scope du bloc : le MÊME
+// cumul que les Séries temporelles (ObjectiveAggregate) et la MÊME grandeur par match à objectif
+// (ObjectiveMatchKills), lus ici dans les feuilles d'objectif du scope.
+type SquadFormesObjectiveKills struct {
+	XUID string `json:"xuid"`
+	// Totals : le cumul d'objectif du joueur sur les matchs à objectif du scope.
+	Totals ObjectiveAggregate `json:"totals"`
+	// MeasuredMatches : ses matchs à objectif dont les éliminations sont mesurées (modes drapeau, zones,
+	// crâne) ; Kills : leur somme ; PerMatch : Kills / MeasuredMatches, arrondi à deux décimales, absent sans match mesuré.
+	MeasuredMatches int      `json:"measured_matches"`
+	Kills           int      `json:"kills"`
+	PerMatch        *float64 `json:"per_match,omitempty"`
+	// Matches : ses éliminations match par match, dans l'ordre du scope, les matchs mesurés seulement.
+	Matches []SquadFormesObjectiveKillsMatch `json:"matches"`
+}
+
+// SquadFormesObjectiveKillsMatch — les éliminations d'un joueur sur un match à objectif mesuré.
+type SquadFormesObjectiveKillsMatch struct {
+	MatchID string `json:"match_id"`
+	Kills   int    `json:"kills"`
+	// StartTime et ModeLabel : de quoi placer le match sur l'axe de la carte sans passer par `matches` du bloc
+	// (qui ne publie pas un match à objectif dont toutes les valeurs sont nulles).
+	StartTime string `json:"start_time,omitempty"`
+	ModeLabel string `json:"mode_label,omitempty"`
 }
 
 // SquadFormesMatch — un match à objectif du scope : son identité d'affichage, son camp, sa

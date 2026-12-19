@@ -8,9 +8,10 @@
  * rampe (valeur basse, ou négative sur une lecture signée) en bas.
  */
 import type { EchelleTactique, TacticalRaster } from '@/lib/api/types'
+import { gameUnitsToMeters } from '@/lib/formatters/distance'
 import type { Locale } from '@/lib/i18n/locale'
 
-import type { QuarterTurns } from '@/lib/replay/orientation'
+import { cssRotation, type QuarterTurns } from '@/lib/replay/orientation'
 
 import { LEGENDE_MARGE_PX, type CarteEffective } from './cockpit.logic'
 import type { TacticalText } from './i18n'
@@ -37,6 +38,11 @@ const ARRETS_DE_LEGENDE = 9
  * ou les portées du radar, les matchs sans portée et les morts écartées ; les zones servies hors du
  * cadre du fond (`peintes` = celles posées sur le fond).
  */
+/** Le pas de la grille servi en unités du jeu, écrit en mètres au dixième (0,5 unité → 1,5 m). */
+function pasEnMetres(pasUnites: number): number {
+  return Math.round(gameUnitsToMeters(pasUnites) * 10) / 10
+}
+
 export function infoDuPlan(
   t: TacticalText,
   locale: Locale,
@@ -45,7 +51,7 @@ export function infoDuPlan(
   peintes: number,
 ): string {
   const source = lectureDeRejeu(question) ? t.planInfoSourceReplay : t.planInfoSourceJournal
-  const parts = [t.planInfo(lecture.matchs_retenus, source, lecture.pas_m, TACTICAL_CELL_FLOOR)]
+  const parts = [t.planInfo(lecture.matchs_retenus, source, pasEnMetres(lecture.pas_m), TACTICAL_CELL_FLOOR)]
   if (question === 'gagne') {
     parts.push(t.planInfoGagne(lecture.matchs_victoire, lecture.matchs_defaite, TACTICAL_CELL_FLOOR))
   }
@@ -111,7 +117,7 @@ export interface CadrageDuFond {
   top: string
   width: string
   height: string
-  /** `rotate(<turns x 90>deg)` autour du centre de l'image : absent à 0 quart de tour. */
+  /** La rotation CSS de `cssRotation` (`lib/replay/orientation`) autour du centre de l'image : absent à 0 quart de tour. */
   transform?: string
 }
 
@@ -148,7 +154,7 @@ export function cadrageDuFond(scene: FenetreDuPlan, fenetre: FenetreDuPlan, turn
     top: pct(top + height / 2 - h0 / 2),
     width: pct(w0),
     height: pct(h0),
-    transform: `rotate(${turns * 90}deg)`,
+    transform: cssRotation(turns),
   }
 }
 

@@ -76,3 +76,64 @@ func TestProvider_SwapWaitBudget_FailFast_integration(t *testing.T) {
 		t.Fatal("Get après retour RO: db nil")
 	}
 }
+
+// TestProvider_SwapWaitBudget_CompteParRequete_integration : le budget se compte par REQUÊTE (un contexte
+// posé par un seul WithSwapWaitBudget), pas par lecture. Une page qui enchaîne des lectures pendant un
+// swap long n'attend pas le budget à chaque lecture : la première expire au budget, les suivantes
+// échouent aussitôt. Une AUTRE requête (autre contexte) reçoit son propre budget entier.
+func TestProvider_SwapWaitBudget_CompteParRequete_integration(t *testing.T) {
+	path := setupSharedDB(t)
+	p, err := sharedprovider.New(path)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	defer func() { _ = p.Close() }()
+	sharedprovider.SetReadyTimeoutForTest(p, 5*time.Second)
+
+	w, err := p.AcquireWriter(context.Background())
+	if err != nil {
+		t.Fatalf("AcquireWriter: %v", err)
+	}
+	defer w.Release()
+
+	const budget = 300 * time.Millisecond
+	requete := sharedprovider.WithSwapWaitBudget(context.Background(), budget)
+
+	debut := time.Now()
+	if _, _, err := p.Get(requete); !errors.Is(err, sharedprovider.ErrSwapTimeout) {
+		t.Fatalf("première lecture = %v, attendu ErrSwapTimeout", err)
+	}
+	if attente := time.Since(debut); attente < budget-50*time.Millisecond {
+		t.Fatalf("première lecture revenue après %v, avant la fin du budget %v", attente, budget)
+	}
+
+	for i := 2; i <= 5; i++ {
+		debut = time.Now()
+		if _, _, err := p.Get(requete); !errors.Is(err, sharedprovider.ErrSwapTimeout) {
+			t.Fatalf("lecture %d = %v, attendu ErrSwapTimeout", i, err)
+		}
+		if attente := time.Since(debut); attente > 100*time.Millisecond {
+			t.Fatalf("lecture %d a attendu %v : le budget de la requête est déjà épuisé, attendu un échec immédiat", i, attente)
+		}
+	}
+
+	// Une autre requête a son propre budget entier.
+	debut = time.Now()
+	autre := sharedprovider.WithSwapWaitBudget(context.Background(), budget)
+	if _, _, err := p.Get(autre); !errors.Is(err, sharedprovider.ErrSwapTimeout) {
+		t.Fatalf("autre requête = %v, attendu ErrSwapTimeout", err)
+	}
+	if attente := time.Since(debut); attente < budget-50*time.Millisecond {
+		t.Fatalf("autre requête revenue après %v : elle doit avoir son budget entier (%v)", attente, budget)
+	}
+
+	// Un second WithSwapWaitBudget sur le contexte d'une requête ne rend jamais du budget.
+	debut = time.Now()
+	reposee := sharedprovider.WithSwapWaitBudget(requete, 10*budget)
+	if _, _, err := p.Get(reposee); !errors.Is(err, sharedprovider.ErrSwapTimeout) {
+		t.Fatalf("contexte reposé = %v, attendu ErrSwapTimeout", err)
+	}
+	if attente := time.Since(debut); attente > 100*time.Millisecond {
+		t.Fatalf("contexte reposé : attente de %v, le budget de la requête ne se rend pas", attente)
+	}
+}

@@ -1,0 +1,514 @@
+# Onglet Progresser de la section Ascension : cap du moment, objectifs en cours, suggestions du coach,
+# arc en cours. Format ICU MessageFormat. Régénérer via :
+#   node apps/web/scripts/build_i18n_manifests.mjs
+
+# ─── États de la page ────────────────────────────────────────────────────────
+
+[ascension_progresser.state.loading]
+fr = "Chargement…"
+en = "Loading…"
+
+[ascension_progresser.state.error_title]
+fr = "La progression n'a pas pu être chargée"
+en = "Progress could not be loaded"
+
+[ascension_progresser.state.error_description]
+fr = "Réessayer dans quelques instants."
+en = "Try again in a few moments."
+
+[ascension_progresser.state.no_player]
+fr = "Aucun joueur sélectionné."
+en = "No player selected."
+
+# ─── Cap du moment ───────────────────────────────────────────────────────────
+
+[ascension_progresser.focus.title]
+fr = "Cap du moment"
+en = "Current focus"
+
+[ascension_progresser.focus.info]
+fr = "Une seule dimension travaillée à la fois, choisi par le joueur parmi les points à travailler du profil ; il se clôt à tout moment."
+en = "One dimension worked on at a time, chosen by the player among the profile's points to work on; it can be closed at any time."
+
+[ascension_progresser.focus.axis]
+fr = "Dimension"
+en = "Dimension"
+
+[ascension_progresser.focus.start]
+fr = "Au départ ({date})"
+en = "At the start ({date})"
+
+[ascension_progresser.focus.current]
+fr = "Aujourd'hui"
+en = "Today"
+
+[ascension_progresser.focus.target]
+fr = "Cible"
+en = "Target"
+
+[ascension_progresser.focus.not_measured]
+fr = "Pas de mesure"
+en = "No reading"
+
+[ascension_progresser.focus.close]
+fr = "Clore"
+en = "Close"
+
+[ascension_progresser.focus.close_title]
+fr = "Clore le cap du moment ?"
+en = "Close the current focus?"
+
+[ascension_progresser.focus.close_description]
+fr = "Le cap clos apparaît dans le journal du Parcours, avec son résultat."
+en = "The closed focus appears in the Journey log, with its result."
+
+[ascension_progresser.focus.close_confirm]
+fr = "Clore"
+en = "Close"
+
+[ascension_progresser.focus.close_cancel]
+fr = "Annuler"
+en = "Cancel"
+
+[ascension_progresser.focus.close_error]
+fr = "Le cap n'a pas pu être clos."
+en = "The focus could not be closed."
+
+[ascension_progresser.focus.target_none]
+fr = "Aucun objectif du coach accepté sur cette dimension."
+en = "No accepted coach objective on this dimension."
+
+[ascension_progresser.focus.target_progress]
+fr = "{value} sur {target}"
+en = "{value} of {target}"
+
+[ascension_progresser.focus.empty_title]
+fr = "Aucun cap en cours"
+en = "No focus in progress"
+
+[ascension_progresser.focus.empty_description]
+fr = "Choisir une dimension du profil à travailler."
+en = "Pick a profile dimension to work on."
+
+[ascension_progresser.focus.curve_empty_title]
+fr = "Courbe non disponible"
+en = "Curve unavailable"
+
+[ascension_progresser.focus.curve_empty_description]
+fr = "La série lissée apparaît après quelques matchs joués sur la dimension."
+en = "The smoothed series appears after a few matches played on the dimension."
+
+[ascension_progresser.focus.legend_series]
+fr = "Série lissée"
+en = "Smoothed series"
+
+[ascension_progresser.focus.legend_start]
+fr = "Niveau de départ"
+en = "Starting level"
+
+[ascension_progresser.focus.point]
+fr = "Point {n}"
+en = "Point {n}"
+
+# ─── Objectifs en cours ──────────────────────────────────────────────────────
+
+[ascension_progresser.objectives.title]
+fr = "Objectifs en cours"
+en = "Running objectives"
+
+[ascension_progresser.objectives.info]
+fr = "Un objectif est une mesure chiffrée avec une échéance. Il vient du coach, d'un arc ou du joueur."
+en = "An objective is a measured figure with a deadline. It comes from the coach, an arc or the player."
+
+[ascension_progresser.objectives.new]
+fr = "Nouvel objectif"
+en = "New objective"
+
+[ascension_progresser.objectives.empty_title]
+fr = "Aucun objectif en cours"
+en = "No running objective"
+
+[ascension_progresser.objectives.empty_description]
+fr = "Accepter une suggestion du coach en crée un."
+en = "Accepting a coach suggestion creates one."
+
+[ascension_progresser.objectives.source_coach]
+fr = "Coach"
+en = "Coach"
+
+[ascension_progresser.objectives.source_arc]
+fr = "Arc"
+en = "Arc"
+
+[ascension_progresser.objectives.source_pilot]
+fr = "Pilote"
+en = "Pilot"
+
+[ascension_progresser.objectives.source_user]
+fr = "Libre"
+en = "Free"
+
+[ascension_progresser.objectives.meta]
+fr = "{source} · {tier}{scored, select, true {, +{points} points} other {}}"
+en = "{source} · {tier}{scored, select, true {, +{points} points} other {}}"
+
+[ascension_progresser.objectives.expires_in]
+fr = "{n, plural, =0 {expire aujourd'hui} =1 {expire dans 1 jour} other {expire dans # jours}}"
+en = "{n, plural, =0 {expires today} =1 {expires in 1 day} other {expires in # days}}"
+
+[ascension_progresser.objectives.expired]
+fr = "échéance dépassée"
+en = "deadline passed"
+
+[ascension_progresser.objectives.progress]
+fr = "{value} sur {target}"
+en = "{value} of {target}"
+
+# Cible « au plus » (moins est mieux) : la valeur doit passer sous la cible.
+[ascension_progresser.objectives.progress_at_most]
+fr = "{value}, sous {target}"
+en = "{value}, under {target}"
+
+[ascension_progresser.objectives.abandon]
+fr = "Abandonner"
+en = "Abandon"
+
+[ascension_progresser.objectives.abandon_title]
+fr = "Abandonner cet objectif ?"
+en = "Abandon this objective?"
+
+[ascension_progresser.objectives.abandon_description]
+fr = "L'objectif sort de la liste ; ses points ne sont pas crédités."
+en = "The objective leaves the list; its points are not credited."
+
+[ascension_progresser.objectives.abandon_confirm]
+fr = "Abandonner"
+en = "Abandon"
+
+[ascension_progresser.objectives.cancel]
+fr = "Annuler"
+en = "Cancel"
+
+[ascension_progresser.objectives.pace_aria]
+fr = "Rythme"
+en = "Pace"
+
+# ─── Suggestions du coach ────────────────────────────────────────────────────
+
+[ascension_progresser.suggestions.title]
+fr = "Suggestions du coach"
+en = "Coach suggestions"
+
+[ascension_progresser.suggestions.info]
+fr = "Chaque suggestion cite la mesure du profil qui la motive. Accepter crée l'objectif ; ignorer la retire."
+en = "Each suggestion cites the profile measure behind it. Accepting creates the objective; ignoring removes it."
+
+[ascension_progresser.suggestions.empty_title]
+fr = "Aucune suggestion"
+en = "No suggestion"
+
+[ascension_progresser.suggestions.empty_description]
+fr = "Une suggestion apparaît après une synchronisation dès qu'un levier de la note a une cible atteignable."
+en = "A suggestion appears after a sync as soon as a rating lever has a reachable target."
+
+[ascension_progresser.suggestions.why]
+fr = "Pourquoi"
+en = "Why"
+
+[ascension_progresser.suggestions.measure]
+fr = "Mesure et portée"
+en = "Measure and reach"
+
+[ascension_progresser.suggestions.reach]
+fr = "atteinte {hits, plural, =1 {1 fois} other {# fois}} sur {of}"
+en = "reached {hits, plural, =1 {1 time} other {# times}} out of {of}"
+
+[ascension_progresser.suggestions.meta]
+fr = "{tier}, +{points} points"
+en = "{tier}, +{points} points"
+
+[ascension_progresser.suggestions.accept]
+fr = "Accepter"
+en = "Accept"
+
+[ascension_progresser.suggestions.accepting]
+fr = "Acceptation…"
+en = "Accepting…"
+
+[ascension_progresser.suggestions.ignore]
+fr = "Ignorer"
+en = "Ignore"
+
+[ascension_progresser.suggestions.ignoring]
+fr = "Retrait…"
+en = "Removing…"
+
+[ascension_progresser.suggestions.accepted]
+fr = "Objectif créé."
+en = "Objective created."
+
+[ascension_progresser.suggestions.accept_error]
+fr = "La suggestion n'a pas pu être acceptée."
+en = "The suggestion could not be accepted."
+
+[ascension_progresser.suggestions.ignored]
+fr = "Suggestion retirée."
+en = "Suggestion removed."
+
+[ascension_progresser.suggestions.ignore_error]
+fr = "La suggestion n'a pas pu être retirée."
+en = "The suggestion could not be removed."
+
+# ─── Arc en cours ────────────────────────────────────────────────────────────
+
+[ascension_progresser.arc.title]
+fr = "Arc en cours"
+en = "Running arc"
+
+[ascension_progresser.arc.info]
+fr = "Un arc enchaîne des objectifs dans l'ordre. L'étape en cours est la seule à progresser ; une étape manquée reste visible."
+en = "An arc chains objectives in order. Only the current step progresses; a missed step stays visible."
+
+[ascension_progresser.arc.step_of]
+fr = "Étape {n} sur {total}"
+en = "Step {n} of {total}"
+
+[ascension_progresser.arc.empty_title]
+fr = "Aucun arc en cours"
+en = "No running arc"
+
+[ascension_progresser.arc.empty_description]
+fr = "Les étapes apparaissent ici quand un arc démarre."
+en = "The steps appear here once an arc starts."
+
+[ascension_progresser.arc.status_done]
+fr = "Terminée"
+en = "Done"
+
+[ascension_progresser.arc.status_current]
+fr = "En cours"
+en = "Current"
+
+[ascension_progresser.arc.status_upcoming]
+fr = "À venir"
+en = "Upcoming"
+
+[ascension_progresser.arc.status_missed]
+fr = "Manquée"
+en = "Missed"
+
+[ascension_progresser.arc.progress]
+fr = "{percent} %"
+en = "{percent}%"
+
+# ─── Changer de cap, mode pilote, choix et création d'un arc ─────────────────
+
+[ascension_progresser.focus.change]
+fr = "Changer de cap"
+en = "Change focus"
+
+[ascension_progresser.focus.choose]
+fr = "Choisir un cap"
+en = "Choose a focus"
+
+[ascension_progresser.focus.change_axis]
+fr = "Dimension"
+en = "Dimension"
+
+[ascension_progresser.focus.change_playlist]
+fr = "Périmètre des matchs"
+en = "Match scope"
+
+[ascension_progresser.focus.change_confirm]
+fr = "Démarrer"
+en = "Start"
+
+[ascension_progresser.focus.change_cancel]
+fr = "Annuler"
+en = "Cancel"
+
+[ascension_progresser.focus.change_error]
+fr = "Le cap n'a pas pu être changé"
+en = "The focus could not be changed"
+
+[ascension_progresser.focus.change_loading]
+fr = "Lecture des dimensions du profil…"
+en = "Reading the profile dimensions…"
+
+[ascension_progresser.focus.change_unavailable]
+fr = "Le profil n'a pas pu être lu : le cap ne peut pas être choisi pour l'instant."
+en = "The profile could not be read: a focus cannot be chosen right now."
+
+[ascension_progresser.focus.change_none]
+fr = "Aucune dimension du profil n'est encore mesurée. Joue quelques matchs, puis choisis un cap."
+en = "No profile dimension is measured yet. Play a few matches, then choose a focus."
+
+[ascension_progresser.focus.change_no_measure]
+fr = "Cette dimension ne peut pas servir de cap sur cette sélection : elle n'a pas encore de matchs comparés. Choisis une autre dimension ou une autre sélection."
+en = "This dimension cannot be a focus on this selection: it has no compared matches yet. Pick another dimension or another selection."
+
+[ascension_progresser.focus.change_busy]
+fr = "Une synchronisation est en cours : réessaie dans quelques secondes."
+en = "A sync is in progress: try again in a few seconds."
+
+[ascension_progresser.objectives.pilot]
+fr = "Mode pilote"
+en = "Pilot mode"
+
+[ascension_progresser.objectives.pilot_info]
+fr = "Le coach attribue les objectifs sans validation de ta part, dans la limite de plafonds quotidiens, hebdomadaires et mensuels."
+en = "The coach assigns objectives without your approval, within daily, weekly and monthly caps."
+
+[ascension_progresser.objectives.pilot_error]
+fr = "Le mode pilote n'a pas pu être changé"
+en = "Pilot mode could not be changed"
+
+[ascension_progresser.objectives.pilot_nothing]
+fr = "Aucun objectif attribué : un objectif piloté quotidien et un objectif piloté hebdomadaire sont déjà en cours."
+en = "No objective assigned: a daily piloted objective and a weekly piloted objective are already in progress."
+
+[ascension_progresser.objectives.pilot_off_title]
+fr = "Désactiver le mode pilote ?"
+en = "Turn off pilot mode?"
+
+[ascension_progresser.objectives.pilot_off_description]
+fr = "Les objectifs attribués par le mode pilote sont archivés."
+en = "The objectives assigned by pilot mode are archived."
+
+[ascension_progresser.objectives.pilot_off_confirm]
+fr = "Désactiver"
+en = "Turn off"
+
+[ascension_progresser.objectives.pilot_off_cancel]
+fr = "Annuler"
+en = "Cancel"
+
+[ascension_progresser.arc.choose]
+fr = "Choisir un arc"
+en = "Choose an arc"
+
+[ascension_progresser.arc.create]
+fr = "Créer un arc"
+en = "Create an arc"
+
+[ascension_progresser.arc.preset_title]
+fr = "Arcs prédéfinis"
+en = "Preset arcs"
+
+[ascension_progresser.arc.preset_steps]
+fr = "{n, plural, =1 {1 objectif} other {# objectifs}}"
+en = "{n, plural, =1 {1 objective} other {# objectives}}"
+
+[ascension_progresser.arc.preset_empty]
+fr = "Aucun arc prédéfini pour ce titre."
+en = "No preset arc for this title."
+
+[ascension_progresser.arc.preset_loading]
+fr = "Chargement…"
+en = "Loading…"
+
+[ascension_progresser.arc.preset_error]
+fr = "Les arcs prédéfinis n'ont pas pu être chargés"
+en = "Preset arcs could not be loaded"
+
+[ascension_progresser.arc.adopt]
+fr = "Adopter"
+en = "Adopt"
+
+[ascension_progresser.arc.adopt_refused]
+fr = "L'arc ne peut pas être adopté : une de ses étapes n'est pas réalisable avec les résultats actuels."
+en = "The arc cannot be adopted: one of its steps is not achievable with the current results."
+
+[ascension_progresser.arc.adopt_error]
+fr = "L'arc n'a pas pu être adopté"
+en = "The arc could not be adopted"
+
+[ascension_progresser.arc.create_title]
+fr = "Nouvel arc"
+en = "New arc"
+
+[ascension_progresser.arc.field_title]
+fr = "Titre"
+en = "Title"
+
+[ascension_progresser.arc.field_description]
+fr = "Description (optionnelle)"
+en = "Description (optional)"
+
+[ascension_progresser.arc.create_confirm]
+fr = "Créer l'arc"
+en = "Create arc"
+
+[ascension_progresser.arc.create_error]
+fr = "L'arc n'a pas pu être créé"
+en = "The arc could not be created"
+
+[ascension_progresser.arc.free_title]
+fr = "Arc sans étape"
+en = "Arc with no step"
+
+[ascension_progresser.arc.free_description]
+fr = "Cet arc n'a encore aucune étape. Ajoutez-lui un objectif, ou abandonnez-le pour en choisir ou en créer un autre."
+en = "This arc has no step yet. Add an objective to it, or abandon it to choose or create another one."
+
+[ascension_progresser.arc.add_objective]
+fr = "Ajouter un objectif à l'arc"
+en = "Add an objective to the arc"
+
+[ascension_progresser.arc.abandon]
+fr = "Abandonner l'arc"
+en = "Abandon the arc"
+
+[ascension_progresser.arc.abandon_title]
+fr = "Abandonner cet arc ?"
+en = "Abandon this arc?"
+
+[ascension_progresser.arc.abandon_description]
+fr = "L'arc est supprimé et ses objectifs en cours sont abandonnés, sans points. Les étapes déjà réussies restent au journal."
+en = "The arc is deleted and its running objectives are abandoned, with no points. Steps already completed stay in the journal."
+
+[ascension_progresser.arc.abandon_description_choice]
+fr = "L'arc est supprimé. Que deviennent ses objectifs en cours ? Les étapes déjà réussies restent au journal."
+en = "The arc is deleted. What happens to its running objectives? Steps already completed stay in the journal."
+
+[ascension_progresser.arc.abandon_objectives]
+fr = "Abandonner les objectifs de l'arc, sans points"
+en = "Abandon the arc's objectives, with no points"
+
+[ascension_progresser.arc.abandon_keep]
+fr = "Garder les objectifs : ils redeviennent libres"
+en = "Keep the objectives: they become standalone"
+
+[ascension_progresser.arc.abandon_confirm]
+fr = "Abandonner"
+en = "Abandon"
+
+[ascension_progresser.arc.abandon_error]
+fr = "L'arc n'a pas pu être abandonné"
+en = "The arc could not be abandoned"
+
+[ascension_progresser.arc.cancel]
+fr = "Annuler"
+en = "Cancel"
+
+# ─── Pause et reprise du cap ──────────────────────────────────────────────────
+
+[ascension_progresser.focus.pause]
+fr = "Mettre en pause"
+en = "Pause"
+
+[ascension_progresser.focus.resume]
+fr = "Reprendre"
+en = "Resume"
+
+[ascension_progresser.focus.paused]
+fr = "En pause"
+en = "Paused"
+
+[ascension_progresser.focus.pause_error]
+fr = "Le cap n'a pas pu être mis en pause."
+en = "The focus could not be paused."
+
+[ascension_progresser.focus.resume_error]
+fr = "Le cap n'a pas pu être repris."
+en = "The focus could not be resumed."

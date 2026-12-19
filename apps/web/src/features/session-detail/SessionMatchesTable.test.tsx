@@ -46,6 +46,12 @@ function makeRow(): SessionDetailMatchRow {
 }
 
 describe('toExplorerRow — adapter session → Explorer', () => {
+  it('la colonne Durée lit la durée de JEU du match, pas le temps joué du joueur (cadences)', () => {
+    const r = toExplorerRow({ ...makeRow(), duration_seconds: 445, gameplay_duration_seconds: 464 }, false)
+    expect(r.duration_seconds).toBe(464)
+    expect(toExplorerRow({ ...makeRow(), duration_seconds: 445, gameplay_duration_seconds: undefined }, false).duration_seconds).toBeNull()
+  })
+
   it('mappe les champs clés (escouade, map/mode/playlist, MMR, rating)', () => {
     const r = toExplorerRow(makeRow(), true)
     expect(r.match_id).toBe('m1')
@@ -88,6 +94,12 @@ describe('toExplorerRow — adapter session → Explorer', () => {
     expect(r.personal_score).toBeNull()
   })
 
+  it('vignette de la carte : map_thumb_url recopié, absent reste absent', () => {
+    const url = '/api/v1/assets/maps/halo_infinite/m/thumb'
+    expect(toExplorerRow({ ...makeRow(), map_thumb_url: url }, false).map_thumb_url).toBe(url)
+    expect(toExplorerRow(makeRow(), false).map_thumb_url).toBeUndefined()
+  })
+
   it('placement (placement_done/total) mappé', () => {
     const r = toExplorerRow({ ...makeRow(), placement_done: 3, placement_total: 5 }, false)
     expect(r.placement_done).toBe(3)
@@ -107,19 +119,62 @@ describe('toExplorerRow — adapter session → Explorer', () => {
   })
 })
 
+describe('toExplorerRow — place au tableau des scores', () => {
+  it('reprend la place et la taille du lobby de la ligne de session, sans titre de fin de match', () => {
+    const r = toExplorerRow({ ...makeRow(), placement: 2, lobby_size: 8 }, false)
+    expect(r.lobby_rank).toBe(2)
+    expect(r.lobby_size).toBe(8)
+    expect(r.final_role).toBeUndefined()
+  })
+
+  it('une ligne sans place n’en invente pas', () => {
+    const r = toExplorerRow(makeRow(), false)
+    expect(r.lobby_rank).toBeNull()
+    expect(r.lobby_size).toBeNull()
+  })
+})
+
+describe('SessionMatchesTable — colonne Placement', () => {
+  it('affiche « 2/8 » quand la ligne de session porte une place', () => {
+    renderWithProviders(<SessionMatchesTable matches={[{ ...makeRow(), placement: 2, lobby_size: 8 }]} playerSlug="me" />)
+    expect(screen.getByTestId('place-cell-rank').textContent).toBe('2/8')
+  })
+
+  it('masque la colonne quand aucune ligne de session n’a de place', () => {
+    renderWithProviders(<SessionMatchesTable matches={[makeRow()]} playerSlug="me" />)
+    expect(screen.queryByRole('columnheader', { name: 'Placement' })).toBeNull()
+  })
+})
+
 describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () => {
-  it('rend le tableau Explorer + pastille Escouade + carte mappée', () => {
+  it('rend le tableau Explorer + symbole Escouade + carte mappée', () => {
     renderWithProviders(
       <SessionMatchesTable matches={[makeRow()]} playerSlug="me" variant="full" withFriends />,
     )
     expect(screen.getByTestId('explorer-matches-table')).toBeInTheDocument()
-    expect(screen.getByText('Escouade')).toBeInTheDocument() // colonne Solo/Escouade
+    expect(screen.getByRole('img', { name: 'Escouade' })).toBeInTheDocument() // colonne Solo/Escouade
     expect(screen.getByText('Tir réel')).toBeInTheDocument() // map_name → map_ui
   })
 
-  it('solo → pastille Solo', () => {
+  it('colonne Carte : vignette décorative en fond de cellule quand la ligne en porte une, rien sinon', () => {
+    const avec = renderWithProviders(
+      <SessionMatchesTable matches={[{ ...makeRow(), map_thumb_url: '/thumb/m1' }]} playerSlug="me" variant="full" />,
+    )
+    const img = avec.container.querySelector('td img[src="/thumb/m1"]') as HTMLImageElement
+    expect(img).not.toBeNull()
+    expect(img).toHaveAttribute('alt', '')
+    expect(img.closest('td')).toHaveClass('relative')
+    expect(img.closest('td')).toHaveTextContent('Tir réel')
+    avec.unmount()
+
+    const sans = renderWithProviders(<SessionMatchesTable matches={[makeRow()]} playerSlug="me" variant="full" />)
+    expect(sans.container.querySelector('td img[src*="/thumb"]')).toBeNull()
+    expect(screen.getByText('Tir réel')).toBeInTheDocument()
+  })
+
+  it('solo → symbole Solo', () => {
     renderWithProviders(<SessionMatchesTable matches={[makeRow()]} playerSlug="me" />)
-    expect(screen.getByText('Solo')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Solo' })).toBeInTheDocument()
   })
 
   it('liste vide → pas de tableau (état vide Explorer)', () => {
@@ -127,19 +182,27 @@ describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () =
     expect(screen.queryByTestId('explorer-matches-table')).not.toBeInTheDocument()
   })
 
-  it('variant="compact" (drawer 50%) → set de colonnes réduit', () => {
+  it('variant="compact" (drawer 50%) → mêmes colonnes qu\'en pleine page', () => {
     renderWithProviders(
       <SessionMatchesTable matches={[makeRow()]} playerSlug="me" variant="compact" withFriends />,
     )
     expect(screen.getByTestId('explorer-matches-table')).toBeInTheDocument()
-    // Colonnes GARDÉES : Mode + Rang (palier) + Δ rang (injectée) restent visibles.
+    // Colonnes qui étaient retirées en compact et restent affichées : Solo/Escouade, carte, playlist.
+    expect(screen.getByRole('img', { name: 'Escouade' })).toBeInTheDocument() // is_with_friends
+    expect(screen.getByText('Tir réel')).toBeInTheDocument() // map_ui
+    expect(screen.getByText('Ranked Arena')).toBeInTheDocument() // playlist_label
+    // Mode, palier et Δ rang : toujours là.
     expect(screen.getByText('Oddball')).toBeInTheDocument() // mode_ui
     expect(screen.getByText('Or III')).toBeInTheDocument() // skill_tier_label = palier (comme l'Explorer)
     expect(screen.getByText('+25')).toBeInTheDocument() // Δ rang injecté (CSR entier signé)
-    // Colonnes MASQUÉES en compact : Solo/Escouade, carte, playlist.
-    expect(screen.queryByText('Escouade')).not.toBeInTheDocument() // is_with_friends masqué
-    expect(screen.queryByText('Tir réel')).not.toBeInTheDocument() // map_ui masqué
-    expect(screen.queryByText('Ranked Arena')).not.toBeInTheDocument() // playlist_label masqué
+  })
+
+  it('variant="compact" : l\'enveloppe du tableau défile sur le côté', () => {
+    renderWithProviders(
+      <SessionMatchesTable matches={[makeRow()]} playerSlug="me" variant="compact" withFriends />,
+    )
+    const table = screen.getByRole('table')
+    expect(table.parentElement).toHaveClass('overflow-x-auto')
   })
 
   it('variant="full" → toutes les colonnes (carte + playlist visibles)', () => {
@@ -149,7 +212,7 @@ describe('SessionMatchesTable — rendu (réutilise ExplorerMatchesTable)', () =
     // Contrôle : en full, les colonnes masquées en compact sont bien présentes.
     expect(screen.getByText('Tir réel')).toBeInTheDocument()
     expect(screen.getByText('Ranked Arena')).toBeInTheDocument()
-    expect(screen.getByText('Escouade')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Escouade' })).toBeInTheDocument()
     // Δ rang injecté : présent aussi en vue session pleine (comme l'ancien preset).
     expect(screen.getByText('+25')).toBeInTheDocument()
   })
@@ -187,11 +250,11 @@ describe('SessionMatchesTable — colonne « Ouvrir sur Halo Waypoint » (I19, V
     )
   })
 
-  it('vue compact (drawer) : colonne Waypoint masquée par COMPACT_HIDDEN_COLUMNS', () => {
+  it('vue compact (drawer) : colonne Waypoint présente, comme en pleine page', () => {
     renderWithProviders(
       <SessionMatchesTable matches={[makeRow()]} playerSlug="Joueur90001" variant="compact" />,
     )
-    expect(screen.queryByRole('link', { name: WAYPOINT_LABEL })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: WAYPOINT_LABEL })).toBeInTheDocument()
   })
 })
 

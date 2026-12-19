@@ -17,7 +17,6 @@ package duckdb_test
 import (
 	"context"
 	"math"
-	"path/filepath"
 	"testing"
 
 	_ "github.com/duckdb/duckdb-go/v2"
@@ -34,17 +33,14 @@ import (
 // setupUsageSharedDB : DB shared temporaire, schéma réel + migrations réelles.
 func setupUsageSharedDB(t *testing.T) (*ddb.DB, *ddb.PlayerDB) {
 	t.Helper()
-	sharedDB, err := ddb.OpenReadWrite(filepath.Join(t.TempDir(), "shared.duckdb"))
+	// Migrations réelles D'ABORD (copie du gabarit migré sur base vierge, comme
+	// openUsageSummaryTestDB — les steps fr-cols échouent si match_registry préexiste sans ces
+	// colonnes), puis le schéma sync (IF NOT EXISTS) qui apporte match_participants.
+	sharedDB, err := ddb.OpenReadWrite(ddb.MigratedTempFile(t, migration.TargetShared, "shared.duckdb"))
 	if err != nil {
 		t.Fatalf("open shared: %v", err)
 	}
 	t.Cleanup(func() { _ = sharedDB.Close() })
-	// Migrations réelles D'ABORD (sur DB vierge, comme openUsageSummaryTestDB —
-	// les steps fr-cols échouent si match_registry préexiste sans ces colonnes),
-	// puis le schéma sync (IF NOT EXISTS) qui apporte match_participants.
-	if err := migration.RunForDB(sharedDB.SQLDb(), migration.TargetShared); err != nil {
-		t.Fatalf("RunForDB shared: %v", err)
-	}
 	if err := syncpkg.EnsureSharedSchema(context.Background(), sharedDB.SQLDb()); err != nil {
 		t.Fatalf("EnsureSharedSchema: %v", err)
 	}
@@ -124,16 +120,23 @@ func TestSessionUsageAggregate_DePersisterAuBloc(t *testing.T) {
 	} {
 		seedUsageParticipant(t, sharedDB, p.match, p.xuid, p.gt, p.team)
 	}
+	// m2 porte aussi un fantôme du lobby dans le camp du joueur (toutes mesures à zéro, présent à la fin) : il ne compte
+	// pas dans l'effectif, la part équitable de m2 reste 1 sur 3.
+	if _, err := sharedDB.SQLDb().Exec(`
+		INSERT INTO match_participants (match_id, xuid, gamertag, team_id, present_at_completion, kills, deaths, assists, personal_score)
+		VALUES ('m2', 'G', 'Ghost', 0, TRUE, 0, 0, 0, 0)`); err != nil {
+		t.Fatalf("seed fantôme: %v", err)
+	}
 
 	// Écritures par le persister RÉEL : deux passes sur m1 (la re-passe fait foi).
 	persister := persist.NewUsageSummaryPersister(sharedDB.SQLDb())
-	if err := persister.PersistPass(ctx, "m1", passeM1Fausse()); err != nil {
+	if err := persister.PersistPass(ctx, "m1", passeM1Fausse(), persist.UsageLevelUp{}); err != nil {
 		t.Fatalf("PersistPass m1 (passe A): %v", err)
 	}
-	if err := persister.PersistPass(ctx, "m1", passeM1()); err != nil {
+	if err := persister.PersistPass(ctx, "m1", passeM1(), persist.UsageLevelUp{}); err != nil {
 		t.Fatalf("PersistPass m1 (passe B): %v", err)
 	}
-	if err := persister.PersistPass(ctx, "m2", passeM2()); err != nil {
+	if err := persister.PersistPass(ctx, "m2", passeM2(), persist.UsageLevelUp{}); err != nil {
 		t.Fatalf("PersistPass m2: %v", err)
 	}
 
@@ -171,7 +174,7 @@ func TestSessionUsageAggregate_DePersisterAuBloc(t *testing.T) {
 		t.Fatalf("matchs = %+v, attendu m1 et m2 mesurés, m3 non", matchs)
 	}
 	if tc.TeamSize["m1"] != 2 || tc.TeamSize["m2"] != 3 {
-		t.Errorf("effectifs de camp = (%d, %d) ; attendu (2, 3)", tc.TeamSize["m1"], tc.TeamSize["m2"])
+		t.Errorf("effectifs de camp = (%d, %d) ; attendu (2, 3) : le fantôme de m2 ne compte pas", tc.TeamSize["m1"], tc.TeamSize["m2"])
 	}
 	prisesDuJoueur := 0
 	for _, m := range matchs {

@@ -1,12 +1,19 @@
 package main
 
-// LE GARDE-RAIL DE LICENCE — le serveur ne doit JAMAIS linker `libs/gamefiles/ooz`.
+// LE GARDE-RAIL DE LICENCE — le serveur HÉBERGÉ (build sans l'étiquette `scene3d`) ne doit JAMAIS
+// linker `libs/gamefiles/ooz`.
 //
 // `libs/gamefiles/ooz` vendorise un décodeur Oodle clean-room dérivé de powzix/ooz, **GPLv3**
-// (cf. libs/gamefiles/ooz/NOTICE.md). Il ne sert qu'à l'outillage HORS LIGNE : extraction de
-// géométrie de cartes, production d'assets (cmd/mapstruct-build, cmd/mapfond-build,
-// cmd/mapquant-build). L'application distribuée LIT les assets figés, elle ne les fabrique
-// pas — la géométrie extraite est une DONNÉE, pas du code, et se bake sans contrainte.
+// (cf. libs/gamefiles/ooz/NOTICE.md). Il sert à l'outillage HORS LIGNE (extraction de géométrie de
+// cartes, production d'assets : cmd/mapstruct-build, cmd/mapfond-build, cmd/mapquant-build) et au
+// serveur de BUREAU compilé avec l'étiquette `scene3d`, par `internal/scene3d` seul (ADR 0051 :
+// LevelUp est AGPL-3.0, que la GPLv3 §13 permet de combiner). Le serveur hébergé LIT les assets figés,
+// il ne les fabrique pas — la géométrie extraite est une DONNÉE, pas du code.
+//
+// Deux parcours, une règle chacun : sans l'étiquette, aucun paquet interdit n'est atteint
+// (`TestServeurNeLinkePasDeCodeGPL`) ; avec elle, `ooz` n'est atteint que par `internal/scene3d`
+// (`TestLeServeurDeBureauAtteintOozParLaSceneSeulement`). Un fichier se compte selon sa contrainte
+// `//go:build` : seule `scene3d` varie d'un parcours à l'autre, toute autre étiquette est comptée vraie.
 //
 // POURQUOI UN TEST ET PAS UNE NOTE. La contrainte est invisible à la compilation : il suffit
 // d'un `import` ajouté trois paquets plus bas pour que le binaire distribué devienne dérivé
@@ -26,6 +33,8 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
+	"go/build/constraint"
 	"go/parser"
 	"go/token"
 	"os"
@@ -80,12 +89,22 @@ func TestServeurNeLinkePasDeCodeGPL(t *testing.T) {
 // `levelup/go-api` et `libs/*`, tests exclus), la chaîne d'imports qui y mène. Un seul parcours en
 // largeur pour le garde-rail et pour ses témoins.
 func chainesDepuis(racineModule, depart string) (map[string]string, error) {
+	return chainesDepuisAvec(racineModule, depart, false, "")
+}
+
+// chainesDepuisAvec est [chainesDepuis] pour un build précis : avec scene = vrai, les fichiers étiquetés
+// `scene3d` comptent et ceux étiquetés `!scene3d` non (le build de bureau) ; sinon l'inverse (le build
+// hébergé). Un paquet `borne` est atteint mais ses imports ne sont pas suivis.
+func chainesDepuisAvec(racineModule, depart string, scene bool, borne string) (map[string]string, error) {
 	chaines := map[string]string{depart: strings.TrimPrefix(depart, modulePath+"/")}
 	file := []string{depart}
 	for len(file) > 0 {
 		p := file[0]
 		file = file[1:]
-		imports, err := importsDuPaquet(racineModule, p)
+		if p == borne {
+			continue
+		}
+		imports, err := importsDuPaquet(racineModule, p, scene)
 		if err != nil {
 			return nil, fmt.Errorf("%s : %w", p, err)
 		}
@@ -140,7 +159,7 @@ func estSuivi(chemin string) bool {
 
 // importsDuPaquet rend les imports d'un paquet qui visent l'un des modules suivis, tests exclus
 // (un test n'est pas linké dans le binaire distribué).
-func importsDuPaquet(racineModule, paquet string) ([]string, error) {
+func importsDuPaquet(racineModule, paquet string, scene bool) ([]string, error) {
 	dir, err := dossierDuPaquet(racineModule, paquet)
 	if err != nil {
 		return nil, err
@@ -157,9 +176,12 @@ func importsDuPaquet(racineModule, paquet string) ([]string, error) {
 		if e.IsDir() || !strings.HasSuffix(nom, ".go") || strings.HasSuffix(nom, "_test.go") {
 			continue
 		}
-		f, err := parser.ParseFile(fset, filepath.Join(dir, nom), nil, parser.ImportsOnly)
+		f, err := parser.ParseFile(fset, filepath.Join(dir, nom), nil, parser.ImportsOnly|parser.ParseComments)
 		if err != nil {
 			return nil, err
+		}
+		if exclutSelonEtiquette(f, scene) {
+			continue
 		}
 		for _, imp := range f.Imports {
 			chemin, err := strconv.Unquote(imp.Path.Value)
@@ -232,5 +254,113 @@ func TestLaChaineDeHimapAtteintOoz(t *testing.T) {
 	}
 	if _, interdit := paquetsInterdits[ooz]; !interdit {
 		t.Fatalf("%s atteint par %s mais absent de paquetsInterdits", ooz, chaine)
+	}
+}
+
+// etiquetteBureau est l'étiquette de build du serveur de l'application de bureau (scène 3D, ADR 0051).
+const etiquetteBureau = "scene3d"
+
+// exclutSelonEtiquette dit si le fichier est hors du build où l'étiquette `scene3d` vaut `scene` : sa
+// contrainte `//go:build` est alors fausse. Toute autre étiquette est comptée vraie, pour ne jamais
+// exclure un fichier que le serveur compilerait.
+func exclutSelonEtiquette(f *ast.File, scene bool) bool {
+	for _, groupe := range f.Comments {
+		if groupe.End() >= f.Package {
+			break
+		}
+		for _, c := range groupe.List {
+			if !constraint.IsGoBuild(c.Text) {
+				continue
+			}
+			expr, err := constraint.Parse(c.Text)
+			if err != nil {
+				return false
+			}
+			return !expr.Eval(func(tag string) bool { return tag != etiquetteBureau || scene })
+		}
+	}
+	return false
+}
+
+// TestLeParcoursSuitLEtiquetteScene : le parcours choisit les fichiers d'un build par l'étiquette `scene3d`
+// (hébergé : sans ; bureau : avec), toute autre étiquette restant comptée vraie.
+func TestLeParcoursSuitLEtiquetteScene(t *testing.T) {
+	cas := []struct {
+		contrainte             string
+		exclusSans, exclusAvec bool
+	}{
+		{"//go:build scene3d", true, false},
+		{"//go:build scene3d && windows", true, false},
+		{"//go:build !scene3d", false, true},
+		{"//go:build windows", false, false},
+		{"//go:build gamefiles", false, false},
+		{"", false, false},
+	}
+	for _, c := range cas {
+		src := c.contrainte + "\n\npackage p\n"
+		f, err := parser.ParseFile(token.NewFileSet(), "x.go", src, parser.ImportsOnly|parser.ParseComments)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := exclutSelonEtiquette(f, false); got != c.exclusSans {
+			t.Errorf("%q sans étiquette : exclu = %v, attendu %v", c.contrainte, got, c.exclusSans)
+		}
+		if got := exclutSelonEtiquette(f, true); got != c.exclusAvec {
+			t.Errorf("%q avec étiquette : exclu = %v, attendu %v", c.contrainte, got, c.exclusAvec)
+		}
+	}
+}
+
+// TestLeServeurHebergeNeVoitPasHimap : sans l'étiquette, le serveur n'atteint pas `himap` (ni donc `ooz`) ;
+// le paquet de la scène, lui, est atteint, ce qui prouve que l'exclusion des fichiers étiquetés ne masque
+// pas un parcours qui n'explorerait rien.
+func TestLeServeurHebergeNeVoitPasHimap(t *testing.T) {
+	racine, err := racineModule()
+	if err != nil {
+		t.Fatal(err)
+	}
+	chaines, err := chainesDepuis(racine, departServeur)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := chaines[paquetScene]; !ok {
+		t.Fatalf("le parcours n'atteint pas %s : le test ne prouve rien", paquetScene)
+	}
+	himap := moduleDeBrique("himap") + "/himap"
+	if c, ok := chaines[himap]; ok {
+		t.Errorf("le serveur hébergé atteint %s : %s", himap, c)
+	}
+}
+
+// paquetScene est le seul paquet de LevelUp par lequel le serveur de bureau atteint `ooz`.
+const paquetScene = modulePath + "/internal/scene3d"
+
+// TestLeServeurDeBureauAtteintOozParLaSceneSeulement : avec l'étiquette `scene3d`, le serveur de bureau
+// peut lier `ooz` (GPLv3, LevelUp étant AGPL-3.0), mais seulement par `internal/scene3d`, qui porte la
+// scène et la lecture de l'installation du jeu. Le parcours ne suit pas les imports de ce paquet : si un
+// autre paquet du serveur atteint `ooz`, il est trouvé ; le paquet de la scène, lui, doit atteindre `himap`
+// (donc `ooz`), sinon l'exception n'existe plus et le test se retire avec elle.
+func TestLeServeurDeBureauAtteintOozParLaSceneSeulement(t *testing.T) {
+	racine, err := racineModule()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ooz := gamefilesModule + "/ooz"
+	chaines, err := chainesDepuisAvec(racine, departServeur, true, paquetScene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := chaines[paquetScene]; !ok {
+		t.Fatalf("le parcours du build de bureau n'atteint pas %s : le test ne prouve rien", paquetScene)
+	}
+	if c, ok := chaines[ooz]; ok {
+		t.Errorf("le serveur de bureau atteint %s hors de %s : %s", ooz, paquetScene, c)
+	}
+	depuisScene, err := chainesDepuisAvec(racine, paquetScene, true, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := depuisScene[ooz]; !ok {
+		t.Errorf("%s n'atteint plus %s : retirer cette exception et ce test", paquetScene, ooz)
 	}
 }

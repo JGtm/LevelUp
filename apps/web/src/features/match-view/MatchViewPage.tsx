@@ -1,16 +1,27 @@
 /** MatchViewPage — détail d'un match (4 onglets : Général, Chronologie, Armes et terrain, Joueurs). */
+import { useRef, type ReactNode } from 'react'
 import { useParams, useSearch, useNavigate, useRouter } from '@tanstack/react-router'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { DetailSection } from '@/components/ui/detail-section'
+import { StickyTabBar } from '@/components/foundations/StickyTabBar'
 import { useFriendGamertags } from '@/features/friends/queries'
 import { FeatureGate } from '@/lib/capabilities/FeatureGate'
 import { useMatchView, useMatchObjectiveEvents, useMatchPositions } from './queries'
-import { MatchBreadcrumb, MatchNavigationBar, MatchHeaderCard } from './MatchHeader'
+import {
+  MatchBreadcrumb,
+  MatchNavigationBar,
+  MatchNavInline,
+  MatchHeaderCard,
+  MatchFoldedBar,
+} from './MatchHeader'
+import { FOLDED_BAR_HEIGHT_PX, useHeaderFolded } from './useHeaderFolded'
+import { useMatchNavigation } from './useMatchNavigation'
 import { MatchNotices } from './MatchNotices'
 import { MatchSummaryCardsSection } from './MatchStatCards'
 import { MatchKdaExpectedChart, MatchSpreeChart, MatchSummaryRadarChart } from './MatchSummaryCharts'
 import { MatchMediaTab } from './MatchMediaTab'
+import { MatchHighlightsSection } from './MatchHighlightsSection'
 import {
   MatchMedalsSection,
   MatchCitationsSection,
@@ -19,12 +30,15 @@ import {
 import { MatchViewTabChronology } from './MatchViewTabChronology'
 import { MatchViewTabArsenal } from './MatchViewTabArsenal'
 import { MatchViewTabPlayers } from './MatchViewTabPlayers'
+import { matchViewManifest } from '@/lib/i18n/generated/match_view'
 import { buildMatchHeadingStr } from './format'
-import { MATCH_VIEW_TEXT } from './i18n'
+import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
 import type { MatchViewTab } from './tabs'
-import type { MatchViewRadarSeries } from '@/lib/api/types'
+import type { MatchViewRadarSeries, MatchViewResponse } from '@/lib/api/types'
 import { PageUnavailable } from '@/components/ui/page-unavailable'
+import { DataUpdating } from '@/components/ui/data-updating'
 import { apiErrorCode } from '@/lib/api/client'
+import { useDbBusyView } from '@/lib/api/useDbBusy'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 // Libellés résolus au rendu via MATCH_VIEW_TEXT (GH2-B2 : bilingue). Les ids
@@ -53,7 +67,9 @@ export function MatchViewPage() {
   const setActiveTab = (next: MatchViewTab) => {
     navigate({ search: (prev) => ({ ...prev, tab: next }), replace: true }).catch(() => {})
   }
-  const { data, isPending, isError, error, refetch } = useMatchView(playerSlug, matchId)
+  const matchViewQuery = useMatchView(playerSlug, matchId)
+  const { data, isPending, isError, error, refetch } = matchViewQuery
+  const busyView = useDbBusyView(matchViewQuery)
   // Deux calques décodés du film, best-effort : un titre sans film répond 503 et
   // `data` reste undefined — la page s'affiche entière, sans placeholder mort.
   // Chacun n'est tiré QUE sur l'onglet qui le consomme : les événements d'objectif
@@ -66,6 +82,26 @@ export function MatchViewPage() {
   const friendGamertags = useFriendGamertags(playerSlug)
   const locale = useAppShellStore((s) => s.locale)
   const t = MATCH_VIEW_TEXT[locale]
+
+  // Page sans contenu (base occupée, erreur) : la barre de navigation reste, pour continuer à naviguer entre les matchs.
+  const withNavigation = (body: ReactNode) => (
+    <div className="flex flex-col">
+      <MatchBreadcrumb
+        playerSlug={playerSlug}
+        matchLabel={t.mapUnknown}
+        locale={locale}
+        action={<MatchNavigationBar playerSlug={playerSlug} matchId={matchId} locale={locale} />}
+      />
+      <div className="p-6">{body}</div>
+    </div>
+  )
+
+  if (busyView === 'blocking') {
+    // Base occupée (503 db_busy) sans donnée : la vue se relance seule toutes les 5 s (matchViewPollInterval)
+    // et le message tient entre deux essais, avant la branche de chargement. Avec des données déjà
+    // chargées (`banner`), la page reste et le message passe en bandeau, plus bas.
+    return withNavigation(<DataUpdating testId="match-data-updating" />)
+  }
 
   if (isPending) return null
 
@@ -80,7 +116,7 @@ export function MatchViewPage() {
     else goMatches()
   }
 
-  if (isError || !data) {
+  if ((isError && busyView !== 'banner') || !data) {
     // ADR 0029 Couche B : match existant mais joueur non-participant (404
     // match_not_participant) ou accès refusé (403 player_forbidden) → page
     // "Indisponible" claire avec navigation, plutôt qu'une page mal renseignée.
@@ -125,35 +161,82 @@ export function MatchViewPage() {
         />
       )
     }
-    // 404 strict ou erreur réseau. On garde la barre de navigation pour
-    // permettre à l'utilisateur de continuer à naviguer entre les matchs.
-    return (
-      <div className="flex flex-col">
-        <MatchBreadcrumb playerSlug={playerSlug} matchLabel={t.mapUnknown} locale={locale} />
-        <MatchNavigationBar playerSlug={playerSlug} matchId={matchId} locale={locale} />
-        <div className="p-6">
-          <Card>
-            <CardContent className="py-8 text-center">
-              <p className="font-medium text-destructive">
-                {t.pageErrorTitle}
-              </p>
-              {error && (error as { message?: string }).message && (
-                <p className="mt-1 text-xs text-muted-foreground font-mono">
-                  {(error as { message: string }).message}
-                </p>
-              )}
-              <div className="mt-4">
-                <Button variant="outline" size="sm" onClick={() => refetch()}>
-                  {t.pageRetry}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+    // 404 strict ou erreur réseau.
+    return withNavigation(
+      <Card>
+        <CardContent className="py-8 text-center">
+          <p className="font-medium text-destructive">{t.pageErrorTitle}</p>
+          {error && (error as { message?: string }).message && (
+            <p className="mt-1 text-xs text-muted-foreground font-mono">
+              {(error as { message: string }).message}
+            </p>
+          )}
+          <div className="mt-4">
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              {t.pageRetry}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>,
     )
   }
 
+  return (
+    <>
+      {busyView === 'banner' && (
+        <div className="px-6 pt-4">
+          <DataUpdating testId="match-data-updating" error={error} />
+        </div>
+      )}
+      <MatchViewContent
+        data={data}
+        playerSlug={playerSlug}
+        matchId={matchId}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        locale={locale}
+        objectiveEvents={objectiveEvents}
+        matchPositions={matchPositions}
+        friendGamertags={friendGamertags}
+      />
+    </>
+  )
+}
+
+interface MatchViewContentProps {
+  data: MatchViewResponse
+  playerSlug: string
+  matchId: string
+  activeTab: MatchViewTab
+  onTabChange: (tab: MatchViewTab) => void
+  locale: MatchViewLocale
+  objectiveEvents: ReturnType<typeof useMatchObjectiveEvents>['data']
+  matchPositions: ReturnType<typeof useMatchPositions>['data']
+  friendGamertags: ReturnType<typeof useFriendGamertags>
+}
+
+/**
+ * La fiche d'un match lu : la navigation entre matchs (un seul écouteur de clavier, partagé par le fil d'Ariane et
+ * la barre repliée), la carte d'en-tête, la barre repliée qui la remplace au défilement et les onglets, collés
+ * sous la barre une fois la carte sortie de l'écran. Monté seulement quand le match existe : les pages
+ * « indisponible » n'ont ni navigation ni raccourcis.
+ */
+function MatchViewContent({
+  data,
+  playerSlug,
+  matchId,
+  activeTab,
+  onTabChange,
+  locale,
+  objectiveEvents,
+  matchPositions,
+  friendGamertags,
+}: MatchViewContentProps) {
+  const t = MATCH_VIEW_TEXT[locale]
+  const nav = useMatchNavigation(playerSlug, matchId, locale)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const folded = useHeaderFolded(cardRef)
+  const tabs = TABS.map((tab) => ({ id: tab.id, label: t[tab.labelKey] }))
   const { header, rank, summary_tab, combat_tab, team_tab, media_tab, citations_tab } = data
   const matchLabel = buildMatchHeadingStr(header.map_ui, header.mode_ui, locale)
   // Le breadcrumb ajoute la date pour distinguer plusieurs matchs sur la même map/mode
@@ -164,7 +247,6 @@ export function MatchViewPage() {
   // initialisés (`var x []T` non assigné → JSON null). On normalise une fois.
   const scoreboard = team_tab.scoreboard ?? []
   const roster = team_tab.roster ?? []
-  const nemesis = team_tab.nemesis ?? []
   const highlightEvents = combat_tab.highlight_events ?? []
   const killerVictim = combat_tab.killer_victim ?? []
   // assist_pairs n'est PAS normalisé en objet vide : son absence est un ÉTAT
@@ -183,12 +265,25 @@ export function MatchViewPage() {
 
   return (
     <div className="flex flex-col">
-      <MatchBreadcrumb playerSlug={playerSlug} matchLabel={breadcrumbLabel} locale={locale} />
+      <MatchFoldedBar
+        header={header}
+        rank={rank}
+        matchId={matchId}
+        playerSlug={playerSlug}
+        matchTitle={matchLabel}
+        locale={locale}
+        nav={nav}
+        visible={folded}
+      />
 
-      {/* Barre nav full-width — Match précédent · Match X/Y · Match suivant */}
-      <MatchNavigationBar playerSlug={playerSlug} matchId={matchId} locale={locale} />
+      <MatchBreadcrumb
+        playerSlug={playerSlug}
+        matchLabel={breadcrumbLabel}
+        locale={locale}
+        action={<MatchNavInline nav={nav} locale={locale} />}
+      />
 
-      {/* Header match — image map + outcome + actions + perf/rang (mock C) */}
+      {/* Carte d'en-tête : image de la carte sous voile, titre, boutons, résultat, performance, rang */}
       <MatchHeaderCard
         header={header}
         rank={rank}
@@ -196,32 +291,21 @@ export function MatchViewPage() {
         playerSlug={playerSlug}
         matchTitle={matchLabel}
         locale={locale}
+        cardRef={cardRef}
       />
 
       {/* La SEULE zone de messages de la page : lecture en échec, données absentes, analyse du
           film, confidentialité (ordre et libellés : matchNotices.logic.ts). */}
       <MatchNotices data={data} t={t} locale={locale} />
 
-      {/* Onglets — mx-6 aligne la bordure sur le header card (même inset px-6) */}
-      <div className="mx-6 mt-4 border-b border-border">
-        <div className="flex gap-0">
-          {TABS.map((tab) => (
-            <Button
-              key={tab.id}
-              variant="ghost"
-              size="sm"
-              onClick={() => setActiveTab(tab.id)}
-              className={`rounded-none border-b-2 px-4 py-3 text-sm ${
-                activeTab === tab.id
-                  ? 'border-primary font-semibold text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {t[tab.labelKey]}
-            </Button>
-          ))}
-        </div>
-      </div>
+      {/* Onglets : collés en haut de la zone de défilement, sous la barre repliée une fois la carte sortie. */}
+      <StickyTabBar
+        tabs={tabs}
+        active={activeTab}
+        onChange={onTabChange}
+        ariaLabel={matchViewManifest['match_view.header.title'][locale]}
+        top={folded ? FOLDED_BAR_HEIGHT_PX : 0}
+      />
 
       <div className="p-6 space-y-6">
         {activeTab === 'summary' && (
@@ -241,7 +325,7 @@ export function MatchViewPage() {
               damagePerDeath={meRow?.damage_per_death ?? null}
             />
             <DetailSection title={t.sectionCombat}>
-              <div className="grid grid-cols-1 gap-4 sm:[grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
+              <div className="grid grid-cols-1 gap-4 @grille-sm/page:[grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
                 <MatchKdaExpectedChart
                   kpis={summary_tab.kpis}
                   expectedStats={summary_tab.expected_stats}
@@ -266,7 +350,7 @@ export function MatchViewPage() {
                 d'Infinite (summary_tab.citations vide pour h5). Un seul bloc
                 « commendations » par titre. */}
             <DetailSection title={t.sectionRewards}>
-              <div className="grid grid-cols-1 gap-4 sm:[grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]">
+              <div className="grid grid-cols-1 gap-4 @grille-sm/page:[grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]">
                 <MatchMedalsSection medals={summary_tab.medals ?? []} t={t} />
                 {(citations_tab?.native_commendations?.length ?? 0) > 0 ? (
                   <MatchNativeCommendationsSection
@@ -278,8 +362,9 @@ export function MatchViewPage() {
                 )}
               </div>
             </DetailSection>
-            {/* Bloc Médias : TOUJOURS en dernier, seul sur sa rangée, PLEINE largeur
-                (règle produit : aucun bloc seul à largeur partielle). C'est un BLOC à titre
+            {/* Bloc Médias : le dernier BLOC DE CONTENU de l'onglet, seul sur sa rangée, PLEINE largeur
+                (règle produit : aucun bloc seul à largeur partielle) ; la section repliée « Temps forts »,
+                réduite à son bandeau, le suit. C'est un BLOC à titre
                 (SectionCard, comme Médailles et Citations) : le titre « Médias » est DANS
                 la carte, qui contient toutes les vignettes ou l'état vide (2026-10-21 ; en
                 v7.3.2 titre et contenu vivaient dans une même carte). Une seule porte : la
@@ -292,6 +377,16 @@ export function MatchViewPage() {
                 t={t}
               />
             </FeatureGate>
+            {/* Temps forts : JUSTE SOUS le bloc Médias, repliés par défaut ; le titre porte le nombre de moments. La
+                section ne dépend pas de la capacité `media` : elle lit la sienne (`highlights`) et ne s'affiche pas du
+                tout quand le titre n'en a pas. */}
+            <MatchHighlightsSection
+              playerSlug={playerSlug}
+              matchId={matchId}
+              replayAvailable={header.replay_available === true}
+              replay3d={header.has_replay_3d === true}
+              locale={locale}
+            />
           </div>
         )}
 
@@ -324,6 +419,9 @@ export function MatchViewPage() {
             roster={roster}
             fragDistribution={combat_tab.frag_distribution}
             weaponTools={combat_tab.weapon_tools}
+            precision={combat_tab.precision}
+            mapUI={header.map_ui}
+            modeUI={header.mode_ui}
             killDistance={combat_tab.kill_distance_by_weapon}
             emprise={data.emprise}
             livesNearTeammate={data.lives_near_teammate}
@@ -338,11 +436,13 @@ export function MatchViewPage() {
 
         {activeTab === 'players' && (
           <MatchViewTabPlayers
+            playerSlug={playerSlug}
+            matchId={matchId}
             header={header}
             rank={rank}
             scoreboard={scoreboard}
+            roleTimeline={team_tab.role_timeline}
             roster={roster}
-            nemesis={nemesis}
             killerVictim={killerVictim}
             assistPairs={assistPairs}
             highlightEvents={highlightEvents}

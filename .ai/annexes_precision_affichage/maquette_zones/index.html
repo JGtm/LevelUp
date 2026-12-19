@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette zones touchées</title>
+<meta name="claude:search" content="Maquette interactive d une silhouette de Spartan découpée en sept zones du corps, colorées selon la part des touches d un joueur. On choisit une arme pour voir où ses tirs atterrissent, on compare une barre de précision décomposée par zone et une grille mensuelle d évolution des zones. Page claire ou sombre, sections numérotées qui défilent, façon tableau de statistiques de jeu vidéo.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f6f9,#0b0b0c);--card:light-dark(#FCFDFF,#171717);--line:light-dark(#e2e5ec,#2a2a2a);
+--track:light-dark(#EEF2F7,#262626);--ink:light-dark(#222632,#f4f4f5);--mute:light-dark(#667085,#a1a1aa);
+--on:light-dark(#e8efff,#26324d);
+/* teintes par palette (--head, --body, --unk, --above, --below, paliers --r0 à --r4 et texte --t0 à --t4) : feuille #palcss, écrite par le script */
+--head:#EA299B;--body:#2F6FE0;--unk:#6E7069;--above:#2F6FE0;--below:#D9730D;}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+section.band{padding-top:0;scroll-margin-top:96px}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 6px;font-weight:700}
+h2{font-size:22px;margin:0 0 8px;font-weight:600}
+.small{font-size:13px;color:var(--mute);margin:0}
+.cost{margin:0 0 16px;color:var(--mute);font-size:15px;max-width:72ch}
+.note{margin:0 0 14px;font-size:15px;border:1px dashed var(--line);border-radius:8px;padding:10px 14px;color:var(--ink);max-width:72ch}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.seg button,select,.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true],.btn[aria-pressed=true]{background:var(--on);border-color:var(--body);font-weight:600}
+button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--body);outline-offset:2px}
+/* barre de réglages */
+.tb{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--line);padding:8px max(4vw,16px)}
+.tbin{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{font-size:13px;color:var(--mute)}
+.grp .seg{margin:0}
+.tb .seg button{min-height:34px;padding:5px 10px;font-size:14px}
+@media(max-width:720px){.tb{position:static}}
+.conv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:15px;max-width:72ch}
+/* zone de démonstration (largeur simulée) */
+.demo{container-type:inline-size}
+body.narrow .demo{max-width:520px;margin-inline:auto;outline:1px dashed var(--mute);outline-offset:8px;border-radius:12px}
+/* cartes, d'après la maquette Précision */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px 12px}
+.ch{display:flex;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.ch h3{margin:0;font-size:16px;font-weight:600}
+.ch .i{width:20px;height:20px;border:1px solid var(--mute);border-radius:50%;font-size:12px;display:grid;place-items:center;color:var(--mute);cursor:help}
+.ch .ctx{margin-inline-start:auto;font-size:13px;color:var(--mute);white-space:nowrap}
+.ch select{font-size:14px;min-height:36px;padding:5px 10px}
+.ch .tool{display:flex;gap:6px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.row{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 9.5em;gap:12px;align-items:center;padding:6px 0}
+.row.big{padding:4px 0 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.row.pick{cursor:pointer;border-radius:8px;padding-inline:8px;margin-inline:-8px}
+.row.pick:hover{background:color-mix(in srgb,var(--on) 55%,transparent)}
+.row.pick.sel{background:var(--on)}
+.row.big.pick{padding-top:8px}
+.lab b{display:block;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.big .lab b,.row.sel .lab b{font-weight:700}
+.lab small,.val small{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
+.bar{position:relative;height:14px;background:var(--track);border-radius:4px;display:flex;overflow:hidden}
+.row.big .bar{height:20px}
+.bar i{display:block;height:100%}
+.bar{animation:reveal .7s ease-out both}
+.still .bar{animation:none}
+.bar .h{background:var(--head)}.bar .c{background:var(--body)}.bar .u{background:var(--unk)}
+/* barre décomposée : quatre paliers de la rampe ; le côté droit d'un membre est hachuré (45 % de fond) ; séparateurs nets de 2 px */
+.s-torso{background:var(--r4)}.s-pelvis{background:var(--r2)}.s-armL{background:var(--r0)}.s-legL{background:var(--r3)}
+.s-armR{background:repeating-linear-gradient(135deg,var(--r0) 0 3.3px,var(--card) 3.3px 6px)}
+.s-legR{background:repeating-linear-gradient(135deg,var(--r3) 0 3.3px,var(--card) 3.3px 6px)}
+.bar.dz{height:16px}
+.bar.dz i+i{box-shadow:inset 2px 0 0 var(--card)}
+.val b{font-size:16px;font-weight:600}
+.row.big .val b{font-size:20px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--head);margin-inline-end:5px}
+.leg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.sw.h{background:var(--head)}.sw.c{background:var(--body)}.sw.m{background:var(--track);border:1px solid var(--line)}.sw.u{background:var(--unk)}
+.sw.s{width:16px;height:12px}
+.sw.hatch{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--mute) 3px 4px);border:1px dashed var(--line)}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:pre-line;box-shadow:0 6px 20px rgb(0 0 0/.25);opacity:0;transition:opacity .1s;max-width:280px}
+[data-tip]{cursor:default}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* silhouette */
+.card.zones{display:flex;flex-direction:column}
+.card.zones .leg{margin-top:auto}
+/* cadre fixe : la figure garde la même taille quel que soit le contenu de la carte (jamais réduite par le flex) */
+.figbox{flex:none;align-self:center;width:min(100%,476px);aspect-ratio:500/402;margin:0 auto}
+.figbox.compact{width:170px;aspect-ratio:308/402;margin-block:4px}
+.figbox>svg{display:block;width:100%;height:100%;overflow:visible}
+.fig text{font:12px Inter,system-ui,"Segoe UI",sans-serif;fill:var(--mute)}
+.zone{stroke:var(--card);stroke-width:2;stroke-linejoin:round;cursor:pointer;transition:fill .3s}
+.zone:hover,.zone.pin,.zone:focus-visible{stroke:var(--ink);stroke-width:2.4;outline:none}
+.fig .visor{pointer-events:none;opacity:.86}
+.fig .lead{fill:none;stroke:var(--mute);stroke-width:1}
+.fig .zlab circle{fill:var(--ink)}
+.fig .zlab,.fig .onz{cursor:pointer}
+.fig .zn{font-size:11.5px}
+.fig .zp{font-size:16px;font-weight:700;fill:var(--ink)}
+.fig .onz text{font-size:10px;font-weight:500}
+.fig .onz .op{font-size:14px;font-weight:700}
+.fig.unk .zone{fill:var(--card)!important;stroke:var(--unk);stroke-width:1.5;stroke-dasharray:5 4}
+.fig.unk .zone:hover,.fig.unk .zone.pin{stroke:var(--ink)}
+.fig.unk .visor{fill:none;stroke:var(--unk);stroke-dasharray:3 3;opacity:1}
+.fig.unk .zlab circle{fill:var(--unk)}
+.fig.unk .zp,.fig.unk .onz text{fill:var(--mute)!important}
+.fig.anim .zone{animation:zin .55s var(--d) ease-out both;transform-box:fill-box;transform-origin:50% 50%}
+.fig.anim .zlab,.fig.anim .onz{animation:fade .5s .4s both}
+.fig.sw .zone{animation:zsw .3s ease-out}
+.steps{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:center}
+.steps span{display:inline-flex;align-items:center;gap:4px}
+.nz{margin:6px 0 0;text-align:center;font-size:13px;color:var(--mute)}
+.nz b{color:var(--ink);font-weight:600}
+.cap{margin:2px 0 0;text-align:center;font-size:12px;color:var(--mute)}
+.pinned{margin:6px 0 0;text-align:center;font-size:13px;white-space:pre-line;min-height:1.5em}
+.unkmsg{margin:8px auto 0;text-align:center;font-size:14px;color:var(--mute);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;max-width:34ch}
+.zl{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:13px}
+.zl li{display:flex;justify-content:space-between;gap:6px;color:var(--mute)}
+.zl li b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+/* vue du match */
+.page{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg)}
+.mhead{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;margin:0 0 6px}
+.mhead b{font-size:18px}.mhead span{font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}
+.tabs span{padding:8px 12px;font-size:14px;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs span[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--body)}
+.gridB{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,240px);gap:16px;align-items:stretch}
+/* cartes de chaleur (Tendances) */
+.hmw{overflow-x:auto}
+.hm{display:grid;grid-template-columns:minmax(7.5em,9em) repeat(12,minmax(36px,1fr)) 10px repeat(4,minmax(40px,1fr));gap:3px;font-size:12px;min-width:720px;align-items:stretch}
+.hm .c{border-radius:4px;display:grid;place-items:center;min-height:28px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.hm .c.na{color:var(--mute);border:1px dashed var(--line);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--line) 85%,transparent) 4px 5px)}
+.hm .hd{color:var(--mute);text-align:center;align-self:end}
+.hm .rl{font-size:13px;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:sticky;left:0;background:var(--card);padding:4px 6px;border-radius:6px;z-index:1}
+.hm .rl.pick{cursor:pointer}
+.hm .rl.pick:hover{background:color-mix(in srgb,var(--on) 55%,var(--card))}
+.hm .rl.sel{background:var(--on);font-weight:600}
+.hm .rl.tot{font-weight:600}
+.hm .gap{background:none}
+.stack{display:grid;gap:16px}
+/* états */
+.stl{display:grid;gap:0}
+.str{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.str:first-child{border-top:0}
+.str.hd{font-size:13px;color:var(--mute);padding-top:0}
+.str .btn{min-height:40px;padding:6px 12px;font-size:14px;text-align:start;width:100%}
+.str p{margin:0;font-size:14px}
+.tipdemo{display:inline-block;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:pre-line;box-shadow:0 6px 20px rgb(0 0 0/.18);margin:0 12px 12px 0;vertical-align:top}
+.decide{margin:0;padding-inline-start:1.2em;max-width:76ch}
+.decide li{margin:0 0 8px;font-size:15px}
+@keyframes reveal{from{clip-path:inset(-12px 100% -12px -12px)}to{clip-path:inset(-12px -12px -12px -12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes zin{from{opacity:0;transform:scale(.94)}}
+@keyframes zsw{from{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.bar,.fig .zone,.fig .zlab,.fig .onz,.fig.sw .zone{animation:none!important}.zone{transition:none}#tip{transition:none}}
+@container (max-width:560px){
+ .row{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 8.6em;gap:8px}
+ .gridB{grid-template-columns:1fr}
+ .str{grid-template-columns:1fr;gap:6px}
+ .zl{grid-template-columns:1fr 1fr 1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1 data-t="title"></h1>
+<p class="small" data-t="sub"></p>
+</div></header>
+
+<div class="tb"><div class="wrap tbin">
+ <div class="grp" id="states"><span data-t="tbEx"></span><div class="seg" role="group">
+  <button data-state="all" data-t="stAll"></button><button data-state="br" data-t="stBR"></button><button data-state="needler" data-t="stNeedler"></button><button data-state="unk" data-t="stUnk"></button><button data-state="h5" data-t="stH5"></button>
+ </div></div>
+ <div class="grp"><span data-t="tbTheme"></span><div class="seg" role="group">
+  <button data-theme-set="auto" data-t="thAuto"></button><button data-theme-set="light" data-t="thLight"></button><button data-theme-set="dark" data-t="thDark"></button>
+ </div></div>
+ <div class="grp"><span data-t="tbPal"></span><div class="seg" role="group">
+  <button data-palette-set="default" data-t="palDefault"></button><button data-palette-set="okabe-ito">Okabe-Ito</button><button data-palette-set="cividis">Cividis</button><button data-palette-set="tol-bright">Tol Bright</button>
+ </div></div>
+ <div class="grp"><span data-t="tbLang"></span><div class="seg" role="group">
+  <button data-lang-set="fr">FR</button><button data-lang-set="en">EN</button>
+ </div></div>
+ <div class="grp"><span data-t="tbWidth"></span><div class="seg" role="group">
+  <button data-width-set="normal" data-t="wNormal"></button><button data-width-set="narrow" data-t="wNarrow"></button>
+ </div></div>
+</div></div>
+
+<section class="band" style="padding-top:24px"><div class="wrap">
+<p class="conv" id="conv"><b data-t="convT"></b> <span data-t="conv"></span></p>
+</div></section>
+
+<section class="band" id="secA" data-sec="a"><div class="wrap">
+<h2 data-t="s1"></h2>
+<p class="cost" data-t="s1d"></p>
+<p class="note" id="h5note" hidden></p>
+<div class="demo"><div id="gridA" class="grid2"></div></div>
+</div></section>
+
+<section class="band" id="secB" data-sec="b"><div class="wrap">
+<h2 data-t="s2"></h2>
+<p class="cost" data-t="s2d"></p>
+<div class="demo"><div class="page" id="pageB"></div></div>
+</div></section>
+
+<section class="band" id="secC" data-sec="c"><div class="wrap">
+<h2 data-t="s3"></h2>
+<p class="cost" data-t="s3d"></p>
+<div class="demo" id="cardC"></div>
+</div></section>
+
+<section class="band" id="secD" data-sec="d"><div class="wrap">
+<h2 data-t="s4"></h2>
+<p class="cost" data-t="s4d"></p>
+<div class="seg" id="dstates" role="group">
+ <button data-dstate="all" data-t="dAll"></button><button data-dstate="br" data-t="dBR"></button><button data-dstate="needler" data-t="dNeedler"></button><button data-dstate="low" data-t="dLow"></button><button data-dstate="unk" data-t="dUnk"></button>
+</div>
+<div class="demo stack" id="stackD"></div>
+</div></section>
+
+<section class="band" id="secS"><div class="wrap">
+<h2 data-t="s5"></h2>
+<p class="cost" data-t="s5d"></p>
+<div class="demo"><div class="card stl" id="stateList"></div></div>
+</div></section>
+
+<section class="band" id="secT"><div class="wrap">
+<h2 data-t="s6"></h2>
+<p class="cost" data-t="s6d"></p>
+<div id="tipDemos"></div>
+<p class="small" data-t="tipNote"></p>
+</div></section>
+
+<section class="band" id="secZ"><div class="wrap">
+<h2 data-t="s7"></h2>
+<ol class="decide" id="decide"></ol>
+</div></section>
+<div id="tip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const hash=s=>[...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261);
+
+/* ---------- textes ---------- */
+const T={
+docTitle:{fr:"Maquette zones touchées",en:"Hit zones mockup"},
+title:{fr:"Zones touchées, par arme",en:"Hit zones, by weapon"},
+sub:{fr:"Maquette · Halo Infinite · chiffres d’exemple, pas de vraies parties",en:"Mockup · Halo Infinite · sample figures, not real matches"},
+tbEx:{fr:"Synthèse (1)",en:"Overview (1)"},tbTheme:{fr:"Thème",en:"Theme"},tbPal:{fr:"Palette",en:"Palette"},palDefault:{fr:"Défaut",en:"Default"},tbLang:{fr:"Langue",en:"Language"},tbWidth:{fr:"Largeur",en:"Width"},
+stAll:{fr:"Toutes armes",en:"All weapons"},stBR:{fr:"BR75",en:"BR75"},stNeedler:{fr:"Needler",en:"Needler"},stUnk:{fr:"Zones inconnues",en:"Zones unknown"},stH5:{fr:"Halo 5",en:"Halo 5"},
+thAuto:{fr:"Auto",en:"Auto"},thLight:{fr:"Clair",en:"Light"},thDark:{fr:"Sombre",en:"Dark"},
+wNormal:{fr:"Normale",en:"Normal"},wNarrow:{fr:"Étroite (520 px)",en:"Narrow (520 px)"},
+convT:{fr:"Gauche et droite :",en:"Left and right:"},
+conv:{fr:"ce sont celles de la cible. Sur une vue de face, le bras gauche de la cible est donc à droite de l’écran ; les étiquettes et les infobulles suivent cette règle.",en:"they are the target’s. On a front view, the target’s left arm is therefore on the right of the screen; labels and tooltips follow this rule."},
+s1:{fr:"1. Synthèse : Précision et Zones touchées (recommandée)",en:"1. Overview: Accuracy and Hit zones (recommended)"},
+s1d:{fr:"À côté du bloc Précision, une silhouette dit où arrivent les touches : plus la teinte est forte, plus la zone en reçoit. Cliquer une arme dans le bloc, ou la choisir dans la liste de la carte, met la silhouette sur cette arme. Cliquer une zone la marque et écrit son détail sous la figure (utile au toucher).",en:"Next to the Accuracy block, a silhouette shows where hits land: the stronger the shade, the more hits the zone takes. Click a weapon in the block, or pick it in the card’s list, to show that weapon. Click a zone to mark it and show its details under the figure (useful on touch screens)."},
+s2:{fr:"2. Vue du match, onglet Arsenal",en:"2. Match view, Arsenal tab"},
+s2d:{fr:"Le bloc Précision du match et, à sa droite, une petite silhouette pour le joueur de la page. Trop petite pour porter les chiffres : ils sont listés dessous. Cliquer une arme fonctionne comme en 1.",en:"The match’s Accuracy block and, on its right, a small silhouette for the page’s player. Too small to carry the figures, so they are listed below it. Clicking a weapon works as in 1."},
+s3:{fr:"3. Barre décomposée",en:"3. Split bar"},
+s3d:{fr:"Sans silhouette : la barre du bloc Précision découpe la part « corps » en six zones. La tête reste en tête de la barre ; suivent les touches sans zone, puis les tirs manqués. Les zones prennent quatre paliers bien séparés de la rampe ; le côté droit d’un membre est hachuré, et un trait net sépare deux segments. Trois armes.",en:"No silhouette: the Accuracy bar splits the “body” part into six zones. The head stays first; hits with no zone and missed shots follow. Zones take four well-separated steps of the ramp; the right side of a limb is hatched, and a sharp line separates two segments. Three weapons."},
+s4:{fr:"4. Tendances : les zones dans le temps",en:"4. Trends: zones over time"},
+s4d:{fr:"En haut, le modèle : la carte « Précision par arme » prévue sur Tendances. Dessous, la variante : la grille « Zones touchées », une ligne par zone et les mêmes colonnes. Au BR75, la tête passe de 24 % à 33 % dans l’année : sa ligne va de l’orangé au bleu. Cliquer une arme dans la première carte, ou la choisir dans la liste de la seconde, change la grille.",en:"At the top, the model: the “Accuracy by weapon” card planned for Trends. Below, the variant: the “Hit zones” grid, one row per zone and the same columns. With the BR75, the head goes from 24% to 33% over the year: its row runs from orange to blue. Click a weapon in the first card, or pick it in the second card’s list, to change the grid."},
+s5:{fr:"5. États à vérifier",en:"5. States to check"},
+s5d:{fr:"Chaque bouton met la page dans l’état indiqué ; ceux des sections 1 et 4 y ramènent la page. Les réglages de thème, de langue et de largeur sont aussi dans la barre du haut.",en:"Each button puts the page in the given state; those of sections 1 and 4 scroll back to them. Theme, language and width settings also sit in the top bar."},
+s6:{fr:"6. Infobulle",en:"6. Tooltip"},
+s6d:{fr:"Au survol d’une zone, ou au toucher sur un écran tactile : nom de la zone, part des touches, nombre de touches. Exemples figés, tirés des données de la page :",en:"On hovering a zone, or tapping it on a touch screen: zone name, share of hits, number of hits. Frozen examples, taken from the page’s data:"},
+tipNote:{fr:"« Bras gauche » désigne le bras gauche de la cible, à droite sur la figure.",en:"“Left arm” is the target’s left arm, on the right of the figure."},
+s7:{fr:"7. À trancher",en:"7. To decide"},
+h5note:{fr:"Halo 5 : ses films ne sont pas lus, donc aucune touche n’a de zone. La carte « Zones touchées » n’apparaît pas pour ce titre ; le bloc Précision prend toute la largeur.",en:"Halo 5: its films are not read, so no hit has a zone. The “Hit zones” card does not appear for this title; the Accuracy block takes the full width."},
+precT:{fr:"Précision",en:"Accuracy"},
+precInfo:{fr:"Précision : touches sur tirs, toutes armes d’après le compteur du jeu. Part des têtes : touches à la tête sur touches des armes qui peuvent toucher la tête ; un peu sous-estimée (environ 7 % des têtes ne sont pas vues), jamais gonflée.",en:"Accuracy: hits over shots, all weapons from the game’s counter. Head share: head hits over hits of weapons that can score headshots; slightly underestimated (about 7% of headshots are not seen), never inflated."},
+ctx90:{fr:"90 derniers jours",en:"Last 90 days"},ctxH5:{fr:"Halo 5 · 90 derniers jours",en:"Halo 5 · last 90 days"},
+ctxMatch:{fr:"Houseki · Assassin",en:"Houseki · Slayer"},
+matchSub:{fr:"12 déc. · 11 min 40 s · 4 contre 4",en:"Dec 12 · 11 min 40 s · 4 vs 4"},
+tabSum:{fr:"Résumé",en:"Summary"},tabArs:{fr:"Arsenal",en:"Arsenal"},tabMed:{fr:"Médailles",en:"Medals"},tabRep:{fr:"Rejeu",en:"Replay"},
+shots:{fr:"{n} tirs",en:"{n} shots"},
+headsOfHits:{fr:"têtes {p} des touches",en:"heads {p} of hits"},noHead:{fr:"sans tête",en:"no headshots"},headUnk:{fr:"têtes —",en:"heads —"},
+tipShots:{fr:"{s} tirs, {h} touches : {a}",en:"{s} shots, {h} hits: {a}"},
+tipHead:{fr:"{n} à la tête : {p} des tirs, {q} des touches",en:"{n} to the head: {p} of shots, {q} of hits"},
+tipNoHead:{fr:"Pas de tir à la tête avec cette arme",en:"No headshots with this weapon"},
+tipHeadUnk:{fr:"Tête ou corps inconnu",en:"Head or body unknown"},
+lHead:{fr:"Tête",en:"Head"},lBody:{fr:"Corps",en:"Body"},lMiss:{fr:"Manqué",en:"Missed"},lUnk:{fr:"Tête ou corps inconnu",en:"Head or body unknown"},
+zonesT:{fr:"Zones touchées",en:"Hit zones"},
+zonesInfo:{fr:"Part des touches reçue par chaque zone du corps de la cible, d’après le film. Gauche et droite sont celles de la cible. Les touches dont le film ne donne pas la zone sont comptées à part. Toutes armes : la tête compte aussi les touches des armes sans tir à la tête, d’où un chiffre un peu plus bas que dans le bloc Précision.",en:"Share of hits taken by each zone of the target’s body, from the film. Left and right are the target’s. Hits whose zone the film does not give are counted apart. All weapons: the head also counts hits of weapons without headshots, hence a slightly lower figure than in the Accuracy block."},
+weapon:{fr:"Arme",en:"Weapon"},allW:{fr:"Toutes armes",en:"All weapons"},
+hitsN:{fr:"{n} touches",en:"{n} hits"},
+figAria:{fr:"Silhouette d’un Spartan, zones touchées : {w}",en:"Spartan silhouette, hit zones: {w}"},
+unkMsg:{fr:"Zones inconnues pour ces matchs : film sans zone",en:"Zones unknown for these matches: film without zone data"},
+noneL:{fr:"Sans zone",en:"No zone"},
+noneTip:{fr:"Sans zone · {p} des touches ({n})\nLe film ne dit pas quelle zone a été touchée",en:"No zone · {p} of hits ({n})\nThe film does not say which zone was hit"},
+frontCap:{fr:"Vue de face : la droite de la cible est à gauche de l’écran.",en:"Front view: the target’s right is on the left of the screen."},
+rampL:{fr:"Part des touches",en:"Share of hits"},
+zoneTip:{fr:"{z} · {p} des touches ({n})",en:"{z} · {p} of hits ({n})"},
+zoneTipUnk:{fr:"{z} · zone inconnue, film sans zone",en:"{z} · zone unknown, film without zone data"},
+z_head:{fr:"Tête",en:"Head"},z_torso:{fr:"Torse",en:"Torso"},z_pelvis:{fr:"Bassin",en:"Pelvis"},
+z_armL:{fr:"Bras gauche",en:"Left arm"},z_armR:{fr:"Bras droit",en:"Right arm"},
+z_legL:{fr:"Jambe gauche",en:"Left leg"},z_legR:{fr:"Jambe droite",en:"Right leg"},z_none:{fr:"Sans zone",en:"No zone"},
+segTip:{fr:"{w} · {z}\n{n} touches : {p} des touches, {q} des tirs",en:"{w} · {z}\n{n} hits: {p} of hits, {q} of shots"},
+missTip:{fr:"{w}\n{n} tirs manqués : {p} des tirs",en:"{w}\n{n} missed shots: {p} of shots"},
+dAll:{fr:"Toutes armes",en:"All weapons"},dBR:{fr:"BR75 (à tête)",en:"BR75 (headshots)"},dNeedler:{fr:"Needler (sans tête)",en:"Needler (no headshots)"},
+dLow:{fr:"Mois sans assez de matchs",en:"Month without enough matches"},dUnk:{fr:"Zones inconnues",en:"Zones unknown"},
+hmPrecT:{fr:"Précision par arme",en:"Accuracy by weapon"},hmCtx:{fr:"12 derniers mois",en:"Last 12 months"},
+hmPrecInfo:{fr:"Une ligne par arme : la précision de chaque mois, puis des horizons. Le nombre est la valeur ; la couleur, l’écart à la moyenne des mois de la ligne.",en:"One row per weapon: accuracy for each month, then for each horizon. The number is the value; the color, the gap to the row’s monthly average."},
+hmZonesInfo:{fr:"Part des touches de chaque zone, mois par mois puis par horizon, pour l’arme choisie. La couleur dit l’écart à la moyenne des mois de la ligne : une ligne qui passe de l’orangé au bleu est en hausse. Un horizon se compare à la période d’avant, de même durée.",en:"Share of hits for each zone, month by month then by horizon, for the chosen weapon. The color shows the gap to the row’s monthly average: a row going from orange to blue is rising. A horizon is compared with the previous period of the same length."},
+hmAbove:{fr:"Au-dessus de l’habitude",en:"Above usual"},hmBelow:{fr:"En dessous",en:"Below"},hmUnused:{fr:"Arme non utilisée",en:"Weapon not used"},
+hmEmpty:{fr:"Case vide : pas de donnée",en:"Empty cell: no data"},
+hor_365:{fr:"365 j",en:"365 d"},hor_90:{fr:"90 j",en:"90 d"},hor_30:{fr:"30 j",en:"30 d"},hor_7:{fr:"7 j",en:"7 d"},
+horL:{fr:"{n} derniers jours",en:"last {n} days"},
+before:{fr:"Avant : {p}",en:"Before: {p}"},
+lowMatches:{fr:"Pas assez de matchs ({n} sur {m})",en:"Not enough matches ({n} of {m})"},
+cellHits:{fr:"{p} des touches ({n})",en:"{p} of hits ({n})"},
+cellAcc:{fr:"Précision : {p}\n{h} touches sur {s} tirs",en:"Accuracy: {p}\n{h} hits out of {s} shots"},
+zUnkCell:{fr:"Zones inconnues : film sans zone",en:"Zones unknown: film without zone data"},
+colState:{fr:"État",en:"State"},colSee:{fr:"Ce qu’on doit voir",en:"What you should see"},
+see_all:{fr:"Synthèse : la silhouette sur toutes les armes ; « Toutes armes » marquée par un fond teinté dans le bloc Précision.",en:"Overview: the silhouette over all weapons; “All weapons” marked by a tinted background in the Accuracy block."},
+see_br:{fr:"Synthèse : la tête est la zone la plus forte, 33 % ; la ligne BR75 est marquée.",en:"Overview: the head is the strongest zone, 33%; the BR75 row is marked."},
+see_needler:{fr:"Synthèse : tête à 0 %, torse dominant ; l’infobulle de la tête dit qu’il n’y a pas de tir à la tête.",en:"Overview: head at 0%, torso dominant; the head tooltip says there are no headshots."},
+see_unk:{fr:"Synthèse : silhouette grise en pointillé, texte « Zones inconnues pour ces matchs : film sans zone ».",en:"Overview: grey dashed silhouette, text “Zones unknown for these matches: film without zone data”."},
+see_h5:{fr:"Synthèse : pas de carte Zones touchées ; une phrase dit pourquoi, le bloc Précision prend toute la largeur.",en:"Overview: no Hit zones card; a sentence explains why, the Accuracy block takes the full width."},
+see_dbr:{fr:"Tendances : grille sur le BR75, la ligne Tête va de 24 % en janvier à 33 % en décembre.",en:"Trends: grid on the BR75, the Head row goes from 24% in January to 33% in December."},
+see_dneedler:{fr:"Tendances : grille sur le Needler, ligne Tête vide et hachurée, « Pas de tir à la tête avec cette arme ».",en:"Trends: grid on the Needler, Head row empty and hatched, “No headshots with this weapon”."},
+see_dlow:{fr:"Tendances : août vide et hachuré dans les deux cartes ; infobulle « Pas assez de matchs (3 sur 5) ».",en:"Trends: August empty and hatched in both cards; tooltip “Not enough matches (3 of 5)”."},
+see_dunk:{fr:"Tendances : toutes les cases de la grille vides, et « Zones inconnues pour ces matchs : film sans zone ».",en:"Trends: every grid cell empty, and “Zones unknown for these matches: film without zone data”."},
+see_light:{fr:"Fond clair : plus la zone est touchée, plus sa teinte est foncée.",en:"Light background: the more hits, the darker the shade."},
+see_dark:{fr:"Fond sombre : plus la zone est touchée, plus sa teinte est claire et vive.",en:"Dark background: the more hits, the brighter the shade."},
+see_narrow:{fr:"Démos simulées à 520 px : les cartes passent l’une sous l’autre, la silhouette garde ses étiquettes, les grilles de Tendances défilent de côté avec la colonne des noms fixe.",en:"Demos simulated at 520 px: cards stack, the silhouette keeps its labels, the Trends grids scroll sideways with the name column pinned."},
+see_lang:{fr:"Passe la page en anglais, nombres au format américain : « Head · 33% of hits (1,240) ».",en:"Switches the page to French: “Tête · 33 % des touches (1 240)”."},
+langBtn:{fr:"English",en:"Français"},
+see_okabe:{fr:"Palette Okabe-Ito : tête vermillon, corps et silhouette en bleus, lisibles en protanopie et deutéranopie.",en:"Okabe-Ito palette: vermilion head, blue body and silhouette, readable under protanopia and deuteranopia."},
+see_cividis:{fr:"Palette Cividis : silhouette sur la rampe Cividis (gris-olive vers bleu nuit en clair, gris vers jaune en sombre), tête ocre.",en:"Cividis palette: silhouette on the Cividis ramp (olive grey to navy in light, grey to yellow in dark), ochre head."},
+see_tol:{fr:"Palette Tol Bright : tête vermillon foncé, corps et silhouette en bleus, écarts à l’habitude en bleu et orange.",en:"Tol Bright palette: dark vermilion head, blue body and silhouette, gaps to usual in blue and orange."},
+palOkabe:{fr:"Okabe-Ito",en:"Okabe-Ito"},palCividis:{fr:"Cividis",en:"Cividis"},palTol:{fr:"Tol Bright",en:"Tol Bright"},
+dec1:{fr:"Teinte de la silhouette : une seule rampe par palette, tête comprise, pour que la tête se lise comme les autres zones (bleu pour Défaut, Okabe-Ito et Tol Bright, rampe Cividis pour Cividis). La barre décomposée (3) garde la couleur de tête de la palette.",en:"Silhouette shade: a single ramp per palette, head included, so the head reads like the other zones (blue for Default, Okabe-Ito and Tol Bright, the Cividis ramp for Cividis). The split bar (3) keeps the palette’s head color."},
+dec2:{fr:"Toutes armes : la tête de la silhouette compte aussi les touches du Needler, qui n’a pas de tir à la tête ; le bloc Précision les écarte. La silhouette affiche donc {a} quand le bloc affiche {b}.",en:"All weapons: the silhouette’s head also counts Needler hits, a weapon without headshots; the Accuracy block leaves them out. The silhouette thus shows {a} where the block shows {b}."},
+dec3:{fr:"Cinq paliers fixes de 10 points (moins de 10 %, puis jusqu’à 40 % et plus), pour comparer deux armes d’un coup d’œil et garder des teintes bien distinctes. Une échelle propre à chaque arme ferait mieux ressortir sa zone la plus touchée, mais tromperait d’une arme à l’autre.",en:"Five fixed 10-point steps (under 10%, then up to 40% and more), to compare two weapons at a glance and keep shades clearly distinct. A per-weapon scale would bring out its most-hit zone better, but would mislead from one weapon to the next."},
+dec4:{fr:"Needler : tête à 0 %. Si le décodeur publie la zone touchée même pour une arme sans tir à la tête, la tête y aura une petite part ; la maquette suppose que non.",en:"Needler: head at 0%. If the decoder publishes the zone hit even for a weapon without headshots, the head will get a small share; the mockup assumes it does not."},
+dec5:{fr:"Tendances : la couleur compare chaque case à la moyenne des mois de sa ligne. Une hausse régulière se lit donc orangé à gauche, bleu à droite. Pour le torse ou les jambes, « au-dessus de l’habitude » n’est ni bien ni mal.",en:"Trends: the color compares each cell with its row’s monthly average. A steady rise thus reads orange on the left, blue on the right. For the torso or legs, “above usual” is neither good nor bad."}
+};
+const st={lang:'fr',theme:'auto',palette:'default',width:'normal',w:'all',ex:'normal',pin:null,bw:'all',bpin:null,dw:'all',dlow:false,dunk:false,seen:{},swA:false,swB:false};
+const t=(k,v={})=>{const e=T[k];if(!e)throw new Error('texte manquant : '+k);return e[st.lang].replace(/\{(\w+)\}/g,(_,n)=>v[n]??'')};
+const loc=()=>st.lang==='en'?'en-US':'fr-FR';
+const p0=v=>new Intl.NumberFormat(loc(),{style:'percent',maximumFractionDigits:0}).format(v);
+const p1=v=>new Intl.NumberFormat(loc(),{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1}).format(v);
+const n0=v=>new Intl.NumberFormat(loc(),{maximumFractionDigits:0}).format(v);
+const nm=n=>typeof n==='string'?n:n[st.lang];
+
+/* ---------- données d'exemple ---------- */
+const ZK=['head','torso','pelvis','armL','armR','legL','legR'];
+// part des touches par zone, dans l'ordre de ZK, puis « sans zone » ; somme = 1
+const SH={'BR75':[.33,.22,.05,.085,.095,.075,.075,.07],'MA40 AR':[.17,.30,.09,.10,.12,.07,.08,.07],
+ 'MK50 Sidekick':[.26,.26,.07,.09,.10,.07,.08,.07],'S7 Sniper':[.52,.24,.04,.04,.05,.02,.03,.06],
+ 'Needler':[0,.48,.12,.10,.11,.05,.06,.08]};
+const NOHEAD=new Set(['Needler']);
+function countsOf(sh,hits){const z={};let s=0;ZK.forEach((k,i)=>{z[k]=Math.round(sh[i]*hits);s+=z[k]});return{z,none:Math.max(0,hits-s)}}
+const mkW=(id,tirs,touches)=>{const {z,none}=countsOf(SH[id],touches);return{id,n:id,tirs,touches,tete:z.head,x:NOHEAD.has(id),z,none}};
+const sumW=list=>{const z={};ZK.forEach(k=>z[k]=list.reduce((s,d)=>s+d.z[k],0));
+ return{id:'all',n:T.allW,tirs:list.reduce((s,d)=>s+d.tirs,0),touches:list.reduce((s,d)=>s+d.touches,0),tete:z.head,
+  th:list.reduce((s,d)=>s+(d.x?0:d.touches),0),x:false,z,none:list.reduce((s,d)=>s+d.none,0)}};
+const SYN=[mkW('MA40 AR',12190,5120),mkW('BR75',8750,3758),mkW('MK50 Sidekick',2540,1180),mkW('Needler',2290,940),mkW('S7 Sniper',700,210)];
+const SYN_ALL=sumW(SYN);
+const MATCH=[mkW('MA40 AR',268,112),mkW('BR75',212,91),mkW('MK50 Sidekick',64,30),mkW('Needler',46,19),mkW('S7 Sniper',10,3)];
+const MATCH_ALL=sumW(MATCH);
+const H5=[{id:'br85',n:'BR85',tirs:2600,touches:1090,tete:0},{id:'ar',n:{fr:'Fusil d’assaut',en:'Assault Rifle'},tirs:1900,touches:700,tete:0},
+ {id:'mag',n:'Magnum',tirs:640,touches:300,tete:0},{id:'dmr',n:'DMR',tirs:410,touches:205,tete:0}];
+const H5_ALL={id:'all',n:T.allW,tirs:H5.reduce((s,d)=>s+d.tirs,0),touches:H5.reduce((s,d)=>s+d.touches,0),tete:0};
+const getW=(list,all,id)=>id==='all'?all:(list.find(d=>d.id===id)||all);
+
+/* ---------- bloc Précision ---------- */
+function tipPrec(d,unk){let s=nm(d.n)+'\n'+t('tipShots',{s:n0(d.tirs),h:n0(d.touches),a:p1(d.touches/d.tirs)});
+ if(unk)s+='\n'+t('tipHeadUnk');else if(d.x)s+='\n'+t('tipNoHead');
+ else s+='\n'+t('tipHead',{n:n0(d.tete),p:p1(d.tete/d.tirs),q:p1(d.tete/(d.th??d.touches))});return s}
+function prow(d,o={}){const T0=d.tirs,acc=d.touches/T0;
+ const bar=o.unk?`<i class="u" style="width:${acc*100}%"></i>`:`<i class="h" style="width:${d.tete/T0*100}%"></i><i class="c" style="width:${(d.touches-d.tete)/T0*100}%"></i>`;
+ const small=o.unk?esc(t('headUnk')):d.x?esc(t('noHead')):`<span class="dot"></span>${esc(t('headsOfHits',{p:p0(d.tete/(d.th??d.touches))}))}`;
+ const pick=o.pick?` role="button" tabindex="0" data-w="${esc(d.id)}" aria-pressed="${!!o.sel}"`:'';
+ return `<div class="row${o.big?' big':''}${o.pick?' pick':''}${o.sel?' sel':''}"${pick} data-tip="${esc(tipPrec(d,o.unk))}"><div class="lab"><b>${esc(nm(d.n))}</b><small>${esc(t('shots',{n:n0(T0)}))}</small></div><div class="bar">${bar}</div><div class="val"><b>${p1(acc)}</b><small>${small}</small></div></div>`}
+const head=(title,info,ctx,tool='')=>`<div class="ch"><h3>${esc(title)}</h3><span class="i" tabindex="0" role="note" aria-label="${esc(info)}" data-tip="${esc(info)}">i</span>${tool?`<span class="tool">${tool}</span>`:''}<span class="ctx">${esc(ctx)}</span></div>`;
+function precCard(list,all,o){
+ const rows=[prow(all,{big:1,pick:o.pick,sel:o.sel==='all',unk:o.unk}),...list.map(d=>prow(d,{pick:o.pick,sel:o.sel===d.id,unk:o.unk}))].join('');
+ const leg=o.unk?`<span><i class="sw u"></i>${esc(t('lUnk'))}</span><span><i class="sw m"></i>${esc(t('lMiss'))}</span>`
+  :`<span><i class="sw h"></i>${esc(t('lHead'))}</span><span><i class="sw c"></i>${esc(t('lBody'))}</span><span><i class="sw m"></i>${esc(t('lMiss'))}</span>`;
+ return `<div class="card prec" data-card="prec">${head(t('precT'),t('precInfo'),o.ctx)}${rows}<div class="leg">${leg}</div></div>`}
+
+/* ---------- palettes d'accessibilité ---------- */
+// tête, corps, inconnu : valeurs des jetons de précision de l'application (une valeur par palette, deux thèmes).
+// light / dark : rampe à cinq paliers de la silhouette, du moins touché au plus touché ; en clair elle fonce, en sombre elle s'éclaircit.
+// Chaque palier tient 3:1 contre la carte et la piste du thème ; deux paliers voisins sont à ΔE OKLab ≥ 8,5, aussi sous protanopie et deutéranopie.
+const PAL={
+ default:{head:'#EA299B',body:'#2F6FE0',unk:'#6E7069',above:'#2F6FE0',below:'#D9730D',
+  light:['#4485f8','#2464d4','#0144af','#002b77','#001543'],dark:['#3074ed','#5c97ff','#91bafe','#c5dafe','#f7faff']},
+ 'okabe-ito':{head:'#D55E00',body:'#0B7AC0',unk:'#888888',above:'#0072B2',below:'#D55E00',
+  light:['#3592d4','#0571b0','#035382','#023657','#001b30'],dark:['#1382c7','#53a1dd','#82c0f3','#b8defe','#f6fbfe']},
+ cividis:{head:'#BE7C1C',body:'#0B7AC0',unk:'#7D6D6E',above:'#0B7AC0',below:'#BE7C1C',
+  light:['#8f8b6d','#6d6e74','#4c546c','#293b5f','#00224e'],dark:['#747476','#979069','#bcac55','#e1c752','#fee839']},
+ 'tol-bright':{head:'#D63C17',body:'#0077BB',unk:'#888888',above:'#0077BB',below:'#EE7733',
+  light:['#3091d7','#0471b2','#025283','#013658','#001b30'],dark:['#0582cb','#50a1e0','#80c0f5','#b9defe','#f6fbff']}};
+const SURF={light:{card:'#FCFDFF',track:'#EEF2F7'},dark:{card:'#171717',track:'#262626'}};
+// barre décomposée : segment -> palier de la rampe (ou jeton) ; « stripe » = hachures du fond de carte, 45 % de la surface
+const BARMAP=[['head','head'],['torso',4],['pelvis',2],['armL',0],['armR',0,1],['legL',3],['legR',3,1],['none','unk'],['miss','track']];
+const STRIPE=.45;
+const STEP_EDGES=[.1,.2,.3,.4];
+const stepOf=s=>STEP_EDGES.filter(e=>s>=e).length;
+const lumH=h=>{const f=c=>{c/=255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)};const [r,g,b]=[1,3,5].map(i=>f(parseInt(h.slice(i,i+2),16)));return .2126*r+.7152*g+.0722*b};
+const ctr=(a,b)=>{const x=lumH(a),y=lumH(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const textOn=h=>ctr(h,'#000000')>=ctr(h,'#ffffff')?'#000000':'#ffffff';
+{let css='';for(const [k,p] of Object.entries(PAL)){
+  css+=`:root[data-palette="${k}"]{--head:${p.head};--body:${p.body};--unk:${p.unk};--above:${p.above};--below:${p.below};`+
+   p.light.map((c,i)=>`--r${i}:light-dark(${c},${p.dark[i]});--t${i}:light-dark(${textOn(c)},${textOn(p.dark[i])});`).join('')+'}\n'}
+ const el=document.createElement('style');el.id='palcss';el.textContent=css;document.head.appendChild(el)}
+window.ZONES_A11Y={PAL,SURF,BARMAP,STRIPE,stepOf,textOn};
+
+/* ---------- silhouette : Spartan en armure, vue de face ---------- */
+// tracés tirés du canal alpha de la silhouette dessinée par le user (de face, pose en A gardée), simplifiés puis mis à l'échelle ; aucune image dans la page
+// vue de face : le côté droit de la cible est à gauche de l'écran
+const SHAPE={"legR":"M115.7,184 L142.4,184 L148.4,203.2 L154.4,214.4 L151.2,221.2 L152,226 L146.4,247.9 L146,252.7 L147.2,256.7 L137.6,281.8 L134.5,294.2 L136.8,299.8 L137.6,305.8 L137.2,319.4 L134.1,330.1 L128.5,340.1 L125.7,358.5 L127.7,366.5 L123.3,376.5 L123.3,378.9 L126.1,381.6 L127.3,386 L127.3,396.8 L125.3,403.2 L114.1,403.6 L85.4,404 L82.6,403.6 L82.2,402 L83.8,396.8 L89.7,390.4 L97.3,372.5 L96.1,370.1 L94.1,369.7 L92.9,360.9 L96.9,354.5 L99.3,338.5 L99.3,333.7 L97.3,324.2 L97.3,312.6 L100.9,300.2 L103.7,294.6 L107.3,291.4 L109.3,273.9 L108.9,266.7 L106.9,259.5 L108.1,258.3 L106.9,254.7 L108.9,210.8 L112.1,187.6 L115.3,187.2 Z",
+ "legL":"M177.6,184 L203.5,184 L204.3,187.2 L207.1,187.2 L211.5,216.4 L211.9,290.6 L215.9,294.6 L220.3,303.8 L223.1,316.2 L222.7,323.8 L219.9,337.3 L222.3,353.3 L226.7,360.1 L225.9,369.7 L223.1,372.5 L223.1,374.1 L226.7,384 L231.1,392 L235.4,396.4 L237,401.2 L236.2,403.2 L229.1,404 L194.7,404 L193.5,402.8 L192.3,397.6 L192.3,387.6 L193.9,382.4 L196.7,379.3 L196.7,374.9 L192.3,367.3 L193.9,358.1 L191.9,342.5 L185.5,330.1 L182.4,319 L182.4,305.8 L183.2,299.8 L185.1,294.6 L180.8,276.7 L178,271.9 L172.8,258.3 L173.2,247.1 L170.4,239.5 L170.8,235.1 L167.2,225.6 L168.4,222.4 L165.2,214.8 L171.6,202.8 Z",
+ "torso":"M128.9,51.5 L132.5,51.5 L137.6,56.3 L136.8,57.9 L138.4,62.7 L143.2,61.1 L148,63.9 L157.2,65.1 L171.6,63.9 L176.8,61.1 L181.2,62.7 L183.2,57.1 L182.4,56.3 L187.1,51.5 L199.9,53.5 L201.1,59.1 L200.3,71.1 L203.9,73.5 L203.9,116.6 L200.7,121.4 L203.9,127.4 L203.9,130.2 L198.7,139.3 L195.5,140.5 L193.1,142.9 L194.7,151.3 L195.1,152.9 L124.5,152.9 L126.5,142.9 L124.5,140.5 L122.1,140.5 L115.7,129.8 L117.7,123 L115.7,120.6 L115.7,73.9 L119.7,71.1 L118.9,59.5 L119.7,53.5 Z",
+ "pelvis":"M124.5,153.3 L195.1,153.3 L195.5,154.5 L201.9,155.7 L203.5,159.3 L203.9,168.5 L198.3,175.7 L198.3,177.3 L199.5,180.5 L202.3,181.3 L203.5,183.6 L177.6,183.6 L176.8,185.2 L171.2,202.8 L165.6,214 L160.4,211.6 L157.2,212 L154.4,214 L148.8,203.2 L142.4,183.6 L115.7,183.6 L116.9,181.7 L120.1,180.9 L121.3,176.9 L121.3,175.3 L117.7,172.5 L116.1,169.3 L116.1,159.3 L118.5,155.3 L123.7,154.9 Z",
+ "armR":"M100.1,76.7 L105.3,83.1 L115.3,78.7 L115.3,120.2 L114.1,119.4 L108.1,123 L100.1,130.6 L89.7,137.7 L85.4,137.3 L83,139.3 L80.2,144.9 L69.4,153.7 L64.2,155.7 L57,156.1 L49.4,158.9 L47,162.1 L41,166.5 L39.4,172.9 L36.3,172.9 L35.5,169.7 L33.1,168.5 L23.9,172.9 L23.1,174.1 L21.5,183.2 L17.5,186 L16.7,188.4 L13.9,188.8 L13.1,186.8 L11.1,186.8 L11.1,177.3 L13.5,174.1 L16.3,166.9 L19.5,163.3 L19.1,162.1 L17.9,162.9 L16.7,162.9 L16.7,162.1 L26.7,152.5 L31.1,150.5 L33.1,147.3 L47,133.3 L60.6,124.6 L68.2,123 L71.8,124.2 L73.8,122.6 L73.8,119.8 L77.4,115.4 L74.6,107.8 L76.2,105 L76.2,102.6 L82.6,95 L82.2,93 L83.4,91 L82.6,88.6 L88.9,82.7 Z",
+ "armL":"M219.1,76.3 L230.7,82.7 L237,88.6 L237.4,95.4 L243.4,102.2 L245,107 L242.6,115.8 L245,118.6 L245.4,122.2 L247.8,124.2 L250.2,123 L258.2,124.2 L261.8,125.8 L273.8,134.1 L278.2,138.1 L282.2,143.7 L288.5,149.7 L295.3,154.1 L302.5,161.3 L302.5,166.1 L308.9,177.7 L308.9,185.6 L307.7,190 L306.5,190.4 L303.3,188.8 L301.7,185.2 L298.1,183.6 L297.3,174.9 L290.5,170.1 L286.5,168.5 L284.1,169.7 L283,173.7 L280.6,173.3 L278.2,166.1 L270.6,159.7 L263,156.1 L257.4,156.5 L247,151.7 L239.4,144.9 L236.2,138.5 L234.2,137.3 L230.3,138.1 L224.3,134.1 L209.1,121.8 L204.3,116.6 L204.3,78.3 L213.9,83.1 Z",
+ "head":"M153.6,10 L166.4,10 L175.2,13.6 L180,20 L182.4,25.6 L182.8,34 L185.5,36.3 L186.3,38.7 L187.1,50.3 L188.7,51.1 L187.1,51.1 L176.4,61.1 L171.6,63.5 L165.6,64.3 L157.2,64.7 L148,63.5 L142.8,60.7 L132.5,51.1 L130.9,51.1 L132.9,50.3 L133.7,37.9 L136.8,34.4 L137.2,26 L139.2,21.2 L144,14 Z"};
+const ORDER=['legR','legL','torso','pelvis','armR','armL','head'];
+// visière tirée de ses pixels orange (forme réelle, encoche comprise), détail non cliquable de la tête
+const VISOR='M147.2,32.4 L149.6,32.4 L151.2,34 L168.4,34 L170.4,32.4 L178.4,33.2 L178,35.9 L178.8,36.3 L178.8,37.5 L176,40.7 L174,45.9 L172.8,46.7 L166.4,50.3 L165.2,50.3 L163.2,47.9 L156.8,47.9 L154.4,50.7 L149.2,48.3 L145.6,45.5 L143.6,40.3 L141.6,38.3 L142,33.2 Z';
+const LB={"head":{"a":[171.2,22],"s":"R","y":30},"armR":{"a":[55.4,147.3],"s":"L","y":147.3},"armL":{"a":[264.6,147.3],"s":"R","y":147.3},"legR":{"a":[127.3,251.1],"s":"L","y":251.1},"legL":{"a":[192.7,251.1],"s":"R","y":251.1}};
+const ONZ={"torso":[100.2,115.4],"pelvis":[173.7]};
+// cadre réservé, le même pour tous les états : figure de 300 unités de large (bras en A), libellés sur 90 unités de chaque côté
+const FX=90,VB={full:'0 6 500 402',compact:'6 6 308 402'},VBWH={full:[500,402],compact:[308,402]},LBX={L:160+FX-152,R:160+FX+152};
+const ZN=k=>t('z_'+k);
+function zoneTip(k,d){if(!d)return t('zoneTipUnk',{z:ZN(k)});const c=d.z[k];let s=t('zoneTip',{z:ZN(k),p:p0(c/d.touches),n:n0(c)});
+ if(k==='head'&&d.x)s+='\n'+t('tipNoHead');return s}
+function figure(d,o){const X=o.compact?0:FX,sc=k=>d?d.z[k]/d.touches:0;let g='';
+ ORDER.forEach((k,i)=>{const s=sc(k),tip=esc(zoneTip(k,d));
+  g+=`<path class="zone${o.pin===k?' pin':''}" data-zone="${k}" data-share="${d?s.toFixed(4):''}" data-step="${d?stepOf(s):''}" tabindex="0" role="button" aria-label="${tip}" data-tip="${tip}" d="${SHAPE[k]}" style="--d:${i*45}ms${d?`;fill:var(--r${stepOf(s)})`:''}"/>`});
+ g+=`<path class="visor" d="${VISOR}" fill="url(#vg-${o.key})"/>`;
+ let lab='';
+ if(!o.compact){
+  for(const [k,L] of Object.entries(LB)){const ax=L.a[0]+X,ay=L.a[1],R=L.s==='R',lx=R?LBX.R:LBX.L,tx=R?LBX.R+4:LBX.L-4,anc=R?'start':'end';
+   lab+=`<g class="zlab" data-zone-label="${k}" data-tip="${esc(zoneTip(k,d))}"><path class="lead" d="M${lx},${L.y+1} L${ax},${ay}"/><circle cx="${ax}" cy="${ay}" r="2.6"/><text class="zn" x="${tx}" y="${L.y-4}" text-anchor="${anc}">${esc(ZN(k))}</text><text class="zp" x="${tx}" y="${L.y+13}" text-anchor="${anc}">${d?esc(p0(sc(k))):'—'}</text></g>`}
+  // libellés posés sur le torse et le bassin : noir ou blanc selon le palier (contraste ≥ 4,5:1)
+  for(const [k,[y1,y2]] of Object.entries(ONZ)){const f=d?` style="fill:var(--t${stepOf(sc(k))})"`:'',v=d?esc(p0(sc(k))):'—';
+   lab+=`<g class="onz" data-zone-label="${k}" data-tip="${esc(zoneTip(k,d))}">`+(y2==null?`<text x="${160+X}" y="${y1}" text-anchor="middle"${f}>${esc(ZN(k))} <tspan class="op">${v}</tspan></text>`
+    :`<text x="${160+X}" y="${y1}" text-anchor="middle"${f}>${esc(ZN(k))}</text><text class="op" x="${160+X}" y="${y2}" text-anchor="middle"${f}>${v}</text>`)+'</g>'}}
+ const v=o.compact?'compact':'full',[w,h]=VBWH[v];
+ const defs=`<defs><linearGradient id="vg-${o.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".45" stop-color="#e0a628"/><stop offset="1" stop-color="#94600e"/></linearGradient></defs>`;
+ return `<div class="figbox${o.compact?' compact':''}" data-figbox="${o.key}"><svg class="fig${d?'':' unk'}${o.anim?' anim':o.sw?' sw':''}" viewBox="${VB[v]}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(o.aria)}">${defs}<g transform="translate(${X},0)">${g}</g>${lab}</svg></div>`}
+const stepLabel=i=>i===0?'< '+p0(STEP_EDGES[0]):i===4?'≥ '+p0(STEP_EDGES[3]):n0(STEP_EDGES[i-1]*100)+'–'+p0(STEP_EDGES[i]);
+function zonesCard(list,all,o){const d=getW(list,all,o.sel),unk=o.ex==='unknown';
+ const opts=[all,...list].map(w=>`<option value="${esc(w.id)}"${w.id===o.sel?' selected':''}>${esc(nm(w.n))}</option>`).join('');
+ const tool=o.compact?'':`<label class="vh" for="${o.selId}">${esc(t('weapon'))}</label><select id="${o.selId}" data-sel="${o.key}">${opts}</select>`;
+ const ctx=o.compact?o.who+' · '+nm(d.n):(unk?'—':t('hitsN',{n:n0(d.touches)}));
+ const fig=figure(unk?null:d,{key:o.key,compact:o.compact,pin:o.pin,anim:o.anim,sw:o.sw,aria:t('figAria',{w:nm(d.n)})});
+ let foot='';
+ if(unk)foot=`<p class="unkmsg">${esc(t('unkMsg'))}</p>`;
+ else{foot=`<p class="nz" data-none data-tip="${esc(t('noneTip',{n:n0(d.none),p:p0(d.none/d.touches)}))}">${esc(t('noneL'))} <b>${esc(p0(d.none/d.touches))}</b> (${esc(n0(d.none))})</p>`;
+  if(o.compact)foot+=`<ul class="zl">${ZK.map(k=>`<li data-zone-li="${k}" data-tip="${esc(zoneTip(k,d))}"><span>${esc(ZN(k))}</span><b>${esc(p0(d.z[k]/d.touches))}</b></li>`).join('')}</ul>`}
+ if(!o.compact)foot+=`<p class="cap">${esc(t('frontCap'))}</p><p class="pinned" aria-live="polite">${o.pin?esc(zoneTip(o.pin,unk?null:d)):''}</p>`;
+ const leg=o.compact||unk?'':`<div class="leg"><span>${esc(t('rampL'))}</span><span class="steps">${[0,1,2,3,4].map(i=>`<span><i class="sw" style="background:var(--r${i})"></i>${esc(stepLabel(i))}</span>`).join('')}</span></div>`;
+ return `<div class="card zones${unk?' is-unk':''}" data-card="zones" data-zcard="${o.key}">${head(t('zonesT'),t('zonesInfo'),ctx,tool)}${fig}${foot}${leg}</div>`}
+
+/* ---------- 1. synthèse ---------- */
+function renderA(){const el=$('#gridA'),h5=st.ex==='h5',anim=!st.seen.a;
+ $('#h5note').hidden=!h5;$('#h5note').textContent=t('h5note');
+ if(h5){el.className='';el.innerHTML=precCard(H5,H5_ALL,{ctx:t('ctxH5'),unk:1})}
+ else{el.className='grid2';el.innerHTML=precCard(SYN,SYN_ALL,{ctx:t('ctx90'),pick:1,sel:st.w})+zonesCard(SYN,SYN_ALL,{key:'a',selId:'zw-a',sel:st.w,ex:st.ex,pin:st.pin,anim,sw:st.swA})}
+ el.classList.toggle('still',!anim);st.seen.a=true;st.swA=false}
+/* ---------- 2. vue du match ---------- */
+function renderB(){const el=$('#pageB'),anim=!st.seen.b;
+ el.innerHTML=`<div class="mhead"><b>${esc(t('ctxMatch'))}</b><span>${esc(t('matchSub'))}</span></div>
+ <div class="tabs" role="tablist"><span role="tab" aria-selected="false">${esc(t('tabSum'))}</span><span role="tab" aria-selected="true">${esc(t('tabArs'))}</span><span role="tab" aria-selected="false">${esc(t('tabMed'))}</span><span role="tab" aria-selected="false">${esc(t('tabRep'))}</span></div>
+ <div class="gridB">${precCard(MATCH,MATCH_ALL,{ctx:t('ctxMatch'),pick:1,sel:st.bw})}${zonesCard(MATCH,MATCH_ALL,{key:'b',sel:st.bw,ex:'normal',pin:st.bpin,anim,sw:st.swB,compact:1,who:'Spartan A'})}</div>`;
+ el.classList.toggle('still',!anim);st.seen.b=true;st.swB=false}
+/* ---------- 3. barre décomposée ---------- */
+const CZ=[['head','h'],['torso','s-torso'],['pelvis','s-pelvis'],['armL','s-armL'],['armR','s-armR'],['legL','s-legL'],['legR','s-legR']];
+function rowC(d){const T0=d.tirs,w=nm(d.n),seg=(k,c,n)=>`<i class="${c}" data-seg="${k}" style="width:${n/T0*100}%" data-tip="${esc(t('segTip',{w,z:ZN(k),n:n0(n),p:p0(n/d.touches),q:p1(n/T0)}))}"></i>`;
+ const segs=CZ.map(([k,c])=>seg(k,c,d.z[k])).join('')+seg('none','u',d.none),miss=T0-d.touches;
+ const small=d.x?esc(t('noHead')):`<span class="dot"></span>${esc(t('headsOfHits',{p:p0(d.tete/d.touches)}))}`;
+ return `<div class="row" data-rowc="${esc(d.id)}" data-tip="${esc(t('missTip',{w,n:n0(miss),p:p1(miss/T0)}))}"><div class="lab"><b>${esc(w)}</b><small>${esc(t('shots',{n:n0(T0)}))}</small></div><div class="bar dz">${segs}</div><div class="val"><b>${p1(d.touches/T0)}</b><small>${small}</small></div></div>`}
+function renderC(){const el=$('#cardC'),anim=!st.seen.c,list=['BR75','MA40 AR','Needler'].map(id=>SYN.find(d=>d.id===id));
+ const leg=CZ.map(([k,c])=>`<span><i class="sw s ${c}"></i>${esc(ZN(k))}</span>`).join('')+`<span><i class="sw u"></i>${esc(t('noneL'))}</span><span><i class="sw m"></i>${esc(t('lMiss'))}</span>`;
+ el.innerHTML=`<div class="card" data-card="split">${head(t('precT'),t('precInfo'),t('ctx90'))}${list.map(rowC).join('')}<div class="leg">${leg}</div></div>`;
+ el.classList.toggle('still',!anim);st.seen.c=true}
+
+/* ---------- 4. Tendances ---------- */
+const MONTHS=Array.from({length:12},(_,i)=>new Date(2026,i,1));
+const HOR=[365,90,30,7],MINM=5,LOWM=7;
+const DEL={'BR75':.09,'MA40 AR':.06,'MK50 Sidekick':.07,'S7 Sniper':.08,'Needler':0};
+const MH={'BR75':1248,'MA40 AR':1700,'MK50 Sidekick':390,'S7 Sniper':70,'Needler':310};
+const ACC={'BR75':.43,'MA40 AR':.42,'MK50 Sidekick':.465,'S7 Sniper':.30,'Needler':.41};
+const UNUSED={'S7 Sniper':[1,4]};
+const MATCHES=[22,18,25,20,17,19,21,24,23,26,22,24];
+// parts au mois i : la tête suit sa pente, les autres zones se partagent le reste en gardant leurs proportions
+const sharesAt=(id,h)=>{const s=SH[id],k=(1-h)/(1-s[0]);return s.map((v,i)=>i===0?h:v*k)};
+const cell=(id,h,hits,acc)=>({...countsOf(sharesAt(id,h),hits),hits,tirs:Math.round(hits/acc),h});
+const agg=cs=>{cs=cs.filter(Boolean);if(!cs.length)return null;const z={};ZK.forEach(k=>z[k]=cs.reduce((s,c)=>s+c.z[k],0));
+ return{z,none:cs.reduce((s,c)=>s+c.none,0),hits:cs.reduce((s,c)=>s+c.hits,0),tirs:cs.reduce((s,c)=>s+c.tirs,0)}};
+const RAW={};
+for(const id of Object.keys(SH)){const r=rng(hash(id)),s=SH[id],d=DEL[id];
+ const months=MONTHS.map((_,i)=>{const n1=r(),n2=r(),n3=r();if((UNUSED[id]||[]).includes(i))return null;const last=i===11;
+  const h=s[0]===0?0:clamp(s[0]-d*(11-i)/11+(last?0:(n1-.5)*.016),0,.9);
+  return cell(id,h,last?MH[id]:Math.round(MH[id]*(.75+n2*.5)),ACC[id]*(.97+i*.004)+(last?0:(n3-.5)*.02))});
+ const m11=months[11],meanH=months.filter(Boolean).reduce((a,c)=>a+c.h,0)/months.filter(Boolean).length;
+ RAW[id]={months,w7:cell(id,s[0]===0?0:m11.h+.006,Math.round(m11.hits*.23),ACC[id]*1.01),w7p:cell(id,s[0]===0?0:m11.h-.012,Math.round(m11.hits*.21),ACC[id]),
+  y0:cell(id,s[0]===0?0:Math.max(0,meanH-d),Math.round(months.filter(Boolean).reduce((a,c)=>a+c.hits,0)*.9),ACC[id]*.96)}}
+const DIDS=['BR75','MA40 AR','MK50 Sidekick','Needler','S7 Sniper'];
+// séries d'une arme (ou de toutes) : 12 mois, horizons, périodes d'avant ; un mois sous le seuil de matchs est vide partout
+function series(id){const ids=id==='all'?DIDS:[id];
+ const mm=MONTHS.map((_,i)=>st.dlow&&i===LOWM?{low:1}:agg(ids.map(x=>RAW[x].months[i])));
+ const ok=i=>mm[i]&&!mm[i].low?mm[i]:null,rangeM=(a,b)=>agg(Array.from({length:b-a+1},(_,j)=>ok(a+j)));
+ const hz=[rangeM(0,11),rangeM(9,11),ok(11),agg(ids.map(x=>RAW[x].w7))];
+ const prev=[agg(ids.map(x=>RAW[x].y0)),rangeM(6,8),ok(10),agg(ids.map(x=>RAW[x].w7p))];
+ return{mm,hz,prev}}
+const mLab=i=>new Intl.DateTimeFormat(loc(),{month:'short',year:'numeric'}).format(MONTHS[i]);
+const mHead=i=>new Intl.DateTimeFormat(loc(),{month:'short'}).format(MONTHS[i]);
+function devBg(v,mean,sd){const z=clamp((v-mean)/Math.max(sd,.01),-2.5,2.5),p=Math.round(Math.abs(z)/2.5*55);
+ return `color-mix(in srgb,var(${z>=0?'--above':'--below'}) ${p}%,transparent)`}
+const stats=vals=>{const v=vals.filter(x=>x!=null);if(!v.length)return{m:0,sd:.01};const m=v.reduce((a,b)=>a+b,0)/v.length;return{m,sd:Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)}};
+const naCell=(tip,attrs='')=>`<div class="c na"${attrs} data-tip="${esc(tip)}">—</div>`;
+const hmHead=()=>'<div></div>'+MONTHS.map((_,i)=>`<div class="hd">${esc(mHead(i))}</div>`).join('')+'<div></div>'+HOR.map(h=>`<div class="hd">${esc(t('hor_'+h))}</div>`).join('');
+// une ligne de grille : val(c) donne la valeur d'une case, txt(c,v,prev) le corps de l'infobulle, why(c) la raison d'une case vide
+function hmRow(label,lab,S,val,txt,why,attrs=''){
+ const mv=S.mm.map(c=>c&&!c.low?val(c):null),{m,sd}=stats(mv);
+ const one=(c,v,title,pv,ci)=>{const w=why(c);if(w)return naCell(title+'\n'+w,` data-ci="${ci}"`);
+  return `<div class="c" data-ci="${ci}" style="background:${devBg(v,m,sd)}" data-tip="${esc(title+'\n'+txt(c,v)+(pv!=null?'\n'+t('before',{p:p0(pv)}):''))}">${esc(p0(v))}</div>`};
+ return `<div class="rl${lab.cls||''}"${attrs} title="${esc(label)}">${esc(label)}</div>`+
+  S.mm.map((c,i)=>one(c,mv[i],label+' · '+mLab(i),null,'m'+i)).join('')+'<div class="gap"></div>'+
+  S.hz.map((c,i)=>{const pv=S.prev[i]&&!why(S.prev[i])?val(S.prev[i]):null;return one(c,c&&!why(c)?val(c):null,label+' · '+t('horL',{n:n0(HOR[i])}),pv,'h'+i)}).join('')}
+const lowWhy=c=>!c?t('hmUnused'):c.low?t('lowMatches',{n:3,m:MINM}):'';
+function renderD(){const el=$('#stackD');
+ // carte modèle : précision par arme
+ const rowsP=['all',...DIDS].map(id=>{const S=series(id),label=id==='all'?t('allW'):id,sel=st.dw===id;
+  return hmRow(label,{cls:' pick'+(sel?' sel':'')+(id==='all'?' tot':'')},S,c=>c.hits/c.tirs,c=>t('cellAcc',{p:p1(c.hits/c.tirs),h:n0(c.hits),s:n0(c.tirs)}),lowWhy,
+   ` role="button" tabindex="0" data-dw="${esc(id)}" aria-pressed="${sel}"`)}).join('');
+ const legP=`<span><i class="sw" style="background:color-mix(in srgb,var(--above) 55%,transparent)"></i>${esc(t('hmAbove'))}</span><span><i class="sw" style="background:color-mix(in srgb,var(--below) 55%,transparent)"></i>${esc(t('hmBelow'))}</span><span><i class="sw hatch"></i>${esc(t('hmUnused'))}</span>`;
+ const cardP=`<div class="card" data-card="hmprec">${head(t('hmPrecT'),t('hmPrecInfo'),t('hmCtx'))}<div class="hmw"><div class="hm">${hmHead()}${rowsP}</div></div><div class="leg">${legP}</div></div>`;
+ // variante : zones touchées
+ const S=series(st.dw),noHead=NOHEAD.has(st.dw);
+ const why=k=>c=>st.dunk&&c&&!c.low?t('zUnkCell'):lowWhy(c)||(k==='head'&&noHead?t('tipNoHead'):'');
+ const rowsZ=[...ZK,'none'].map(k=>{const v=c=>(k==='none'?c.none:c.z[k])/c.hits,n=c=>k==='none'?c.none:c.z[k];
+  return hmRow(ZN(k),{cls:''},S,v,(c,x)=>t('cellHits',{p:p0(x),n:n0(n(c))}),why(k),` data-zrow="${k}"`)}).join('');
+ const opts=['all',...DIDS].map(id=>`<option value="${esc(id)}"${id===st.dw?' selected':''}>${esc(id==='all'?t('allW'):id)}</option>`).join('');
+ const tool=`<label class="vh" for="zw-d">${esc(t('weapon'))}</label><select id="zw-d" data-sel="d">${opts}</select>`;
+ const legZ=legP.replace(esc(t('hmUnused')),esc(t('hmEmpty')));
+ const cardZ=`<div class="card" data-card="hmzones">${head(t('zonesT'),t('hmZonesInfo'),t('hmCtx'),tool)}<div class="hmw"><div class="hm">${hmHead()}${rowsZ}</div></div>${st.dunk?`<p class="unkmsg" data-dunk>${esc(t('unkMsg'))}</p>`:''}<div class="leg">${legZ}</div></div>`;
+ el.innerHTML=cardP+cardZ}
+
+/* ---------- 5, 6, 7 ---------- */
+function renderStates(){const L=[
+ ['data-state="all"','stAll','see_all'],['data-state="br"','stBR','see_br'],['data-state="needler"','stNeedler','see_needler'],
+ ['data-state="unk"','stUnk','see_unk'],['data-state="h5"','stH5','see_h5'],
+ ['data-dstate="br"','dBR','see_dbr'],['data-dstate="needler"','dNeedler','see_dneedler'],['data-dstate="low"','dLow','see_dlow'],['data-dstate="unk"','dUnk','see_dunk'],
+ ['data-palette-set="okabe-ito"','palOkabe','see_okabe'],['data-palette-set="cividis"','palCividis','see_cividis'],['data-palette-set="tol-bright"','palTol','see_tol'],['data-theme-set="light"','thLight','see_light'],['data-theme-set="dark"','thDark','see_dark'],['data-width-set="narrow"','wNarrow','see_narrow'],
+ [`data-lang-set="${st.lang==='fr'?'en':'fr'}"`,'langBtn','see_lang']];
+ $('#stateList').innerHTML=`<div class="str hd"><span>${esc(t('colState'))}</span><span>${esc(t('colSee'))}</span></div>`+
+  L.map(([a,l,s])=>`<div class="str"><button class="btn" ${a} data-go="1">${esc(t(l))}</button><p>${esc(t(s))}</p></div>`).join('')}
+function renderTips(){const br=SYN.find(d=>d.id==='BR75'),nd=SYN.find(d=>d.id==='Needler'),S=series('BR75');
+ const ex=[zoneTip('head',br),zoneTip('armL',br),zoneTip('head',nd),t('noneTip',{n:n0(br.none),p:p0(br.none/br.touches)})];
+ const c=S.hz[1],pv=S.prev[1];
+ if(c&&pv)ex.push(ZN('head')+' · '+t('horL',{n:n0(90)})+'\n'+t('cellHits',{p:p0(c.z.head/c.hits),n:n0(c.z.head)})+'\n'+t('before',{p:p0(pv.z.head/pv.hits)}));
+ $('#tipDemos').innerHTML=ex.map(s=>`<div class="tipdemo">${esc(s)}</div>`).join('');
+ $('#decide').innerHTML=['dec1','dec2','dec3','dec4','dec5'].map(k=>`<li>${esc(k==='dec2'?t(k,{a:p0(SYN_ALL.z.head/SYN_ALL.touches),b:p0(SYN_ALL.tete/SYN_ALL.th)}):t(k))}</li>`).join('')}
+
+/* ---------- rendu et contrôles ---------- */
+const SMAP={all:'all',br:'BR75',needler:'Needler'};
+const statePressed=s=>s==='unk'?st.ex==='unknown':s==='h5'?st.ex==='h5':st.ex==='normal'&&st.w===SMAP[s];
+const dPressed=s=>s==='low'?st.dlow:s==='unk'?st.dunk:!st.dlow&&!st.dunk&&st.dw===SMAP[s];
+function render(){const R=document.documentElement;
+ if(st.theme==='auto')R.removeAttribute('data-theme');else R.setAttribute('data-theme',st.theme);
+ R.setAttribute('data-palette',st.palette);
+ R.lang=st.lang;document.title=t('docTitle');document.body.classList.toggle('narrow',st.width==='narrow');
+ $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ renderA();renderB();renderC();renderD();renderStates();renderTips();
+ $$('[data-state]').forEach(b=>b.setAttribute('aria-pressed',statePressed(b.dataset.state)));
+ $$('[data-dstate]').forEach(b=>b.setAttribute('aria-pressed',dPressed(b.dataset.dstate)));
+ $$('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===st.theme));
+ $$('[data-palette-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paletteSet===st.palette));
+ $$('[data-lang-set]').forEach(b=>{if(!b.dataset.go)b.setAttribute('aria-pressed',b.dataset.langSet===st.lang)});
+ $$('[data-width-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.widthSet===st.width))}
+const goTo=id=>{const s=$(id);if(s&&typeof s.scrollIntoView==='function'){const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;s.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})}};
+const refocus=(sel,pred)=>{const n=$$(sel).find(pred);if(n)n.focus()};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-state],[data-dstate],[data-theme-set],[data-palette-set],[data-lang-set],[data-width-set],[data-w],[data-dw],[data-zone],[data-zone-label]');
+ if(!b)return;const D=b.dataset;
+ if(D.state){const s=D.state;if(s==='unk')st.ex='unknown';else if(s==='h5')st.ex='h5';else{st.ex='normal';st.w=SMAP[s]}st.pin=null;st.swA=true;render();if(D.go)goTo('#secA');return}
+ if(D.dstate){const s=D.dstate;if(s==='low'){st.dlow=true;st.dunk=false}else if(s==='unk'){st.dunk=true;st.dlow=false}else{st.dlow=false;st.dunk=false;st.dw=SMAP[s]}render();if(D.go)goTo('#secD');return}
+ if(D.themeSet){st.theme=D.themeSet;render();return}
+ if(D.paletteSet){st.palette=D.paletteSet;render();return}
+ if(D.langSet){st.lang=D.langSet;render();return}
+ if(D.widthSet){st.width=D.widthSet;render();return}
+ const sec=b.closest('[data-sec]')?.dataset.sec;
+ if(D.dw){st.dw=D.dw;render();refocus('[data-dw]',n=>n.dataset.dw===D.dw);return}
+ if(D.w){if(sec==='a'&&st.w!==D.w){st.w=D.w;st.pin=null;st.swA=true}if(sec==='b'&&st.bw!==D.w){st.bw=D.w;st.bpin=null;st.swB=true}
+  render();refocus(`[data-sec="${sec}"] [data-w]`,n=>n.dataset.w===D.w);return}
+ const z=D.zone||D.zoneLabel;
+ if(sec==='a')st.pin=st.pin===z?null:z;else if(sec==='b')st.bpin=st.bpin===z?null:z;else return;
+ render();refocus(`[data-sec="${sec}"] [data-zone]`,n=>n.dataset.zone===z)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-w],[data-dw],[data-zone]');if(!b)return;e.preventDefault();b.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
+document.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.sel;if(!s)return;
+ if(s==='a'){st.w=e.target.value;st.pin=null;st.swA=true}else if(s==='d'){st.dw=e.target.value}else return;
+ render();const n=$(s==='a'?'#zw-a':'#zw-d');if(n)n.focus()});
+const tip=$('#tip');
+document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');
+ if(!el||!el.dataset.tip){tip.style.opacity=0;return}
+ tip.textContent=el.dataset.tip;tip.style.opacity=1;
+ const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8);
+ tip.style.left=x+'px';tip.style.top=y+'px'});
+render();
+}
+</script>
+</body>
+</html>

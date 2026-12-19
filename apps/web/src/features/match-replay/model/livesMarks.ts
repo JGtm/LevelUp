@@ -21,9 +21,10 @@
  * l'âge, jusqu'à un plancher). En « jusqu'ici », l'apparition d'une vie EN COURS reste à pleine
  * opacité : c'est la vie qu'on regarde, pas une trace.
  */
-import { heldReading, isAliveAt, msToFrames, positionAt, trackWindow, type XY } from '../../../lib/replay/replayLogic'
+import { isAliveAt, msToFrames, positionAt, trackWindow, type XY } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady, ReplayTrackReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayFeedEntry } from './killFeedLogic'
+import { resolveSpawnHeading, SPAWN_AIM_WINDOW_MS, type SpawnPoint } from './spawnHeadingLogic'
 
 /** Les trois lectures du filtre « qui », dans l'ordre où le panneau les propose. */
 export const LIVES_WHO = ['all', 'team', 'followed'] as const
@@ -91,7 +92,7 @@ export interface LivesMarks {
   killers: readonly KillerMark[]
   /** Compte des marques sans position, couleur ou fiche : jamais dessinées, jamais devinées. */
   skipped: { spawns: number; deaths: number; killers: number }
-  /** Un joueur est marqué « moi » : le choix « Joueur suivi » a un sens. */
+  /** Un joueur est marqué « moi » : le choix « Point de vue » a un sens. */
   followedKnown: boolean
 }
 
@@ -150,15 +151,18 @@ export function passesShown(
 
 /**
  * Les apparitions : une marque par vie. L'image d'apparition est la première image où la vie est
- * DESSINÉE : le début de la vie, ou son premier point de position s'il est postérieur. Le cap est
- * lu à CETTE image, sans retenue : une lecture plus ancienne appartiendrait à une autre vie.
+ * DESSINÉE : le début de la vie, ou son premier point de position s'il est postérieur. Le cap suit
+ * l'ordre de `spawnHeadingLogic` (axe du point d'apparition de la carte, puis premier cap lu dans les 2 s,
+ * puis anneau) ; il ne sort jamais de la vie : une lecture d'une autre vie n'est jamais empruntée.
  */
 function buildSpawns(
   doc: ReplayDocumentReady,
   r: LivesResolvers,
+  spawnPoints: readonly SpawnPoint[] | null | undefined,
 ): { marks: SpawnMark[]; skipped: number } {
   const marks: SpawnMark[] = []
   let skipped = 0
+  const windowFrames = Math.round(msToFrames(SPAWN_AIM_WINDOW_MS, doc))
   for (const life of doc.tracks) {
     const first = life.points[0]
     if (!first) continue
@@ -175,7 +179,7 @@ function buildSpawns(
       endFrame: w.end,
       x: pos.x,
       y: pos.y,
-      headingDeg: heldReading(life.points, frame, (p) => p.h, 0)?.value ?? null,
+      headingDeg: resolveSpawnHeading({ points: life.points, frame, spawns: spawnPoints, windowFrames }).deg,
       color,
       mine: r.mineOfSlot(life.slot, frame),
       followed: r.followedOfSlot(life.slot, frame),
@@ -210,14 +214,10 @@ interface DeathFact {
 /**
  * Les morts du fil : les frags (victime nommée) et les morts sans tueur, sur l'image du fil.
  *
- * UNE FIN DE VIE N'EST PAS UNE MORT. Dans un match à manches, les vies des survivants se ferment SANS
- * mort à chaque fin de manche (tous les joueurs repartent au point de départ de leur équipe), et le
- * fil en fait des lignes neutres : une fin de vie qu'aucun frag ne revendique. Une mort neutre est une
- * vraie mort, donc une croix, quand le film l'ÉTABLIT : sa cause est lue (`kind` : chute, hors-limites,
- * suicide, `doc.neutralDeaths`), ou la fin de vie est prouvée par le lâcher de commande du corps ou le
- * début du compte à rebours de réapparition (`proven`, `model/lifeEndProof`). Une fin de manche supprime
- * le corps sans l'un ni l'autre : ni cause ni preuve, pas de croix, et la ligne est comptée dans les
- * morts non posées. Un document qui ne publie aucun signal de preuve ne prouve rien.
+ * LE FIL NE PORTE QUE DES MORTS ÉTABLIES. Une fin de vie sans tueur n'y fait une ligne que si le film l'établit : sa cause
+ * est lue (`kind` : chute, hors-limites, suicide, `doc.neutralDeaths`) ou la fin de vie est prouvée par le lâcher de
+ * commande du corps ou le début du compte à rebours de réapparition (`model/lifeEndProof`, filtre `isDeathLine` de
+ * `buildFeedEntries`). Chaque ligne de mort du fil donne donc une croix.
  */
 function deathFacts(
   entries: readonly ReplayFeedEntry[],
@@ -235,10 +235,6 @@ function deathFacts(
         facts.push({ victimXuid: '', killerXuid: e.kill.xuid, frame })
       }
     } else if (e.death) {
-      if (e.death.kind === '' && !e.death.proven) {
-        unplacedDeaths++
-        continue
-      }
       const frame = Math.round(msToFrames(e.death.replayMs, doc))
       facts.push({ victimXuid: e.death.xuid, killerXuid: '', frame })
     }
@@ -295,8 +291,9 @@ export function buildLivesMarks(
   doc: ReplayDocumentReady,
   entries: readonly ReplayFeedEntry[],
   r: LivesResolvers,
+  spawnPoints?: readonly SpawnPoint[] | null,
 ): LivesMarks {
-  const spawn = buildSpawns(doc, r)
+  const spawn = buildSpawns(doc, r, spawnPoints)
   const { facts, unplacedDeaths } = deathFacts(entries, doc)
   const deaths: DeathMark[] = []
   const killers: KillerMark[] = []
@@ -324,7 +321,7 @@ export function buildLivesMarks(
 }
 
 /**
- * effectiveLivesWho — « Joueur suivi » sans joueur suivi ne montrerait rien : la lecture retombe
+ * effectiveLivesWho — « Point de vue » sans joueur suivi ne montrerait rien : la lecture retombe
  * sur « tous », pour CE match seulement (la préférence mémorisée n'est pas effacée).
  */
 export function effectiveLivesWho(who: LivesWho, followedKnown: boolean): LivesWho {

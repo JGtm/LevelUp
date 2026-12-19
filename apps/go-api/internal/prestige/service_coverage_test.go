@@ -90,7 +90,7 @@ func (r *stubChallengeRepo) UpdateTarget(_ context.Context, _ string, target flo
 	r.updateTarget = append(r.updateTarget, target)
 	return nil
 }
-func (r *stubChallengeRepo) CountActiveByCadence(_ context.Context, _, _ string, c Cadence) (int, error) {
+func (r *stubChallengeRepo) CountActiveByCadence(_ context.Context, _, _ string, c Cadence, _ ChallengeMode) (int, error) {
 	return r.activeByCad[c], nil
 }
 func (r *stubChallengeRepo) CountActiveTotal(_ context.Context, _, _ string) (int, error) {
@@ -207,6 +207,14 @@ func (r *stubPrestigeRepo) EmitEvent(_ context.Context, ev PrestigeEvent) error 
 	}
 	r.emitted = append(r.emitted, ev)
 	return nil
+}
+func (r *stubPrestigeRepo) EmitEventOnce(ctx context.Context, ev PrestigeEvent) (bool, error) {
+	for _, e := range r.emitted {
+		if e.UserID == ev.UserID && e.TitleSlug == ev.TitleSlug && e.SourceType == ev.SourceType && e.SourceID == ev.SourceID {
+			return false, nil
+		}
+	}
+	return true, r.EmitEvent(ctx, ev)
 }
 func (r *stubPrestigeRepo) GetUserPrestige(_ context.Context, _, _ string) (UserPrestige, error) {
 	return r.user, r.getErr
@@ -359,6 +367,47 @@ func TestService_DeleteArc_CascadeAbandons(t *testing.T) {
 	}
 	if _, ok := arcRepo.stored["arc1"]; ok {
 		t.Error("arc should be deleted")
+	}
+}
+
+// Après l'abandon d'un arc entamé, l'arc est introuvable (GetArc : ErrArcNotFound) et ses étapes ne sont plus
+// ouvertes : c'est l'état que le coach lit comme « libre » pour reproposer l'arc.
+func TestService_DeleteArc_AbandonLaisseLArcIntrouvableEtSansEtapeOuverte(t *testing.T) {
+	svc, chRepo, arcRepo, _, _, _ := buildCoverageService()
+	arcRepo.stored["arc1"] = Arc{ID: "arc1", UserID: "u1",
+		CreatedAt: time.Date(2026, 4, 25, 10, 0, 0, 0, time.UTC)}
+	chRepo.stored["ch1"] = Challenge{ID: "ch1", UserID: "u1", ArcID: "arc1", Status: StatusActive, Mode: ModeLibre}
+	chRepo.stored["ch2"] = Challenge{ID: "ch2", UserID: "u1", ArcID: "arc1", Status: StatusCompleted, Mode: ModeLibre}
+
+	if err := svc.DeleteArc(context.Background(), "u1", "arc1", DeleteArcOptions{CascadeObjectives: true}); err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if _, err := svc.GetArc(context.Background(), "arc1"); !errors.Is(err, ErrArcNotFound) {
+		t.Fatalf("GetArc après abandon : %v, attendu ErrArcNotFound", err)
+	}
+	for id, c := range chRepo.stored {
+		if c.ArcID == "arc1" && (c.Status == StatusActive || c.Status == StatusDraft) {
+			t.Errorf("étape %s encore ouverte après abandon (%s)", id, c.Status)
+		}
+	}
+}
+
+// « Garder les objectifs » : l'arc est supprimé (introuvable, donc libre pour le coach) ; ses objectifs en
+// cours restent actifs, détachés de l'arc.
+func TestService_DeleteArc_GarderLaisseLArcIntrouvableEtLesObjectifsActifs(t *testing.T) {
+	svc, chRepo, arcRepo, _, _, _ := buildCoverageService()
+	arcRepo.stored["arc1"] = Arc{ID: "arc1", UserID: "u1",
+		CreatedAt: time.Date(2026, 4, 25, 10, 0, 0, 0, time.UTC)}
+	chRepo.stored["ch1"] = Challenge{ID: "ch1", UserID: "u1", ArcID: "arc1", Status: StatusActive, Mode: ModeLibre}
+
+	if err := svc.DeleteArc(context.Background(), "u1", "arc1", DeleteArcOptions{CascadeObjectives: false}); err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if _, err := svc.GetArc(context.Background(), "arc1"); !errors.Is(err, ErrArcNotFound) {
+		t.Fatalf("GetArc après détachement : %v, attendu ErrArcNotFound", err)
+	}
+	if c := chRepo.stored["ch1"]; c.ArcID != "" || c.Status != StatusActive {
+		t.Errorf("objectif gardé : arc %q, statut %s ; attendu libre et actif", c.ArcID, c.Status)
 	}
 }
 

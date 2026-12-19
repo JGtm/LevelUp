@@ -86,15 +86,9 @@ SELECT
     p1.accuracy,
     COALESCE(p1.time_played_seconds, 0)                          AS time_played_seconds,
     COALESCE(r.duration_seconds, 0)                              AS duration_seconds,
-    -- Vraie durée de gameplay (countdown pré-match retranché via real_start_time).
-    GREATEST(0, COALESCE(r.duration_seconds, 0) - CASE
-        WHEN r.real_start_time IS NOT NULL THEN CAST(round(
-            (` + sqlfrag.SQLRealStartOffsetMs("r") + `) / 1000.0
-        ) AS INTEGER) ELSE 0 END)                                AS gameplay_duration_seconds,
-    -- T0 offset (Match Timeline T0, §4.A-bis) : countdown pré-match en ms.
-    -- NULL si real_start_time absent → fallback runtime T0=0. Même formule
-    -- canonique que player_matches_repo (propagation Phase 3).
-    ` + T0MsSQL("r") + `                                                          AS t0_ms,
+    -- Coup d'envoi du match (ms depuis son début canonique), NULL = inconnu ; la durée de
+    -- jeu se déduit en Go (timeline.ForMatch), jamais ici.
+    ` + sqlfrag.SQLT0Ms("r") + `                                                          AS t0_ms,
     COALESCE(` + analysis.SQLKnownMMR("p1.team_mmr") + `, 0.0)                                   AS team_mmr,
     COALESCE(p1.headshot_kills, 0)                               AS headshot_kills,
     COALESCE((
@@ -294,7 +288,7 @@ ORDER BY p.assist_count DESC, p.assist_xuid, p.feed_killer_xuid`
 
 // Q32bMainTeamParticipantsTemplate : pour chaque match dans la liste, retourne
 // tous les participants de la même team_id que le joueur principal (le main
-// inclus). Utilisé par buildSquadImpactMatrix pour calculer les badges
+// inclus). Utilisé par buildSquadImpact pour calculer les badges
 // d'impact en périmètre team-wide alliée (parité Python team_xuids), au lieu
 // de se limiter au squad sélectionné.
 //
@@ -312,14 +306,21 @@ ORDER BY p.assist_count DESC, p.assist_xuid, p.feed_killer_xuid`
 // écart 3). Règle en vigueur : le plus petit xuid parmi les ex aequo (ordre binaire de la
 // chaîne), le même à chaque lecture. Une autre règle se poserait en départage explicite dans
 // analysis ; ce tri garderait alors stables les égalités qu'elle laisse.
-const Q32bMainTeamParticipantsTemplate = `
+//
+// AUCUN FILTRE SUR LES FANTÔMES : un allié inscrit qui n'a pas joué (jeu planté) reste une ligne
+// de l'équipe, car cette lecture décide aussi de l'appartenance d'un match à une composition
+// (ADR 0033 : quitter un match n'est pas quitter la session). La colonne not_played le dit, par le
+// prédicat commun sqlfrag.SQLParticipantFantome ; seuls les calculs qui comptent un match comme
+// joué la lisent.
+var Q32bMainTeamParticipantsTemplate = `
 SELECT
     p.match_id,
     p.xuid,
     COALESCE(p.kills, 0)                 AS kills,
     COALESCE(p.deaths, 0)                AS deaths,
     COALESCE(p.assists, 0)               AS assists,
-    COALESCE(p.outcome, 0)               AS outcome
+    COALESCE(p.outcome, 0)               AS outcome,
+    ` + sqlfrag.SQLParticipantFantome("p") + ` AS not_played
 FROM match_participants p
 JOIN match_participants main
     ON main.match_id = p.match_id

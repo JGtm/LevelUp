@@ -14,9 +14,9 @@
  * quelque chose (`sessionCardsPresence`, le MÊME prédicat que la page lit pour ses rangées) —
  * un groupe ou un sous-groupe sans carte disparaît, titre compris.
  *
- * PLEINE PAGE : les paires A|B, C|D, G|H partagent une rangée (`pairGridClass`) ; aucune mention
- * de couverture sous les intertitres. COMPARAISON : une rangée par carte, chaque
- * colonne en vue compacte, la carte absente d'un côté remplacée par le marqueur « Sans équivalent
+ * PLEINE PAGE : les paires A|B, C|D, G|H partagent une rangée (`PAIR_GRID_CLASS`) ; aucune mention
+ * de couverture sous les intertitres. COMPARAISON : une rangée par carte, les mêmes valeurs, aides et
+ * légendes que la pleine page, la carte absente d'un côté remplacée par le marqueur « Sans équivalent
  * dans cette session ».
  *
  * LA BANDE KPI RESTE SANS TITRE, comme le Home : c'est l'en-tête de la colonne, pas une
@@ -44,9 +44,10 @@ import {
   type SessionSectionKey,
   type SessionSubgroup,
 } from './_sections'
-import { pairGridClass, useSessionChartSections } from './_chartSections'
+import { PAIR_GRID_CLASS, useSessionChartSections } from './_chartSections'
 import { SessionCoordinationSection } from './SessionCoordinationSection'
 import { sessionFilmGap, type SessionColumnBlocks } from './sessionEmprise.logic'
+import type { SessionPrecisionBinding } from './sessionPrecision.logic'
 import { SessionMatchesTable } from './SessionMatchesTable'
 import { SessionRangeCard } from './SessionRangeCard'
 import { SessionSummaryCard } from './SessionSummaryCard'
@@ -57,7 +58,10 @@ interface Props {
   /** Les blocs de CETTE colonne (`sessionColumnBlocks`) : session, matchs, Emprise, vies, objectif… */
   blocks: SessionColumnBlocks
   playerSlug: string
-  /** Colonne divisée (drawer ouvert) → KPI abrégés, tableau compact, cartes en vue compacte. */
+  /**
+   * Colonne divisée (drawer ouvert) : tableau paginé par dix lignes, graphiques resserrés. Les valeurs, les
+   * libellés, les aides et les légendes sont ceux de la pleine page.
+   */
   compact: boolean
   /** Côté de l'axe du profil de participation : 'right' (colonne principale) / 'left' (drawer). */
   participationSide?: 'left' | 'right'
@@ -74,6 +78,11 @@ interface Props {
    * (vue pleine page).
    */
   rowKeys?: readonly SessionSectionKey[]
+  /**
+   * Tri du bloc « Précision » et bloc de l'autre session en comparaison (`SessionDetailPage` tient l'état du tri
+   * pour les deux colonnes). Absent : tri par défaut, sans commande.
+   */
+  precision?: SessionPrecisionBinding
 }
 
 /** Sections de la colonne, indexées par clé stable (`_sections.ts`). */
@@ -95,12 +104,12 @@ function useSessionColumnSections(props: Props): Partial<Record<SessionSectionKe
     intensityRows: props.intensityRows,
     firstBlood: props.firstBlood,
   })
-  // SECTION « Frags et usages » — les cartes A à L, chacune sa clé, chacune en vue compacte quand
-  // la colonne l'est (drawer ouvert = vue compacte DES DEUX CÔTÉS).
-  const empriseCards = useSessionEmpriseCards(blocks, compact, playerSlug, locale)
+  // SECTION « Frags et usages » — les cartes A à L, chacune sa clé, les mêmes dans la pleine page et dans
+  // chaque moitié de la comparaison.
+  const empriseCards = useSessionEmpriseCards(blocks, playerSlug, locale, props.precision, compact)
 
   const sections: Partial<Record<SessionSectionKey, ReactNode>> = {
-    summary: <SessionSummaryCard entry={entry} compact={compact} />,
+    summary: <SessionSummaryCard entry={entry} />,
     ...chartSections,
     ...empriseCards,
     // Sections transverses de la vague 3 (D22) : « Appui reçu » puis la Portée. Deux clés
@@ -168,12 +177,12 @@ function SessionSubgroupTitle({ subgroup, className }: { subgroup: SessionSubgro
 }
 
 /** Les cartes d'une suite de clés en pleine page : les paires A|B, C|D, G|H sur une rangée. */
-function PairedRows({ keys, sections, compact }: { keys: SessionSectionKey[]; sections: Partial<Record<SessionSectionKey, ReactNode>>; compact: boolean }) {
+function PairedRows({ keys, sections }: { keys: SessionSectionKey[]; sections: Partial<Record<SessionSectionKey, ReactNode>> }) {
   return (
     <>
       {pairSessionKeys(keys).map((pair) =>
         pair.length > 1 ? (
-          <div key={pair.join('|')} className={pairGridClass(compact)} data-session-pair={pair.join('|')}>
+          <div key={pair.join('|')} className={PAIR_GRID_CLASS} data-session-pair={pair.join('|')}>
             {pair.map((key) => (
               <Fragment key={key}>{sections[key]}</Fragment>
             ))}
@@ -189,7 +198,7 @@ function PairedRows({ keys, sections, compact }: { keys: SessionSectionKey[]; se
 export function SessionColumnBody(props: Props) {
   const t = useSessionT()
   const sections = useSessionColumnSections(props)
-  const { rowKeys, compact } = props
+  const { rowKeys } = props
 
   // Vue pleine page : pile simple, dans l'ordre canonique, chaque GROUPE de clés coiffé
   // de son titre, chaque sous-groupe de son intertitre (`_sections.ts`).
@@ -205,12 +214,12 @@ export function SessionColumnBody(props: Props) {
               <div className="space-y-6">
                 {run.subruns.map((sub) =>
                   sub.subgroup == null ? (
-                    <PairedRows key={sub.keys[0]} keys={sub.keys} sections={sections} compact={compact} />
+                    <PairedRows key={sub.keys[0]} keys={sub.keys} sections={sections} />
                   ) : (
                     <div key={sub.subgroup} className="space-y-3">
                       <SessionSubgroupTitle subgroup={sub.subgroup} />
                       <div className="space-y-6">
-                        <PairedRows keys={sub.keys} sections={sections} compact={compact} />
+                        <PairedRows keys={sub.keys} sections={sections} />
                       </div>
                     </div>
                   ),

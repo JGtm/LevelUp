@@ -16,35 +16,39 @@
  * pile empilée sous `xl` (celle-là se mesure contre la FENÊTRE, pas contre la carte : elle ne
  * bouge pas quand le terrain change de taille).
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { racineWeb } from '../test/featureFiles'
 
-const ROUTE = resolve(
-  racineWeb(),
-  'src/features/match-replay/ReplayPage.tsx',
-)
+/**
+ * Les fichiers qui posent la colonne des équipes et du fil : le Standard, dont la colonne est celle de
+ * `COTES_COLONNE_STANDARD`, et le Cinéma / Cinéma, qui gardent le bloc des fiches plafonné à 30 rem.
+ */
+const STANDARD = resolve(racineWeb(), 'src/features/match-replay/ui/frames/ReplayStandardFrame.tsx')
+const CINEMA = resolve(racineWeb(), 'src/features/match-replay/ui/frames/ReplayCinemaFrame.tsx')
 
 describe('garde-rail : la hauteur des fiches ne dépend plus de celle de la carte', () => {
-  const src = readFileSync(ROUTE, 'utf8')
+  const standard = readFileSync(STANDARD, 'utf8')
+  const src = readFileSync(CINEMA, 'utf8')
+  const sources = [standard, src]
 
   it('aucun plafond exprimé en pourcentage de la rangée sur le bloc des fiches', () => {
-    // `xl:max-h-[NN%]` est la forme exacte qui a causé la régression : un pourcentage qui se
+    // `@grille-xl/page:max-h-[NN%]` est la forme exacte qui a causé la régression : un pourcentage qui se
     // résout contre la colonne carte, donc contre une hauteur désormais élastique.
-    expect(src).not.toMatch(/xl:max-h-\[\d+%\]/)
+    for (const source of sources) expect(source).not.toMatch(/@grille-xl\/page:max-h-\[\d+%\]/)
   })
 
   it('le plafond borne bien les DEUX cotés : la taille des fiches et la place laissée au fil', () => {
     // Sans le second terme, une colonne courte donnerait tout aux fiches et rien au fil ;
     // sans le premier, un BTB à 24 fiches remplirait toute la colonne.
-    expect(src).toContain('xl:max-h-[30rem]')
-    // Le plancher du fil vit dans la CELLULE DU FIL (`ReplayFeedOrPanel`, lot 4 du plan « maquettes du
-    // rejeu » : le panneau de joueur y prend la place du fil), que la route monte à sa place.
+    expect(src).toContain('@grille-xl/page:max-h-[30rem]')
+    // Le plancher du fil vit dans la CELLULE DU FIL (`ReplayFeedOrPanel` : le panneau de joueur y prend la
+    // place du fil), que le cadre monte à sa place.
     expect(src).toContain('<ReplayFeedOrPanel')
-    expect(readFileSync(resolve(__dirname, 'ReplayFeedOrPanel.tsx'), 'utf8')).toContain('xl:min-h-[12rem]')
+    expect(readFileSync(resolve(__dirname, 'ReplayFeedOrPanel.tsx'), 'utf8')).toContain('@grille-xl/page:min-h-[12rem]')
   })
 
   // LA LEÇON DU 2026-09-02, ET ELLE A COÛTÉ UNE LIVRAISON POUR RIEN. La première version de ce
@@ -57,7 +61,7 @@ describe('garde-rail : la hauteur des fiches ne dépend plus de celle de la cart
   // Un test qui grep une chaîne ne peut pas juger du CSS qu'elle produit. Ce qu'il PEUT faire,
   // c'est interdire la construction qui l'a rendu aveugle.
   it('aucun calc() dans une valeur arbitraire — la syntaxe qui a rendu le grep aveugle', () => {
-    expect(src).not.toContain('calc(')
+    for (const source of sources) expect(source).not.toContain('calc(')
   })
 
   it('sur une colonne courte, c est le PLANCHER du fil qui fait céder les fiches', () => {
@@ -65,7 +69,37 @@ describe('garde-rail : la hauteur des fiches ne dépend plus de celle de la cart
     // plancher : c'est ce couple qui répartit. Avec `shrink-0` sur les fiches, un 4v4 dans une
     // colonne de 400 px prendrait tout et le fil n'aurait rien — le plancher ne servirait
     // alors à rien, puisque rien ne pourrait lui céder la place.
-    expect(src).toMatch(/min-h-0[^"]*xl:max-h-\[30rem\]/)
-    expect(src).not.toMatch(/shrink-0[^"]*xl:max-h-\[30rem\]/)
+    expect(src).toMatch(/min-h-0[^"]*@grille-xl\/page:max-h-\[30rem\]/)
+    expect(src).not.toMatch(/shrink-0[^"]*@grille-xl\/page:max-h-\[30rem\]/)
+  })
+})
+
+describe('garde-rail : la colonne du Standard n a plus de plafond en rem, ses équipes cèdent devant le fil', () => {
+  const source = readFileSync(STANDARD, 'utf8')
+
+  it('aucun plafond de 30 rem : la colonne a la largeur de ses cotes et les équipes ne sont plus bornées à part', () => {
+    expect(source).not.toContain('30rem')
+    expect(source).not.toMatch(/max-h-\[\d+rem\]/)
+  })
+
+  it('le fil a un plancher nommé, lu sur les cotes, jamais un nombre posé dans le JSX', () => {
+    expect(source).toContain('minHeightPx={FIL_STANDARD_HAUTEUR_MIN_PX}')
+    expect(readFileSync(resolve(__dirname, 'ReplayFeedOrPanel.tsx'), 'utf8')).toContain('minHeight: minHeightPx')
+  })
+
+  it('sous le seuil xl la colonne a une HAUTEUR fixe, pas un plafond : le fil ne fait pas grandir la page pendant la lecture', () => {
+    // Avec `max-h-[80vh]`, la colonne posée sous la carte prenait la hauteur de son contenu : le fil grandissait
+    // à chaque élimination lue, la page avec lui, jusqu'au plafond (constaté le 2026-12-02 sur l'application de bureau).
+    for (const colonne of [source, readFileSync(CINEMA, 'utf8')]) {
+      expect(colonne).toMatch(/flex h-\[80vh\] flex-col[^"]*@grille-xl\/page:absolute @grille-xl\/page:inset-0 @grille-xl\/page:h-auto/)
+      expect(colonne).not.toContain('max-h-[80vh]')
+    }
+  })
+
+  it('les équipes ne sont pas posées dans un bloc qui ne rétrécit pas : c est leur part qui défile', () => {
+    expect(source).not.toMatch(/shrink-0/)
+    expect(source).toContain('<ReplayRosterColumn')
+    const roster = readFileSync(resolve(__dirname, 'ReplayRosterColumn.tsx'), 'utf8')
+    expect(roster).toContain("' min-h-0 overflow-y-auto overflow-x-hidden'")
   })
 })

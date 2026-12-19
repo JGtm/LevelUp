@@ -197,3 +197,24 @@ describe('usagesSections — un seul prédicat pour la page et l’état vide', 
     expect(buildUsagesModels(page({ formes_retenues: unsupported }), nameOf).objectiveGap).toBeNull()
   })
 })
+
+describe('usagesSections — éliminations d’objectif mesurées à zéro', () => {
+  it('le bloc « Objectif » existe même sans feuille d’objectif publiée : « 0 par match à objectif » avec son dénominateur', () => {
+    const data = {
+      total_matches: 2,
+      match_rows: MATCH_ROWS,
+      objective_kills_over_time: {
+        granularity: 'week',
+        points: [{ start_date: '2026-07-01', matches: 2, measured_matches: 2, kills: 0, per_match: 0 }],
+      },
+    } as unknown as TimeseriesPageResponse
+    expect(usagesSections(data, false, nameOf).objectif).toBe(true)
+    const sans = { ...data, objective_kills_over_time: undefined } as unknown as TimeseriesPageResponse
+    expect(usagesSections(sans, false, nameOf).objectif).toBe(false)
+    const nonMesure = {
+      ...data,
+      objective_kills_over_time: { granularity: 'week', points: [{ start_date: '2026-07-01', matches: 2, measured_matches: 0, kills: 0 }] },
+    } as unknown as TimeseriesPageResponse
+    expect(usagesSections(nonMesure, false, nameOf).objectif).toBe(false)
+  })
+})

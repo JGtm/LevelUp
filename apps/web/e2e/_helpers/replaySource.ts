@@ -31,6 +31,12 @@ export const FEATURE = resolve(REPO, 'apps/web/src/features/match-replay')
  */
 export const PARTAGE = resolve(REPO, 'apps/web/src/lib/replay')
 
+/**
+ * Les utilitaires génériques de `lib/` (premier niveau seulement) dont les modules du rejeu
+ * importent des VALEURS (`clamp`, `indexSearch`) : le harnais les charge comme les autres.
+ */
+export const LIB = resolve(REPO, 'apps/web/src/lib')
+
 function walk(dir: string): string[] {
   const out: string[] = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -43,7 +49,10 @@ function walk(dir: string): string[] {
 
 /** Le chemin absolu du module du rejeu qui porte ce nom, où qu'il vive dans la feature. */
 export function moduleDuRejeu(nom: string): string {
-  const trouves = [...walk(FEATURE), ...walk(PARTAGE)].filter(
+  const libs = readdirSync(LIB, { withFileTypes: true })
+    .filter((e) => e.isFile() && /.ts$/.test(e.name))
+    .map((e) => join(LIB, e.name))
+  const trouves = [...walk(FEATURE), ...walk(PARTAGE), ...libs].filter(
     (f) => f.split(/[\\/]/).pop() === nom,
   )
   if (trouves.length !== 1) {

@@ -27,7 +27,10 @@ const hoisted = vi.hoisted(() => ({
     data: undefined as unknown,
     isPending: false,
     isError: true,
+    status: 'error',
     error: { code: 'match_not_found', message: 'match introuvable : m1' } as unknown,
+    failureReason: null as unknown,
+    errorUpdatedAt: 1,
     refetch: vi.fn(),
   },
 }))
@@ -67,7 +70,10 @@ vi.mock('./MatchHeader', () => ({
   MatchBreadcrumb: () => <div data-testid="breadcrumb" />,
   MatchNavigationBar: () => <div data-testid="navbar" />,
   MatchHeaderCard: () => <div data-testid="header-card" />,
+  MatchNavInline: () => <div data-testid="nav-inline" />,
+  MatchFoldedBar: () => <div data-testid="folded-bar" />,
 }))
+vi.mock('./useMatchNavigation', () => ({ useMatchNavigation: () => null }))
 vi.mock('./MatchStatCards', () => ({
   MatchSummaryCardsSection: () => <div data-testid="summary-cards" />,
 }))
@@ -88,6 +94,11 @@ vi.mock('./MatchMediaTab', () => ({
       <h3>Médias</h3>
     </section>
   ),
+}))
+
+// La section « Temps forts » (repliée) est montée juste sous le bloc Médias ; son contenu a ses propres tests.
+vi.mock('./MatchHighlightsSection', () => ({
+  MatchHighlightsSection: () => <section data-testid="highlights-section" />,
 }))
 
 describe('MatchViewPage — match_not_found (pas encore synchronisé)', () => {
@@ -113,12 +124,61 @@ describe('MatchViewPage — match_not_found (pas encore synchronisé)', () => {
     expect(screen.getByRole('button', { name: 'Matchs' })).toBeInTheDocument()
   })
 
+  it("base occupée (503 db_busy) : « Données en cours de mise à jour », pas l'erreur générique", () => {
+    hoisted.matchView.error = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    renderWithProviders(<MatchViewPage />)
+
+    expect(screen.getByTestId('match-data-updating')).toHaveTextContent('Données en cours de mise à jour')
+    expect(screen.getByTestId('match-data-updating')).toHaveTextContent('Nouvel essai automatique')
+    expect(screen.queryByText('Match introuvable ou erreur de chargement.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Réessayer')).not.toBeInTheDocument()
+  })
+
+  it("autre erreur (500, 503 d'un autre code) : erreur générique inchangée, pas le message de mise à jour", () => {
+    for (const error of [
+      { status: 500, code: 'internal_error', message: 'boom' },
+      { status: 503, code: 'match_history_unavailable', message: 'non câblé' },
+    ]) {
+      hoisted.matchView.error = error
+      const { unmount } = renderWithProviders(<MatchViewPage />)
+      expect(screen.getByText('Match introuvable ou erreur de chargement.')).toBeInTheDocument()
+      expect(screen.getByText('Réessayer')).toBeInTheDocument()
+      expect(screen.queryByTestId('match-data-updating')).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
   it('conserve la branche existante match_not_participant (ADR 0029, non régressée)', () => {
     hoisted.matchView.error = { code: 'match_not_participant', message: 'non participant' }
     renderWithProviders(<MatchViewPage />)
 
     expect(screen.getByText('Match indisponible')).toBeInTheDocument()
     expect(screen.queryByText('Match pas encore synchronisé')).not.toBeInTheDocument()
+  })
+})
+
+describe('MatchViewPage — base occupée sur une page déjà chargée', () => {
+  it('un rechargement raté (503 db_busy) garde la page et ses données, avec le bandeau de mise à jour', () => {
+    hoisted.matchView.isError = true
+    hoisted.matchView.status = 'error'
+    hoisted.matchView.error = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    hoisted.matchView.data = {
+      header: { map_ui: 'Forest', mode_ui: 'Slayer', start_time_label: null },
+      rank: null,
+      summary_tab: { kpis: {}, expected_stats: null, medals: [], citations: [] },
+      combat_tab: {},
+      team_tab: {},
+      media_tab: { media_items: [] },
+      citations_tab: { native_commendations: [] },
+      radar: null,
+    }
+    renderWithProviders(<MatchViewPage />)
+
+    expect(screen.getByTestId('match-data-updating')).toHaveTextContent('Données en cours de mise à jour')
+    expect(screen.getByTestId('header-card')).toBeInTheDocument()
+    expect(screen.getByTestId('medals')).toBeInTheDocument()
+    expect(screen.queryByText('Match introuvable ou erreur de chargement.')).not.toBeInTheDocument()
+    hoisted.matchView.status = 'error'
   })
 })
 
@@ -148,13 +208,15 @@ describe('MatchViewPage — onglet Général : structure des rangées', () => {
     // Le bloc Médias n'est PAS dans cette grille…
     const mediaTab = screen.getByTestId('media-tab')
     expect(grid.contains(mediaTab)).toBe(false)
-    // …c'est le DERNIER bloc de la pile summary, sa propre section titrée, frère de la
-    // section « Récompenses » qui porte la grille (pleine largeur).
+    // …c'est le DERNIER bloc de contenu de la pile summary, sa propre section titrée, frère de la
+    // section « Récompenses » qui porte la grille (pleine largeur) ; la section repliée « Temps forts » le suit.
     const rewardsSection = grid.closest('section') as HTMLElement
     const summaryStack = rewardsSection.parentElement as HTMLElement
     const mediaSection = mediaTab
     expect(mediaSection.parentElement).toBe(summaryStack)
-    expect(summaryStack.lastElementChild).toBe(mediaSection)
+    const highlights = screen.getByTestId('highlights-section')
+    expect(mediaSection.nextElementSibling).toBe(highlights)
+    expect(summaryStack.lastElementChild).toBe(highlights)
     expect(screen.getByText('Médias')).toBeInTheDocument()
     expect(screen.getByText('Récompenses')).toBeInTheDocument()
   })
@@ -186,8 +248,10 @@ describe('MatchViewPage — zone de messages unique', () => {
     const zones = screen.getAllByTestId('match-notices')
     expect(zones).toHaveLength(1)
     const header = screen.getByTestId('header-card')
-    const navbar = screen.getByTestId('navbar')
-    const onglets = screen.getByRole('button', { name: MATCH_VIEW_TEXT.fr.tabGeneral })
+    // Depuis le 2026-11-29 la navigation entre matchs est sur la ligne du fil d'Ariane (emplacement `action`)
+    // et les onglets sont des `tab` : l'ordre vérifié est le même, sur les nouveaux repères.
+    const navbar = screen.getByTestId('breadcrumb')
+    const onglets = screen.getByRole('tab', { name: MATCH_VIEW_TEXT.fr.tabGeneral })
     expect(header.compareDocumentPosition(zones[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(zones[0].compareDocumentPosition(onglets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Plus rien au-dessus de la barre de navigation.

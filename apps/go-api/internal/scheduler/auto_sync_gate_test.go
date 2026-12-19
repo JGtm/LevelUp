@@ -197,3 +197,37 @@ func assertGateBalanced(t *testing.T, g *fakeGate) {
 		t.Error("le gate devrait être libéré après le retour de syncPlayer")
 	}
 }
+
+// CycleEnVol : vrai pour le joueur du cycle pendant le cycle, faux avant et après, faux pour un autre joueur
+// ou un autre titre, et sans dépendre du SyncGate (ici le NopSyncGate par défaut, comme sans watcher).
+func TestCycleEnVol_VraiPendantLeCycleSansGate(t *testing.T) {
+	repoRoot := t.TempDir()
+	touchPlayerDB(t, repoRoot, "Player1")
+
+	p := &fakePool{hasPlayerMap: map[string]bool{"Player1": true}, size: 1}
+	s := newSchedulerForTest(t, repoRoot, p)
+	if s.CycleEnVol("halo_infinite", "Player1") {
+		t.Fatal("CycleEnVol vrai avant tout cycle")
+	}
+
+	var pendant, casseIgnoree, autreJoueur, autreTitre atomic.Bool
+	s.RunnerFactory = func(_ context.Context, _, _ string) scheduler.DeltaRunner {
+		pendant.Store(s.CycleEnVol("halo_infinite", "Player1"))
+		casseIgnoree.Store(s.CycleEnVol("", "  player1 "))
+		autreJoueur.Store(s.CycleEnVol("halo_infinite", "Autre"))
+		autreTitre.Store(s.CycleEnVol("halo_5", "Player1"))
+		return &mockRunner{result: domain.SyncResult{MatchesInserted: 1}}
+	}
+
+	s.RunOnce(context.Background())
+
+	if !pendant.Load() || !casseIgnoree.Load() {
+		t.Errorf("pendant le cycle : joueur=%v, casse/titre vide=%v, attendu vrai", pendant.Load(), casseIgnoree.Load())
+	}
+	if autreJoueur.Load() || autreTitre.Load() {
+		t.Errorf("pendant le cycle : autre joueur=%v, autre titre=%v, attendu faux", autreJoueur.Load(), autreTitre.Load())
+	}
+	if s.CycleEnVol("halo_infinite", "Player1") {
+		t.Error("CycleEnVol vrai après la fin du cycle")
+	}
+}

@@ -34,6 +34,7 @@ import (
 	"levelup/go-api/internal/platform/friendstore"
 	"levelup/go-api/internal/platform/groupstore"
 	"levelup/go-api/internal/service/citationsrelance"
+	"levelup/go-api/internal/service/highlights"
 	"levelup/go-api/internal/service/scoringrevision"
 	syncpkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/replayartifacts"
@@ -65,6 +66,10 @@ const (
 	taskCitationsRelance = "relance des citations du film"
 	taskMediaReconcile   = "alignement des médias sur le disque"
 	taskScoringRevision  = "recalcul des KPI après changement de formule"
+	taskWeaponPrecision  = "rattrapage de la précision par arme et des têtes"
+	taskHighlights       = "temps forts des matchs (calcul et rattrapage)"
+	taskClipRender       = "file des clips des temps forts (rendu depuis le rejeu 3D)"
+	taskGameLiveCheck    = "vérification rapide des nouveaux matchs (jeu lancé)"
 	taskCatalogCron      = "cron catalogue"
 	taskAssetNameSweep   = "balayage des noms d'assets"
 	taskSpartanCron      = "cron Spartan"
@@ -102,6 +107,12 @@ var (
 		config.DeploymentHosted: taskKeep, config.DeploymentDev: taskKeep,
 		config.DeploymentDemo: taskCut, config.DeploymentDesktop: taskKeep,
 	}
+	// desktopOnly : la tâche n'a de sens que sur le poste de l'utilisateur (carte graphique, jeu installé, scène 3D) :
+	// elle tourne en desktop et nulle part ailleurs, pas même en développement.
+	desktopOnly = profilePolicies{
+		config.DeploymentHosted: taskCut, config.DeploymentDev: taskCut,
+		config.DeploymentDemo: taskCut, config.DeploymentDesktop: taskKeep,
+	}
 	// publicInstances : la tâche collecte des données publiques (classement mondial) pour le
 	// site ; elle n'a pas de sens pour un utilisateur seul et épuiserait son propre jeton.
 	publicInstances = profilePolicies{
@@ -128,6 +139,10 @@ var taskPolicies = map[string]profilePolicies{
 	taskCitationsRelance: exceptDemo,
 	taskMediaReconcile:   exceptDemo,
 	taskScoringRevision:  exceptDemo,
+	taskWeaponPrecision:  exceptDemo,
+	taskHighlights:       exceptDemo,
+	taskClipRender:       desktopOnly,
+	taskGameLiveCheck:    desktopOnly,
 	taskCatalogCron:      exceptDemo,
 	taskAssetNameSweep:   exceptDemo,
 	taskSpartanCron:      exceptDemo,
@@ -242,12 +257,35 @@ func citationsRelanceTask(ctx context.Context, relance *citationsrelance.Service
 	}}
 }
 
+// highlightsTask : les temps forts des matchs. Elle branche le calcul qui suit le rangement d'un artefact de
+// rejeu, puis rattrape, un artefact à la fois, les fichiers absents ou d'une autre révision du détecteur ;
+// le projecteur reste branché jusqu'à l'arrêt. Aucune base n'est ouverte (un fichier par match, à côté de
+// l'artefact), donc elle n'est pas suivie par le groupe d'attente du scheduler. Coupée en démo : les rejeux
+// y sont ceux du dépôt figé.
+func highlightsTask(ctx context.Context, set *highlights.Set) backgroundTask {
+	return backgroundTask{name: taskHighlights, tracked: false, run: func() {
+		replayartifacts.SetProjecteurTempsForts(set.Project)
+		defer replayartifacts.SetProjecteurTempsForts(nil)
+		set.Backfill(ctx)
+		<-ctx.Done()
+	}}
+}
+
 // scoringRevisionTask : le rejeu des KPI de chaque joueur dont la révision de formule rangée diffère
 // de celle du binaire et le recalage du départ de ses campagnes de l'axe Objectif quand la révision de
 // leur mesure diffère, un passage unique au démarrage. Suivie : elle écrit les bases joueurs et
 // partagée, le scheduler l'attend avant de les fermer. Coupée en démo : elle écrit les bases joueurs.
 func scoringRevisionTask(ctx context.Context, rejeu *scoringrevision.Service) backgroundTask {
 	return backgroundTask{name: taskScoringRevision, tracked: true, run: func() { rejeu.Run(ctx) }}
+}
+
+// weaponPrecisionTask : le rattrapage de la précision par arme et des têtes (`match_weapon_accuracy`) quand la
+// révision rangée diffère de celle du binaire, un passage unique au démarrage, lancé après la révision des notes. Il
+// relit les artefacts de rejeu un par un et écrit par rafales courtes sous l'écrivain partagé, en attendant la fin
+// d'une partie en cours. Suivie : elle écrit la base partagée, le scheduler l'attend avant de la fermer. Coupée en
+// démo : les rejeux y sont ceux du dépôt figé.
+func weaponPrecisionTask(ctx context.Context, run func(context.Context)) backgroundTask {
+	return backgroundTask{name: taskWeaponPrecision, tracked: true, run: func() { run(ctx) }}
 }
 
 // janitorTask : purge 1× / 24 h `data/sync_cache` > 7 jours et les WAL ACKés > 7 jours,

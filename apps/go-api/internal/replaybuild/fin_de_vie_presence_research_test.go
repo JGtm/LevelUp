@@ -216,7 +216,7 @@ func rejouerLeFilm(t *testing.T, b *Builder, depot, matchID string, facts port.M
 		t.Logf("%s : film non decodable : %v", matchID, err)
 		return apres, avant, false
 	}
-	stats := assemblerFilmStats(ctx, matchID, src.statborg, facts, src.deaths)
+	stats := assemblerFilmStats(ctx, matchID, src, facts)
 	b.poserLeReglementDuScore(stats.score, facts.GameVariantName)
 	cat := b.collecterEntreesCatalogue(ctx, matchID, noms, facts, &stats, src)
 	cuit, err := b.documentDeLaCuisson(ctx, matchID, filmDir, b.buildReplayOptions(ctx, entry, facts, cat, &stats), src)

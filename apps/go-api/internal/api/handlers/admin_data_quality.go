@@ -66,22 +66,26 @@ type AdminDataQualityHandler struct {
 	busyErr error
 }
 
+// AdminDataQualityDeps regroupe les dépendances de AdminDataQualityHandler. BusyErr est
+// la sentinelle ErrActionBusy du package api.
+type AdminDataQualityDeps struct {
+	Counts           DataQualityCountsRunner
+	Issues           DataQualityIssuesRunner
+	RegistryNames    RegistryNamesRunner
+	ModeTranslation  ModeTranslationRunner
+	AssetTranslation AssetTranslationRunner
+	CatalogRefresh   CatalogRefreshRunner
+	LyingBitsReset   LyingBitsResetRunner
+	BusyErr          error
+}
+
 // NewAdminDataQualityHandler construit le handler.
-func NewAdminDataQualityHandler(
-	counts DataQualityCountsRunner,
-	issues DataQualityIssuesRunner,
-	registryNames RegistryNamesRunner,
-	modeTranslation ModeTranslationRunner,
-	assetTranslation AssetTranslationRunner,
-	catalogRefresh CatalogRefreshRunner,
-	lyingBitsReset LyingBitsResetRunner,
-	busyErr error,
-) *AdminDataQualityHandler {
+func NewAdminDataQualityHandler(d AdminDataQualityDeps) *AdminDataQualityHandler {
 	return &AdminDataQualityHandler{
-		counts: counts, issues: issues, registryNames: registryNames,
-		modeTranslation: modeTranslation, assetTranslation: assetTranslation,
-		catalogRefresh: catalogRefresh, lyingBitsReset: lyingBitsReset,
-		busyErr: busyErr,
+		counts: d.Counts, issues: d.Issues, registryNames: d.RegistryNames,
+		modeTranslation: d.ModeTranslation, assetTranslation: d.AssetTranslation,
+		catalogRefresh: d.CatalogRefresh, lyingBitsReset: d.LyingBitsReset,
+		busyErr: d.BusyErr,
 	}
 }
 

@@ -42,6 +42,71 @@ type squadCreatorRow struct {
 	createdBy string
 }
 
+// squadMemberStore est la part du dépôt d'escouades dont le backfill a besoin.
+type squadMemberStore interface {
+	ListMembers(ctx context.Context, squadID string) ([]prestige.SquadMember, error)
+	AddMember(ctx context.Context, m prestige.SquadMember) error
+}
+
+// squadCreatorMaps regroupe les annuaires db_profiles : slug -> xuid, xuid -> slug
+// canonique, xuid -> gamertag.
+type squadCreatorMaps struct {
+	xuidBySlug map[string]string
+	slugByXUID map[string]string
+	gtByXUID   map[string]string
+}
+
+// squadCreatorOutcome est le sort d'une escouade dans la passe.
+type squadCreatorOutcome int
+
+const (
+	squadCreatorInserted   squadCreatorOutcome = iota // créateur réinséré (ou à insérer en dry-run)
+	squadCreatorSkipped                               // créateur déjà membre
+	squadCreatorUnresolved                            // created_by sans xuid connu
+)
+
+// backfillSquadCreator réinscrit le créateur de l'escouade sq s'il manque du roster. En
+// dry-run, il annonce l'insertion sans écrire.
+func backfillSquadCreator(
+	ctx context.Context, repo squadMemberStore, sq squadCreatorRow, maps squadCreatorMaps, now time.Time, dryRun bool,
+) (squadCreatorOutcome, error) {
+	creatorXUID := maps.xuidBySlug[strings.ToLower(sq.createdBy)]
+	if creatorXUID == "" {
+		slog.WarnContext(ctx, "backfill-squad-creators: created_by non résolu en xuid (skip)",
+			"squad_id", sq.id, "created_by", sq.createdBy)
+		return squadCreatorUnresolved, nil
+	}
+	members, err := repo.ListMembers(ctx, sq.id)
+	if err != nil {
+		return 0, fmt.Errorf("list members %s: %w", sq.id, err)
+	}
+	if squadHasMember(members, creatorXUID) {
+		return squadCreatorSkipped, nil
+	}
+	userID := maps.slugByXUID[creatorXUID]
+	if userID == "" {
+		userID = sq.createdBy
+	}
+	if dryRun {
+		fmt.Printf("[dry-run] squad %s : insérerait le créateur xuid=%s user_id=%s\n",
+			sq.id, creatorXUID, userID)
+		return squadCreatorInserted, nil
+	}
+	member := prestige.SquadMember{
+		SquadID:  sq.id,
+		Xuid:     creatorXUID,
+		UserID:   userID,
+		Gamertag: maps.gtByXUID[creatorXUID],
+		JoinedAt: now,
+	}
+	if err := repo.AddMember(ctx, member); err != nil {
+		return 0, fmt.Errorf("add creator to squad %s: %w", sq.id, err)
+	}
+	slog.InfoContext(ctx, "backfill-squad-creators: créateur réinséré (append-only)",
+		"squad_id", sq.id, "xuid", creatorXUID, "user_id", userID)
+	return squadCreatorInserted, nil
+}
+
 func runBackfillSquadCreators(cfg *config.AppConfig, args []string) error {
 	fs := flag.NewFlagSet("backfill-squad-creators", flag.ExitOnError)
 	titleSlug := fs.String("title", titlePkg.DefaultSlug, "slug du titre (shared_social ciblé)")
@@ -62,6 +127,7 @@ func runBackfillSquadCreators(cfg *config.AppConfig, args []string) error {
 	if err != nil {
 		return err
 	}
+	maps := squadCreatorMaps{xuidBySlug: xuidBySlug, slugByXUID: slugByXUID, gtByXUID: gtByXUID}
 
 	socialDB, err := duckdb.OpenReadWrite(socialPath)
 	if err != nil {
@@ -78,44 +144,18 @@ func runBackfillSquadCreators(cfg *config.AppConfig, args []string) error {
 	now := time.Now()
 	var inserted, skipped, unresolved int
 	for _, sq := range squads {
-		creatorXUID := xuidBySlug[strings.ToLower(sq.createdBy)]
-		if creatorXUID == "" {
-			unresolved++
-			slog.WarnContext(ctx, "backfill-squad-creators: created_by non résolu en xuid (skip)",
-				"squad_id", sq.id, "created_by", sq.createdBy)
-			continue
+		outcome, err := backfillSquadCreator(ctx, repo, sq, maps, now, *dryRun)
+		if err != nil {
+			return err
 		}
-		members, mErr := repo.ListMembers(ctx, sq.id)
-		if mErr != nil {
-			return fmt.Errorf("list members %s: %w", sq.id, mErr)
-		}
-		if squadHasMember(members, creatorXUID) {
-			skipped++
-			continue
-		}
-		userID := slugByXUID[creatorXUID]
-		if userID == "" {
-			userID = sq.createdBy
-		}
-		if *dryRun {
-			fmt.Printf("[dry-run] squad %s : insérerait le créateur xuid=%s user_id=%s\n",
-				sq.id, creatorXUID, userID)
+		switch outcome {
+		case squadCreatorInserted:
 			inserted++
-			continue
+		case squadCreatorSkipped:
+			skipped++
+		case squadCreatorUnresolved:
+			unresolved++
 		}
-		member := prestige.SquadMember{
-			SquadID:  sq.id,
-			Xuid:     creatorXUID,
-			UserID:   userID,
-			Gamertag: gtByXUID[creatorXUID],
-			JoinedAt: now,
-		}
-		if aErr := repo.AddMember(ctx, member); aErr != nil {
-			return fmt.Errorf("add creator to squad %s: %w", sq.id, aErr)
-		}
-		slog.InfoContext(ctx, "backfill-squad-creators: créateur réinséré (append-only)",
-			"squad_id", sq.id, "xuid", creatorXUID, "user_id", userID)
-		inserted++
 	}
 
 	fmt.Printf("backfill-squad-creators OK (title=%s dry_run=%v): squads=%d inserted=%d skipped=%d unresolved=%d\n",

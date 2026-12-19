@@ -18,6 +18,7 @@ import type { ChartOption } from '@/components/charts/chartOption'
 
 import { ChartCard, type ChartSeries } from '@/components/charts/ChartCard'
 import { CHART_BG, escapeHtml, getAxisBase, getEChartsThemeColors, getTooltipBase } from '@/components/charts/_utils'
+import { categoryAxisLabelOptions, categoryLabels } from '@/components/charts/categoryAxisLabel'
 import { tipNumber } from '@/components/charts/tipNumber'
 import { resolveToken, type SemanticToken } from '@/lib/accessibility'
 import { alignedZeroAxes } from '@/lib/charts/alignedZeroAxes'
@@ -92,6 +93,8 @@ export function buildSessionFdaBarsOption(series: ChartSeries<FdaPoint>[], opts:
   const fmt = (n: number, d: number) => Number(n.toFixed(d))
   const abs = (v: number, d: number) => tipNumber(Math.abs(v), d)
   const hasRight = points.some((p) => ON_RIGHT_AXIS.has(p.key))
+  // En comparaison (domaine partagé A/B) chaque carte ne fait qu'une demi-largeur : étiquettes penchées.
+  const tilted = opts.yDomain != null
 
   // Visuel page Escouade : Frags/Assists au-dessus de l'axe zéro (positifs),
   // Morts en dessous (négatifs). Axe X accentué (= ligne zéro), labels en valeur
@@ -147,7 +150,8 @@ export function buildSessionFdaBarsOption(series: ChartSeries<FdaPoint>[], opts:
     xAxis: {
       ...axis,
       type: 'category',
-      data: points.map((p) => p.label),
+      data: categoryLabels(points.map((p) => p.label), tilted),
+      axisLabel: { ...axis.axisLabel, ...categoryAxisLabelOptions(tilted) },
       axisLine: { lineStyle: { color: tc.text, width: 2 } }, // ligne zéro accentuée (foreground)
     },
     yAxis: [

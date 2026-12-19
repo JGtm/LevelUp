@@ -28,9 +28,10 @@ import (
 // jsonBypassAllowlist : fichiers du package handlers où writeJSON/writeJSONCached
 // est toléré, chacun avec sa raison. Toute autre occurrence fait échouer le test.
 var jsonBypassAllowlist = map[string]string{
-	"helpers.go":            "définitions de writeJSON/writeJSONCached + usage interne de writeError (modèle d'erreur, pas une route)",
-	"media_upload.go":       "POST /media/upload — entrée multipart/form-data (reste chi), réponse JSON incidente",
-	"openspartan_import.go": "POST /import/openspartan — entrée multipart (reste chi), réponse JSON incidente",
+	"helpers.go":             "définitions de writeJSON/writeJSONCached + usage interne de writeError (modèle d'erreur, pas une route)",
+	"media_upload.go":        "POST /media/upload — entrée multipart/form-data (reste chi), réponse JSON incidente",
+	"openspartan_import.go":  "POST /import/openspartan — entrée multipart (reste chi), réponse JSON incidente",
+	"desktop_clips_video.go": "PUT /desktop/clips/render/{job_id}/video — corps binaire video/mp4 en flux, plafonné (reste chi), réponse JSON incidente",
 }
 
 var writeJSONCallRe = regexp.MustCompile(`\bwriteJSON(Cached)?\(`)

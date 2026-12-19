@@ -4,6 +4,8 @@
  */
 import type { ReplayBounds, ReplayMapObject, ReplayPoint } from '@/lib/api/types'
 
+import { clamp } from '../clamp'
+import { lastIndexAtOrBefore, upperBound } from '../indexSearch'
 import { matchClock } from './matchClock'
 import type { ReplayDocumentReady, ReplayTrackReady } from './replayNormalize'
 import type { ReplayCutPoint } from './replayReadyTypes'
@@ -51,14 +53,8 @@ function breaksLine(p: { g?: number; cut?: boolean }): boolean {
  * STRICTEMENT à l'intérieur de la piste (recherche binaire). L'appelant traite les bords.
  */
 function bracketAt<P extends { t: number }>(points: readonly P[], t: number): { a: P; b: P } {
-  let lo = 0
-  let hi = points.length - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (points[mid].t <= t) lo = mid
-    else hi = mid
-  }
-  return { a: points[lo], b: points[hi] }
+  const hi = upperBound(points, (p) => p.t, t)
+  return { a: points[hi - 1], b: points[hi] }
 }
 
 /**
@@ -198,10 +194,6 @@ export function usefulHeight(bounds: ReplayBounds, available: number, pad: numbe
  */
 export const ZOOM_LEVELS = [1, 1.5, 2, 3] as const
 export type ZoomLevel = (typeof ZOOM_LEVELS)[number]
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v
-}
 
 /**
  * clampCenter — le centre de la fenêtre, ramené là où la fenêtre reste DANS la scène.
@@ -396,13 +388,15 @@ export interface TacticalOpenAtFrame {
  * LA CLÉ `clock` DIT SUR QUEL AXE `t` EST EXPRIMÉ (même vocabulaire que `TacticalContribution.clock`
  * côté Go, `domain/tactical_cellule.go`) :
  *   - `film`  (temps, routes) : l'axe du film, déjà celui que `msToFrames` consomme ;
+ *   - `moment` (temps forts) : le début d'un moment, sur l'axe du film comme `film`, mais SANS le recul de
+ *     `OUVERTURE_AVANT_EVENEMENT_MS` : les bornes d'un temps fort portent déjà leur amorce (le clip commence là) ;
  *   - `match` (morts, frags, gagne, isole) : l'axe du match. La conversion est LA soustraction
  *     unique du rejeu, `matchClock(doc).filmMsOfMatchMs` (`t − originMs`) : aucune autre.
  *     Sans origine du film (`matchClock` rend `null`), pas de repli sur zéro — l'écart est un
  *     inconnu de plusieurs secondes, et un saut faux ne se distinguerait pas d'un saut exact :
  *     l'avis `showMissingOriginNotice` le dit.
  *
- * L'instant d'ouverture est reculé de `OUVERTURE_AVANT_EVENEMENT_MS`, plancher à l'image zéro.
+ * L'instant d'ouverture est reculé de `OUVERTURE_AVANT_EVENEMENT_MS` (sauf `moment`), plancher à l'image zéro.
  *
  * `search.t` EST UNE CHAÎNE (pas un nombre) : cf. la doc de `Route.validateSearch` dans
  * `replay.tsx` — un champ numérique dans le schéma de recherche de CETTE route empoisonnerait
@@ -413,7 +407,7 @@ export interface TacticalOpenAtFrame {
  * lui-même qu'il n'a pas d'origine. Avant ça, la page est en chargement, pas en défaut.
  */
 export function resolveTacticalOpenAtFrame(
-  search: { t?: string; clock?: 'match' | 'film' },
+  search: { t?: string; clock?: 'match' | 'film' | 'moment' },
   doc: ReplayDocumentReady | undefined,
 ): TacticalOpenAtFrame {
   const none: TacticalOpenAtFrame = { openAtFrame: null, showMissingOriginNotice: false }
@@ -427,7 +421,9 @@ export function resolveTacticalOpenAtFrame(
     if (!horloge) return { openAtFrame: null, showMissingOriginNotice: true }
     filmMs = horloge.filmMsOfMatchMs(tMs)
   }
-  const ouvertureMs = Math.max(0, filmMs - OUVERTURE_AVANT_EVENEMENT_MS)
+  // `moment` : le début d'un temps fort, déjà amorcé par le détecteur — l'ouverture tombe exactement dessus.
+  const reculMs = search.clock === 'moment' ? 0 : OUVERTURE_AVANT_EVENEMENT_MS
+  const ouvertureMs = Math.max(0, filmMs - reculMs)
   return { openAtFrame: Math.round(msToFrames(ouvertureMs, doc)), showMissingOriginNotice: false }
 }
 
@@ -535,14 +531,7 @@ export function heldReading(
  */
 export function lastIndexAt(points: readonly { t: number }[], t: number): number {
   if (points.length === 0 || t < points[0].t) return -1
-  let lo = 0
-  let hi = points.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (points[mid].t <= t) lo = mid
-    else hi = mid - 1
-  }
-  return lo
+  return lastIndexAtOrBefore(points, (p) => p.t, t)
 }
 
 /**

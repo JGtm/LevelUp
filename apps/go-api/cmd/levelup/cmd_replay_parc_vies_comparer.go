@@ -46,6 +46,17 @@ func comparerParcVies(w io.Writer, avant, apres string) error {
 	if err != nil {
 		return err
 	}
+	bilan, err := comparerLesFilms(avant, apres, ia, ib)
+	if err != nil {
+		return err
+	}
+	return ecrireBilanComparaison(w, bilan)
+}
+
+// comparerLesFilms apparie les pistes des films du parc lues dans les deux passes ; un film
+// dont l'issue n'est pas « ok » des deux côtés n'est pas comparé, seul son changement
+// d'issue est noté.
+func comparerLesFilms(avant, apres string, ia, ib map[string]string) (bilanComparaison, error) {
 	var bilan bilanComparaison
 	ids := make([]string, 0, len(ia))
 	for id := range ia {
@@ -61,15 +72,20 @@ func comparerParcVies(w io.Writer, avant, apres string) error {
 		}
 		pa, err := lirePistes(filepath.Join(avant, "identites", id+".tsv"))
 		if err != nil {
-			return err
+			return bilan, err
 		}
 		pb, err := lirePistes(filepath.Join(apres, "identites", id+".tsv"))
 		if err != nil {
-			return err
+			return bilan, err
 		}
 		bilan.films++
 		comparerFilm(&bilan, id, pa, pb)
 	}
+	return bilan, nil
+}
+
+// ecrireBilanComparaison ecrit les comptes puis les lignes a lire sur `w`.
+func ecrireBilanComparaison(w io.Writer, bilan bilanComparaison) error {
 	if _, err := fmt.Fprintf(w, "films compares %d ; sans identite %d -> %d ; nommees %d ; perdues %d ; "+
 		"noms changes %d ; equipes changees %d ; pistes redecoupees %d\n", bilan.films,
 		bilan.sansNomAvant, bilan.sansNomApres, bilan.nommees, bilan.perdues, bilan.changees,

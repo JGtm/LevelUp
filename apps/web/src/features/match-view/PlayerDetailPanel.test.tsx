@@ -74,3 +74,27 @@ describe('PlayerDetailPanel — médailles (GH-5a)', () => {
     expect(sprite.querySelector('div')?.style.backgroundImage).toContain('sheet.png')
   })
 })
+
+describe('PlayerDetailPanel : antagonistes', () => {
+  it('affiche la némésis et le souffre-douleur reçus, bot compris', () => {
+    renderWithProviders(
+      <PlayerDetailPanel
+        row={buildRow([])}
+        antagonists={{
+          nemesis: { xuid: 'bot:Mickey', gamertag: '343 Mickey', count: 3 },
+          bully: { xuid: 'x2', gamertag: 'Rival', count: 2 },
+        }}
+        t={MATCH_VIEW_TEXT.fr}
+      />,
+    )
+    expect(screen.getByText('343 Mickey (3)')).toBeInTheDocument()
+    expect(screen.getByText('Rival (2)')).toBeInTheDocument()
+  })
+
+  it('aucun antagoniste : la section est absente', () => {
+    renderWithProviders(
+      <PlayerDetailPanel row={buildRow([])} antagonists={{ nemesis: null, bully: null }} t={MATCH_VIEW_TEXT.fr} />,
+    )
+    expect(screen.queryByText(MATCH_VIEW_TEXT.fr.sbDetailAntagonist)).not.toBeInTheDocument()
+  })
+})

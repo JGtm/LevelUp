@@ -31,6 +31,7 @@
  *
  * Tout ce fichier est PUR : ni React, ni canvas, ni DOM.
  */
+import { lastIndexAtOrBefore } from '../indexSearch'
 import type { MatchClock } from './matchClock'
 import { isAliveAt } from './replayLogic'
 import type { ReplayPlayer } from './rosterLogic'
@@ -126,12 +127,5 @@ function aliveCount(camp: readonly ReplayPlayer[], frame: number): number {
  */
 export function aliveBalanceAt(balance: AliveBalance, ms: number): AliveBalancePoint {
   const pts = balance.points
-  let lo = 0
-  let hi = pts.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (pts[mid].ms <= ms) lo = mid
-    else hi = mid - 1
-  }
-  return pts[lo]
+  return pts[Math.max(0, lastIndexAtOrBefore(pts, (p) => p.ms, ms))]
 }

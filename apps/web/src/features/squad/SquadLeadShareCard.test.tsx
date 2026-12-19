@@ -25,9 +25,9 @@ const SERIE: SquadLeadSharePoint[] = [
 ]
 
 describe('SquadLeadShareCard', () => {
-  it('titre neutre « Mainmise, match par match » et une courbe quand un match au moins est mesuré', () => {
+  it('titre neutre « Mainmise » et une courbe quand un match au moins est mesuré', () => {
     renderWithProviders(<SquadLeadShareCard series={SERIE} />)
-    expect(screen.getByText(LEAD_SHARE_TEXT.fr.perMatchTitle)).toBeInTheDocument()
+    expect(screen.getByText(LEAD_SHARE_TEXT.fr.name)).toBeInTheDocument()
     expect(screen.getByTestId('chart-card').getAttribute('data-empty')).toBeNull()
   })
 
@@ -36,9 +36,9 @@ describe('SquadLeadShareCard', () => {
     expect(screen.getByTestId('chart-card').getAttribute('data-empty')).toBe('oui')
   })
 
-  it('EN : « Lead share, match by match »', () => {
+  it('EN : « Lead share »', () => {
     useAppShellStore.setState({ locale: 'en' })
     renderWithProviders(<SquadLeadShareCard series={undefined} />)
-    expect(screen.getByText('Lead share, match by match')).toBeInTheDocument()
+    expect(screen.getByText('Lead share')).toBeInTheDocument()
   })
 })

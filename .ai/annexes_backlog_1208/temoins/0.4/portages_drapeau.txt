@@ -1,0 +1,56 @@
+# Témoin de la mesure 0.4 (n° 43), le 2026-12-08 : temps de portage du drapeau, sync contre document, par joueur.
+# INDICATEUR DE SUBSTITUTION : somme de match_life_placement_latest.carrier_ms par (match, joueur), lue sur une COPIE de la base
+# partagée, contre la somme des intervalles 'carried' de flagCarries[] du document. Ce n'est pas la comparaison des intervalles
+# un à un (aucune commande du dépôt ne la rejoue). Durées en millisecondes ; diff = sync - document.
+# Outils : CLI duckdb 1.5.6 sur la copie, script Node jetable ; non versionnés.
+
+## Ensemble
+{
+ "films_drapeau": 236,
+ "sans_placement_en_base": 0,
+ "films_compares": 236,
+ "joueurs_porteurs_humains": 1757,
+ "porteurs_bots_du_document": 7,
+ "ecart_abs_ms": {
+  "p50": 107,
+  "p90": 439,
+  "p99": 11927,
+  "max": 100089
+ },
+ "joueurs_par_seuil": {
+  ">0": 1755,
+  ">100": 910,
+  ">250": 391,
+  ">500": 146,
+  ">1000": 77,
+  ">2000": 53,
+  ">5000": 34,
+  ">10000": 20
+ },
+ "films_par_seuil": {
+  ">0": 236,
+  ">100": 232,
+  ">250": 181,
+  ">500": 100,
+  ">1000": 53,
+  ">2000": 35,
+  ">5000": 27,
+  ">10000": 19
+ },
+ "humains_sans_vie_en_base": 1
+}
+
+## Joueurs à plus de 1 s d'écart : résumé, puis les cas que le temps non situé n'explique pas (explique=false)
+{"joueurs_gt1s":77,"positifs":3,"negatifs":74,"films":53,"expliques_par_non_situe":65,"non_expliques":12,"films_non_expliques":10,"par_build":[["HI_1_13_0",6],["HI_1_12_0",2],["HI_1_11_0",4]]}
+{"film":"3efe4592","doc":100089,"sync":0,"diff":-100089,"spans":3,"unplaced":27300,"vies":7,"explique":false,"build":"HI_1_12_0","cov":{"noBridge":0,"byEntry":1,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"b2a95a35","doc":188793,"sync":129500,"diff":-59293,"spans":9,"unplaced":25700,"vies":17,"explique":false,"build":"HI_1_13_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"dc7bbf5b","doc":305151,"sync":258300,"diff":-46851,"spans":14,"unplaced":2900,"vies":12,"explique":false,"build":"HI_1_13_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":1,"outOfWindow":0,"unresolved":0}}
+{"film":"82f29378","doc":35475,"sync":7300,"diff":-28175,"spans":2,"unplaced":0,"vies":5,"explique":false,"build":"HI_1_11_0","cov":{"noBridge":0,"byEntry":2,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"b81f6415","doc":23067,"sync":0,"diff":-23067,"spans":2,"unplaced":0,"vies":0,"explique":false,"build":"HI_1_12_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"1af26997","doc":68640,"sync":47600,"diff":-21040,"spans":5,"unplaced":18200,"vies":15,"explique":false,"build":"HI_1_13_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"81cc9952","doc":67056,"sync":78600,"diff":11544,"spans":10,"unplaced":24100,"vies":15,"explique":false,"build":"HI_1_13_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"4d78ae14","doc":12540,"sync":3400,"diff":-9140,"spans":1,"unplaced":5600,"vies":15,"explique":false,"build":"HI_1_11_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"4d78ae14","doc":8712,"sync":2000,"diff":-6712,"spans":1,"unplaced":4000,"vies":8,"explique":false,"build":"HI_1_11_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"4d78ae14","doc":19602,"sync":12900,"diff":-6702,"spans":3,"unplaced":1800,"vies":12,"explique":false,"build":"HI_1_11_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"1488cbe6","doc":7029,"sync":10300,"diff":3271,"spans":4,"unplaced":23900,"vies":19,"explique":false,"build":"HI_1_13_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}
+{"film":"ad824bcc","doc":114279,"sync":117300,"diff":3021,"spans":7,"unplaced":3900,"vies":15,"explique":false,"build":"HI_1_13_0","cov":{"noBridge":0,"byEntry":0,"byBot":0,"noTrack":0,"outOfWindow":0,"unresolved":0}}

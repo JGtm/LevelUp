@@ -34,6 +34,11 @@ const fullMixPowerR2Threshold = 0.80
 // ce niveau est MUETTE (plancher −91 dB, ex. voix coupée en session solo) → elle
 // n'impose aucune contrainte de couverture. Le vrai audio (jeu/voix) a un 90ᵉ centile
 // bien au-dessus (mesuré −7 à −30 dB sur les clips réels).
+//
+// MARGE : ce seuil absolu n'a qu'un dB de marge côté muet sur le clip de la capture du 01/09 (une piste quasi
+// muette passe à un dB du seuil). Il est partagé avec la détection du mix complet et ne se durcit pas sans la
+// remettre en cause ; l'élection de la composante jeu est couverte par la garde relative
+// (gameMaxLevelGapDB, 30 dB sous la composante la plus forte), qui écarte ces pistes.
 const silentComponentCeilingDB = -70.0
 
 // multiSourceMinShare : la 2ᵉ plus grande part de puissance (gⱼ·moy(Pⱼ)/moy(P0)). Si

@@ -11,6 +11,9 @@ import { intlLocale } from '@/lib/formatters'
 import type { ManifestLocale } from '@/lib/i18n/format'
 import type { NormalizedMediaItem } from '@/lib/api/types'
 import { ownerTagColor } from './mediaOwnerColors'
+import { FilmIcon } from '@/components/icons/lucide'
+import { CLIPS_TEXT } from '@/features/_shared/clips/i18n'
+import { MEDIA_ORIGIN_REPLAY_3D_CLIP } from './mediaOrigin'
 
 export { CoverFlowModal as MediaLightbox }
 
@@ -118,7 +121,7 @@ export function MediaLikeButton({
       type="button"
       disabled={disabled}
       onClick={handleClick}
-      // color-allow: rose pour le bouton like (heart) — CLAUDE.md §20 tolère rose pour liked
+      // rose pour le bouton like (heart) — skill color-tokens tolère rose pour liked
       className={compact
         ? `flex h-6 min-w-6 items-center justify-center gap-1 rounded-full px-2 text-3xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${isLiked ? 'bg-card/90 text-rose-400' : 'bg-card/70 text-muted-foreground hover:text-rose-300'}` // color-allow(tailwind): rose like button compact
         : `inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${isLiked ? 'border-rose-500/40 bg-rose-500/10 text-rose-400' : 'border-border bg-card/80 text-foreground hover:border-rose-400/40 hover:text-rose-300'}`} // color-allow(tailwind): rose like button
@@ -287,6 +290,17 @@ export function MediaThumbnailCard({
             style={{ color: playerColorMap?.[effectiveOwner!] ?? ownerTagColor(effectiveOwner!) }}
           >
             {ownerTag}
+          </span>
+        )}
+        {item.origin === MEDIA_ORIGIN_REPLAY_3D_CLIP && (
+          <span
+            role="img"
+            aria-label={CLIPS_TEXT[locale].generatedBadge}
+            title={CLIPS_TEXT[locale].generatedBadge}
+            data-testid="generated-clip-badge"
+            className="absolute bottom-1.5 left-1.5 grid h-6 w-6 place-items-center rounded-full bg-card/70 text-foreground backdrop-blur-sm"
+          >
+            <FilmIcon className="h-3.5 w-3.5" />
           </span>
         )}
         <MediaLikeButton

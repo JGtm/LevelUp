@@ -80,7 +80,6 @@ Deux interfaces séparées par responsabilité unique :
 ```go
 // TitleDataAdapter — charge les données canoniques depuis la DuckDB title-specific
 type TitleDataAdapter interface {
-    LoadMatchSummaries(ctx, []string) ([]canonical.MatchSummary, error)
     LoadMatchDetail(ctx, string) (*canonical.MatchDetail, error)
     LoadPlayerStats(ctx, string, StatsScope) (*canonical.PlayerStats, error)
     // ...
@@ -103,7 +102,7 @@ type MyService struct {
 }
 
 func (s *MyService) GetPage(ctx context.Context) (*domain.MyPage, error) {
-    summaries, err := s.data.LoadMatchSummaries(ctx, ids)
+    stats, err := s.data.LoadPlayerStats(ctx, xuid, canonical.StatsScope{})
     if errors.Is(err, games.ErrCapabilityNotSupported) {
         // dégradation gracieuse — réponse partielle, jamais panic
         return &domain.MyPage{HasData: false}, nil
@@ -328,13 +327,25 @@ millimètre. C'est un vecteur, jamais une seconde image. Une carte dont le modul
 cuite par la chaîne historique, consigne la dégradation dans `degradations` et n'a pas de `plan` ; le web le traite
 comme normal.
 
-**Côté web.** `lib/replay/wallPlan.ts` normalise une fois le transport nullable ; le calque
-`features/match-replay/layers/wallPlanLayer.ts` dessine le plan en couche statique entre le fond et les zones.
-L'orientation (`lib/replay/orientation.ts`) tourne le monde par quarts de tour, dans le sens horaire à l'écran,
+**Côté web.** Chaque fond ne garde que ce qui lui est propre : l'image « Plan » porte ses murs, le « Relief » ses
+traits du relief, le « Rendu » rien de plus. Le client web ne lit pas le vecteur `plan` du sidecar et ne dessine aucun
+calque de murs par-dessus un fond ; le champ reste servi. L'orientation (`lib/replay/orientation.ts`) tourne le monde par quarts de tour, dans le sens horaire à l'écran,
 **avant** la projection unique (`CanvasView.orient`) : textes et icônes restent droits. Les deux choix sont des
-préférences par visiteur (`replay-orientation.<mapId>` et `replay-show-wall-plan`) ; le rejeu porte la commande, l'onglet
+préférences par visiteur (`replay-orientation.<mapId>` et `replay-background-style`) ; le rejeu porte la commande, l'onglet
 Tactique et « Occupation du terrain » ne font que les lire par `useMapViewPreferences`. Une nouvelle vue 2D lit le même
 hook et dessine par la même projection ; elle ne définit jamais sa propre orientation.
+
+**Le fond Relief (ADR 0049).** Un troisième fond à côté de « Plan » (le défaut) et de « Rendu » : la surface du dessus de la carte vue de
+dessus, en un seul gris teinté par palette d'accessibilité (jeton `map-relief-base`), plus clair plus haut, ombré depuis le haut à gauche de
+l'écran. Il s'accompagne d'une couche de « traits du relief » vectoriels (ruptures de hauteur, courbes de niveau, liseré) et de la **coupe par
+étage** des trois vues 2D (l'étage choisi en plein, les autres pâles). Deux fichiers par carte, à côté du fond : `{key}.relief.webp`
+(hauteur par pixel sur 16 bits, deux drapeaux, alpha 0 ou 255 seulement) et `{key}.relief.json.gz` (calage, sols, traits ; jamais `.json`,
+que l'index des fonds du décodeur prendrait pour un sidecar) ; le sidecar les nomme (`reliefImage`, `reliefData`). Tout le lourd est calculé
+une fois à la cuisson, dans la brique `halo-infinite-map-images` : le navigateur ne fait que teinter, couper et dessiner
+(`lib/replay/relief/`, dans un Web Worker). `mapfond-build --relief-seul` ajoute le relief à un fond publié en le projetant dans le calage
+**publié** ; le service sert comme absent un relief dont le calage ne correspond plus à son sidecar, et le client retombe sur le Plan. Les
+hauteurs sont des unités du jeu (environ 3 m) : les étages s'affichent en rangs, jamais en mètres. Les principes et les seuils de départ
+suivent OpenSpartan Cartographer (Den, MIT) ; l'algorithme est écrit en Go.
 
 **Ajouter une carte.** Aucun changement de code.
 
@@ -346,7 +357,54 @@ hook et dessine par la même projection ; elle ne définit jamais sa propre orie
 5. Un changement du décodeur de maillage ou des options de cuisson se fait dans les dépôts des briques
    (`halo-infinite-files-reader`, `halo-infinite-map-images`) et s'adopte par une montée de `require` (ADR 0043).
 
-Référence : `docs/adr/0048-map-backgrounds-held-by-navigation-mesh.md`, `docs/COMMANDS.md` section « mapfond-build ».
+Référence : `docs/adr/0048-map-backgrounds-held-by-navigation-mesh.md`, `docs/adr/0049-relief-map-background-and-floor-cut.md`,
+`docs/COMMANDS.md` section « mapfond-build ».
+
+### 3.7 Unités de distance
+
+Les positions du rejeu et toutes les distances qui en sont tirées (base, API, document de rejeu) sont en
+**unités du jeu**, pas en mètres. Une unité du jeu vaut 10 pieds, soit **3,048 m**. Un champ nommé `_m` qui vient
+d'une mesure du film (`distance_mort_m`, `median_m`, `pas_m`, `lobby_delta_m`, ...) est donc en unités du jeu : les
+noms de champs ne sont pas renommés, et le contrat les documente comme tels. Les seuls vrais mètres sont les portées
+de radar annoncées par le jeu (18 m en arène, 24 m en Grande bataille ; `regulation.toml [radar_range_m]`, servies
+sous `rayon_m` et `rayons_radar_m`).
+
+- **Affichage** : une distance écrite « m » se convertit par `gameUnitsToMeters` (`apps/web/src/lib/formatters/distance.ts`)
+  là où l'écran la lit (modèle du graphe ou du tableau, ou appel de son propre formateur, qui garde son arrondi). Les
+  gabarits de texte portent l'unité « m » et reçoivent le nombre déjà converti. Un garde
+  (`distanceFields.guard.test.ts`) échoue quand un fichier lit un champ du contrat documenté « unités du jeu » sans
+  passer par le helper ; la liste des champs est lue dans les descriptions du contrat, jamais écrite à la main.
+- **Comparaison** : une valeur en vrais mètres (la portée du radar) se ramène en unités du jeu par
+  `gameunits.MetersToUnits` (Go) ou `metersToGameUnits` (web) avant d'être comparée à une distance du film.
+- **Un seul foyer du facteur** : `internal/analysis/gameunits` (Go) et `lib/formatters/distance.ts` (web). Le littéral
+  `3.048` est interdit ailleurs (gardes `archlint/gameunits_factor_test.go` et `distance.guard.test.ts`), et un test
+  de parité tient les deux valeurs égales.
+- **Cas persisté** : `match_life_placement.beyond_ms` (part d'une vie passée hors du radar) est calculé au sync par le décodeur de film, qui compare des distances en unités du jeu à la portée qu'on lui donne : le collecteur lui transmet donc la portée déjà convertie (`killcollector.entreeDuPlacement`), et `radar_m` reste en vrais mètres.
+
+### 3.8 Gabarits de page et grilles sur le conteneur
+
+Les mêmes règles valent pour le site et pour l'application de bureau.
+
+- **Trois gabarits par route**, déclarés par la donnée statique de route `gabarit` (lue par `gabaritDeLaRoute`,
+  `components/shell/piedDePage.ts`) : `lecture` (textes et formulaires, contenu de 1 040 px au plus), `tableau`
+  (défaut, tableaux de bord, 1 920 px au plus) et `pleine` (pages à canevas : Rejeu, Tactique ; sans plafond). Une
+  route neuve n'a rien à déclarer, sauf si c'est une page de texte ou une page à canevas.
+- **Deux conteneurs de requêtes** (`styles/globals.css`) : `main` est le conteneur `coquille`, où se calculent la marge
+  et le plafond ; la boîte de contenu est le conteneur `page`. La coquille ajoute de chaque côté
+  `max(0px, clamp(24px, 3.5cqi, 80px) - 40px)`, en plus de la marge intérieure de la page : rien sous environ
+  1 150 px de coquille, 40 px au plus.
+- **Les grilles de page lisent le conteneur `page`, pas la fenêtre.** Seuils nommés : `@grille-sm/page:` (600 px),
+  `@grille-md/page:` (720), `@grille-lg/page:` (960) et `@grille-xl/page:` (1 080). Un préfixe de fenêtre
+  (`lg:grid-cols-…`) dans `features/` est gelé par `features/grillesSurConteneur.guard.test.ts` ; seules les grilles
+  internes à une carte, un dialogue ou une infobulle en gardent un, avec leur motif dans la liste du garde. Un bloc
+  qui change de largeur sans la page (les moitiés de la comparaison des sessions) utilise une piste `auto-fit` ou son
+  propre conteneur.
+- **Aucune information ne dépend de la largeur.** Un tableau garde toutes ses colonnes et défile sur le côté ; aucun
+  `hidden lg:…` sur une valeur ; une vue étroite ou de comparaison affiche les mêmes valeurs, libellés et légendes que
+  la pleine page, seulement disposés autrement.
+- **Une image de fond n'est jamais agrandie** : `components/ui/ImageDeFondCadree.tsx` l'affiche à sa taille d'origine,
+  centrée, avec une copie floutée qui remplit les côtés (jusqu'à 115 % seulement pour remplir un cadre plus haut que
+  l'image). `components/ui/imageDeFond.guard.test.ts` interdit ailleurs `bg-cover` et les fonds en `url(`.
 
 ---
 
@@ -514,6 +572,7 @@ composants locaux (garde-rail : `admin-ui.guard.test.ts`) :
 | `docs/adr/0040-i18n-n-locales.md` | Pourquoi une seule liste de langues (`config/locales.toml`) et comment ajouter une langue (§ 3.5) |
 | `docs/adr/0004-narrative-engine.md` | Pourquoi 8 rôles + radar 6 axes |
 | `docs/adr/0048-map-backgrounds-held-by-navigation-mesh.md` | Fonds de carte tenus par le maillage de navigation, plan des murs, orientation (§ 3.6) |
+| `docs/adr/0049-relief-map-background-and-floor-cut.md` | Fond Relief, traits du relief, coupe par étage (§ 3.6) |
 | `.ai/V7/PLAN_META_FOUNDATIONS_GO.md` | Plan maître (Phases 0–4) |
 | `.claude/skills/arch-rules/SKILL.md` | Règles de couches + contrat multi-titres |
 | `.claude/skills/canonical-types/SKILL.md` | Catalogue des types |

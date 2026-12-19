@@ -125,8 +125,8 @@ func (h *FeatureMatrixHandler) handleGet(ctx context.Context, in *featureMatrixI
 
 	return &featureMatrixOutput{
 		Status:       http.StatusOK,
-		ContentType:  "application/json",
-		CacheControl: "public, max-age=300",
+		ContentType:  contentTypeJSON,
+		CacheControl: catalogCacheControl,
 		ETag:         etag,
 		Body:         body,
 	}, nil

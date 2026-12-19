@@ -1,5 +1,13 @@
+/* Ordre des couches, déclaré avant Tailwind : la feuille de la scène 3D (couche `scene3d`, voir
+   features/match-replay/scene3d/scene3dLayer.css) passe après la base de l'application et avant ses
+   composants et ses utilitaires. La scène est une seconde construction Tailwind chargée à la première
+   ouverture du rejeu 3D : sans cette place, ses utilitaires (`.relative`, `.text-3xs`...) arrivaient après
+   ceux de l'application et l'emportaient sur eux, variantes de conteneur comprises. */
+@layer properties, theme, base, scene3d, components, utilities;
+
 /* Tailwind v4 — import global */
 @import "tailwindcss";
+@import "./replay-card.css";
 @plugin "@tailwindcss/typography";
 
 /* Roboto auto-hébergée (police variable, graisses 100-900) : sous-ensembles latin et latin-ext.
@@ -70,6 +78,8 @@
      fond des modales et boutons sur image, jamais une couleur de texte du thème. */
   --scrim: oklch(0 0 0);
   --on-scrim: oklch(1 0 0);
+  /* Fond de carte sombre dans les deux thèmes (le --card du thème sombre), pour une carte qui porte du texte on-scrim. */
+  --card-dark: oklch(0.205 0 0);
 
   /* Tendance (▲ progression / ▼ régression / = stagnation) — réutilise les tokens
      sémantiques (auto-adapté dark/light via var(), résolu à l'usage). Référencé en RAW
@@ -145,6 +155,8 @@
      fond des modales et boutons sur image, jamais une couleur de texte du thème. */
   --scrim: oklch(0 0 0);
   --on-scrim: oklch(1 0 0);
+  /* Fond de carte sombre dans les deux thèmes (le --card du thème sombre), pour une carte qui porte du texte on-scrim. */
+  --card-dark: oklch(0.205 0 0);
 
   --compare-a: oklch(0.6 0.16 250);
   --compare-b: oklch(0.67 0.16 55);
@@ -197,6 +209,7 @@
   --color-info-foreground: var(--info-foreground);
   --color-scrim: var(--scrim);
   --color-on-scrim: var(--on-scrim);
+  --color-card-dark: var(--card-dark);
   --color-compare-a: var(--compare-a);
   --color-compare-b: var(--compare-b);
   --color-sidebar: var(--sidebar);
@@ -213,6 +226,26 @@
   --radius-xl: calc(var(--radius) + 4px);
   --animate-session-slide-down: session-slide-down 0.18s ease-out;
   --animate-session-slide-up: session-slide-up 0.18s ease-out;
+  --animate-precision-reveal: precision-reveal 0.7s ease-out both;
+  --animate-zone-in: zone-in 0.55s ease-out both;
+  --animate-zone-swap: zone-swap 0.3s ease-out;
+  --animate-zone-fade: zone-fade 0.5s ease-out 0.4s both;
+}
+
+/* Seuils de colonnes des grilles de page : une grille lit la largeur de son conteneur, pas celle de
+   la fenêtre (`@grille-xl/page:grid-cols-3`). Les quatre seuils sont la seule source des largeurs de
+   conteneur utilisées par les grilles ; le conteneur `page` est la boîte de contenu de la coquille.
+   - `sm`, `md`, `lg` : paliers progressifs d'une boîte de contenu étroite, équivalents de `sm:`, `md:`
+     et `lg:` sur un site dont la fenêtre dépasse la boîte d'environ 50 px ;
+   - `xl` : 1 080 px, sous les ~1 095 px que mesure la boîte au bureau dans une fenêtre de 1 366 px,
+     barre latérale dépliée : à partir d'une fenêtre de cette taille, une grille a toutes ses colonnes.
+   Toutes les valeurs sont en rem : Tailwind ordonne ses requêtes de conteneur par valeur numérique,
+   mélanger deux unités les classerait de travers. */
+@theme {
+  --container-grille-sm: 37.5rem;
+  --container-grille-md: 45rem;
+  --container-grille-lg: 60rem;
+  --container-grille-xl: 67.5rem;
 }
 
 /* ─── Tokens sémantiques accessibilité (palette "default" en fallback CSS) ─── */
@@ -236,6 +269,8 @@
   --ac-divergent-neg:     #EF4444;
   /* Objectif sans camp — gris, jamais bleu : sur une carte, « allié » est déjà bleu. */
   --ac-zone-neutral:      #9CA3AF;
+  /* Rôle « ni MVP ni LVP » — gris. */
+  --ac-role-none:         #808080;
   /* Statuts UI */
   --ac-success:     #10B981;
   --ac-warning:     #F59E0B;
@@ -263,6 +298,9 @@
   --ac-assist-given: #7C3AED;
   /* Rareté — accent légendaire (encadré surbouclier du rejeu 2D, etc.) */
   --ac-legendary: #FBBF24;
+  /* Repère « rejeu 3D » des listes : pastille ambre et son texte */
+  --ac-replay-3d: #F59E0B;
+  --ac-replay-3d-text: #1C1917;
   /* Badges narratifs */
   --ac-narrative-dominant:               #00DC82;
   --ac-narrative-dominant-text:          #052E16;
@@ -308,27 +346,10 @@
   --ac-range-role-front:       #D9480F;
   --ac-range-role-mid:         #868E96;
   --ac-range-role-far:         #1C7ED6;
-  /* Rôles d'impact — rampes ordinales, thème clair (cf. palettes/_impactRoleColors.ts) */
-  --ac-impact-gain-1: #003412;
-  --ac-impact-gain-2: #1D6131;
-  --ac-impact-gain-3: #3C9253;
-  --ac-impact-gain-4: #5DC677;
-  --ac-impact-loss-1: #901E20;
-  --ac-impact-loss-2: #C45852;
-  --ac-impact-loss-3: #F98F86;
-}
-
-/* Rôles d'impact en thème sombre : seuls jetons --ac-* qui changent avec le fond (la rampe
-   s'inverse en clarté). Repli sans JS (palette par défaut) ; applyPalette() écrit sinon les
-   valeurs de la palette active (paletteForTheme). */
-:root[data-theme='dark'] {
-  --ac-impact-gain-1: #9DF6AF;
-  --ac-impact-gain-2: #6DBF7F;
-  --ac-impact-gain-3: #3E8B51;
-  --ac-impact-gain-4: #085A27;
-  --ac-impact-loss-1: #FE9B93;
-  --ac-impact-loss-2: #C9605A;
-  --ac-impact-loss-3: #942223;
+  /* Précision — barre des tirs : tête / corps / zone inconnue */
+  --ac-precision-head:         #EA299B;
+  --ac-precision-body:         #2F6FE0;
+  --ac-precision-unknown:      #6E7069;
 }
 
 /* ─── Teintes d'EFFET DE TIR du rejeu 2D (--replay-fx-*) ────────────────────── */
@@ -418,8 +439,30 @@
 }
 
 @layer components {
-  .app-shell-width {
-    max-width: 1320px;
+  /* Gabarits de page (largeur du contenu, identique au bureau et sur le site). Deux conteneurs
+     de requêtes : `main` est `coquille` (la marge et le plafond s'y calculent), la boîte de
+     contenu est `page` (les grilles de page s'y lisent). La coquille ajoute de chaque côté de la
+     boîte `max(0px, clamp(24px, 3.5cqi, 80px) - 40px)` : rien sous environ 1 150 px de coquille,
+     où la page garde toute la place qu'elle avait sous l'ancien plafond, puis jusqu'à 40 px, en plus
+     de la marge intérieure que la page pose elle-même (24 px la plupart du temps).
+     `cqi` se lit sur le conteneur ancêtre le plus proche, donc sur `coquille` même pour la boîte
+     `page`, et ne passe jamais par une variable (elle se résoudrait chez le descendant qui la lit).
+     Le gabarit se déclare par la donnée statique `gabarit` de la route (`data-gabarit`). */
+  .coquille {
+    container: coquille / inline-size;
+  }
+  .gabarit-boite {
+    width: calc(100% - 2 * max(0px, clamp(24px, 3.5cqi, 80px) - 40px));
+    margin-inline: auto;
+  }
+  .gabarit-boite[data-gabarit='lecture'] {
+    max-width: 1040px;
+  }
+  .gabarit-boite[data-gabarit='tableau'] {
+    max-width: 1920px;
+  }
+  .gabarit-contenu {
+    container: page / inline-size;
   }
 
   /* Rangée de blocs de catalogue (Médailles / Citations) : les largeurs viennent du
@@ -441,6 +484,16 @@
     .block-row {
       grid-template-columns: var(--block-row-cols, 1fr);
     }
+  }
+
+  /* Cellule « Carte » des tableaux (components/ui/MapNameCell) : l'image se fond vers la gauche
+     (`full`) ; le nom posé sur le fond-image voilé (`dense`) porte une ombre légère du voile. */
+  .map-cell-fade {
+    -webkit-mask-image: linear-gradient(to right, transparent, black 70%);
+    mask-image: linear-gradient(to right, transparent, black 70%);
+  }
+  .map-cell-name {
+    text-shadow: 0 1px 2px color-mix(in oklab, var(--scrim) 60%, transparent);
   }
 
   /* Text-shadow adaptatif : noir en dark, blanc en light — pour textes sur images de bannière. */
@@ -500,177 +553,23 @@
   to   { opacity: 1; transform: translateY(0);    }
 }
 
-/* Rejeu 2D, fiches joueur — les DEUX éclats d'événement (coup fatal, réapparition) et la
-   permutation d'armes. Les trois reçoivent un animation-delay NÉGATIF égal à l'avancement
-   réel de l'événement : l'animation reprend où elle en était, donc reste juste après un
-   saut dans le temps de lecture. Les éclats sont courts parce que ce sont des repères
-   d'événement ; l'état de mort, lui, est porté en continu par le fond de la fiche. */
-@keyframes replay-death-flash {
-  0%, 49%   { background-color: color-mix(in srgb, var(--ac-destructive) 42%, transparent); }
-  50%, 100% { background-color: color-mix(in srgb, var(--ac-destructive) 10%, transparent); }
-}
-@keyframes replay-respawn-flash {
-  from { background-color: color-mix(in srgb, var(--ac-success) 52%, transparent); }
-  to   { background-color: transparent; }
-}
-/* La permutation translate chaque vignette de la place de l'AUTRE (--replay-dx, 46 px par
-   défaut : la distance entre les DEUX cellules d'arme de la fiche normale) : c'est la seule
-   distance qui fasse réellement se croiser les deux. Sans mouvement, un échange est
-   indiscernable d'un changement d'arme. Sur la tuile compacte (une seule cellule, plan fiches
-   compactes 2026-09-06, I6), la vignette ENTRANTE pose elle-même --replay-dx à la largeur de
-   sa cellule (48 px, `ReplayWeaponsRow`) et elle seule s'anime (replay-wswap-l) : l'échange
-   reste visible, il ne croise plus rien. */
-@keyframes replay-wswap-left {
-  from { transform: translateX(var(--replay-dx, 46px)); opacity: 0.25; }
-  to   { transform: none; opacity: 1; }
-}
-@keyframes replay-wswap-right {
-  from { transform: translateX(calc(-1 * var(--replay-dx, 46px))); opacity: 0.25; }
-  to   { transform: none; opacity: 1; }
-}
-/* Le POP du badge de lancer (le `.gic` du POC) : une apparition, pas un mouvement — le
-   badge naît sur place quand la grenade part, et l'identité du nœud (clé = frame du
-   lancer) fait que l'animation ne repart pas à chaque image publiée. */
-@keyframes replay-gpop {
-  from { transform: scale(0.55); opacity: 0; }
-  to   { transform: none; opacity: 1; }
-}
-.replay-flash-death   { animation: replay-death-flash 0.62s steps(1) 3; }
-/* 1,2 s depuis le 2026-08-17 (planche du 16/08 : « plus lent l'éclat ») — miroir de
-   RESPAWN_FLASH_S dans playerCardFx.ts, qui en dérive le délai négatif de reprise. */
-.replay-flash-respawn { animation: replay-respawn-flash 1.2s ease-out 1; }
-.replay-wswap-l { animation: replay-wswap-left 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-.replay-wswap-r { animation: replay-wswap-right 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-.replay-gpop { animation: replay-gpop 0.18s ease-out 1; }
-
-/* Le FOURREAU de TRANSLOCATION : rien que la BORDURE, avec une lumière qui la parcourt
-   (verdict utilisateur du 2026-08-27 : « que la bordure, comme si ça tournait sur la
-   bordure »). Un arc violet -> jaune-orangé — les encres de la faille (`bonus`) et le
-   jaune-orangé demandé (`warning`) — court sur un anneau découpé au masque (deux calques,
-   composition exclude : il ne reste que l'épaisseur de la bordure). L'angle est une
-   propriété ENREGISTRÉE (@property) pour s'interpoler ; sans ce support l'arc saute de
-   position mais l'opacité, elle, s'éteint quand même. Même contrat de délai négatif que
-   les éclats (TRANSLOCATION_FLASH_S, miroir dans playerCardFx.ts). */
-@property --replay-beam-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-/* DEUX ANIMATIONS, ET C'EST LE POINT (retour utilisateur du 2026-08-27 : « ne le fais pas
-   s'interrompre ») : la ROTATION est une boucle SANS COUTURE (0 -> 360°, infinie) — la
-   lumière ne ralentit ni ne repart jamais — et l'EXTINCTION est un fondu séparé, joué une
-   fois sur la fenêtre de l'éclat : le fourreau disparaît EN TOURNANT, il ne s'arrête pas.
-   Le délai négatif unique de la fiche s'applique aux deux (reprise à l'avancement réel ;
-   sur la boucle infinie il ne déphase que la rotation, ce qui est sans conséquence). */
-@keyframes replay-translocation-spin {
-  to { --replay-beam-angle: 360deg; }
-}
-@keyframes replay-translocation-fade {
-  0%, 75% { opacity: 1; }
-  100%    { opacity: 0; }
-}
-.replay-flash-translocation {
-  border: 2px solid transparent;
-  background: conic-gradient(from var(--replay-beam-angle),
-      transparent 0% 8%,
-      var(--ac-bonus) 20%,
-      var(--ac-warning) 30%,
-      transparent 42% 100%) border-box;
-  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  animation:
-    replay-translocation-spin 0.9s linear infinite,
-    replay-translocation-fade 1.2s linear 1 both;
+/* Barre des tirs du bloc « Précision » : apparition de gauche à droite (aucune sous
+   prefers-reduced-motion, classe motion-reduce:animate-none posée par le composant). */
+@keyframes precision-reveal {
+  from { clip-path: inset(-12px 100% -12px -12px); }
+  to   { clip-path: inset(-12px -12px -12px -12px); }
 }
 
-/* Le contour « DÉTECTÉ » d'une fiche dans la zone d'un capteur adverse : il claque au ping
-   puis retombe, à la cadence OFFICIELLE du capteur — période 1,8 s, révélation 0,75 s, soit
-   41,7 % du cycle (chiffres sourcés dans threatSensor.ts, dont la fiche reçoit la phase par
-   délai négatif : le contour bat avec l'onde de la carte). Hors animation (mouvement
-   réduit), l'opacité de base garde l'état lisible sans le faire palpiter. */
-@keyframes replay-zone-sensor-ping {
-  0%          { opacity: 0.95; }
-  41.7%, 100% { opacity: 0.35; }
+/* Silhouette « Zones touchées » : fondu des zones à l'apparition, fondu court au changement d'arme, fondu des libellés
+   (aucune sous prefers-reduced-motion, classe motion-reduce:animate-none posée par le composant). */
+@keyframes zone-in {
+  from { opacity: 0; transform: scale(0.94); }
 }
-.replay-zone-sensor { opacity: 0.55; animation: replay-zone-sensor-ping 1.8s linear infinite; }
-
-/* Le NUAGE NOIR de l'écran occultant : une nappe de fumée sombre PAR-DESSUS les infos
-   (verdict utilisateur du 2026-08-27, « un genre de nuage noir plutôt que des rayures » —
-   les rayures se confondaient avec les reflets du verre du camouflage). Quatre volutes en
-   dégradés radiaux de l'encre sombre-des-deux-thèmes, aux positions en pourcentages : la
-   nappe suit la taille de la fiche. LES CŒURS SONT DENSES À DESSEIN (85-92 %, opacité
-   0,72) : un noir timide sur la carte du thème sombre était invisible (retour utilisateur,
-   même jour) — c'est le CREUX entre les volutes, où la fiche réapparaît, qui garde
-   l'ensemble « léger » et lisible, pas la pâleur du noir. Aucune animation : rien dans le
-   film ne bat au rythme de cet objet (même règle que sa bulle sur la carte). */
-.replay-zone-cloud {
-  background-image:
-    radial-gradient(58% 120% at 14% 30%,
-      color-mix(in srgb, var(--replay-label-stroke) 92%, transparent) 0%,
-      color-mix(in srgb, var(--replay-label-stroke) 68%, transparent) 45%, transparent 74%),
-    radial-gradient(46% 95% at 50% 80%,
-      color-mix(in srgb, var(--replay-label-stroke) 85%, transparent) 0%, transparent 70%),
-    radial-gradient(60% 130% at 88% 22%,
-      color-mix(in srgb, var(--replay-label-stroke) 92%, transparent) 0%, transparent 72%),
-    radial-gradient(36% 80% at 34% 52%,
-      color-mix(in srgb, var(--replay-label-stroke) 60%, transparent) 0%, transparent 78%);
-  opacity: 0.72;
+@keyframes zone-swap {
+  from { opacity: 0.5; }
 }
-
-/* Les MINI CROIX du champ de réparation montent le long de la fiche et s'effacent — un signe
-   d'activité qui ne chiffre RIEN : le film ne publie aucune cadence de soin (même réserve
-   que la croix qui respire sur le calque, cf. placementShapes.ts). Sous mouvement réduit
-   elles restent posées, visibles : l'état ne disparaît pas avec le mouvement. */
-@keyframes replay-zone-cross-rise {
-  0%   { transform: translateY(20px); opacity: 0; }
-  18%  { opacity: 0.9; }
-  78%  { opacity: 0.9; }
-  100% { transform: translateY(-22px); opacity: 0; }
-}
-.replay-zone-cross { opacity: 0.7; animation: replay-zone-cross-rise 2.4s linear infinite; }
-
-/* Les ÉCLAIRS de l'écran occultant (option 2a du handoff 2026-08-27) : trois décharges
-   traversent la fiche de haut en bas et SCINTILLENT — un double battement bref dans un
-   cycle de 2,6 s, décalé par éclair (délais négatifs posés par la fiche, calés sur
-   l'horloge de la POSE de l'écran : ReplayTeams.ZoneFxOverlay). La forme est un polygone
-   d'éclair découpé au clip-path ; l'encre va d'`info` au bleu profond de l'échelle de
-   fréquence (`heatmap-freq-low`) — l'électricité bleue de l'objet du jeu, en tokens.
-   Sous mouvement réduit ils restent éteints (opacité 0 de base) : le nuage, le voile et
-   l'infobulle disent déjà l'état sans clignoter. */
-@keyframes replay-zone-bolt {
-  0%, 6%, 100% { opacity: 0; }
-  8%  { opacity: 0.95; }
-  11% { opacity: 0.15; }
-  14% { opacity: 0.8; }
-  22% { opacity: 0; }
-}
-.replay-zone-bolt {
-  clip-path: polygon(45% 0%, 20% 55%, 42% 55%, 25% 100%, 70% 40%, 46% 40%, 62% 0%);
-  background: linear-gradient(180deg, var(--ac-info), var(--ac-heatmap-freq-low));
-  filter: drop-shadow(0 0 6px var(--ac-info));
-  opacity: 0;
-  animation: replay-zone-bolt 2.6s linear infinite;
-}
-
-/* La ligne du fil des éliminations (option 2a) : un filet séparateur ENTRE `background`
-   et `border` — assez présent pour structurer la liste, jamais autant qu'une bordure de
-   carte. Classe et non style inline : la couleur composée vit à UN endroit. */
-.replay-feed-row {
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, var(--background));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .replay-flash-death,
-  .replay-flash-respawn,
-  .replay-flash-translocation,
-  .replay-zone-sensor,
-  .replay-zone-cross,
-  .replay-zone-bolt,
-  .replay-wswap-l,
-  .replay-wswap-r,
-  .replay-gpop { animation: none; }
+@keyframes zone-fade {
+  from { opacity: 0; }
 }
 
 /*

@@ -7,7 +7,7 @@
  *
  * Aucun saut de page : la zone titre + chapeau a une hauteur MINIMALE fixe, et la ligne d'onglets
  * (hauteur fixe, trait de séparation) est RÉSERVÉE même quand la section n'a pas d'onglets
- * (Médias, Explorer : ligne vide). Deux sections successives posent donc leur premier bloc de
+ * (Explorer : ligne vide). Deux sections successives posent donc leur premier bloc de
  * contenu à la même ordonnée.
  *
  * Quand la section a des onglets, la ligne est collante (`top-0`, au-dessus du contenu qui défile) :
@@ -18,7 +18,7 @@
  * L'accueil n'utilise pas ce composant : sa bannière d'identité (joueur, rang, indicateurs) porte
  * déjà le titre de la page, un second en-tête la doublerait.
  */
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link, useParams, useRouterState } from '@tanstack/react-router'
 import { hasCapabilityIn, useTitleCapabilities } from '@/lib/capabilities/capabilities'
 import { playerRelativePath, useTitleSlug } from '@/lib/title-routing'
@@ -35,13 +35,22 @@ export interface PageHeaderProps {
   tabs?: readonly PageHeaderTab[]
   /** Nom accessible de la barre d'onglets. */
   tabsAriaLabel?: string
+  /**
+   * Sans onglets, ne réserve pas la ligne d'onglets vide : la page pose elle-même sa barre
+   * (`PageHeaderTabStrip`) plus bas dans son contenu.
+   */
+  omitTabsRow?: boolean
+  /** Contenu posé entre le chapeau et la ligne d'onglets (un bandeau d'astuces). */
+  aboveTabs?: ReactNode
 }
 
-function TabStrip({ tabs, ariaLabel }: { tabs: readonly PageHeaderTab[]; ariaLabel?: string }) {
+/** La barre d'onglets seule, non collante : pour une page qui la pose sous son propre contenu d'en-tête. */
+export function PageHeaderTabStrip({ tabs, ariaLabel }: { tabs: readonly PageHeaderTab[]; ariaLabel?: string }) {
   const { playerSlug } = useParams({ strict: false }) as { playerSlug?: string }
   const titleSlug = useTitleSlug()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const activeKey = activeTabKey(playerRelativePath(pathname), tabs)
+  const urlSearch = useRouterState({ select: (s) => s.location.search }) as Record<string, unknown>
+  const activeKey = activeTabKey(playerRelativePath(pathname), tabs, urlSearch)
   const { ref, edges, onScroll } = useTabStripScroll(activeKey ?? '')
   return (
     <nav
@@ -58,19 +67,22 @@ function TabStrip({ tabs, ariaLabel }: { tabs: readonly PageHeaderTab[]; ariaLab
             key={tab.key}
             to={tab.to}
             params={{ titleSlug, playerSlug: playerSlug ?? '' }}
+            // Le lien n'emporte que ses propres paramètres : « Galerie » (sans) quitte « Temps forts ».
+            {...(tab.search ? { search: tab.search as never } : {})}
             // Correspondance exacte : par défaut le routeur marque actif tout préfixe de chemin et
             // pose `aria-current` sur l'onglet racine d'une sous-page ; l'onglet actif est décidé par
             // `activeTabKey`, un seul.
             activeOptions={{ exact: true }}
             aria-current={active ? 'page' : undefined}
             className={[
-              'flex shrink-0 items-center whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-colors',
+              'flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-colors',
               active
                 ? 'border-primary text-foreground'
                 : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
             ].join(' ')}
           >
             {tab.label}
+            {tab.badge}
           </Link>
         )
       })}
@@ -78,7 +90,7 @@ function TabStrip({ tabs, ariaLabel }: { tabs: readonly PageHeaderTab[]; ariaLab
   )
 }
 
-export function PageHeader({ title, lead, tabs, tabsAriaLabel }: PageHeaderProps) {
+export function PageHeader({ title, lead, tabs, tabsAriaLabel, omitTabsRow, aboveTabs }: PageHeaderProps) {
   const titleCaps = useTitleCapabilities()
   const visibleTabs = useMemo(
     () => (tabs ?? []).filter((tab) => tab.capability == null || hasCapabilityIn(titleCaps, tab.capability)),
@@ -92,11 +104,12 @@ export function PageHeader({ title, lead, tabs, tabsAriaLabel }: PageHeaderProps
           <p className="text-[13px] leading-5 text-muted-foreground">{lead}</p>
         </div>
       </header>
+      {aboveTabs ? <div className="px-6 pb-3 pt-2">{aboveTabs}</div> : null}
       {visibleTabs.length > 0 ? (
         <div className="sticky top-0 z-30 bg-background px-6">
-          <TabStrip tabs={visibleTabs} ariaLabel={tabsAriaLabel} />
+          <PageHeaderTabStrip tabs={visibleTabs} ariaLabel={tabsAriaLabel} />
         </div>
-      ) : (
+      ) : omitTabsRow ? null : (
         <div className="px-6" aria-hidden="true">
           <div className={`${PAGE_HEADER_TABS_HEIGHT_CLASS} border-b border-border`} />
         </div>

@@ -9,5 +9,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { TermsPage } from '@/features/legal/TermsPage'
 
 export const Route = createFileRoute('/terms')({
+  staticData: { gabarit: 'lecture' },
   component: TermsPage,
 })

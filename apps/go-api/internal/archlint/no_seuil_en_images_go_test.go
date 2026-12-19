@@ -35,8 +35,8 @@ var racinesSeuilsEnMillisecondes = []string{
 	"libs/film/replay",
 }
 
-// allowlistSeuilEnImages : « fichier:nom » toléré, avec la date et la raison. Deux entrées, toutes deux la
-// grille elle-même : aucune ne change de durée quand la cadence change.
+// allowlistSeuilEnImages : « fichier:nom » toléré, avec la date et la raison. Les deux entrées sont la grille
+// elle-même : aucune ne change de durée quand la cadence change.
 var allowlistSeuilEnImages = map[string]string{
 	"libs/film/replay/vehicle_tracks.go:vehicleSampleStrideFrames": "2026-11-11 : pas d'échantillonnage des " +
 		"véhicules, « un point par vie et par image » (valeur 1) : c'est la grille, pas une durée",

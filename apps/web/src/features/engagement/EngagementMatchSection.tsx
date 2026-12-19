@@ -22,6 +22,8 @@ export interface EngagementMatchSectionProps {
   playerSlug: string
   matchId: string
   granularity?: 'intra' | 'session'
+  /** Fin du match en ms (mode 'intra') : l'axe du temps devient celui des autres graphiques de la Chronologie. */
+  timeAxisEndMs?: number
   title?: string
   subtitle?: string
   /**
@@ -40,6 +42,7 @@ export function EngagementMatchSection(props: EngagementMatchSectionProps) {
     playerSlug,
     matchId,
     granularity = 'intra',
+    timeAxisEndMs,
     title,
     subtitle,
     emptyBehavior = 'hide',
@@ -95,6 +98,7 @@ export function EngagementMatchSection(props: EngagementMatchSectionProps) {
       }
       points={points}
       granularity={granularity}
+      timeAxisEndMs={timeAxisEndMs}
       hideAttendu={hideAttendu}
       seriesLabels={{
         team: formatMessage(engagementManifest, 'engagement.trace.team', locale),

@@ -10,75 +10,25 @@
  * LA PARITÉ FR/EN RESTE TENUE PAR LE TYPAGE : `Record<ReplayLocale, ReplayText>` dans
  * `i18n.ts` refuse toute langue à laquelle il manque un champ.
  */
-import type { FeedFilterId } from '../model/feedFilterLogic'
+import type { FeedCategoryId } from '../model/feedFilterLogic'
 import type { ObjectiveFeedStat } from '../model/objectiveFeedLogic'
 import type { FeedLinesText } from './feedLines.i18n'
+import type { FramesText } from './frames.i18n'
+import type { HillSequenceText } from './hillSequence.i18n'
+import type { ChatterText } from './chatter.i18n'
 import type { LivesText } from './lives.i18n'
+import type { ReliefText } from './relief.i18n'
+import type { PlayerInstantText } from './playerInstant.i18n'
 import type { PlayerPanelText } from './playerPanel.i18n'
-import type { PadEquipmentFamilyKey } from '../model/weaponPadFamilies'
+import type { RespawnForecastText } from './respawnForecast.i18n'
+import type { RosterText } from './roster.i18n'
+import type { Scene3dText } from './scene3d.i18n'
+import type { SettingsText } from './settings.i18n'
+import type { ReplayTextLayers } from './i18nContract.layers'
+import type { ReplayTextScore } from './i18nContract.score'
+export type { AmmoHint } from './i18nContract.score'
 
-/**
- * Les munitions de l'ARME EN MAIN telles que la tuile compacte les dit en infobulle (I9 du plan
- * fiches compactes) : un compte `mag / res` (arme à chargeur), une charge restante en pour-cent
- * (familles plasma / mêlée / énergie), ou « pleines » (emplacement jamais écrit — flux
- * différentiel, le plein est la valeur par défaut). Les mêmes trois natures que `AmmoCell`.
- */
-export type AmmoHint =
-  | { kind: 'count'; mag: number; res?: number }
-  | { kind: 'charge'; pct: number }
-  | { kind: 'full' }
-
-/**
- * « Usage d'équipements, par joueur » (Vue match, onglet « Armes et terrain ») : la grille compte,
- * sur tout le match, ce que le rejeu ne montre qu'image par image.
- *
- * `infoByPlayer` dit ce que la grille compte ; le RÉPULSEUR n'a pas de colonne (une colonne vide
- * se lirait « zéro usage »), et aucun texte ne dit ce que la grille ne compte pas (aucun inconnu à
- * l'écran, garde `lib/i18n/noUnknownMentions.guard.test.ts`).
- *
- * LES NOMS DE FAMILLE NE SONT PAS ICI, et c'est voulu : ils vivent déjà dans `placementFamily`
- * (règles de rendu) et `padEquipmentFamily` (socles de bonus). Une troisième table de noms
- * divergerait au premier ajout du manifeste.
- */
-export interface EquipmentUsageText {
-  title: string
-  /** Titre de la carte : la grille des joueurs, une colonne par famille d'équipement. */
-  viewByPlayer: string
-  /** Aide du titre : ce que la grille compte et sur quel périmètre (une ou deux phrases). */
-  infoByPlayer: string
-  /** Légende : les trois issues d'une pile, puis les tractions de grappin. */
-  legendUsed: string
-  legendKept: string
-  legendDropped: string
-  legendGrapple: string
-  /** Infobulle d'une barre de la grille : joueur, grandeur, valeur DEJA ecrite. */
-  gridTipFmt: (player: string, column: string, value: string) => string
-  /** En-tête de la colonne des tractions de grappin (la seule ACTIVATION de capacité attribuée). */
-  groupGrapple: string
-  /**
-   * LES TROIS ISSUES D'UNE PILE (P1), formatées pour l'infobulle d'UN segment — pas pour un
-   * en-tête de colonne (celui-ci reste `equipmentFamilyLabel`). Le total de la cellule
-   * s'écrit « N objets pris », JAMAIS « ramassés » (P12) : `outcomeTotalTakenFmt`.
-   */
-  outcomeUsedFmt: (count: number) => string
-  outcomeKeptFmt: (count: number) => string
-  outcomeDroppedFmt: (count: number) => string
-  outcomeTotalTakenFmt: (count: number) => string
-  /**
-   * LE BADGE « TEMPS FORT » (`features/match-view/equipmentKillBadges.ts`, LOT F.3) : « N frags
-   * sous camouflage » / « N frags sous surbouclier », le nombre RÉEL du meilleur épisode du
-   * match — jamais arrondi, jamais une somme sur le joueur. Vit ici (et pas dans
-   * `match-view/i18n`) pour la même raison que le reste du vocabulaire d'équipement : les
-   * noms de famille appartiennent au dictionnaire du rejeu, `match-view` l'importe (même sens
-   * que `MatchEquipmentUsageSection`, réutilisé tel quel par `MatchViewTabChronology`).
-   */
-  killBadgeFmt: Record<'camo' | 'overshield', (kills: number) => string>
-  /** Infobulle du badge : la réserve de l'état actif (source non distinguée, bornes
-   * à la précision de la retransmission, camo seul sous le seuil de mesure en lecture large). */
-  killBadgeHint: string
-}
-
-export interface ReplayText {
+export interface ReplayText extends ReplayTextLayers, ReplayTextScore {
   title: string
   back: string
   play: string
@@ -138,18 +88,19 @@ export interface ReplayText {
   /**
    * L'ÉTIQUETTE DE LA FLÈCHE HORS CADRE (plan escouade hors cadre, chantier B, décision D2,
    * 2026-09-10) : le nom du joueur (ou du porteur d'objectif) ET la distance jusqu'à sa
-   * position réelle, hors du cadre visible à zoom serré (2x/3x). Le symbole du mètre (« m »)
+   * position réelle, hors du cadre visible à zoom serré (2x/3x). La distance reçue est en UNITÉS DU
+   * JEU (positions du rejeu) : elle s'écrit en mètres (`gameUnitsToMeters`). Le symbole du mètre (« m »)
    * est IDENTIQUE en français et en anglais — ce n'est pas un anglicisme à traduire — mais la
    * composition passe quand même par ce contrat pour garder la parité de typage (règle
    * CLAUDE.md n°1 : toute string UI en FR ET EN).
    */
-  offscreenMarkerFmt: (name: string, meters: number) => string
+  offscreenMarkerFmt: (name: string, gameUnits: number) => string
   /**
    * LA MÊME ÉTIQUETTE, PLUSIEURS OCCUPANTS SANS CONDUCTEUR NOMMÉ (lot 4.4, véhicule hors
    * cadre, 2026-09-10) : un véhicule à plusieurs occupants dont aucun nom ne peut porter seul
    * l'étiquette (cf. `vehiclesPaint.vehicleOffscreenText`) affiche un COMPTE plutôt qu'un nom.
    */
-  offscreenGroupMarkerFmt: (count: number, meters: number) => string
+  offscreenGroupMarkerFmt: (count: number, gameUnits: number) => string
   /**
    * AVIS « INSTANT NON CALÉ » : un lien tactique demandait un instant sur l'horloge du MATCH,
    * mais l'artefact de ce match n'a pas d'origine du film (`matchClock` rend `null`). Le rejeu
@@ -186,14 +137,20 @@ export interface ReplayText {
   keySpace: string
   /** Kill feed synchronisé sur l'horloge du rejeu. */
   /**
-   * Le MENU DU FIL : le titre est le bouton qui ouvre la liste des filtres, et porte le nom du
-   * filtre actif. Un libellé par filtre (`FeedFilterId`) ; le typage refuse un filtre sans nom.
+   * Le MENU DU FIL : le titre est le bouton qui ouvre la liste des cases à cocher, et dit ce qui est coché (« Tout »,
+   * « Aucune » ou « n sur m »). Un libellé par catégorie (`FeedCategoryId`) ; le typage refuse une catégorie sans nom.
    */
-  feedFilterLabel: Record<FeedFilterId, string>
-  /** Nom accessible du menu de filtre du fil (déclencheur et liste). */
+  feedFilterLabel: Record<FeedCategoryId, string>
+  /** Nom accessible du menu des catégories du fil (déclencheur et liste). */
   feedFilterMenuLabel: string
-  /** Séparateur du menu, avant les familles proposées en plus de Tout / Éliminations / Objectifs. */
-  feedFilterMoreHeading: string
+  feedFilterTitle: string
+  /** L'en-tête de la liste, et ses deux raccourcis : tout cocher, tout décocher (ils servent aussi de mots du titre). */
+  feedFilterHeading: string
+  feedFilterAll: string
+  feedFilterNone: string
+  feedFilterSomeFmt: (on: number, total: number) => string
+  /** Pourquoi une case reste grisée : le match n'a aucune ligne de cette famille. */
+  feedFilterUnavailable: Record<'objectives' | 'replies', string>
   /**
    * LES DEUX ÉTATS VIDES DU FIL, DEUX TEXTES (le bloc vide en pointillé du projet). « Rien à cet
    * instant » : le match a des lignes pour ce filtre, mais plus tard dans la lecture. « Aucune
@@ -204,6 +161,9 @@ export interface ReplayText {
   killFeedEmptyHint: string
   feedEmptyMatch: string
   feedEmptyMatchHint: string
+  /** Aucune case cochée : le fil est vide par choix. */
+  feedNoneChecked: string
+  feedNoneCheckedHint: string
   /**
    * L'action d'une ligne d'OBJECTIF, après le nom du joueur : un libellé pour CHAQUE action de la
    * liste fermée du décodeur (`ObjectiveFeedStat`, tenue par un garde-rail qui relit `named.go`).
@@ -237,23 +197,38 @@ export interface ReplayText {
   killFeedFocusHint: string
   /** Le panneau de joueur (lot 4) : ses textes vivent dans `playerPanel.i18n.ts`. */
   playerPanel: PlayerPanelText
-  /** Le groupe « Vies » du panneau de la vue : ses textes vivent dans `lives.i18n.ts`. */
+  /** Les deux cadres du lecteur : `frames.i18n.ts`. */
+  frames: FramesText
+  /** La vue 3D (bandeau de préparation, haute définition, caméra) : `scene3d.i18n.ts`. */
+  scene3d: Scene3dText
+  /** Les joueurs dans la colonne et la rangée : `roster.i18n.ts`. */
+  roster: RosterText
+  /** La fiche du joueur à l'instant lu : `playerInstant.i18n.ts`. */
+  playerInstant: PlayerInstantText
+  /** Les répliques des Spartans (bulles, icône de voix, fil, familles, fréquence, voix) : `chatter.i18n.ts`. */
+  chatter: ChatterText
+  /** Les traces des vies du panneau de la vue (apparitions, morts, tueurs, qui, quand) : `lives.i18n.ts`. */
   lives: LivesText
+  /** Le panneau de la vue (rubriques, préréglages souples, Mes vues, accès rapide, pied) : `settings.i18n.ts`. */
+  settings: SettingsText
+  /** Le fond « Relief », ses traits et la commande d'étage du panneau de la vue : `relief.i18n.ts`. */
+  relief: ReliefText
+  /** La probabilité de réapparition (interrupteur du groupe « Vies » et textes du calque) : `respawnForecast.i18n.ts`. */
+  respawnForecast: RespawnForecastText
+  /** La suite des collines jouées du Roi de la colline (pastille posée sur la carte) : `hillSequence.i18n.ts`. */
+  hillSequence: HillSequenceText
   /** Les lignes d'objectif du fil hors action nommée (badge, assistances, manche, crâne, colline) : `feedLines.i18n.ts`. */
   feedLines: FeedLinesText
   killFeedNoAssistHint: string
-  killFeedAssistHint: string
   killFeedKillerShare: (pct: number) => string
-  /** Infobulle de la zone nommée où se trouvait le tueur, à son instant : le nom complet. */
-  killFeedKillerZone: (zone: string) => string
+  /** Infobulle de la zone nommée où se trouvait la victime, à son instant : le nom complet. */
+  killFeedVictimZone: (zone: string) => string
   /**
    * L'ASSISTANCE EST UN PICTOGRAMME, PAS UN MOT (décision utilisateur du 16/08) : le fil
    * n'écrit plus « assisté par », il pose une marque puis le nom. Ce libellé est ce que la
    * marque DIT (infobulle + lecteur d'écran) — elle ne se lit pas toute seule.
    */
   killFeedAssistMark: string
-  /** Part de participation de l'assistant, telle que la ligne l'écrit : « 37 % ». */
-  killFeedAssistShare: (pct: number) => string
   /** Ligne de mort NEUTRE (suicide, chute, sortie) : le mot affiché et son infobulle. */
   killFeedDeathLabel: string
   killFeedDeathHint: string
@@ -289,8 +264,6 @@ export interface ReplayText {
   soundVolumeMutedHint: string
   /** Le son est activé mais tu par la vitesse de lecture — le dire, pas le cacher. */
   soundFastHint: string
-  /** Filtre des sons par catégorie (tiroir de réglages, phase 2, décision du 16/08). */
-  soundCategoriesTitle: string
   soundCategory: Record<'weapon' | 'grenade' | 'melee' | 'equipment', string>
   /**
    * LA CAPTURE D'IMAGE (2026-08-26) : un bouton en icône dans la barre de lecture, qui
@@ -334,16 +307,9 @@ export interface ReplayText {
    * trouver derrière : les préréglages de calques, puis les calques, les effets, la chaleur, la
    * couleur des points et le son.
    */
-  viewButton: string
   viewClose: string
-  viewPresetsTitle: string
-  /** Le nom d'un préréglage, et ce qu'il montre en une phrase courte (infobulle comprise). */
-  viewPreset: Record<'complet' | 'combat' | 'deplacements' | 'objectif' | 'personnalise', string>
-  viewPresetHint: Record<'complet' | 'combat' | 'deplacements' | 'objectif', string>
-  /** Dit pourquoi la vue est « Personnalisé » : un calque a été basculé à la main. */
-  viewCustomNote: string
   /**
-   * LE MODE PLEIN ÉCRAN (bouton de la barre de lecture, touche F) : un bouton à état, comme
+   * LE MODE PLEIN ÉCRAN (bouton de la barre de lecture : le plein écran du système ; la touche F ouvre le Cinéma) : un bouton à état, comme
    * lecture/pause — le nom accessible dit ce que le CLIC va faire. L'infobulle y ajoute le
    * raccourci entre parenthèses, comme les autres commandes de la barre.
    */
@@ -360,728 +326,4 @@ export interface ReplayText {
    */
   autoPlay: string
   autoPlayHint: string
-  /** Calques que le lecteur peut éteindre. */
-  layers: string
-  layerAim: string
-  layerAimHint: string
-  /** Libellé accessible du groupe de commandes de zoom du cadrage de la carte. */
-  zoomGroup: string
-  zoomIn: string
-  zoomOut: string
-  zoomReset: string
-  /** « Tout » à 1x, sinon le facteur — cf. ReplayZoomControl. */
-  zoomLevelFmt: (zoom: number) => string
-  panUp: string
-  panDown: string
-  panLeft: string
-  panRight: string
-  layerGroupPlayers: string
-  layerGroupTerrain: string
-  layerGroupObjectives: string
-  layerZones: string
-  layerZonesHint: string
-  /** « Plan des murs » : le trait fin des murs de la carte sur son fond (n'existe qu'avec un plan). */
-  layerWallPlan: string
-  layerWallPlanHint: string
-  /** Désactivé en mode plan : les murs sont déjà dans l'image du fond. */
-  layerWallPlanInPlanHint: string
-  /** « Fond : Rendu / Plan » : l'image posée sous la carte (le plan n'existe que pour les fonds qui en ont un). */
-  layerBackground: string
-  layerBackgroundRender: string
-  layerBackgroundRenderHint: string
-  layerBackgroundPlan: string
-  layerBackgroundPlanHint: string
-  /** « Orientation » : la commande à quatre positions (0°, 90°, 180°, 270°) qui tourne la carte. */
-  orientationTitle: string
-  orientationHint: string
-  /** Noms des joueurs sous leur marqueur (calque éteignable — un BTB à 24 joueurs). */
-  /**
-   * TRAÎNÉE derrière chaque marqueur (V1, retour utilisateur du 2026-08-18 : « avoir la
-   * traînée en option »). ALLUMÉE par défaut : c'est elle qui dit le SENS d'un déplacement,
-   * et le verdict du 16/08 sur le marqueur la comptait dans le « Parfait ».
-   */
-  layerTrail: string
-  layerTrailHint: string
-  /**
-   * EFFETS D'ÉVÉNEMENT, réglables séparément (décision utilisateur du 16/08) : les éclairs
-   * de bouche de TOUS les tirs, et le trait tueur -> victime des éliminations. Le premier dit
-   * ce qu'il dessine (un tir qui applique un dégât), jamais ce qu'il ne dessine pas.
-   */
-  effects: string
-  layerShotFx: string
-  layerShotFxHint: string
-  layerShotFxCoverage: string
-  layerKillFx: string
-  layerKillFxHint: string
-  /**
-   * POSES D'ÉQUIPEMENT (schéma 10) : le calque, sa bascule d'objets non identifiés, et les
-   * NOMS des familles que le calque sait dessiner. Les clés de `placementFamily` sont les
-   * RÈGLES DE RENDU (`PlacementKind`), pas les familles du document : deux familles qui
-   * partageraient un tracé partageraient son libellé, et une famille que le calque ne dessine
-   * pas n'a besoin d'aucun nom — elle n'a pas d'infobulle.
-   *
-   * Les noms français des trois familles ajoutées le 2026-08-18 viennent du manifeste du titre
-   * (`replay_labels.toml`, `[ability_palettes.ranks]`), la même source que le fil et les
-   * fiches : « traqueur de menaces » (rang 12), « champ de réparation » (rang 23),
-   * « translocateur quantique » (rang 11) dont la BALISE est l'objet posé.
-   *
-   * LA RÈGLE `unnamed` N'Y FIGURE PAS : c'est le défaut du serveur, dessiné en point neutre et
-   * nommé par `placementUnnamedLabel`. Le garde-rail `placementFamily.guard.test.ts` tient
-   * cette liste alignée sur `PLACEMENT_RENDER` (calque) et sur `equipmentFamilies` (Go).
-   */
-  layerPlacements: string
-  layerPlacementsHint: string
-  /**
-   * OBJETS DE PUISSANCE LÂCHÉS (décision produit du 2026-08-18). La commande apparaît dès que
-   * le film en porte, dans TOUS les modes — la restriction « hors Fiesta » a été levée le
-   * 2026-08-20. Son libellé n'a donc toujours pas à parler de Fiesta, et pour une raison
-   * désormais plus simple : le mode n'entre plus dans la règle.
-   */
-  layerPlacementsDropped: string
-  layerPlacementsDroppedHint: string
-  layerPlacementsUnnamed: string
-  layerPlacementsUnnamedHint: string
-  placementFamily: Record<'wall' | 'sensor' | 'rift' | 'shroud' | 'seeker' | 'field', string>
-  /** Ce que dit le point neutre d'un objet dont la nature n'est pas établie. */
-  placementUnnamedLabel: string
-  /** Ligne « posé par <joueur> » de l'infobulle ; le poseur est une MESURE (proximité). */
-  placementOwnerFmt: (name: string) => string
-  /**
-   * L'INFOBULLE D'UN OBJET LÂCHÉ : ce qu'il est, qui l'a lâché, et à quel instant du rejeu.
-   *
-   * `placementDroppedOwnerFmt` remplace « posé par » : le geste n'est pas le même, et écrire
-   * « posé » sur un objet tombé d'un cadavre serait faux. `placementDroppedAtFmt` reçoit un
-   * chronomètre déjà formaté (`m:ss`) — un INSTANT et jamais une durée écoulée.
-   */
-  placementDroppedLabel: string
-  placementDroppedOwnerFmt: (name: string) => string
-  placementDroppedAtFmt: (clock: string) => string
-  /**
-   * SOCLES D'ARME (schéma 11) : le calque, ses trois états, son compte à rebours et son cycle.
-   *
-   * LES TROIS ÉTATS NE SE VALENT PAS, et les libellés doivent le dire : « Disponible » est une
-   * présence PROUVÉE, « Pris » une absence PROUVÉE, « Incertain » l'intervalle de ~20 s entre
-   * les deux, que le film ne date pas. Aucun de ces libellés ne nomme un joueur : le ramasseur
-   * n'est pas AFFICHÉ (`padPickups[].xuid` est publié depuis le schéma 30 ; cet écran ne
-   * l'exploite pas), et aucune ligne d'écran ne doit
-   * laisser croire qu'on le connaît.
-   *
-   * NI MÉDIANE NI ÉCARTS À L'ÉCRAN (verdict du 2026-08-18) : le cycle mesuré ne sert plus qu'à
-   * DATER le compte à rebours, il ne s'affiche plus. `padCycleFmt` a donc été retiré avec sa
-   * ligne d'infobulle — du texte qu'aucun écran ne rend est du code mort (CLAUDE.md n°7).
-   */
-  layerWeaponPads: string
-  layerWeaponPadsHint: string
-  /**
-   * LES DRAPEAUX DE CTF (schéma 15) : le calque et son infobulle. Titre au PLURIEL — une partie
-   * de capture en porte deux, et c'est leur opposition qui se lit.
-   *
-   * LE CAMP SE DIT « allié » / « adverse », jamais par une couleur ni un nom d'équipe : la page
-   * ne connaît que le point de vue du joueur (accessibilité du rejeu), et un film dont la ligne
-   * « moi » manque n'a AUCUN camp allié — d'où la troisième clé, qui ne nomme que l'objet.
-   *
-   * L'ÉTAT « porté, fin non datée » PORTE SA RÉSERVE DANS SON LIBELLÉ, et `flagOpenNote` la
-   * développe : l'intervalle court jusqu'à la fin du film, c'est une BORNE HAUTE. Une icône
-   * atténuée seule se lirait comme un effet de style.
-   */
-  /**
-   * LES OBJECTIFS DU MODE (2026-09-18) : le calque statique du terrain de l'enjeu — collines,
-   * bases, zones de capture, socles et points de livraison — et son aide, qui explique les
-   * ANNEAUX et les CONTOURS d'étage (le même langage que les pions). Premier du groupe.
-   */
-  layerModeObjectives: string
-  layerModeObjectivesHint: string
-  layerFlagCarries: string
-  layerFlagCarriesHint: string
-  flagSide: Record<'ally' | 'enemy' | 'unknown', string>
-  flagState: Record<'carried' | 'carried_open' | 'dropped' | 'home', string>
-  /** Le porteur que le tableau de bord ne nomme pas — jamais un identifiant brut à l'écran. */
-  flagCarrierUnknown: string
-  /** Depuis combien de temps l'état courant dure (infobulle). */
-  flagSinceFmt: (seconds: number) => string
-  /** La réserve de `carried_open`, en toutes lettres. */
-  flagOpenNote: string
-  /**
-   * LA JAUGE DE RETOUR d'un drapeau au sol (schéma 63), en fraction [0, 1] — c'est un
-   * REMPLISSAGE, jamais un compte à rebours : le taux suit une série harmonique et la jauge se
-   * vide quand plus personne n'est dans la zone.
-   */
-  flagReturnFmt: (progress: number) => string
-  /** LA COURONNE VIP (schéma 22) : le nom du calque et sa réserve, identiques FR/EN (« VIP »). */
-  layerVipCrown: string
-  layerVipCrownHint: string
-  /** LE PORTEUR DU CRÂNE d'Oddball (schéma 23) : le nom du calque et sa réserve. */
-  layerSkullCarrier: string
-  layerSkullCarrierHint: string
-  /**
-   * LA BOMBE d'Assaut (schéma 30) : le nom du calque et sa réserve — portée elle suit son
-   * porteur, lâchée elle reste au dernier point du lâcheur jusqu'à la reprise ou l'explosion.
-   */
-  layerBombCarrier: string
-  layerBombCarrierHint: string
-  /**
-   * LES ARMES AU SOL (schéma 27) : le nom du calque et sa réserve.
-   *
-   * LA RÉSERVE EST LE SUJET, pas un ornement : ce calque affiche des objets dont la
-   * disparition n'est PAS toujours datée. La réserve doit dire, en toutes lettres, ce que
-   * l'estompage veut dire — sans quoi il se lit comme un effet de style, exactement le défaut
-   * que `flagOpenNote` corrige sur les portages ouverts.
-   */
-  layerGroundWeapons: string
-  layerGroundWeaponsHint: string
-  /**
-   * LE FILTRE « ARMES SPÉCIALES SEULEMENT » du calque des armes au sol. Sniper, power,
-   * special : ce qu'un socle distribue et qu'un adversaire a intérêt à ramasser — 17,4 % des
-   * objets au sol, mais 65,3 % des reprises OBSERVÉES. Une bascule fille du calque, comme les
-   * objets non identifiés des poses d'équipement : elle ne s'affiche qu'avec son calque.
-   */
-  layerGroundWeaponsSpecialOnly: string
-  layerGroundWeaponsSpecialOnlyHint: string
-  layerGroundWeaponsStarting: string
-  layerGroundWeaponsStartingHint: string
-  /**
-   * L'INFOBULLE D'UNE ARME AU SOL (lot 6.5, 2026-09-10) : UNE LIGNE, jamais deux — même
-   * mécanique que les trois calques survolables voisins (poses, socles, drapeaux). Le geste se
-   * lit « <arme> · lâchée par X », puis « · reprise par Y » si un ramasseur est mesuré.
-   *
-   * UNE ARME `spawned` (arme de départ abandonnée, arme éjectée d'un râtelier) N'A PAS de
-   * lâcheur mesuré : le canal ne le nomme JAMAIS pour cette origine (mesuré sur le parc,
-   * rapport §2.2 : `dropper` connu équivaut EXACTEMENT à `origin == "dropped"`, 9 794 = 9 794
-   * sur 61 films d'arène) — elle est dite « apparue », sans lâcheur inventé.
-   *
-   * « JOUEUR NON NOMMÉ » PLUTÔT QUE LE SILENCE : 20,9 % des lâcheurs `dropped` ne se résolvent
-   * pas en joueur via `identity.bipedSlots` (mesuré, rapport §2.5) — la ligne le DIT plutôt que
-   * de disparaître, ce qui laisserait croire qu'aucune arme n'est jamais lâchée par personne.
-   * Même réserve, séparée, côté ramasseur (0,3 % non résolus).
-   */
-  groundWeaponSpawned: string
-  groundWeaponDroppedByFmt: (name: string) => string
-  groundWeaponDropperUnknown: string
-  groundWeaponPickedByFmt: (name: string) => string
-  groundWeaponPickerUnknown: string
-  /**
-   * LES MUNITIONS DE L'ARME LÂCHÉE (lot 6.6, 2026-09-10) — ET POURQUOI ELLES SONT DATÉES.
-   *
-   * Le chiffre n'est PAS celui du lâcher : les munitions ne sont pas sur l'objet (mesure du
-   * lot : 0 égalité sur 1 524 comparaisons
-   * pour la liste de chargeurs du record de création, 10 sur 6 477 pour le R(7) voisin). Ce
-   * qui s'affiche est la dernière lecture d'inventaire du LÂCHEUR avant le lâcher, prise aux
-   * images-clés, en retard de 9,0 s en médiane et de 18,0 s au neuvième décile.
-   *
-   * LES DEUX STRINGS PORTENT DONC LE « ≈ » ET L'ÂGE, ET C'EST NON NÉGOCIABLE : sans eux, le
-   * lecteur croirait lire l'état de l'arme au moment où elle tombe — c'est-à-dire exactement
-   * la fenêtre pendant laquelle le porteur a tiré. La seconde forme s'emploie quand le film
-   * écrit AUSSI la réserve ; l'absence de réserve n'est pas un zéro (cf. `AmmoSlot`).
-   */
-  groundWeaponAmmoFmt: (mag: number, age: string) => string
-  groundWeaponAmmoResFmt: (mag: number, res: number, age: string) => string
-  /**
-   * LA FORME EXACTE (lot 6.10, 2026-09-11) : le chargeur et la réserve LUS SUR L'OBJET, dans son
-   * record de création — c'est-à-dire à l'instant même du lâcher.
-   *
-   * ELLE NE PORTE NI « ≈ » NI ÂGE, ET C'EST LA SEULE DIFFÉRENCE QUI COMPTE avec les deux formes
-   * ci-dessus. Les leur ajouter ferait passer une mesure pour une estimation ; les leur retirer
-   * à elles ferait passer une estimation pour une mesure. Les trois strings vivent donc
-   * ensemble, et `groundWeaponAmmoLine` choisit sur la nature de la lecture, jamais sur le goût
-   * de l'appelant.
-   */
-  groundWeaponAmmoExactFmt: (mag: number, res: number) => string
-  /**
-   * LES VÉHICULES (schéma 29) : le nom du calque et sa réserve.
-   *
-   * LA RÉSERVE DIT LA FIN DE VIE, et c'est le point qui trompe le plus facilement : la
-   * disparition du sprite n'est PAS une destruction — le film ne date aucune destruction
-   * (mesuré et réfuté, `V3_DESTRUCTION_DATEE_2026-09-02.md`). Le calque cesse de dessiner un
-   * véhicule à la dernière preuve de sa présence, jamais au moment où il explose.
-   */
-  layerVehicles: string
-  layerVehiclesHint: string
-  /**
-   * LE NOM D'UN SOCLE QUI NE PORTE PAS UNE ARME (schéma 17). Les clés sont les familles
-   * d'équipement publiées par le document (`weaponPads[].weapon`), énumérées une par une dans
-   * `weaponPadFamilies.ts` — d'où le typage : une famille ajoutée là-bas sans libellé ici ne
-   * compile pas, dans AUCUNE des deux langues.
-   *
-   * POURQUOI CES LIBELLÉS SONT LOCAUX ET NON SERVIS PAR LE DOCUMENT : le manifeste du titre
-   * (`replay_labels.toml`) ne porte, sur ses `[[equipment_objects]]`, que l'identité (famille,
-   * provenance, nature) — aucun libellé bilingue, aucune icône — et aucun canal du document ne
-   * transporte de libellé d'équipement au client (il n'existe pas de `equipmentLabels`). Les
-   * noms des familles DESSINÉES vivent déjà ici, dans `placementFamily` : ceux-ci les
-   * rejoignent, avec les mêmes mots que le jeu.
-   */
-  padEquipmentFamily: Record<PadEquipmentFamilyKey, string>
-  /** Compte à rebours COMPACT, celui de la carte (« 12 s ») — il ne dit pas sa source. */
-  padCountdownFmt: (seconds: number) => string
-  /**
-   * LES DEUX COMPTES À REBOURS DE L'INFOBULLE, et leur différence est la seule chose qui compte
-   * (D3, 2026-08-27) : `Measured` vise la prochaine apparition VUE dans le film — le rejeu
-   * connaît la suite, le chiffre est EXACT et n'a pas à porter de « ≈ » ; `Expected` vise ce que
-   * le CYCLE prédit, pour le dernier trou qu'aucune apparition ne ferme, et garde sa réserve.
-   *
-   * DEUX CLÉS ET NON UN DRAPEAU dans une seule phrase : les deux langues n'insèrent pas la
-   * réserve au même endroit, et une phrase à trous se serait figée sur l'ordre du français.
-   *
-   * SANS PARENTHÈSE D'EXPLICATION depuis le 2026-08-28 (« je ne veux pas de blabla dedans ») :
-   * la source du chiffre tient dans le « ≈ », et l'infobulle ne porte plus que deux lignes.
-   */
-  padRespawnMeasuredFmt: (seconds: number) => string
-  padRespawnExpectedFmt: (seconds: number) => string
-  /**
-   * L'INFOBULLE D'UN EMPLACEMENT DE NAISSANCE DE VEHICULE (schema 63, lot 5.8).
-   *
-   * QUATRE CLES POUR TROIS LIGNES, et le compte a rebours n'en fait pas partie : il est celui
-   * des socles (`padRespawnMeasuredFmt` / `padRespawnExpectedFmt`), parce que c'est la MEME
-   * question et la meme reserve. Un cinquieme libelle aurait fait dire deux fois la meme phrase
-   * a deux endroits, avec deux traductions a tenir en phase.
-   *
-   * `vehicleCycleTitle` est le repli de NOM : la famille dominante est publiee en clair quand la
-   * table des chassis en nomme une (`vehicleLabels[famille]`), et ce titre generique sert quand
-   * l'emplacement n'a que son cycle. Jamais le nom d'une famille voisine.
-   *
-   * `vehicleCycleFmt` dit la mediane ET les deciles d'un coup : ce sont deux chiffres de la meme
-   * mesure, et les separer en deux lignes ferait lire l'intervalle comme une seconde grandeur.
-   * `vehicleCycleGapsFmt` dit sur COMBIEN de cycles la mesure repose — c'est la reserve, et elle
-   * a sa place ici (une infobulle est le lieu des lectures d'analyse), pas sur la carte.
-   *
-   * `vehicleCycleOccupied` repond a la seule question que le survol d'un emplacement OCCUPE
-   * pose : « pourquoi aucun compte ». Parce qu'un vehicule s'y trouve, et que l'horloge du jeu
-   * ne repart qu'a sa destruction.
-   */
-  vehicleCycleTitle: string
-  vehicleCycleFmt: (medianS: number, p10S: number, p90S: number) => string
-  vehicleCycleGapsFmt: (gaps: number) => string
-  vehicleCycleOccupied: string
-  /**
-   * Carte de chaleur : le calque, ce qu'il mesure, et sa légende. JAMAIS « heatmap » à
-   * l'écran (règle FR sans anglicismes) — « carte de chaleur » partout.
-   */
-  layerHeatmap: string
-  layerHeatmapHint: string
-  heatmapReading: string
-  heatmapMode: Record<'presence' | 'kills', string>
-  heatmapModeHint: Record<'presence' | 'kills', string>
-  /**
-   * PORTÉE DE TEMPS de la carte de chaleur (V2, 2026-08-18) : toute la partie — la lecture
-   * d'analyse d'après-match, et le défaut — ou jusqu'à l'image courante, la carte qui se
-   * remplit en même temps que le rejeu.
-   */
-  heatmapSpanTitle: string
-  heatmapSpan: Record<'match' | 'live', string>
-  heatmapSpanHint: Record<'match' | 'live', string>
-  /**
-   * COULEUR DES POINTS des joueurs (option du tiroir, 2026-08-24) : par équipe — le défaut,
-   * la couleur dit le camp (D1) — ou distincte par joueur, pour suivre quelqu'un dans la
-   * mêlée. Les hints disent ce que chaque lecture garde et ce qu'elle déplace.
-   */
-  markerColorsTitle: string
-  markerColorsMode: Record<'team' | 'player', string>
-  markerColorsHint: Record<'team' | 'player', string>
-  /** Extrémités de la légende : elles nomment la QUANTITÉ, le titre dit de quoi il s'agit. */
-  heatLegendLow: string
-  heatLegendHigh: string
-  heatLegendHint: string
-  /** Fiches joueur : ce qui est lu, et ce qui ne l'est pas. */
-  rosterEmpty: string
-  /**
-   * Les deux tuiles d'une place SANS FICHE (règle des places, lot M2.4, 2026-09-23) :
-   * `seatVacant` est ce qu'affiche une place que personne ne tient (Q20 — elle reste visible,
-   * vide, jusqu'à l'arrivée du remplaçant ; aucun nom : un parti n'est jamais affiché) ;
-   * `seatNotSpawned` ce qu'affiche, sous son nom, un occupant qui tient sa place sans être encore
-   * apparu (Q21). Les deux `*Hint` sont leurs descriptions accessibles : ce que la tuile dit, pas
-   * ce qu'elle montre.
-   */
-  seatVacant: string
-  seatVacantHint: string
-  seatNotSpawned: string
-  seatNotSpawnedHint: string
-  bridgeDiag: (named: number, total: number, collisions: number) => string
-  /**
-   * Libellé d'équipe (cascade `lib/halo/teamLabel.ts`, mêmes textes que la Match View). AUCUN
-   * « équipe inconnue » ici : sur la page Rejeu, un camp est toujours un désignateur du film, et
-   * son plancher est `teamNumberedFmt` (`resolveKnownTeamLabel`, décision du 2026-10-06).
-   */
-  teamLabelFmt: (name: string) => string
-  teamNumberedFmt: (n: number) => string
-  /**
-   * LE SCORE PERSONNEL À L'INSTANT LU (schéma 12) — celui du joueur sur sa fiche. Ce n'est
-   * PAS le score final : il tique avec la lecture. Le score d'ÉQUIPE, lui, ne vit plus
-   * qu'au bandeau (les chiffres en tête de colonne sont partis le 2026-08-24).
-   */
-  playerScoreLive: string
-  /** Frags / morts / assistances : deux grandeurs qui ne se confondent pas. */
-  countersLive: string
-  countersMatch: string
-  /**
-   * LE FDA du triplet affiché — le net canonique (frags + assistances/3 − morts, cf.
-   * `lib/fda.ts`). Le fond coloré du triplet le dit d'un coup d'oeil ; l'infobulle le dit
-   * en toutes lettres, parce qu'une couleur seule n'est pas une mesure.
-   */
-  fdaTooltipFmt: (counters: string, fda: string) => string
-  /**
-   * LE BANDEAU DE SCORE au-dessus du terrain : deux barres de camp encadrant l'horloge de
-   * lecture. Les deux camps s'y nomment par leur RAPPORT au joueur de la page (allié /
-   * adverse) et non par leur nom d'équipe, qui est déjà en tête des colonnes de fiches —
-   * le bandeau dit un affrontement, la colonne dit une identité.
-   *
-   * `roundNumberFmt` est le rang seul, affiché sous l'horloge ; `roundOfCountFmt` le
-   * situe dans le match pour l'infobulle. Aucun des deux ne porte de valeur : entre deux
-   * barres, un nombre sans camp ne se rattacherait à personne.
-   */
-  scoreBannerLabel: string
-  scoreBannerAlly: string
-  scoreBannerEnemy: string
-  scoreBannerClock: string
-  /**
-   * La progression de GARDE de la colline (KOTH) : le libelle d'un filet, pas d'un nombre.
-   * Il nomme la grandeur — sans lui, un lecteur d'ecran annoncerait un second pourcentage
-   * sans dire de quoi, a cote de celui du score.
-   */
-  hillHoldAlly: string
-  hillHoldEnemy: string
-  roundNumberFmt: (index: number) => string
-  roundOfCountFmt: (index: number, count: number) => string
-  /**
-   * LES PASTILLES DE MANCHE, au-dessus du score (Oddball et tout mode multi-manche). Une
-   * rangée COMMUNE, une pastille par manche jouée, teintée au camp gagnant quand la manche est
-   * tranchée — pleine = gagnée, vide = en cours ou à jouer. `roundDotsLabel` nomme la rangée
-   * pour les lecteurs d'écran ; les trois formateurs disent l'état de chaque pastille (l'œil lit
-   * la couleur, le lecteur d'écran lit le mot). Le camp est nommé par son RAPPORT au joueur de
-   * la page (allié / adverse), comme le bandeau — jamais par une couleur ni un nom d'équipe.
-   */
-  roundDotsLabel: string
-  /**
-   * LE COMPTE DE MANCHES ÉCRIT EN CLAIR, à côté du rang de manche sous l'horloge (arbitrage
-   * utilisateur du 2026-08-29). Les pastilles le disent déjà à l'œil ; ce libellé le dit au
-   * lecteur d'écran et à qui compte mal des ronds. Toujours « allié - adverse », l'ordre du
-   * bandeau. Il se lit À L'IMAGE COURANTE, comme les pastilles : c'est un compte EN COURS,
-   * pas le verdict du match (celui-ci vient de l'API, sur l'écran de fin).
-   */
-  roundDotAllyFmt: (index: number) => string
-  roundDotEnemyFmt: (index: number) => string
-  roundDotPendingFmt: (index: number) => string
-  /**
-   * LE MESSAGE INTER-MANCHE : bref et non bloquant, il paraît à la bascule d'une manche à la
-   * suivante et dit la manche qui vient de se TERMINER. Dérivé de la position de lecture comme
-   * l'écran de fin — visible dans une courte fenêtre autour de la bascule, il se rejoue si l'on
-   * repasse dessus. C'est aussi le point de déclenchement du son « manche terminée ».
-   */
-  roundOverFmt: (index: number) => string
-  /**
-   * LE COMPTE À REBOURS DE LA BOMBE (Assaut, schéma 29) : le bandeau affiché pendant la mèche,
-   * de l'armement à l'explosion. `remaining` arrive déjà formaté (`formatSeconds`, « 4.9 s ») —
-   * le texte ne porte que le fait : la bombe est armée, il reste ce temps.
-   */
-  bombArmedFmt: (remaining: string) => string
-  /**
-   * L'ÉCRAN DE FIN DE MATCH, à l'instant où la lecture atteint la fin déclarée.
-   *
-   * IL N'Y A PAS DE CLÉ DE TITRE ICI, ET C'EST VOULU (amendement utilisateur du 2026-08-26) :
-   * le titre est le libellé canonique de l'issue, publié par `outcomes.toml` du titre via
-   * `/field-mappings` et déjà localisé (« Victoire » / « Defeat » / « Tie »). Le fabriquer une
-   * deuxième fois ici, c'est deux mots pour le même verdict sur deux pages du même match —
-   * exactement ce que la règle de réutilisation existe pour empêcher. Ne restent ici que les
-   * textes PROPRES à cet écran.
-   *
-   * `victoryPanelLabel` nomme la région pour les lecteurs d'écran. Le panneau apparaît SANS
-   * geste de l'utilisateur (la lecture arrive au bout) : sans nom de région, l'annonce
-   * `aria-live` tomberait dans le vide.
-   *
-   * `victoryScoreLabel` désigne la ligne de score FINAL — celui de la fin du match, pas celui
-   * de l'image lue : le bandeau au-dessus dit déjà le second, et les deux se ressemblent trop
-   * pour rester anonymes l'un à côté de l'autre.
-   */
-  victoryPanelLabel: string
-  victoryScoreLabel: string
-  /**
-   * LES QUATRE PISTES DE LA FRISE (planche 2a, 2026-08-28). Les trois premières nomment ce
-   * qu'on lit sous le curseur : les éliminations et les morts du joueur regardé, les
-   * éliminations de ses coéquipiers, et qui menait à cet instant. Ce sont des ÉTIQUETTES DE
-   * LIGNE, pas des titres — d'où des mots seuls, à l'échelle d'une frise haute de quelques
-   * pixels.
-   *
-   * `trackYou` (« Toi ») A DISPARU LE 2026-09-07 (lot L3) : la première rangée ne porte plus une
-   * étiquette mais le MENU de point de vue, dont le texte visible est le gamertag choisi. Le mot
-   * « Toi » y serait faux dès qu'on regarde quelqu'un d'autre, et la commande se nomme désormais
-   * par `viewpointLabel`. Clé retirée plutôt que gardée « au cas où » (règle n° 7 du dépôt) —
-   * une string sans lecteur est du texte mort que les deux tables doivent tenir en phase.
-   *
-   * `trackTeammates` remplace `trackAllies` le 2026-09-07 (décision 5 du plan « frise, point de
-   * vue ») : la piste montrait les joueurs marqués AMIS — y compris ceux de l'équipe adverse —
-   * et montre désormais les COÉQUIPIERS du point de vue. Deux populations différentes, deux
-   * mots différents ; garder « Alliés » aurait fait une doc inversée à l'écran.
-   *
-   * `dominanceOfFmt` date une bande de dominance dans son infobulle : l'équipe y est nommée
-   * par la cascade du scoreboard (`labelOf`), la même que les colonnes et le bandeau. Elle
-   * dit AUX FRAGS depuis le 2026-08-28 : la piste ne lit plus le compteur du mode (captures,
-   * secondes de balle) mais le nombre d'éliminations de chaque camp — « mène » tout court
-   * laisserait croire au score du tableau.
-   *
-   * `dominanceTied` nomme la bande d'ÉGALITÉ (l'encre `outcome-draw`), qui est l'état du coup
-   * d'envoi et de tout retour à parité : sans elle, la bande bleue serait la seule de la piste
-   * dont le survol ne dirait rien.
-   */
-  trackTeammates: string
-  trackDominance: string
-  /**
-   * LE MENU DE POINT DE VUE (2026-09-07, lot L3), à la place du libellé de la première piste.
-   *
-   * `viewpointLabel` est le NOM ACCESSIBLE de la commande : « Joueur suivi », pas « Toi ». Le
-   * texte visible du menu est un gamertag, qui ne dit pas de quoi il est la réponse — sans ce
-   * nom, un lecteur d'écran annoncerait une liste déroulante anonyme au milieu d'une frise.
-   *
-   * Les sections du menu sont les CAMPS DU FILM, nommés comme les colonnes de fiches : aucune
-   * section « sans équipe » (décision du 2026-10-06).
-   *
-   * `viewpointNoData` est l'infobulle des options INERTES (décision 7 bis) : un joueur sans ligne
-   * de tableau de score reste dans le camp que le film lui donne, mais sa piste serait vide quoi
-   * qu'il arrive. Le menu le dit au lieu de laisser cliquer sur un choix sans effet.
-   */
-  viewpointLabel: string
-  viewpointNoData: string
-  dominanceOfFmt: (team: string) => string
-  dominanceTied: string
-  /**
-   * LA PISTE SCORE (2026-08-28) : la même lecture que la dominance, mais sur le compteur du
-   * MODE. Elle n'apparaît pas en Slayer, où le score EST le compte des frags — d'où trois
-   * chaînes jumelles et non partagées : « mène aux frags » et « mène au score » sont deux
-   * affirmations différentes, et les fondre en une seule (« mène ») rendrait les deux rangées
-   * indiscernables au survol, précisément là où on les compare.
-   *
-   * Les séparateurs de manche de cette piste réutilisent `roundOverFmt` — le même mot que
-   * l'écran inter-manche, pour la même chose.
-   */
-  trackScore: string
-  scoreOfFmt: (team: string) => string
-  scoreTied: string
-  /**
-   * LA PISTE DES MÉDIAS, son état VIDE, et la lightbox qui ouvre un média.
-   *
-   * LA DONNÉE EST ARRIVÉE le 2026-08-28 (phase 2 : l'onglet médias du match, recalé sur l'axe
-   * du rejeu) : « aucun média » reste un état honnête, mais c'est désormais un fait DU MATCH
-   * et non plus l'attente d'une source. `mediaPausedHint` est la pastille de la lightbox :
-   * ouvrir un média met le rejeu en pause, et sans ce mot un lecteur qui referme ne saurait
-   * pas pourquoi le film n'a pas avancé.
-   *
-   * LES DEUX ÉCHECS DE LECTURE SONT DISTINCTS, et le lecteur n'y peut pas la même chose : un
-   * navigateur sans HLS ne lira JAMAIS ce clip (il faut en changer), tandis qu'un flux en
-   * erreur peut être réessayé. Un message unique les confondrait.
-   */
-  mediaTrack: string
-  mediaEmpty: string
-  mediaOpen: string
-  mediaClose: string
-  mediaPausedHint: string
-  mediaHlsUnsupported: string
-  mediaHlsError: string
-  /**
-   * REPLI DE LA FRISE (retour utilisateur du 2026-08-28). Les deux libellés portent le GESTE
-   * OFFERT, pas l'état courant : c'est ce que le lecteur va déclencher en cliquant, et c'est la
-   * convention des noms accessibles de commandes. L'état, lui, se lit dans `aria-expanded`.
-   */
-  tracksCollapse: string
-  tracksExpand: string
-  unknownPlayer: string
-  /**
-   * `markMe` — dernier vestige textuel des glyphes d'identité du fil. Le rond du joueur actif
-   * ne se DESSINE plus nulle part depuis le 2026-08-24 ; le glyphe « ami » qui restait au fil
-   * (ex-`PlayerMark.tsx`) est retiré à son tour le 2026-09-02 (décision D5) — sa clé
-   * `markFriend` part avec lui. `markMe` ne sert donc plus qu'au libellé lecteur d'écran du
-   * joueur de la page (retirer un dessin ne doit pas retirer une information).
-   */
-  markMe: string
-  healthLabel: string
-  shieldLabel: string
-  abilityLabel: string
-  loadoutAge: string
-  /**
-   * PROVENANCE d'un relevé d'armes lu à la CRÉATION du corps (`loadouts[].src === 'birth'`,
-   * schéma 69) : l'infobulle la dit avant l'âge — une dotation de naissance n'est pas une
-   * image-clé, et le lecteur doit savoir d'où vient ce qu'il voit.
-   */
-  loadoutBirth: string
-  loadoutAhead: string
-  weaponSecondaryHint: string
-  /**
-   * LES REPORTS DE LA TUILE COMPACTE (plan fiches compactes 2026-09-06, I9) : ce qui quitte la
-   * tuile passe en infobulle AVEC SA VALEUR. `weaponStowedFmt` nomme l'arme rangée (la seconde
-   * cellule d'arme n'existe plus) ; `playerScoreLiveFmt` porte le score personnel à l'instant
-   * lu (la cellule de score n'existe plus) ; `ammoHintFmt` dit les munitions de la main —
-   * compte, charge restante, ou pleines. Rien n'est composé quand rien n'est en main (D=2) :
-   * l'appelant (`model/handCellHint.ts`) ne l'appelle pas.
-   */
-  weaponStowedFmt: (name: string) => string
-  playerScoreLiveFmt: (score: number) => string
-  ammoHintFmt: (ammo: AmmoHint) => string
-  /** Badge de lancer sur la fiche (le `.gic` du POC) : l'auteur est écrit dans le film. */
-  grenadeThrown: string
-  /** L'encadré de la fiche morte (option 2a) : le mot d'état, puis le décompte lu. */
-  eliminatedLabel: string
-  respawnIn: string
-  goneLabel: string
-  goneValue: string
-  /** Ligne d'inventaire : grenades, capacité, munitions. */
-  inventoryAge: string
-  inventoryAhead: string
-  grenadeSelected: string
-  grenadeSelectedRead: string
-  grenadeSelUnknown: string
-  /**
-   * ÂGE PROPRE À LA BOÎTE DE GRENADES (schéma 20) : l'axe `grenadeReads` ne tombe pas sur les
-   * images-clés de l'inventaire, la boîte ne peut donc pas emprunter l'âge de la rangée. Un âge
-   * négatif est une lecture À VENIR et se dit comme telle — jamais déguisée en passé.
-   */
-  grenadeAge: string
-  grenadeAhead: string
-  /**
-   * Capacité absente de la table du titre : la fiche pose un GLYPHE NEUTRE (pas un
-   * caractère, décision utilisateur du 16/08) et dit en infobulle ce qu'on ne sait pas —
-   * le RANG lu reste écrit, parce qu'il est la seule chose de vraie à cet endroit.
-   */
-  abilityUnidentified: (rank: number) => string
-  abilityAge: string
-  abilityAhead: string
-  /**
-   * LES CHARGES DE LA CAPACITÉ PORTÉE (schéma 38 enrichi, lot P6) : le compte de la lecture
-   * la plus récente de la même vie et du même équipement — et « PLEIN » QUALITATIF avant la
-   * première lecture (décision utilisateur du 04/09) : le film ne transmet RIEN au ramassage,
-   * un chiffre serait inventé. « Plein » ne se lit que dans l'infobulle de la vignette
-   * (`abilityChargesFullHint`). Une famille que le canal ne mesure pas n'affiche rien du tout
-   * — ni compte, ni « plein » (cf. `abilityChargeLogic.ts`).
-   */
-  abilityChargesFullHint: string
-  abilityChargesCount: (n: number) => string
-  abilityChargesAge: string
-  /**
-   * État ACTIF d'un équipement, par FAMILLE mesurée (jamais un libellé libre) : le
-   * camouflage rend la fiche vitreuse, le surbouclier l'encadre d'or (cahier des
-   * charges Notion 21.1, rendu par `ReplayTeams.tsx`). La clé est l'identifiant
-   * stable publié par le document (`fam`) — une famille inconnue n'a pas de libellé et
-   * ne reçoit aucun effet.
-   */
-  equipmentActive: Record<'camo' | 'overshield', string>
-  /**
-   * LE PASSAGE PAR TRANSLOCATEUR (mesuré : deux canaux concordants, cf. placementTeleport.ts) —
-   * la phrase de l'éclat violet puis jaune-orangé que la fiche porte brièvement après le saut.
-   * Hors de `equipmentActive` PARCE QUE la clé n'est pas une famille d'épisode du document :
-   * c'est un ÉVÉNEMENT reconstruit des pistes, pas un état mesuré par le canal des épisodes.
-   */
-  translocationFlash: string
-  /** La POSE de la faille (riftPoses) : même éclat de fiche, phrase propre. */
-  translocationPose: string
-  /**
-   * LE JOUEUR DANS UNE ZONE D'ÉQUIPEMENT (cf. equipmentZones.ts) : les trois états que la
-   * fiche sait dire — champ de réparation, écran occultant, capteur adverse. Les clés sont
-   * les RÈGLES DE RENDU du calque (`PlacementKind`), la même convention que `placementFamily`
-   * ci-dessus : la zone de la fiche et le disque de la carte sont le même objet.
-   */
-  zonePresence: Record<'field' | 'shroud' | 'sensor', string>
-  /**
-   * LE PORTEUR D'OBJECTIF (cf. objectiveMark.ts) : la phrase que le filigrane de la fiche dit
-   * en toutes lettres dans l'infobulle. Les clés sont les GENRES DE MARQUE, jamais les modes —
-   * un même objet se retrouve d'un mode à l'autre, et la fiche ne connaît pas le mode.
-   *
-   * DEUX RÉGIMES DANS LA MÊME TABLE, ET LES LIBELLÉS DOIVENT LE DIRE : `flag`, `skull`, `vip`
-   * et `hill` sont des ÉTATS qui durent — « porte », « est » ; `zone` et `bomb` sont des
-   * ÉVÉNEMENTS tenus quelques secondes — « vient de » — parce que la donnée n'attribue à un
-   * joueur que l'INSTANT, jamais la durée d'une capture ni le port de la bombe.
-   */
-  objectiveCarry: Record<'flag' | 'skull' | 'vip' | 'hill' | 'zone' | 'bomb', string>
-  /**
-   * LE TABLEAU DES USAGES D'ÉQUIPEMENT (page match, onglet Chronologie). Bloc à part parce que
-   * ces textes ne servent PAS le rejeu lui-même : ils servent son BILAN, une autre surface.
-   */
-  equipmentUsage: EquipmentUsageText
-  /** Pictogramme « munitions pleines » (emplacement jamais écrit) : décision produit 4. */
-  ammoFullLabel: string
-  ammoDrawnHint: string
-  drawnUnknown: string
-  /**
-   * Lecture d'inventaire VIDE (schéma 19, `inventory[].empty`). Le LIBELLÉ se lit à l'écran,
-   * l'INDICE porte l'explication et se termine par l'âge de la lecture VIDE — la sienne, pas
-   * celle de l'équipement affiché à côté : les deux lectures ne datent pas du même instant, et
-   * les confondre ferait passer un état de vingt secondes pour frais.
-   *
-   * DEUX ÉTATS ET PAS UN : `dead` est corroboré par le fil des éliminations, `empty` ne l'est
-   * pas. Les fondre sous un seul mot ferait affirmer une mort qu'aucune pièce n'établit.
-   *
-   * LA SECONDE MOITIÉ DE L'INFOBULLE DIT CE QUE L'ÉCRAN MONTRE À CÔTÉ, et elle a DEUX formes
-   * parce qu'il y a deux situations. `inventoryFallbackHint` (suivi de l'âge de la lecture
-   * PLEINE) quand une lecture pleine antérieure est effectivement substituée ;
-   * `inventoryNoPriorHint` quand il n'en existe AUCUNE — la fiche n'affiche alors aucun
-   * équipement, et promettre « la dernière lecture pleine » serait faux.
-   */
-  inventoryDeadLabel: string
-  inventoryDeadHint: string
-  inventoryEmptyLabel: string
-  inventoryEmptyHint: string
-  inventoryFallbackHint: string
-  inventoryNoPriorHint: string
-  gaugeLabel: string
-  /**
-   * L'EXPORT HORS TEMPS REEL — la commande, son dialogue, et ce qu'il annonce pendant qu'il
-   * calcule.
-   *
-   * `exportHint` dit la SEULE chose qui distingue cette commande de l'enregistrement qu'elle
-   * remplace : le fichier ne se paie pas en temps de match. `exportRunningHint` prévient que
-   * le terrain va défiler très vite sous les yeux — sans cela, un utilisateur croirait à un
-   * emballement du rejeu.
-   */
-  exportVideo: string
-  exportHint: string
-  exportDialogTitle: string
-  exportFrom: string
-  exportTo: string
-  exportWithSound: string
-  /**
-   * LE FORMAT DU FICHIER (2026-09-16) : le libellé du choix, et chaque option — son nom court
-   * suivi de ses dimensions (« 1080p (1920 × 1080) »), pour qu'on sache ce qu'on dépose avant
-   * de le déposer. Le choix est retenu dans le navigateur.
-   */
-  exportFormat: string
-  exportFormatOptionFmt: (name: string, width: number, height: number) => string
-  /**
-   * LE CADRAGE DU CLIP (2026-09-16, décision D6) — proposé SEULEMENT sur une carte zoomée :
-   * la carte entière (défaut), ou le cadrage de l'écran avec son palier (« Cadrage actuel (2x) »).
-   */
-  exportFraming: string
-  exportFramingWhole: string
-  exportFramingCurrentFmt: (zoom: number) => string
-  exportStart: string
-  exportCancel: string
-  exportClose: string
-  exportRunningHint: string
-  /** « Image 4 200 / 18 000 » : ce que la barre de progression dit en toutes lettres. */
-  exportProgressFmt: (done: number, total: number) => string
-  /**
-   * « Plage exportée : 4:32 » — la durée de MATCH demandée, et non celle du fichier : quand la
-   * plage va jusqu'au bout, le clip tient sa dernière image quelques secondes de plus, le temps
-   * qu'on lise le verdict et que le son s'achève.
-   */
-  exportLengthFmt: (clock: string) => string
-  /** L'export a ECHOUE : le dialogue le dit au lieu de se vider en silence. */
-  exportFailed: string
-  /**
-   * LA PHASE DE PREPARATION, avant la premiere image encodee : polices, logo, decodage des
-   * sons, mixage hors ligne, encodage de la piste. Elle dure plusieurs secondes sur un match
-   * charge en sons, et la barre y resterait sinon a zero sans rien expliquer.
-   */
-  exportPreparing: string
-  /** « ~1:20 restantes » — l'estimation, absente tant qu'elle danserait. */
-  exportEtaFmt: (clock: string) => string
-  /** « Fichier depose : rejeu-....mp4 » — la fin se dit, avec le nom du fichier. */
-  exportDoneFmt: (filename: string) => string
-  /** Le son etait demande, le navigateur l'a refuse : le clip est muet, et on le DIT. */
-  exportMutedFallback: string
-  /**
-   * LES NOMS DES PISTES SONORES du clip. Ils sont ECRITS DANS LE FICHIER : c'est ce qu'un
-   * montage affiche dans sa liste de pistes, et la seule chose qui distingue « bruitages » de
-   * « voix » pour qui ouvre le clip six mois plus tard.
-   *
-   * `exportTrackMix` vient TOUJOURS EN PREMIER : un lecteur ordinaire ne joue que la premiere
-   * piste, et un navigateur n'expose meme pas les autres.
-   */
-  exportTrackMix: string
-  exportTrackSfx: string
-  exportTrackVoice: string
-  exportTrackMusic: string
 }

@@ -45,6 +45,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain/title"
 
 	"github.com/JGtm/halo-infinite-film-decoder/filmcache"
@@ -164,7 +165,7 @@ func gitListerFichiers(ctx context.Context, racine, rel string, options ...strin
 // nommee — l'appelant la traduit en avertissement `slog` et saute le temoin, sans faire
 // echouer les autres.
 func stageFilm(parcRoot, workRoot, short string) error {
-	srcCache := title.NewPathResolver(parcRoot).FilmArchiveDir()
+	srcCache := title.NewPathResolverRoots(config.RootsAt(parcRoot)).FilmArchiveDir() // réglage `film_archive_dir` du parc
 	dstCache := title.NewPathResolver(workRoot).FilmArchiveDir()
 
 	srcManifest := filmcache.ManifestPath(srcCache, short)

@@ -15,7 +15,7 @@
  *    son `paint` et `bindPainters` en dérive la liaison. La faute n'est plus écrivable — ce
  *    fichier vérifie que la dérivation MARCHE (oracle sur `bindPainters`) et que le canvas
  *    ne renomme aucun d'eux à la main.
- *  - TREIZE calques sont des fermetures écrites dans la table. Leur peintre nomme une
+ *  - SEIZE calques sont des fermetures écrites dans la table. Leur peintre nomme une
  *    fonction de dessin (ou une cuisson) : la table attendue est écrite À LA MAIN ci-dessous
  *    et confrontée à la source. Un swap y déplace le nom de la fonction appelée.
  */
@@ -44,6 +44,19 @@ const CABLES_PAR_LE_HOOK_DES_VIES: ReadonlyArray<[ReplayLayerId, string]> = [
   ['vies-tueurs', 'useReplayLives.ts'],
 ]
 
+/**
+ * Les deux calques de la probabilité de réapparition : UN hook les câble, et lui seul — une lecture des
+ * morts par image pour deux peintres (teinte sous les pions, repères au-dessus). Chacun porte son `id` à
+ * côté de son `paint`.
+ */
+const CABLES_PAR_LE_HOOK_DE_LA_PROBABILITE: ReadonlyArray<[ReplayLayerId, string]> = [
+  ['reapparition-fond', 'useReplayRespawnForecast.ts'],
+  ['reapparition-reperes', 'useReplayRespawnForecast.ts'],
+]
+
+/** Le calque des répliques des Spartans : un hook, un peintre, son id à côté de son `paint`. */
+const CABLES_PAR_LE_HOOK_DES_REPLIQUES: ReadonlyArray<[ReplayLayerId, string]> = [['repliques', 'useReplayChatter.ts']]
+
 /** Les onze calques dont le hook porte l'identité (id -> hook qui le câble). */
 const CABLES_PAR_HOOK: ReadonlyArray<[ReplayLayerId, string]> = [
   ['socles-armes', 'useReplayWeaponPads.ts'],
@@ -60,13 +73,13 @@ const CABLES_PAR_HOOK: ReadonlyArray<[ReplayLayerId, string]> = [
 ]
 
 /**
- * Les quinze fermetures de la table, et CE QU'ELLES DOIVENT PEINDRE. Oracle écrit à la
+ * Les dix-sept fermetures de la table, et CE QU'ELLES DOIVENT PEINDRE. Oracle écrit à la
  * main : chaque id est suivi du symbole que son peintre doit nommer.
  */
 const FERMETURES: ReadonlyArray<[ReplayLayerId, string]> = [
   ['fond-carte', 'drawMapBackground('],
   ['sol-forge', 'drawGeometryLayer('],
-  ['plan-murs', 'cuit(wallPlanRef.current)'],
+  ['traits-relief', 'cuit(reliefLinesRef.current)'],
   ['chaleur', 'cuit(heatRef.current)'],
   ['zones-nommees', 'cuit(zonesRef.current)'],
   ['objectifs-cuits', 'cuit(objectivesRef.current)'],
@@ -79,28 +92,32 @@ const FERMETURES: ReadonlyArray<[ReplayLayerId, string]> = [
   ['etat-zones', 'drawZoneStates('],
   ['pulses-objectif', 'drawObjectivePulses('],
   ['morts', 'drawKillFxLayer('],
+  ['noms', 'drawWrittenNames('],
 ]
 
+/** Le moteur de la toile : c'est lui qui lie les ids aux peintres. */
+const moteur = () => lire(fichierNomme('replayRenderer.ts'))
+
 /**
- * La seule TABLE DE LIAISON du canvas — le bloc `paint: {` de `buildScene`. Le découpage
- * commence là et pas au fichier entier : le bloc `has:` juste au-dessus porte des clés de même
- * nom (`projectiles`) pour des booléens, et les confondre ferait lire une condition à la place
+ * La TABLE DE LIAISON du moteur — les fermetures de `terrainPainters` et `actionPainters`. Le
+ * découpage commence là et pas au fichier entier : `sceneMatter` porte des clés de même nom
+ * (`projectiles`) pour des booléens, et les confondre ferait lire une condition à la place
  * d'un peintre.
  */
 function tableDeLiaison(): string {
-  const src = lire(fichierNomme('ReplayCanvas.tsx'))
-  const debut = src.indexOf('        paint: {')
-  expect(debut, 'la table de liaison est introuvable dans le canvas').toBeGreaterThan(0)
+  const src = moteur()
+  const debut = src.indexOf('function terrainPainters(')
+  expect(debut, 'la table de liaison est introuvable dans le moteur').toBeGreaterThan(0)
   return src.slice(debut)
 }
 
 /** Le corps de l'entrée `id` de la table, jusqu'à l'entrée suivante. */
 function entreeDeTable(table: string, id: ReplayLayerId): string {
   const cle = id.includes('-') ? `'${id}':` : `${id}:`
-  const debut = table.indexOf(`\n          ${cle}`)
+  const debut = table.indexOf(`\n    ${cle}`)
   expect(debut, `l'entrée ${id} est absente de la table de liaison`).toBeGreaterThan(0)
   const suite = table.slice(debut + 1)
-  const fin = suite.search(/\n {10}(?:'[a-z-]+'|[a-z]+):/)
+  const fin = suite.search(/\n {4}(?:'[a-z-]+'|[a-z]+):/)
   return fin > 0 ? suite.slice(0, fin) : suite.slice(0, 600)
 }
 describe('garde-rail : la liaison id -> peintre', () => {
@@ -109,6 +126,8 @@ describe('garde-rail : la liaison id -> peintre', () => {
       ...CABLES_PAR_HOOK.map(([id]) => id),
       ...CABLES_PAR_LE_MEME_HOOK.map(([id]) => id),
       ...CABLES_PAR_LE_HOOK_DES_VIES.map(([id]) => id),
+      ...CABLES_PAR_LE_HOOK_DE_LA_PROBABILITE.map(([id]) => id),
+      ...CABLES_PAR_LE_HOOK_DES_REPLIQUES.map(([id]) => id),
       ...FERMETURES.map(([id]) => id),
     ]
     expect(couverts).toHaveLength(LAYER_ORDER.length)
@@ -141,6 +160,19 @@ describe('garde-rail : la liaison id -> peintre', () => {
     }
   })
 
+  it('le hook de la probabilité de réapparition déclare l’id de ses deux calques, chacun à côté de son peintre', () => {
+    for (const [id, hook] of CABLES_PAR_LE_HOOK_DE_LA_PROBABILITE) {
+      const src = lire(fichierNomme(hook))
+      expect(src, `${hook} ne déclare pas l'id ${id}`).toContain(`id: '${id}',`)
+    }
+  })
+
+  it('le hook des répliques déclare l’id de son calque', () => {
+    for (const [id, hook] of CABLES_PAR_LE_HOOK_DES_REPLIQUES) {
+      expect(lire(fichierNomme(hook)), `${hook} ne déclare pas l'id ${id}`).toContain(`id: '${id}',`)
+    }
+  })
+
   it('le hook des vies déclare l’id de ses trois calques, chacun à côté de son peintre', () => {
     for (const [id, hook] of CABLES_PAR_LE_HOOK_DES_VIES) {
       const src = lire(fichierNomme(hook))
@@ -148,21 +180,27 @@ describe('garde-rail : la liaison id -> peintre', () => {
     }
   })
 
-  it('le canvas ne renomme AUCUN des calques câblés par hook : il dérive la liaison', () => {
+  it('le moteur ne renomme AUCUN des calques câblés par hook : il dérive la liaison', () => {
     const table = tableDeLiaison()
-    for (const [id] of [...CABLES_PAR_HOOK, ...CABLES_PAR_LE_MEME_HOOK, ...CABLES_PAR_LE_HOOK_DES_VIES]) {
+    for (const [id] of [
+      ...CABLES_PAR_HOOK,
+      ...CABLES_PAR_LE_MEME_HOOK,
+      ...CABLES_PAR_LE_HOOK_DES_VIES,
+      ...CABLES_PAR_LE_HOOK_DE_LA_PROBABILITE,
+      ...CABLES_PAR_LE_HOOK_DES_REPLIQUES,
+    ]) {
       // La clé telle qu'elle s'écrirait dans la table, à son indentation exacte. Pas de
       // RegExp construite : dans un gabarit JS, `\s` vaut `s` — le motif serait inerte.
       const cle = id.includes('-') ? "'" + id + "':" : id + ':'
       expect(
-        table.indexOf('\n          ' + cle),
-        `le canvas réécrit à la main la liaison de ${id} : elle doit venir du hook`,
+        table.indexOf('\n    ' + cle),
+        `le moteur réécrit à la main la liaison de ${id} : elle doit venir du hook`,
       ).toBe(-1)
     }
-    expect(table).toContain('...bindPainters(')
+    expect(moteur()).toContain('...bindPainters(')
   })
 
-  it('chacune des quinze fermetures peint bien ce que son id annonce', () => {
+  it('chacune des dix-sept fermetures peint bien ce que son id annonce', () => {
     const table = tableDeLiaison()
     for (const [id, attendu] of FERMETURES) {
       expect(entreeDeTable(table, id), `l'entrée ${id} ne peint pas ${attendu}`).toContain(attendu)

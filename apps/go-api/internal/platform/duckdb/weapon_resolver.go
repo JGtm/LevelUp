@@ -106,6 +106,7 @@ func resolveWeaponMeta(ctx context.Context, meta *DB, titleSlug string, weaponID
 		// fallback weapon_label_names seul (parité nom) reste servi pour ne pas casser l'UI.
 		slog.Log(ctx, degradedLookupLevel(ctx, err), "weapon resolver: unified registry query failed, falling back to labels-only",
 			"title", titleSlug, "weapon_ids", len(unique), "err", err)
+		noteDegraded(ctx, "weapon_registry") // un chargement mis en cache ne garde pas des clés partielles
 		return resolveWeaponLabelsOnly(ctx, meta, unique)
 	}
 	defer rows.Close()
@@ -114,6 +115,7 @@ func resolveWeaponMeta(ctx context.Context, meta *DB, titleSlug string, weaponID
 		if err := rows.Scan(&idStr, &weaponKey, &role, &class, &family, &faction); err != nil {
 			slog.Log(ctx, degradedLookupLevel(ctx, err),
 				"weapon resolver: ligne du registre illisible ignorée", "title", titleSlug, "err", err)
+			noteDegraded(ctx, "weapon_registry")
 			continue
 		}
 		u, perr := strconv.ParseUint(idStr, 10, 64)
@@ -128,6 +130,7 @@ func resolveWeaponMeta(ctx context.Context, meta *DB, titleSlug string, weaponID
 		slog.Log(ctx, degradedLookupLevel(ctx, err),
 			"weapon resolver: itération interrompue, armes partielles", "title", titleSlug,
 			"resolved", len(out), "err", err)
+		noteDegraded(ctx, "weapon_registry")
 	}
 	attachWeaponNames(ctx, meta, titleSlug, unique, out)
 	return out

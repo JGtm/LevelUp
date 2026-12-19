@@ -10,7 +10,7 @@ tables: `match_skill_rank.tier_fr` stays in place, see D4).
 
 - **Locale**: the primary language subtag in lower case (`fr`, `en`, `es`). It is the key of every
   per-language table, URL segment, header value and cache key.
-- **Intl tag**: the BCP-47 tag handed to `Intl.*` (`fr-FR`, `en-GB`) for number and date formatting.
+- **Intl tag**: the BCP-47 tag handed to `Intl.*` (`fr-FR`, `en-US`) for number and date formatting.
 - **Halo tags**: the ordered BCP-47 tags the Halo API and `asset_translations` use for a locale
   (`["es-ES", "es-MX"]`); a locale may need several.
 - **Required locale**: a locale every UI string must cover. A listed, non-required locale is still

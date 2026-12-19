@@ -1,4 +1,4 @@
-// Package scheduler — auto_sync_loop.go : la boucle périodique de l'auto-sync et sa cadence.
+// auto_sync_loop.go : la boucle périodique de l'auto-sync et sa cadence.
 //
 // La boucle tire un cycle à chaque tick. Tant qu'au moins un joueur du cycle a un historique incomplet,
 // OU qu'un arriéré de films reste à traiter sur un titre du cycle (source des frags, artefacts de
@@ -7,6 +7,7 @@
 // étape pour les films) et n'attend pas des heures entre deux. La cadence courte ne tient que si les cycles
 // progressent (auto_sync_progress.go) et un démarrage avec une dette avance le premier cycle
 // (auto_sync_startup.go).
+
 package scheduler
 
 import (
@@ -55,6 +56,9 @@ type cycleState struct {
 	// filmBacklog dit l'arriéré de films d'un titre (WithFilmBacklogReader) : la cadence de rattrapage
 	// tient tant qu'il n'est pas vide. Nil : aucun arriéré connu, la cadence ne suit que l'historique.
 	filmBacklog port.FilmBacklogReader
+	// lastMatch lit le dernier match connu d'un joueur (WithLastMatchReader) : le compteur zero-insert y voit
+	// les matchs rangés par une autre voie que le cycle. Nil : seuls les matchs du cycle comptent.
+	lastMatch port.LastMatchReader
 	// markerReader dit la position de l'historique d'un joueur (WithHistoryMarkerReader) : la garde de progrès
 	// en compare deux lectures autour d'un cycle. Nil : le progrès ne se lit que sur les films et les matchs rangés.
 	markerReader port.HistoryMarkerReader
@@ -75,6 +79,10 @@ type cycleState struct {
 	manualCtx context.Context
 	manualWG  *gosync.WaitGroup
 	replanCh  chan cycleDebt
+	// relaunchPending : une relance attend la fin du cycle en cours (RelaunchCycle). relaunchPoll : intervalle
+	// de son guet ; zéro vaut relaunchPollInterval.
+	relaunchPending atomic.Bool
+	relaunchPoll    time.Duration
 
 	// lastPasses : dernière passe connue par (titre, joueur), relue du disque au démarrage (persistence.go). Protégé par snapshotMu.
 	lastPasses map[string]port.SyncPass

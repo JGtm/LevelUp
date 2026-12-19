@@ -23,8 +23,10 @@ import (
 //   - 1 défi hebdomadaire forcé (cadence=weekly)
 //   - 3 défis hebdomadaires proposés (le joueur en accepte au moins 1)
 //
-// L'activation est idempotente : si le joueur a déjà des défis pilotes
-// actifs sur les cadences daily/weekly, ils sont conservés.
+// L'activation est idempotente : si le joueur a déjà un défi PILOTÉ actif sur
+// une cadence (daily ou weekly), il est conservé et rien n'est attribué pour
+// cette cadence. Seuls les défis pilotés comptent : un défi libre ou d'arc de même
+// cadence n'occupe pas la place du pilote.
 func (s *service) EnablePilotMode(ctx context.Context, userID, titleSlug string) (PilotModeAttribution, error) {
 	if userID == "" || titleSlug == "" {
 		return PilotModeAttribution{}, fmt.Errorf("%w: user_id/title_slug requis", ErrInvalidInput)
@@ -32,8 +34,8 @@ func (s *service) EnablePilotMode(ctx context.Context, userID, titleSlug string)
 
 	out := PilotModeAttribution{}
 
-	// Quotidien : créer si pas déjà 1 actif sur la cadence daily.
-	dailyCount, err := s.deps.Challenges.CountActiveByCadence(ctx, userID, titleSlug, CadenceDaily)
+	// Quotidien : créer si pas déjà 1 défi piloté actif sur la cadence daily.
+	dailyCount, err := s.deps.Challenges.CountActiveByCadence(ctx, userID, titleSlug, CadenceDaily, ModePilote)
 	if err != nil {
 		return out, fmt.Errorf("count daily: %w", err)
 	}
@@ -46,8 +48,8 @@ func (s *service) EnablePilotMode(ctx context.Context, userID, titleSlug string)
 		}
 	}
 
-	// Hebdomadaire forcé : créer si pas déjà 1 actif sur la cadence weekly.
-	weeklyCount, err := s.deps.Challenges.CountActiveByCadence(ctx, userID, titleSlug, CadenceWeekly)
+	// Hebdomadaire forcé : créer si pas déjà 1 défi piloté actif sur la cadence weekly.
+	weeklyCount, err := s.deps.Challenges.CountActiveByCadence(ctx, userID, titleSlug, CadenceWeekly, ModePilote)
 	if err != nil {
 		return out, fmt.Errorf("count weekly: %w", err)
 	}
@@ -234,14 +236,15 @@ func (s *service) RefreshSquadPool(ctx context.Context, squadID, titleSlug, requ
 	}
 
 	// Mélange, puis biais coach : si un profil d'escouade est disponible, on place
-	// en tête les templates ciblant l'axe le plus faible de l'escouade (au lieu du
-	// shuffle pur). Sans provider/profil, focusAxis == "" → shuffle inchangé.
+	// en tête les templates qui font progresser la dimension à travailler de l'escouade
+	// (au lieu du shuffle pur). Sans provider ni dimension à travailler : shuffle inchangé.
 	shuffled := make([]Template, len(eligible))
 	copy(shuffled, eligible)
 	rand.Shuffle(len(shuffled), func(i, j int) {
 		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 	})
-	shuffled = BiasTemplatesByAxis(shuffled, s.squadFocusAxis(ctx, members, titleSlug))
+	metrics, components := s.dimensionTargets(s.squadOrientation(ctx, members, titleSlug).Axis)
+	shuffled = BiasTemplatesByDimension(shuffled, metrics, components)
 	pool := LocalizeTemplates(shuffled[:size], i18n.FromContext(ctx))
 
 	slog.InfoContext(ctx, "prestige: squad pool refreshed",
@@ -285,23 +288,4 @@ func isMember(members []SquadMember, userID string) bool {
 		}
 	}
 	return false
-}
-
-// squadFocusAxis dérive l'axe focal de l'escouade (le plus faible) depuis le
-// profil 6-axes agrégé des membres, via le SquadProfile provider. Retourne ""
-// (pas de biais) si le provider est absent ou si le profil est indisponible.
-func (s *service) squadFocusAxis(ctx context.Context, members []SquadMember, titleSlug string) string {
-	if s.deps.SquadProfile == nil {
-		return ""
-	}
-	axes, err := s.deps.SquadProfile.SquadAxes(ctx, rosterXUIDs(members), titleSlug)
-	if err != nil {
-		slog.WarnContext(ctx, "prestige: squad focus axis unavailable (squad axes failed), pool non biaisé",
-			"err", err, "title_slug", titleSlug)
-		return ""
-	}
-	if len(axes) == 0 {
-		return ""
-	}
-	return SquadFocusAxis(AggregateSquadAxes(axes))
 }

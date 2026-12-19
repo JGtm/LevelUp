@@ -23,7 +23,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { PLACEMENT_RENDER, type PlacementKind } from '../layers/equipmentPlacementsLayer'
+import { PLACEMENT_RENDER, type PlacementRender } from '../layers/equipmentPlacementsLayer'
 import {
   DROPPED_EQUIPMENT_FAMILIES,
   PLACEMENT_DROPPED_FAMILIES,
@@ -36,7 +36,7 @@ import { PAD_EQUIPMENT_FAMILIES, POWER_PAD_KEYS } from './weaponPadFamilies'
  * un enjeu que rien n'établit. Nommée ici pour que l'exclusion soit une décision lisible.
  */
 const DEFAULT_FAMILY = 'other'
-const DEFAULT_KIND: PlacementKind = 'unnamed'
+const DEFAULT_KIND: PlacementRender = 'unnamed'
 
 /** Les familles à qui la table donne une forme d'objet ACTIF, le défaut mis à part. */
 function famillesDeployables(): string[] {

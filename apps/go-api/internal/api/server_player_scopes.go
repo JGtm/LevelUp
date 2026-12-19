@@ -22,14 +22,3 @@ func progressionStoreResolver(resolve wire.PlayerResolver) port.ProgressionStore
 		return platform_duckdb.NewPlayerProgressionStore(pdb), nil
 	}
 }
-
-// campaignScopeResolver adapte le résolveur de joueurs en résolveur de dépôts de campagne.
-func campaignScopeResolver(resolve wire.PlayerResolver) port.CampaignScopeResolver {
-	return func(ctx context.Context, playerSlug string) (port.CampaignScope, error) {
-		pdb, err := resolve(ctx, playerSlug)
-		if err != nil {
-			return port.CampaignScope{}, err
-		}
-		return platform_duckdb.NewCampaignScope(pdb), nil
-	}
-}

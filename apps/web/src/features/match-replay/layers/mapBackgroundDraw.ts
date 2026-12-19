@@ -15,6 +15,8 @@
  * suit la fenêtre, pas la scène, sinon il resterait cadré large pendant que les joueurs zooment.
  */
 import type { ReplayMapBackgroundCalibration } from '@/lib/api/types'
+import { rotateCanvasAbout } from '@/lib/replay/orientation'
+import { rognerAuPlan } from '@/lib/replay/planMask'
 
 import { turnsOfView, type CanvasView } from '../model/replayView'
 import { backgroundRect, type BackgroundRect } from './mapBackground'
@@ -59,10 +61,19 @@ export function drawMapBackground(
   const w = turns % 2 === 1 ? rect.height : rect.width
   const h = turns % 2 === 1 ? rect.width : rect.height
   ctx.save()
-  ctx.translate(rect.x + rect.width / 2, rect.y + rect.height / 2)
-  // L'axe Y de la toile descend : un angle positif tourne dans le sens horaire vu à l'écran.
-  ctx.rotate((turns * Math.PI) / 2)
+  rotateCanvasAbout(ctx, turns, rect.x + rect.width / 2, rect.y + rect.height / 2)
   ctx.drawImage(background.image, -w / 2, -h / 2, w, h)
   ctx.restore()
 }
 
+/**
+ * clipToMapPlan retire de `ctx` ce qui sort de l'image plan posée pour ce cadrage (`rognerAuPlan`). C'est le
+ * rognage commun des zones nommées et de la teinte de probabilité : une seule composition, le même rectangle
+ * et la même rotation que le fond. Sans rectangle exploitable, rien n'est rogné (pas de fond plutôt qu'un fond
+ * posé n'importe où).
+ */
+export function clipToMapPlan(ctx: CanvasRenderingContext2D, plan: MapBackgroundSource, view: CanvasView): void {
+  const rect = placeMapBackground(plan, view)
+  if (!rect) return
+  rognerAuPlan(ctx, () => drawMapBackground(ctx, plan, rect, view))
+}

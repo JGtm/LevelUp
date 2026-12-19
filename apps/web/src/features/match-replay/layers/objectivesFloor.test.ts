@@ -83,7 +83,7 @@ describe("l'ÉTAGE des zones — contours concentriques EXTÉRIEURS", () => {
     drawObjectivesLayer(
       ctx,
       normalizeMapObjectives({
-        zones: [{ role: 'koth_hill', team: -1, x: 8, y: 2, z: 5, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0 }],
+        zones: [{ role: 'koth_hill', team: -1, x: 8, y: 2, z: 5, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0, upZ: 0, downZ: 0, typeId: 0 }],
       }),
       VIEW,
       STYLE,
@@ -100,7 +100,7 @@ describe("l'ÉTAGE des zones — contours concentriques EXTÉRIEURS", () => {
     drawObjectivesLayer(
       ctx,
       normalizeMapObjectives({
-        zones: [{ role: 'strongholds_zone', team: -1, x: 5, y: 5, z: 9, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1 }],
+        zones: [{ role: 'strongholds_zone', team: -1, x: 5, y: 5, z: 9, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1, upZ: 0, downZ: 0, typeId: 0 }],
       }),
       VIEW,
       STYLE,
@@ -129,7 +129,7 @@ describe("l'ÉTAGE des zones — contours concentriques EXTÉRIEURS", () => {
     drawObjectivesLayer(
       ctx,
       normalizeMapObjectives({
-        zones: [{ role: 'koth_hill', team: 0, x: 8, y: 2, z: 9, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0 }],
+        zones: [{ role: 'koth_hill', team: 0, x: 8, y: 2, z: 9, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0, upZ: 0, downZ: 0, typeId: 0 }],
       }),
       VIEW,
       STYLE,
@@ -147,7 +147,7 @@ describe("l'ÉTAGE des objectifs — les gardes", () => {
     drawObjectivesLayer(
       ctx,
       normalizeMapObjectives({
-        zones: [{ role: 'koth_hill', team: -1, x: 8, y: 2, z: 5, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0 }],
+        zones: [{ role: 'koth_hill', team: -1, x: 8, y: 2, z: 5, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0, upZ: 0, downZ: 0, typeId: 0 }],
         markers: [{ role: 'flag_delivery', team: 0, x: 1, y: 8, z: 5 }],
       }),
       VIEW,
@@ -161,8 +161,8 @@ describe("l'ÉTAGE des objectifs — les gardes", () => {
     const { ctx, ops } = recordingContext()
     const hauts = normalizeMapObjectives({
       zones: [
-        { role: 'strongholds_zone', team: -1, x: 5, y: 5, z: 9, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1 },
-        { role: 'flag_delivery', team: 1, x: 8, y: 2, z: 9, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0 },
+        { role: 'strongholds_zone', team: -1, x: 5, y: 5, z: 9, family: 'box', halfX: 2, halfY: 1, fwdX: 0, fwdY: 1, upZ: 0, downZ: 0, typeId: 0 },
+        { role: 'flag_delivery', team: 1, x: 8, y: 2, z: 9, family: 'cylinder', radius: 3, fwdX: 1, fwdY: 0, upZ: 0, downZ: 0, typeId: 0 },
       ],
       markers: [
         { role: 'flag_spawn', team: 0, x: 1, y: 9, z: 9 },

@@ -1,0 +1,43 @@
+# État que le serveur de bureau publie à sa coquille (événement server_state) : ligne d'état et travail en cours,
+# affichés par le menu de l'icône de la zone de notification. Le serveur compose le texte dans la langue du joueur
+# (internal/analysis/shellstate) ; la coquille l'affiche tel quel.
+
+# Ligne d'état. Une reconnexion attendue passe avant tout le reste.
+[shell_state.status.reauth]
+fr = "Reconnexion Xbox nécessaire"
+en = "Xbox sign-in needed"
+
+[shell_state.status.syncing]
+fr = "Synchro en cours…"
+en = "Syncing…"
+
+# Aucun cycle de synchronisation connu.
+[shell_state.status.never]
+fr = "Aucune synchro pour l'instant"
+en = "No sync yet"
+
+# Âge de la dernière synchronisation ; {n} est un nombre entier de minutes, d'heures ou de jours.
+[shell_state.status.just_now]
+fr = "Dernière synchro à l'instant"
+en = "Last sync just now"
+
+[shell_state.status.minutes]
+fr = "Dernière synchro il y a {n} min"
+en = "Last sync {n} min ago"
+
+[shell_state.status.hours]
+fr = "Dernière synchro il y a {n} h"
+en = "Last sync {n} h ago"
+
+[shell_state.status.days]
+fr = "Dernière synchro il y a {n} j"
+en = "Last sync {n} d ago"
+
+# Travail en cours ; {percent} est l'avancement du rendu, {n} le nombre de rejeux 3D en cours ou en file.
+[shell_state.work.clip]
+fr = "Rendu d'un clip : {percent} %"
+en = "Rendering a clip: {percent}%"
+
+[shell_state.work.replay3d]
+fr = "Rejeux 3D en préparation : {n}"
+en = "3D replays being prepared: {n}"

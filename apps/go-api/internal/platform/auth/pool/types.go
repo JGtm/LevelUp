@@ -39,6 +39,11 @@ type CredentialSource struct {
 	// Discovery est le seul producteur en production et pose true par défaut ; la valeur
 	// zéro (partagé) n'existe que pour les sources construites à la main.
 	PoolExcluded bool
+
+	// ScannedAt : l'instant où Discovery a lu le consentement de cette source dans le magasin, avant la
+	// lecture. AddOrUpdateSource s'en sert pour faire prévaloir une décision de SetShared prise depuis :
+	// la source, lue plus tôt, ne la connaît pas. Zéro (source construite à la main) : l'instant de l'appel.
+	ScannedAt time.Time
 }
 
 // Discovery scanne les sources de credentials disponibles.
@@ -241,4 +246,18 @@ type PoolOptions struct {
 	// d'un joueur). Faux : l'absence de slot est une erreur, comme pour un outil en ligne de
 	// commande qui n'a rien à faire sans jeton.
 	AllowEmpty bool
+
+	// ResolveInBackground rend la main à NewPool sans attendre la résolution des comptes : le pool naît
+	// VIDE, les comptes se résolvent en tâche de fond (mêmes règles qu'au démarrage synchrone : six à la
+	// fois, jamais deux comptes du même refresh token ensemble, plafond MaxSize) et chacun entre dans le
+	// pool dès qu'il est résolu. Tant que la résolution dure :
+	//   - HasPlayer rend vrai pour un compte encore à résoudre, et IsWithheld lui applique déjà son
+	//     consentement (un compte sans accord n'emprunte pas les jetons des autres) ;
+	//   - une acquisition épinglée attend le compte visé, une acquisition publique le premier compte
+	//     partageable, dans la limite du contexte de l'appelant ; un compte dont la résolution échoue
+	//     rend l'erreur d'un compte absent, sans attendre la fin du lot ;
+	//   - SetShared s'applique aussi aux comptes encore à résoudre.
+	// Close annule la résolution et en attend la fin. Un appel qui doit rendre un pool rempli attend
+	// WaitResolved.
+	ResolveInBackground bool
 }

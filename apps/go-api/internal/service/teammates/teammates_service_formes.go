@@ -54,6 +54,9 @@ func (s *TeammatesService) loadSquadFormes(
 		MainGamertag:    s.gamertag,
 		Metas:           formesMatchMetas(filteredMatches, p.history, s.modesEcartes(p.pairNames)),
 		SelectedMembers: p.membres,
+		// Un membre inscrit sans avoir joué (teammates_matchs_sans_jeu.go) : ce match n'entre pas
+		// dans ses éliminations liées à l'objectif.
+		NotPlayed: func(matchID, xuid string) bool { return !s.sansJeu.aJoue(matchID, xuid) },
 	})
 }
 

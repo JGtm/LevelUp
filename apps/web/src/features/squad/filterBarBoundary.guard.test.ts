@@ -27,7 +27,8 @@
  * FORME qui a produit le défaut, où qu'elle réapparaisse dans `features/squad/`.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 const SQUAD_ROOT = resolve(process.cwd(), 'src', 'features', 'squad')

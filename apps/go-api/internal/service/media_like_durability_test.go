@@ -55,7 +55,7 @@ func socialDBForLikeTest(t *testing.T) (*duckdb.DB, string) {
 		CREATE TABLE media_files (
 			id INTEGER DEFAULT nextval('media_id_seq') PRIMARY KEY,
 			player_slug VARCHAR, file_path VARCHAR NOT NULL UNIQUE, file_name VARCHAR,
-			kind VARCHAR DEFAULT 'video', thumbnail_path VARCHAR, status VARCHAR,
+			kind VARCHAR DEFAULT 'video', thumbnail_path VARCHAR, status VARCHAR, origin VARCHAR,
 			capture_start_utc TIMESTAMP WITH TIME ZONE, capture_end_utc TIMESTAMP WITH TIME ZONE,
 			mtime TIMESTAMP WITH TIME ZONE, indexed_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 		);

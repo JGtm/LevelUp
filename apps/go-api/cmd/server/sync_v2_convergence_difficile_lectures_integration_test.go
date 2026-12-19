@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"levelup/go-api/internal/domain"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/sync/historystate"
 	syncv2 "levelup/go-api/internal/sync/v2"
@@ -174,7 +175,7 @@ func (b *difficileBoot) historyState(j difficileJoueur) (complete bool, cursor *
 		t.Fatalf("lecture base joueur %s: %v", j.gamertag, err)
 	}
 	defer release()
-	complete, err = historystate.Complete(b.ctx, db)
+	complete, err = historystate.Complete(b.ctx, db, domain.HistoryLimit{})
 	if err != nil {
 		t.Fatalf("état de l'historique %s: %v", j.gamertag, err)
 	}

@@ -1,8 +1,7 @@
 /**
- * replayPreferences.ts — LE SEUL ENDROIT qui touche localStorage pour les préférences du
- * rejeu. Patron NÉ dans useReplaySound (son : coupé/volume) : clé simple, lecture sous
- * try — navigation privée ou storage refusé dégradent en silence vers la valeur par
- * défaut, jamais une erreur affichée ni un plantage.
+ * replayPreferences.ts — LA PORTE des préférences du rejeu : leurs clés, leurs défauts et leurs lectures validées.
+ * Le patron de stockage (`lib/replay/preferenceStore` : clé simple, lecture sous try — navigation privée ou storage
+ * refusé dégradent en silence vers la valeur par défaut, jamais une erreur affichée ni un plantage) y est réexporté.
  *
  * CENTRALISÉ ICI (CLAUDE.md règle 6, « à la 3e copie, centraliser ») : le tiroir de
  * réglages (décision utilisateur du 16/08) ajoute au son persisté les calques, la vitesse
@@ -11,96 +10,21 @@
  * recopier une troisième fois chacun de leur côté.
  */
 import { DEFAULT_EXPORT_FORMAT_ID, EXPORT_FORMAT_IDS, type ExportFormatId } from '../export/exportFormats'
-import { DEFAULT_FEED_FILTER, FEED_FILTER_IDS, type FeedFilterId } from '../model/feedFilterLogic'
 import { DEFAULT_MAP_BACKGROUND_VARIANT, MAP_BACKGROUND_VARIANTS, type MapBackgroundVariant } from '@/lib/replay/mapBackgroundVariant'
 import { normalizeTurns, QUARTER_TURNS, type QuarterTurns } from '@/lib/replay/orientation'
-import { VIEW_PRESET_IDS, type ViewPresetId } from './viewPresetLogic'
+import {
+  persistPreference,
+  readStoredChoice,
+  readStoredFlag,
+  readStoredNumber,
+  readStoredRaw,
+  removePreference,
+  subscribePreference,
+} from '@/lib/replay/preferenceStore'
 
-/** Lit un booléen persisté ; absent ou storage indisponible -> `fallback`. */
-export function readStoredFlag(key: string, fallback: boolean): boolean {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw === null ? fallback : raw === 'true'
-  } catch {
-    return fallback
-  }
-}
-
-/**
- * Lit un nombre persisté, accepté seulement si `isValid` le confirme (bornes ou
- * appartenance à un ensemble autorisé — ex. les multiplicateurs de vitesse) ; absent,
- * invalide ou storage indisponible -> `fallback`.
- */
-export function readStoredNumber(
-  key: string,
-  fallback: number,
-  isValid: (value: number) => boolean,
-): number {
-  try {
-    const raw = localStorage.getItem(key)
-    if (raw === null) return fallback
-    const value = Number(raw)
-    return Number.isFinite(value) && isValid(value) ? value : fallback
-  } catch {
-    return fallback
-  }
-}
-
-/**
- * Lit un CHOIX persisté parmi un ensemble fermé (ex. la lecture de la carte de chaleur :
- * présence ou éliminations) ; absent, hors liste ou storage indisponible -> `fallback`.
- *
- * MÊME EXIGENCE QUE `readStoredNumber` : une valeur écrite par une AUTRE version de l'app —
- * ou par n'importe qui, `localStorage` est ouvert — ne doit jamais entrer dans l'état. Ce
- * qui n'est pas dans la liste n'existe pas.
- */
-export function readStoredChoice<T extends string>(
-  key: string,
-  fallback: T,
-  allowed: readonly T[],
-): T {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw !== null && (allowed as readonly string[]).includes(raw) ? (raw as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-/**
- * LES ABONNÉS D'UNE CLÉ, et pourquoi ils sont apparus (2026-08-18, item R3.7).
- *
- * Jusqu'ici UN SEUL composant lisait chaque préférence : l'état React local du hook suffisait.
- * Les FICHES COMPACTES cassent cette hypothèse — la bascule vit dans le tiroir (sous le
- * canvas), les fiches vivent dans une AUTRE colonne de la page. Deux `useState` initialisés
- * du même `localStorage` ne se parlent pas : la bascule aurait bougé sans que les fiches
- * changent, jusqu'au prochain rechargement.
- *
- * L'ÉVÉNEMENT `storage` DU NAVIGATEUR NE RÉPOND PAS À CE BESOIN : il ne se déclenche QUE
- * pour les AUTRES onglets, jamais pour celui qui écrit. C'est le piège classique, et c'est
- * pour cela que ce registre existe plutôt qu'un abonnement à `window`.
- */
-const abonnes = new Map<string, Set<(value: string) => void>>()
-
-/** subscribePreference — écoute une clé ; rend la fonction qui se désabonne. */
-export function subscribePreference(key: string, fn: (value: string) => void): () => void {
-  const set = abonnes.get(key) ?? new Set()
-  abonnes.set(key, set)
-  set.add(fn)
-  return () => set.delete(fn)
-}
-
-/** Persiste une préférence (booléen ou nombre déjà tourné en chaîne, JSON pour une liste). */
-export function persistPreference(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    /* stockage refusé (navigation privée) : la préférence ne survit pas, le réglage marche. */
-  }
-  // Les abonnés sont prévenus MÊME si le stockage a refusé : le réglage doit marcher dans
-  // la session, c'est sa survie au rechargement qui est perdue, pas son effet.
-  for (const fn of abonnes.get(key) ?? []) fn(value)
-}
+// Le patron de stockage (lecture sous try, abonnés par clé) vit dans `lib/replay/preferenceStore`, partagé avec les
+// autres vues 2D ; ce module reste l'unique porte des préférences du rejeu et le réexporte.
+export { persistPreference, readStoredChoice, readStoredFlag, readStoredNumber, readStoredRaw, removePreference, subscribePreference }
 
 /**
  * LE FORMAT DE L'EXPORT VIDÉO (plan « formats vidéo standard », décision D4, 2026-09-16) :
@@ -120,50 +44,46 @@ export function persistExportFormat(id: ExportFormatId): void {
 }
 
 /**
- * LE FILTRE DU FIL DES ÉLIMINATIONS (D-4 du plan « maquettes du rejeu ») : retenu dans CE
- * navigateur, jamais côté serveur. La lecture est VALIDÉE contre la liste fermée des filtres :
- * absente, inconnue ou écrite par une autre version -> Tout. Le filtre mémorisé qu'un match ne
- * propose pas (Objectifs sur un Assassin) n'est pas effacé : il se lit tel quel, et c'est
- * `effectiveFeedFilter` qui retombe sur Tout pour ce match seulement.
+ * LES CATÉGORIES DU FIL DES ÉLIMINATIONS : une case par catégorie (Éliminations, Objectifs, Armes et bonus, Véhicules,
+ * Médailles, Assistances), retenue dans CE navigateur, jamais côté serveur. Toutes cochées par défaut : le fil entier.
+ * La septième, Répliques, est le réglage « Lignes dans le fil » (`useChatterPrefs`) : elle n'a pas de clé ici.
  */
-export const FEED_FILTER_KEY = 'replay-feed-filter'
-
-/** Le filtre du fil retenu, ou Tout. */
-export function readFeedFilter(): FeedFilterId {
-  return readStoredChoice(FEED_FILTER_KEY, DEFAULT_FEED_FILTER, FEED_FILTER_IDS)
-}
-
-/** Retient le filtre choisi. Stockage refusé : le choix vaut pour la session, sans erreur. */
-export function persistFeedFilter(id: FeedFilterId): void {
-  persistPreference(FEED_FILTER_KEY, id)
-}
+export const FEED_CATEGORY_KEYS = {
+  kills: 'replay-feed-cat-kills',
+  objectives: 'replay-feed-cat-objectives',
+  pickups: 'replay-feed-cat-pickups',
+  vehicles: 'replay-feed-cat-vehicles',
+  medals: 'replay-feed-cat-medals',
+  assists: 'replay-feed-cat-assists',
+} as const
 
 /**
- * LE PRÉRÉGLAGE DE VUE CHOISI en dernier (plan « maquettes du rejeu », lot 3) : retenu dans CE
- * navigateur. La vue active se DÉDUIT de l'état des calques (`activeView`) ; cette valeur ne
- * sert qu'à départager deux préréglages égaux sur les calques d'un match. Les clés `replay-*`
- * des calques restent lues telles quelles. La lecture est VALIDÉE contre la liste fermée :
- * absente, inconnue (« personnalise » compris, il se déduit et ne se retient pas) ou écrite
- * par une autre version -> `undefined`.
+ * LE FIL DES ÉLIMINATIONS POSÉ SUR LE PLAN (option « Fil des éliminations » du panneau Vue) : un OUI/NON retenu
+ * dans CE navigateur, jamais côté serveur, lu et écrit comme les autres interrupteurs par `usePersistedFlag`
+ * (`readStoredFlag` ci-dessus : absent ou stockage refusé -> la valeur par défaut). AFFICHÉ par défaut : c'est
+ * le fil que le Cinéma montre quand la rangée de fiches est posée. L'option n'a d'effet que
+ * là où ce fil peut se poser (le panneau ne la propose pas ailleurs) ; la clé et sa valeur valent pour tous les cadres.
  */
-export const VIEW_PRESET_KEY = 'replay-view-preset'
+export const PLAN_FEED_KEY = 'replay-show-plan-feed'
+export const PLAN_FEED_DEFAULT = true
 
-/** Le préréglage retenu, ou `undefined`. */
-export function readViewPreset(): ViewPresetId | undefined {
-  return readStoredChoice<ViewPresetId | ''>(VIEW_PRESET_KEY, '', VIEW_PRESET_IDS) || undefined
-}
-
-/** Retient le préréglage choisi. Stockage refusé : le choix vaut pour la session, sans erreur. */
-export function persistViewPreset(id: ViewPresetId): void {
-  persistPreference(VIEW_PRESET_KEY, id)
-}
+/**
+ * LA BARRE DE SCORE DE LA SCÈNE 3D (scores des deux équipes, chrono, icônes de zone) : un oui/non du panneau Vue, rubrique
+ * Carte, proposé dans la vue 3D seulement. AFFICHÉE par défaut, comme dans le jeu. Passée à la scène (`SceneHost.scoreBar`),
+ * qui la retire aussi de l'image exportée.
+ */
+export const SCENE3D_SCORE_BAR_KEY = 'replay-show-scene3d-score-bar'
+export const SCENE3D_SCORE_BAR_DEFAULT = true
 
 /**
  * L'ORIENTATION DE LA CARTE (`lib/replay/orientation`) est un réglage PAR CARTE : retenue dans CE
  * navigateur sous `replay-orientation.<mapId>`, jamais côté serveur. Une carte dont l'utilisateur
- * a tourné la vue s'ouvre ainsi toujours tournée, sans toucher aux autres. La lecture est
- * VALIDÉE contre les quatre positions : absente, hors liste ou écrite par une autre version ->
- * 0 quart de tour.
+ * a tourné la vue s'ouvre ainsi toujours tournée, sans toucher aux autres.
+ *
+ * TROIS ÉTATS : aucun choix retenu (« Auto », règle `autoTurns`), ou un des quatre nombres de
+ * quarts de tour (0 compris : un 0 retenu est un choix, pas une absence). La lecture est VALIDÉE
+ * contre les quatre positions : absente, hors liste ou écrite par une autre version -> aucun choix.
+ * Les valeurs écrites sont celles d'avant l'Auto, lues telles quelles.
  */
 export const ORIENTATION_KEY_PREFIX = 'replay-orientation.'
 
@@ -175,9 +95,10 @@ export function orientationKey(mapId: string): string {
   return `${ORIENTATION_KEY_PREFIX}${mapId}`
 }
 
-/** L'orientation retenue pour cette carte, ou 0 quart de tour. */
-export function readOrientation(mapId: string): QuarterTurns {
-  return normalizeTurns(Number(readStoredChoice(orientationKey(mapId), '0', ORIENTATION_VALUES)))
+/** L'orientation retenue pour cette carte, ou `null` quand aucun choix n'est retenu (Auto). */
+export function readOrientation(mapId: string): QuarterTurns | null {
+  const raw = readStoredChoice(orientationKey(mapId), '', ORIENTATION_VALUES)
+  return raw === '' ? null : normalizeTurns(Number(raw))
 }
 
 /** Retient l'orientation choisie pour cette carte. Stockage refusé : le choix vaut pour la session. */
@@ -185,16 +106,21 @@ export function persistOrientation(mapId: string, turns: QuarterTurns): void {
   persistPreference(orientationKey(mapId), String(turns))
 }
 
+/** Efface le choix retenu pour cette carte : elle revient en Auto. */
+export function clearOrientation(mapId: string): void {
+  removePreference(orientationKey(mapId))
+}
 /**
- * LE STYLE DU FOND DE CARTE (`lib/replay/mapBackgroundVariant`) : `rendu` (défaut) ou `plan` (la vue
- * plan à hauteurs), un réglage GLOBAL — il vaut pour toutes les cartes et les trois vues 2D (rejeu,
+ * LE STYLE DU FOND DE CARTE (`lib/replay/mapBackgroundVariant`) : `plan` (défaut, la vue plan à hauteurs),
+ * `rendu` ou `relief` (le terrain teinté par hauteur), un réglage GLOBAL — il vaut pour toutes les cartes et les trois vues 2D (rejeu,
  * Tactique, « Occupation du terrain »). Retenu dans CE navigateur, jamais côté serveur. La lecture est
- * VALIDÉE contre les deux valeurs : absente, inconnue ou écrite par une autre version -> `rendu`.
- * Le choix `plan` ne s'applique qu'à un fond qui porte une image plan : sinon le rendu est servi.
+ * VALIDÉE contre les trois valeurs : absente, inconnue ou écrite par une autre version -> `plan` (le défaut).
+ * Le choix `plan` ne s'applique qu'à un fond qui porte une image plan, le choix `relief` qu'à un fond qui porte
+ * un relief lisible : sinon le plan, puis le rendu, sont servis.
  */
 export const BACKGROUND_STYLE_KEY = 'replay-background-style'
 
-/** Le style de fond retenu, ou le rendu. */
+/** Le style de fond retenu, ou le plan (le défaut). */
 export function readBackgroundStyle(): MapBackgroundVariant {
   return readStoredChoice(BACKGROUND_STYLE_KEY, DEFAULT_MAP_BACKGROUND_VARIANT, MAP_BACKGROUND_VARIANTS)
 }
@@ -202,4 +128,28 @@ export function readBackgroundStyle(): MapBackgroundVariant {
 /** Retient le style choisi. Stockage refusé : le choix vaut pour la session, sans erreur. */
 export function persistBackgroundStyle(style: MapBackgroundVariant): void {
   persistPreference(BACKGROUND_STYLE_KEY, style)
+}
+
+/**
+ * LA DIMENSION DU REJEU (`2d` ou `3d`, commutateur à gauche du bouton « Vue ») : retenue dans CE navigateur, jamais
+ * côté serveur, valable pour tous les matchs. La lecture est VALIDÉE contre les deux valeurs : absente, inconnue ou
+ * écrite par une autre version -> `2d`. Le choix `3d` ne s'applique que si la vue 3D est offerte (`useReplayDimension`).
+ */
+export const REPLAY_DIMENSION_KEY = 'replay-dimension'
+export const REPLAY_DIMENSIONS = ['2d', '3d'] as const
+export type ReplayDimension = (typeof REPLAY_DIMENSIONS)[number]
+
+/** La dimension retenue, ou la 2D. */
+export function readDimension(): ReplayDimension {
+  return readStoredChoice(REPLAY_DIMENSION_KEY, '2d', REPLAY_DIMENSIONS)
+}
+
+/** Retient la dimension choisie. Stockage refusé : le choix vaut pour la session, sans erreur. */
+export function persistDimension(dimension: ReplayDimension): void {
+  persistPreference(REPLAY_DIMENSION_KEY, dimension)
+}
+
+/** Lit la valeur qu'un abonné de la clé reçoit (chaîne brute) : tout ce qui n'est pas `3d` vaut `2d`. */
+export function dimensionOfStored(raw: string): ReplayDimension {
+  return raw === '3d' ? '3d' : '2d'
 }

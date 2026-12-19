@@ -3,6 +3,8 @@
  * ce que `media_tab.media_items` sert reellement) vers la ligne de galerie partagee
  * (`NormalizedMediaItem`), consommee par `MediaThumbnailCard` / `MediaLightbox`.
  *
+ * `origin` passe tel quel : un clip généré depuis le rejeu 3D porte la pellicule de la galerie (`MediaThumbnailCard`).
+ *
  * Le seul point non trivial est le `kind` : il est REQUIS au contrat, donc le chemin
  * nominal passe toujours par `normalizeMediaKind` ('video' -> 'clip', 'image' ->
  * 'screenshot'). Le repli sur la duree ne sert QUE les reponses en cache navigateur
@@ -35,5 +37,6 @@ export function toMediaItemRow(item: MatchAssociatedMedia, matchId: string): Nor
     mode_name: null,
     liked: item.liked,
     like_count: 0,
+    origin: item.origin,
   }
 }

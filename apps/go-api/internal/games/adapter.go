@@ -70,18 +70,14 @@ const (
 	// weapon_drop → table weapon_accuracy, somme par (xuid, weapon_id)) OU d'une
 	// précision directe par arme si un titre la fournit telle quelle.
 	//
-	// Infinite : not_exposed, et la raison a CHANGÉ le 2026-08-02 (J4-4). Ce n'est
-	// plus « la table n'est pas peuplée » — la passe de film écrit désormais les
-	// tirs par arme (cf. CapFilmWeaponShots). C'est que LE TAUX N'EST PAS
-	// PUBLIABLE : calculé sur le corpus entier il INVERSE l'ordre MA40/Sidekick par
-	// rapport à la référence de l'API (MA40 8 points devant en brut, Sidekick
-	// 3 points devant à la référence). Ce n'est pas une imprécision, c'est une
-	// réponse fausse. Quatre armes seulement tiennent à ±0,03, et seulement sur les
-	// joueurs dont l'arme domine ≥ 80 % de leurs tirs décodés ; les armes à
-	// projectile sont fausses d'un facteur 30 à 60.
-	// Critère de bascule vers degraded : une population de publication déclarée
-	// dans le code (pas dans un commentaire) ET une mesure d'écart à l'API par
-	// arme publiée à côté du taux. Cf. PLAN_BRANCHEMENT_KILLSOURCE §4.2.
+	// Infinite : supported depuis le 2026-12-07. Le taux est lu du bilan par arme du film
+	// (`shared.match_weapon_accuracy`, cf. CapFilmWeaponAccuracy), pour les seuls joueurs dont les
+	// données suffisent, et chaque arme porte l'indication « approximatif » quand une règle ajustée ou
+	// un repli du décodeur entre dans son compte. Mesure finale (plan de précision de la Fiesta, 6.3) :
+	// les armes à arme dominante (>= 80 % des tirs, >= 12 joueurs) tiennent à 1,5 point de l'API au plus
+	// (MA40 1,3 ; BR75 1,2 ; Sidekick 1,5 ; Bandit 1,4 ; S7 1,3) ; le Needler (5,0) et la variante du
+	// Bandit lue surtout en 1.11 (12,7) restent approximatifs. Le retrait du 2026-09-01 (numérateur du
+	// film non fiable, ordre MA40/Sidekick inversé) est levé par cette mesure, pas par une opinion.
 	CapWeaponAccuracy CapabilityKey = "match.weapon.accuracy"
 
 	// CapPlaylistCategoryStrip — le libellé de playlist du titre porte un préfixe
@@ -297,6 +293,45 @@ const (
 	// l'EXPOSITION de cette mesure, rien d'autre du score. Ne pas l'élargir.
 	CapFilmLeadShare CapabilityKey = "film.lead_share"
 
+	// CapFilmRoleTimeline — le titre produit, PAR MATCH, LES RÔLES MVP ET LVP DANS LE TEMPS : le
+	// titulaire de chaque rôle par tranche de 30 s de la partie jouée, et le temps passé par chaque
+	// joueur dans chaque rôle. Lus des compteurs de joueur de l artefact rangé
+	// (`scoreTimeline.players[]`) et du tableau final, calculés par `analysis/roletimeline` et
+	// persistés dans `shared.match_role_timeline` (append-only + vue `_latest`).
+	//
+	// Halo Infinite : supported. Halo 5 : ABSENTE, pas de décodeur de film.
+	//
+	// ⚠ Clé FINE, même doctrine que les `film.*` ci-dessus : elle gouverne la PRODUCTION et
+	// l EXPOSITION de cette mesure. Ne pas l élargir.
+	CapFilmRoleTimeline CapabilityKey = "film.role_timeline"
+
+	// CapFilmWeaponAccuracy — le titre produit, PAR MATCH, JOUEUR ET ARME, LA PRECISION PAR ARME lue
+	// du film : tirs, touches (fractionnaires) et part approximative de chacun, tires du bilan
+	// `shotStats[].weapons[]` de l artefact range et persistes dans `shared.match_weapon_accuracy`
+	// (append-only + vue `_latest`). Gouverne la PRODUCTION (etape post-sync `replayartifacts`, rattrapage
+	// CLI `levelup backfill-weapon-accuracy`) ; l EXPOSITION de la precision par arme est
+	// `match.weapon.accuracy` (donnees) et `weapon_accuracy` (title-level, porte d affichage).
+	//
+	// Halo Infinite : supported. Halo 5 : ABSENTE, pas de decodeur de film (sa precision par arme est
+	// native : `weapon_accuracy`, `match.weapon.accuracy`).
+	//
+	// ⚠ Cle FINE, meme doctrine que les `film.*` ci-dessus. Distincte de `film.weapon_shots`, qui
+	// gouverne le STOCKAGE des tirs bruts du decodage (autre table, autre producteur, aucune touche).
+	CapFilmWeaponAccuracy CapabilityKey = "film.weapon_accuracy"
+
+	// CapFilmWeaponHitZones — le titre porte, par ligne de précision par arme, LES TOUCHES PAR ZONE DU CORPS
+	// (colonnes `zone_*` de `shared.match_weapon_accuracy`, lues du bilan par arme du rejeu ; la tête est une
+	// zone) : elle gouverne la production des colonnes et l EXPOSITION des zones et de la part des têtes dans le
+	// bloc « Précision ». Sans elle, le bloc est servi sans zones (état `unavailable`).
+	//
+	// Halo Infinite : supported. Halo 5 : ABSENTE, ses touches n ont aucune zone.
+	//
+	// Pendant title-level : `weapon_hit_zones` (title.CapWeaponHitZones), seul visible du web par le
+	// bootstrap ; leur égalité est verrouillée par TestWeaponHitZonesCoarseFineMirror.
+	//
+	// ⚠ Clé FINE, même doctrine que `film.weapon_accuracy` dont elle est une colonne : ne pas l élargir.
+	CapFilmWeaponHitZones CapabilityKey = "film.weapon_hit_zones"
+
 	// CapFilmReplayArtifact — le titre produit L'ARTEFACT DE REJEU 2D lui-même
 	// (`data/cache/replays/{slug}/{match}.json`) : trame de positions, kill-feed recalé,
 	// score, roster, calques d'objectif. C'est la SOURCE dont les quatre dérivés du film
@@ -330,6 +365,15 @@ const (
 	// rien d'autre de l'artefact. Ne pas l'élargir.
 	CapFilmSpawnForecast CapabilityKey = "film.spawn_forecast"
 
+	// CapFilmReplay3D — le titre sait fabriquer un REJEU 3D : la carte et les pièces du match se construisent
+	// depuis l installation locale du jeu (réglage « Rejeu 3D », bureau seulement), et la scène 3D se sert.
+	// Elle gouverne la préparation et le service des fichiers 3D, pas le rejeu 2D (`film.replay_artifact`).
+	//
+	// Halo Infinite : supported. Halo 5 : ABSENTE — format de film différent, aucune scène 3D.
+	//
+	// Clé FINE, même doctrine que les `film.*` ci-dessus : ne pas l élargir.
+	CapFilmReplay3D CapabilityKey = "film.replay_3d"
+
 	// CapMapForgeCallouts — le titre sait lire les ZONES NOMMÉES (callouts) d'une carte Forge
 	// dans la variante de la carte (`.mvar` de l'asset UGC), et les range au catalogue GÉNÉRÉ
 	// des zones (`reference/generated/map_callouts.json`, PathResolver.MapCalloutsOverlayPath).
@@ -345,6 +389,12 @@ const (
 	// ⚠ Clé FINE, distincte de `film.replay_artifact` : les zones ne viennent pas du film mais
 	// de la carte, et elles servent aussi l'onglet Tactique. Ne pas l'élargir.
 	CapMapForgeCallouts CapabilityKey = "map.forge_callouts"
+
+	// CapHighlights : les temps forts d'un match (épisodes saillants repérés par le détecteur).
+	// Halo Infinite : supported. Halo 5 : ABSENTE, aucun détecteur branché sur son format.
+	//
+	// Clé FINE : elle gouverne la production des temps forts, rien d'autre. Ne pas l'élargir.
+	CapHighlights CapabilityKey = "highlights"
 )
 
 // CapabilityMap décrit l'état des capabilities produit d'un adapter à un instant T.
@@ -379,7 +429,6 @@ type TitleDataAdapter interface {
 	TitleSlug() string
 	Capabilities() CapabilityMap
 
-	LoadMatchSummaries(ctx context.Context, matchIDs []string) ([]canonical.MatchSummary, error)
 	LoadPlayerStats(ctx context.Context, xuid string, scope canonical.StatsScope) (*canonical.PlayerStats, error)
 	LoadCareerSnapshot(ctx context.Context, xuid string, opts canonical.CareerOptions) (*canonical.CareerSnapshot, error)
 	LoadEncounters(ctx context.Context, xuid string) ([]canonical.EncounterRow, error)
@@ -452,9 +501,6 @@ type TitleAssetURLAdapter interface {
 	// MapImageURL retourne l'URL de l'image d'une map à partir de son nom métier.
 	// Retourne "" si mapName est vide, est un UUID ou n'est pas reconnu.
 	MapImageURL(mapName string) string
-
-	// MedalImageURL retourne l'URL de l'icône d'une médaille à partir de son ID numérique.
-	MedalImageURL(medalID uint64) string
 
 	// CSRRankImageURL retourne l'URL du badge d'un rang CSR (tier + sub-tier).
 	// Cas spécial : pour Onyx, utiliser CSRRankImageURLOnyx (pas de sub-tier).

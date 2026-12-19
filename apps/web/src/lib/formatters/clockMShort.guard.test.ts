@@ -17,7 +17,8 @@
  * un autre format — le motif ci-dessous ne le voit pas, et c'est voulu.
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 /**

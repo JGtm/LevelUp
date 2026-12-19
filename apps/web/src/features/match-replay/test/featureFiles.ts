@@ -20,7 +20,8 @@
  * défaut et sa propre liste d'exemptions nommées. Ce module ne répond qu'à « quels fichiers ».
  */
 /// <reference types="node" />
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { dirname, join, resolve } from 'node:path'
 
 /** La racine de la feature : le parent de `test/`, où que vive l'appelant. */

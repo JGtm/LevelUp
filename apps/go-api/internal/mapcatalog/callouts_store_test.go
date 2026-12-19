@@ -1,6 +1,7 @@
 package mapcatalog
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -27,7 +28,7 @@ func entreeZonesTest(en string) replay.MapCalloutsEntry {
 // CRÉE le catalogue généré (dossier `generated/` compris), à la forme du catalogue versionné.
 func TestAddCalloutsOverlayEntryCreeLeCatalogueGenere(t *testing.T) {
 	overlay := filepath.Join(t.TempDir(), "reference", "generated", "map_callouts.json")
-	if err := AddCalloutsOverlayEntry(overlay, "halo_infinite", "aaa", entreeZonesTest("Cave")); err != nil {
+	if err := AddCalloutsOverlayEntry(context.Background(), overlay, "halo_infinite", "aaa", entreeZonesTest("Cave")); err != nil {
 		t.Fatalf("premier ajout : %v", err)
 	}
 	cat, err := replay.LoadMapCallouts(overlay)
@@ -48,11 +49,11 @@ func TestAddCalloutsOverlayEntryCreeLeCatalogueGenere(t *testing.T) {
 func TestAddCalloutsOverlayEntryEstEnAjoutSeul(t *testing.T) {
 	overlay := filepath.Join(t.TempDir(), "map_callouts.json")
 	for _, id := range []string{"aaa", "bbb"} {
-		if err := AddCalloutsOverlayEntry(overlay, "halo_infinite", id, entreeZonesTest("Cave "+id)); err != nil {
+		if err := AddCalloutsOverlayEntry(context.Background(), overlay, "halo_infinite", id, entreeZonesTest("Cave "+id)); err != nil {
 			t.Fatalf("ajout %s : %v", id, err)
 		}
 	}
-	err := AddCalloutsOverlayEntry(overlay, "halo_infinite", "aaa", entreeZonesTest("AUTRE"))
+	err := AddCalloutsOverlayEntry(context.Background(), overlay, "halo_infinite", "aaa", entreeZonesTest("AUTRE"))
 	if !errors.Is(err, ErrEntryExists) {
 		t.Fatalf("second ajout de la même carte : err = %v, attendu ErrEntryExists", err)
 	}
@@ -72,14 +73,14 @@ func TestAddCalloutsOverlayEntryRefuseUnCatalogueIllisible(t *testing.T) {
 	if err := os.WriteFile(overlay, []byte("{pas du json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := AddCalloutsOverlayEntry(overlay, "halo_infinite", "aaa", entreeZonesTest("Cave")); err == nil {
+	if err := AddCalloutsOverlayEntry(context.Background(), overlay, "halo_infinite", "aaa", entreeZonesTest("Cave")); err == nil {
 		t.Fatal("catalogue généré illisible : erreur attendue")
 	}
 	blob, _ := os.ReadFile(overlay)
 	if string(blob) != "{pas du json" {
 		t.Errorf("catalogue illisible réécrit : %q", blob)
 	}
-	if err := AddCalloutsOverlayEntry(overlay, "halo_infinite", "", entreeZonesTest("Cave")); err == nil {
+	if err := AddCalloutsOverlayEntry(context.Background(), overlay, "halo_infinite", "", entreeZonesTest("Cave")); err == nil {
 		t.Error("map_id vide : erreur attendue")
 	}
 }

@@ -126,6 +126,21 @@ func (r *Relay) Forward(ctx context.Context, n *notifications.Notification) {
 	if !ok {
 		return
 	}
+	r.relay(ctx, kind, string(n.Category))
+}
+
+// Announce relaie une notification qui ne vient pas de la cloche (la fin du rendu d un clip) : même réglage
+// `native_notifications`, même langue, même sink. Best-effort strict comme [Relay.Forward].
+func (r *Relay) Announce(ctx context.Context, kind Kind) {
+	if r == nil {
+		return
+	}
+	r.relay(ctx, kind, string(kind))
+}
+
+// relay remet au sink la notice du type kind si le relais est branché et le réglage actif ; label nomme la
+// notification dans les journaux.
+func (r *Relay) relay(ctx context.Context, kind Kind, label string) {
 	r.mu.RLock()
 	sink, store := r.sink, r.settings
 	r.mu.RUnlock()
@@ -135,13 +150,13 @@ func (r *Relay) Forward(ctx context.Context, n *notifications.Notification) {
 	defer func() {
 		if rec := recover(); rec != nil {
 			slog.ErrorContext(ctx, "notifications.native: panic du relais récupéré",
-				"category", n.Category, "recover", fmt.Sprintf("%v", rec))
+				"category", label, "recover", fmt.Sprintf("%v", rec))
 		}
 	}()
 	cfg, err := store.Load()
 	if err != nil {
 		slog.WarnContext(ctx, "notifications.native: réglages illisibles, notification non relayée",
-			"category", n.Category, "err", err)
+			"category", label, "err", err)
 		return
 	}
 	if !cfg.NativeNotifications {

@@ -57,8 +57,9 @@ func (h *MatchViewHandler) handleGetReplayContext(ctx context.Context, in *match
 // matchViewServiceError traduit une erreur du service de la vue match en refus HTTP : 404
 // `match_not_participant` (ADR 0029), 404 `match_not_found` (absence typée par le service,
 // domain.ErrNotFound — aucun reniflage du texte de l'erreur, une panne dont le message
-// contiendrait « no rows » ne se déguise pas en 404), 499 sur requête abandonnée, sinon 500
-// sous `code` (la cause va au journal, jamais au client).
+// contiendrait « no rows » ne se déguise pas en 404), puis le classement commun des pannes de
+// page (mapServiceError) : 499 sur requête abandonnée, 503 `db_busy` + `Retry-After` sur une
+// base momentanément occupée, sinon 500 sous `code` (la cause va au journal, jamais au client).
 func matchViewServiceError(ctx context.Context, err error, code string) error {
 	var apiErr *domain.APIError
 	if errors.As(err, &apiErr) && apiErr.Code == "match_not_participant" {
@@ -67,8 +68,5 @@ func matchViewServiceError(ctx context.Context, err error, code string) error {
 	if errors.As(err, &apiErr) && apiErr.Code == "not_found" {
 		return humacore.NewError(http.StatusNotFound, "match_not_found", apiErr.Message)
 	}
-	if isClientClosed(ctx) {
-		return mapServiceError(ctx, err, code)
-	}
-	return humacore.NewErrorFrom(ctx, http.StatusInternalServerError, code, err)
+	return mapServiceError(ctx, err, code)
 }

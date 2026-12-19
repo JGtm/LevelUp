@@ -41,11 +41,13 @@ export const MAX_SELECTION = SQUAD_TEAMMATE_COLOR_TOKENS.length
 const UNSELECTED_PLAYER_INK = 'var(--muted-foreground)'
 
 /**
- * Retourne les couleurs hex résolues (palette active) des slots coéquipiers, dans l'ordre
- * des slots du combobox de sélection.
+ * Retourne l'encre CSS (`var(--ac-…)`) des slots coéquipiers, dans l'ordre des slots du combobox de
+ * sélection. Aucune lecture de la palette : le navigateur résout la variable au rendu, donc l'appel est
+ * sûr à n'importe quel moment (y compris avant `applyPalette()`) et la couleur suit un changement de
+ * palette sans re-rendu.
  */
-export function getSquadTeammateColors(maxSlots = 3): string[] {
-  return getSeriesColors(maxSlots, SQUAD_TEAMMATE_COLOR_TOKENS)
+export function getSquadTeammateInks(maxSlots = 3): string[] {
+  return SQUAD_TEAMMATE_COLOR_TOKENS.slice(0, maxSlots).map(tokenCssVar)
 }
 
 /**

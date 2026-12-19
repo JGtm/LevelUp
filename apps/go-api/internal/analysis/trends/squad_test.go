@@ -31,6 +31,31 @@ func TestSquadSamples_SommeEtMembres(t *testing.T) {
 	}
 }
 
+// Un allié inscrit sans avoir joué (jeu planté) : le match garde son échantillon d'escouade, mais
+// l'allié n'y a pas d'entrée, et son FDA se rapporte aux seuls matchs qu'il a joués.
+func TestSquadSamples_AllieSansJeuNonCompteJoue(t *testing.T) {
+	samples := SquadSamples([]domain.AllyParticipant{
+		{MatchID: "m1", XUID: "a", Kills: 10, Deaths: 4, Assists: 2},
+		{MatchID: "m1", XUID: "b", NotPlayed: true},
+		{MatchID: "m2", XUID: "a", Kills: 3, Deaths: 3},
+		{MatchID: "m2", XUID: "b", Kills: 6, Deaths: 2},
+	})
+	m1, ok := samples["m1"]
+	if !ok || m1.TeamKills != 10 {
+		t.Fatalf("m1 = %+v (présent %v), attendu l'échantillon gardé avec 10 frags d'équipe", m1, ok)
+	}
+	if _, has := m1.Members["b"]; has || len(m1.Members) != 1 {
+		t.Errorf("membres de m1 = %+v, attendu a seul (b n'a pas joué)", m1.Members)
+	}
+	ms := []Match{{ID: "m1"}, {ID: "m2"}}
+	AttachSquad(ms, samples)
+	got, ok := memberKDA("b")(ms)
+	// FDA agrégé de b sur son seul match joué : (6 + 0/3 - 2) / 1 = 4 (et non 2 sur deux matchs).
+	if !ok || got != 4 {
+		t.Errorf("FDA de b = %v (ok %v), attendu 4 sur son seul match joué", got, ok)
+	}
+}
+
 func TestAttachSquad(t *testing.T) {
 	ms := []Match{{ID: "m1"}, {ID: "m2"}}
 	AttachSquad(ms, map[string]SquadSample{"m1": {TeamKills: 4}})

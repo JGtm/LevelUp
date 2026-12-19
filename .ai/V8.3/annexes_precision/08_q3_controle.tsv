@@ -1,0 +1,19 @@
+modele	joueurs_test	part_a_3_points_ou_moins	part_a_1_point	ecart_median_points	biais_median_touches	erreur_absolue_mediane_touches
+Fiesta | aujourd hui (une touche par auteur, victime, trame)	1900	36.1 %	12.5 %	4.24	-12.0	12.0
+Fiesta | regle 0.2 (une par message, plombs par trame, marteau 0,8)	1900	64.1 %	27.1 %	2.00	-2.6	5.4
+Fiesta | regle proposee sans coefficient ajuste (bipedes seulement, 1 ou 0)	1900	63.9 %	25.6 %	2.05	-4.0	5.0
+Fiesta | regle proposee, valeurs retenues	1900	76.2 %	33.2 %	1.58	0.5	4.2
+Fiesta | coefficients ajustes sur la moitie ajustement, pooles	1900	75.2 %	32.3 %	1.67	0.7	4.4
+Fiesta | coefficients ajustes sur la moitie ajustement, par famille	1900	75.7 %	32.4 %	1.60	0.2	4.3
+Classique (tous modes hors Fiesta) | aujourd hui (une touche par auteur, victime, trame)	3238	77.3 %	53.8 %	0.87	-1.0	3.0
+Classique (tous modes hors Fiesta) | regle 0.2 (une par message, plombs par trame, marteau 0,8)	3238	85.6 %	61.5 %	0.69	0.0	2.0
+Classique (tous modes hors Fiesta) | regle proposee sans coefficient ajuste (bipedes seulement, 1 ou 0)	3238	88.9 %	68.0 %	0.58	0.0	2.0
+Classique (tous modes hors Fiesta) | regle proposee, valeurs retenues	3238	91.7 %	67.4 %	0.62	0.0	2.0
+Classique (tous modes hors Fiesta) | coefficients ajustes sur la moitie ajustement, pooles	3238	91.8 %	66.2 %	0.63	-0.2	1.8
+Classique (tous modes hors Fiesta) | coefficients ajustes sur la moitie ajustement, par famille	3238	92.2 %	67.0 %	0.62	-0.2	1.8
+Classique, Slayer seul | aujourd hui (une touche par auteur, victime, trame)	1991	77.8 %	54.2 %	0.86	-1.0	3.0
+Classique, Slayer seul | regle 0.2 (une par message, plombs par trame, marteau 0,8)	1991	88.2 %	64.4 %	0.65	0.0	2.0
+Classique, Slayer seul | regle proposee sans coefficient ajuste (bipedes seulement, 1 ou 0)	1991	91.9 %	72.6 %	0.52	0.0	2.0
+Classique, Slayer seul | regle proposee, valeurs retenues	1991	94.1 %	71.6 %	0.57	0.0	2.0
+Classique, Slayer seul | coefficients ajustes sur la moitie ajustement, pooles	1991	94.2 %	70.4 %	0.58	-0.2	1.7
+Classique, Slayer seul | coefficients ajustes sur la moitie ajustement, par famille	1991	94.5 %	71.0 %	0.57	-0.2	1.7

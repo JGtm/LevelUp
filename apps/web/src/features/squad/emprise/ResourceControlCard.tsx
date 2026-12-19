@@ -18,11 +18,7 @@ import type { EmpriseText } from './empriseStrings'
 import { PisteCampsForm, type PisteCampsRow } from './PisteCampsForm'
 import { resourceInk } from './resourceColors'
 
-/**
- * `compact` (vue compacte du tiroir de comparaison de Sessions) : la part entière seule dans chaque
- * segment, le compte au survol ; les textes de la vue viennent de l'appelant (`t`).
- */
-export function ResourceControlCard({ rows, t, compact = false }: { rows: ControlRow[]; t: EmpriseText; compact?: boolean }) {
+export function ResourceControlCard({ rows, t }: { rows: ControlRow[]; t: EmpriseText }) {
   const legend = useMemo(
     () => (
       <ObjectifLegend
@@ -57,7 +53,7 @@ export function ResourceControlCard({ rows, t, compact = false }: { rows: Contro
   return (
     <ObjectifFrame title={t.control.title} info={t.control.info} legend={legend} testId="emprise-control">
       <div className="mt-2" aria-label={t.control.ariaLabel} role="group">
-        <PisteCampsForm rows={pistes} pctFmt={compact ? t.pctIntFmt : t.pctFmt} axisMaxLabel={t.pctIntFmt(100)} pctOnly={compact} />
+        <PisteCampsForm rows={pistes} pctFmt={t.pctFmt} axisMaxLabel={t.pctIntFmt(100)} />
       </div>
     </ObjectifFrame>
   )

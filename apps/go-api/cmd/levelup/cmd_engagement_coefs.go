@@ -33,7 +33,8 @@ func runEngagementCoefs(cfg *config.AppConfig, args []string) error {
 	fs := flag.NewFlagSet("engagement-coefs", flag.ExitOnError)
 	gamertag := fs.String("gamertag", "", "Gamertag du joueur (mutuellement exclusif avec --all)")
 	allPlayers := fs.Bool("all", false, "Applique le recompute a tous les joueurs configures")
-	withScores := fs.Bool("with-scores", false, "Calcule d'abord les engagement_scores depuis highlight_events (heavier, ~secondes par joueur) puis recompute les coefs. Sinon ne touche que les coefs depuis les paces existantes.")
+	withScores := fs.Bool("with-scores", false, "Calcule d'abord les engagement_scores depuis highlight_events (heavier, ~secondes par joueur) "+
+		"puis recompute les coefs. Sinon ne touche que les coefs depuis les paces existantes.")
 	force := fs.Bool("force", false, "Force le recalcul des engagement_scores meme si deja persistes (no-op sans --with-scores)")
 	if err := fs.Parse(args); err != nil {
 		return err

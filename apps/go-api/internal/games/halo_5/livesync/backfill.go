@@ -23,6 +23,7 @@ import (
 	"log/slog"
 
 	"levelup/go-api/internal/config"
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games/canonical"
 	halo5 "levelup/go-api/internal/games/halo_5"
 	"levelup/go-api/internal/persist"
@@ -245,7 +246,7 @@ func BuildBackfillDeps(ctx context.Context, cfg *config.AppConfig, src halo5.Cap
 	}
 
 	return BackfillDeps{
-		CapturePage: capturePageFrom(src),
+		CapturePage: capturePageFrom(src, domain.HistoryLimit{}),
 		Viewer:      canonical.PlayerIdentity{Gamertag: gamertag, XUID: xuid},
 		ResolveXUID: resolveXUID,
 		LoadKnown: func(ctx context.Context) (map[string]bool, error) {
@@ -260,12 +261,12 @@ func BuildBackfillDeps(ctx context.Context, cfg *config.AppConfig, src halo5.Cap
 // capturePageFrom câble la capture page-par-page sur la source live : la source est capturée
 // dans la closure (son type events est non exporté, donc absent des Deps). Réutilise le cœur de
 // capture partagé avec le sync live (halo5.CapturePageAt).
-func capturePageFrom(src halo5.CaptureSource) CapturePageFunc {
+func capturePageFrom(src halo5.CaptureSource, limit domain.HistoryLimit) CapturePageFunc {
 	return func(ctx context.Context, viewer canonical.PlayerIdentity,
 		resolveXUID func(string) string, isKnown func(string) bool,
 		start, pageSize int, seen map[string]struct{}, stats *halo5.CaptureStats,
 	) ([]*persist.MatchBatch, bool, error) {
 		return halo5.CapturePageAt(ctx, src, viewer, resolveXUID, isKnown,
-			halo5.CaptureOptions{}, start, pageSize, seen, stats)
+			halo5.CaptureOptions{HistoryLimit: limit}, start, pageSize, seen, stats)
 	}
 }

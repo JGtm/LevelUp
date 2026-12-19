@@ -14,7 +14,8 @@
  * et l'histoire de la carte — ainsi que les fichiers de test, qui citent des libelles.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve } from 'node:path'
 
 /** Le mot proscrit, accentue ou non, a n'importe quelle casse et au pluriel. */

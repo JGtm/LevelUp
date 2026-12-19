@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs'
 import { instantaneFilm } from '../test/featureFiles'
 import type { ReplayVehicleTrackReady } from '../../../lib/replay/replayNormalize'
 import {
-  VEHICLE_CYCLE_CLUSTER_M,
+  VEHICLE_CYCLE_CLUSTER_WU,
   vehicleCycleLives,
   vehicleCycleOccupantAt,
   vehicleCycleReadingAt,
@@ -61,7 +61,7 @@ describe('vehicleCycleTime — la maille de l appariement', () => {
     const go = readFileSync(instantaneFilm('replay', 'vehicle_cycles.go.txt'), 'utf8')
     const m = /const vehicleCycleClusterM = ([0-9.]+)/.exec(go)
     expect(m, 'la constante du producteur doit rester trouvable').not.toBeNull()
-    expect(Number(m?.[1])).toBe(VEHICLE_CYCLE_CLUSTER_M)
+    expect(Number(m?.[1])).toBe(VEHICLE_CYCLE_CLUSTER_WU)
   })
 
   it('retient les naissances dans le rayon, écarte les autres, et trie par naissance', () => {

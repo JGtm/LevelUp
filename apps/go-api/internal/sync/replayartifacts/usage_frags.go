@@ -16,9 +16,13 @@ import (
 	"strings"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
+
+	"levelup/go-api/internal/domain/title"
 )
 
-// LireFragsDuFilDesMorts lit, pour un lot de matchs, les frags de `match_kill_events_latest`. Rend
+// LireFragsDuFilDesMorts lit, pour un lot de matchs, les frags de `match_kill_events_latest`, triés par
+// instant puis, à égalité, par tueur puis victime : l'ordre ne dépend ni de l'ordre d'insertion ni de
+// l'`id` (qui change à chaque passe d'un match), donc deux lectures rendent la même suite. Rend
 // une entrée par match demandé : un match sans aucune ligne est « non lu » (Read faux), jamais zéro.
 //
 // EXPORTEE pour le backfill, qui doit lire les frags comme le fil de l'eau.
@@ -34,7 +38,7 @@ func LireFragsDuFilDesMorts(ctx context.Context, db *sql.DB, ids []string) (map[
 	rows, err := db.QueryContext(ctx, `SELECT match_id, time_ms, COALESCE(feed_killer_xuid, ''), COALESCE(victim_xuid, '')
 		FROM match_kill_events_latest
 		WHERE match_id IN (?`+strings.Repeat(",?", len(ids)-1)+`)
-		ORDER BY match_id, time_ms`, args...)
+		ORDER BY match_id, time_ms, COALESCE(feed_killer_xuid, ''), COALESCE(victim_xuid, '')`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("resume d'usage: lecture du fil des morts: %w", err)
 	}
@@ -68,19 +72,35 @@ func preparerFragsDuResume(ctx context.Context, d Deps, lus []artefactLu) {
 		return
 	}
 	var frags map[string]replay.ShieldlessKillsInput
-	var lecture error
+	var equipes map[string]map[string]int
+	var rayons map[string]float64
+	var lecture, lectureRayons error
 	ouvert := false
 	d.WithRead(ctx, "fil des morts du résumé d'usage", func(sharedDB *sql.DB) {
 		ouvert = true
-		frags, lecture = LireFragsDuFilDesMorts(ctx, sharedDB, matchIDsDuLot(lus))
+		ids := matchIDsDuLot(lus)
+		if frags, lecture = LireFragsDuFilDesMorts(ctx, sharedDB, ids); lecture != nil {
+			return
+		}
+		if equipes, lecture = LireEquipesDesMatchs(ctx, sharedDB, ids); lecture != nil {
+			return
+		}
+		rayons, lectureRayons = LireRayonsDesMatchs(ctx, sharedDB, title.NewPathResolver(d.RepoRoot).TitleMappingsDir(d.TitleSlug), d.TitleSlug, ids)
 	})
+	if lectureRayons != nil {
+		slog.ErrorContext(ctx, "post-sync: résumé d'usage — portées du radar illisibles, part des frags isolés non mesurée "+
+			"(backfill-usage-summary la rejouera)", "titleSlug", d.TitleSlug, "matchs", len(lus), "err", lectureRayons)
+	}
 	if !ouvert || lecture != nil {
-		slog.ErrorContext(ctx, "post-sync: résumé d'usage — fil des morts illisible, frags sans bouclier non mesurés "+
-			"(backfill-usage-summary les rejouera)",
+		slog.ErrorContext(ctx, "post-sync: résumé d'usage — fil des morts ou équipes illisibles, frags sans bouclier "+
+			"et vengeances non mesurés (backfill-usage-summary les rejouera)",
 			"titleSlug", d.TitleSlug, "matchs", len(lus), "segment_ouvert", ouvert, "err", lecture)
 		return
 	}
 	for i := range lus {
 		lus[i].frags = frags[lus[i].matchID]
+		lus[i].equipes = equipes[lus[i].matchID]
+		lus[i].rayonM = rayons[lus[i].matchID]
+		lus[i].rayonLu = lectureRayons == nil
 	}
 }

@@ -16,6 +16,27 @@ des références dont nous avons appris, pas du code que nous embarquons, sauf l
 - **Den Delimarsky** ([dend](https://github.com/dend)) pour [Grunt](https://github.com/dend/grunt)
   et [OpenSpartan](https://github.com/OpenSpartan) — la documentation communautaire des services
   Halo, et la voie d'import des données OpenSpartan.
+- **Den Delimarsky** ([dend](https://github.com/dend)) pour [OpenSpartan Cartographer](https://github.com/OpenSpartan/cartographer) et [films-ui](https://github.com/OpenSpartan/films-ui) —
+  les principes du fond Relief (terrain teinté selon la hauteur, traits vectoriels, coupe par étage) ; licence MIT, aucun code repris.
+- **Den Delimarsky** ([dend](https://github.com/dend)) pour libfilmshell (OpenSpartan, licence MIT) — le type des objets « point
+  d'apparition de joueur » et leur axe « avant » dans une variante de carte (`m_type`, `m_forward`), que les fonds de carte
+  publient en `spawns` et que le rejeu utilise pour orienter la goutte d'apparition d'une vie (`cmd/mapfond-build`) ; aucun
+  code n'est repris.
+- **Den Delimarsky** ([dend](https://github.com/dend)) pour libfilmshell (OpenSpartan, licence MIT) — les tables des
+  réponses de score, des médailles et des effets de dégât, et les largeurs de charge de certains messages du film, lues
+  par le décodeur de film (`halo-infinite-film-decoder`, depuis la v1.6.1) ; les en-têtes de crédit et les textes de licence se
+  trouvent à côté des tables.
+- **Den Delimarsky** ([dend](https://github.com/dend)) pour libfilmshell (OpenSpartan, licence MIT) — la méthode de
+  lecture du message de parole d'un film et la table de textes qui l'accompagne, que suivent les répliques du rejeu
+  (`cmd/chatter-build`, `static/sounds/halo_infinite/repliques/`). Les textes et les voix eux-mêmes sont lus dans le
+  jeu installé ; aucun code n'est repris.
+- **llampwall** ([llampwall](https://github.com/llampwall)) pour le lecteur de rejeu 3D bâti sur le décodeur de film
+  (`llampwall/installation-08`, tenu comme fork public « Hindsight » pour LevelUp) et les lectures qu'il a apportées : gestes, commandes d'accroupi et de saut, tireur par
+  place de contrôle, visées sans position, arme en main, munitions portées, positions à la cadence pleine du film,
+  projectiles collés, socles d'équipement. Elles ont été réécrites sous les règles du décodeur (en v1.6.1) ; aucune ligne du
+  dépôt de départ n'est copiée.
+- **nuzzles** (l'analyseur Rust `halo_api`) — la méthode de lecture des morceaux d'un film sur plusieurs fils, derrière
+  l'option de fils du décodeur (ajoutée en v1.6.1, génération des rejeux deux à trois fois plus rapide) ; aucun code repris.
 - **Gravemind2401** ([Gravemind2401](https://github.com/Gravemind2401)) pour [Reclaimer](https://github.com/Gravemind2401/Reclaimer) —
   sa lecture des formats de fichiers de cartes Halo est la référence derrière notre décodeur de
   géométrie (`halo-infinite-map-images/himap/` : sections SBSP, filtres de maillage, groupes SDDT).

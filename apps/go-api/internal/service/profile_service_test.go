@@ -8,6 +8,7 @@ import (
 
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/platform/dbprofiles"
 )
 
 func TestProfileService_CreatePlayer_NewFile(t *testing.T) {
@@ -121,5 +122,89 @@ func TestProfileService_CreatePlayer_RefusesXUIDChangeOfExistingProfile(t *testi
 	}
 	if got := xuidOf(); got != "222" {
 		t.Fatalf("admin : xuid %q, attendu 222", got)
+	}
+}
+
+// profileEntry relit la fiche (titre, gamertag) de db_profiles.json telle que le disque la porte.
+func profileEntry(t *testing.T, dbPath, titleSlug, gamertag string) dbprofiles.Entry {
+	t.Helper()
+	f, err := dbprofiles.NewStore(dbPath).Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	e, ok := f.Get(titleSlug, gamertag)
+	if !ok {
+		t.Fatalf("profil %s/%s absent", titleSlug, gamertag)
+	}
+	return e
+}
+
+// La limite d'historique de la demande est rangée dans la MÊME écriture que le profil, sous sa forme
+// canonique (la lecture qui suit la création la trouve déjà).
+func TestProfileService_CreatePlayer_RangeLaLimiteDHistorique(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "db_profiles.json")
+	svc := NewProfileService(dbPath, dir)
+
+	_, _, err := svc.CreatePlayer(domain.CreatePlayerProfileRequest{
+		Gamertag: "Spartan", TitleSlug: "halo_infinite",
+		HistoryLimit: &domain.HistoryLimit{Kind: domain.HistoryLimitSince, Since: " 2026-02-01 "},
+	})
+	if err != nil {
+		t.Fatalf("CreatePlayer: %v", err)
+	}
+	e := profileEntry(t, dbPath, "halo_infinite", "Spartan")
+	if e.HistoryLimit != "since" || e.HistorySince != "2026-02-01" || e.HistoryLastMatches != 0 {
+		t.Errorf("limite rangée = %q/%q/%d, want since/2026-02-01/0", e.HistoryLimit, e.HistorySince, e.HistoryLastMatches)
+	}
+
+	// « tout » reste sans champ, comme le fait SetTitleHistoryLimit.
+	if _, _, err := svc.CreatePlayer(domain.CreatePlayerProfileRequest{
+		Gamertag: "Autre", TitleSlug: "halo_infinite",
+		HistoryLimit: &domain.HistoryLimit{Kind: domain.HistoryLimitAll},
+	}); err != nil {
+		t.Fatalf("CreatePlayer all: %v", err)
+	}
+	if e := profileEntry(t, dbPath, "halo_infinite", "Autre"); e.HistoryLimit != "" || e.HistorySince != "" || e.HistoryLastMatches != 0 {
+		t.Errorf("limite « tout » : champs rangés %+v", e)
+	}
+}
+
+// Sans limite dans la demande, la fiche existante garde la sienne (comportement d'avant le champ).
+func TestProfileService_CreatePlayer_SansLimiteGardeLaFiche(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "db_profiles.json")
+	initial := `{"version":"3.0","profiles":{"halo_infinite":{"Spartan":{"db_path":"d","history_limit":"last","history_last_matches":30}}}}`
+	if err := os.WriteFile(dbPath, []byte(initial), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := NewProfileService(dbPath, dir).CreatePlayer(domain.CreatePlayerProfileRequest{
+		Gamertag: "Spartan", TitleSlug: "halo_infinite",
+	}); err != nil {
+		t.Fatalf("CreatePlayer: %v", err)
+	}
+	if e := profileEntry(t, dbPath, "halo_infinite", "Spartan"); e.HistoryLimit != "last" || e.HistoryLastMatches != 30 {
+		t.Errorf("la limite existante a bougé : %+v", e)
+	}
+}
+
+// Une limite refusée par la validation du PATCH ne crée rien : ni profil, ni fichier.
+func TestProfileService_CreatePlayer_LimiteInvalideNeCreeRien(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "db_profiles.json")
+	svc := NewProfileService(dbPath, dir)
+
+	_, _, err := svc.CreatePlayer(domain.CreatePlayerProfileRequest{
+		Gamertag: "Spartan", TitleSlug: "halo_infinite",
+		HistoryLimit: &domain.HistoryLimit{Kind: domain.HistoryLimitLast, Matches: 0},
+	})
+	if !errors.Is(err, domain.ErrInvalidHistoryLimit) {
+		t.Fatalf("err = %v, want ErrInvalidHistoryLimit", err)
+	}
+	if _, statErr := os.Stat(dbPath); !os.IsNotExist(statErr) {
+		t.Errorf("db_profiles.json écrit malgré le refus (stat err = %v)", statErr)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "data")); !os.IsNotExist(statErr) {
+		t.Errorf("dossier joueur créé malgré le refus (stat err = %v)", statErr)
 	}
 }

@@ -1,0 +1,46 @@
+replay: 10 manquants sur 106 utilises
+   replay.AttachScoreTimeline
+   replay.EntityDamage
+   replay.EquipmentPadDTO
+   replay.GardesDuMode
+   replay.GrappleItem
+   replay.GrenadeItem
+   replay.KillCause
+   replay.ObjectKnockback
+   replay.PlayerAction
+   replay.ScoreTarget
+decfilm: 18 manquants sur 63 utilises
+   decfilm.DeclaredMatchInfo
+   decfilm.DeclaredMode
+   decfilm.DeclaredModeOf
+   decfilm.DotationDeDepart
+   decfilm.ModeAssault
+   decfilm.ModeCTF
+   decfilm.ModeElimination
+   decfilm.ModeExtraction
+   decfilm.ModeFirefight
+   decfilm.ModeInfection
+   decfilm.ModeKOTH
+   decfilm.ModeLandGrab
+   decfilm.ModeOddball
+   decfilm.ModeSlayer
+   decfilm.ModeStockpile
+   decfilm.ModeStrongholds
+   decfilm.ModeTotalControl
+   decfilm.ScanFilmPlayerTable
+types: 0 manquants sur 5 utilises
+   types.
+damagetag: 0 manquants sur 5 utilises
+   damagetag.
+killicon: 0 manquants sur 7 utilises
+   killicon.
+highlightevent: 0 manquants sur 1 utilises
+   highlightevent.
+filmcache: 0 manquants sur 4 utilises
+   filmcache.
+finalise: 0 manquants sur 2 utilises
+   finalise.
+memguard: 0 manquants sur 4 utilises
+   memguard.
+equipenergy: 0 manquants sur 2 utilises
+   equipenergy.

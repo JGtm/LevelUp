@@ -1,43 +1,37 @@
 package main
 
-// cmd_replay.go — sous-commande `levelup replay compress` : convertit en place un parc d'artefacts de
-// rejeu bruts (`{short8}.json`) en artefacts compresses (`{short8}.json.gz`).
+// cmd_replay.go : `levelup replay prune`, le nettoyage du dossier partage des rejeux 2D
+// (reglage `replay_artifacts_dir`). Les rejeux s'y rangent par titre puis par empreinte des
+// couches du decodeur ; une montee du decodeur laisse l'ancien dossier d'empreinte en place.
 //
-// UN GESTE QUE L'UTILISATEUR LANCE LUI-MEME, JAMAIS LE PROGRAMME : la conversion reecrit tout le dossier
-// d'artefacts. Aucun cron, aucune tache de fond, aucun demarrage n'appelle `replaybuild.CompressDir`
-// (garde-rail `archlint/no_auto_replay_compress_test.go`). Elle supporte un serveur actif : la pose d'un
-// `.json.gz` est exclusive et atomique (un `.json.gz` existant, par exemple pose par le serveur pendant la
-// conversion, n'est JAMAIS remplace) et un lecteur ne voit jamais un fichier a moitie ecrit.
-//
-// Chaque artefact est relu et verifie (contenu decompresse identique, octet pour octet) AVANT que le `.json`
-// soit supprime ; la commande est idempotente (un artefact deja compresse n'est pas touche) et chiffre ce
-// qu'elle a fait. Un match aux deux formes se juge sur le contenu : identique, le `.json` est supprime ;
-// different, rien n'est supprime. Un `.json` qui ne se supprime pas est « a relancer » (code de sortie non
-// nul) : la relance termine. Le contenu des artefacts ne change pas d'un octet.
+// GESTE DE L'UTILISATEUR, JAMAIS DU PROGRAMME : simulation par defaut (liste ce qui partirait et la place
+// rendue), suppression seulement avec --apply, jamais l'empreinte courante (garde-rail
+// `archlint/no_auto_replay_prune_test.go`). Un serveur resté sur une ancienne version regenere ses
+// rejeux dans un dossier d'empreinte neuf : ne supprimer que les versions que plus aucun serveur n'utilise.
 //
 // Usage :
 //
-//	levelup replay compress --dry-run            # chiffre le gain, n'ecrit rien
-//	levelup replay compress                      # convertit le parc du titre par defaut
-//	levelup replay compress --title halo_5       # un autre titre
-//	levelup replay compress --dir D:\copie\parc  # un dossier d'artefacts explicite
+//	levelup replay prune                          # simulation : liste les autres empreintes (date, fichiers) et la place rendue
+//	levelup replay prune --apply                  # supprime les empreintes plus anciennes que celle de ce serveur
+//	levelup replay prune --apply --include-newer  # supprime aussi les plus recentes (un autre serveur les utilise peut-etre)
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"levelup/go-api/internal/config"
-	titlePkg "levelup/go-api/internal/domain/title"
-	"levelup/go-api/internal/replaybuild"
+	"levelup/go-api/internal/domain/title"
+	"levelup/go-api/internal/replayshare"
 )
 
-const (
-	subcmdReplayCompress = "compress"
-	usageReplay          = "usage: levelup replay compress [--dry-run] [--title SLUG] [--dir DIR]"
-)
+const subcmdReplayPrune = "prune"
+
+const usageReplay = "usage: levelup replay prune [--apply [--include-newer]]"
 
 // runReplay route `replay <sous-commande>`.
 func runReplay(cfg *config.AppConfig, args []string) error {
@@ -48,68 +42,76 @@ func runReplayTo(cfg *config.AppConfig, args []string, out io.Writer) error {
 	if len(args) == 0 {
 		return errors.New(usageReplay)
 	}
-	switch args[0] {
-	case subcmdReplayCompress:
-		return replayCompress(cfg, args[1:], out)
-	default:
-		return fmt.Errorf("sous-commande replay inconnue: %q (%s)", args[0], subcmdReplayCompress)
+	if args[0] != subcmdReplayPrune {
+		return fmt.Errorf("sous-commande replay inconnue: %q (prune)", args[0])
 	}
+	return replayPrune(context.Background(), cfg.PathResolver(), args[1:], out)
 }
 
-type replayCompressOptions struct {
-	dryRun    bool
-	titleSlug string
-	dir       string
-}
-
-func replayCompress(cfg *config.AppConfig, args []string, out io.Writer) error {
-	var o replayCompressOptions
-	fs := flag.NewFlagSet("replay compress", flag.ContinueOnError)
+func replayPrune(ctx context.Context, pr *title.PathResolver, args []string, out io.Writer) error {
+	var apply, includeNewer bool
+	fs := flag.NewFlagSet("replay prune", flag.ContinueOnError)
 	fs.SetOutput(out)
-	fs.BoolVar(&o.dryRun, "dry-run", false, "lit les artefacts et chiffre le gain en memoire, n'ecrit rien")
-	fs.StringVar(&o.titleSlug, "title", titlePkg.DefaultSlug, "slug du titre")
-	fs.StringVar(&o.dir, "dir", "", "dossier d'artefacts explicite (defaut : celui du titre, par PathResolver)")
+	fs.BoolVar(&apply, "apply", false, "supprime reellement les empreintes listees (defaut : simulation, rien n'est supprime)")
+	fs.BoolVar(&includeNewer, "include-newer", false,
+		"avec --apply, supprime aussi les empreintes ecrites plus recemment que celle de ce serveur (un autre serveur les utilise peut-etre)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	dir := o.dir
-	if dir == "" {
-		dir = cfg.PathResolver().ReplayArtifactsDir(o.titleSlug)
-	}
-	// ARRET DOUX : un Ctrl-C finit l'artefact en cours puis s'arrete ; relancer reprend (les artefacts deja
-	// compresses sont sautes).
-	ctx, stop := contexteDArret()
-	defer stop()
-
+	root := pr.ReplayArtifactsSharedRoot()
 	s := &sortie{w: out}
-	mode := "conversion"
-	if o.dryRun {
-		mode = "simulation (rien n'est ecrit)"
-	}
-	s.printf("replay compress : dossier %s — %s\n", dir, mode)
-	rep, err := replaybuild.CompressDir(ctx, dir, o.dryRun)
-	if err != nil && ctx.Err() == nil {
-		return err
-	}
-	verbe := "convertis"
-	if o.dryRun {
-		verbe = "a convertir"
-	}
-	s.printf("%d %s, %d deja compresses, %d doublons identiques resorbes, %d doublons de contenus differents "+
-		"(rien n'est supprime, a trancher a la main), %d a relancer (.json non supprime), %d en echec — %s -> %s (gain %s)\n",
-		rep.Converted, verbe, rep.AlreadyCompressed, rep.Resolved, rep.Different, rep.ToRetry, rep.Failed,
-		formaterOctets(rep.BytesBefore), formaterOctets(rep.BytesAfter), formaterOctets(rep.BytesBefore-rep.BytesAfter))
-	if cause := causeDArret(ctx); cause != "" {
-		s.printf("passe interrompue (%s) : relancer la meme commande reprend les artefacts restants.\n", cause)
-	}
-	if s.err != nil {
+	if root == "" {
+		s.printf("replay prune : aucun dossier partage (replay_artifacts_dir est vide), rien a nettoyer.\n")
 		return s.err
 	}
-	if rep.Failed > 0 {
-		return fmt.Errorf("%d artefacts en echec (voir le journal) : aucun .json en echec n'a ete supprime", rep.Failed)
+	current := pr.ReplayLayersDir()
+	entries, err := replayshare.Scan(ctx, root, current)
+	if err != nil {
+		return err
 	}
-	if rep.ToRetry > 0 {
-		return fmt.Errorf("%d .json non supprimes (le .json.gz est pose et verifie) : relancer la commande", rep.ToRetry)
+	mode := "simulation (rien n'est supprime ; --apply supprime)"
+	if apply {
+		mode = "suppression"
 	}
-	return nil
+	s.printf("replay prune : dossier %s, empreinte de ce serveur %s — %s\n", root, current, mode)
+	s.printf("empreintes autres que celle de ce serveur, de la plus ancienne a la plus recente :\n")
+	var total, protected int64
+	nProtected := 0
+	for _, e := range entries {
+		note := ""
+		if e.Newer {
+			note = "  PLUS RECENTE que celle de ce serveur : un autre serveur l'utilise peut-etre"
+			if !includeNewer {
+				protected += e.Bytes
+				nProtected++
+			}
+		}
+		total += e.Bytes
+		s.printf("  %s/%s : derniere ecriture %s, %d fichiers, %s%s\n", e.Title, e.Fingerprint,
+			formaterDate(e.Latest), e.Files, formaterOctets(e.Bytes), note)
+	}
+	if len(entries) == 0 {
+		s.printf("aucune autre empreinte.\n")
+		return s.err
+	}
+	if !apply {
+		s.printf("%d dossiers partiraient, %s rendus ; les empreintes plus recentes sont gardees sauf --include-newer.\n",
+			len(entries)-nProtected, formaterOctets(total-protected))
+		return s.err
+	}
+	done, kept, err := replayshare.Remove(ctx, root, current, entries, includeNewer)
+	s.printf("%d dossiers supprimes, %d plus recents gardes (--include-newer les supprime), %s rendus au plus.\n",
+		done, kept, formaterOctets(total-protected))
+	if err != nil {
+		return err
+	}
+	return s.err
+}
+
+// formaterDate ecrit une date de derniere ecriture, "-" quand le dossier est vide.
+func formaterDate(t time.Time) string {
+	if t.IsZero() {
+		return "-"
+	}
+	return t.Local().Format("2006-01-02 15:04")
 }

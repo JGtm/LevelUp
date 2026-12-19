@@ -1,0 +1,127 @@
+# Témoin AVANT, item W.3 (n° 30). Commande, depuis apps/web :
+#   npx vitest run src/features/explorer/ExplorerMatchesTable src/features/explorer/explorerMatchesClientSort --maxWorkers=2 --reporter=verbose
+# 11 fichiers de test, 124 tests passés, 0 échec. Verdicts seuls, durées retirées, triés.
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — badge « En placement » (Perf/ΔPerf/Note, V72-34) > JGtm : LUSR établi + chaîne perf sous le seuil → badge sur Perf/ΔPerf seulement, Note intacte
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — badge « En placement » (Perf/ΔPerf/Note, V72-34) > cas structurel (perf_score nul SANS aucun signal) → "-" inchangé, pas de badge
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — badge « En placement » (Perf/ΔPerf/Note, V72-34) > note présente (hors placement) → valeur affichée normalement, pas de badge
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — badge « En placement » (Perf/ΔPerf/Note, V72-34) > placement de classement SEUL → badge image sur Note + Rang, Perf/ΔPerf intacts ("-")
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — badge « En placement » (Perf/ΔPerf/Note, V72-34) > placement des DEUX phases → texte sur Perf + ΔPerf (2), badge image sur Note + Rang (2)
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Ouvrir sur Halo Waypoint » (I19) > la prop columnVisibility du consommateur garde priorité (masquage explicite)
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Ouvrir sur Halo Waypoint » (I19) > masquée quand la préférence locale showWaypointColumn est désactivée
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Ouvrir sur Halo Waypoint » (I19) > masquée quand le titre courant ne déclare pas la capability waypoint_match_url
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Ouvrir sur Halo Waypoint » (I19) > visible par défaut (capability fail-open + préférence locale ON)
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Rejeu » > aucun en-tête vide ne porte de contrôle de tri en mode triable
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Rejeu » > l'icône de rejeu est centrée : la cellule et l'en-tête de la colonne portent text-center
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Rejeu » > masquée quand le titre courant ne déclare pas la capability replay
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Rejeu » > ne rend RIEN quand has_replay est faux ou absent
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Rejeu » > rend un lien interne vers la page de rejeu quand has_replay est vrai
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Rejeu » > rendue quand le titre déclare `replay` ET que la ligne porte un artefact
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — colonne « Rejeu » > un seul lien par ligne portant un artefact
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — pastille « Prolongation » (colonne Dominance) > dominance ET prolongation coexistent sur la même ligne
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — pastille « Prolongation » (colonne Dominance) > is_overtime : pastille rendue avec le tooltip du dépassement
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — pastille « Prolongation » (colonne Dominance) > sans is_overtime et sans dominance : cellule "-" inchangée
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — repère « rejeu 3D » dans la colonne « Rejeu » > has_replay et has_replay_3d : l’icône porte la pastille 3D, dans la même cellule
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — repère « rejeu 3D » dans la colonne « Rejeu » > has_replay sans has_replay_3d : l’icône 2D seule
+✓ src/features/explorer/ExplorerMatchesTable.columns.test.tsx > ExplorerMatchesTable — repère « rejeu 3D » dans la colonne « Rejeu » > has_replay_3d sans has_replay : rien (la 3D s’ajoute à un rejeu 2D)
+✓ src/features/explorer/ExplorerMatchesTable.context.test.tsx > ExplorerMatchesTable — colonne « Contexte » en symbole > Escouade : un symbole nommé « Escouade », avec le même texte en infobulle, sans pastille de texte
+✓ src/features/explorer/ExplorerMatchesTable.context.test.tsx > ExplorerMatchesTable — colonne « Contexte » en symbole > Solo : un symbole nommé « Solo »
+✓ src/features/explorer/ExplorerMatchesTable.context.test.tsx > ExplorerMatchesTable — colonne « Contexte » en symbole > couleurs par jeton : Escouade au jeton « info », Solo au texte atténué, aucune valeur codée
+✓ src/features/explorer/ExplorerMatchesTable.context.test.tsx > ExplorerMatchesTable — colonne « Contexte » en symbole > garde l’en-tête court « Contexte »
+✓ src/features/explorer/ExplorerMatchesTable.context.test.tsx > ExplorerMatchesTable — colonne « Contexte » en symbole > la pastille « bot » reste à côté du symbole
+✓ src/features/explorer/ExplorerMatchesTable.context.test.tsx > ExplorerMatchesTable — colonne « Contexte » en symbole > le symbole a la même taille pour Solo et Escouade (colonne étroite)
+✓ src/features/explorer/ExplorerMatchesTable.context.test.tsx > ExplorerMatchesTable — colonne « Contexte » en symbole > suit la langue : « Squad » en anglais
+✓ src/features/explorer/ExplorerMatchesTable.context.test.tsx > ExplorerMatchesTable — colonne « Contexte » en symbole > une silhouette pour Solo, trois pour Escouade
+✓ src/features/explorer/ExplorerMatchesTable.filterSpecLabels.test.tsx > ExplorerMatchesTable : libellés du filtre global dans le descripteur > pose les libellés des options du filtre résolu, les clés restent les valeurs du filtre
+✓ src/features/explorer/ExplorerMatchesTable.filterSpecLabels.test.tsx > ExplorerMatchesTable : libellés du filtre global dans le descripteur > sans options résolues, le descripteur ne porte que les clés
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > ExplorerMatchesTable.highlight — déciles & styles > < MIN_DECILE_SAMPLE (10) valeurs → pas de décile, aucun surlignage
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > ExplorerMatchesTable.highlight — déciles & styles > colonne quasi-uniforme (p10 === p90) → aucun surlignage
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > ExplorerMatchesTable.highlight — déciles & styles > deaths est inversé : décile BAS = best (vert), décile HAUT = worst (rouge)
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > ExplorerMatchesTable.highlight — déciles & styles > perf_score sans perf_tier n’est pas comptée dans les déciles
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > ExplorerMatchesTable.highlight — déciles & styles > surligne le décile HAUT (best 600) et le décile BAS (worst 500), teinte douce
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > ExplorerMatchesTable.highlight — déciles & styles > team_mmr : non inversé (haut = meilleur), décile HAUT = best, décile BAS = worst
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > ExplorerMatchesTable.highlight — déciles & styles > valeur nulle → neutre (même avec des déciles valides)
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > decileCellState — bande de décile > inversé : ≤ p10 → best, ≥ p90 → worst
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > decileCellState — bande de décile > non inversé : ≥ p90 → best, ≤ p10 → worst, entre → neutre
+✓ src/features/explorer/ExplorerMatchesTable.highlight.test.ts > decileCellState — bande de décile > seuils nuls, p10 === p90, ou valeur nulle → neutre
+✓ src/features/explorer/ExplorerMatchesTable.mapCell.test.tsx > ExplorerMatchesTable — colonne Carte (vignette en fond de cellule) > image en erreur : la cellule retombe sur le nom seul
+✓ src/features/explorer/ExplorerMatchesTable.mapCell.test.tsx > ExplorerMatchesTable — colonne Carte (vignette en fond de cellule) > la ligne porte map_thumb_url : image décorative sous voile, nom lisible et tronqué comme avant
+✓ src/features/explorer/ExplorerMatchesTable.mapCell.test.tsx > ExplorerMatchesTable — colonne Carte (vignette en fond de cellule) > les icônes des cellules gardent leur propre groupe : aucune ne dépend du groupe de la ligne
+✓ src/features/explorer/ExplorerMatchesTable.mapCell.test.tsx > ExplorerMatchesTable — colonne Carte (vignette en fond de cellule) > sans map_thumb_url : cellule d’avant, sans image ni voile ni positionnement
+✓ src/features/explorer/ExplorerMatchesTable.mapCell.test.tsx > ExplorerMatchesTable — colonne Carte (vignette en fond de cellule) > seule la colonne Carte porte une vignette, et le tri par carte reste alphabétique
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > ExplorerMatchesTable — colonne « Placement » > est masquée quand aucune ligne n’a de place (titre sans tableaux finaux, tableau d’un autre écran)
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > ExplorerMatchesTable — colonne « Placement » > la prop columnVisibility du consommateur garde priorité
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > ExplorerMatchesTable — colonne « Placement » > ne trie pas sans `sortable` : en-tête passif
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > ExplorerMatchesTable — colonne « Placement » > rend la place et le titre de chaque ligne
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > ExplorerMatchesTable — colonne « Placement » > s’appelle « Placement » et suit « Résultat »
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > ExplorerMatchesTable — colonne « Placement » > trie numériquement : 10e place après 2e, pas avant
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > ExplorerMatchesTable — colonne « Placement » > trie sur la place : première place d’abord au 1er clic, lignes sans place toujours en bas
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > ExplorerMatchesTable — colonne « Placement » > un tableau en pagination serveur ne propose pas ce tri : la place ne vaut que pour la page servie
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > PlaceCell — place au tableau des scores et titre de fin de match > la place est en chiffres à chasse fixe, alignée à droite, pour que les lignes s’alignent
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > PlaceCell — place au tableau des scores et titre de fin de match > largeur fixe : la cellule a la même grille avec ou sans badge, et pour une place à deux chiffres
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > PlaceCell — place au tableau des scores et titre de fin de match > pose le badge LVP aux jetons du tableau des scores
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > PlaceCell — place au tableau des scores et titre de fin de match > pose le badge MVP aux jetons du tableau des scores
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > PlaceCell — place au tableau des scores et titre de fin de match > sans titre : pas de badge, mais la case qui lui est réservée reste là
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > PlaceCell — place au tableau des scores et titre de fin de match > suit la langue du shell pour le texte du badge
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > PlaceCell — place au tableau des scores et titre de fin de match > écrit la place et la taille du lobby : « 3/8 »
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > PlaceCell — place au tableau des scores et titre de fin de match > écrit la seule place quand la taille du lobby manque
+✓ src/features/explorer/ExplorerMatchesTable.place.test.tsx > PlaceCell — place au tableau des scores et titre de fin de match > écrit un tiret sans place
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > PlacementPendingCell > dernier match de placement (done === total) → badge unranked_9 (clamp) + tooltip "0" (pas négatif)
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > PlacementPendingCell > variant="perf" : lit perf_placement_* (cas JGtm 8/10 → 2 matchs restants)
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > PlacementPendingCell > variant="perf" ne lit PAS placement_* (signaux étanches)
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > PlacementPendingCell > variant="rating" (défaut) : badge image unranked_N (N=done*10/total) + alt "En placement" FR + tooltip restants
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > PlacementPendingCell > variant="rating" : mapping proportionnel sur seuil CSR=5 (done=3/5 → unranked_6, comme les cards Accueil)
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > PlacementPendingCell > variant="rating" EN : alt "In placement" (cohérent avec common.home.rank_placement)
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > hasPerfPlacementSignal > IGNORE le signal de classement : cas JGtm (LUSR établi, chaîne perf jeune)
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > hasPerfPlacementSignal > false si absents (chaîne perf calibrée ou retard de sync → "-" honnête)
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > hasPerfPlacementSignal > false si un seul des deux est renseigné
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > hasPerfPlacementSignal > true si perf_placement_done ET perf_placement_total sont renseignés
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > hasPlacementSignal > IGNORE le signal perf : un placement de chaîne perf ne classe pas la Note en placement
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > hasPlacementSignal > false si les deux sont absents (cas structurel, ex. Firefight)
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > hasPlacementSignal > false si un seul des deux est renseigné (donnée incohérente, ne pas fabriquer un état)
+✓ src/features/explorer/ExplorerMatchesTable.placement.test.tsx > hasPlacementSignal > true si placement_done ET placement_total sont renseignés
+✓ src/features/explorer/ExplorerMatchesTable.rankAndScore.test.tsx > Colonne Rang — badge image avec repli texte > placement en cours : le badge unranked_N (JGtm) prime sur le badge de palier
+✓ src/features/explorer/ExplorerMatchesTable.rankAndScore.test.tsx > Colonne Rang — badge image avec repli texte > rend le badge servi par le backend, avec le palier comme alternative textuelle
+✓ src/features/explorer/ExplorerMatchesTable.rankAndScore.test.tsx > Colonne Rang — badge image avec repli texte > sans URL de badge (titre sans image), garde le texte localisé du palier
+✓ src/features/explorer/ExplorerMatchesTable.rankAndScore.test.tsx > Colonne Score personnel > affiche le score personnel, distinct du score d’équipe
+✓ src/features/explorer/ExplorerMatchesTable.rankAndScore.test.tsx > Colonne Score personnel > en-tête FR + libellé complet exposé à l’assistance vocale
+✓ src/features/explorer/ExplorerMatchesTable.rankAndScore.test.tsx > Colonne Score personnel > parité EN : le libellé anglais est servi et rendu en entier
+✓ src/features/explorer/ExplorerMatchesTable.rankAndScore.test.tsx > Colonne Score personnel > score absent → « - » (jamais un 0 trompeur)
+✓ src/features/explorer/ExplorerMatchesTable.rankAndScore.test.tsx > Colonne Score personnel > trie sur la valeur numérique
+✓ src/features/explorer/ExplorerMatchesTable.server.test.tsx > ExplorerMatchesTable : liste tenue par le serveur > la pagination dit la page du serveur et relaie « Suivant » et « Précédent »
+✓ src/features/explorer/ExplorerMatchesTable.server.test.tsx > ExplorerMatchesTable : liste tenue par le serveur > le tri affiché est celui du serveur
+✓ src/features/explorer/ExplorerMatchesTable.server.test.tsx > ExplorerMatchesTable : liste tenue par le serveur > première page : « Précédent » est inactif ; dernière page : « Suivant » l’est
+✓ src/features/explorer/ExplorerMatchesTable.server.test.tsx > ExplorerMatchesTable : liste tenue par le serveur > rend la page reçue dans l’ordre reçu, sans la trier ni la découper
+✓ src/features/explorer/ExplorerMatchesTable.server.test.tsx > ExplorerMatchesTable : liste tenue par le serveur > replayLink : l’icône « Rejeu » ouvre le rejeu à l’instant de la ligne, sous le nom demandé
+✓ src/features/explorer/ExplorerMatchesTable.server.test.tsx > ExplorerMatchesTable : liste tenue par le serveur > sans replayLink, l’icône garde son nom et son lien d’origine (pas d’instant)
+✓ src/features/explorer/ExplorerMatchesTable.server.test.tsx > ExplorerMatchesTable : liste tenue par le serveur > un clic sur un en-tête triable relaie le tri demandé au serveur
+✓ src/features/explorer/ExplorerMatchesTable.server.test.tsx > ExplorerMatchesTable : liste tenue par le serveur > une colonne que le serveur ne trie pas (Rang) a un en-tête passif
+✓ src/features/explorer/ExplorerMatchesTable.server.test.tsx > ExplorerMatchesTable : liste tenue par le serveur > une seule page : aucune pagination
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — alignement par colonne (DEC-ALIGN) > cellules : numériques à droite, texte à gauche
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — alignement par colonne (DEC-ALIGN) > en-têtes : numériques à droite, texte à gauche (jamais centré)
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — pagination (defaultPageSize) > compact mode (defaultPageSize=10) affiche 10 lignes/page, sans expander
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — pagination (defaultPageSize) > compact mode avec ≤ defaultPageSize lignes : pas d'expander
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — pagination (defaultPageSize) > legacy mode (defaultPageSize undefined) affiche 15 lignes sans expander
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — pagination (defaultPageSize) > pagination : "Suivant" affiche les lignes restantes (page 2)
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — pagination (defaultPageSize) > sans extraColumns → aucune colonne « Δ rang » (réservée à la vue session)
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — surlignage MVP/LVP par décile (DEC-DECILE) > colonne quasi-uniforme (Morts toutes égales, p10 === p90) → aucune cellule surlignée
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — surlignage MVP/LVP par décile (DEC-DECILE) > petit scope (< 10 matchs) → aucune cellule surlignée (décile non calculable)
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — surlignage MVP/LVP par décile (DEC-DECILE) > surlignage indépendant du tri : le décile HAUT des Frags reste surligné après tri
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — surlignage MVP/LVP par décile (DEC-DECILE) > surligne le décile HAUT (600) et le décile BAS (500) des Frags sur tout le scope
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — surlignage MVP/LVP par décile (DEC-DECILE) > surligne le décile MMR équipe (non inversé) ; la colonne Score n’est plus surlignée (DP-1 V6)
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — tri CLIENT par en-têtes (mode Matchs) > avec `sortable` → Date triée descendante par défaut (aria-sort + ▼) ; colonnes non actives = aria-sort none
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — tri CLIENT par en-têtes (mode Matchs) > bascule la direction sur la colonne active (▼ desc → ▲ asc + aria-sort)
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — tri CLIENT par en-têtes (mode Matchs) > colonne dérivée (Résultat) trie sur outcome_code BRUT, pas le libellé traduit
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — tri CLIENT par en-têtes (mode Matchs) > colonne numérique (Frags) trie NUMÉRIQUEMENT, asc/desc (pas lexicographique)
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — tri CLIENT par en-têtes (mode Matchs) > colonne texte (Carte) trie ALPHABÉTIQUEMENT, ascendant au 1er clic
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — tri CLIENT par en-têtes (mode Matchs) > sans `sortable` → en-têtes statiques (aucun bouton de tri, pas d’aria-sort)
+✓ src/features/explorer/ExplorerMatchesTable.test.tsx > ExplorerMatchesTable — tri CLIENT par en-têtes (mode Matchs) > valeurs nulles rangées EN BAS dans les deux sens (Frags null)
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > NUMERIC_SORT > range les valeurs undefined en bas (dans les deux sens) via basic
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > SORT_ARIA_LABEL_KEYS > la colonne d’ouverture (non triable) n’a pas de libellé de tri
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > SORT_ARIA_LABEL_KEYS > mappe les colonnes de données vers un libellé texte-plein
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > dateTimeSortingFn > date invalide → rangée après une date valide
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > dateTimeSortingFn > ordonne sur le timestamp brut (le plus récent en dernier en ascendant)
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > dateTimeSortingFn > timestamps égaux → 0
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > localeTextSortingFn > insensible à la casse (sensitivity base)
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > localeTextSortingFn > numérique naturel (Map2 < Map10)
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > localeTextSortingFn > tri alphabétique (Alpha < Zeta)
+✓ src/features/explorer/explorerMatchesClientSort.test.ts > localeTextSortingFn > valeur absente coalescée en chaîne vide (pas de crash)

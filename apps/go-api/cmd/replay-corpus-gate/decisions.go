@@ -37,6 +37,9 @@ type Decision struct {
 	Date string `toml:"date"`
 	// Raison : ce qui a été accepté, et pourquoi.
 	Raison string `toml:"raison"`
+	// Valeur : la valeur mesurée que la décision accepte (la valeur d'après du constat ou du filet, telle que le rapport
+	// l'écrit). Vide : toute valeur. Renseignée, la décision ne couvre pas un autre écart de la même grandeur.
+	Valeur string `toml:"valeur"`
 }
 
 // suffixeMotif : une mesure qui finit par ce suffixe désigne toutes les feuilles du document sous ce
@@ -82,6 +85,9 @@ func (d Decision) couvreLaFeuille(metrique string) bool {
 	return d.Mesure == metrique
 }
 
+// valeurAcceptee dit si la valeur d'après `v` est celle que la décision borne (toute valeur si elle n'en borne aucune).
+func (d Decision) valeurAcceptee(v string) bool { return d.Valeur == "" || d.Valeur == v }
+
 // motif est le détail ajouté au constat accepté.
 func (d Decision) motif() string {
 	return fmt.Sprintf("accepte (decision du %s, decodeur %s) : %s", d.Date, d.Decodeur, d.Raison)
@@ -99,7 +105,7 @@ func appliquerLesDecisions(c *replayverite.Comparaison, id string, ds []Decision
 	}
 	for i, d := range ds {
 		if d.concerne(id) {
-			vues[i] += c.Accepter(d.Mesure, d.motif())
+			vues[i] += c.AccepterSiValeur(d.Mesure, d.Valeur, d.motif())
 		}
 	}
 }
@@ -115,7 +121,7 @@ func accepterLesFilets(l *ligneRapport, ds []Decision, vues decisionsAppliquees)
 	for _, f := range l.Filets {
 		accepte := f.Metrique == metriqueNombreDeReplis && hausseDesReplisAcceptes(l, f)
 		for i, d := range ds {
-			if d.concerne(l.Temoin.ID) && d.couvreLaFeuille(f.Metrique) {
+			if d.concerne(l.Temoin.ID) && d.couvreLaFeuille(f.Metrique) && d.valeurAcceptee(f.Nouveau) {
 				vues[i]++
 				accepte = true
 			}

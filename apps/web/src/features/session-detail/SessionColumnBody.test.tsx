@@ -9,7 +9,7 @@
  *      de la maquette, sans mention de couverture.
  *   2. Les cartes A à L dans l'ordre de la maquette, chacune se retirant seule sans donnée ; un
  *      sous-groupe sans carte n'a pas d'intertitre ; sans aucune carte, « Frags et usages » disparaît.
- *   3. Halo 5 (sans film) : A, B, B' et G seulement, aucun intertitre de ressources.
+ *   3. Halo 5 (sans film) : A, B et G seulement, aucun intertitre de ressources.
  *   4. IDENTITÉ compact / non compact des titres de groupe (le tiroir monte le MÊME composant).
  *   5. L'anglais.
  */
@@ -56,6 +56,7 @@ const CARD_IDS: [string, string][] = [
   ['objective_balance', '[data-testid="objective-balance"]'],
   ['objective_empty', '[data-testid="session-objective-empty"]'],
   ['objective_sheet', '[data-testid="objective-solo-sheet"]'],
+  ['objective_kills', '[data-testid="objective-kills"]'],
   ['equipment', '[data-testid="usages-equipment"]'],
 ]
 
@@ -113,6 +114,7 @@ describe('SessionColumnBody — titres de groupe et intertitres', () => {
       'lives',
       'objective_balance',
       'objective_sheet',
+      'objective_kills',
     ])
     expect(screen.queryByText('Équipement')).not.toBeInTheDocument()
   })
@@ -170,15 +172,15 @@ describe('SessionColumnBody — chaque carte se retire seule', () => {
     expect(titresRendus()).toEqual(['Bilan', 'Match par match', 'Détail des matchs'])
   })
 
-  it('Halo 5 (sans film) : A, B, B’ et G seulement, sans intertitre de ressources', () => {
+  it('Halo 5 (sans film) : A, B et G seulement, sans intertitre de ressources', () => {
     const base = session2209()
     const { container } = monter({
-      entry: { ...base.entry, weapon_accuracy: [{ weapon_name: 'BR', shots_fired: 10, shots_hit: 5, accuracy: 50 }] } as unknown as SessionCompareEntry,
+      entry: base.entry,
       matches: base.matches,
       emprise: soloEmpriseSansFilm(),
     })
     expect(cartes(container)).toEqual(['frag_donut', 'tools', 'production'])
-    expect(screen.getByText('Précision par arme')).toBeInTheDocument()
+    expect(screen.queryByText('Précision par arme')).not.toBeInTheDocument()
     expect(intertitres(container)).toEqual(['Rendement des ressources'])
   })
 })
@@ -192,27 +194,39 @@ describe('SessionColumnBody — le tiroir monte les mêmes groupes', () => {
     expect(titresRendus()).toEqual(titresPlein)
   })
 
-  it('compact : chaque carte est en vue compacte (A : le même anneau, sans gamertag)', () => {
+  it('compact : la bande d’indicateurs garde le libellé de la pleine page', () => {
+    monter(session2209(), true)
+    expect(screen.getByText('Rendement / Résistance')).toBeInTheDocument()
+    expect(screen.queryByText('Rend. / Résist.')).not.toBeInTheDocument()
+  })
+
+  it('compact : les cartes de « Frags et usages » écrivent les mêmes valeurs que la pleine page', () => {
+    const plein = monter(session2209())
+    const textes = (id: string) => screen.getByTestId(id).textContent
+    const attendus = ['emprise-control', 'emprise-production', 'usages-mine', 'usages-lives'].map((id) => [id, textes(id)])
+    plein.unmount()
+    monter(session2209(), true)
+    for (const [id, texte] of attendus) expect(textes(id as string), id as string).toBe(texte)
+  })
+
+  it('compact : mêmes valeurs, aides et légendes que la pleine page (A : le même anneau, sans gamertag)', () => {
     monter(session2209(), true)
     const donut = screen.getByTestId('session-frag-donut')
     expect(donut.querySelector('[data-testid="frag-sunburst"]')).not.toBeNull()
     expect(donut.textContent).toContain('65')
     expect(donut.textContent).not.toContain('JGtm')
-    // Le jeu de textes de la vue compacte : légende de la grille réduite (maquette `makeGrid`, `cp`).
-    expect(screen.getByText('Plus de 50 %')).toBeInTheDocument()
-    expect(screen.queryByText('Plus que l’adversaire')).not.toBeInTheDocument()
+    // La légende de la grille est celle de la pleine page.
+    expect(screen.getByText('Plus que l’adversaire')).toBeInTheDocument()
+    expect(screen.queryByText('Plus de 50 %')).not.toBeInTheDocument()
   })
 
-  it('compact, 07/09 : le rapport de force par rôle (Bases, prendre : 46 % / 54 %, MESURES §3)', () => {
-    monter(session0709(), true)
-    const row = screen.getByTestId('objective-balance-row-zones_strongholds-take')
-    expect([...row.querySelectorAll('[data-fit-label]')].map((l) => l.textContent)).toEqual(['46 %', '54 %'])
-  })
-
-  it('pleine page, 07/09 : les actions, pas la barre par rôle', () => {
-    monter(session0709())
-    expect(screen.queryByTestId('objective-balance-row-zones_strongholds-take')).not.toBeInTheDocument()
-    expect(screen.getByTestId('objective-balance')).toBeInTheDocument()
+  it('07/09, pleine page et compact : les actions, jamais une barre par rôle', () => {
+    for (const compact of [false, true]) {
+      const { unmount } = monter(session0709(), compact)
+      expect(screen.queryByTestId('objective-balance-row-zones_strongholds-take')).not.toBeInTheDocument()
+      expect(screen.getByTestId('objective-balance')).toBeInTheDocument()
+      unmount()
+    }
   })
 })
 

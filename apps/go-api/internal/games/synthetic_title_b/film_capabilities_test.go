@@ -41,10 +41,14 @@ var filmAttendu = map[games.CapabilityKey]games.CapabilityStatus{
 	games.CapFilmWeaponTiers:    games.CapNotExposed,
 	games.CapFilmVehicleUsage:   games.CapNotExposed,
 	games.CapFilmLeadShare:      games.CapNotExposed,
+	games.CapFilmRoleTimeline:   games.CapNotExposed,
+	games.CapFilmWeaponAccuracy: games.CapNotExposed,
+	games.CapFilmWeaponHitZones: games.CapNotExposed,
 	games.CapFilmKillSource:     games.CapNotExposed,
 	games.CapFilmWeaponShots:    games.CapNotExposed,
 	games.CapFilmKillPositions:  games.CapNotExposed,
 	games.CapFilmSpawnForecast:  games.CapNotExposed,
+	games.CapFilmReplay3D:       games.CapNotExposed,
 }
 
 // capabilitiesDeLaFixture charge le capabilities.toml LIVRE du titre synthetique.

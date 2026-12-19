@@ -207,6 +207,14 @@ re-decodes the whole park (about 1 600 films, resumable by `decoder_rev`). The p
 match: if the teammate rows of a match fail validation, nothing of that match is published for
 the pass (`match_lives` and `match_death_context` included).
 
+**Life placement recomputed (`placement-2026-11-24`).** The range of the radar (18 m, 24 m) used to be handed to the
+decoder in real meters although it compares game units: `beyond_ms` (time beyond the radar) was under-estimated by a
+radius three times too wide. `killcollector.PlacementRev` moved to `placement-2026-11-24`, so `backfill-killsource`
+selects every match whose placement carries an older revision (about 1 450 matches on the developer's copy). It needs the
+film in the local cache: a match without a cached film keeps its previous value and is counted apart.
+Nothing runs by itself: neither the post-sync backlog nor the server start read this revision. `radar_m` is
+unchanged (real meters); the old rows are told apart by their `decoder_rev`, no reader filters on it.
+
 **`--workers` (default 3) — N films decoded in parallel, only ONE touching the database.** The
 cost breakdown (lot 5.24.1) measures **93 to 99 % of a film's time as CPU outside the
 database**: that is the only reason parallelism helps here. Writes and both per-match reads go
@@ -266,6 +274,17 @@ go run ./cmd/levelup backfill-replay [--dry-run] [--force] [--limit N] [--only-e
 
 # 2. Equipment and pad usage -> match_usage_players + match_usage_films.
 go run ./cmd/levelup backfill-usage-summary [--dry-run] [--force] [--match ID] [--limit N] [--title S]
+#    On a COPY of the shared DB (refused when it is the live one): add `--base <COPY> --artifacts-dir <DIR> [--months N]`;
+#    the copy is migrated, the artifacts of DIR are read-only, nothing else is written.
+#    The LevelUp measures of this table (shield breaks and recharges, revenge, shield at the
+#    start of a lost duel, share of isolated kills) carry a revision (`UsageLevelUpRev`): changing it makes
+#    this pass re-project every match, still without decoding a film.
+
+# 2 bis. Validity guard (D-14) of the new Ascension profile measures. READ-ONLY, on a COPY of the shared DB
+#    (refused when it is the live one): for each guarded measure, split-half correlation between players
+#    and constant sign of the win-minus-loss gap; prints the figures and the verdict line to record in
+#    `playerdims/validity.go`. A guarded measure with no recorded verdict is never served.
+go run ./cmd/levelup ascension-validity --base <shared DB COPY> [--title S] [--months 12] [--measures K[,K]] [--players XUID[,XUID]] [--batch N]
 
 # 3. Assault statistics -> match_bomb_stats (append-only) + dated facts in
 #    match_objective_events. Dry run FIRST: it prints per-match counters and writes nothing.
@@ -279,6 +298,26 @@ go run ./cmd/levelup backfill-bomb-stats [--force] [--match ID] [--limit N] [--t
 #    rows already written carry the previous window and resume would never revisit them.
 go run ./cmd/levelup backfill-flag-grabs-net --dry-run
 go run ./cmd/levelup backfill-flag-grabs-net [--force] [--match ID] [--limit N] [--title S]
+
+# 4 ter. Per-weapon ACCURACY (shots, hits, approximate share, HEADSHOT HITS) -> match_weapon_accuracy
+#    (append-only, read through match_weapon_accuracy_latest). Same motif as (4): it reads the
+#    artifacts AS THEY ARE (schema 130 onwards carries shotStats[].weapons[]), no decoding, NO
+#    RE-COOK. An older artifact is counted "no per-weapon breakdown", never written as zero.
+#    Gated on the film.weapon_accuracy capability; the hits per body zone (zone_* columns, head included) are
+#    written only when the title also has film.weapon_hit_zones, otherwise they stay NULL ("unknown", never 0).
+#    Zones come from the per-weapon breakdown (schema 156 onwards): an artifact of an older schema writes
+#    nothing when its match already has rows (counted "old schema"; they already read as "zones unknown"), and
+#    is written WITHOUT zones when the match has none yet (so a match without a film keeps its per-weapon
+#    breakdown); a regenerated replay writes its zones through the generation chain. The old head_hits column has no writer and no reader.
+#    Resume is by PROJECTION REVISION: every row carries the revision that wrote it (projection_rev), a match
+#    whose latest pass already carries the current revision is skipped, and a full pass stores the revision
+#    in the shared sync_meta (key weapon_accuracy_revision). The same catch-up runs by itself when the server
+#    starts and the stored revision differs from the binary's (background task, off in demo mode, waits for a
+#    running game): the command is for a server that is stopped, or to force a pass.
+#    --force rewrites the matches already at the current revision too (after a regeneration of the replay
+#    fleet, or to redo the zones).
+go run ./cmd/levelup backfill-weapon-accuracy --dry-run
+go run ./cmd/levelup backfill-weapon-accuracy [--force] [--match ID] [--limit N] [--title S]
 
 # 4 bis. Weapon TIERS of pad pickups -> match_pad_pickups_by_tier (append-only). Same motif
 #    as (4): it reads the artifacts AS THEY ARE, no decoding, NO RE-COOK. The tier comes
@@ -316,6 +355,65 @@ go run ./cmd/levelup backfill-vehicle-takes [--force] [--match ID[,ID...]] [--li
 go run ./cmd/levelup backfill-lead-share --dry-run [--limit N]
 go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit N] [--title S]
 
+# 4 ter bis b. MVP AND LVP OVER TIME -> match_role_timeline (append-only). For every 30 s slice of
+#    the played time, the end-of-match badge rule (`analysis.ComputeMVPLVP`, unchanged) applied to the
+#    totals since kickoff; the last slice reads the final scoreboard and equals the badge. Reads the
+#    stored artifacts AS THEY ARE (no decoding) and the final scoreboard in the shared database, one
+#    artifact at a time, one transaction per match. A match without artifact gets no row; a refused
+#    measure is written as "not measured" with its reason. RESUME KEYS ON THE CALCULATION REVISION
+#    (`calc_rev` = `roletimeline.Rev`): a pass of another revision, or no pass, is (re)projected;
+#    --force rewrites the rest. --dry-run opens the database READ-ONLY (no migration; coexists with a
+#    running server): one line per match, including whether the last slice matches the badge, then a
+#    tally by reason. Without --dry-run: SERVER STOPPED. --db and --replays-dir point at a copy.
+go run ./cmd/levelup backfill-role-timeline --dry-run [--limit N] [--match ID[,ID...]]
+go run ./cmd/levelup backfill-role-timeline [--force] [--match ID[,ID...]] [--limit N] [--title S] [--db PATH] [--replays-dir DIR]
+
+# 4 ter ter. MATCH KICKOFF (ADR 0050): recomputes, for every match of the shared database, the
+#    kickoff (`real_start_time`), its source (`real_start_source`: `film` when the replay artifact
+#    publishes `t0FilmMs`, otherwise `api`, the estimate from the arrivals of the players present at
+#    the start, refused when negative or beyond 120 s; empty = unknown) and the time played of every
+#    player (`match_participants.time_played_seconds`, same formula, computed on that kickoff; a
+#    player whose arrival is unknown keeps the API value). It is the SAME function as the startup
+#    catch-up, which runs when the revision stored in the shared `sync_meta` (`kickoff_revision`)
+#    differs from the binary's. NO decoding: the replay kickoff is read from the stored artifacts as
+#    they are. Batches of --lot matches, one short writer burst each; a second run writes nothing.
+#    --dry-run opens the database READ-ONLY (no migration; coexists with a running server) and prints
+#    the gaps: matches per source, matches whose kickoff value or source changes, players whose time
+#    played changes and the distribution of the gap. An unreadable replay does not fail the run: it is
+#    counted (kept film / resolved without the replay) and treated as absent. Without --dry-run: SERVER STOPPED, migrations
+#    played, then the revision is stored after a complete run without failure. --db and
+#    --replays-dir point at a copy of the database and another artifact folder.
+go run ./cmd/levelup backfill-kickoff --dry-run [--db PATH] [--replays-dir DIR] [--title S]
+go run ./cmd/levelup backfill-kickoff [--lot N] [--db PATH] [--replays-dir DIR] [--title S]
+
+# 4 ter-ter. Highlights calibration: pours the moments players dismissed (deleting a clip stores a "none"
+#    vote, ADR 0052 D-10) into the detector's ground truth (`internal/service/highlights/testdata/
+#    verite_terrain.json`, key `negatifs`) as ANONYMISED negatives: "a moment the detector must not propose".
+#    The ground truth is versioned and public, so it holds only anonymous keys (`M31` match, `J02` player).
+#    The table key -> real match / real player lives OUTSIDE the repository, in
+#    data/titles/<slug>/highlights_calibration/correspondance.json (`PathResolver.HighlightsCalibrationTablePath`;
+#    back it up: without it the keys already poured cannot be read back). The command never prints a real
+#    identifier. Reads the dismissals through the `_latest` view with `OpenReadForQuery` (coexists with a running
+#    server). The window (replay axis) is put on the match clock with the replay artifact of the match; with no
+#    artifact the dismissal is left for a later run, a dismissal stored without a window is poured without one
+#    (not judgeable). Idempotent: a dismissal already poured is not duplicated. It also takes over the keys of the
+#    tests' `testdata/ids.local.json` so new keys never collide. --dry-run prints the count and writes nothing
+#    (neither the table nor the ground truth). `TestVeriteTerrain` reads the negatives: a moment the detector
+#    proposes on a dismissed window is an error.
+go run ./cmd/levelup calibrate-highlights --dry-run [--db PATH] [--replays-dir DIR] [--title S]
+go run ./cmd/levelup calibrate-highlights [--truth FILE] [--table FILE] [--ids-locaux FILE] [--db PATH] [--replays-dir DIR] [--title S]
+
+# 4 ter-bis. Truncated durations: matches whose registry duration is shorter than the game (last
+#    highlight event more than 60 s after the duration, OR stored replay longer than the duration by
+#    more than 30 s). --liste prints that measured list WITHOUT any API call. Otherwise the matches
+#    are re-read from the Halo API (tokens of --gamertag, token store, no re-capture) and their
+#    duration, end time and players' time played are rewritten by the single kickoff persister; a match
+#    whose re-read duration is still shorter than the game is refused and left untouched. A second run
+#    writes nothing. --dry-run re-reads and resolves without writing (read-only database). Without it:
+#    SERVER STOPPED. The matches written are followed by the line to replay their lead share.
+go run ./cmd/levelup backfill-durations --liste [--db PATH] [--replays-dir DIR] [--title S]
+go run ./cmd/levelup backfill-durations --gamertag X [--dry-run] [--match ID,ID] [--rps N] [--db PATH] [--replays-dir DIR]
+
 # 4 quater. Named zones (callouts) of the Forge maps played that have none -> the GENERATED
 #    catalogue reference/generated/map_callouts.json (git-ignored; the committed
 #    map_callouts.json is never written). Each map's variant (.mvar) is read from the cache
@@ -328,12 +426,16 @@ go run ./cmd/levelup backfill-lead-share [--force] [--match ID[,ID...]] [--limit
 go run ./cmd/levelup backfill-map-callouts --dry-run
 go run ./cmd/levelup backfill-map-callouts [--hors-ligne] [--carte ID[,ID...]] [--rps N] [--cache-dir D] [--title S]
 
-# 5. Tactical occupation rasters -> sidecar JSON files under
+# 5. Tactical occupation rasters -> compressed (gzip) JSON sidecar files, `{short8}.json.gz`, under
 #    data/cache/replays/{slug}/rasters/. NO database is opened, not even read-only: the
 #    sidecar is per-match and anonymous, so nothing has to be asked of DuckDB.
 #    Schema 7 adds the team, the height and, per respawn, the death point and the snapshot of the
 #    other living players: sidecars of an older schema are rewritten from their artifact (no film
-#    read). Check: grep -l '"schema_version":7' <data>/cache/replays/halo_infinite/rasters/*.json | wc -l
+#    read). Schema 8 drops the decision source and the per-source counts: a respawn is only what the
+#    film reading decides, and a match without any film reading has none.
+#    Sidecars are written compressed, like the replay artifacts; a raw `{short8}.json` left by an older
+#    version is never read and is removed when its `.json.gz` is written or its replay is purged.
+#    Check: zgrep -l '"schema_version":8' <data>/cache/replays/halo_infinite/rasters/*.json.gz | wc -l
 go run ./cmd/levelup tactical-rasters --backfill [--dry-run] [--limit N] [--title S]
 
 # 6. Respawn forecast model (capability film.spawn_forecast). Reads the replay ARTIFACTS one at a
@@ -347,8 +449,8 @@ go run ./cmd/levelup tactical-rasters --backfill [--dry-run] [--limit N] [--titl
 #    The command that reproduces the shipped weights file (run from the repo root, LEVELUP_DATA_DIR
 #    pointing at the data folder that holds the replay artifacts):
 #      levelup spawn-model fit --matchs-min-carte 3
-go run ./cmd/levelup spawn-model evaluate [--sections m1,m2,m3,m4|poids] [--famille F] [--matchs-min-carte N] [--par-carte] [--variantes] [--limit N] [--title S]
-go run ./cmd/levelup spawn-model fit [--ligne-de-vue] [--matchs-min-carte N] [--famille F --sortie FILE] [--limit N --sortie FILE] [--title S]
+go run ./cmd/levelup spawn-model evaluate [--sections m3,m4|poids] [--famille F] [--matchs-min-carte N] [--variantes] [--limit N] [--title S]
+go run ./cmd/levelup spawn-model fit [[--matchs-min-carte N] [--famille F --sortie FILE] [--limit N --sortie FILE] [--title S]
 ```
 
 `backfill-replay` never cooks matches of a mode the replay does not handle (PvE Firefight —
@@ -520,32 +622,139 @@ go run ./cmd/levelup film archive-move --to D:\Films --resume   # resumes an int
 - Without an archive (`archive_films` off) replays are still built and facts persisted, the chunks
   are removed once cooked, and the replay retention must stay unlimited (the purge assumes a rebuild
   from the archive).
+- The default of `archive_films` comes from the deployment profile (capability `ArchiveFilmsByDefault`): on
+  for the desktop application, development and the demo; off on a hosted server, which does not keep films.
+  A value saved in `app_settings.json` always wins. The frag source (post-sync) reads the setting for each
+  film it downloads: off, the film is decoded from memory and not written, in every profile (the replay pass
+  downloads the film again anyway: the server's Halo client has no film cache). The counter `killsource_films_non_archives` counts the films not written.
 - To measure the gain on your machine: `du -sh data/cache/film_chunks` before and after `film recompress`.
+
+### Import matches by id (`levelup import-matches`)
+
+Brings matches named by id into the SHARED database, then archives their film. Use it to give the 3D
+scene a map the machine never played, from a match played by someone else. Run it with the **server
+stopped** (single writer, ADR 0013), `--dry-run` included. The data root is the process one:
+`LEVELUP_DATA_DIR` aims at the installed desktop application, otherwise `data/` of the repository.
+
+```bash
+go run ./cmd/levelup import-matches --match ID[,ID...] --dry-run            # what would enter, no request, no write
+go run ./cmd/levelup import-matches --match ID --match ID --player GAMERTAG   # repeatable
+go run ./cmd/levelup import-matches --from-file ids.txt --player GAMERTAG     # one id per line (# comments)
+go run ./cmd/levelup import-matches --bureau --from-file ids.txt --player GAMERTAG   # the installed desktop app (closed)
+```
+
+- `--bureau` loads the configuration under the desktop deployment profile (`config.LoadDesktopTool`): the data root is the
+  application's (`LEVELUP_DATA_DIR` if set, otherwise the `LevelUp` folder under `%LOCALAPPDATA%`) and the token files are read
+  through its DPAPI vault. **Close the application first** (single writer, ADR 0013). Side effects of the desktop profile: the
+  session secret file of the data root is read, and created if missing; the system time zone and language are read; the
+  `.env.local` of the data root is loaded without overriding a variable already set. Without `--bureau`, the CLI keeps its
+  default profile and cannot open the sealed token files of a desktop data root.
+
+- Written by the sync path (`persist.BatchBuilder`, INSERT only, ADR 0019/0030) into the shared database
+  ONLY. No player database is opened or written: a player sees a match in their history and statistics
+  only as a participant of the shared database, so an imported match played by others does not enter them.
+  `match_registry.first_sync_by` reads `import-matches`.
+- Tokens are the sync ones (multi-user store, pool sharing ADR 0038); `--player` names the player whose
+  token or pool sharing serves, like `--gamertag` of `archive-films`. Required outside `--dry-run`.
+- A match already in the registry is skipped and counted (replaying writes nothing). An invalid id
+  (`title.IsValidMatchID`) refuses the whole command before any access. A match Halo no longer serves
+  (404/410) is counted "not found" and the run goes on.
+- Films go through the `archive-films` path (same archive, `--cache` to aim elsewhere): imported matches
+  and already-known matches without a complete film in the cache. A film missing on the Halo side is
+  counted, not an error. The final log line gives imported, already known, not found, films archived,
+  films missing and failures; failures (not 404) make the exit code non-zero.
+- The post-sync scoring of a player (performance, sessions, ratings) does not run: nothing is player-owned.
+- Firefight PvE statistics are not imported: only the shared match tables are written.
+- Schema guard: before any write the command reads the schema state of the shared database (`title_schema_version` and
+  `schema_migrations`, read-only). A database with pending steps (an installed application older than this binary) or newer
+  than it is refused with a clear message, nothing written. `--migrer` first runs the server's shared migration path (backup
+  copy of the closed database, then the runner) and goes on; it is never done by default and is refused with `--dry-run`. Only
+  the shared database is checked. The start of a run prints the data root in use and the profile; `--dry-run` reports the
+  schema state and writes no match or film (with `--bureau` it can still create the session secret file).
+
+### Shared 2D replays (cleanup — `levelup replay prune`)
+
+Two servers (the installed application and the development server) can share one folder of generated 2D
+replays: the setting `replay_artifacts_dir` (absolute path, empty = `<data>/cache/replays`, read at start).
+Replays are filed as `<folder>/<title>/couches-<fingerprint>/`. The fingerprint comes from the decoder's layer
+revisions (source, profile, grammar, kill facts, objective facts; the publication layer is left out, so a schema
+bump still republishes in place). Two decoder versions therefore live side by side without overwriting each other,
+and a server finds the replays of its own version. Setting the folder moves nothing: replays already built stay
+where they are, and the server builds what is missing in the new folder.
+
+`replay prune` removes fingerprint folders other than this server's. **Yours to launch**: nothing runs it on its own.
+It is a **simulation by default**: it lists each other fingerprint folder with its last write date and file count,
+from the oldest to the newest, and the space returned. Only `--apply` deletes, and this server's fingerprint is never
+deleted. A folder written more recently than the last file of this server's fingerprint is flagged ("newer than this
+server's: another server may be using it") and is **kept** by `--apply`; `--include-newer` deletes it too. Only folders
+named `couches-<12 hex>` are touched.
+
+```bash
+go run ./cmd/levelup replay prune                          # simulation: lists the other fingerprints (date, files) and the space returned
+go run ./cmd/levelup replay prune --apply                  # deletes those older than this server's
+go run ./cmd/levelup replay prune --apply --include-newer  # also deletes the newer ones (another server may use them)
+```
+
+- A server still on an older version builds its replays in its own fingerprint folder, and run from that server the
+  command sees the newer fingerprint as foreign: prune from the most recent server, after every server has moved to
+  the new version.
+- One regeneration of the replay park per decoder version (CLAUDE.md rule 19) still holds, and it now serves
+  every server that shares the folder: the first one to build a match fills the folder for the others.
+
+### 3D replay files (relocation — `levelup replay3d move`)
+
+The 3D scene keeps its files (maps, matches, weapon and armour libraries) in one folder: `replay_3d.dossier`,
+or `<data>/cache/replay3d` by default. Two servers (the installed application and `make desktop-dev`) can share
+one folder. Changing the setting moves nothing; `replay3d move` is the gesture that moves the folder, or joins
+an existing one. **Yours to launch, with the server stopped**: nothing runs it on its own.
+
+```bash
+go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d            # copies to an absent or empty folder, then records the setting, then removes the origin
+go run ./cmd/levelup replay3d move --default                           # brings the folder back to <data>/cache/replay3d
+go run ./cmd/levelup replay3d move --adopt D:\LevelUp\replay3d         # joins an existing 3D folder without copying (second server)
+go run ./cmd/levelup replay3d move --to D:\LevelUp\replay3d --resume   # resumes an interrupted move
+```
+
+- **Scene closed everywhere.** A scene holds a presence lock in the folder it uses (`.verrous/`); the command
+  refuses if one is held, in this server or in another, on the origin or on the target. Close the application or the
+  server that uses the folder first. `--adopt` only checks the origin (the folder this server leaves): the shared
+  folder may be open in the other server while it is adopted, since nothing is written there (the build locks and
+  the shared eviction protect that case).
+- **Target absent or empty** (a leftover `.verrous/` folder is ignored); a target inside the origin, containing it,
+  or inside the server's state folder is refused. `--adopt` needs an existing folder recognised as a 3D folder
+  (a readable `levelup-format.json` stamp, or one of the scene's folders such as `maps/` or `matches/`).
+- **Verified copy.** Each entry at the root of the folder is renamed in one step when both folders are on the same
+  volume, otherwise copied file by file (temporary name, fsync, size check, modification date kept). No link is
+  followed: a link in the tree refuses the move before anything is written. Before the setting is written, every
+  file of the origin must be at the target with the same size, and the target must hold the same number of files.
+- **Order and resume.** A marker file in the target (`.deplacement-3d-en-cours`, holding the origin) lasts from the
+  first write to the removal of the origin. The setting is written last, then the origin is removed, then the
+  marker. After an interruption, rerun the same command with `--resume`: files already there are skipped; if the
+  setting was already written, only the removal of the origin is finished. Without the marker, `--resume` changes
+  nothing and the target is checked as usual.
+- **Not copied.** The `.verrous/` folder (the scene recreates it) and any old `levelup-queue.json` /
+  `levelup-index.json` left at the root by earlier versions: the queue and the index belong to one server and live in
+  its state folder (`<data>/replay3d-state/`), never in the 3D folder. The command lists such files; they stay at the
+  origin.
+- **Travels with the folder.** `levelup-format.json` (the format stamp) and `levelup-opened/` (one empty file per map,
+  dated at its last opening by either server: the shared eviction orders maps on it and spares any map opened less
+  than 15 minutes ago) are ordinary entries of the folder and are moved with it.
+- **Lock cleaning.** `.verrous/` also holds one build lock file per map, match and library. A running server purges,
+  at each cap eviction pass, the build lock files that no map, match or library calls any more and that nobody
+  holds; nothing to do by hand.
+- **After a move,** any other server that used the old folder must join the new one with `--adopt`; the saved folder
+  applies at the next start.
+- `--adopt` only writes the setting: nothing is copied, nothing is removed, the previous folder is left as is.
 
 ### Replay artifacts (compression)
 
 A replay artifact is stored as `data/cache/replays/<title>/<short8>.json.gz` (gzip, level 6 of the Go
 standard library). Its decompressed content is the replay document, unchanged byte for byte: reading and
-writing the bytes of an artifact goes through one gate (`internal/replaybuild`), which detects the form by
-the gzip magic bytes, not by the name. An older parc holds raw `<short8>.json` files and stays readable; a
-match that has both forms is read from the `.json.gz` (a warning and a counter report it). The `.meta` header
-and the `.derived.json` mark keep the same names, and their `bytes` is the stored size (the size of the file
-on disk).
-
-`replay compress` converts a raw parc in place. It is **yours to launch** (nothing runs it on its own: no
-cron, no startup task). Each artifact is written as `.json.gz` atomically, read back and compared with the
-original JSON (identical, byte for byte) before the `.json` is deleted; its `.meta` is rewritten, and an
-up-to-date derivation mark follows the new stored size, so no derivation is replayed. A file that fails is
-counted, logged and left in place. The command is idempotent (a compressed artifact is skipped) and prints
-the counts: converted, already compressed, duplicates (both forms, left untouched), failures, and bytes
-before and after.
-
-```bash
-go run ./cmd/levelup replay compress --dry-run          # reads and compresses in memory, prints the gain, writes nothing
-go run ./cmd/levelup replay compress                    # converts the parc of the default title
-go run ./cmd/levelup replay compress --title halo_5     # another title
-go run ./cmd/levelup replay compress --dir D:\copy\parc # an explicit artifacts folder
-```
+writing the bytes of an artifact goes through one gate (`internal/replayartifact`). `.json.gz` is the only
+form it knows: a raw `<short8>.json` left by an older version is neither read nor listed nor counted, and
+that match counts as having no replay until `levelup backfill-replay` rebuilds it (the post-sync catch-up does so by itself only for the 64 most recent eligible matches).
+Nothing deletes such a file; it can be removed by hand. The `.meta` header and the `.derived.json` mark keep
+the same names, and their `bytes` is the stored size (the size of the file on disk).
 
 ### Metadata / seed / migration
 
@@ -694,39 +903,177 @@ CGO_ENABLED=1 go run ./cmd/mapcallouts-build --lexique --forge-only      # + str
 
 #### mapfond-build
 
+Six gestures, and only these (every option belongs to one of them; `go run ./cmd/mapfond-build -h`
+lists them grouped):
+
+1. **Cook maps** — the background image and the sidecar of each selected map.
+2. **Redo the plan without recooking** (`--plan-seul`) — the wall plan and the plan image of sidecars already
+   published.
+3. **Add the relief without recooking** (`--relief-seul`) — the relief image and data of backgrounds already
+   published, and two sidecar fields. Excludes `--plan-seul`.
+4. **Add the player spawn points without recooking** (`--apparitions-seul`, native maps with `--variantes-natives`) —
+   the `spawns` field of sidecars already published. Excludes `--plan-seul` and `--relief-seul`.
+5. **Produce the before / after table** (`--rapport-tsv`, with `--avant-dir`) — one TSV line per map processed, next to
+   a cooking or to one of the three "only" gestures.
+6. **Add the published "Satellite" images** (`--vue3d-seul`, with `--vue3d-depuis`) — the top-down 3D images and the
+   sidecar field `vue3d`. Excludes the other three "only" gestures.
+
+Common to gestures 1 to 4 (selection and output; gesture 6 takes only `--maps`, `--title` and `--out-dir`): `--maps` (native map: its installed folder, e.g. `ridgeline`;
+Forge map: its `map_id`; empty = every catalogue map installed locally), `--title slug`, `--out-dir DIR` (default
+`PathResolver.MapBackgroundDir`), `--natives=false`, `--forge=false`, `--avis FILE[,FILE...]` (the user's verdict, map
+by map, on the background / navigation-mesh crossing: the first file gives the rule, the next ones `ignorer` /
+`reprendre`). Cooking only: `--style` (default `jeu`), `--mpp` (metres per pixel, default 0.0920). A combination that a
+gesture would silently ignore is refused before anything is read: `--style` or `--mpp` with `--plan-seul` or
+`--relief-seul` or `--apparitions-seul`, two of the three "only" gestures together, `--avant-dir` without `--rapport-tsv`,
+`--natives=false --forge=false`.
+
+##### 1. Cook maps
+
 ```bash
-CGO_ENABLED=1 go run ./cmd/mapfond-build [--maps "Cliffhanger,Catalyst"] [--title slug] \
-  [--out-dir DIR] [--style jeu] [--natives=false] [--forge=false] [--rapport FILE] [--plan-seul]
+CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline,catalyst"
+CGO_ENABLED=1 go run ./cmd/mapfond-build --natives=false          # every Forge map
 ```
 
-- Output: `data/titles/{slug}/reference/map_backgrounds/{key}.png` + `{key}.json` sidecar per
-  map (218 files today) — the top-down background image and its calibration.
-- Navigation mesh: a native map is cooked with the navmesh of its `any` module
-  (`himap.ChargeMaillageNatif`): the matter outside the mesh, dilated by 1.5 m, is erased, and the
-  sidecar publishes a `plan` (the boundary edges of the mesh, in world metres, to the millimetre).
-  A module without a mesh (Live Fire, the Academy tutorial) is cooked as before and reports
-  "aucun maillage de navigation dans le module any" in `degradations`, with no `plan`. Per-map
-  levers in `map_fond_reglages.json` (each entry still carries its `raison` and `gateLe`):
-  `rogneAuNavmesh` (on a native map: on by default, `false` keeps the mesh as the reference
-  surface without clipping ; on a Forge map: off by default), `margeNavmesh` (dilation, metres),
-  `toleranceNavmesh`, `maillageNiveauHaut` ; `sansNavmesh: true` (native maps) cooks without the mesh
-  (no reference, no clipping) but still publishes its `plan`. A Forge map also takes `navmeshReference`, and
-  publishes a `plan` whenever the repository holds its `navmesh.blob` (`mapnav-fetch`), whether
-  or not the cooking uses it.
-- `--plan-seul` cooks nothing: for each Forge map whose `navmesh.blob` is in the repository, it
-  adds the `plan` to the published sidecar and leaves everything else (image, calibration, stats,
-  degradations, `generatedAt`) as it was. A map with no blob, or no sidecar, is left untouched.
-  It is how a map whose `.mvar` variant is not at hand gets its plan.
-- After cooking, run `go run ./cmd/mapfond-webp -convertir`: it rewrites each sidecar through
-  `internal/mapfondsidecar`, which keeps the `plan` (the film decoder's `replay.MapBackground`
-  does not know it).
-- Prereq: game installed — **always**, no flag bypasses it, even a Forge-only run ; cgo/GPLv3
-  chain (`halo-infinite-map-images/himap` → `halo-infinite-files-reader/himodule` → `halo-infinite-files-reader/ooz`, never linked into
-  `cmd/server`) ; requires `map_objectives.json` already built (hard dependency, fails
-  without it) ; uses `map_quant_bounds.json` / `map_callouts.json` / `map_positions_jouees.json`
-  / `map_fond_reglages.json` when present, degrades with a warning otherwise.
-- Replay when: not documented in the tool itself ; in practice, a new native or Forge map
-  needs its background cooked.
+- Output: `data/titles/{slug}/reference/map_backgrounds/{key}.png` (the background), `{key}.plan.png` (the plan image,
+  only when the map has a mesh) and `{key}.json` (the sidecar). Then run `go run ./cmd/mapfond-webp -convertir`: it
+  converts the images to WebP and rewrites each sidecar through `internal/mapfondsidecar`, which keeps the `plan` (the
+  film decoder's `replay.MapBackground` does not know it). 339 published files today: 114 sidecars, 114 backgrounds and
+  111 plan images (ADR 0048).
+- Relief: a complete cooking also redoes the relief in the same gesture (see gesture 3), so that it never outlives its
+  background; if the relief cannot be computed, the sidecar is published without `reliefImage` and `reliefData` and the
+  stale relief files are removed.
+- Navigation mesh: a native map is cooked with the mesh of its `any` module (`himap.ChargeMaillageNatifGeometriePartagee`,
+  which reads the module's own mesh first and, for a map whose geometry lives in a shared module such as Live Fire's
+  `moduleGeometrie`, the mesh of the arena in the homonymous `any/globals` module): the matter
+  outside the mesh, dilated by 0.5 m (`himap.MargeNavmesh`), is erased, and the sidecar publishes a `plan` (the boundary
+  edges of the mesh, in world metres, to the millimetre) and its `planImage`. A map without a mesh (the
+  Academy tutorial, a Forge map whose `navmesh.blob` is absent from the repository) is cooked as before, carries a named
+  degradation in `degradations` and no `plan`. Per-map levers in `map_fond_reglages.json` (each entry carries its
+  `raison` and `gateLe`; a field the tool does not know is refused): `rogneAuNavmesh` (native map: on by default,
+  `false` keeps the mesh as the reference surface without clipping; Forge map: off by default), `margeNavmesh`,
+  `toleranceNavmesh`, `maillageNiveauHaut`, `navmeshMode`; `sansNavmesh: true` (native maps) cooks without the mesh
+  but still publishes its `plan`. A Forge map also takes `navmeshReference`.
+- Prereq: game installed — **always**, no flag bypasses it, even a Forge-only run; cgo/GPLv3 chain
+  (`halo-infinite-map-images/himap` → `halo-infinite-files-reader/himodule` → `halo-infinite-files-reader/ooz`, never
+  linked into `cmd/server`); requires `map_objectives.json` already built (hard dependency, fails without it); a Forge
+  map also needs its `.mvar` variant and, for a plan, its `navmesh.blob` under `.ai/re_dump/` (`mapnav-fetch`); uses
+  `map_quant_bounds.json` / `map_callouts.json` / `map_positions_jouees.json` / `map_fond_reglages.json` when present,
+  degrades with a warning otherwise.
+- Replay when: a new native or Forge map needs its background cooked, or a per-map lever changes.
+
+##### 2. Redo the plan without recooking
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --plan-seul --maps "ridgeline"
+CGO_ENABLED=1 go run ./cmd/mapfond-build --plan-seul --forge=false     # every native map
+```
+
+- Cooks nothing: for each selected map whose mesh is readable (a native module that carries one, a Forge map whose
+  `navmesh.blob` is in the repository) and whose sidecar is published in `--out-dir`, it rewrites the `plan` AND the
+  plan image (`{key}.plan.png`), and leaves the background image, the calibration, the statistics, the degradations and
+  `generatedAt` as they were. A map without a mesh or without a sidecar is left untouched. It is how a map whose `.mvar`
+  variant is not at hand gets its plan.
+- Run `go run ./cmd/mapfond-webp -convertir` afterwards, as after a cooking.
+
+##### 3. Add the relief without recooking
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint"
+CGO_ENABLED=1 go run ./cmd/mapfond-build --relief-seul --maps "sgh_blueprint" --out-dir /tmp/relief   # sidecars to complete
+```
+
+- For each selected map whose sidecar and background are published in `--out-dir`: the map is cooked in memory (same
+  levers as a cooking, except the scale: the pixel size of the published sidecar, whatever the default, a lever or
+  `--mpp` would pick), the relief is projected into the calibration of the **published** sidecar (a recooking can come
+  out smaller or shifted: Recharge recooks 35 rows shorter), and the tool writes `{key}.relief.png` (height of the top
+  per pixel: `q = R + 256 G` in steps of 1/256 game unit, flags in `B`, `A` is 0 or 255), `{key}.relief.json.gz`
+  (gzip-compressed JSON, because a `.json` would be read as a sidecar: calibration, height range, floors, mesh floors, vector lines) and the sidecar fields `reliefImage` and `reliefData`,
+  through `internal/mapfondsidecar` only. The background image, the plan image, the wall plan, the calibration and every
+  other sidecar field stay identical to the byte. A map without a sidecar or background is left untouched and is not
+  cooked.
+- A map without a mesh gets a degraded relief (`sans-maillage` in the data). The guard stays: a cooking whose scale differs from the
+  published frame's fails that map by name (`echelle du fond publie differente de la cuisson, recuire le fond`) and
+  writes nothing.
+- One journal line per map (`relief ecrit`): bytes written, share of the relief taken from the mesh (`part_maillage`),
+  background pixels without a height (`fond_sans_hauteur` over `fond_matiere`), storeys, degradations, duration.
+- Run `go run ./cmd/mapfond-webp -convertir` afterwards: it converts `{key}.relief.png` too.
+
+##### 4. Add the player spawn points without recooking
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --maps "<map_id>" --out-dir /tmp/spawns   # sidecars to complete
+# native maps: fetch the variants of their assets first (anonymous call), then point the gesture at them
+go run ./cmd/mapnav-fetch -fichier map.mvar -depuis-fichier ids.txt -out-dir /tmp/variantes-natives     # <map_id>.mvar
+CGO_ENABLED=1 go run ./cmd/mapfond-build --apparitions-seul --forge=false --maps "ctf_bazaar" --variantes-natives /tmp/variantes-natives --out-dir /tmp/spawns
+```
+
+- Cooks nothing, needs no background image: for each selected map whose sidecar is published in `--out-dir`, it writes
+  the sidecar field `spawns` (the objects of the variant whose type, `Object.Flags`, is 7, as `{x, y, z, h}`: metres in
+  the world frame, with no projection, `h` the heading of the forward axis in degrees in [0, 360[) through
+  `internal/mapfondsidecar`, and leaves every other field identical to the byte. A complete cooking writes the same
+  field. A Forge map reads its `.mvar` variant of the variants depot; a native map reads the variants of its catalog
+  assets in `--variantes-natives` (`<map_id>.mvar`: the depot files of native maps are empty, 0 bytes). Several variants
+  of one native map (ranked, unranked, mode variants): the variant with the most mode-tagged closers is the base (the
+  one of the per-mode plan), completed by the points of the other variants that are not within 2 m of a point already
+  kept (rule measured on the replays, ADR 0048). A map without a sidecar, or whose assets publish no variant, is left
+  untouched and the log names each asset and its reason (7 of the 35 native assets publish no `map.mvar`, so the
+  map `btb_engine` has no point); `forest` is refused (its points were measured wrong). A variant without a spawn
+  point removes the field.
+- Credit: the type and the axis are read as libfilmshell (Den Delimarsky, OpenSpartan, MIT) does (ADR 0048).
+- Run `go run ./cmd/mapfond-webp -convertir` afterwards only if images were cooked; this gesture changes no image.
+
+##### 5. Produce the before / after table
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --maps "ridgeline" --out-dir /tmp/apres \
+  --rapport-tsv /tmp/rapport.tsv --avant-dir data/titles/halo_infinite/reference/map_backgrounds
+```
+
+- Writes one line per map processed (action, rounding mode and margin, retained components, share of matter clipped,
+  anchors on the ground before / after, edges of the plan, maps to review). `--avant-dir` holds the sidecars from before
+  the run; without it the "before" columns stay empty. Works with a cooking, with `--plan-seul`, with `--relief-seul` and with `--apparitions-seul`.
+
+##### 6. Add the published "Satellite" (top-down 3D) images
+
+```bash
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<folder of the machine>"
+CGO_ENABLED=1 go run ./cmd/mapfond-build --vue3d-seul --vue3d-depuis "<folder>" --maps "<key>"
+```
+
+- Cooks nothing and reads no game file. The folder holds, per map, an image rendered by the 3D scene and a
+  `<key>.calage.json` that copies the calibration of the background it was rendered to (the files the desktop app keeps
+  in `<Data>/titles/{slug}/map_vue3d/`, or those of the maintainer's rendering tool). Each image is added to `--out-dir`
+  as `{key}.vue3d.webp`, and the sidecar gets the field `vue3d` (`image`, `calibration`) through `internal/mapfondsidecar`.
+- An image enters only if its background is published, it is a WebP, its calibration copy equals the sidecar's and it
+  decodes at the calibration's size. The report lists the keys added and those set aside with the reason, and counts the
+  keys already identical (for instance an image still in PNG, or a calibration that no longer matches). The source folder is
+  never modified. An image whose calibration differs from the published one counts as absent for the server too.
+- The images arrive already cut (the maintainer's rendering tool cuts them): only the silhouette of the default background
+  (the alpha of the plan image, else of the rendered image), widened by 1 metre, may be opaque. The gesture checks it and
+  adds the bytes as they are. It refuses an image that is not cut (an opaque pixel, alpha above 127, outside the widened
+  silhouette) and an empty one (silhouette covered under 5 %), and a background without a readable silhouette (missing,
+  unreadable, or without alpha).
+- Excludes the three other "only" gestures. Takes `--maps`, `--title` and `--out-dir`; the options about cooking, the
+  game and the report (`--natives`, `--forge`, `--avis`, `--rapport-tsv`, `--avant-dir`) are refused.
+- A later complete cooking keeps the field while the calibration is unchanged and removes it (with the image) when it
+  changes (the log says so): the images are then made again and added again. The cooking reads the previous sidecar in
+  `--out-dir` only: a cooking into another folder (a preview later copied over the published one) writes sidecars
+  without the field. After such a copy, run `--vue3d-seul` again.
+
+#### mapfond-webp
+
+```bash
+go run ./cmd/mapfond-webp -verifier [-echantillon N] [-dir DIR] [-title slug]    # measures, writes nothing
+go run ./cmd/mapfond-webp -convertir [-echantillon N] [-dir DIR] [-title slug]   # writes
+```
+
+- `-convertir` turns every PNG of the backgrounds folder into lossless WebP (VP8L) and removes the PNG: the
+  background `{key}.png`, the plan image `{key}.plan.png` and the relief image `{key}.relief.png`. Each file is
+  checked first, and refused if the round trip is not identical to the bit; the relief image, whose pixels carry a height
+  (`R`, `G`), flags (`B`) and an alpha of 0 or 255, must come back identical on its four channels. The sidecar
+  `{key}.json` is rewritten through `internal/mapfondsidecar` with the field that names the converted image (`image`,
+  `planImage` or `reliefImage`) and nothing else.
+- Run it after `mapfond-build` (cooking, `--plan-seul` or `--relief-seul`) on the same `--out-dir`.
 
 #### mapobj-build
 
@@ -798,6 +1145,7 @@ go run ./cmd/mappos-build --cle <mapId> [--carte NAME] [--title slug] [--pas M] 
 ```bash
 go run ./cmd/mapnav-fetch -toutes [-out-dir DIR] [-rate-ms N] [-refaire]
 go run ./cmd/mapnav-fetch -map-id <uuid> [-map-id <uuid>...] [-dry-run]
+go run ./cmd/mapnav-fetch -fichier map.mvar -nom-cuisson -out-dir .ai/re_dump/mapvar -map-id <uuid> [...]
 ```
 
 - Output: `<out-dir, default .ai/re_dump/navmesh>/<mapID>.blob` — **not itself a versioned
@@ -807,6 +1155,12 @@ go run ./cmd/mapnav-fetch -map-id <uuid> [-map-id <uuid>...] [-dry-run]
   UGC pages (two requests, no auth) ; resumable (skips existing blobs) and rate-limited.
 - Replay when: a new Forge map needs its navmesh before `mapfond-build` can cook its
   background ; `-refaire` forces a re-fetch.
+- Variant (`.mvar`): `-fichier map.mvar` fetches the map variant through the same anonymous path ;
+  `-suffixe` sets the extension written ; `-nom-cuisson` writes it under the exact name the baking
+  reads (`FichierMvar` of `himap.CartesForge`, e.g. `absolution_map.mvar`) instead of `<mapID><ext>`,
+  and counts a map missing from that catalog as a failure without any request. Use with
+  `-out-dir .ai/re_dump/mapvar` (`himap.DepotVariantesCarte`). `-v` logs the resolved storage prefix
+  (it carries the published version id).
 
 #### vehicle-sprite
 
@@ -845,6 +1199,34 @@ go run ./cmd/weapon-sounds -mode livrer -donnees <chantier>/_donnees [-sons <cha
   `halo-infinite-files-reader/himodule` -> `halo-infinite-files-reader/ooz` (Kraken decompression) for its other modes.
 - Replay when: a weapon vote is finalized, or the full recipe is redone (game update, new
   weapon). Full recipe: `.ai/archive/V7.5/RECETTE_SONS_ARMES.md`.
+
+#### chatter-build (the Spartans' spoken lines: table, texts, voices)
+
+```bash
+CGO_ENABLED=1 go run ./cmd/chatter-build rejeux  -rejeux <replay documents> -travail <work dir>
+CGO_ENABLED=1 go run -tags=gamefiles ./cmd/chatter-build textes  -travail <work dir>
+CGO_ENABLED=1 go run -tags=gamefiles ./cmd/chatter-build banques -travail <work dir>
+CGO_ENABLED=1 go run ./cmd/chatter-build choix   -travail <work dir>
+CGO_ENABLED=1 go run -tags=gamefiles ./cmd/chatter-build medias  -travail <work dir>
+CGO_ENABLED=1 go run ./cmd/chatter-build voix    -src <work>/wem/fr -out <work>/wav/fr -vgmstream <vgmstream-cli>
+go run ./cmd/sounds-encode -src <work>/wav/fr -dst <work>/ogg/fr -check
+CGO_ENABLED=1 go run ./cmd/chatter-build livrer  -travail <work dir> -voix fr=<work>/ogg/fr[,en=<work>/ogg/en]
+```
+
+- Builds `static/sounds/halo_infinite/repliques/repliques.json` (sound id -> text in every language of
+  `config/locales.toml`, voices available) and the voices `repliques/<language>/<sound>.ogg` (Opus, same format as
+  the other replay sounds). One variant per sound: text and voice come from the same variant (the film does not say
+  which one played). Only spoken lines are kept (a text in each required language); cries have none.
+- The steps marked `gamefiles` read the installed game (modules of tags and banks, voice packs) and stop with a clear
+  message when built without the tag. Steps are separate processes because the banks module weighs 7 GB. The decoder
+  is `vgmstream-cli` (the one of the weapon sounds); the Opus encoding is `sounds-encode`.
+- The list of sounds comes from the stored replay documents (`chatter[].sound`), not from the whole game (1,950
+  voice sounds, 73 MB). A sound of a build the parc has not played is absent until the step is replayed.
+- English voices are not installed (welcome screen only): `medias` says how many are missing. When a contributor
+  sends the English voice packs, put them in the game's `Sound/win/English(US)` folder and replay `banques`, `choix`,
+  `medias`, `voix`, `sounds-encode` and `livrer` (with `-voix fr=...,en=...`): the table then announces the English
+  voice and the client plays it. Bare media named `<media id>.wem` go in `<work>/wem/en`; replay from `voix`.
+- Credit: method and text table by Den (libfilmshell, MIT), in `docs/ACKNOWLEDGMENTS.md`.
 
 #### sounds-encode (replay sounds, WAV -> Opus)
 
@@ -887,6 +1269,7 @@ go run ./cmd/levelup check-env
 go run ./cmd/levelup gate-check [--gamertag X] [--json]
 go run ./cmd/levelup compare-db --go-db PATH --python-db PATH [--json]
 go run ./cmd/diag_q DB_PATH "SQL"                       # read-only SQL, TSV output; run it on a COPY of a database the server holds
+go run ./cmd/diag-precision-film -replays DIR -shared COPY.duckdb -out DIR   # film vs API shot accuracy per player and per weapon (TSV + summary); read-only, run the DuckDB on a COPY
 go run ./cmd/admin create-admin --username U --password P   # emergency account tool, no web API needed
 go run ./cmd/admin reset-password --username U --password P
 go run ./cmd/admin list-users
@@ -908,6 +1291,9 @@ go run ./cmd/prestige-tuning-analyze --player JGtm --format json
 go run ./cmd/prestige-tuning-analyze --min-completion 0.30 --min-sample 50 --source coach
 # flags: --format text|json  --player SLUG|GAMERTAG  --title SLUG
 #        --min-completion 0..1  --min-sample N  --source coach|user|pilot_mode  --grammar PATH
+#        --tracking-period 30d|90d|12m   adds the follow-up of the coach proposals (funnel, one row per
+#        measure, share set aside by the reach rule) to the report; same count as the admin route
+#        `GET /admin/monitoring/coach-tracking`; empty = no follow-up; any other value is refused
 ```
 
 Below `--min-sample`: "insufficient data" (no recommendation on noise). A telemetry
@@ -1147,14 +1533,13 @@ go run ./apps/go-api/cmd/lusr_v2_replay [--db PATH] [--reset] [Gamertag ...]
 
 ### Data repairs (standalone tools, server stopped)
 
-Two repair tools for existing data, never run by the server. Each opens the databases it writes
+One repair tool for existing data, never run by the server. It opens the databases it writes
 directly, so the **server must be stopped**. The sync already produces correct data for new matches;
-these tools only concern rows written before.
+this tool only concerns rows written before.
 
 ```bash
 cd apps/go-api
 go run -tags cgo ./cmd/purge_corrupt_records [--data-root PATH] [--apply]
-go run ./cmd/backfill_time_played --db PATH [--commit]
 ```
 
 - `purge_corrupt_records`: removes implausible personal-best records: values outside the plausibility
@@ -1168,19 +1553,8 @@ go run ./cmd/backfill_time_played --db PATH [--commit]
   recreated. **Dry run by default**: without `--apply` it only prints, per table, the rows to remove
   grouped by (metric, value). It opens each database read-write in both modes, so the server must be
   stopped even for the dry run. It takes no backup of its own.
-- `backfill_time_played`: recomputes `time_played_seconds` of `match_participants` from the
-  participation timestamps (`first_joined_time`, `last_leave_time`), handling players who left early
-  and latecomers, inside the gameplay window of the match (`real_start_time` to start + duration).
-  `--db` is the shared match database (`shared_matches_v2.duckdb`). **Dry run by default** (database
-  opened read-only): it prints the quality distribution, the gap between the recomputed value and the
-  API value, and the full-match guard-rail (median `time_played` of players present from start to end
-  must be close to the gameplay duration, target above 95 % within 5 %). `--commit` writes, in one
-  transaction, only the rows of quality `ok`; rows without `first_joined_time` keep their API value.
-  With the server running, point the dry run at a copy of the database.
-  Caveat: new matches are already correct, the sync computes this value itself
-  (`timeline.ComputeTimePlayedFor`, called from `internal/sync/transforms.go`); the command only
-  serves older matches. It depends on the player's arrival time (`first_joined_time`), whose time
-  zone is a known debt: read a sample of the dry-run report before applying it in bulk.
+- The time played of the players (`time_played_seconds`) is recomputed by `levelup backfill-kickoff`
+  (section above), together with the kickoff it depends on.
 
 ### Media paths migration (one-shot, standalone binary)
 
@@ -1343,10 +1717,23 @@ with **no DB opened and nothing written under the repo** (the artifact goes thro
 temp file, film facts are not stored). It writes `films.tsv` (one line per film: match, build,
 outcome, variant, tracks, tracks without identity, bridge counters, `slot:start-end` of each
 nameless track) and `identites/<id>.tsv` (slot, bounds, team, identity and link provenance of every
-published track); `--garder-documents` also keeps `documents/<id>.json`. A film already in
+published track); `--garder-documents` also keeps `documents/<id>.json.gz`, written through the replay gate (`internal/replayartifact`) so `internal/replaydiff` and `cmd/replay-verite` can reopen the root. A film already in
 `films.tsv` is skipped: re-run to resume. `--comparer` reads two such roots and reports lives named,
 named lives lost, names changed, teams changed and re-cut tracks — the proof a naming fix must
 give on the whole park. Give the work root a `parc*` name in the scratchpad (disk hygiene).
+
+```bash
+levelup diag-portages --base <shared DB COPY> --rejeux <replay documents dir> --films <film cache root> \
+  --matchs <id[,id...]> | --fichier <list> [--metadata <metadata DB COPY>] [--seuil-ms 1000] [--title slug]
+```
+
+Objective carries, sync against replay document. For each named match it decodes the film from the
+cache by the production chain (`KillSourceCollector.PortagesPourDiagnostic`: `replay.PortagesAuSync`
+and the life placement, nothing written), reads the `carried` intervals of the stored document, and
+reports per player (neutral label, last four digits of the xuid) the two totals, the pieces present
+on one side only (start, end, duration, share inside or outside a named life, upper bound of the
+"unplaced" time) and a cause: `decodeur` (intervals differ), `placement` (intervals agree, `carrier_ms`
+does not) or `accord`. It reads a COPY of the DB (never a live server's) and takes the solo decode lock.
 
 ```bash
 LEVELUP_LOG_LEVEL=debug go run ./cmd/replay-build --map "<map name>" --facts <f>.facts.json \
@@ -1419,6 +1806,8 @@ make desktop-build   # real server (scripts/desktop-dev.ps1) -> src-tauri/binari
 make desktop-test    # cargo test + clippy -D warnings + fmt --check, then vet and tests of the fake server
 make desktop-dev     # build the server, then `npx tauri dev` on the repository root and a development data root
 make desktop-installer  # NSIS installer (front, server, LGPL ffmpeg, resources), no signing key needed
+make desktop-installer-quick  # test installer: engine only, zlib compression, never shipped
+make desktop-refresh    # replace the server and front of the INSTALLED application, no installer (application closed)
 make desktop-e2e        # install, launch, close, relaunch and uninstall that installer on a throwaway data root
 ```
 
@@ -1447,9 +1836,13 @@ server binary.
 `.github/workflows/release.yml`):
 
 ```powershell
-powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-SigningKey <file> [-SigningPassword <pw>]] [-OutDir <dir>]
-powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> -FfmpegDir <dir> [-ArchiveDir <dir>] [-Version <X.Y.Z>]
+powershell -File apps/desktop/scripts/build-installer.ps1 [-SkipWeb] [-Quick] [-SigningKey <file> [-SigningPassword <pw>]] [-OutDir <dir>]
+powershell -File apps/desktop/scripts/build-server.ps1 -Out <server.exe> [-Version <text>] [-Fingerprint <hex>] [-Strip]
+powershell -File apps/desktop/scripts/refresh-install.ps1 [-InstallDir <dir>] [-SkipWeb]
+powershell -File apps/desktop/scripts/stage-bundle.ps1 -WebDist <apps/web/dist> (-FfmpegDir <dir> [-ArchiveDir <dir>] | -EngineOnly) [-Version <X.Y.Z>]
 powershell -File apps/desktop/scripts/e2e-install.ps1 -Installer <LevelUp_X.Y.Z_x64-setup.exe> [-EngineInstaller <LevelUp_X.Y.Z_x64-engine-setup.exe>]
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <match> [-Title halo_infinite] [-Lang fr] [-TimeoutSec 180] [-Port 9333] [-PlaySec 15] [-ShotEverySec 3] [-OutDir <folder>] [-App <levelup-desktop.exe>] [-StrictNetwork]
+powershell -File apps/desktop/scripts/measure-clip.ps1 -Player <player> -MatchId <match> [-StartSec 60] [-DurationSec 15] [-Fps 60] [-Res 1080] [-Pov <xuid>] [-Rules exact|moment] [-Window normal|minimized|offscreen] [-Port 9333] [-OutDir <folder>] [-Ffprobe <ffprobe.exe>] [-App <levelup-desktop.exe>]
 bash apps/desktop/scripts/check-version.sh <X.Y.Z> [<server.exe> [<pack fingerprint>]]
 cd apps/go-api && go run ./cmd/resources-manifest -dir <pack dir> [-version <X.Y.Z>] [-zip <archive.zip>]
 ```
@@ -1458,15 +1851,29 @@ cd apps/go-api && go run ./cmd/resources-manifest -dir <pack dir> [-version <X.Y
   pack** (`static/`, `web/titles/`, replay reference, ffmpeg, `resources.manifest.json`), identified by its **fingerprint** (SHA-256 of the sorted manifest, computed at
   build, no version to bump). `stage-bundle.ps1` assembles both (`src-tauri/bundle-staging` and `src-tauri/pack-staging`, git-ignored), runs
   `cmd/resources-manifest` (the only manifest generator, also used by the Dockerfile), writes the fingerprint to `pack-staging.fingerprint` and, with
-  `-ArchiveDir`, the archive `levelup-resources-<fingerprint>.zip`.
+  `-ArchiveDir`, the archive `levelup-resources-<fingerprint>.zip`. With `-EngineOnly` it assembles the engine alone (no pack, manifest, fingerprint, archive or
+  ffmpeg, so no `-FfmpegDir`).
+- `build-server.ps1` is the single place where the desktop server is compiled (CGO, `-tags=scene3d`, `-ldflags` with the version and, when given, the pack
+  fingerprint; `-Strip` adds `-s -w`). `build-installer.ps1`, `refresh-install.ps1` and `scripts/desktop-dev.ps1` all call it; an archlint test refuses
+  `go build` with `scene3d` anywhere else in the scripts, workflows and Makefile. The msys64 gcc is put on the `PATH` only when no `gcc` is already there.
 - `build-installer.ps1` builds the front, downloads the pinned LGPL ffmpeg build (`fetch-ffmpeg.ps1`: URL and SHA-256 are constants of the script, a different sum
-  stops everything), stages engine and pack, builds the server (`-ldflags "-s -w -X main.version=<Cargo.toml version> -X main.resourcesFingerprint=<fingerprint>"`: no
-  symbol table nor DWARF, panic traces kept, and the fingerprint of ITS pack) and runs `npx tauri build` twice: `tauri.bundle.conf.json` (engine + pack) and
+  stops everything), stages engine and pack, builds the server (`build-server.ps1 -Strip` with the Cargo.toml version and the fingerprint of ITS pack: no
+  symbol table nor DWARF, panic traces kept), compiles the shell ONCE (`npx tauri build --no-bundle`, base configuration: at run time the shell reads only
+  the updater public key, which is there) and then runs `npx tauri bundle --config ...` once per installer: `tauri.bundle.conf.json` (engine + pack) and
   `tauri.engine.conf.json` (engine only). Three files come out under `-OutDir` (default `src-tauri/target/release/installers`):
   `LevelUp_<version>_x64-setup.exe` (**full** installer: first installation and download page), `LevelUp_<version>_x64-engine-setup.exe` (**engine only**: the one
-  `latest.json` points the updater at) and `levelup-resources-<fingerprint>.zip`. Without `-SigningKey` no secret is needed (`createUpdaterArtifacts` stays
-  false); with it the engine installer and the pack are also signed (`.sig` files, same key). The installer is per user: program under `%LOCALAPPDATA%ProgramsLevelUp`, data under `%LOCALAPPDATA%LevelUp`, never
+  `latest.json` points the updater at) and `levelup-resources-<fingerprint>.zip`. Without a key no secret is needed (`createUpdaterArtifacts` stays
+  false); signing is switched on by `-SigningKey` or by an already set `TAURI_SIGNING_PRIVATE_KEY` (the CI path, on a tag), and then the engine installer and the pack are also signed (`.sig` files, same key). The installer is per user: program under `%LOCALAPPDATA%ProgramsLevelUp`, data under `%LOCALAPPDATA%LevelUp`, never
   removed by the uninstaller.
+- `build-installer.ps1 -Quick` (`make desktop-installer-quick`) is the test installer: only the engine-only installer, compressed with `zlib`
+  (`tauri.quick.conf.json`: faster to build, larger), no pack archive and no signature (`-Quick` with a signing key is an error), under
+  `src-tauri/target/release/installers-quick` (by default; the `installers` folder is then left untouched). It prints the command that installs it over the existing
+  installation (`<installer> /S /UPDATE`, application closed) and warns when the installed resource pack fingerprint differs from the one just built: the
+  pack changed, use the full installer. It installs nothing itself.
+- `refresh-install.ps1` (`make desktop-refresh`) replaces, in an existing installation (`-InstallDir`, default `%LOCALAPPDATA%\Programs\LevelUp`), the server
+  (rebuilt with the Cargo.toml version and the fingerprint of the INSTALLED pack), `web\` (without `web\titles`, which belongs to the pack; `web\assets` is emptied first,
+  like the installer does), `config\` and `docs\` (mirrored from the engine) and the notice files at the root. It touches neither the shell, nor the pack, nor the data,
+  and refuses when the installation is absent or when the shell or the server runs from that folder.
 - `e2e-install.ps1` refuses to run if LevelUp is already installed. It installs silently (`/S`), checks the installed pack against its manifest, starts the
   application with a throwaway `LEVELUP_DATA_DIR`, waits for `<data>desktopport` and `GET /health` = 200, closes it
   with `WM_CLOSE`, checks the log line `arrêt: terminé` with `clean=true` and no `*.wal` file, relaunches (same port),
@@ -1481,6 +1888,68 @@ cd apps/go-api && go run ./cmd/resources-manifest -dir <pack dir> [-version <X.Y
   has a password, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; without the key the job fails before compiling), plays the
   end-to-end test, then publishes the engine installer, the pack (`levelup-resources-<fingerprint>.zip`) with its signature and `latest.json` (the file
   the updater reads: it points at the engine installer and carries a `resources` block with the fingerprint, URL, SHA-256, size and signature of the pack) to the single `updates` release. The version page carries the full installer and the servers. A push on `release/**` builds the installer unsigned and plays the end-to-end test only.
+
+#### 3D view smoke test (`smoke-3d.ps1`)
+
+Two failures of the 3D replay were only ever seen on a screen. This test opens a real replay in 3D inside the desktop window and fails if the scene does
+not load. Play it **before handing over a test installer**, with the application **closed** (the script refuses to start if `levelup-desktop` or
+`levelup-server` is running, notification area included).
+
+```powershell
+powershell -File apps/desktop/scripts/smoke-3d.ps1 -Player <player> -MatchId <match>
+```
+
+- It starts the installed application (`-App`, default `%LOCALAPPDATA%\Programs\LevelUp\levelup-desktop.exe`) with WebView2's debugging port open (`-Port`,
+  default 9333; set for that process only, the calling shell is left untouched), then `smoke-3d.mjs` (Node 22 or later, no dependency) opens
+  `/<Lang>/t/<Title>/players/<player>/matches/<match>/replay?view=3d` and follows the `data-it3d-scene-load` attribute of the document root until
+  `ready`, `error*` or `-TimeoutSec`. The report gives the time of each loading phase, the exceptions with their stack, the warnings and the verdict.
+- **It watches the replay play before any verdict.** Once `ready`, it clicks the player's play button as the user would (CDP mouse click on the button found by its accessible
+  name, `Lecture` / `Play`; no click if autoplay already started it), at the current speed, for `-PlaySec` seconds (default 15; 0 skips this step). It captures the window
+  (`Page.captureScreenshot`, PNG) at the start then every `-ShotEverySec` seconds (default 3) into `-OutDir` (default: a dated folder under `%TEMP%/levelup-smoke-3d/`) as
+  `t00.png`, `t03.png`, ...; the folder is printed at the end. Before each capture the scene (the largest `canvas`) is scrolled back into view and checked to be entirely inside
+  the window (scrolling again if not), because the click on play scrolls the page. The player's clock (`0:03 / 7:44`) is read throughout.
+- **It checks the scene's data**, once `ready`, from inside the page (a `fetch` through CDP: the session is there). `GET /api/v1/scene3d/api/matches/<match>/spartans` must list at
+  least one player (an empty `players: []` means grey armours and weapons: the roster is missing from the recorded match). Per player (`status: "armor"|"default"`, optional `reason`):
+  `armor` is good; `reason: bot` is ignored, and so is `unknown_player` with an empty or non-numeric xuid (a bot seen as `bid(...)`); `private` and `no_armor` are **warnings**
+  (the player hides their look or has none); anything else fails (`api_error`, `no_token`, `capability_missing`, `unknown_player` with a real xuid, no known reason).
+  Players are listed by the last 4 digits of their xuid only (the full identifier never reaches the output) with the reason. The scene's `console.info` lines
+  `3D replay: weapon map (<id>): N materials painted, M fallbacks` are collected too: an `M > 0` is only a **warning**, listed.
+- **It checks the scene's box** (`[data-testid="scene3d-mount"]`): from `ready` it measures the box about every 200 ms for 3 s before the play click, then once per capture, and fails if its size changes more than once (the "bounce", 1 px tolerance) or if it is not 16:9 within 2 % (a box lower than 16:9 while it fills the offered width is only a warning); the report has a `Boite de la scene` section.
+- It **fails** when the final state is not `ready` (error, stall, timeout), when the scene data check fails, when the replay clock does not advance (under 1 s of replay over the whole run, or frozen for the last
+  6 s before the end of the film) or the scene image is frozen (the scene area is byte-identical on every capture), when an exception (`Runtime.exceptionThrown`) or a
+  `console.error` occurred (loading or playback), or when the application does not shut down cleanly. HTTP responses of 400 or more and network failures are only **warnings** (known ones: HUD fonts missing);
+  `-StrictNetwork` makes them blocking.
+- Clean shutdown: whatever the outcome, the shell process `levelup-desktop` is stopped (closing the window would only hide it), the server stops on the end of its
+  standard input; the script waits for it (60 s) then requires a new `arrêt: terminé` line with `clean=true` in the server logs under `<data>/logs` and no `*.wal`
+  file under `<data>/titles`. The data folder is `LEVELUP_DATA_DIR` if set, else `%LOCALAPPDATA%/LevelUp`: it is the real one (the replay must exist there), the script
+  itself writes nothing in it. Exit code 0 or 1.
+- The pure part of the probe (message classification, verdict, phase times) is tested without the application:
+  `node --test apps/desktop/scripts/smoke-3d.test.mjs`.
+
+#### Clip render measurement (`measure-clip.ps1`)
+
+Measures the render of a clip from the 3D scene (plan "Temps forts", item C.1) inside the desktop window, with the application **closed** (same
+precondition as the 3D smoke test). The match must have its 3D replay ready (map built).
+
+```powershell
+powershell -File apps/desktop/scripts/measure-clip.ps1 -Player <player> -MatchId <match> [-StartSec 60] [-DurationSec 15] [-Fps 60] [-Res 1080] [-Pov <xuid>] [-Rules exact|moment] [-Acts <s,s,...>] [-Window normal|minimized|offscreen] [-TimeoutSec 1200] [-Port 9333] [-OutDir <folder>] [-Ffprobe <ffprobe.exe>] [-App <levelup-desktop.exe>]
+```
+
+- It starts the installed application with WebView2's debugging port open (as `smoke-3d.ps1`), then `measure-clip.mjs` opens the match's replay page with
+  `?clip=render&clipStart=<ms>&clipEnd=<ms>&clipFps=&clipRes=&clipRules=[&clipPov=][&clipActs=]` (hidden mode, only where the 3D view is offered, i.e. the desktop
+  application; elsewhere the parameters are ignored). The page mounts the replay canvas off-screen and renders the clip frame by frame
+  (`features/match-replay/export/clip3dRender.ts`: `beginExport`, `exportFrame`, `endExport`, WebCodecs H.264 and AAC in an MP4). The document root carries
+  `data-clip-render` = `loading`, `rendering:<n>/<total>`, `done` or `error:<reason>`; `window.__clipRenderResult` carries the measures and `window.__clipRenderBlob` the file.
+- `-Rules exact` (default) renders `[start, start + duration)` as given; `moment` applies the duration rules of a highlight (8 to 20 s, stop 1.5 s after the followed
+  player's death, best 20 s of a longer moment; `-Acts` gives the moment's acts).
+- The report (`rapport.txt` next to the MP4 in `-OutDir`, default a dated folder under `%TEMP%/levelup-measure-clip/`) gives: render time and ratio to real time, frames per
+  second of computation, file size, **peak memory of the WebView2 processes** (sampled every 2 s), presence of WebCodecs H.264 and AAC (`canExportVideo`, `canExportAudio`), and, with the
+  `ffprobe` shipped with the application (server folder, then application folder; if absent the report says so), the real duration (must equal the bounds within one frame), frame rate,
+  frame count, and the video and audio tracks. It also projects the time of a 15 s clip against the C.0 rule (60 fps if under one minute).
+- It **fails** when the render fails (`error:<reason>`), when H.264 or AAC is refused, when the file duration is off the bounds by more than one frame, when the codec, frame rate or frame
+  count differ, when mixed sound is missing from the file, on an exception or a `console.error`, or when the application does not shut down cleanly (same check as `smoke-3d.ps1`).
+- `-Window minimized|offscreen` applies the window state through the debugging protocol (hidden and off-screen comparison of C.1); the report says if it was refused.
+- The pure part (state parsing, memory, ffprobe, verdict, report) is tested without the application: `node --test apps/desktop/scripts/measure-clip.test.mjs`.
 
 ---
 
@@ -1557,6 +2026,41 @@ a new version; `github.com/JGtm/halo-api` retracts v0.1.0 and v1.0.0.
 A brick has no database and no LevelUp data: its tests read only its own `testdata/` and the installed
 game. A film test that needs the host repository's versioned data takes its root from `DECODEUR_FILM_RACINE_DONNEES`
 (a LevelUp checkout) and skips without it; a value that points nowhere fails the test.
+
+#### Updating the 3D scene (ADR 0051)
+
+The 3D replay scene comes from the public fork `JGtm/installation-08` (module
+`github.com/llampwall/infinite-theater-3d`) in two halves that must come from the SAME commit of the fork: the
+Go module (`apps/go-api/go.mod`, compiled only with the `scene3d` build tag) and the web package
+(`@jgtm/infinite-theater-3d-scene`, an archive installed by URL). `<short>` is the first 8 characters of the
+fork version to take: a tag `vX.Y.Z-levelup.N` of its `integration/hindsight` branch (the fork is permanent, ADR 0051, amendment of 2026-12-10; its release carries the web archive).
+
+1. **On the fork.** `go test ./theater -run TestContract -count=1`; then, in `web/`,
+   `npm run test:run -- src/embed` and `npm run build:embed` (output in `web/dist-embed/`). Pack a `package/`
+   folder holding `scene3d.js`, `scene3d.css`, `scene3d.d.ts` (the types, one file with no import, named by the
+   `types` field of `package.json`), `assets/basis_transcoder.js`, `assets/basis_transcoder.wasm`,
+   `README.md`, `LICENSE` and a `package.json` whose `version` is `0.0.0-integration.<short>` and whose
+   `sourceCommit` is the full commit, with `tar czf infinite-theater-3d-scene-0.0.0-integration.<short>.tgz
+   package`. Publish a GitHub release for the tag `vX.Y.Z-levelup.N` on `JGtm/installation-08` with that file as its
+   asset, then read the archive's integrity: `sha512-` followed by
+   `openssl dgst -sha512 -binary <file> | openssl base64 -A`.
+2. **In LevelUp.** In `apps/go-api`: write the tag in BOTH the `require` of
+   `github.com/llampwall/infinite-theater-3d` and its `replace` (same value), then `make tidy` with `GOWORK=off`. In `apps/web`:
+   point `@jgtm/infinite-theater-3d-scene` in `package.json` at the new pre-release asset and run
+   `npm install`; the `integrity` written in `package-lock.json` must equal the one read in step 1. Until both
+   halves name the same commit, `npx vitest run src/features/match-replay/scene3d/sceneFreshness.test.ts` stays red.
+3. **When LevelUp bumps the film decoder or another brick**, play the fork's contract test against the new
+   version FIRST, in a throwaway copy of the fork (`go get github.com/JGtm/<brick>@vX.Y.Z` there, then
+   `go test ./theater -run TestContract -count=1`). A failure goes back to the maintainer before the bump.
+4. **Gates.** From `apps/go-api`: `go build ./cmd/server` and `go build -tags=scene3d ./cmd/server`
+   (`go list -deps ./cmd/server | grep -c infinite-theater-3d` is 0 without the tag), then
+   `go test -tags=scene3d ./internal/scene3d/... ./internal/service/replay3d/...`, `make go-api-test` and
+   `make go-api-lint`. From `apps/web`: `npx tsc -b` (the compiler checks LevelUp's adaptation of the scene's inputs
+   against the types the package ships) and `npx vitest run src/features/match-replay`. Then one screen-check line
+   (`verifs`) named "scene after bump".
+5. **The fork stays the source** (ADR 0051, amendment of 2026-12-10). Once per LevelUp version, merge the
+   contributor's new versions into the fork (never the other way round), read `tools/upstream-watch` for what changed
+   in his decoder code and carry it into OUR decoder with credit, then replay steps 2 and 4.
 
 #### `gamefiles` build-tag corpus (map reverse engineering **and** committed catalogues)
 
@@ -1649,7 +2153,7 @@ dev parc rendered LOSS on all 7 witnesses at the best known state — a gate tha
 gates nothing):
 
 - `--reference=base` (**default**): bakes each witness TWICE — once with HEAD's code, once
-  with a **base revision**'s code (default: `origin/feat/v75` if HEAD differs from it,
+  with a **base revision**'s code (default: `origin/main` if HEAD differs from it,
   otherwise `HEAD^` — a detached temporary worktree is created for the base revision and
   removed afterwards, even on failure) — then diffs the two fresh artifacts. Any loss exits 1.
   This is the gate to run before merging: the signal is binary, a loss can only come from the
@@ -1860,11 +2364,15 @@ the next), removes each converted PNG (`--keep` keeps them), is idempotent, and 
 `teams/` and everything under `halo_infinite/` stay PNG. A vitest guard
 (`halo5Images.guard.test.ts`) fails if a PNG comes back.
 
-### Local merge gate (`gate-push`)
+### Local gate before `main` (`gate-push`)
 
 ```bash
 make gate-push               # golangci-lint ratchet + replay-equiv harness + web typecheck/lint + test baseline, film and DuckDB lanes in parallel (~25 min + ~12 min)
 ```
+
+Run it ONCE, on the release branch, before the release is merged into `main`. Never before merging a work
+branch into `release/vX.Y.Z`: there, the touched packages, one full `vitest` run and the CI are the gate. From
+a worktree, `replay-equiv` reads the film park and the originals list of the main repository by itself.
 
 `make gate-push` plays `make replay-equiv` (the replay equivalence harness): the references under
 `replay/testdata/equivalence` of the film decoder (read at the version `go.mod` requires) drifted unnoticed
@@ -1914,7 +2422,8 @@ Windows-only behaviour; the Linux jobs never compile these files. To replay it l
 
 Go only trims entries unused for 5 days, and only when a command reuses that same cache: a
 dedicated `GOCACHE` left behind when a lot closes never shrinks, and neither do the gate work roots
-kept in session scratchpads. `scripts/disk-hygiene.ps1` gives that space back. It **simulates by
+kept in session scratchpads or the temporary folders an interrupted `go` command leaves in `%TEMP%`.
+`scripts/disk-hygiene.ps1` gives that space back. It **simulates by
 default**; nothing is deleted without `-Apply`.
 
 ```powershell
@@ -1924,16 +2433,24 @@ powershell -File scripts/disk-hygiene.ps1 -Lot <lot> -Apply  # lot closure: dele
 ```
 
 - Scope: `%LOCALAPPDATA%\go-build-*` and `golangci-*` (not the default `golangci-lint`),
-  `%USERPROFILE%\gocache-*`, `C:\*-gocache`, session folders under `%TEMP%\claude`, `C:\t\*`. Never
-  `data\`, a worktree, `.git` or the module cache.
+  `%USERPROFILE%\gocache-*`, `C:\*-gocache`, session folders under `%TEMP%\claude` (a UUID under a
+  project folder, or a 12-digit id under `%TEMP%\claude\s`), Go temporary folders directly under
+  `%TEMP%` (`go-build<n>`, `go-build-<name>`, `go-link-<n>`, `b<n>-build`), `C:\t\*`. Never `data\`, a
+  worktree, `.git` or the module cache.
 - Thresholds: dedicated cache idle 48 h; shared cache emptied by `go clean -cache` above 25 GB;
-  session folder whose transcript and content are idle for 72 h; inside an active session,
-  `gate_work*` / `gocache*` / `golangci*` / `parc*` idle for 24 h; `C:\t\*` idle for 72 h. Age = the
-  most recent write anywhere in the tree.
+  session folder whose transcript and content are idle for 72 h (a 12-digit session has no
+  transcript under its name: only its content counts); inside an active session, `gate_work*` /
+  `gocache*` / `golangci*` / `parc*` idle for 24 h; Go temporary folder in `%TEMP%` idle for 72 h;
+  `C:\t\*` idle for 72 h. Age = the most recent write anywhere in the tree.
 - Safety: no deletion while a `go`, `compile`, `link`, `*.test`, `golangci-lint`, `gate`,
   `replay-*` or `levelup*` process runs (report only). `-Lot` refuses a cache written in the last
-  10 minutes. A tree containing a junction or link is never deleted, only reported. Worktrees are
-  reported, never removed.
+  10 minutes. A tree containing a junction or link is never deleted, only reported. A folder that is,
+  or contains up to 3 levels down, a git repository or worktree (a `.git` folder or file) is never
+  deleted, even under `C:\t`: it is listed as "git repository or worktree: kept", in simulation and
+  with `-Apply`. Registered worktrees are reported, never removed.
+- `-TmpRoot <folder>` replaces `C:\t` as the swept root (default unchanged); meant for trials on a
+  throwaway tree, with `-Scope Tmp`. `-GoTempRoot <folder>` does the same for `%TEMP%` with
+  `-Scope GoTemp` (Go temporary folders only).
 - Log: `%LOCALAPPDATA%\levelup-disk-hygiene\disk-hygiene.log` (free space before and after, every
   deletion and refusal; `ALERTE` below 60 GB free).
 - Scheduled task `LevelUp-disk-hygiene`: daily at 04:00, current user, not elevated, `-Apply`.

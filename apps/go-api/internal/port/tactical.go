@@ -1,8 +1,8 @@
 // Package port — tactical.go : les contrats de l'onglet Tactique, lecteur ET
 // service.
 //
-// Fichier separe de repository_data.go et de services.go, qui depassent DEJA le
-// seuil de 500 lignes : ce paquet range ses contrats par sujet (achievements.go,
+// Fichier separe de repository_data.go, qui depasse DEJA le seuil de 500 lignes :
+// ce paquet range ses contrats par sujet (achievements.go,
 // medals.go, replay_availability.go, ...), et grossir un god-file au motif que le
 // voisin de famille y vit accroitrait une dette gelee par la baseline
 // (CLAUDE.md n 5).
@@ -52,6 +52,14 @@ type TacticalService interface {
 	// l appelant, carte etrangere) -> port.ErrReplayNotAvailable (404 replay_not_available). Cause
 	// de donnees (match ouvrable, sequence absente) -> une erreur port.ErrSequence* (tactical_sequence_causes.go).
 	Sequence(ctx context.Context, req domain.TacticalSequenceRequest) (domain.TacticalSequence, error)
+
+	// ReapparitionsAdverses rend, pour une zone nommee de la carte, la repartition par zone des
+	// reapparitions ADVERSES quand l'equipe du joueur tient la zone, avec la repartition sans condition
+	// pour reference. Une lecture sans assez de matchs ou de reapparitions est une reponse vide
+	// qui dit pourquoi (domain.TacticalRaison*), jamais une erreur. Refus : domain.ErrTacticalCarteInconnue
+	// (404), domain.ErrTacticalZoneInconnue (404), domain.ErrTacticalCompositionInvalide (400) ;
+	// games.ErrCapabilityNotSupported quand le titre ne porte pas `film.spawn_forecast` (503).
+	ReapparitionsAdverses(ctx context.Context, req domain.TacticalReapparitionsAdversesRequest) (domain.TacticalReapparitionsAdverses, error)
 }
 
 // TacticalRepository — onglet Tactique : les trois lectures de base d'une analyse de placement par CARTE.

@@ -181,7 +181,7 @@ func (e *multiEnv) LoadKnown(ctx context.Context, p PlayerProfile) (KnownState, 
 			k[id] = true
 		}
 	}
-	return KnownState{Set: knownset.Set{Known: k}, History: readHistoryState(ctx, e.dbs[p.PlayerSlug], p.PlayerSlug)}, nil
+	return KnownState{Set: knownset.Set{Known: k}, History: readHistoryState(ctx, e.dbs[p.PlayerSlug], p.PlayerSlug, p.HistoryLimit)}, nil
 }
 
 func (e *multiEnv) cycle(players ...string) CycleResult {

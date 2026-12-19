@@ -1,49 +1,53 @@
 package wire
 
 import (
+	"context"
 	"testing"
+	"time"
 
-	"levelup/go-api/internal/progression/profile"
+	"levelup/go-api/internal/domain"
 )
 
-func TestPerfComponentAxis(t *testing.T) {
-	cases := map[string]string{
-		"kills_vs_expected":    "combat",
-		"accuracy_delta":       "combat",
-		"offensive_conversion": "combat",
-		"deaths_vs_expected":   "survival",
-		"defensive_resistance": "survival",
-		"win_factor":           "score",
-		"damage_efficiency":    "impact",
-		"medal_exploit":        "impact",
-		"inconnu":              "",
-	}
-	for name, want := range cases {
-		if got := perfComponentAxis(name); got != want {
-			t.Errorf("perfComponentAxis(%q) = %q, want %q", name, got, want)
-		}
-	}
+type countingAscension struct {
+	calls    int
+	profiles map[string]*domain.AscensionProfile
 }
 
-func TestComponentsToAxes_AggregatesByAxis(t *testing.T) {
-	comps := []profile.LUSRComponentBreakdown{
-		{Name: "kills_vs_expected", CurrentAvg: 0.8},
-		{Name: "accuracy_delta", CurrentAvg: 0.6},     // combat avec kills → moyenne 0.7
-		{Name: "deaths_vs_expected", CurrentAvg: 0.3}, // survival
-		{Name: "win_factor", CurrentAvg: 0.5},         // score
-		{Name: "inconnu", CurrentAvg: 0.9},            // ignoré (pas d'axe)
+func (c *countingAscension) Profile(_ context.Context, slug, window string, _ time.Time) (*domain.AscensionProfile, error) {
+	c.calls++
+	return c.profiles[slug], nil
+}
+
+func (c *countingAscension) ProfileInScope(ctx context.Context, slug, window, _ string, now time.Time) (*domain.AscensionProfile, error) {
+	return c.Profile(ctx, slug, window, now)
+}
+
+func pos(v float64) *float64 { return &v }
+
+// Une lecture de profil par membre suivi, aucune pour un membre hors application ; un profil en
+// construction n'est pas mesuré.
+func TestSquadDimensionsProvider_OneProfileReadPerTrackedMember(t *testing.T) {
+	asc := &countingAscension{profiles: map[string]*domain.AscensionProfile{
+		"alice": {EnoughData: true, Dimensions: []domain.AscensionDimension{
+			{Key: "shooting", Position: pos(70)}, {Key: "survival"}, // survival sans position
+		}},
+		"bob": {EnoughData: false},
+	}}
+	players := func() ([]domain.PlayerSummary, error) {
+		return []domain.PlayerSummary{{XUID: "1", PlayerSlug: "alice"}, {XUID: "2", PlayerSlug: "bob"}}, nil
 	}
-	axes := componentsToAxes(comps)
-	if axes["combat"] != 0.7 {
-		t.Errorf("combat = %v, want 0.7 (moyenne 0.8/0.6)", axes["combat"])
+	p := NewSquadDimensionsProvider(players, asc)
+	got, err := p.MemberDimensions(context.Background(), []string{"1", "2", "3"}, "halo_infinite")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if axes["survival"] != 0.3 {
-		t.Errorf("survival = %v, want 0.3", axes["survival"])
+	if asc.calls != 2 {
+		t.Errorf("lectures de profil = %d, want 2 (alice et bob ; l'ami hors application n'en coûte aucune)", asc.calls)
 	}
-	if axes["score"] != 0.5 {
-		t.Errorf("score = %v, want 0.5", axes["score"])
+	if len(got) != 1 || got["1"]["shooting"] != 70 {
+		t.Errorf("dimensions = %v, want seule alice, Tir 70", got)
 	}
-	if _, ok := axes["impact"]; ok {
-		t.Errorf("impact ne devrait pas exister (aucune composante impact)")
+	if _, ok := got["1"]["survival"]; ok {
+		t.Error("une dimension sans position ne doit pas être servie mesurée")
 	}
 }

@@ -93,9 +93,9 @@ export default defineConfig([
   // La seule famille d'exemptions qui ne peut PAS vivre en tete de son fichier : les
   // fichiers GENERES (`npm run generate-types`, `scripts/build_i18n_manifests.mjs`), ou un
   // `eslint-disable` serait efface a la prochaine generation. Toutes les autres exemptions
-  // `max-lines` sont en tete de fichier, datees et motivees — y compris celle de
-  // `ExplorerMatchesTable.tsx`, revenue chez elle le 2026-09-06 une fois le lot C fusionne
-  // (revue R1, constat C8 : la justification « gele pour le merge » avait survecu au merge).
+  // `max-lines` sont en tete de fichier, datees et motivees. Le tableau de l'Explorateur
+  // n'en a plus : `ExplorerMatchesTable.tsx` ne garde que l'assemblage, le reste vit dans
+  // ses fichiers voisins.
   {
     files: [
       'src/lib/api/generated.ts',

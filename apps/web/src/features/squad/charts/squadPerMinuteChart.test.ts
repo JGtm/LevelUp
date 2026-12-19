@@ -171,8 +171,8 @@ describe("buildSquadPerMinuteOption : dégâts sur l'axe de droite", () => {
       'Frags/min',
       'Morts/min',
       'Assists/min',
-      'Dégâts infligés/min',
-      'Dégâts subis/min',
+      'Dégâts\ninfligés/min',
+      'Dégâts\nsubis/min',
     ])
     const series = opt.series as unknown as BarSeries[]
     expect(series.map((s) => [s.name, s.yAxisIndex])).toEqual([
@@ -213,7 +213,7 @@ describe("buildSquadPerMinuteOption : dégâts sur l'axe de droite", () => {
       'Frags/min',
       'Morts/min',
       'Assists/min',
-      'Dégâts infligés/min',
+      'Dégâts\ninfligés/min',
     ])
   })
 
@@ -224,6 +224,15 @@ describe("buildSquadPerMinuteOption : dégâts sur l'axe de droite", () => {
     expect(f1Right.name).toBe('F1')
     expect(f1Right.data.map((d) => d?.value ?? null)).toEqual([null, null, null, null, null])
     expect(f1Right.label.formatter({ value: null, dataIndex: 3 })).toBe('')
+  })
+
+  it('un joueur sans frags, morts ni assistances connus laisse un trou sur ces catégories, pas un zéro', () => {
+    const sansComptes: SquadPerMinuteEntry = { player: 'F1', match_count: 0 }
+    const opt = buildSquadPerMinuteOption(makeSeries([entry('Me', 1.2, 0.7, 0.3), sansComptes]), OPTS)
+    const [me, f1] = opt.series as unknown as BarSeries[]
+    expect(me.data.map((d) => d?.value ?? null)).toEqual([1.2, -0.7, 0.3])
+    expect(f1.name).toBe('F1')
+    expect(f1.data.map((d) => d?.value ?? null)).toEqual([null, null, null])
   })
 
   it('décimales : entier pour les dégâts, deux pour les comptes (étiquette et axe)', () => {
@@ -244,5 +253,14 @@ describe('squadHasDamagePerMinute', () => {
   it('faux sans dégâts', () => {
     expect(squadHasDamagePerMinute([damageEntry('Me')])).toBe(false)
     expect(squadHasDamagePerMinute([])).toBe(false)
+  })
+})
+
+describe('buildSquadPerMinuteOption — étiquettes de l’axe', () => {
+  it('écrit les cinq catégories, sans intervalle automatique, les noms à plusieurs mots sur deux lignes', () => {
+    const rows = [{ ...entry('Me', 1, 1, 1), damage_dealt_per_minute: 300, damage_taken_per_minute: 280 }]
+    const option = buildSquadPerMinuteOption(makeSeries(rows), OPTS) as { xAxis: { data: string[]; axisLabel: { interval: number } } }
+    expect(option.xAxis.axisLabel.interval).toBe(0)
+    expect(option.xAxis.data).toEqual(['Frags/min', 'Morts/min', 'Assists/min', 'Dégâts\ninfligés/min', 'Dégâts\nsubis/min'])
   })
 })

@@ -52,6 +52,11 @@ var stepDependencies = map[string]string{
 	// no-ope (garde tableExists) et les colonnes survivraient au provisioning, ce que
 	// le passage du like au par-viewer interdit.
 	"drop_media_files_liked_columns_v1": "create_base_shared_social_schema",
+	// add_origin_to_media_files_v1 (2026-12-02) ajoute des colonnes à media_files sans la créer : le créateur DOIT
+	// précéder, sinon, sur DB vierge, le step no-ope (garde tableExists) et les colonnes manqueraient au provisioning.
+	"add_origin_to_media_files_v1": "create_base_shared_social_schema",
+	// add_clip_window_to_media_files_v1 (2026-12-13) ajoute des colonnes à media_files sans la créer : même raisonnement.
+	"add_clip_window_to_media_files_v1": "create_base_shared_social_schema",
 	// drop_psa_secondary_art_indexes_v1 (2026-09-20) ne crée pas personal_score_awards :
 	// il retire ses 3 derniers index. Le créateur DOIT précéder — même raisonnement que
 	// drop_arc_titles : un DROP INDEX IF EXISTS joué avant la création de la table serait
@@ -85,6 +90,8 @@ var stepDependencies = map[string]string{
 	"shared_registry_drop_integrity_columns_v1": "shared_registry_participants_bit_v1",
 	// Les deux reconstruisent match_registry sans la créer : son créateur DOIT précéder.
 	"shared_registry_participants_bit_v1": "create_base_shared_schema",
+	// shared_highlight_events_dedupe_v1 (2026-11-24) reconstruit highlight_events sans la créer : son créateur DOIT précéder.
+	"shared_highlight_events_dedupe_v1": "add_highlight_events_autoincrement",
 }
 
 // knownPreExistingInversions : inversions DÉJÀ présentes dans canonicalOrder à la

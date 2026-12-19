@@ -1,0 +1,340 @@
+SAUTEE 01af558d-53ab-4f05-ba68-92d805fc6260	12.9 s	1856 Mo
+CALAGE DIFFERENT 01af558d-53ab-4f05-ba68-92d805fc6260
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1102 metersPerPixel:0.04763851388295492 originX:-61.33151033528645 originY:3.4342409588495926 widthPx:1537]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1262 metersPerPixel:0.04763851388295492 originX:-59.90235491879781 originY:0.909399723052978 widthPx:1532]
+  champ heightPx: 1102 -> 1262
+  champ originX: -61.33151033528645 -> -59.90235491879781
+  champ originY: 3.4342409588495926 -> 0.909399723052978
+  champ widthPx: 1537 -> 1532
+SAUTEE 0c299a3a-260e-4f74-8111-d2c048d0b033	2.8 s	1259 Mo
+CALAGE DIFFERENT 0c299a3a-260e-4f74-8111-d2c048d0b033
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1046 metersPerPixel:0.04226780700683594 originX:125.24161738586426 originY:-56.04222947692871 widthPx:587]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1488 metersPerPixel:0.04226780700683594 originX:112.13859721374511 originY:-46.574240707397465 widthPx:1100]
+  champ heightPx: 1046 -> 1488
+  champ originX: 125.24161738586426 -> 112.13859721374511
+  champ originY: -56.04222947692871 -> -46.574240707397465
+  champ widthPx: 587 -> 1100
+SAUTEE 1042b738-30d6-453b-a057-cec8bda009b3	6 s	1438 Mo
+CALAGE DIFFERENT 1042b738-30d6-453b-a057-cec8bda009b3
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2187 metersPerPixel:0.07366526222229004 originX:-32.67675827026367 originY:-39.94507515716552 widthPx:2481]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2187 metersPerPixel:0.07366526222229004 originX:-32.4557624835968 originY:-39.94507515716552 widthPx:2478]
+  champ originX: -32.67675827026367 -> -32.4557624835968
+  champ widthPx: 2481 -> 2478
+SAUTEE 105f5d84-8de1-4908-af3a-1c4f3bf9d642	5.3 s	1761 Mo
+CALAGE DIFFERENT 105f5d84-8de1-4908-af3a-1c4f3bf9d642
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1203 metersPerPixel:0.04213205210367839 originX:103.48020757802328 originY:76.55835097249349 widthPx:1224]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1085 metersPerPixel:0.04213205210367839 originX:105.9659986521403 originY:74.07255989837647 widthPx:1116]
+  champ heightPx: 1203 -> 1085
+  champ originX: 103.48020757802328 -> 105.9659986521403
+  champ originY: 76.55835097249349 -> 74.07255989837647
+  champ widthPx: 1224 -> 1116
+SAUTEE 133c0185-24ed-4bc2-b834-62db5c936257	5.4 s	1801 Mo
+CALAGE DIFFERENT 133c0185-24ed-4bc2-b834-62db5c936257
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1832 metersPerPixel:0.0457856453259786 originX:-126.48079941606522 originY:52.89761949491502 widthPx:1250]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2016 metersPerPixel:0.0457856453259786 originX:-127.44229796791078 originY:56.972541928927114 widthPx:1399]
+  champ heightPx: 1832 -> 2016
+  champ originX: -126.48079941606522 -> -127.44229796791078
+  champ originY: 52.89761949491502 -> 56.972541928927114
+  champ widthPx: 1250 -> 1399
+SAUTEE 1441775d-a1f1-4571-aa7f-1d1ebf6ae15c	13.4 s	1821 Mo
+CALAGE DIFFERENT 1441775d-a1f1-4571-aa7f-1d1ebf6ae15c
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1239 metersPerPixel:0.043411463419596355 originX:146.5707336883545 originY:198.1595718383789 widthPx:1152]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1125 metersPerPixel:0.043411463419596355 originX:149.04518710327147 originY:195.68511842346192 widthPx:1038]
+  champ heightPx: 1239 -> 1125
+  champ originX: 146.5707336883545 -> 149.04518710327147
+  champ originY: 198.1595718383789 -> 195.68511842346192
+  champ widthPx: 1152 -> 1038
+SAUTEE 1ede38fa-4d30-4dfa-a8b7-5d08bf4e46e3	24.1 s	1913 Mo
+CALAGE DIFFERENT 1ede38fa-4d30-4dfa-a8b7-5d08bf4e46e3
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2253 metersPerPixel:0.05543337949117025 originX:-46.07831614367167 originY:48.453100632349646 widthPx:1839]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2112 metersPerPixel:0.05543337949117025 originX:-43.58381406656901 originY:44.57276406796773 widthPx:1749]
+  champ heightPx: 2253 -> 2112
+  champ originX: -46.07831614367167 -> -43.58381406656901
+  champ originY: 48.453100632349646 -> 44.57276406796773
+  champ widthPx: 1839 -> 1749
+SAUTEE 252e2a45-93fa-4661-a5cf-4a35803f9149	6 s	1835 Mo
+CALAGE DIFFERENT 252e2a45-93fa-4661-a5cf-4a35803f9149
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1156 metersPerPixel:0.042944127400716146 originX:-26.46749328104655 originY:-73.72901770528158 widthPx:1259]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1310 metersPerPixel:0.042944127400716146 originX:-28.357034886678058 originY:-70.55115227762857 widthPx:1529]
+  champ heightPx: 1156 -> 1310
+  champ originX: -26.46749328104655 -> -28.357034886678058
+  champ originY: -73.72901770528158 -> -70.55115227762857
+  champ widthPx: 1259 -> 1529
+SAUTEE 255bbe78-b191-476e-b0ae-0763c3bc2f44	3.2 s	1340 Mo
+CALAGE DIFFERENT 255bbe78-b191-476e-b0ae-0763c3bc2f44
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1063 metersPerPixel:0.04683729108174642 originX:-19.16844280115763 originY:61.63981044896444 widthPx:1331]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:957 metersPerPixel:0.04683729108174642 originX:-18.278534270604453 originY:59.15743402163188 widthPx:1288]
+  champ heightPx: 1063 -> 957
+  champ originX: -19.16844280115763 -> -18.278534270604453
+  champ originY: 61.63981044896444 -> 59.15743402163188
+  champ widthPx: 1331 -> 1288
+SAUTEE 28a3ac28-f69d-4fa9-9ebf-a0449c89c8da	17.8 s	2097 Mo
+CALAGE DIFFERENT 28a3ac28-f69d-4fa9-9ebf-a0449c89c8da
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2055 metersPerPixel:0.0658952465057373 originX:-112.88945568847656 originY:152.2085682697296 widthPx:2424]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1894 metersPerPixel:0.06343504428863525 originX:-109.2150582933426 originY:144.8676488351822 widthPx:2402]
+  champ heightPx: 2055 -> 1894
+  champ metersPerPixel: 0.0658952465057373 -> 0.06343504428863525
+  champ originX: -112.88945568847656 -> -109.2150582933426
+  champ originY: 152.2085682697296 -> 144.8676488351822
+  champ widthPx: 2424 -> 2402
+SAUTEE 3922c263-396e-4686-8097-a6b43c3e11b7	6.3 s	1477 Mo
+CALAGE DIFFERENT 3922c263-396e-4686-8097-a6b43c3e11b7
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1588 metersPerPixel:0.05818089040120443 originX:-73.04374889628093 originY:47.66826978302001 widthPx:1683]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1435 metersPerPixel:0.05818089040120443 originX:-73.04374889628093 originY:44.11923546854654 widthPx:1683]
+  champ heightPx: 1588 -> 1435
+  champ originY: 47.66826978302001 -> 44.11923546854654
+SAUTEE 41217472-3020-4bd8-bce9-b2a2b0d50896	9.5 s	2031 Mo
+CALAGE DIFFERENT 41217472-3020-4bd8-bce9-b2a2b0d50896
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1611 metersPerPixel:0.05299630737304688 originX:69.63053637695313 originY:132.49622360229492 widthPx:1591]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1515 metersPerPixel:0.05299630737304688 originX:72.17435913085939 originY:129.95240084838866 widthPx:1495]
+  champ heightPx: 1611 -> 1515
+  champ originX: 69.63053637695313 -> 72.17435913085939
+  champ originY: 132.49622360229492 -> 129.95240084838866
+  champ widthPx: 1591 -> 1495
+SAUTEE 4fb5b69f-5104-450b-9ed0-a232f997e8f9	5.3 s	1559 Mo
+CALAGE DIFFERENT 4fb5b69f-5104-450b-9ed0-a232f997e8f9
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1512 metersPerPixel:0.04487666670481364 originX:34.02552822176615 originY:19.68730046272279 widthPx:1330]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1505 metersPerPixel:0.04487666670481364 originX:35.8205948899587 originY:19.37316379578909 widthPx:1290]
+  champ heightPx: 1512 -> 1505
+  champ originX: 34.02552822176615 -> 35.8205948899587
+  champ originY: 19.68730046272279 -> 19.37316379578909
+  champ widthPx: 1330 -> 1290
+SAUTEE 504ebf22-12b6-46c3-a9c1-ea20ca5bf03c	3.4 s	1385 Mo
+CALAGE DIFFERENT 504ebf22-12b6-46c3-a9c1-ea20ca5bf03c
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1408 metersPerPixel:0.04322111892700195 originX:-24.001709690093996 originY:24.57344958877563 widthPx:964]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1502 metersPerPixel:0.04322111892700195 originX:-25.90343892288208 originY:26.431957702636716 widthPx:1078]
+  champ heightPx: 1408 -> 1502
+  champ originX: -24.001709690093996 -> -25.90343892288208
+  champ originY: 24.57344958877563 -> 26.431957702636716
+  champ widthPx: 964 -> 1078
+SAUTEE 50a1a3b5-c54d-4e40-8744-b92051d48897	3.2 s	1177 Mo
+CALAGE DIFFERENT 50a1a3b5-c54d-4e40-8744-b92051d48897
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:690 metersPerPixel:0.04562048975626628 originX:-66.01398699442545 originY:7.972999154408775 widthPx:1281]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:580 metersPerPixel:0.04562048975626628 originX:-63.50486005783081 originY:5.463872217814128 widthPx:1171]
+  champ heightPx: 690 -> 580
+  champ originX: -66.01398699442545 -> -63.50486005783081
+  champ originY: 7.972999154408775 -> 5.463872217814128
+  champ widthPx: 1281 -> 1171
+SAUTEE 63d634be-0319-489d-8c21-9c4e012f664f	4.7 s	1588 Mo
+CALAGE DIFFERENT 63d634be-0319-489d-8c21-9c4e012f664f
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1169 metersPerPixel:0.044638417541980745 originX:-45.2177101817131 originY:39.815421894431125 widthPx:1224]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1084 metersPerPixel:0.044638417541980745 originX:-46.24439378517866 originY:38.07452361029387 widthPx:1228]
+  champ heightPx: 1169 -> 1084
+  champ originX: -45.2177101817131 -> -46.24439378517866
+  champ originY: 39.815421894431125 -> 38.07452361029387
+  champ widthPx: 1224 -> 1228
+SAUTEE 66f4fe86-ba15-43d2-9270-bbd67dd22d8f	9.9 s	1618 Mo
+CALAGE DIFFERENT 66f4fe86-ba15-43d2-9270-bbd67dd22d8f
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1363 metersPerPixel:0.04429999828338623 originX:-26.77430964946747 originY:38.26928297519683 widthPx:1221]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1249 metersPerPixel:0.04429999828338623 originX:-24.249209747314453 originY:35.744183073043814 widthPx:1107]
+  champ heightPx: 1363 -> 1249
+  champ originX: -26.77430964946747 -> -24.249209747314453
+  champ originY: 38.26928297519683 -> 35.744183073043814
+  champ widthPx: 1221 -> 1107
+SAUTEE 7097bc4f-efcf-4c5a-a96e-4ddb03e84d2a	12.1 s	1919 Mo
+CALAGE DIFFERENT 7097bc4f-efcf-4c5a-a96e-4ddb03e84d2a
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2420 metersPerPixel:0.06558466084798177 originX:-63.14478381856283 originY:61.08022557576497 widthPx:1607]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2420 metersPerPixel:0.06558466084798177 originX:-76.72080861409505 originY:61.08022557576497 widthPx:1946]
+  champ originX: -63.14478381856283 -> -76.72080861409505
+  champ widthPx: 1607 -> 1946
+SAUTEE 71c3a721-a4db-4866-a831-19991594f384	15.7 s	1780 Mo
+CALAGE DIFFERENT 71c3a721-a4db-4866-a831-19991594f384
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1236 metersPerPixel:0.047719492594401045 originX:130.23623915608724 originY:195.6512196858724 widthPx:1454]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1131 metersPerPixel:0.047719492594401045 originX:132.7653722635905 originY:193.12208657836914 widthPx:1348]
+  champ heightPx: 1236 -> 1131
+  champ originX: 130.23623915608724 -> 132.7653722635905
+  champ originY: 195.6512196858724 -> 193.12208657836914
+  champ widthPx: 1454 -> 1348
+SAUTEE 78cebfc7-980a-4e8f-86a7-cf22f55f670e	6.3 s	1674 Mo
+CALAGE DIFFERENT 78cebfc7-980a-4e8f-86a7-cf22f55f670e
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1116 metersPerPixel:0.04139000066121419 originX:-25.075378776550295 originY:22.399763895670567 widthPx:1228]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:996 metersPerPixel:0.04139000066121419 originX:-22.591978736877444 originY:19.916363855997716 widthPx:1108]
+  champ heightPx: 1116 -> 996
+  champ originX: -25.075378776550295 -> -22.591978736877444
+  champ originY: 22.399763895670567 -> 19.916363855997716
+  champ widthPx: 1228 -> 1108
+SAUTEE 78da545f-a168-4a5e-9c8d-dd379067c352	6.9 s	1543 Mo
+CALAGE DIFFERENT 78da545f-a168-4a5e-9c8d-dd379067c352
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1265 metersPerPixel:0.04569130007425944 originX:-45.97689263089497 originY:61.51271690622968 widthPx:1188]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1147 metersPerPixel:0.04569130007425944 originX:-44.606153628667194 originY:58.999695402145406 widthPx:1110]
+  champ heightPx: 1265 -> 1147
+  champ originX: -45.97689263089497 -> -44.606153628667194
+  champ originY: 61.51271690622968 -> 58.999695402145406
+  champ widthPx: 1188 -> 1110
+SAUTEE 841242db-013f-4b10-871e-c432379e852c	4.2 s	1589 Mo
+CALAGE DIFFERENT 841242db-013f-4b10-871e-c432379e852c
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1442 metersPerPixel:0.04854102039337158 originX:-28.922105026245116 originY:48.09413350009919 widthPx:2634]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1404 metersPerPixel:0.04854102039337158 originX:-28.922105026245116 originY:46.24957472515107 widthPx:2634]
+  champ heightPx: 1442 -> 1404
+  champ originY: 48.09413350009919 -> 46.24957472515107
+SAUTEE 8be179f7-8940-4868-b881-44cad1ca8711	1.7 s	775 Mo
+CALAGE DIFFERENT 8be179f7-8940-4868-b881-44cad1ca8711
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1181 metersPerPixel:0.04226666831970215 originX:-14.5805319480896 originY:38.57960231208801 widthPx:691]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1063 metersPerPixel:0.04226666831970215 originX:-12.086798517227173 originY:36.085868881225586 widthPx:573]
+  champ heightPx: 1181 -> 1063
+  champ originX: -14.5805319480896 -> -12.086798517227173
+  champ originY: 38.57960231208801 -> 36.085868881225586
+  champ widthPx: 691 -> 573
+SAUTEE 8cf45707-ced1-4722-b736-c139cbf0d1e2	15 s	2350 Mo
+CALAGE DIFFERENT 8cf45707-ced1-4722-b736-c139cbf0d1e2
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2395 metersPerPixel:0.06344443559646606 originX:-116.20809990167618 originY:94.79422175884247 widthPx:2402]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2117 metersPerPixel:0.06344443559646606 originX:-105.80321246385574 originY:84.6431120634079 widthPx:2114]
+  champ heightPx: 2395 -> 2117
+  champ originX: -116.20809990167618 -> -105.80321246385574
+  champ originY: 94.79422175884247 -> 84.6431120634079
+  champ widthPx: 2402 -> 2114
+SAUTEE 944396dd-5661-4a16-b1d8-a6053f762c55	6.4 s	1402 Mo
+CALAGE DIFFERENT 944396dd-5661-4a16-b1d8-a6053f762c55
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1588 metersPerPixel:0.05268581453959147 originX:-17.2927692006429 originY:41.79733288764953 widthPx:664]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2278 metersPerPixel:0.05268581453959147 originX:-39.578868750890095 originY:59.921253089269 widthPx:1498]
+  champ heightPx: 1588 -> 2278
+  champ originX: -17.2927692006429 -> -39.578868750890095
+  champ originY: 41.79733288764953 -> 59.921253089269
+  champ widthPx: 664 -> 1498
+SAUTEE 95b69e4b-485f-4c6c-9b00-4bd68c94c1e9	19.5 s	1799 Mo
+CALAGE DIFFERENT 95b69e4b-485f-4c6c-9b00-4bd68c94c1e9
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1410 metersPerPixel:0.04523473103841146 originX:-27.187734642028808 originY:-129.9455352783203 widthPx:1240]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1284 metersPerPixel:0.04523473103841146 originX:-24.428416048685705 originY:-133.15720118204752 widthPx:1124]
+  champ heightPx: 1410 -> 1284
+  champ originX: -27.187734642028808 -> -24.428416048685705
+  champ originY: -129.9455352783203 -> -133.15720118204752
+  champ widthPx: 1240 -> 1124
+SAUTEE 98a83f87-2420-48c6-93f8-cc6b62d73235	10.3 s	1809 Mo
+CALAGE DIFFERENT 98a83f87-2420-48c6-93f8-cc6b62d73235
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1030 metersPerPixel:0.043249995867411295 originX:-50.67674126847585 originY:46.29900015068055 widthPx:1298]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:915 metersPerPixel:0.043249995867411295 originX:-48.211491504033404 originY:43.8337503862381 widthPx:1191]
+  champ heightPx: 1030 -> 915
+  champ originX: -50.67674126847585 -> -48.211491504033404
+  champ originY: 46.29900015068055 -> 43.8337503862381
+  champ widthPx: 1298 -> 1191
+SAUTEE 9ad226d8-8947-4c5b-95bc-d220187698c1	17.5 s	1857 Mo
+CALAGE DIFFERENT 9ad226d8-8947-4c5b-95bc-d220187698c1
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:749 metersPerPixel:0.05000833320617676 originX:-39.28146599578857 originY:18.283908910751343 widthPx:1550]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:649 metersPerPixel:0.05000833320617676 originX:-36.781049335479736 originY:15.7834922504425 widthPx:1450]
+  champ heightPx: 749 -> 649
+  champ originX: -39.28146599578857 -> -36.781049335479736
+  champ originY: 18.283908910751343 -> 15.7834922504425
+  champ widthPx: 1550 -> 1450
+SAUTEE 9bb8d9df-ff6c-4a6e-b151-436bbb2c0907	15.7 s	1948 Mo
+CALAGE DIFFERENT 9bb8d9df-ff6c-4a6e-b151-436bbb2c0907
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1802 metersPerPixel:0.05970294443766276 originX:-36.271553756713864 originY:7.5747604166666775 widthPx:1502]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1734 metersPerPixel:0.05970294443766276 originX:-33.76403009033203 originY:6.022483861287448 widthPx:1418]
+  champ heightPx: 1802 -> 1734
+  champ originX: -36.271553756713864 -> -33.76403009033203
+  champ originY: 7.5747604166666775 -> 6.022483861287448
+  champ widthPx: 1502 -> 1418
+SAUTEE a289bafe-102e-4363-98f7-80b596007338	17.9 s	1715 Mo
+CALAGE DIFFERENT a289bafe-102e-4363-98f7-80b596007338
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1457 metersPerPixel:0.06510899607340495 originX:-74.69341571299235 originY:47.43473789978028 widthPx:2295]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1381 metersPerPixel:0.06510899607340495 originX:-72.21927386220295 originY:44.960596048990894 widthPx:2219]
+  champ heightPx: 1457 -> 1381
+  champ originX: -74.69341571299235 -> -72.21927386220295
+  champ originY: 47.43473789978028 -> 44.960596048990894
+  champ widthPx: 2295 -> 2219
+SAUTEE bae4df14-4f4a-424c-aac1-2f795c807146	6.3 s	1714 Mo
+CALAGE DIFFERENT bae4df14-4f4a-424c-aac1-2f795c807146
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1435 metersPerPixel:0.04173333549499512 originX:-28.397596202850345 originY:29.8810682144165 widthPx:1376]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1315 metersPerPixel:0.04173333549499512 originX:-25.893596073150633 originY:27.377068084716797 widthPx:1256]
+  champ heightPx: 1435 -> 1315
+  champ originX: -28.397596202850345 -> -25.893596073150633
+  champ originY: 29.8810682144165 -> 27.377068084716797
+  champ widthPx: 1376 -> 1256
+SAUTEE beaf8ac9-fa85-4562-8def-28d9428dbddb	3.7 s	1506 Mo
+CALAGE DIFFERENT beaf8ac9-fa85-4562-8def-28d9428dbddb
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1233 metersPerPixel:0.041006977796554565 originX:-47.49027074718475 originY:8.712445061206822 widthPx:1106]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1111 metersPerPixel:0.041006977796554565 originX:-44.988845101594926 originY:6.211019415616988 widthPx:988]
+  champ heightPx: 1233 -> 1111
+  champ originX: -47.49027074718475 -> -44.988845101594926
+  champ originY: 8.712445061206822 -> 6.211019415616988
+  champ widthPx: 1106 -> 988
+SAUTEE cd08bc7a-7ba5-4502-be87-c58b641fc94d	10 s	1916 Mo
+CALAGE DIFFERENT cd08bc7a-7ba5-4502-be87-c58b641fc94d
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1152 metersPerPixel:0.044459112485249835 originX:0.5795608282089191 originY:47.66043951511383 widthPx:1240]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1040 metersPerPixel:0.044459112485249835 originX:1.9577933152516636 originY:45.17072921593984 widthPx:1153]
+  champ heightPx: 1152 -> 1040
+  champ originX: 0.5795608282089191 -> 1.9577933152516636
+  champ originY: 47.66043951511383 -> 45.17072921593984
+  champ widthPx: 1240 -> 1153
+SAUTEE d035fc3e-f298-4c14-9487-465be2e1dc1f	4.5 s	1456 Mo
+CALAGE DIFFERENT d035fc3e-f298-4c14-9487-465be2e1dc1f
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1185 metersPerPixel:0.046106136322021485 originX:-31.448530941009523 originY:-7.880189289093021 widthPx:1370]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1077 metersPerPixel:0.046106136322021485 originX:-28.95879957962036 originY:-10.369920650482182 widthPx:1262]
+  champ heightPx: 1185 -> 1077
+  champ originX: -31.448530941009523 -> -28.95879957962036
+  champ originY: -7.880189289093021 -> -10.369920650482182
+  champ widthPx: 1370 -> 1262
+SAUTEE d39600e2-3c35-4a3a-bdf5-7b3cbdde98e1	8.2 s	1708 Mo
+CALAGE DIFFERENT d39600e2-3c35-4a3a-bdf5-7b3cbdde98e1
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1666 metersPerPixel:0.0451083017985026 originX:-91.09749421691895 originY:37.621337954203284 widthPx:1526]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1545 metersPerPixel:0.0451083017985026 originX:-88.5714293162028 originY:34.68929833730062 widthPx:1414]
+  champ heightPx: 1666 -> 1545
+  champ originX: -91.09749421691895 -> -88.5714293162028
+  champ originY: 37.621337954203284 -> 34.68929833730062
+  champ widthPx: 1526 -> 1414
+SAUTEE d5c5eb4f-0dcb-4677-a866-eae0dcbfde9b	21.8 s	2061 Mo
+CALAGE DIFFERENT d5c5eb4f-0dcb-4677-a866-eae0dcbfde9b
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:2022 metersPerPixel:0.05905832036336263 originX:-66.81725017166139 originY:59.707328455607104 widthPx:2302]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1936 metersPerPixel:0.05905832036336263 originX:-66.10855032730103 originY:57.16782067998251 widthPx:2247]
+  champ heightPx: 2022 -> 1936
+  champ originX: -66.81725017166139 -> -66.10855032730103
+  champ originY: 59.707328455607104 -> 57.16782067998251
+  champ widthPx: 2302 -> 2247
+SAUTEE dd600260-d91c-4d77-9990-3f35873c90a1	3.5 s	1364 Mo
+CALAGE DIFFERENT dd600260-d91c-4d77-9990-3f35873c90a1
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1707 metersPerPixel:0.04570486450195312 originX:-24.928527923583985 originY:38.991967651367176 widthPx:1090]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1597 metersPerPixel:0.04570486450195312 originX:-22.414760375976563 originY:36.478200103759754 widthPx:980]
+  champ heightPx: 1707 -> 1597
+  champ originX: -24.928527923583985 -> -22.414760375976563
+  champ originY: 38.991967651367176 -> 36.478200103759754
+  champ widthPx: 1090 -> 980
+SAUTEE df7dbf08-b8de-4ade-9d7f-1947128c9ae4	12.7 s	1563 Mo
+CALAGE DIFFERENT df7dbf08-b8de-4ade-9d7f-1947128c9ae4
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1240 metersPerPixel:0.042116664965947466 originX:-196.17181003363928 originY:15.52796756394703 widthPx:1176]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1122 metersPerPixel:0.042116664965947466 originX:-193.68692680064837 originY:13.043084330956127 widthPx:1058]
+  champ heightPx: 1240 -> 1122
+  champ originX: -196.17181003363928 -> -193.68692680064837
+  champ originY: 15.52796756394703 -> 13.043084330956127
+  champ widthPx: 1176 -> 1058
+SAUTEE e6d73380-fbe2-467d-a63f-427939411d13	18.2 s	1872 Mo
+CALAGE DIFFERENT e6d73380-fbe2-467d-a63f-427939411d13
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1738 metersPerPixel:0.04958060518900553 originX:-100.77013445409139 originY:77.23411195437112 widthPx:1522]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1636 metersPerPixel:0.04958060518900553 originX:-98.2415235894521 originY:74.70550108973184 widthPx:1420]
+  champ heightPx: 1738 -> 1636
+  champ originX: -100.77013445409139 -> -98.2415235894521
+  champ originY: 77.23411195437112 -> 74.70550108973184
+  champ widthPx: 1522 -> 1420
+SAUTEE ea7b30e6-d1b9-4c2c-a9e0-de955c48525d	3.9 s	1260 Mo
+CALAGE DIFFERENT ea7b30e6-d1b9-4c2c-a9e0-de955c48525d
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:704 metersPerPixel:0.043616666634877524 originX:-43.93641668876012 originY:17.554749901294706 widthPx:1486]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:944 metersPerPixel:0.043616666634877524 originX:-41.93005002355576 originY:20.956849898815154 widthPx:1516]
+  champ heightPx: 704 -> 944
+  champ originX: -43.93641668876012 -> -41.93005002355576
+  champ originY: 17.554749901294706 -> 20.956849898815154
+  champ widthPx: 1486 -> 1516
+SAUTEE edcd4467-6846-455f-ac44-f1034476f774	7.3 s	1616 Mo
+CALAGE DIFFERENT edcd4467-6846-455f-ac44-f1034476f774
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1183 metersPerPixel:0.04610491752624512 originX:-31.38170182228088 originY:-7.88262322425842 widthPx:1370]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1075 metersPerPixel:0.04610491752624512 originX:-28.892036275863646 originY:-10.372288770675656 widthPx:1262]
+  champ heightPx: 1183 -> 1075
+  champ originX: -31.38170182228088 -> -28.892036275863646
+  champ originY: -7.88262322425842 -> -10.372288770675656
+  champ widthPx: 1370 -> 1262
+SAUTEE f1cc3b4e-471c-4ec5-b855-1db7d9e6ce42	5 s	1671 Mo
+CALAGE DIFFERENT f1cc3b4e-471c-4ec5-b855-1db7d9e6ce42
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1323 metersPerPixel:0.04249320983886719 originX:-27.30258659362793 originY:9.72154899597168 widthPx:1145]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1232 metersPerPixel:0.04249320983886719 originX:-25.17792610168457 originY:7.2144496154785145 widthPx:1071]
+  champ heightPx: 1323 -> 1232
+  champ originX: -27.30258659362793 -> -25.17792610168457
+  champ originY: 9.72154899597168 -> 7.2144496154785145
+  champ widthPx: 1145 -> 1071
+SAUTEE sgh_blueprint	11.2 s	2962 Mo
+CALAGE DIFFERENT sgh_blueprint
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1771 metersPerPixel:0.029 originX:-10.011253052711481 originY:28.708047019958506 widthPx:1605]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1736 metersPerPixel:0.029 originX:-10.011253052711481 originY:27.693047019958506 widthPx:1605]
+  champ heightPx: 1771 -> 1736
+  champ originY: 28.708047019958506 -> 27.693047019958506
+SAUTEE sgh_interlock	4.8 s	1803 Mo
+CALAGE DIFFERENT sgh_interlock
+  publie: map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1024 metersPerPixel:0.04478166611989339 originX:-17.318923348108925 originY:54.4834627717336 widthPx:1192]
+  neuf:   map[convention:xMonde = originX + (px + 0.5) * metersPerPixel ; yMonde = originY - (py + 0.5) * metersPerPixel heightPx:1027 metersPerPixel:0.04478166611989339 originX:-17.318923348108925 originY:54.4834627717336 widthPx:1192]
+  champ heightPx: 1024 -> 1027

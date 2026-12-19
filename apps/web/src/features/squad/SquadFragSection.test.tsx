@@ -38,8 +38,8 @@ describe('SquadFragSection — Outils de destruction', () => {
       <SquadFragSection
         fragClassesByPlayer={{}}
         weaponTools={TOOLS}
-        weaponAccuracy={null}
         playerColors={{ JGtm: 'var(--p1)', Joueur90001: 'var(--p2)' }}
+        inkOf={() => 'var(--p1)'}
         playerOrder={['JGtm', 'Joueur90001']}
         locale="fr"
         t={T}

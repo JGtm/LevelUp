@@ -15,7 +15,6 @@ import (
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/i18n"
-	"levelup/go-api/internal/port"
 )
 
 func toFilterMatchRow(r domain.MatchHistoryRawRow) domain.FilterMatchRow {
@@ -105,7 +104,10 @@ type rowFormatters struct {
 	// replays : ensemble des matchs ayant un artefact de rejeu 2D, construit UNE FOIS
 	// par requête (un listing de dossier) et consulté en O(1) par ligne. Vide → aucune
 	// ligne ne porte de rejeu, ce qui est l'état d'un titre sans film cuit.
-	replays port.ReplayAvailability
+	replays *replayPresence
+	// mapThumb : résolveur d'URL de vignette de carte (capability `map.derived_images`). Nil -> aucune
+	// vignette sur les lignes.
+	mapThumb domain.MapThumbURLFunc
 }
 
 // skillRankImageURLFor résout l'image du badge de palier d'une ligne brute via le
@@ -118,7 +120,7 @@ func (f rowFormatters) skillRankImageURLFor(r domain.MatchHistoryRawRow) *string
 // overtimeFor résout le flag « Prolongation » d'une ligne brute via le
 // chokepoint unique analysis.ResolveOvertime (même résolution que la Match View).
 func (f rowFormatters) overtimeFor(r domain.MatchHistoryRawRow) (bool, int) {
-	return analysis.ResolveOvertime(r.GameVariantName[i18n.Fallback], r.ElapsedSeconds, f.regulation)
+	return analysis.ResolveOvertime(r.GameVariantName[i18n.Fallback], r.GameplaySeconds, f.regulation)
 }
 
 func (f rowFormatters) matchURLFor(matchID string) string {
@@ -142,6 +144,11 @@ func (f rowFormatters) playlistLabelFor(loc i18n.Locale, name string) string {
 // construit une fois par requête : aucun accès disque ici.
 func (f rowFormatters) hasReplayFor(matchID string) bool {
 	return f.replays.Has(matchID)
+}
+
+// hasReplay3DFor dit si le match porte le repère « rejeu 3D » : lookup en mémoire, aucun accès disque.
+func (f rowFormatters) hasReplay3DFor(matchID string) bool {
+	return f.replays.Opens3D(matchID)
 }
 
 // outcomeKeyFor rend la CLÉ CANONIQUE d'issue de la ligne (win|loss|tie|dnf). Le résolveur
@@ -234,6 +241,7 @@ func enrichRow(r domain.MatchHistoryRawRow, mapWR map[string][2]int, fmts rowFor
 		MapUI:                    ptrStr(mapU),
 		ModeUI:                   modeUI,
 		PlaylistLabel:            ptrStr(playlist),
+		MapThumbURL:              fmts.mapThumb.Ptr(derefString(r.MapID)),
 		TeamMMR:                  r.TeamMMR,
 		EnemyMMR:                 r.EnemyMMR,
 		DeltaMMR:                 deltaMMR,
@@ -254,15 +262,18 @@ func enrichRow(r domain.MatchHistoryRawRow, mapWR map[string][2]int, fmts rowFor
 		PerfPlacementDone:        r.PerfPlacementDone,
 		PerfPlacementTotal:       r.PerfPlacementTotal,
 		AverageLifeMMSS:          formatLifeSeconds(r.AverageLifeSeconds),
-		DurationSeconds:          r.TimePlayedSeconds,
-		IsOvertime:               isOvertime,
-		OvertimeSeconds:          overtimeSeconds,
-		MatchURL:                 matchURL,
-		HasReplay:                fmts.hasReplayFor(r.MatchID),
-		IsExcluded:               r.IsExcluded,
-		IsWithFriends:            r.IsWithFriends,
-		ExperienceTypeLabel:      explorerExperienceType(r),
-		DominanceFlag:            r.DominanceFlag,
+		// Durée de JEU du match (celle de l'en-tête de la page du match), pas le temps joué du joueur :
+		// un joueur arrivé après le coup d'envoi aurait une durée plus courte pour le même match.
+		DurationSeconds:     r.GameplaySeconds,
+		IsOvertime:          isOvertime,
+		OvertimeSeconds:     overtimeSeconds,
+		MatchURL:            matchURL,
+		HasReplay:           fmts.hasReplayFor(r.MatchID),
+		HasReplay3D:         fmts.hasReplay3DFor(r.MatchID),
+		IsExcluded:          r.IsExcluded,
+		IsWithFriends:       r.IsWithFriends,
+		ExperienceTypeLabel: explorerExperienceType(r),
+		DominanceFlag:       r.DominanceFlag,
 	}
 }
 

@@ -15,7 +15,6 @@
 package handlers
 
 import (
-	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/csv"
@@ -77,9 +76,9 @@ func (h *MatchHistoryHandler) handleQuery(ctx context.Context, in *matchHistoryQ
 		return nil, humacore.NewErrorFrom(ctx, http.StatusNotFound, "player_not_found", err)
 	}
 
-	var req domain.MatchHistoryQueryRequest
-	if err := json.NewDecoder(bytes.NewReader(in.RawBody)).Decode(&req); err != nil {
-		return nil, humacore.NewErrorFrom(ctx, http.StatusBadRequest, "invalid_body", err)
+	req, err := decodeRawBody[domain.MatchHistoryQueryRequest](ctx, in.RawBody)
+	if err != nil {
+		return nil, err
 	}
 
 	if err := req.Validate(); err != nil {

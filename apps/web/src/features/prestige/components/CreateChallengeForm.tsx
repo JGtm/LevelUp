@@ -20,8 +20,9 @@ import {
   type Template,
   type WindowType,
 } from '@/lib/prestige'
-import { useAssetLabel } from '@/lib/i18n/fieldMappings'
+import { formatNumber, intlLocale } from '@/lib/formatters'
 import { useMetricLabel, PRESTIGE_METRIC_OPTIONS } from '@/lib/i18n/metricLabel'
+import type { ManifestLocale } from '@/lib/i18n/format'
 import { getPrestigeText } from '../i18n'
 import { createErrorMessage } from '../createError'
 import { useCreateChallenge, useSuggestedTemplates } from '../hooks'
@@ -31,6 +32,9 @@ type FormMode = 'hybride' | 'libre' | 'automatique'
 interface CreateChallengeFormProps {
   userId: string
   titleSlug: string
+  /** Arc auquel rattacher l'objectif créé (étape de l'arc, à la place `position`). */
+  arcId?: string
+  position?: number
   onSuccess?: () => void
   onCancel?: () => void
 }
@@ -38,15 +42,15 @@ interface CreateChallengeFormProps {
 export function CreateChallengeForm({
   userId,
   titleSlug,
+  arcId,
+  position,
   onSuccess,
   onCancel,
 }: CreateChallengeFormProps) {
+  const arc = { arcId, position }
   const [mode, setMode] = useState<FormMode>('hybride')
   const locale = useAppShellStore((s) => s.locale)
   const t = getPrestigeText(locale)
-  // Libellé "Libre" servi par cadence.free des TOML (source unique — les deux
-  // titres le déclarent ; plus aucun repli FR local depuis le 2026-08-02).
-  const libreLabel = useAssetLabel('cadence', 'free')
 
   return (
     <div className="space-y-4">
@@ -65,18 +69,18 @@ export function CreateChallengeForm({
 
       <div className="flex gap-1 rounded-md border border-border bg-card p-0.5">
         <ModeButton active={mode === 'hybride'} onClick={() => setMode('hybride')} label={t.formModeHybrid} />
-        <ModeButton active={mode === 'libre'} onClick={() => setMode('libre')} label={libreLabel} />
+        <ModeButton active={mode === 'libre'} onClick={() => setMode('libre')} label={t.cadenceFree} />
         <ModeButton active={mode === 'automatique'} onClick={() => setMode('automatique')} label={t.formModeAuto} />
       </div>
 
       {mode === 'libre' && (
-        <FreeForm userId={userId} titleSlug={titleSlug} onSuccess={onSuccess} />
+        <FreeForm userId={userId} titleSlug={titleSlug} {...arc} onSuccess={onSuccess} />
       )}
       {mode === 'hybride' && (
-        <HybridForm userId={userId} titleSlug={titleSlug} onSuccess={onSuccess} />
+        <HybridForm userId={userId} titleSlug={titleSlug} {...arc} onSuccess={onSuccess} />
       )}
       {mode === 'automatique' && (
-        <AutoForm userId={userId} titleSlug={titleSlug} onSuccess={onSuccess} />
+        <AutoForm userId={userId} titleSlug={titleSlug} {...arc} onSuccess={onSuccess} />
       )}
     </div>
   )
@@ -107,7 +111,8 @@ function MetricOption({ value }: { value: string }) {
 
 // ─── Mode libre : tous les champs ───
 
-function FreeForm({ userId, titleSlug, onSuccess }: TabFormProps) {
+function FreeForm(props: TabFormProps) {
+  const { userId, titleSlug, onSuccess } = props
   const locale = useAppShellStore((s) => s.locale)
   const t = getPrestigeText(locale)
   const [metric, setMetric] = useState(PRESTIGE_METRIC_OPTIONS[0])
@@ -125,6 +130,7 @@ function FreeForm({ userId, titleSlug, onSuccess }: TabFormProps) {
     const body: CreateChallengeBody = {
       user_id: userId,
       title_slug: titleSlug,
+      ...arcFields(props),
       metric,
       target: parseFloat(target),
       window_type: windowType,
@@ -216,13 +222,15 @@ function FreeForm({ userId, titleSlug, onSuccess }: TabFormProps) {
 
 // ─── Mode hybride : template + ajustement ───
 
-function HybridForm({ userId, titleSlug, onSuccess }: TabFormProps) {
+function HybridForm(props: TabFormProps) {
+  const { userId, titleSlug, onSuccess } = props
   const locale = useAppShellStore((s) => s.locale)
   const t = getPrestigeText(locale)
   const { data, isLoading } = useSuggestedTemplates(userId, titleSlug, 5)
   const [selected, setSelected] = useState<Template | null>(null)
   const [customTarget, setCustomTarget] = useState<string>('')
   const create = useCreateChallenge(userId, titleSlug)
+  const fmt = (value: number) => formatTarget(value, locale)
 
   if (isLoading) {
     return (
@@ -251,6 +259,7 @@ function HybridForm({ userId, titleSlug, onSuccess }: TabFormProps) {
     const body: CreateChallengeBody = {
       user_id: userId,
       title_slug: titleSlug,
+      ...arcFields(props),
       template_id: selected.id,
       metric: selected.metric,
       target: parseFloat(customTarget) || selected.heroic_target,
@@ -286,14 +295,19 @@ function HybridForm({ userId, titleSlug, onSuccess }: TabFormProps) {
             >
               <h3 className="font-medium">
                 {tpl.label}
-                {cd && <CooldownBadge end={cd} t={t} />}
+                {cd && (
+                  <>
+                    {' '}
+                    <CooldownBadge end={cd} t={t} />
+                  </>
+                )}
               </h3>
               {tpl.description && (
                 <p className="mt-0.5 text-xs text-muted-foreground">{tpl.description}</p>
               )}
               <p className="mt-1 text-xs text-muted-foreground">
-                N: {tpl.normal_target} · H: {tpl.heroic_target} · L: {tpl.legendary_target} · M:{' '}
-                {tpl.mythic_target}
+                N: {fmt(tpl.normal_target)} · H: {fmt(tpl.heroic_target)} · L: {fmt(tpl.legendary_target)} · M:{' '}
+                {fmt(tpl.mythic_target)}
               </p>
             </li>
           )
@@ -324,7 +338,8 @@ function HybridForm({ userId, titleSlug, onSuccess }: TabFormProps) {
 
 // ─── Mode automatique : 3 propositions ───
 
-function AutoForm({ userId, titleSlug, onSuccess }: TabFormProps) {
+function AutoForm(props: TabFormProps) {
+  const { userId, titleSlug, onSuccess } = props
   const locale = useAppShellStore((s) => s.locale)
   const t = getPrestigeText(locale)
   const { data, isLoading } = useSuggestedTemplates(userId, titleSlug, 3)
@@ -340,6 +355,7 @@ function AutoForm({ userId, titleSlug, onSuccess }: TabFormProps) {
     const body: CreateChallengeBody = {
       user_id: userId,
       title_slug: titleSlug,
+      ...arcFields(props),
       template_id: tpl.id,
       metric: tpl.metric,
       target: tpl.heroic_target,
@@ -363,7 +379,12 @@ function AutoForm({ userId, titleSlug, onSuccess }: TabFormProps) {
             <li key={tpl.id} className="rounded-md border border-border p-3">
               <h3 className="text-sm font-medium">
                 {tpl.label}
-                {cd && <CooldownBadge end={cd} t={t} />}
+                {cd && (
+                  <>
+                    {' '}
+                    <CooldownBadge end={cd} t={t} />
+                  </>
+                )}
               </h3>
               {tpl.description && (
                 <p className="mt-0.5 text-xs text-muted-foreground">{tpl.description}</p>
@@ -374,7 +395,7 @@ function AutoForm({ userId, titleSlug, onSuccess }: TabFormProps) {
                 disabled={create.isPending || !!cd}
                 className="mt-2 rounded-md border border-border px-3 py-1 text-xs hover:bg-accent disabled:opacity-50"
               >
-                {t.formAcceptHeroic.replace('{target}', String(tpl.heroic_target))}
+                {t.formAcceptHeroic.replace('{target}', formatTarget(tpl.heroic_target, locale))}
               </button>
             </li>
           )
@@ -389,10 +410,23 @@ function AutoForm({ userId, titleSlug, onSuccess }: TabFormProps) {
 
 // ─── Helpers ───
 
+/** Cible d'un modèle dans la langue : entier sans décimale, sinon une ou deux (virgule en français). */
+function formatTarget(value: number, locale: ManifestLocale): string {
+  const decimals = Number.isInteger(value) ? 0 : Number.isInteger(value * 10) ? 1 : 2
+  return formatNumber(value, intlLocale(locale), decimals)
+}
+
 interface TabFormProps {
   userId: string
   titleSlug: string
+  arcId?: string
+  position?: number
   onSuccess?: () => void
+}
+
+/** Champs du corps qui rattachent l'objectif à un arc ; rien sans arc. */
+function arcFields({ arcId, position }: Pick<TabFormProps, 'arcId' | 'position'>): Pick<CreateChallengeBody, 'arc_id' | 'position'> {
+  return arcId ? { arc_id: arcId, position } : {}
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -413,7 +447,7 @@ function cooldownEndsAt(tpl: Template): Date | null {
   return end.getTime() > Date.now() ? end : null
 }
 
-/** Formate le délai restant en badge localisé (« Dispo dans 3 h » / « 2 j »). */
+/** Formate le délai restant en badge localisé (« Disponible dans 3 h » / « 2 j »). */
 function formatCooldown(end: Date, t: ReturnType<typeof getPrestigeText>): string {
   const hours = Math.ceil((end.getTime() - Date.now()) / 3_600_000)
   const time =
@@ -423,7 +457,7 @@ function formatCooldown(end: Date, t: ReturnType<typeof getPrestigeText>): strin
 
 function CooldownBadge({ end, t }: { end: Date; t: ReturnType<typeof getPrestigeText> }) {
   return (
-    <span className="ml-2 rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+    <span className="ml-1 rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
       {formatCooldown(end, t)}
     </span>
   )

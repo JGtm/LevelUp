@@ -1,0 +1,57 @@
+# Fiesta : 3828 joueurs ; touches API 303913 ; regle 0.2 : 285307 (ecart -18606) ; regle proposee : 305251 (ecart 1338)
+categorie	messages	joueurs	compte_regle_0.2	compte_regle_proposee	erreur_corrigee (0.2 - proposee, en touches)	en_%_des_touches_API
+Cremateur de Fiesta, par tir ecrit (aucun message)	14163	1854	0	11330	-11330	-3.73
+Rayon de Sentinelle (Fiesta) sur bipede	69791	1993	69590	75374	-5784	-1.90
+Disrupteur, coup direct	11544	1907	11537	16162	-4625	-1.52
+Rayon sur objet ou vehicule	4331	305	0	3898	-3898	-1.28
+Impact direct de roquette ou d Hydra (double la zone)	3375	1596	3313	0	3313	1.09
+Arme a main directe sur objet	4618	1034	0	3233	-3233	-1.06
+Needler, aiguilles	30669	2020	30652	27602	3050	1.00
+Apres la fin du match (dernieres secondes du film)	3761	809	2942	0	2942	0.97
+Disrupteur, zone	8893	1857	8878	6225	2653	0.87
+Arme a main directe sur vehicule	2854	310	0	2569	-2569	-0.85
+Zone, 2e message du meme instant sur la meme victime	2317	193	2300	0	2300	0.76
+Fusil electrique sur bipede	7628	1289	7576	9535	-1959	-0.64
+Flaque du Ravageur	1902	939	1888	761	1127	0.37
+Arme de vehicule sur objet ou vehicule	2010	103	0	1005	-1005	-0.33
+Corps hors de sa vie publiee (direct ou zone)	781	487	0	781	-781	-0.26
+Marteau sur bipede	9178	2415	7209	7342	-134	-0.04
+Plombs, un par victime et instant	5017	1500	5005	5017	-12	-0.00
+Zone (explosion) sur bipede, 1er message	27617	3607	27617	27617	0	0.00
+Coup direct sur bipede (ennemi, coequipier, bot)	106800	3751	106800	106800	0	0.00
+Zone (explosion) sur objet ou vehicule	20494	2198	0	0	0	0.00
+Sur soi	4172	2135	0	0	0	0.00
+Plombs, 2e plomb et suivants du meme instant	21451	1469	0	0	0	0.00
+Marteau, doublon	926	513	0	0	0	0.00
+Plombs sur objet ou vehicule	1035	97	0	0	0	0.00
+Marteau sur objet ou vehicule	3727	791	0	0	0	0.00
+Calcineur sur objet ou vehicule	1902	295	0	0	0	0.00
+
+# Classique : 6133 joueurs ; touches API 898558 ; regle 0.2 : 888550 (ecart -10008) ; regle proposee : 900016 (ecart 1458)
+categorie	messages	joueurs	compte_regle_0.2	compte_regle_proposee	erreur_corrigee (0.2 - proposee, en touches)	en_%_des_touches_API
+Arme a main directe sur objet	14805	2164	0	10364	-10364	-1.15
+Apres la fin du match (dernieres secondes du film)	7139	1113	6693	0	6693	0.74
+Arme a main directe sur vehicule	7219	473	0	6497	-6497	-0.72
+Arme de vehicule sur objet ou vehicule	5103	162	0	2552	-2551	-0.28
+Zone, 2e message du meme instant sur la meme victime	1622	142	1585	0	1585	0.18
+Needler, aiguilles	14112	675	14105	12701	1404	0.16
+Corps hors de sa vie publiee (direct ou zone)	1365	795	0	1365	-1365	-0.15
+Impact direct de roquette ou d Hydra (double la zone)	945	414	921	0	921	0.10
+Disrupteur, coup direct	2201	270	2200	3081	-881	-0.10
+Flaque du Ravageur	1213	178	1210	485	725	0.08
+Fusil electrique sur bipede	2357	504	2331	2946	-615	-0.07
+Rayon sur objet ou vehicule	390	19	0	351	-351	-0.04
+Cremateur de Fiesta, par tir ecrit (aucun message)	166	16	0	133	-133	-0.01
+Rayon de Sentinelle (Fiesta) sur bipede	214	7	214	231	-17	-0.00
+Plombs, un par victime et instant	4051	1009	4035	4051	-16	-0.00
+Marteau sur bipede	683	176	534	546	-13	-0.00
+Disrupteur, zone	35	9	35	25	11	0.00
+Coup direct sur bipede (ennemi, coequipier, bot)	845545	6131	845545	845545	0	0.00
+Zone (explosion) sur bipede, 1er message	9143	2150	9143	9143	0	0.00
+Plombs, 2e plomb et suivants du meme instant	25140	1000	0	0	0	0.00
+Marteau, doublon	29	19	0	0	0	0.00
+Sur soi	925	668	0	0	0	0.00
+Zone (explosion) sur objet ou vehicule	3103	508	0	0	0	0.00
+Marteau sur objet ou vehicule	38	19	0	0	0	0.00
+Calcineur sur objet ou vehicule	630	118	0	0	0	0.00
+Plombs sur objet ou vehicule	465	45	0	0	0	0.00

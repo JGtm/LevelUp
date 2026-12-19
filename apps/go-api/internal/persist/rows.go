@@ -71,8 +71,8 @@ type EnrichmentRow struct {
 //     dans `type_hint` — pas dans `raw_json` (games/halo_5/ingest/medals.go).
 //     Le nom du champ est une séquelle ; sa cible, elle, est bien `type_hint`.
 //   - RawJSON : le document `raw_json` lui-même. Sur un event `medal` Halo
-//     Infinite il porte `{"medal_name":"..."}` — l'identité que le fil des
-//     éliminations lit (platform/duckdb.medalNameFromRawJSON).
+//     Infinite il porte `{"medal_name":"..."}` — identité que le rejeu des événements relit
+//     (events_completion_surplus.go, medalName) pour distinguer deux médailles.
 //
 // Un row ne renseigne JAMAIS TypeHint ET DetailsJSON : ils visent la même
 // colonne. En cas de conflit TypeHint l'emporte (persist.valeurTypeHint).
@@ -118,27 +118,6 @@ type WeaponAccuracyInsert struct {
 	ShotsFired  int    `json:"shots_fired"`
 	ShotsLanded int    `json:"shots_landed"`
 	Drops       int    `json:"drops"` // nb de WeaponDrop avec tirs agrégés (usage de l'arme)
-}
-
-// WeaponHitDistanceRow — UNE arme d un joueur, et l histogramme des distances tireur<->victime
-// de ses touches (numerateur film Infinite, Lot 3). Grain `match x xuid x weapon_id`, pendant
-// distance de weapon_accuracy. dist_bucket_json = les comptes par tranche (bornes
-// grammar.WeaponHitDistanceEdges) serialises ; dist_n = effectif (touches dont LES DEUX positions
-// se sont resolues). Le lecteur tranche la publiabilite sur dist_n (>= WeaponHitsMinShots).
-type WeaponHitDistanceRow struct {
-	XUID           string `json:"xuid"`
-	WeaponID       uint64 `json:"weapon_id"`
-	DistBucketJSON string `json:"dist_bucket_json"`
-	DistN          int    `json:"dist_n"`
-}
-
-// WeaponHitDistanceBatch — LE RESULTAT D UNE PASSE DE DECODAGE d un film, cote distance des
-// touches. Unite de production = le MATCH ENTIER (comme WeaponShotsBatch) : la vue
-// `match_weapon_hit_distance_latest` retient une generation entiere par `decode_pass`.
-type WeaponHitDistanceBatch struct {
-	MatchID    string                 `json:"match_id"`
-	DecoderRev string                 `json:"decoder_rev"`
-	Rows       []WeaponHitDistanceRow `json:"rows,omitempty"`
 }
 
 // KillerVictimInsert — row pour shared.killer_victim_pairs (forme **par-kill**,

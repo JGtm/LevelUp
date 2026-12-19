@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
+import { NetworkFailure } from '@/lib/api/client'
 import { MATCH_SOURCE_RETRY_MS } from '@/lib/analysis-pending/matchRefreshPolicy'
 
 import {
@@ -85,6 +86,31 @@ describe('matchViewPollInterval', () => {
       } as never),
     ).toBe(MATCH_SOURCE_RETRY_MS)
     expect(MATCH_SOURCE_RETRY_MS).toBe(30_000)
+  })
+
+  it("5 s tant que la dernière erreur est une base occupée : prime sur la source en panne et l'analyse", () => {
+    const busy = { status: 503, code: 'db_busy', message: 'database is currently busy', retryable: true }
+    expect(matchViewPollInterval(undefined, busy)).toBe(5_000)
+    expect(matchViewPollInterval({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] }, busy)).toBe(5_000)
+    expect(
+      matchViewPollInterval({ is_partial: false, header: { analysis_pending: true } } as never, busy),
+    ).toBe(5_000)
+  })
+
+  it('erreur passagère (5xx, réseau) : sans donnée aucun sondage, avec données 5 s (règle du bandeau)', () => {
+    const interne = { status: 500, code: 'internal_error', message: 'boom', retryable: true }
+    expect(matchViewPollInterval(undefined, interne)).toBe(false)
+    expect(matchViewPollInterval({ is_partial: false }, interne)).toBe(5_000)
+    expect(matchViewPollInterval({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] }, interne)).toBe(5_000)
+    expect(matchViewPollInterval({ is_partial: false }, new NetworkFailure('Failed to fetch'))).toBe(5_000)
+  })
+
+  it('erreur permanente (404, 403) : la politique de la réponse en cache, aucun nouvel essai', () => {
+    const absent = { status: 404, code: 'match_not_found', message: 'absent', retryable: false }
+    expect(matchViewPollInterval({ is_partial: false }, absent)).toBe(false)
+    expect(
+      matchViewPollInterval({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] }, absent),
+    ).toBe(MATCH_SOURCE_RETRY_MS)
   })
 
   it("60 s tant que l'analyse est en cours, sinon plus de rechargement", () => {

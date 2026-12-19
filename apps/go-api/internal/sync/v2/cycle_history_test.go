@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"levelup/go-api/internal/ctxkeys"
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability"
 	syncpkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/historystate"
@@ -36,8 +37,9 @@ type histEnv struct {
 
 	fetcher       *mockFetcher
 	persister     *mockCyclePersister
-	dropOnPersist map[string]bool // matchs que la persistance « oublie » en silence
-	writer        PlayerDBOpener  // nil = écrivain non câblé
+	dropOnPersist map[string]bool     // matchs que la persistance « oublie » en silence
+	writer        PlayerDBOpener      // nil = écrivain non câblé
+	limit         domain.HistoryLimit // limite d'historique choisie par le joueur (zéro = tout)
 }
 
 func newHistEnv(t *testing.T, n int) *histEnv {
@@ -71,14 +73,14 @@ func newHistEnv(t *testing.T, n int) *histEnv {
 }
 
 // LoadKnown (KnownLoader) : l'ensemble connu courant et l'état d'historique lu sur la base du joueur.
-func (e *histEnv) LoadKnown(ctx context.Context, _ PlayerProfile) (KnownState, error) {
+func (e *histEnv) LoadKnown(ctx context.Context, p PlayerProfile) (KnownState, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	k := make(map[string]bool, len(e.known))
 	for id := range e.known {
 		k[id] = true
 	}
-	return KnownState{Set: knownset.Set{Known: k}, History: readHistoryState(ctx, e.db, "alice")}, nil
+	return KnownState{Set: knownset.Set{Known: k}, History: readHistoryState(ctx, e.db, "alice", p.HistoryLimit)}, nil
 }
 
 // cycle joue un cycle complet pour alice et rend son issue.
@@ -90,7 +92,9 @@ func (e *histEnv) cycle() (PlayerOutcome, error) {
 	if e.writer != nil {
 		orch.WithHistoryWriter(e.writer)
 	}
-	res, err := orch.Run(context.Background(), mkPlayers("alice"))
+	players := mkPlayers("alice")
+	players[0].HistoryLimit = e.limit
+	res, err := orch.Run(context.Background(), players)
 	return res.PerPlayer["alice"], err
 }
 
@@ -363,7 +367,7 @@ func TestCycleHistory_MarquePageSeulementSiToutEstResolu(t *testing.T) {
 // arrêté au premier connu ne lisait que la page 0).
 func TestCycleHistory_HistoriqueComplet_Delta(t *testing.T) {
 	e := newHistEnv(t, 300)
-	if !historystate.MarkComplete(context.Background(), e.db, "alice") {
+	if !historystate.MarkComplete(context.Background(), e.db, "alice", domain.HistoryLimit{}) {
 		t.Fatal("MarkComplete")
 	}
 	for _, id := range e.ids[5:] {

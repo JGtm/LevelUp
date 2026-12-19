@@ -3,8 +3,7 @@
  * source pour « Appui » (Escouade) et « Assistances » (page Match) : à question identique, mots
  * identiques. Parité FR / EN garantie par le typage `Record<Locale, …>`.
  *
- * VOCABULAIRE (décision du 2026-11-14) : « assistant » (celui qui prépare le frag) et
- * « finisseur » (celui qui le conclut) ; en anglais « assister » et « finisher ». La statistique
+ * VOCABULAIRE (décision du 2026-11-14) : « assistant » et « finisseur » ; en anglais « assister » et « finisher ». La statistique
  * comptée reste « assistance ». PHRASES TOUJOURS À LA VOIX ACTIVE, sujet = l'assistant : jamais
  * « X a été assisté par ».
  */
@@ -22,8 +21,8 @@ export interface AssistFlowText extends AssistFlowTexts {
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one)
 
 const FR: AssistFlowText = {
-  assistantHeader: 'Assistant : prépare le frag',
-  finisherHeader: 'Finisseur : conclut le frag',
+  assistantHeader: 'Assistant',
+  finisherHeader: 'Finisseur',
   link: (assistant, finisher, count) => `${assistant} a assisté ${finisher} sur ${count} ${plural(count, 'frag', 'frags')}`,
   outdamaged: (n) => `dont ${n} où l’assistant a fait plus de dégâts que le finisseur`,
   avgShare: (pct) => `part moyenne ${pct} %`,
@@ -32,8 +31,8 @@ const FR: AssistFlowText = {
 }
 
 const EN: AssistFlowText = {
-  assistantHeader: 'Assister: sets up the kill',
-  finisherHeader: 'Finisher: completes the kill',
+  assistantHeader: 'Assister',
+  finisherHeader: 'Finisher',
   link: (assistant, finisher, count) => `${assistant} assisted ${finisher} on ${count} ${plural(count, 'kill', 'kills')}`,
   outdamaged: (n) => `including ${n} where the assister dealt more damage than the finisher`,
   avgShare: (pct) => `avg share ${pct}%`,

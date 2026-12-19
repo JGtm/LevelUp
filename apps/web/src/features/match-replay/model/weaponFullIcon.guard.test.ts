@@ -9,7 +9,8 @@
  * l'icône d'une AUTRE arme, le pire des replis).
  */
 import { describe, expect, it } from 'vitest'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { weaponFullIcon } from './weaponFullIcon'

@@ -16,7 +16,8 @@
  * la section « Portée » de l'onglet Usages. Mot entier seulement (« mesuré », « nombre » passent) ;
  * liste blanche vide.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -33,9 +34,9 @@ import { PLACEMENT_TEXT } from '@/features/squad/emprise/placementStrings'
 import { FORMES_CARDS_TEXT } from '@/features/squad/formes/cardsI18n'
 import { FORMES_TEXT } from '@/features/squad/formes/i18n'
 import { EN_TEXT as SQUAD_EN, FR_TEXT as SQUAD_FR } from '@/features/squad/i18n'
-import { IMPACT_HISTORY_TEXT } from '@/features/squad/impact/impactHistoryStrings'
+import { IMPACT_SESSIONS_TEXT } from '@/features/squad/impact-sessions/impactSessionsText'
 import { OBJECTIF_TEXT } from '@/features/squad/objectif/objectifStrings'
-import { getSquadFocusText } from '@/features/squad/squadFocusStrings'
+import { getSquadObjectivesText } from '@/features/squad/squadObjectivesStrings'
 import { SQUAD_PRESETS_STRINGS } from '@/features/squad/squadPresets.i18n'
 import { getSquadRangeRolesText } from '@/features/squad/squadRangeRolesStrings'
 
@@ -97,16 +98,13 @@ function collect(v: unknown, out: string[]): void {
  * destruction, `SessionToolsCard`) et `empty` (état vide de ces deux cartes) ; seules ces trois
  * parties sont vérifiées, le reste appartient à la page Escouade.
  */
-type SessionView = (typeof SESSION_CARD_TEXT)['fr']['full']
+type SessionView = (typeof SESSION_CARD_TEXT)['fr']
 const sessionView = (v: SessionView) => ({
   ...v,
   squad: { performanceCharts: v.squad.performanceCharts, weaponKills: v.squad.weaponKills, empty: v.squad.empty },
 })
 const SESSION_TEXTS = Object.fromEntries(
-  Object.entries(SESSION_CARD_TEXT).map(([locale, t]) => [
-    locale,
-    { full: sessionView(t.full), compact: sessionView(t.compact), compactCards: t.compactCards },
-  ]),
+  Object.entries(SESSION_CARD_TEXT).map(([locale, t]) => [locale, sessionView(t)]),
 )
 
 /** La carte « Usage d'équipements, par joueur » de la Vue match : la seule partie du dictionnaire du rejeu qu'elle lit. */
@@ -114,18 +112,15 @@ const MATCH_EQUIPMENT_USAGE_TEXT = { fr: REPLAY_TEXT.fr.equipmentUsage, en: REPL
 
 /** Le jeu entier de la page Escouade, ses libellés de focus et ceux des « Rôles de portée ». */
 const SQUAD_TEXT = { fr: SQUAD_FR, en: SQUAD_EN }
-const SQUAD_FOCUS_TEXT = { fr: getSquadFocusText('fr'), en: getSquadFocusText('en') }
+const SQUAD_OBJECTIVES_TEXT = { fr: getSquadObjectivesText('fr'), en: getSquadObjectivesText('en') }
 const SQUAD_RANGE_ROLES_TEXT = { fr: getSquadRangeRolesText('fr'), en: getSquadRangeRolesText('en') }
 
 /** Les constats « aucun match concerné » des blocs laissés affichés (components/ui/scope-empty-text). */
 const SCOPE_EMPTY_TEXT = { fr: allScopeEmptyTexts('fr'), en: allScopeEmptyTexts('en') }
 
-/** Le constat de « Points d'impact par soirée et par rôle » quand la réponse n'a pas d'historique. */
-const IMPACT_HISTORY_EMPTY = { fr: IMPACT_HISTORY_TEXT.fr.empty, en: IMPACT_HISTORY_TEXT.en.empty }
-
 const TEXTS = {
   SQUAD_TEXT,
-  SQUAD_FOCUS_TEXT,
+  SQUAD_OBJECTIVES_TEXT,
   SQUAD_RANGE_ROLES_TEXT,
   SQUAD_PRESETS_STRINGS,
   FORMES_TEXT,
@@ -143,7 +138,7 @@ const TEXTS = {
   MATCH_EQUIPMENT_USAGE_TEXT,
   FILM_GAP_TEXT,
   SCOPE_EMPTY_TEXT,
-  IMPACT_HISTORY_EMPTY,
+  IMPACT_SESSIONS_TEXT,
 } as const
 
 describe('aucun possessif ni pronom de personne', () => {

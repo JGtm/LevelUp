@@ -283,3 +283,9 @@ func queryIDs(ctx context.Context, db *sql.DB, query string, args ...any) (map[s
 	}
 	return out, nil
 }
+
+// InRegistry rend, parmi ids, ceux qui ont une ligne au registre partagé (lecture seule). Sert aux
+// commandes qui nomment des matchs par identifiant, hors de l'ensemble connu d'un joueur.
+func InRegistry(ctx context.Context, sharedDB *sql.DB, ids []string) (map[string]bool, error) {
+	return filterInRegistry(ctx, sharedDB, ids)
+}

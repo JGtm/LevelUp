@@ -38,7 +38,7 @@ func seedReplayFacts(t *testing.T) *sql.DB {
 	if _, err := db.ExecContext(context.Background(), `
 		CREATE TABLE match_registry (
 			match_id VARCHAR, team_0_score INTEGER, team_1_score INTEGER, game_variant_name VARCHAR,
-			map_id VARCHAR,
+			map_id VARCHAR, pair_name VARCHAR,
 			-- Les deux faces du temps canonique (regle n 8) : SQLStartTimeCanonical lit la
 			-- premiere et retombe sur la seconde.
 			start_time_utc TIMESTAMP WITH TIME ZONE, start_time TIMESTAMP);
@@ -211,5 +211,23 @@ func TestReplayFactsPresenceEstTriEtat(t *testing.T) {
 	if parti.LeftInProgress == nil || !*parti.LeftInProgress || parti.PresentAtCompletion == nil ||
 		*parti.PresentAtCompletion || !parti.DeathsDeclared {
 		t.Errorf("drapeaux declares mal lus : %+v", parti)
+	}
+}
+
+// TestReplayFactsLitLePairName : le pair_name du registre voyage dans les faits, blanchi, et sert
+// de clef a la regle des departs aleatoires.
+func TestReplayFactsLitLePairName(t *testing.T) {
+	db := seedReplayFacts(t)
+	ctx := context.Background()
+	if _, err := db.ExecContext(ctx,
+		`INSERT INTO match_registry (match_id, game_variant_name, pair_name) VALUES ('m3', 'Slayer:Arena', ' Slayer:Arena Super Fiesta ')`); err != nil {
+		t.Fatalf("insert registry: %v", err)
+	}
+	got, err := NewReplayFactsRepo(db).FactsForMatch(ctx, "m3")
+	if err != nil {
+		t.Fatalf("FactsForMatch: %v", err)
+	}
+	if got.PairName != "Slayer:Arena Super Fiesta" {
+		t.Errorf("pair_name = %q, attendu \"Slayer:Arena Super Fiesta\"", got.PairName)
 	}
 }

@@ -20,6 +20,10 @@
 // État : livré. AcquireWriter, WriterHandle et le mécanisme de swap RO↔RW sont
 // implémentés (cf. l'interface Provider ci-dessous).
 //
+// Une libération d'écrivain ne ferme pas la porte aux lectures qui attendent : avant chaque prise,
+// l'écrivain laisse passer les lecteurs en attente puis leur laisse une courte fenêtre de lecture
+// (reader_turn.go).
+//
 // Voir docs/adr/0016-shared-db-provider-b-swap.md pour la motivation
 // architecturale complète.
 package sharedprovider

@@ -7,6 +7,7 @@
  * `data-status`) est décidé par le routeur, un `Link` simulé ne montrerait pas le défaut où tout
  * préfixe de chemin allume l'onglet racine d'une sous-page.
  */
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import {
@@ -48,11 +49,11 @@ function setCapabilities(capabilities: string[]) {
 }
 
 /** Rend l'en-tête dans un routeur réel dont les routes sont celles des onglets (+ une sous-page). */
-async function renderAt(pathname: string, tabs?: readonly PageHeaderTab[]) {
+async function renderAt(pathname: string, tabs?: readonly PageHeaderTab[], omitTabsRow = false, aboveTabs?: ReactNode) {
   const root = createRootRoute({
     component: () => (
       <>
-        <PageHeader title="Carrière" lead="Progression de rang." tabs={tabs} tabsAriaLabel="Onglets" />
+        <PageHeader title="Carrière" lead="Progression de rang." tabs={tabs} tabsAriaLabel="Onglets" omitTabsRow={omitTabsRow} aboveTabs={aboveTabs} />
         <Outlet />
       </>
     ),
@@ -125,6 +126,21 @@ describe('PageHeader : aucune page ne saute', () => {
     expect(ligneSans.parentElement!.className).toContain('px-6')
   })
 
+  it('aboveTabs : le contenu est entre le chapeau et la barre d’onglets', async () => {
+    const { container } = await renderAt(HOME, TABS, false, <p data-testid="bandeau">astuce</p>)
+    const bandeau = screen.getByTestId('bandeau')
+    const chapeau = screen.getByText('Progression de rang.')
+    const barre = container.querySelector('nav')!
+    expect(chapeau.compareDocumentPosition(bandeau) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bandeau.compareDocumentPosition(barre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('omitTabsRow : sans onglets, aucune ligne réservée (la page pose sa barre plus bas)', async () => {
+    const { container } = await renderAt(HOME, undefined, true)
+    expect(container.querySelector(`.${PAGE_HEADER_TABS_HEIGHT_CLASS}`)).toBeNull()
+    expect(container.querySelector('nav')).toBeNull()
+  })
+
   it('la hauteur réservée à la ligne d’onglets est celle dont se décalent les bandeaux collants', () => {
     // h-11 = 2,75 rem = 11 x 0,25 rem : la classe, le décalage et la valeur en rem disent la même chose.
     const unites = Number(PAGE_HEADER_TABS_HEIGHT_CLASS.replace('h-', ''))
@@ -193,5 +209,46 @@ describe('activeTabKey', () => {
     expect(activeTabKey('/careers', TABS)).toBeNull()
     expect(activeTabKey('/stats/timeseries', TABS)).toBeNull()
     expect(activeTabKey(null, TABS)).toBeNull()
+  })
+})
+
+describe('onglets distingués par un paramètre de recherche (une seule route, deux onglets)', () => {
+  const MEDIA = `${BASE}/media`
+  const ONGLETS: PageHeaderTab[] = [
+    { key: 'galerie', label: 'Galerie', to: MEDIA },
+    { key: 'temps-forts', label: 'Temps forts', to: MEDIA, search: { onglet: 'temps-forts' }, capability: 'highlights' },
+  ]
+
+  it('activeTabKey : l’onglet à paramètre n’est actif que si le paramètre y est ; sinon l’onglet nu', () => {
+    expect(activeTabKey('/media', ONGLETS, {})).toBe('galerie')
+    expect(activeTabKey('/media', ONGLETS, { onglet: 'temps-forts' })).toBe('temps-forts')
+    expect(activeTabKey('/media', ONGLETS, { onglet: 'inconnu' })).toBe('galerie')
+    // Sans la connaissance de la recherche, le comportement historique est conservé.
+    expect(activeTabKey('/media', ONGLETS)).toBe('galerie')
+  })
+
+  it('les liens portent leur paramètre, et le lien nu n’emporte pas le paramètre courant', async () => {
+    setCapabilities(['highlights'])
+    await renderAt('/t/un_titre/players/p/media?onglet=temps-forts', ONGLETS)
+    expect(screen.getByRole('link', { name: 'Galerie' })).toHaveAttribute('href', '/t/un_titre/players/p/media')
+    expect(screen.getByRole('link', { name: 'Temps forts' })).toHaveAttribute(
+      'href',
+      '/t/un_titre/players/p/media?onglet=temps-forts',
+    )
+  })
+
+  it('un seul onglet est « page courante », selon le paramètre de l’URL', async () => {
+    setCapabilities(['highlights'])
+    const sur = await renderAt('/t/un_titre/players/p/media?onglet=temps-forts', ONGLETS)
+    expect(actifs()).toEqual(['Temps forts'])
+    sur.unmount()
+    await renderAt('/t/un_titre/players/p/media', ONGLETS)
+    expect(actifs()).toEqual(['Galerie'])
+  })
+
+  it('sans la capacité highlights, l’onglet Temps forts n’est pas rendu', async () => {
+    setCapabilities([])
+    await renderAt('/t/un_titre/players/p/media', ONGLETS)
+    expect(screen.queryByText('Temps forts')).toBeNull()
   })
 })

@@ -2,7 +2,6 @@ package livesync
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 
 	"levelup/go-api/internal/config"
@@ -67,6 +66,7 @@ func newHalo5Runner(cfg *config.AppConfig, gamertag, xuid string) *Runner {
 	// en legacy (dblease + OpenSharedDB direct) : sûr tant qu'aucun pool ne tient
 	// le shared h5 en RO concurremment.
 	sharedProvider := sharedProviderForPath(cfg, sharedPath)
+	historyLimit := cfg.HistoryLimitFor(halo5.TitleSlug, gamertag)
 	return NewRunner(Deps{
 		NewSource: halo5.NewCaptureSource,
 		Viewer:    canonical.PlayerIdentity{Gamertag: gamertag, XUID: xuid},
@@ -84,51 +84,17 @@ func newHalo5Runner(cfg *config.AppConfig, gamertag, xuid string) *Runner {
 		},
 		// Rattrapage de l'historique : état, marque-page et fin rangés dans la base joueur h5
 		// (historystate), la fin sous le bail d'écriture du joueur.
-		History: newPlayerHistory(playerPath, gamertag),
+		History:      newPlayerHistory(playerPath, gamertag, historyLimit),
+		HistoryLimit: historyLimit,
 		// Hook post-score : enrichment PAR JOUEUR (+ LUSR) INCRÉMENTAL des nouveaux
 		// matchs, comme le post-sync Infinite. Rend le sync live h5 autonome (l'app
 		// enrichit seule, sans enrichissement manuel). Best-effort côté runner.
-		// Tient le shared (writer coordonné) + la player DB RW le temps du recompute
-		// incrémental (force=false → seuls les matchs neufs) : court.
-		PostScore: func(ctx context.Context, src halo5.CaptureSource, inserted []string) error {
-			// Étape 0 attribution : détenteur identifié « réseau sous writer »
-			// (PersistPerMatchRatings = 1 fetch carnage par nouveau match).
-			runCtx := ctxkeys.WithDBWriterLabel(ctxkeys.WithTitleSlug(ctx, halo5.TitleSlug), "h5_livesync_postscore")
-			playerDB, err := syncpkg.OpenPlayerDB(playerPath)
-			if err != nil {
-				return fmt.Errorf("open player DB: %w", err)
-			}
-			defer playerDB.Close()
-			shared, release, err := syncpkg.AcquireSharedWriterStandalone(runCtx, sharedProvider, sharedPath)
-			if err != nil {
-				return fmt.Errorf("acquire shared: %w", err)
-			}
-			defer release()
-			backfillPlayer := enrichmentBackfillPlayerFor(runCtx, cfg, xuid)
-			if _, err := syncpkg.BackfillEnrichmentFromShared(runCtx, playerDB.SQLDb(), shared, backfillPlayer, false); err != nil {
-				return err
-			}
-			// LUSR incrémental owner-only (gated capability via registre boot + env
-			// LUSR_V2 posés au boot serveur). Best-effort.
-			if _, lerr := syncpkg.RunLUSRV2ShadowOwnerOnly(runCtx, playerDB.SQLDb(), syncpkg.NewPinnedSharedAccess(shared), xuid,
-				syncpkg.MedalExploitOption(metadataPath, xuid)); lerr != nil {
-				slog.WarnContext(runCtx, "h5 post-score: LUSR incrémental échoué (non bloquant)",
-					"gamertag", gamertag, "err", lerr)
-			}
-			// CSR par match (classés → match_skill_rank, priorité CSR>LUSR) + rang SR
-			// (career_progression, title-agnostic) des nouveaux matchs, depuis 1 fetch
-			// carnage chacun. src déjà authentifié (peu de matchs en delta).
-			if sum := PersistPerMatchRatings(runCtx, src, playerDB.SQLDb(), shared, gamertag, xuid, inserted); sum.CSRWritten > 0 || sum.SRWritten > 0 {
-				slog.InfoContext(runCtx, "h5 post-score: ratings par match écrits", "gamertag", gamertag, "csr", sum.CSRWritten, "sr", sum.SRWritten)
-			}
-			// Progression V2 (streaks/records/milestones/coach) title-agnostic, via le
-			// hook injecté au boot (cfg.ProgressionAfterSync = api.BuildProgressionAfterSyncHook).
-			// Best-effort. nil en CLI/tests → skip. playerSlug = gamertag pour h5.
-			if cfg.ProgressionAfterSync != nil {
-				cfg.ProgressionAfterSync(runCtx, halo5.TitleSlug, gamertag)
-			}
-			return nil
-		},
+		// Chaque phase qui écrit la base du joueur en tient le verrou, le réseau reste
+		// hors de ce verrou (postscore.go).
+		PostScore: postScore{
+			cfg: cfg, sharedProvider: sharedProvider, sharedPath: sharedPath, playerPath: playerPath,
+			metadataPath: metadataPath, gamertag: gamertag, xuid: xuid,
+		}.run,
 		// Filet de convergence à 0 insert : sonde « reste-t-il des matchs en shared
 		// SANS enrichment par-joueur ? » (parité avec hasConvergenceBacklog Infinite).
 		// Réutilise le helper title-agnostic CountSharedMatchesMissingEnrichment, via

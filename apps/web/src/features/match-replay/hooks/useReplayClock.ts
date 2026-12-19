@@ -21,6 +21,13 @@
  * (images, `frameToMs`) ne bouge pas d'un pas, c'est ce qui garde le dessin, le son et les
  * calques sur un seul et même référentiel.
  *
+ * # L'HORLOGE SUIT LA BARRE QUI SE MONTE (écriture explicite)
+ *
+ * Le Standard et le Cinéma ne montent pas la même barre de lecture : la bascule de cadre remplace l'élément qui porte
+ * le texte. En pause, aucun tracé ne suit, et le texte ne s'écrivait qu'au tracé suivant — que la bascule provoquait par
+ * un changement de taille de la toile, sans que rien ne le garantisse. La référence rendue (`clockRef`) écrit donc
+ * elle-même le dernier texte dans l'élément qu'on lui monte : la barre porte l'horloge dès qu'elle existe.
+ *
  * # POURQUOI LA PUBLICATION EST BRIDÉE
  *
  * Le canvas se redessine à la cadence de l'écran ; les fiches joueur, elles, sont du DOM. Les
@@ -66,7 +73,20 @@ export interface ReplayClock {
 }
 
 export function useReplayClock({ doc, playWindow, publish }: ReplayClockOptions): ReplayClock {
-  const clockRef = useRef<HTMLSpanElement>(null)
+  // Le dernier texte écrit, et l'élément qui le porte : la référence réécrit le texte dans tout élément qu'on lui monte.
+  const label = useRef({ el: null as HTMLSpanElement | null, text: '' })
+  const clockRef = useMemo<RefObject<HTMLSpanElement | null>>(
+    () => ({
+      get current() {
+        return label.current.el
+      },
+      set current(el) {
+        label.current.el = el
+        if (el && label.current.text) el.textContent = label.current.text
+      },
+    }),
+    [],
+  )
   const publishedAtRef = useRef(0)
   // LE TOTAL EST LA DURÉE DE JEU quand le match est cadré : la durée du film y ajouterait le
   // countdown et la queue, c'est-à-dire une dizaine de secondes qui n'ont pas été jouées.
@@ -79,10 +99,9 @@ export function useReplayClock({ doc, playWindow, publish }: ReplayClockOptions)
   )
   const tick = useCallback(
     (frame: number) => {
-      if (clockRef.current) {
-        const nowMs = displayClockMs(frameToMs(frame, doc), playWindow)
-        clockRef.current.textContent = `${formatClock(nowMs)} / ${totalLabel}`
-      }
+      const nowMs = displayClockMs(frameToMs(frame, doc), playWindow)
+      label.current.text = `${formatClock(nowMs)} / ${totalLabel}`
+      if (label.current.el) label.current.el.textContent = label.current.text
       if (!publish) return
       const now = performance.now()
       // La borne de fin est publiée SANS DÉLAI (cf. l'en-tête) : c'est la dernière image que la

@@ -285,3 +285,29 @@ func TestFilmArchive_RetourALEmplacementParDefaut(t *testing.T) {
 		t.Fatalf("FilmArchiveDir = %q, attendu le défaut %q", got, f.archive)
 	}
 }
+
+// TestReplayArtifactsDir_AbsoluEnregistreRelatifRefuse : le dossier partagé des rejeux 2D doit être
+// absolu ; vide remet l'emplacement par défaut ; un refus n'écrit rien.
+func TestReplayArtifactsDir_AbsoluEnregistreRelatifRefuse(t *testing.T) {
+	f := newArchiveFixture(t)
+	w := f.patch(t, map[string]any{"replay_artifacts_dir": "relatif/rejeux"})
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "replay_artifacts_not_absolute") {
+		t.Fatalf("chemin relatif : %d %s, attendu 400 replay_artifacts_not_absolute", w.Code, w.Body.String())
+	}
+	if cfg, _ := f.store.Load(); cfg.ReplayArtifactsDir != "" {
+		t.Fatalf("le refus a quand même enregistré %q", cfg.ReplayArtifactsDir)
+	}
+	abs := filepath.Join(t.TempDir(), "rejeux")
+	if w := f.patch(t, map[string]any{"replay_artifacts_dir": abs}); w.Code != http.StatusOK {
+		t.Fatalf("chemin absolu : %d %s", w.Code, w.Body.String())
+	}
+	if cfg, _ := f.store.Load(); cfg.ReplayArtifactsDir != abs {
+		t.Fatalf("réglage = %q, attendu %q", cfg.ReplayArtifactsDir, abs)
+	}
+	if w := f.patch(t, map[string]any{"replay_artifacts_dir": ""}); w.Code != http.StatusOK {
+		t.Fatalf("remise à vide : %d %s", w.Code, w.Body.String())
+	}
+	if cfg, _ := f.store.Load(); cfg.ReplayArtifactsDir != "" {
+		t.Fatalf("réglage = %q, attendu vide", cfg.ReplayArtifactsDir)
+	}
+}

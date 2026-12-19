@@ -16,6 +16,7 @@ import (
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/platform/readbudget"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/progression/milestones"
 	"levelup/go-api/internal/progression/records"
@@ -47,7 +48,7 @@ func loadProgressionMatches(ctx context.Context, pdb *duckdb.PlayerDB, lookbackD
 	since := now.AddDate(0, 0, -lookbackDays)
 	// Détaché du parent + budget généreux : la résilience à la fenêtre de swap
 	// RO↔RW est gérée par duckdb.AcquireSharedRead dans le dépôt.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), progressionLoadBudget)
+	ctx, cancel := context.WithTimeout(readbudget.Detach(ctx), progressionLoadBudget)
 	defer cancel()
 
 	var reader port.PostSyncProgressionReader = duckdb.NewPostSyncProgressionStore(pdb)
@@ -120,7 +121,7 @@ func loadPlayerStats(ctx context.Context, pdb *duckdb.PlayerDB) (milestones.Play
 	if pdb == nil || pdb.Player == nil {
 		return out, fmt.Errorf("loadPlayerStats: player DB not attached")
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), progressionLoadBudget)
+	ctx, cancel := context.WithTimeout(readbudget.Detach(ctx), progressionLoadBudget)
 	defer cancel()
 
 	// Seuils de comptage des MILESTONES combat. Volontairement DISTINCTS des
@@ -182,7 +183,7 @@ func loadComebackContext(ctx context.Context, pdb *duckdb.PlayerDB, now time.Tim
 	if pdb == nil || pdb.Player == nil {
 		return out, fmt.Errorf("loadComebackContext: player DB not attached")
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), progressionLoadBudget)
+	ctx, cancel := context.WithTimeout(readbudget.Detach(ctx), progressionLoadBudget)
 	defer cancel()
 	times, err := duckdb.NewPostSyncProgressionStore(pdb).LastMatchTimes(ctx)
 	if err != nil && len(times) == 0 {

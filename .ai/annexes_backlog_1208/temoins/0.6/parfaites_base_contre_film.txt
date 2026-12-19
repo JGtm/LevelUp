@@ -1,0 +1,17 @@
+# Témoin de la mesure 0.6 (n° 8), le 2026-12-08 : éliminations parfaites, tableau final de la base contre médailles « Perfect » du film.
+# Outil : test Go jetable (étiquette research, non commité, supprimé), dans internal/sync/replayartifacts :
+#   pour chaque document du parc : LireArtefactRange, LireMatchsRoles sur une COPIE de la base partagée ouverte en lecture seule,
+#   parfaitesParJoueur(doc.Medals) contre Tableau[i].PerfectKills pour les humains du roster du film,
+#   puis analysis.ComputeMVPLVP sur le tableau tel quel et sur le tableau où la valeur du film remplace celle de la base.
+# Commande : go test -v -tags=research -count=1 -timeout 60m -run 'TestE0Parfaites$' ./internal/sync/replayartifacts/
+E0-0.6 documents_lus=1463 echecs_de_lecture=0 sans_tableau=1 matchs_compares=1462
+E0-0.6 lignes_humaines_lisibles=14146 lignes_en_ecart=709 film_plus=707 base_plus=2 parfaites_manquantes_en_base=1013
+E0-0.6 matchs_avec_ecart=323 matchs_dont_un_role_change=7 mvp_change=5 lvp_change=2
+E0-0.6 detail 09a2c7eb mvp_change=false lvp_change=true
+E0-0.6 detail 316205b8 mvp_change=true lvp_change=false
+E0-0.6 detail 415f2c6c mvp_change=true lvp_change=false
+E0-0.6 detail 6b7c596c mvp_change=true lvp_change=false
+E0-0.6 detail 7fa0e638 mvp_change=true lvp_change=false
+E0-0.6 detail f3e6c715 mvp_change=true lvp_change=false
+E0-0.6 detail f795dbb3 mvp_change=false lvp_change=true
+--- PASS: TestE0Parfaites (344.34s)

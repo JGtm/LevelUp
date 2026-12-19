@@ -132,7 +132,7 @@ function CycleTrends({
       <div className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">
         {tA('admin.sync.trends_section')} ({history.length})
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 @grille-sm/page:grid-cols-3">
         {rows.map((r) => (
           <div key={r.label} className="flex items-center justify-between gap-2">
             <div className="min-w-0">

@@ -36,3 +36,65 @@ describe('rejeu — paramètre d’instant `t`', () => {
     expect(rechercheValidee('')).toEqual({})
   })
 })
+
+describe('rejeu — paramètre de vue `view`', () => {
+  it('`view=2d` et `view=3d` sont conservés, avec ou sans instant', () => {
+    expect(rechercheValidee('?view=2d')).toEqual({ view: '2d' })
+    expect(rechercheValidee('?view=3d')).toEqual({ view: '3d' })
+    expect(rechercheValidee('?t=4200&clock=film&view=3d')).toEqual({ t: '4200', clock: 'film', view: '3d' })
+  })
+
+  it('le lien produit par l’app (chaîne citée) donne la même valeur', () => {
+    expect(rechercheValidee(defaultStringifySearch({ view: '3d' }))).toEqual({ view: '3d' })
+  })
+
+  it('toute autre valeur retombe sur « pas de vue imposée », sans erreur', () => {
+    expect(rechercheValidee('?view=4d')).toEqual({})
+    expect(rechercheValidee('?view=true')).toEqual({})
+  })
+})
+
+describe('rejeu — lien d’un temps fort (`clock=moment`, `follow`)', () => {
+  it('`clock=moment` et `follow` sont conservés ensemble', () => {
+    expect(rechercheValidee('?t=3300&clock=moment&follow=%222533274800000001%22')).toEqual({
+      t: '3300',
+      clock: 'moment',
+      follow: '2533274800000001',
+    })
+  })
+
+  it('le lien produit par l’app (chaîne citée) garde le xuid entier', () => {
+    const chaine = defaultStringifySearch({ t: '3300', clock: 'moment', follow: '2533274800000001' })
+    expect(rechercheValidee(chaine)).toEqual({ t: '3300', clock: 'moment', follow: '2533274800000001' })
+  })
+
+  it('un xuid écrit en nombre (précision perdue) ne désigne personne', () => {
+    expect(rechercheValidee('?follow=2533274800000001')).toEqual({})
+  })
+
+  it('un `follow` vide retombe sur « personne », sans erreur', () => {
+    expect(rechercheValidee('?follow=%22%22')).toEqual({})
+  })
+})
+
+describe('rejeu — rendu d’un clip `clip=render`', () => {
+  it('conserve la demande, nombres écrits à la main compris, en chaînes', () => {
+    expect(rechercheValidee('?clip=render&clipStart=120000&clipEnd=135000&clipFps=30&clipRes=720&clipRules=exact')).toEqual({
+      clip: 'render',
+      clipStart: '120000',
+      clipEnd: '135000',
+      clipFps: '30',
+      clipRes: '720',
+      clipRules: 'exact',
+    })
+  })
+
+  it('le joueur cité garde ses chiffres, la liste d’actes reste une chaîne', () => {
+    const chaine = defaultStringifySearch({ clip: 'render', clipPov: '1000000000000001', clipActs: '2000,4500' })
+    expect(rechercheValidee(chaine)).toEqual({ clip: 'render', clipPov: '1000000000000001', clipActs: '2000,4500' })
+  })
+
+  it('toute autre valeur de `clip` retombe sur « pas de rendu », sans erreur', () => {
+    expect(rechercheValidee('?clip=export')).toEqual({})
+  })
+})

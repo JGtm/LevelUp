@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/sync/historystate"
 	"levelup/go-api/internal/sync/syncmeta"
 )
@@ -100,7 +101,7 @@ func TestSkipSet_MarkCompleteNEffacePasLEnsemble(t *testing.T) {
 	ctx := context.Background()
 	historystate.AddSkips(ctx, db, []historystate.Skip{{MatchID: "m-1", Reason: historystate.SkipNotFound}})
 	historystate.SaveCursor(ctx, db, historystate.Cursor{Offset: 10, LastMatchID: "m-10"})
-	if !historystate.MarkComplete(ctx, db, "gt") {
+	if !historystate.MarkComplete(ctx, db, "gt", domain.HistoryLimit{}) {
 		t.Fatal("MarkComplete doit rendre vrai")
 	}
 	if _, ok := historystate.LoadCursor(ctx, db); ok {

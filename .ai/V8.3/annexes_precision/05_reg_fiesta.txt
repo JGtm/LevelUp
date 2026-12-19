@@ -1,0 +1,26 @@
+fiesta joueurs 3635 R2 0.7746 residu abs median 29.7
+regresseur	somme	coef (tirs API par unite)	part de l API expliquee
+beam:cartouches	293834	0.92	24.5 %
+needler:numerotes	91272	0.94	7.7 %
+sidekick:numerotes	44246	0.87	3.5 %
+ma40_ar:numerotes	36125	0.90	2.9 %
+br75:numerotes	34978	1.04	3.3 %
+disruptor:numerotes	29210	0.86	2.3 %
+pulse_carbine:numerotes	25035	0.86	1.9 %
+vk78_commando:numerotes	24890	0.94	2.1 %
+plasma_pistol:numerotes	22083	0.98	2.0 %
+shock_rifle:numerotes	21827	1.16	2.3 %
+ravager:numerotes	19996	0.66	1.2 %
+s7_sniper:numerotes	18402	0.40	0.7 %
+cindershot:numerotes	15387	1.19	1.7 %
+stalker_rifle:numerotes	14420	1.08	1.4 %
+heatwave:numerotes	10880	3.82	3.8 %
+m41_spnkr:numerotes	10595	0.11	0.1 %
+cqs48_bulldog:numerotes	9059	0.57	0.5 %
+mangler:numerotes	7525	1.87	1.3 %
+hydra:numerotes	7363	1.90	1.3 %
+?:cartouches	4781	0.64	0.3 %
+skewer:numerotes	4428	0.53	0.2 %
+constante	3635	48.23	15.8 %
+gravity_hammer:jauge consommee	1767.313319633685	126.17	20.1 %
+energy_sword:jauge consommee	437.36191773499434	-19.30	-0.8 %

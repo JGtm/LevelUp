@@ -18,7 +18,8 @@
  * DISTINCT (clés draw/dnf) — non matché ici car sans comparaison numérique.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // Signature d'un mapping code→outcome recopié à la main : une comparaison

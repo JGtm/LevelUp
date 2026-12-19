@@ -35,6 +35,8 @@ type TrendsService struct {
 	equipment      port.SessionUsageRepository
 	medals         port.MedalsByXUIDRepository
 	medalDefs      port.MedalDefinitionsRepository
+	roleTimeline   port.RoleTimelineRepository
+	weaponAccuracy port.WeaponAccuracyRepository
 }
 
 // NewTrendsService crée un TrendsService (fuseau UTC, horloge système, aucune capacité).
@@ -93,6 +95,7 @@ func (s *TrendsService) GetPage(ctx context.Context, req domain.TrendsQueryReque
 	now := s.now()
 	src := s.readSources(ctx, trends.MatchIDsSince(solo, now.Add(-trendsSampleDays*24*time.Hour)), req.Locale)
 	trends.Attach(solo, src.objectives, src.equipment)
+	trends.AttachRoles(solo, src.roles)
 
 	stop = timing.FromContext(ctx).Section("trends_build")
 	resp := trends.BuildSolo(solo, trends.Options{
@@ -107,6 +110,7 @@ func (s *TrendsService) GetPage(ctx context.Context, req domain.TrendsQueryReque
 
 	resp.View = domain.TrendsViewSolo
 	resp.Capabilities = s.caps
+	resp.WeaponPrecision, resp.WeaponZones = s.weaponPrecision(ctx, trends.Scope(solo, now, req.GameType), now, req.ZonesWeapon)
 	if resp.Medals == nil {
 		resp.Medals = []domain.TrendsMedalsBlock{}
 	}

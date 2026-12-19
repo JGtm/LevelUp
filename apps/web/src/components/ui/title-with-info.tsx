@@ -23,6 +23,8 @@ export interface TitleWithInfoOptions {
   align?: 'center' | 'baseline'
   /** `data-testid` sur le groupe titre+aide, pour les tests qui cherchent le bandeau. */
   testId?: string
+  /** Remplace le libellé nu par un nœud qui le porte (un menu de changement de carte) ; le nom accessible de la carte reste `title`. */
+  labelNode?: ReactNode
 }
 
 /**
@@ -33,14 +35,14 @@ export function titleWithInfo(
   content: ReactNode,
   options: TitleWithInfoOptions = {},
 ): (label: string) => ReactNode {
-  const { iconClass, trailing, align = 'center', testId } = options
+  const { iconClass, trailing, align = 'center', testId, labelNode } = options
   return (label: string) => {
     // Le groupe « libellé + aide ⓘ » est rendu INLINE, pas par un composant local : ce
     // module n'exporte qu'une fabrique, et un composant à côté d'elle casserait le
     // rafraîchissement à chaud (règle `react-refresh/only-export-components`).
     const group = (
       <span className="flex items-center gap-1.5" data-testid={testId}>
-        {label}
+        {labelNode ?? label}
         {content != null && content !== false && (
           <InfoTooltip content={content} {...(iconClass ? { iconClass } : {})} />
         )}

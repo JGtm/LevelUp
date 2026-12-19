@@ -60,6 +60,7 @@ function normalizeMediaItem(item: NormalizedMediaItem): NormalizedMediaItem {
     like_count: item.like_count ?? (liked ? 1 : 0),
     likers: item.likers,
     total_likers: item.total_likers,
+    origin: item.origin,
   }
 }
 
@@ -125,6 +126,8 @@ export function useMediaPage(
   playerSlug: string,
   request: MediaQueryRequest,
   page: number,
+  /** Faux tant que le filtre d'auteurs n'est pas encore résolu (`authorsPending`). */
+  enabled = true,
 ) {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   const locale = useAppShellStore((s) => s.locale)
@@ -149,7 +152,7 @@ export function useMediaPage(
         `/players/${playerSlug}/pages/media`,
         request,
       ).then(normalizeMediaPageResponse),
-    enabled: !!playerSlug,
+    enabled: !!playerSlug && enabled,
     staleTime: 2 * 60 * 1000,
     placeholderData: (prev) => prev,
   })

@@ -13,7 +13,7 @@
 // (le hook, les dépendances, l'orchestration d'un cycle), backlog.go dit SUR QUOI (les insérés
 // puis le rattrapage), cuisson.go fait le travail (pont disque, construction, mise en file),
 // buildone.go délègue la construction hors du processus, mvar_rattrapage.go comble le catalogue
-// de cartes, t0film.go reporte au registre le coup d'envoi mesuré dans le film, et journal.go
+// de cartes, coupdenvoi.go reporte au registre le coup d'envoi publié par le rejeu, et journal.go
 // dit ce que le cycle a fait.
 //
 // CE QUE FAIT L'ÉTAPE. Après runKillSource, l'étape 1.57 (le film vient d'être exploité pour
@@ -52,6 +52,7 @@ import (
 	"levelup/go-api/internal/replaybuild"
 	"levelup/go-api/internal/sync/filmbacklog"
 	"levelup/go-api/internal/sync/filmfetch"
+	"levelup/go-api/internal/sync/kickoff"
 )
 
 // EnqueueFunc met la construction du rejeu d'un match dans la FILE DURABLE (le
@@ -92,6 +93,9 @@ type Hook struct {
 	// FilmCatchUp : la capacité FilmCatchUp du profil (NewHook la lit sur la configuration) : bornes du cycle (bornes.go),
 	// et celles de la source des frags (`SyncEngine.WithReplayArtifacts`).
 	FilmCatchUp bool
+	// Tracked dit si (titre, xuid) est un profil suivi : la marque « notes à rejouer » ne se pose que pour eux. Nil :
+	// aucun joueur n'est marqué.
+	Tracked func(titleSlug, xuid string) bool
 }
 
 // SettingsReader : la lecture des réglages vivants dont le hook a besoin.
@@ -108,6 +112,7 @@ type SettingsReader interface {
 // enqueue peut être nil : un chemin de sync qui n'a pas accès à la file dégrade en
 // « aucune construction » plutôt qu'en construction locale silencieuse.
 func NewHook(cfg *config.AppConfig, store SettingsReader, enqueue EnqueueFunc) *Hook {
+	gate := cfg.TrackedProfileGateDansLeDoute()
 	load := func() *settingsPkg.AppSettings {
 		if store == nil {
 			return nil
@@ -141,9 +146,20 @@ func NewHook(cfg *config.AppConfig, store SettingsReader, enqueue EnqueueFunc) *
 		FilmRoot:  cfg.PathResolver().FilmArchiveDir,
 		// LA CUISSON PART DANS UN ENFANT BORNE, TOUJOURS (lot BUILDALL) : le serveur ne
 		// decode plus un film dans son propre processus.
-		BuildOne:    SpawnBuildOne,
+		BuildOne:    SpawnBuildOneAvecFils(cfg.Capabilities.DecoderThreads),
 		FilmCatchUp: cfg.Capabilities.FilmCatchUp,
+		Tracked: func(titleSlug, xuid string) bool {
+			return gate(context.Background(), titleSlug, xuid)
+		},
 	}
+}
+
+// Suivi rend la liste des joueurs suivis du titre, pour les marques « notes à rejouer » (nil si le hook n'en porte pas).
+func (h *Hook) Suivi(titleSlug string) kickoff.Suivi {
+	if h == nil || h.Tracked == nil {
+		return nil
+	}
+	return func(xuid string) bool { return h.Tracked(titleSlug, xuid) }
 }
 
 // Film rend la racine de l'archive des films du cycle courant ("" si le hook n'en porte pas).
@@ -212,12 +228,12 @@ type Deps struct {
 	// le lease et sa dégradation best-effort ; ici on ne fait que l'emprunter.
 	WithRead func(ctx context.Context, step string, fn func(sharedDB *sql.DB))
 	// AcquireWriter ouvre un segment d'ÉCRITURE shared COURT, acquis APRÈS la cuisson et
-	// relâché aussitôt (cf. t0film.go) — jamais pendant un décodage. Même patron que le
+	// relâché aussitôt (cf. coupdenvoi.go) — jamais pendant un décodage. Même patron que le
 	// burst du collecteur de kills (`killcollector.PostSyncDeps.AcquireWriter`).
 	//
-	// NIL = LE COUP D'ENVOI MESURÉ N'EST PAS REPORTÉ AU REGISTRE, et c'est journalisé : un
-	// chemin de sync sans writer câblé cuit ses artefacts mais laisse `real_start_time` sur
-	// le T0 estimé de l'API. Aucune autre partie de l'étape n'en dépend.
+	// NIL = LES DÉRIVATIONS NE PERSISTENT RIEN, et c'est journalisé : un chemin de sync sans
+	// writer câblé cuit ses artefacts mais laisse le coup d'envoi du registre et les tables
+	// dérivées tels quels ; un lot qui avait quelque chose à écrire n'est pas marqué.
 	AcquireWriter func(ctx context.Context) (*sql.DB, func(), error)
 	// MetaDB (optionnel) résout le nom EN de la carte. Nil = map_name brut seul.
 	MetaDB *sql.DB
@@ -226,6 +242,9 @@ type Deps struct {
 	TitleSlug string
 	// Gamertag : identité journalisée (aucun rôle fonctionnel).
 	Gamertag string
+	// XUID : le joueur dont le cycle vient d'insérer les matchs ; il est donné au notifieur des matchs enregistrés
+	// (préparation du rejeu 3D), dont les lectures de l'API Halo se font avec son jeton.
+	XUID string
 	// CacheRoot : racine du cache applicatif (Hook.CacheRoot).
 	CacheRoot string
 	// FilmRoot : racine de l'archive des films (Hook.FilmRoot).
@@ -249,6 +268,8 @@ type Deps struct {
 	DeadlineParFilm time.Duration
 	// Enqueue : la mise en file, utilisée seulement si Placement == worker.
 	Enqueue EnqueueFunc
+	// Suivi : les joueurs que les marques « notes à rejouer » peuvent désigner (Hook.Suivi). Nil : aucune marque.
+	Suivi kickoff.Suivi
 	// BuildOne construit l'artefact d'un film HORS DU PROCESSUS et rend ses octets (cf.
 	// buildone.go). Le serveur la câble au boot.
 	//
@@ -298,13 +319,18 @@ func Run(ctx context.Context, d Deps, insertedIDs []string) {
 func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 	titre := ctxkeys.TitleSlug(ctx)
 	work, retard := selectionnerLeTravail(ctx, d, insertedIDs)
+	// LES MATCHS INSÉRÉS QUE L'ÉTAPE RETIENT, à la sortie du cycle quel qu'en soit le chemin ; leur film n'est pas
+	// forcément à l'archive (la préparation 3D reprend seule ceux qui n'y sont pas, voir enregistres.go) :
+	// ordonnés par la date que la sélection vient de lire, jamais par l'ordre de la liste du cycle (cf. enregistres.go).
+	defer notifierMatchsEnregistres(ctx, d.TitleSlug, d.XUID, inseresRecentsDAbord(work))
 	observability.AddIntT(titre, CompteurSelectionnes, int64(len(work)))
 	// JAUGE, PAS COMPTEUR : ce qui reste à rattraper APRÈS ce cycle. Publiée MÊME À ZÉRO —
 	// une clé absente de /debug/vars ne se distingue pas d'une étape qui ne tourne pas, et
 	// c'est précisément l'ambiguïté que ce lot ferme. Elle est publiée à la SORTIE, sur toutes
 	// les sorties : `retard` est ce que la sélection a laissé de côté, et chaque chemin y ajoute ce
 	// que la passe n'a pas atteint (budget de temps, report à la fin d'une partie).
-	defer func() { publierRetard(d, titre, retard) }()
+	var reprendre []string // les matchs du lot que la passe laisse au cycle suivant
+	defer func() { publierRetard(ctx, d, titre, retard, work, reprendre) }()
 	if len(work) == 0 {
 		// SÉLECTION VIDE ≠ ÉTAPE MUETTE. Sans cette ligne, « la fenêtre de rétention a tout
 		// écarté » et « l'étape n'a jamais tourné » s'écrivent pareil dans le journal : rien.
@@ -328,7 +354,8 @@ func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 		// EN PLACEMENT « OUVRIER » CE PROCESS NE CUIT RIEN, mais les artefacts que l'ouvrier a
 		// déposés sont bien sur le disque : leur rattrapage est posé en `defer` par [Run], et
 		// il vaut donc pour cette sortie-ci comme pour toutes les autres.
-		retard += enqueueAll(ctx, d, work)
+		reprendre = enqueueAll(ctx, d, work)
+		retard += len(reprendre)
 		return
 	}
 	if plafond := perCycle(d); len(work) > plafond {
@@ -353,6 +380,7 @@ func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 		// Sans construction câblée (dégradation voulue, déjà journalisée), aucun passage suivant ne
 		// ferait avancer un match : il n'est pas un retard qu'une cadence courte résorbe.
 		retard += b.aReprendre(len(work))
+		reprendre = b.aReprendreIDs()
 	}
 	// LES DÉRIVATIONS VIENNENT APRÈS TOUTE CUISSON, jamais entre deux : c'est ce qui garantit
 	// que les bursts writer ne recouvrent aucun décodage. UN SEUL POINT D'ENTRÉE, le même que
@@ -365,9 +393,15 @@ func cuireLeCycle(ctx context.Context, d Deps, insertedIDs []string) {
 
 // publierRetard publie le retard qui reste APRÈS le cycle : la jauge expvar, et l'arriéré de rejeux
 // que lisent l'ordonnanceur et l'écran d'état de l'historique (`filmbacklog`).
-func publierRetard(d Deps, titre string, retard int) {
+// Le retard du joueur du cycle est publié à part ([retardDuJoueur]) : le report des notes ne lit que lui. `work` est
+// le lot du cycle, `reprendre` ce que la passe en laisse au cycle suivant : le reste du lot est réglé (construit, à
+// jour, mis en file, sans film, refusé) et ne compte pas dans le retard du joueur.
+func publierRetard(ctx context.Context, d Deps, titre string, retard int, work []buildWork, reprendre []string) {
 	observability.SetIntT(titre, CompteurRetard, int64(retard))
 	filmbacklog.Publier(d.TitleSlug, filmbacklog.Rejeux, retard)
+	if d.XUID != "" {
+		filmbacklog.PublierJoueur(d.TitleSlug, d.XUID, filmbacklog.Rejeux, retardDuJoueur(ctx, d, retard, reglesDuLot(work, reprendre)))
+	}
 }
 
 // selectionnerLeTravail compose le lot du cycle et rend le retard qui subsiste après lui.

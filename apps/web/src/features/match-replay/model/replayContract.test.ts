@@ -96,6 +96,14 @@ const NULLABLE_ARRAYS = [
   // lecture partielle, et la cellule de munitions se viderait — le defaut ferme en v19.
   'grenadeReads',
   'grenades',
+  // `hits`, `damage` et `shotStats` (schéma 125) : les touches, les dégâts en points et le bilan de tirs par joueur,
+  // des estimations comblées à vide par la frontière ; aucun tableau imbriqué.
+  'damage',
+  'eliminations',
+  // `gestures` (schéma 127) : le coup de mêlée et le lancer amorcé de chaque joueur, comblés à vide par la frontière.
+  'gestures',
+  'hits',
+  'shotStats',
   'inventory',
   'loadouts',
   // `medals` (schéma 117), `scoreActions` (schéma 121), `roundClock` et `respawnCountdowns` (schéma 120) :
@@ -123,9 +131,9 @@ const NULLABLE_ARRAYS = [
   // `bursts` : LES RAFALES DE TIR CONTINU (schéma 71, lot M4b) — comblées à vide, leurs passages
   // muets aussi (`holes`).
   'bursts',
-  // `stances` : les ETATS DE MOUVEMENT du Spartan (schema 65, 2026-09-21) — un intervalle plat
-  // par (vie, genre), aucun tableau imbrique. Trois genres seulement : le sprint est refute
-  // comme observable par la vitesse et le saut n'est pas prouve (lot 5.3.5).
+  // `stances` : les ETATS DE MOUVEMENT du Spartan (schema 65) — un intervalle plat
+  // par (vie, genre), aucun tableau imbrique. Genres : `crouch`, `slide`, `clamber`, `sprint`
+  // (LUS dans un composant) et `jumpDerived` (DÉRIVÉ, une estimation).
   'stances',
   'structure',
   'tracks',
@@ -226,6 +234,12 @@ const NULLABLE_ARRAYS = [
   // n'écrit aucun minuteur de réapparition de véhicule, le cycle se DÉDUIT de la mort datée à la
   // naissance suivante au même endroit.
   'vehicleCycles',
+  // `reloads` (schéma 126) : un rechargement par trame et par joueur ; `eliminations` (schéma 126) : une ligne par
+  // élimination, avec sa marque de tir à la tête et de frag parfait. Le premier se lit dans la fiche du joueur, le
+  // second dans le fil ; la frontière les comble dès le schéma.
+  'reloads',
+  // `chatter` (schéma 127, servi depuis la piste des répliques) : une ligne par réplique d'un Spartan ; absent = film sans réplique lue.
+  'chatter',
 ] as const
 
 /** (1) La liste couvre EXACTEMENT les tableaux nullables du contrat — ni plus, ni moins. */
@@ -281,7 +295,11 @@ const NULLABLE_ARRAY_PATHS = [
   'grappleLines',
   'grenadeLabels',
   'grenadeReads',
+  'damage',
+  'eliminations',
+  'gestures',
   'grenades',
+  'hits',
   'inventory',
   'loadouts',
   'medals',
@@ -294,6 +312,7 @@ const NULLABLE_ARRAY_PATHS = [
   'roster',
   'roundClock',
   'scoreActions',
+  'shotStats',
   'shots',
   'bursts',
   'bursts[].holes',
@@ -322,6 +341,7 @@ const NULLABLE_ARRAY_PATHS = [
   'knockbacks',
   // `carriedEquipment` (schéma 95) : trois tableaux IMBRIQUÉS, `energy`, `uses` et `tracked` (schéma 96).
   'carriedEquipment',
+  'chatter',
   'carriedEquipment[].energy',
   'carriedEquipment[].uses',
   'carriedEquipment[].tracked',
@@ -343,6 +363,7 @@ const NULLABLE_ARRAY_PATHS = [
   'bombStats.players',
   'vehicles',
   'vehicleCycles',
+  'reloads',
   // Dans les ÉLÉMENTS d'un tableau de tête — ce que la garde de racine ne voyait pas.
   'flagCarries[].spans',
   // TROISIÈME NIVEAU (schéma 63) : LA JAUGE DE RETOUR d'un drapeau au sol — la série datée

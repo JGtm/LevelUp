@@ -24,7 +24,7 @@ package replayartifacts
 // rappeler `lireDocumentRange` pour son propre compte au lieu de reutiliser `a.doc` deja en
 // memoire — une double lecture/parse de chaque artefact par cycle (constat du registre
 // `DECOUVERTES_TACTIQUE`, fusion `origin/feat/v75` -> `feat/tactique`). Elle est alignee sur
-// t0film.go/usage.go/bombstats.go : ce sont desormais les QUATRE qui partagent le meme
+// coupdenvoi.go/usage.go/bombstats.go : ce sont desormais les QUATRE qui partagent le meme
 // document, jamais un de plus.
 
 import (
@@ -80,4 +80,20 @@ func lireDocumentRange(path string) (*replay.ReplayDocument, int, error) {
 func LireArtefactRange(path string) (*replay.ReplayDocument, error) {
 	doc, _, err := lireDocumentRange(path)
 	return doc, err
+}
+
+// LireDocumentPrecision lit UN artefact range et ne decode que les trois champs que la projection de la precision par
+// arme consomme ([DocumentPrecision]) : environ trois fois plus vite et 2,6 fois moins de memoire que le document
+// entier. C'est la lecture du rattrapage, qui relit tout le parc un artefact a la fois. Un fichier absent se
+// reconnait par `errors.Is(err, os.ErrNotExist)`.
+func LireDocumentPrecision(path string) (*DocumentPrecision, error) {
+	c, err := ouvrirArtefact(path)
+	if err != nil {
+		return nil, fmt.Errorf("lecture artefact: %w", err)
+	}
+	var doc DocumentPrecision
+	if err := json.Unmarshal(c.JSON, &doc); err != nil {
+		return nil, fmt.Errorf("parse artefact: %w", err)
+	}
+	return &doc, nil
 }

@@ -52,14 +52,17 @@ export const LAYER_ORDER = [
   // Forge — 3,4 % du terrain, et c'est mieux qu'un fond vide.
   'fond-carte',
   'sol-forge',
-  // LE PLAN DES MURS, en vecteurs par-dessus l'image du fond : il se lit comme un trait de
-  // dessin sur la carte, donc au-dessus d'elle et sous tout ce que le terrain porte.
-  'plan-murs',
+  // LES TRAITS DU RELIEF (ruptures, courbes de niveau, murs de la coupe, liseré) : du dessin vectoriel
+  // posé SUR le fond, quel qu'il soit, donc au-dessus de lui et sous tout ce que le terrain porte.
+  'traits-relief',
   // LE TERRAIN LU. La chaleur sous tout ce qui nomme ou se déplace ; les zones nommées sous
   // ce qui bouge (du vocabulaire, pas un événement) ; les objectifs par-dessus le
   // vocabulaire, l'enjeu primant sur les noms de lieux.
   'chaleur',
   'zones-nommees',
+  // LE FOND DE LA PROBABILITÉ DE RÉAPPARITION (teinte des zones, disques des points) : du vocabulaire sur le
+  // terrain, donc avec les zones et sous tout ce qui bouge ; ses repères (anneau, point réel, étiquettes, légende) viennent après les morts.
+  'reapparition-fond',
   'objectifs-cuits',
   // LES OBJETS DU TERRAIN, sous les joueurs : ils ne sont pas le sujet.
   'projectiles',
@@ -93,6 +96,15 @@ export const LAYER_ORDER = [
   'pulses-objectif',
   // LES MORTS : l'événement le plus lourd de sens du calque.
   'morts',
+  // LES REPÈRES DE LA PROBABILITÉ DE RÉAPPARITION : l'anneau entoure la croix de mort, le point réel se
+  // verrouille sur les pions ; sous la mise en valeur d'un frag, qui prime.
+  'reapparition-reperes',
+  // LES ÉCRITS DE LA CARTE, d'un seul langage et d'une seule mise en page (`writingBoard`) : les noms des pions et des
+  // véhicules d'abord — ce calque RÉSOUT la planche, il place les noms, les bulles et le frag mis en valeur sans qu'aucun
+  // écrit n'en recouvre un autre —, puis les répliques des Spartans (bulles et icônes de voix posées sur le joueur qui
+  // parle, au-dessus de ses événements), sous la mise en valeur d'un frag qui prime.
+  'noms',
+  'repliques',
   // LA MISE EN VALEUR D'UNE ÉLIMINATION (clic sur une ligne de frag du fil), tout en haut : le
   // voile et les équerres au-dessus des pions et des événements, puis les étiquettes de nom
   // au-dessus de tout — un nom de tueur ne passe jamais sous une équerre ni sous le voile.
@@ -120,10 +132,12 @@ export interface SceneToggles {
    * crâne, bombe) restent hors de cette bascule : ils ont la leur.
    */
   modeObjectives: boolean
-  /** « Plan des murs » (clé `replay-show-wall-plan`) — le trait fin des murs sur le fond. */
-  wallPlan: boolean
   /** « Apparitions », « Morts », « Tueurs » (groupe « Vies ») : trois calques, trois interrupteurs. */
   lives: LivesFlags
+  /** « Probabilité de réapparition » (groupe « Vies ») : DEUX calques (fond : teinte et disques ; repères), UN interrupteur. */
+  respawnForecast: boolean
+  /** « Répliques en bulles » et « Icône de voix » (groupe « Répliques ») : un calque, deux interrupteurs ; il s'ouvre si l'un des deux est allumé. */
+  chatter: boolean
 }
 
 /**
@@ -136,8 +150,8 @@ export interface SceneMatter {
   background: boolean
   /** Le repli Forge : la carte n'a pas de sol figé mais le document porte des props. */
   floor: boolean
-  /** Le fond retenu porte un plan des murs et il est cuit (`useReplayStaticLayers`). */
-  wallPlan: boolean
+  /** Les traits du relief sont allumés, lus et cuits (`useReplayStaticLayers`). */
+  reliefLines: boolean
   heat: boolean
   zoneNames: boolean
   objectivesCooked: boolean
@@ -152,6 +166,10 @@ export interface SceneMatter {
   killFx: boolean
   /** Les marques de chaque calque des vies : sans marque, le calque ne s'ouvre pas. */
   lives: LivesFlags
+  /** La probabilité de réapparition est prête (réponse servie, zones à teinter) : sans elle, rien ne s'ouvre. */
+  respawnForecast: boolean
+  /** Au moins une réplique affichable : sans elle, le calque ne s'ouvre pas. */
+  chatter: boolean
 }
 
 /** La scène : ce qu'il y a à peindre, ce qui est allumé, et comment peindre chaque calque. */
@@ -219,9 +237,11 @@ export function sceneLayers(scene: ReplayScene): ReplayLayer[] {
   const on: Record<ReplayLayerId, boolean> = {
     'fond-carte': h.background,
     'sol-forge': !h.background && h.floor,
-    'plan-murs': t.wallPlan && h.wallPlan,
+    // Hors du fond Relief le calque n'a rien à cuire : une seule condition.
+    'traits-relief': h.reliefLines,
     chaleur: h.heat,
     'zones-nommees': t.zones && h.zoneNames,
+    'reapparition-fond': t.respawnForecast && h.respawnForecast,
     'objectifs-cuits': t.modeObjectives && h.objectivesCooked,
     projectiles: h.projectiles,
     'socles-armes': true,
@@ -246,6 +266,10 @@ export function sceneLayers(scene: ReplayScene): ReplayLayer[] {
     deflagration: true,
     'pulses-objectif': t.modeObjectives && h.objectivePulses,
     morts: t.killFx && h.killFx,
+    'reapparition-reperes': t.respawnForecast && h.respawnForecast,
+    // Sans condition : ce calque résout la planche des écrits pour les trois suivants, même sans réplique ni frag.
+    noms: true,
+    repliques: t.chatter && h.chatter,
     // Sans condition : le peintre ne pose rien tant qu'aucune élimination n'est mise en valeur.
     'mise-en-valeur': true,
     'etiquettes-mise-en-valeur': true,

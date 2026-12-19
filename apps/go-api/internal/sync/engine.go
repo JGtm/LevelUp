@@ -31,11 +31,13 @@ import (
 	"levelup/go-api/internal/platform/dblease"
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
+	"levelup/go-api/internal/platform/readbudget"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/sync/historyretry"
 	"levelup/go-api/internal/sync/historystate"
 	"levelup/go-api/internal/sync/killcollector"
 	"levelup/go-api/internal/sync/knownset"
+	"levelup/go-api/internal/sync/playerhold"
 	"levelup/go-api/internal/sync/replayartifacts"
 )
 
@@ -71,6 +73,8 @@ type FriendsLoader func() ([]string, error)
 type SyncEngine struct {
 	gamertag string
 	xuid     string
+	// historyLimit : la profondeur d'historique choisie par le joueur (WithHistoryLimit), appliquée aux options qui n'en portent pas.
+	historyLimit domain.HistoryLimit
 	// repoRoot : racine du repo (cfg.RepoRoot). Sert à résoudre le dossier global
 	// watcher_tokens (data/auth/watcher_tokens/) pour la résolution store-first de
 	// l'access_token achievements (ADR 0023). Cf. resolveAchievementsAccessToken.
@@ -174,6 +178,10 @@ type SyncEngine struct {
 	// 1er passage, sans heal/backfill/action admin). GameCMS exige un token Spartan.
 	// Injecté via WithAssetNameResolution ; nil → feature off. Cf. assetnames_wiring.go.
 	assetPool pool.Pool
+
+	// sharedOnly : le moteur n'écrit que la base partagée (import de matchs par identifiant,
+	// import_matches.go). submitMatchAsBatch saute alors la base du joueur, qui n'est pas ouverte.
+	sharedOnly bool
 }
 
 // NewSyncEngine, WithPrestigeHook, WithResolver, WithSharedProvider,
@@ -294,6 +302,14 @@ func (e *SyncEngine) paginateAndPersistHistory(ctx context.Context, in historyPa
 		}
 
 		// ─── Phase 1 : Filtrer et préparer les matchs à fetcher ───
+		// La limite d'historique du joueur coupe la page à sa première entrée exclue ; la fin de la liste est alors
+		// vue : on arrête après avoir rangé ce qui précède (même chemin que la suite de connus du delta).
+		limit := in.opts.HistoryLimit
+		if limit.IsAll() {
+			limit = e.historyLimit // delta manuel, watcher : les options par défaut n'en portent pas
+		}
+		cut, limitReached := limit.CutIndex(start, len(entries), func(i int) string { return entries[i].StartTime })
+		entries = entries[:cut]
 		var toFetch []string // MatchIDs à fetcher (l'ordre suit `entries`)
 		// stopAfterFlush : la suite de connus du mode delta est complète. On
 		// arrête après avoir fetché/inséré les nouveaux déjà collectés —
@@ -301,7 +317,7 @@ func (e *SyncEngine) paginateAndPersistHistory(ctx context.Context, in historyPa
 		// précèdent le connu dans la même page (bug 2026-05-21 : page
 		// renvoyait [cd89b091 (new May 11), b8c1b220 (known May 6)] →
 		// goto done sautait Phase 2 → cd89b091 jamais inséré).
-		stopAfterFlush := false
+		stopAfterFlush := limitReached
 
 		for _, entry := range entries {
 			if processed >= in.opts.MaxMatches {
@@ -383,9 +399,10 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 		postSyncFinalizer = e.postSyncRunner.BeforeSync(ctx, e.postSyncSlug)
 	}
 
-	// Le finalizer est invoqué en succès uniquement (finalizerArmed positionné
-	// juste avant le `return result, nil` terminal) — sur erreur il ne tourne
-	// pas, pour ne pas émettre de deltas sur un snapshot post-sync incohérent.
+	// Le finalizer émet ses deltas en succès uniquement (finalizerArmed positionné
+	// juste avant le `return result, nil` terminal) — sur erreur il est invoqué
+	// avec port.WithSyncFailed et ne fait que clore la portée de notifications,
+	// pour ne pas émettre de deltas sur un snapshot post-sync incohérent.
 	//
 	// CRITIQUE (fix auto-contention shared, ADR 0016) : le finalizer lit la
 	// shared DB (pipeline progression V2 → loadProgressionMatches). Si on
@@ -396,15 +413,17 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 	//
 	// On enregistre donc le finalizer en `defer` AVANT les leases writer :
 	// grâce au LIFO, il s'exécute APRÈS tous les release() de writer, shared
-	// repassée en RO. Le ctx est détaché (WithoutCancel) pour survivre à une
+	// repassée en RO. Le ctx est détaché (readbudget.Detach) pour survivre à une
 	// annulation du parent juste après le retour de run().
 	var finalizerArmed bool
 	if postSyncFinalizer != nil {
 		defer func() {
+			fctx := readbudget.Detach(ctx)
 			if !finalizerArmed {
-				return
+				// Échec : le finalizer ne referme que la portée de notifications ouverte par BeforeSync.
+				fctx = port.WithSyncFailed(fctx)
 			}
-			postSyncFinalizer(context.WithoutCancel(ctx))
+			postSyncFinalizer(fctx)
 		}()
 	}
 
@@ -538,6 +557,10 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 	// Posé par le post-drain (bursts par défaut, pinned en rollback/legacy) ;
 	// chemin non-batch → pinned sur le writer primaire (voir plus bas).
 	var postShared *SharedAccess
+	// postHold : tenue de la base du joueur prise après la vidange de la file, que le pipeline
+	// rend pendant ses étapes sans écriture de cette base. nil sur le chemin sans file, où le
+	// verrou pris en tête de run() reste tenu jusqu'au retour.
+	var postHold *playerhold.Hold
 	if e.batchQueue != nil {
 		// Libérer les write leases AVANT Drain — le Worker (CombinedPersister)
 		// doit acquérir ces mêmes leases pour persister. Sans release ici,
@@ -563,70 +586,14 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 		}
 		drainCancel()
 
-		// Re-acquisition post-Drain pour le pipeline post-sync.
-		// Echec → DBs restent nil → post-sync skippé proprement (pas de panic).
-		//
-		// Phase 7 PLAN_FIX_SYNC_RELIABILITY_2026-05-24 (Option C — Status quo
-		// ameliore) : observabilite explicite sur le temps d'attente du
-		// shared writer lease. En auto-sync parallele (pool=4), tous les
-		// joueurs font la queue sur ce lease pour le post-sync (sessions,
-		// LUSR upsert, dominance flags). Un wait > 30s signale une
-		// serialisation pathologique qui justifierait Phase 7.A (batch
-		// post-sync global) en PR dedie.
-		postPH, phErr := OpenPlayerDB(e.playerDBPath)
-		if phErr != nil {
-			slog.WarnContext(ctx, "sync: post-drain OpenPlayerDB echoue — post-sync skippe",
-				"gamertag", e.gamertag, "err", phErr)
-		} else {
-			defer postPH.Close()
-			playerDB = postPH.SQLDb()
-			if e.sharedProvider != nil {
-				// Avec provider : PAS d'acquisition writer upfront —
-				// le pipeline post-sync ouvre des segments Read RO et des bursts
-				// Write courts (labels sync_v1_postsync/<étape>). Fenêtre RW ~0 en
-				// stationnaire ; fin de la sérialisation post-sync inter-joueurs.
-				postShared = NewBurstSharedAccess(
-					func(c context.Context) (*sql.DB, func(), error) { return e.acquireSharedWriter(c) },
-					e.sharedProvider.Get,
-					"sync_v1_postsync")
-				if wp, wpErr := dblease.AcquireWriterCtx(ctx, nil, e.playerDBPath, dblease.KindPlayer); wpErr == nil {
-					defer wp.Release()
-				} else {
-					slog.WarnContext(ctx, "sync: post-drain AcquireWriterCtx echoue",
-						"gamertag", e.gamertag, "err", wpErr)
-				}
-			} else {
-				// Sans provider (outils en ligne de commande, tests) : chemin pinned
-				// (writer tenu pendant tout le post-sync).
-				leaseStart := time.Now()
-				// Étape 0 attribution : détenteur LONG identifié — label dédié.
-				postSDB, postRls, sErr := e.acquireSharedWriter(ctxkeys.WithDBWriterLabel(ctx, "sync_v1_postsync"))
-				leaseWaitMs := time.Since(leaseStart).Milliseconds()
-				if sErr != nil {
-					slog.WarnContext(ctx, "sync: post-drain acquireSharedWriter echoue — post-sync skippe",
-						"gamertag", e.gamertag, "err", sErr,
-						"lease_wait_ms", leaseWaitMs)
-					playerDB = nil
-				} else {
-					defer postRls()
-					sharedDB = postSDB
-					// Phase 7C : log explicite si attente > 1s (serialisation
-					// notable). Au-dessus de 30s = goulot post-sync confirme.
-					if leaseWaitMs > 1000 {
-						slog.WarnContext(ctx, "sync: post-drain shared lease wait > 1s — serialisation post-sync",
-							"gamertag", e.gamertag, "lease_wait_ms", leaseWaitMs)
-					} else {
-						slog.DebugContext(ctx, "sync: post-drain shared lease acquis",
-							"gamertag", e.gamertag, "lease_wait_ms", leaseWaitMs)
-					}
-					if wp, wpErr := dblease.AcquireWriterCtx(ctx, nil, e.playerDBPath, dblease.KindPlayer); wpErr == nil {
-						defer wp.Release()
-					} else {
-						slog.WarnContext(ctx, "sync: post-drain AcquireWriterCtx echoue",
-							"gamertag", e.gamertag, "err", wpErr)
-					}
-				}
-			}
+		// Re-acquisition post-Drain pour le pipeline post-sync (engine_postdrain.go).
+		// Échec (base, tenue du joueur, writer partagé) → base joueur nil → post-sync
+		// sauté proprement : jamais de post-sync sans le verrou de la base du joueur.
+		post, closePost := e.reopenForPostSync(ctx, &result)
+		defer closePost()
+		playerDB, postHold, postShared = post.playerDB, post.hold, post.shared
+		if post.pinnedShared != nil {
+			sharedDB = post.pinnedShared
 		}
 	}
 
@@ -659,9 +626,14 @@ func (e *SyncEngine) run(ctx context.Context, opts domain.SyncOptions, isDelta b
 	if postShared == nil && sharedDB != nil {
 		postShared = NewPinnedSharedAccess(sharedDB)
 	}
+	// Marque des notes à rejouer pour les matchs rangés hors de l'ordre chronologique : au rangement, avant et
+	// indépendamment du post-sync, qui peut être sauté faute du verrou de la base du joueur.
+	if postShared != nil {
+		e.markScoringReplayForInserted(ctx, playerDB, postShared, result.InsertedMatchIDs)
+	}
 	var postResult domain.PostSyncResult
 	if playerDB != nil && postShared != nil {
-		postResult = e.runConditionalPostSync(ctx, playerDB, postShared, client, result.MatchesInserted, result.InsertedMatchIDs)
+		postResult = e.runConditionalPostSync(ctx, playerDB, postHold, postShared, client, result.MatchesInserted, result.InsertedMatchIDs)
 	} else if e.batchQueue != nil {
 		slog.WarnContext(ctx, "sync: post-sync skippe — DBs indisponibles apres drain async",
 			"gamertag", e.gamertag)

@@ -1,7 +1,7 @@
 /**
  * SessionCoordinationSection — LA SECTION « Coordination » de la colonne de session
  * (lot O, D22-6) : la carte « Appui reçu », seule dans sa rangée, sur TOUTE la largeur de la colonne,
- * en pleine page comme en vue compacte (une demi-largeur laisse un vide à côté d'elle). « Riposte » a
+ * en pleine page comme dans chaque moitié de la comparaison (une demi-largeur laisse un vide à côté d'elle). « Riposte » a
  * quitté la page (plan PLAN_SESSIONS_EMPRISE_2026-10-06, V3) ; « Mes vies : près d'un coéquipier ou seul » (carte I)
  * reprend la question de l'entraide.
  *

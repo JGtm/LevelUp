@@ -201,23 +201,10 @@ func runBackfillReplay(cfg *config.AppConfig, args []string) error {
 		os.Exit(runBackfillReplayUn(cfg, o, cacheRoot))
 	}
 
-	pr := cfg.PathResolver()
 	report := replayBackfillReport{}
-	candidats, err := replaysACuire(ctx, pr, cacheRoot, o, &report)
+	aFaire, err := choisirReplaysACuire(ctx, cfg, cacheRoot, o, &report)
 	if err != nil {
 		return err
-	}
-	var aFaire []replayCandidat
-	if o.repairImpoverished {
-		if aFaire, err = passeReparation(ctx, cfg, candidats, o, &report); err != nil {
-			return err
-		}
-		fmt.Printf("artefacts appauvris a reparer : %d (cache %s, %d deja complets, %d vacuites legitimes, %d hors schema courant, %d hors registre, %d mode non gere, %d sans artefact)\n",
-			len(aFaire), cacheRoot, report.dejaComplets, report.vacuitesLegitimes, report.horsSchemaCourant, report.horsRegistre, report.nonGeres, report.sansArtefact)
-	} else {
-		aFaire = filtrerEtTrierReplay(candidats, pr, o, &report)
-		fmt.Printf("films a construire : %d (cache %s, %d deja a jour, %d hors registre, %d mode non gere, %d sans artefact)\n",
-			len(aFaire), cacheRoot, report.dejaAJour, report.horsRegistre, report.nonGeres, report.sansArtefact)
 	}
 	afficherBilanSelectionReplay(o, report)
 	if o.dryRun {
@@ -229,6 +216,32 @@ func runBackfillReplay(cfg *config.AppConfig, args []string) error {
 		return nil
 	}
 	return executerPasseReplay(ctx, cfg.RepoRoot, o, cacheRoot, aFaire, &report)
+}
+
+// choisirReplaysACuire sélectionne les films à cuire (ou, avec --repair-impoverished, les
+// artefacts appauvris à réparer), remplit le rapport de passe et imprime le décompte.
+func choisirReplaysACuire(
+	ctx context.Context, cfg *config.AppConfig, cacheRoot string, o replayBackfillOptions,
+	report *replayBackfillReport,
+) ([]replayCandidat, error) {
+	pr := cfg.PathResolver()
+	candidats, err := replaysACuire(ctx, pr, cacheRoot, o, report)
+	if err != nil {
+		return nil, err
+	}
+	if o.repairImpoverished {
+		aFaire, err := passeReparation(ctx, cfg, candidats, o, report)
+		if err != nil {
+			return nil, err
+		}
+		fmt.Printf("artefacts appauvris a reparer : %d (cache %s, %d deja complets, %d vacuites legitimes, %d hors schema courant, %d hors registre, %d mode non gere, %d sans artefact)\n",
+			len(aFaire), cacheRoot, report.dejaComplets, report.vacuitesLegitimes, report.horsSchemaCourant, report.horsRegistre, report.nonGeres, report.sansArtefact)
+		return aFaire, nil
+	}
+	aFaire := filtrerEtTrierReplay(candidats, pr, o, report)
+	fmt.Printf("films a construire : %d (cache %s, %d deja a jour, %d hors registre, %d mode non gere, %d sans artefact)\n",
+		len(aFaire), cacheRoot, report.dejaAJour, report.horsRegistre, report.nonGeres, report.sansArtefact)
+	return aFaire, nil
 }
 
 // parserOptionsReplay : les drapeaux de la commande.

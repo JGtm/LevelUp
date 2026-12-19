@@ -198,6 +198,10 @@ export const sessionManifest = {
   "session.detail.net_score_series": { fr: "Net cumulé", en: "Cumulative net" },
   "session.detail.no_compare_title": { fr: "Aucune session de comparaison", en: "No comparison session" },
   "session.detail.no_session_in_scope_description": { fr: "Aucune session n'a pu être reconstruite avec les filtres actuels.", en: "No session could be reconstructed with the current filters." },
+  "session.detail.no_session_in_scope_solo_description": { fr: "Aucun match joué seul ne correspond aux filtres actuels. Une session jouée en escouade s'affiche avec Escouade ou Mixte, dans la barre de filtres.", en: "No match played alone fits the current filters. A session played with a squad shows under Squad or Mixed, in the filter bar." },
+  "session.detail.no_session_in_scope_solo_title": { fr: "Aucune session en Solo", en: "No Solo session" },
+  "session.detail.no_session_in_scope_squad_description": { fr: "Aucun match joué en escouade ne correspond aux filtres actuels. Une session jouée seul s'affiche avec Solo ou Mixte, dans la barre de filtres.", en: "No match played with a squad fits the current filters. A session played alone shows under Solo or Mixed, in the filter bar." },
+  "session.detail.no_session_in_scope_squad_title": { fr: "Aucune session en Escouade", en: "No Squad session" },
   "session.detail.no_session_in_scope_title": { fr: "Aucune session disponible", en: "No session available" },
   "session.detail.ocdr_axis_dr": { fr: "Résistance", en: "Resistance" },
   "session.detail.ocdr_axis_oc": { fr: "Rendement", en: "Yield" },
@@ -218,7 +222,6 @@ export const sessionManifest = {
   "session.detail.stat_kills_per_match": { fr: "Frags / match", en: "Frags / match" },
   "session.detail.stat_matches": { fr: "Matchs", en: "Matches" },
   "session.detail.stat_off_def": { fr: "Rendement / Résistance", en: "Yield / Resistance" },
-  "session.detail.stat_off_def_short": { fr: "Rend. / Résist.", en: "Yield / Res." },
   "session.detail.stat_perf_score": { fr: "Score perf.", en: "Perf. score" },
   "session.detail.subsection_equipment": { fr: "Équipement", en: "Equipment" },
   "session.detail.subsection_lives": { fr: "Isolement", en: "Isolation" },
@@ -239,6 +242,13 @@ export const sessionManifest = {
   "session.filters.modes": { fr: "Modes", en: "Modes" },
   "session.filters.playlists": { fr: "Sélections", en: "Playlists" },
   "session.filters.reset": { fr: "Réinitialiser", en: "Reset" },
+  "session.roles.center": { fr: "en MVP", en: "as MVP" },
+  "session.roles.empty": { fr: "Pas de rôles à montrer pour cette session.", en: "No roles to show for this session." },
+  "session.roles.empty_no_film": { fr: "Pas de rôles à montrer : aucun film de cette session n'a encore été lu.", en: "No roles to show: none of this session's films has been read yet." },
+  "session.roles.empty_player_absent": { fr: "Pas de rôles à montrer : les films de cette session sont lus, mais le joueur n'y figure pas.", en: "No roles to show: this session's films were read, but the player does not appear in them." },
+  "session.roles.empty_unmeasured": { fr: "Pas de rôles à montrer : le film des matchs de cette session est là, mais il n'a pas pu être lu.", en: "No roles to show: this session's matches have a film, but it could not be read." },
+  "session.roles.help": { fr: "Part du temps de jeu passé MVP, LVP ou aucun des deux, sur les matchs de la session.", en: "Share of play time spent as MVP, LVP or neither, over the session's matches." },
+  "session.roles.title": { fr: "MVP / LVP sur la session", en: "MVP / LVP over the session" },
 } as const
 
 export type SessionManifestKey = keyof typeof sessionManifest

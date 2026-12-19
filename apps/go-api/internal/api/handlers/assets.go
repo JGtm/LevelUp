@@ -78,9 +78,42 @@ func (h *AssetHandler) GetMedalImage(w http.ResponseWriter, r *http.Request) {
 	serveResolved(w, r, resolved)
 }
 
-// GetMapImage sert l'image d'une map depuis le resolver.
+// mapVersionRule dit comment une route d'image de carte traite le paramètre ?v= (version de la carte).
+type mapVersionRule int
+
+const (
+	// mapVersionOptional : ?v= facultatif, inclus dans la clé de cache s'il est présent.
+	mapVersionOptional mapVersionRule = iota
+	// mapVersionRequired : ?v= obligatoire (400 sans).
+	mapVersionRequired
+	// mapVersionIgnored : ?v= n'existe pas pour cette route (la clé de cache n'en dépend jamais).
+	mapVersionIgnored
+)
+
+// GetMapImage sert l'image (miniature) d'une map depuis le resolver.
 // GET /api/v1/assets/maps/{title_id}/{map_id}/image
 func (h *AssetHandler) GetMapImage(w http.ResponseWriter, r *http.Request) {
+	h.serveMapAsset(w, r, "GetMapImage", assets.KindMapImage, mapVersionOptional)
+}
+
+// GetMapHero sert la grande image de présentation d'une map (JPEG mis en cache par le serveur).
+// GET /api/v1/assets/maps/{title_id}/{map_id}/hero?v={version}
+func (h *AssetHandler) GetMapHero(w http.ResponseWriter, r *http.Request) {
+	h.serveMapAsset(w, r, "GetMapHero", assets.KindMapHero, mapVersionRequired)
+}
+
+// GetMapThumb sert la vignette d'une map pour les tableaux (JPEG mis en cache par le serveur), une
+// par carte, toutes versions confondues.
+// GET /api/v1/assets/maps/{title_id}/{map_id}/thumb
+func (h *AssetHandler) GetMapThumb(w http.ResponseWriter, r *http.Request) {
+	h.serveMapAsset(w, r, "GetMapThumb", assets.KindMapThumb, mapVersionIgnored)
+}
+
+// serveMapAsset sert une image de carte de kind `kind`. La version (?v=) n'a qu'une forme, celle
+// d'un UUID : toute autre valeur est refusée (400) avant le stock local et la source distante (elle
+// entre dans un chemin disque et dans un appel signé). Elle est requise par DiscoveryUGC (404 sans)
+// et incluse dans la clé de cache (Variant) : cache par (carte, version).
+func (h *AssetHandler) serveMapAsset(w http.ResponseWriter, r *http.Request, op string, kind assets.Kind, rule mapVersionRule) {
 	titleID := chi.URLParam(r, "title_id")
 	mapID := chi.URLParam(r, "map_id")
 
@@ -89,17 +122,20 @@ func (h *AssetHandler) GetMapImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// version_id (optionnel) : porté par ?v=, requis par le repli DiscoveryUGC (404 sans)
-	// et inclus dans la clé de cache (Variant) → cache par (map, version). Sa seule forme
-	// est un UUID : toute autre valeur est refusée avant le stock local et la source
-	// distante (elle entre dans un chemin disque et dans un appel signé).
-	version := strings.TrimSpace(r.URL.Query().Get("v"))
-	if version != "" && !analysis.IsRawAssetUUID(version) {
-		httpError(r.Context(), w, "v invalide", http.StatusBadRequest)
-		return
+	version := ""
+	if rule != mapVersionIgnored {
+		version = strings.TrimSpace(r.URL.Query().Get("v"))
+		if version == "" && rule == mapVersionRequired {
+			httpError(r.Context(), w, "v requis", http.StatusBadRequest)
+			return
+		}
+		if version != "" && !analysis.IsRawAssetUUID(version) {
+			httpError(r.Context(), w, "v invalide", http.StatusBadRequest)
+			return
+		}
 	}
 	ref := assets.Ref{
-		Kind:    assets.KindMapImage,
+		Kind:    kind,
 		TitleID: titleID,
 		ID:      mapID,
 		Variant: version,
@@ -107,7 +143,7 @@ func (h *AssetHandler) GetMapImage(w http.ResponseWriter, r *http.Request) {
 
 	resolved, err := h.resolve(r, ref)
 	if err != nil {
-		handleResolverError(r.Context(), w, err, "GetMapImage", ref)
+		handleResolverError(r.Context(), w, err, op, ref)
 		return
 	}
 	serveResolved(w, r, resolved)

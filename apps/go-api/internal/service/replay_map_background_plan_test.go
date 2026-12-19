@@ -1,10 +1,10 @@
 package service
 
-// replay_map_background_plan_test.go — LE PLAN DES MURS TRAVERSE LE SERVICE.
+// replay_map_background_plan_test.go — LE PLAN VECTORIEL DES MURS N'EST PLUS SERVI.
 //
-// Le sidecar d'un fond porte, a cote du calage que le decodeur de film lit, le plan des murs
-// tire du maillage de navigation. Le decodeur l'ignore : c'est le service qui le relit et le
-// joint a la reponse. Une carte sans plan reste servie, champ absent.
+// Le sidecar d'un fond porte encore le vecteur `plan` (ADR 0048, amendement du 2026-12-06), mais le
+// client web ne le dessine plus : la reponse du service ne le porte pas, que le sidecar l'ait ou non,
+// et un sidecar au plan illisible sert quand meme le calage.
 
 import (
 	"context"
@@ -24,62 +24,22 @@ const sidecarAvecPlan = `{"schemaVersion":1,"module":"ridgeline",` +
 	`"plan":{"source":"navmesh module any","vertices":5,"faces":2,` +
 	`"edges":[[0,0,1,0],[1,0,1,1.5],[-2.25,3,0,0]]}}`
 
-func TestMapBackgroundForMap_ServiLePlanDesMurs(t *testing.T) {
+// reponseSansPlan sert la carte depuis `sidecar` et verifie que le calage passe et que le champ `plan` est absent.
+func reponseSansPlan(t *testing.T, sidecar string) {
+	t.Helper()
 	root := fondDeCarte(t, title.DefaultSlug, "cliffhanger", "ridgeline", true)
-	ecrire(t, title.NewPathResolver(root).MapBackgroundMetaPath(title.DefaultSlug, "ridgeline"), sidecarAvecPlan)
+	if sidecar != "" {
+		ecrire(t, title.NewPathResolver(root).MapBackgroundMetaPath(title.DefaultSlug, "ridgeline"), sidecar)
+	}
 	repo := &mapNamesStub{mapID: "asset-cliffhanger", names: []string{"Cliffhanger"}}
 	svc := NewReplayService(title.DefaultSlug, root, repo, nil)
 
 	bg, err := svc.MapBackgroundForMap(context.Background(), "asset-cliffhanger")
 	if err != nil {
 		t.Fatalf("MapBackgroundForMap: %v", err)
-	}
-	if bg.Plan == nil {
-		t.Fatal("le plan du sidecar n'est pas servi")
-	}
-	if bg.Plan.Source != "navmesh module any" || bg.Plan.Vertices != 5 || bg.Plan.Faces != 2 {
-		t.Errorf("en-tete du plan alteree : %+v", bg.Plan)
-	}
-	want := [][4]float64{{0, 0, 1, 0}, {1, 0, 1, 1.5}, {-2.25, 3, 0, 0}}
-	if len(bg.Plan.Edges) != len(want) {
-		t.Fatalf("%d aretes servies, attendu %d", len(bg.Plan.Edges), len(want))
-	}
-	for i, a := range want {
-		if bg.Plan.Edges[i] != a {
-			t.Errorf("arete %d = %v, attendu %v", i, bg.Plan.Edges[i], a)
-		}
 	}
 	if bg.Calibration.MetersPerPixel != 0.092 {
-		t.Errorf("le calage ne doit pas souffrir du plan : %+v", bg.Calibration)
-	}
-}
-
-func TestMapBackground_ServiLePlanParMatch(t *testing.T) {
-	root := fondDeCarte(t, title.DefaultSlug, "cliffhanger", "ridgeline", true)
-	ecrire(t, title.NewPathResolver(root).MapBackgroundMetaPath(title.DefaultSlug, "ridgeline"), sidecarAvecPlan)
-	repo := &mapNamesStub{names: []string{"Cliffhanger"}}
-	svc := NewReplayService(title.DefaultSlug, root, repo, nil)
-
-	bg, err := svc.MapBackground(context.Background(), "match-1")
-	if err != nil {
-		t.Fatalf("MapBackground: %v", err)
-	}
-	if bg.Plan == nil || len(bg.Plan.Edges) != 3 {
-		t.Fatalf("plan par match = %+v", bg.Plan)
-	}
-}
-
-func TestMapBackgroundForMap_SansPlanLeChampEstAbsent(t *testing.T) {
-	root := fondDeCarte(t, title.DefaultSlug, "cliffhanger", "ridgeline", true)
-	repo := &mapNamesStub{mapID: "asset-cliffhanger", names: []string{"Cliffhanger"}}
-	svc := NewReplayService(title.DefaultSlug, root, repo, nil)
-
-	bg, err := svc.MapBackgroundForMap(context.Background(), "asset-cliffhanger")
-	if err != nil {
-		t.Fatalf("MapBackgroundForMap: %v", err)
-	}
-	if bg.Plan != nil {
-		t.Errorf("plan = %+v sur un sidecar sans plan", bg.Plan)
+		t.Errorf("calage perdu : %+v", bg.Calibration)
 	}
 	blob, err := json.Marshal(bg)
 	if err != nil {
@@ -90,29 +50,23 @@ func TestMapBackgroundForMap_SansPlanLeChampEstAbsent(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, present := champs["plan"]; present {
-		t.Errorf("le champ plan doit etre absent de la reponse : %s", blob)
+		t.Errorf("le champ plan ne doit pas etre servi : %s", blob)
 	}
+}
+
+func TestMapBackgroundForMap_NeServPasLePlanDesMurs(t *testing.T) {
+	reponseSansPlan(t, sidecarAvecPlan)
+}
+
+func TestMapBackgroundForMap_SansPlanLeChampEstAbsent(t *testing.T) {
+	reponseSansPlan(t, "")
 }
 
 // Un plan illisible ne prive pas le client du calage ni de l'image.
 func TestMapBackgroundForMap_PlanIllisibleSertLeCalage(t *testing.T) {
-	root := fondDeCarte(t, title.DefaultSlug, "cliffhanger", "ridgeline", true)
 	corrompu := strings.Replace(sidecarAvecPlan, `"edges":[[0,0,1,0],[1,0,1,1.5],[-2.25,3,0,0]]`, `"edges":"pas un tableau"`, 1)
 	if corrompu == sidecarAvecPlan {
 		t.Fatal("le sidecar de test n'a pas ete corrompu")
 	}
-	ecrire(t, title.NewPathResolver(root).MapBackgroundMetaPath(title.DefaultSlug, "ridgeline"), corrompu)
-	repo := &mapNamesStub{mapID: "asset-cliffhanger", names: []string{"Cliffhanger"}}
-	svc := NewReplayService(title.DefaultSlug, root, repo, nil)
-
-	bg, err := svc.MapBackgroundForMap(context.Background(), "asset-cliffhanger")
-	if err != nil {
-		t.Fatalf("un plan illisible ne doit pas faire echouer le calage : %v", err)
-	}
-	if bg.Plan != nil {
-		t.Errorf("plan = %+v, attendu absent", bg.Plan)
-	}
-	if bg.Calibration.MetersPerPixel != 0.092 {
-		t.Errorf("calage perdu : %+v", bg.Calibration)
-	}
+	reponseSansPlan(t, corrompu)
 }

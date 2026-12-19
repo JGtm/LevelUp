@@ -15,7 +15,11 @@
 //     fmt.Sprintf (lisibilité + audit grep).
 package sqlfrag
 
-import "levelup/go-api/internal/analysis"
+import (
+	"strings"
+
+	"levelup/go-api/internal/analysis"
+)
 
 // SQLIsBotCol construit le prédicat SQL « colonne = xuid de bot » pour la colonne
 // donnée (préfixe d'alias inclus : "xuid", "mp.xuid", "opp.xuid"…). Source unique
@@ -77,27 +81,68 @@ func SQLStartTimeCanonical(alias string) string {
 	return "COALESCE(" + prefix + "start_time_utc, " + prefix + "start_time AT TIME ZONE 'UTC')"
 }
 
-// SQLRealStartOffsetMs rend l'expression SQL de l'écart, en millisecondes, entre le coup d'envoi
-// du registre (`real_start_time`) et le début canonique du match. Elle suppose `real_start_time`
-// non NULL : l'appelant gère le cas NULL (`SQLT0Ms` rend NULL, un calcul de durée prend 0).
-// SOURCE UNIQUE : ratchet `archlint/no_raw_real_start_offset_test.go`.
-func SQLRealStartOffsetMs(alias string) string {
-	prefix := ""
-	if alias != "" {
-		prefix = alias + "."
-	}
-	return "epoch_ms(" + prefix + "real_start_time AT TIME ZONE 'UTC') - epoch_ms(" + SQLStartTimeCanonical(alias) + ")"
-}
-
-// SQLT0Ms rend le T0 d'un match en millisecondes (countdown d'avant-match) : l'écart entre le
-// coup d'envoi du registre et le début canonique, NULL quand `real_start_time` est absent (le
-// consommateur retombe alors sur T0 = 0 à l'exécution).
+// SQLT0Ms rend LE coup d'envoi d'un match en millisecondes depuis son début canonique (le
+// countdown d'avant-match) : l'écart entre `real_start_time` et le début canonique, NULL quand
+// le coup d'envoi est inconnu. Le consommateur ne remplace pas ce NULL de son côté : il passe
+// par `timeline.ForMatch` (Go) ou par [SQLGameplayDurationMs] (SQL), qui portent la règle
+// unique (inconnu = la chronologie part du début du match).
+// SOURCE UNIQUE de l'expression : garde-rails `archlint/no_raw_real_start_offset_test.go` et
+// `archlint/kickoff_read_guard_test.go`.
 func SQLT0Ms(alias string) string {
 	prefix := ""
 	if alias != "" {
 		prefix = alias + "."
 	}
-	return "CASE WHEN " + prefix + "real_start_time IS NOT NULL THEN " + SQLRealStartOffsetMs(alias) + " END"
+	return "CASE WHEN " + prefix + "real_start_time IS NOT NULL THEN " +
+		"epoch_ms(" + prefix + "real_start_time AT TIME ZONE 'UTC') - epoch_ms(" + SQLStartTimeCanonical(alias) + ") END"
+}
+
+// SQLParticipantFantome rend le prédicat « cette ligne de match_participants est un FANTÔME » : un joueur
+// compté dans le lobby qui n'a jamais joué (kills, morts, assistances et score personnel tous mesurés à zéro,
+// une connexion suivie d'un départ immédiat). Un fantôme ne figure pas sur la feuille de match et ne fait pas
+// partie d'une équipe : tout lecteur qui reconstitue une équipe (feuille de match, part d'objectif) l'écarte par
+// ce fragment, sans quoi deux surfaces comptent un joueur de plus que l'autre. Une ligne dont les quatre colonnes
+// sont NULL (match sans stats détaillées) n'est PAS un fantôme.
+func SQLParticipantFantome(alias string) string {
+	prefix := ""
+	if alias != "" {
+		prefix = alias + "."
+	}
+	cols := []string{"kills", "deaths", "assists", "personal_score"}
+	zeros := make([]string, len(cols))
+	mesures := make([]string, len(cols))
+	for i, c := range cols {
+		zeros[i] = "COALESCE(" + prefix + c + ", 0) = 0"
+		mesures[i] = prefix + c + " IS NOT NULL"
+	}
+	return "(" + strings.Join(zeros, " AND ") + " AND (" + strings.Join(mesures, " OR ") + "))"
+}
+
+// SQLMatchEndMs rend la fin du JEU d'un match en millisecondes epoch : le début canonique plus la durée du
+// match (`duration_seconds`), ce que dit la chronologie des temps forts (le dernier tombe en médiane 1,3 s avant
+// elle). L'heure de fin du registre (`end_time_utc`, `end_time`) n'est que le repli d'un match sans durée (absente ou à 0 : une durée nulle ferait une fenêtre vide) : l'API la
+// donne APRÈS l'écran de fin, environ 29 s plus tard sur une partie sur cinq, donc un lecteur qui borne une fenêtre
+// de jeu sur elle compte une queue vide. Les lecteurs d'une borne de fin du jeu passent par ce fragment ;
+// `archlint/match_end_fragment_test.go` interdit la lecture directe de l'heure de fin pour cet usage.
+func SQLMatchEndMs(alias string) string {
+	prefix := ""
+	if alias != "" {
+		prefix = alias + "."
+	}
+	return "COALESCE(CASE WHEN COALESCE(" + prefix + "duration_seconds, 0) > 0 THEN epoch_ms(" + SQLStartTimeCanonical(alias) +
+		") + " + prefix + "duration_seconds * 1000 END, epoch_ms(" + prefix + "end_time_utc), epoch_ms(" + prefix + "end_time))"
+}
+
+// SQLGameplayDurationMs rend LA durée de jeu d'un match en millisecondes : la durée du match
+// (`duration_seconds`, countdown compris) moins le coup d'envoi ([SQLT0Ms]), bornée à 0. Coup
+// d'envoi inconnu : la durée de jeu vaut la durée du match ; durée absente : 0. Même calcul que
+// `timeline.ForMatch` / `domain.MatchTimeline.GameplayDurationMs`, écrit une fois côté SQL.
+func SQLGameplayDurationMs(alias string) string {
+	prefix := ""
+	if alias != "" {
+		prefix = alias + "."
+	}
+	return "GREATEST(0, COALESCE(" + prefix + "duration_seconds, 0) * 1000 - COALESCE(" + SQLT0Ms(alias) + ", 0))"
 }
 
 // SQLDansFenetreRetention rend le predicat « ce match est DANS la fenetre de retention des

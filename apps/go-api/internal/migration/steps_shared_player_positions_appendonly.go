@@ -24,7 +24,7 @@ package migration
 // point au meme instant, et le schema d'origine le dit deja : « pas de PK contraignante »).
 // Toutes les lignes d'une projection partagent donc `positions_pass` et `written_at`, et la vue
 // `match_player_positions_latest` retient LA DERNIERE PASSE PAR MATCH — meme mecanique que
-// `match_weapon_hit_distance_latest` et `match_usage_films_latest`.
+// `match_usage_films_latest`.
 //
 // # LES LIGNES DEJA EN BASE SURVIVENT, EN UNE PASSE
 //
@@ -60,7 +60,7 @@ func applyAppendOnlyPlayerPositions(db *sql.DB) error {
 		SyntheticCols: `'` + legacyPositionsPass + `' AS positions_pass`,
 		PostSwap: []string{
 			`ALTER TABLE match_player_positions ALTER COLUMN written_at SET DEFAULT CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP)`,
-			// UN SEUL INDEX, meme argument que match_weapon_shots et match_weapon_hit_distance :
+			// UN SEUL INDEX, meme argument que match_weapon_shots :
 			// DuckDB est colonnaire, le seul acces ponctuel reel est « les positions de CE
 			// match », et chaque index en plus coute a l'INSERT et elargit la surface ART.
 			`CREATE INDEX IF NOT EXISTS idx_match_player_positions_match ON match_player_positions(match_id, written_at)`,

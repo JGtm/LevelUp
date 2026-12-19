@@ -163,7 +163,15 @@ const exigenceDeJustificationDatee = "UNE HAUSSE EXIGE UNE JUSTIFICATION DATEE D
 // pas se poser dans `killsource` (toute modification de la couche monte `killsource.Rev` et perime les faits
 // du parc entier, decision du 2026-11-09) ; elle vit hors couche, dans `decfilm/bots_sans_kill_feed.go`, et
 // ce renvoi est le seul symbole qu un appelant hors du module en cite.
-const plafondSurfaceFacade = 182 // 2026-11-10 — item 4.3 : 181 + 1 (ResultatDeBotsSansKillFeed) ; cf. l historique ci-dessus
+// 180 LE 2026-11-22 (montee du decodeur v1.5.0, premiere etape) : les deux constantes `NomPrecisionParArmePasseSautee` et
+// `NomDistancesDeToucheDesactivees` quittent la facade avec le retrait de la precision par film : -2, famille `fallback`.
+// 181 LE 2026-11-22 (montee du decodeur v1.5.0, version finale) : UNE constante neuve, `ObjectiveTypeVip`, famille
+// `objectives` : la cuisson (`replaybuild.objectiveFamilyOfVariant`) la passe a `NamedEventsFrom` sur une variante VIP,
+// que `ObjectiveTypeOf` ne reconnait pas ; le VIP nomme ainsi ses actions dans `objectives[]`.
+// 182 LE 2026-12-10 (montee du decodeur v1.11.1, base re-mesuree sur ce tag) : UNE constante neuve, `OriginOtherSource`,
+// famille `killsource` : l origine « autre source » d une arme, introduite par le decodeur apres v1.9.5 et jamais
+// comptee ici ; +1, famille `killsource`.
+const plafondSurfaceFacade = 182 // 2026-12-10 — decodeur v1.11.1 : +1 (OriginOtherSource) ; 2026-11-22 — decodeur v1.5.0 : 182 - 2 (deux noms de repli retires) + 1 (ObjectiveTypeVip) ; cf. l historique ci-dessus
 
 // plafondSurfaceReplay — identifiants `replay.<Symbole>` DISTINCTS cites hors de `film/`.
 //
@@ -455,7 +463,38 @@ const plafondSurfaceFacade = 182 // 2026-11-10 — item 4.3 : 181 + 1 (ResultatD
 //	                                           `replay.EndReasonReleased` et `replay.EndReasonDeleted`, les deux
 //	                                           fins de vie que l'entree de l'occupation traduit
 //	                                           (`sync/replayartifacts`, `finDeLaPiste`). Aucun retrait.
-const plafondSurfaceReplay = 331 // 2026-11-15 — base 82e6969d12 re-mesuree a 329 + 2 (EndReasonReleased, EndReasonDeleted) ; cf. l historique ci-dessus
+//	335  schema 125 du decodeur (2026-11-16)       base `c96242b8aa` re-mesuree a 331. +4 :
+//	                                           `replay.Hit`, `replay.Damage`, `replay.ShotStat` et
+//	                                           `replay.HitCoverage`, les types des touches, des degats et du bilan de
+//	                                           tirs que le document servi projette (`service/replayview`). Aucun retrait.
+//	332  coup d envoi unique (2026-11-18)          base `c804e8fbbd` re-mesuree a 335. -3 :
+//	                                           le detecteur `DetectT0Film` et ses types `T0FilmTrack`, `T0FilmPoint`,
+//	                                           que seule la commande supprimee `cmd/backfill_t0_film` citait (le coup
+//	                                           d envoi se lit tel que le document le publie, ADR 0050). Aucun ajout.
+//	338  decodeur v1.5.0 (2026-11-22)               base 332 (apres la fusion de la version) re-mesuree. +6 : `replay.Reload`,
+//	                                           `replay.ReloadCoverage`, `replay.Elimination`,
+//	                                           `replay.EliminationCoverage`, `replay.StanceControlCoverage` et
+//	                                           `replay.MedalLabel`, les types que le document servi projette
+//	                                           (`service/replayview`) : rechargements, eliminations avec leurs marques,
+//	                                           commande de deplacement, et la table des medailles que le decodeur
+//	                                           declare desormais. Aucun retrait.
+//	339  decodeur v1.6.0 (2026-11-24)               base 338 re-mesuree. +1 : `replay.OptionsVitesse`, le porteur du
+//	                                           nombre de fils du decodeur (`replay.Options.Vitesse`), que
+//	                                           `replaybuild` pose depuis la configuration de l installation. Aucun retrait.
+//	341  decodeur v1.6.1 (2026-11-24)               base 339 re-mesuree. +2 : `replay.Gesture` et `replay.GestureCoverage`,
+//	                                           les types des gestes du joueur (coup de melee, lancer amorce) que le
+//	                                           document servi projette (`service/replayview`). Aucun retrait.
+//	342  piste R des repliques (2026-11-25)         base 341 re-mesuree sur la base 1d00ee5869. +1 : `replay.Chatter`, le type d une
+//	                                           replique de Spartan (instant, joueur, son, nom court) que le document servi
+//	                                           projette (`service/replayview`) depuis que l ecran les lit. Aucun retrait.
+//	343  montee du decodeur v1.7.0 (2026-11-29)     base 342 re-mesuree sur `11cd1b53b5`. +2 -1 : `replay.EntreeDuDrapeauAvecScripts` et
+//	                                           `replay.ScriptsDuFilm` remplacent `EntreeDuDrapeau` dans `replaybuild` : les scripts de
+//	                                           mode du film fondent le verdict du drapeau (un film de grande bataille a rafales periodiques
+//	                                           reste sinon sans pont d identite). Un retrait : `EntreeDuDrapeau`, qui n est plus cite sous le prefixe `replay`.
+//	344  precision par arme d Infinite (2026-12-07)  base 343 re-mesuree sur `405afd229e`. +1 : `replay.WeaponStat`, la ligne par arme du
+//	                                           bilan de tir (`shotStats[].weapons[]`, schema 130) que `sync/replayartifacts` projette en
+//	                                           base (`match_weapon_accuracy`). Aucun retrait.
+const plafondSurfaceReplay = 344 // 2026-12-07 — precision par arme : 343 + 1 ; cf. l historique ci-dessus
 
 // plafondsParFamilleFacade — la surface de la facade VENTILEE PAR PAQUET D ORIGINE.
 //
@@ -468,9 +507,9 @@ const plafondSurfaceReplay = 331 // 2026-11-15 — base 82e6969d12 re-mesuree a 
 // de l autre. La ventilation nomme alors la couche qui a grossi.
 var plafondsParFamilleFacade = map[string]int{
 	"grammar":    45, // 2026-09-30 — J12.4 : -1 (BuildBipedTracks) ; 2026-09-26 — J4.2 : +4 (lectures du pont) ; J4.3 : +3 (etage du pont) ; J4.5 : -7 (DecodeFrameRecords, FrameConfig, LecteurSur, NewWorld, ProfilDeBalayageParDefaut, Registry, World)
-	"objectives": 39, // 2026-09-27 — J8.7 : +2 (StatRecordsAvecReplis, ComptesDesReplisObjectifs) ; 2026-09-28 — J8.7-bis : +1 (ReplisALaConsultation) ; 2026-10-03 — lot 2.6 de la RI sur 129512162 : -1 (CaptureBurstTimes, re-exporte depuis signaux ; total inchange)
-	"killsource": 36, // 2026-09-26 — lot J3.3 : `decfilm.Rev` renvoie a `killsource.Rev` (la famille `facts` disparait avec son paquet ; total inchange) ; 2026-09-27 — carte obligatoire (J7) : +1 (`ErrCarteAbsente`) ; 2026-10-02 — retrait des replis nuls (DU-7) : -1 (`XUIDNamePrefix`)
-	"fallback":   23, // 2026-09-27 — J8.7 : +18 (noms des replis declenches par replaybuild, sync/replayartifacts et sync/killcollector) ; 2026-10-02 — retrait des replis nuls (DU-7) : -6 (noms des replis retires)
+	"objectives": 40, // 2026-11-22 — decodeur v1.5.0 : +1 (ObjectiveTypeVip, famille VIP des actions nommees) ; 2026-09-27 — J8.7 : +2 (StatRecordsAvecReplis, ComptesDesReplisObjectifs) ; 2026-09-28 — J8.7-bis : +1 (ReplisALaConsultation) ; 2026-10-03 — lot 2.6 de la RI sur 129512162 : -1 (CaptureBurstTimes, re-exporte depuis signaux ; total inchange)
+	"killsource": 37, // 2026-12-10 — decodeur v1.11.1 : +1 (OriginOtherSource) ; 2026-09-26 — lot J3.3 : `decfilm.Rev` renvoie a `killsource.Rev` (la famille `facts` disparait avec son paquet ; total inchange) ; 2026-09-27 — carte obligatoire (J7) : +1 (`ErrCarteAbsente`) ; 2026-10-02 — retrait des replis nuls (DU-7) : -1 (`XUIDNamePrefix`)
+	"fallback":   21, // 2026-11-22 — decodeur v1.5.0 : -2 (NomPrecisionParArmePasseSautee, NomDistancesDeToucheDesactivees, retires de la facade) ; 2026-09-27 — J8.7 : +18 (noms des replis declenches par replaybuild, sync/replayartifacts et sync/killcollector) ; 2026-10-02 — retrait des replis nuls (DU-7) : -6 (noms des replis retires)
 	"types":      10,
 	"profile":    10, // 2026-11-08 — item 4.6b : +2 (ErrUnknownBuild, ErrUnknownFormat)
 	"source":     6,  // 2026-09-26 — J4.5 : -1 (Paquets)
@@ -497,8 +536,8 @@ func TestSurfaceDeLaFacadeDuDecodeur(t *testing.T) {
 			"Ce test rougit DANS LES DEUX SENS : au-dessus, la frontiere a grossi (c est ce que "+
 			"le compteur mesure) ; en dessous, baisser la constante DANS CE COMMIT — un plafond "+
 			"laisse au-dessus de la mesure reconstitue une marge en silence.\n%s\n"+
-			"Controle croise : grep -cE '^(const|type|var|func) [A-Z]' apps/go-api/%s",
-			total, plafondSurfaceFacade, exigenceDeJustificationDatee, cheminDeLaFacade)
+			"Controle croise : grep -cE '^(const|type|var|func) [A-Z]' decfilm/decfilm.go (a la racine du depot de la brique du decodeur, pas sous apps/go-api)",
+			total, plafondSurfaceFacade, exigenceDeJustificationDatee)
 	}
 	for famille, n := range parFamille {
 		plafond, connue := plafondsParFamilleFacade[famille]
@@ -526,7 +565,7 @@ func TestSurfaceDeReplayCiteeHorsDuDecodeur(t *testing.T) {
 	ids := identifiantsReplayHorsDuDecodeur(t)
 	if len(ids) == 0 {
 		t.Fatal("zero identifiant `replay.<Symbole>` lu hors de `film/` : le compteur ne compte plus " +
-			"rien (perimetre de balayage casse). `film/replay` est cite par une trentaine de " +
+			"rien (perimetre de balayage casse). `replay` (brique du decodeur) est cite par une trentaine de " +
 			"paquets — un zero est une panne, pas une victoire.")
 	}
 	if len(ids) != plafondSurfaceReplay {
@@ -535,7 +574,7 @@ func TestSurfaceDeReplayCiteeHorsDuDecodeur(t *testing.T) {
 		if len(apercu) > 12 {
 			apercu = apercu[:12]
 		}
-		t.Errorf("surface de `film/replay` citee hors du decodeur : %d identifiants distincts, "+
+		t.Errorf("surface de `replay` (brique du decodeur) citee par apps/go-api : %d identifiants distincts, "+
 			"plafond gele a %d.\nCe test rougit DANS LES DEUX SENS (cf. en-tete).\n%s\n"+
 			"Controle croise : find apps/go-api -name '*.go' -not -path '*/film/*' -print0 "+
 			"| xargs -0 grep -hoE '\\breplay\\.[A-Z][A-Za-z0-9_]*' | sort -u | wc -l\n"+

@@ -1,0 +1,66 @@
+# config/titles/halo_infinite/mappings/plan_families.toml
+#
+# MODE JOUE -> RADICAL DU PLAN PAR MODE. Sur une carte, les portes, grilles et bloqueurs de joueur ne sont
+# pas tous actifs dans tous les modes : le sidecar du fond (`planModes`) dit, par famille de mode, ce qui est
+# retire du plan commun, et nomme l'image plan de chaque famille qui differe. Cette table dit a quel radical
+# (l'etiquette de mode que portent les fermants de la carte) appartient un match ; le serveur en tire
+# l'image plan a servir. Meme format et meme lecteur que spawn_families.toml.
+#
+# COMMENT UN MATCH TROUVE SON RADICAL. Le nom de la variante de jeu en minuscules
+# (match_registry.game_variant_name) : le premier [[families]] dont un jeton est contenu dans la variante
+# l'emporte. L'ordre est une decision : Infection avant les autres, Assassin en dernier (mot le plus generique).
+#
+# MODE ABSENT = PLAN COMMUN. Une variante qui ne ressemble a aucun radical sert le plan commun de la carte ;
+# le serveur compte ces cas (compteur `replay_plan_mode_non_mappe`) pour que la table se complete par la
+# donnee. Un radical que la carte ne nomme dans aucun fermant tombe dans la famille « autres modes » du
+# sidecar (les zones fermees hors Infection), qui est ce que le plan des autres modes retire.
+#
+# Les jetons sont des sous-chaines : les noms anglais du jeu et leurs equivalents francais.
+
+[meta]
+title_slug = "halo_infinite"
+schema_version = 1
+
+[[families]]
+id = "infection"
+variant_contains = ["infection", "infected", "infecte"]
+
+[[families]]
+id = "ctf"
+variant_contains = ["ctf", "flag", "drapeau"]
+
+[[families]]
+id = "strongholds"
+variant_contains = ["stronghold", "bases"]
+
+[[families]]
+id = "koth"
+variant_contains = ["king of the hill", "koth", "colline"]
+
+[[families]]
+id = "oddball"
+variant_contains = ["oddball", "balle"]
+
+[[families]]
+id = "stockpile"
+variant_contains = ["stockpile", "stock"]
+
+[[families]]
+id = "extraction"
+variant_contains = ["extraction"]
+
+[[families]]
+id = "assault"
+variant_contains = ["assault", "attack", "attaque"]
+
+[[families]]
+id = "totalcontrol"
+variant_contains = ["total control", "controle total", "contrôle total"]
+
+[[families]]
+id = "elimination"
+variant_contains = ["elimination", "élimination"]
+
+[[families]]
+id = "slayer"
+variant_contains = ["slayer", "assassin"]

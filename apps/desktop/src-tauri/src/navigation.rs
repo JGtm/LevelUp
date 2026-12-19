@@ -94,6 +94,24 @@ pub fn external_open_mode(value: Option<&str>) -> ExternalOpen {
     }
 }
 
+/// Chemin de l'entree du serveur : son URL porte le secret a usage unique, elle n'est jamais rechargee.
+const ENTRY_PATH: &str = "/desktop/enter";
+
+/// L'URL ou rouvrir la fenetre recreee apres une fermeture vers la zone de notification : la derniere page visitee
+/// si c'est une page du serveur de ce lancement (hors entree), sinon l'accueil du serveur. Le cookie de session
+/// survit a la fenetre (meme profil WebView2) : aucune nouvelle entree n'est necessaire. Sans port connu, aucune
+/// page du serveur : `None`.
+pub fn reopen_url(last: Option<&Url>, port: Option<u16>) -> Option<Url> {
+    let port = port?;
+    if let Some(last) = last
+        && is_local_server(last, Some(port))
+        && !last.path().starts_with(ENTRY_PATH)
+    {
+        return Some(last.clone());
+    }
+    Url::parse(&format!("http://127.0.0.1:{port}/")).ok()
+}
+
 fn decide_web(url: &Url, port: Option<u16>) -> Navigation {
     if is_embedded_host(url) || is_local_server(url, port) {
         Navigation::Allow
@@ -262,5 +280,44 @@ mod tests {
         assert_eq!(external_open_mode(Some("1")), ExternalOpen::System);
         assert_eq!(external_open_mode(Some("")), ExternalOpen::System);
         assert_eq!(external_open_mode(None), ExternalOpen::System);
+    }
+
+    fn reopen_str(last: Option<&str>, port: Option<u16>) -> Option<String> {
+        let last = last.map(|u| Url::parse(u).unwrap());
+        reopen_url(last.as_ref(), port).map(String::from)
+    }
+
+    #[test]
+    fn la_fenetre_rouverte_revient_sur_la_derniere_page_du_serveur() {
+        assert_eq!(
+            reopen_str(
+                Some("http://127.0.0.1:8123/t/halo_infinite/matches?mode=x#haut"),
+                Some(8123)
+            ),
+            Some("http://127.0.0.1:8123/t/halo_infinite/matches?mode=x#haut".into())
+        );
+    }
+
+    #[test]
+    fn sans_derniere_page_du_serveur_la_fenetre_rouverte_part_de_l_accueil() {
+        let home = Some("http://127.0.0.1:8123/".to_string());
+        assert_eq!(reopen_str(None, Some(8123)), home);
+        // Un ecran embarque, un autre port (serveur relance), un site externe : l'accueil du serveur.
+        assert_eq!(
+            reopen_str(Some("http://levelup-shell.localhost/starting"), Some(8123)),
+            home
+        );
+        assert_eq!(reopen_str(Some("http://127.0.0.1:9000/t/x"), Some(8123)), home);
+        assert_eq!(reopen_str(Some("https://www.halowaypoint.com/"), Some(8123)), home);
+        // L'entree porte le secret a usage unique : jamais rechargee.
+        assert_eq!(
+            reopen_str(Some("http://127.0.0.1:8123/desktop/enter?secret=abc"), Some(8123)),
+            home
+        );
+    }
+
+    #[test]
+    fn sans_port_connu_aucune_page_du_serveur_n_est_rouverte() {
+        assert_eq!(reopen_str(Some("http://127.0.0.1:8123/t/x"), None), None);
     }
 }

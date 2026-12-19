@@ -51,7 +51,7 @@ package migration
 // ─── CONSEQUENCE ASSUMEE — la table est creee dans le shared de TOUS les titres ────────────
 //
 // Ce step vit dans le socle et non dans `games/halo_infinite/migrations/`, comme ses soeurs
-// issues du film (`match_kill_events`, `match_weapon_shots`, `match_weapon_hit_distance`). Sur
+// issues du film (`match_kill_events`, `match_weapon_shots`). Sur
 // un titre dont le format de film differe (Halo 5) la table existe et reste VIDE : c'est la
 // meme consequence, deja assumee et documentee, que pour `match_kill_events`. Le branchement
 // produit se fait sur capability (`film.bomb_stats`), jamais sur le slug.

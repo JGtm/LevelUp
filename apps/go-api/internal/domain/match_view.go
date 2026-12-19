@@ -114,12 +114,16 @@ type MatchViewHeader struct {
 	// OvertimeSeconds : dépassement réel du temps réglementaire, en secondes
 	// (0 quand IsOvertime est faux). Alimente le tooltip « Prolongation : +X ».
 	OvertimeSeconds         int    `json:"overtime_seconds,omitempty"`
-	PlayableDurationSeconds *int64 `json:"playable_duration_seconds,omitempty"`
+	GameplayDurationSeconds *int64 `json:"gameplay_duration_seconds,omitempty"` // durée du registre moins le coup d'envoi (timeline.ForMatch), celle de la Dominance
 	WaypointURL             string `json:"waypoint_url,omitempty"`
 	// MapImageURL : URL de l'image de la map (résolue via TitleAssetURLAdapter
 	// au boot du service). Nil si capability non supportée par le titre ou
 	// asset manquant. Le front affiche un fallback texte (cf. mock C).
 	MapImageURL *string `json:"map_image_url,omitempty"`
+	// MapHeroURL : grande image de présentation de la carte (route `/hero`, JPEG mis en cache par le
+	// serveur). Servie seulement si le titre déclare `map.derived_images` ET que la version de la carte
+	// est connue ; nil sinon, le web retombe alors sur MapImageURL puis sur un fond uni.
+	MapHeroURL *string `json:"map_hero_url,omitempty"`
 	// IsFavorite : true si le joueur a marqué ce match comme favori
 	// (table shared_social.match_favorites). False par défaut si shared_social
 	// indisponible ou erreur de lecture (dégradation gracieuse).
@@ -133,6 +137,9 @@ type MatchViewHeader struct {
 	// front ne pose le lien « Rejeu 2D » que quand ce booléen est vrai, sans quoi
 	// il mènerait à un 404. Faux aussi quand le titre ne produit pas de rejeu.
 	ReplayAvailable bool `json:"replay_available"`
+	// HasReplay3D : le match s'ouvre en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène 3D du bureau) : le
+	// bouton de rejeu de la page porte alors le repère 3D. Absent hors bureau ou « Rejeu 3D » inactif.
+	HasReplay3D bool `json:"has_replay_3d,omitempty"`
 	// AnalysisPending : le match est synchronisé mais l'analyse de son film n'est pas finie
 	// (arme par frag, citations, rejeu 2D pas encore produits). Règle : analysis.IsAnalysisPending.
 	// Faux/absent hors du titre qui analyse des films, et au-delà de analysis.AnalysisPendingWindow
@@ -165,8 +172,13 @@ type MatchViewHeader struct {
 	// La règle vit en DONNÉE (config/titles/{slug}/mappings/regulation.toml), appariée sur
 	// le `pair_name` BRUT (suffixe de carte retiré), jamais dans un `slug ==`.
 	ScoreTimelineKind string `json:"score_timeline_kind,omitempty"`
-	// T0Ms : durée du countdown pré-match, en millisecondes (real_start_time −
-	// start_time_utc, cf. domain.MatchTimeline). 0 quand elle est inconnue.
+	// RadarRangeM : la PORTÉE DU RADAR du mode joué, en VRAIS MÈTRES (regulation.toml
+	// `[radar_range_m]`, 18 m en arène, 24 m en Grande bataille) — pas en unités du jeu. Lue par la
+	// mini-carte du rejeu 3D, qui ne montre que ce que le radar du joueur suivi montre. ABSENT = variante
+	// sans portée connue (ou titre sans table) : le lecteur montre la carte entière, jamais un rayon deviné.
+	RadarRangeM *float64 `json:"radar_range_m,omitempty" doc:"Portée du radar du mode joué, en mètres ; absente si elle n'est pas connue."`
+	// T0Ms : coup d'envoi du match, en millisecondes depuis son début (le countdown pré-match,
+	// cf. domain.MatchTimeline). 0 quand il est inconnu.
 	//
 	// POURQUOI CE CHAMP EST PUBLIÉ. Les events servis par cette page sont recalés sur
 	// le début du GAMEPLAY (correctMatchViewEventsT0) tandis que le film — donc le rejeu
@@ -338,7 +350,14 @@ type MatchHighlightEvent struct {
 	//
 	// WeaponLabel est un nom PROPRE (BR75, Needler), pas un libellé traduit : il vient de
 	// la table de nommage embarquée du titre, pas d'un dictionnaire i18n.
-	WeaponKey         string `json:"weapon_key,omitempty"`
+	WeaponKey string `json:"weapon_key,omitempty"`
+	// WeaponClass : la classe de la Répartition des frags (`FragClass*` : shoulder, sidearm, heavy, melee,
+	// grenade...) du frag, la même que celle de la Synthèse pour la même arme. Posée avec `WeaponKey`, d'après
+	// la source de dégât : la classe de l'arme au registre quand la source en nomme une (épée et marteau :
+	// heavy ; grenade : grenade), `melee` pour la mêlée générique que le titre déclare sans arme, `grenade`
+	// pour une grenade hors registre. Vide quand la classe n'est pas établie : le lecteur range alors le frag
+	// « non classé », jamais dans une classe devinée.
+	WeaponClass       string `json:"weapon_class,omitempty"`
 	WeaponLabel       string `json:"weapon_label,omitempty"`
 	WeaponImageURL    string `json:"weapon_image_url,omitempty"`
 	WeaponImageTinted bool   `json:"weapon_image_tinted,omitempty"`
@@ -383,21 +402,6 @@ type MatchHighlightEvent struct {
 	VictimXUID     *string `json:"victim_xuid,omitempty"`
 	VictimGamertag *string `json:"victim_gamertag,omitempty"`
 	VictimTeamID   *int    `json:"victim_team_id,omitempty"`
-
-	// L'IDENTITÉ DE LA MÉDAILLE — events `medal` uniquement.
-	//
-	// MedalName est le nom ANGLAIS lu dans le film (highlight_events.raw_json,
-	// champ medal_name) : c'est la quantité MESURÉE, elle ne dépend d'aucune table.
-	// MedalNameID / MedalLabel / MedalDescription en sont la résolution locale-aware
-	// via medal_definitions (metadata.duckdb), MedalImageURL le visuel du référentiel
-	// (TitleAssetURLAdapter.MedalImageURL). Résolution absente → seuls MedalName
-	// voyage et le front l'écrit en toutes lettres — jamais le visuel d'une autre
-	// médaille.
-	MedalName        string `json:"medal_name,omitempty"`
-	MedalNameID      *int64 `json:"medal_name_id,omitempty"`
-	MedalLabel       string `json:"medal_label,omitempty"`
-	MedalDescription string `json:"medal_description,omitempty"`
-	MedalImageURL    string `json:"medal_image_url,omitempty"`
 }
 
 // États de la lecture d'assistance d'un kill (MatchHighlightEvent.AssistState). L'état
@@ -458,7 +462,6 @@ type MatchCombatTab struct {
 	TugOfWar        []MatchTugOfWarBin     `json:"tug_of_war"`
 	ImpactBadges    []MatchImpactBadge     `json:"impact_badges"`
 	KDTimeline      []MatchKDTimelinePoint `json:"kd_timeline"`
-	NemesisDuels    []MatchNemesisRow      `json:"nemesis_duels"`
 
 	// KillerVictim : paires killer→victim agrégées pour le chart antagoniste
 	// (match_view.18). Vide si killer_victim_pairs n'est pas peuplé.
@@ -482,6 +485,9 @@ type MatchCombatTab struct {
 	FragDistribution *FragDistribution `json:"frag_distribution,omitempty"`
 	// WeaponTools : « Outils de destruction » du joueur de la page (squadagg.BuildWeaponTools).
 	WeaponTools *SquadWeaponTools `json:"weapon_tools,omitempty"`
+	// Precision : bloc « Précision » du joueur de la page sur ce match (toutes armes, par arme, part des
+	// têtes). Nil pour un titre sans précision par arme.
+	Precision *PrecisionBlock `json:"precision,omitempty"`
 
 	// KillDistanceByWeapon : POC (LOT G.3, 2026-08-30, plan retours-utilisateur
 	// §3bis DEC-8) — kills mesurés et distance tueur-victime moyenne par arme,
@@ -698,14 +704,6 @@ type MatchScoreboardObjective struct {
 	BombCarriersKilled       *int     `json:"bomb_carriers_killed,omitempty"`
 }
 
-// MatchNemesisRow : adversaire fréquent (kills reçus de lui).
-type MatchNemesisRow struct {
-	XUID     string `json:"xuid"`
-	Gamertag string `json:"gamertag"`
-	KilledMe int    `json:"killed_me"`
-	IKilled  int    `json:"i_killed"`
-}
-
 // MatchRosterRow : ligne condensée du roster (tous les participants).
 type MatchRosterRow struct {
 	XUID        string   `json:"xuid"`
@@ -766,8 +764,10 @@ type MatchEncounterBadge struct {
 type MatchTeamTab struct {
 	Roster     []MatchRosterRow     `json:"roster"`
 	Scoreboard []MatchScoreboardRow `json:"scoreboard"`
-	Nemesis    []MatchNemesisRow    `json:"nemesis"`
 	Encounters []MatchEncounterRow  `json:"encounters"`
+	// RoleTimeline : les rôles MVP et LVP du match tranche par tranche ; la dernière tranche porte le
+	// badge de Scoreboard. Absent pour un titre qui ne les mesure pas ou quand la lecture échoue.
+	RoleTimeline *MatchRoleTimeline `json:"role_timeline,omitempty"`
 }
 
 // ---------------------------------------------------------------------------
@@ -794,6 +794,9 @@ type MatchAssociatedMedia struct {
 	// nil si inconnu. Seul le propriétaire ou un admin peut le réassocier
 	// (CanModifyMedia) : le front masque l'action sur les médias des autres.
 	OwnerGamertag *string `json:"owner_gamertag,omitempty"`
+	// Origin : `replay_3d_clip` pour un clip que l'application a généré depuis le rejeu 3D (le web affiche alors le
+	// symbole de pellicule, comme dans la galerie) ; absent pour un fichier déposé par l'utilisateur.
+	Origin *string `json:"origin,omitempty" enum:"replay_3d_clip" doc:"Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l'utilisateur."`
 }
 
 // MatchMediaTab : contenu de l'onglet Médias.

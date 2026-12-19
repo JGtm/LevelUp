@@ -384,6 +384,10 @@ func resolveInitialMaxMatches(requested, profileDefault int) int {
 // SyncGate, mais RunFull (tout l'historique jusqu'au plafond, sans arrêt au
 // premier match connu du delta) au lieu de RunDelta. ErrSyncInFlight si une
 // autre source sync déjà ce joueur. maxMatches <= 0 → défaut profil puis 200.
+//
+// Le re-import RESPECTE la limite d'historique du joueur (« depuis le », « N derniers matchs ») : le moteur
+// vient de BuildEngine, qui lui pose la limite de la fiche du profil. Pour remonter plus loin, le joueur
+// élargit sa limite (Réglages › Synchronisation) ; ce chemin n'en a pas de réglage propre.
 func (r *ServiceRegistry) RunPlayerInitialSync(ctx context.Context, titleSlug, playerSlug string, maxMatches int) (map[string]any, error) {
 	if r.autoSyncScheduler == nil {
 		return nil, fmt.Errorf("scheduler auto-sync non câblé")

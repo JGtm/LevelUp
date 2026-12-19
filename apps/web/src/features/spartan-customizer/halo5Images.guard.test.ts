@@ -7,7 +7,8 @@
  * conversion), et une URL en `.png` vers elles serait un 404. `teams/` reste en PNG : son chemin
  * `/titles/{slug}/teams/{id}.png` est partagé avec Halo Infinite.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 

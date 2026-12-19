@@ -34,8 +34,10 @@ database held by a killed process stays locked for a few seconds, so a relaunch 
 ### The contract (plan section 6)
 
 **D-1 — Launch.** The shell starts the sidecar with the working directory set to the resources root, the environment
-`LEVELUP_DATA_DIR`, `LEVELUP_RESOURCES_DIR`, `LEVELUP_LOGS_DIR` and `LEVELUP_DESKTOP_SECRET=<random>` (never an argument,
-never logged), and the arguments `-mode desktop -arret-sur-stdin`. The port is read from `<DataRoot>/desktop/port` (D-9).
+`LEVELUP_DATA_DIR`, `LEVELUP_RESOURCES_DIR`, `LEVELUP_LOGS_DIR`, `LEVELUP_DESKTOP_SECRET=<random>` (never an argument,
+never logged) and, since 2026-11-22, `LEVELUP_SHELL_EXE=<absolute path of the shell itself>` (`std::env::current_exe`; read once in
+`internal/config` as `DesktopConfig.ShellExe`, empty when the server was not started by the shell), and the arguments
+`-mode desktop -arret-sur-stdin`. The port is read from `<DataRoot>/desktop/port` (D-9).
 State: the single flag parser `cmd/server/flags.go` exists and recognises `-health-check`, `-arret-sur-stdin` and `-mode`;
 `-mode desktop` is accepted since L12 and `-mode refresh-only` since L15 (both reach `config.LoadServer(launchMode)`; the two
 resolve the `desktop` profile).
@@ -230,7 +232,11 @@ chunks are not kept, and the replay retention is forced to unlimited, because th
 cache; the combination "no archive, finite retention" is refused in the settings (and folded to unlimited on read, so
 a hand-edited file cannot arm an irreversible purge). The disk alert is the existing `taskDiskWatch` (80 and 90 %),
 which watches the archive volume with its own anti-spam state when the archive lives outside the data root.
-Lot L14.
+Lot L14. The default is derived from the deployment profile (capability `ArchiveFilmsByDefault`, ADR 0044): on for
+the desktop, development and the demo, off on a hosted server (2026-11-24); a saved value always wins. The frag source
+reads the setting per film and, with the setting off, writes nothing, in every profile (the replay pass downloads the
+film again anyway: the server's Halo client has no film cache, so a film written as a relay would save no download and
+could stay on disk when the cook does not run).
 
 Detail of the lot. The archive root is the fourth field of `Roots` (`FilmArchive`, read once from
 `app_settings.json:film_archive_dir` by `config.ResolveRoots`, absolute path only). Changing the folder in the settings
@@ -380,6 +386,13 @@ synchronization really is requested. The existing presence trigger (live match p
 acts at the closing, so the two do not duplicate. Turning the setting off drops the mode without a sync; an enumeration that fails keeps
 the previous state and is logged once.
 
+**Presence tracking on by default (amendment, 2026-12-01).** Decision of the user, 2026-12-01: `watcher_presence_enabled` is **on
+by default in `desktop`** (capability `PresenceWatchByDefault`, `settings.Store.WithPresenceWatchDefault`, absent key only, a written
+value always wins), so the matches of a session arrive while it is played instead of all at the closing of the game. The tracker
+account of the presence daemon is adopted from the multi-user token store when its own state file is empty: an account with a valid
+XSTS first, else an account that has a refresh token **and** consented to pooling (ADR 0038), whose tokens the startup refresh then
+obtains. Before this, a desktop install (no tracker state file, stored XSTS long expired) never started the daemon.
+
 **Events and commands (L21.b, L21.c).** Two events join D-2, **one line each, same single writer**:
 `{"event":"notification","title","body","kind"}` and
 `{"event":"shell_settings","native_notifications","close_to_tray","start_with_windows","locale"}` (written once the server is ready, then
@@ -425,20 +438,34 @@ an off setting deletes the entry whatever its approval state. A guard (`tests/te
 
 **Scheduled task (L21.e).** `internal/platform/schedtask`: when `scheduled_refresh` turns on, the server creates the per-user task
 `LevelUp\Refresh-<8 hex>` (the suffix is a fingerprint of the data root: a server started on other roots, a test or a development run, never queries,
-overwrites or deletes the user's task; every 6 hours, `LeastPrivilege`, hidden, `StartWhenAvailable`, no battery condition, 15 minutes at most) running
-`cmd.exe /d /s /c "set LEVELUP_DATA_DIR=... && set LEVELUP_RESOURCES_DIR=... && set LEVELUP_LOGS_DIR=... && levelup-server.exe -mode refresh-only"`,
-and deletes it when it turns off. Deviation from the plan text (`schtasks /Create /SC ... /TR ...`): the definition goes through an XML
+overwrites or deletes the user's task; every 6 hours, `LeastPrivilege`, hidden, `StartWhenAvailable`, no battery condition, 15 minutes at most) and deletes it
+when it turns off. Deviation from the plan text (`schtasks /Create /SC ... /TR ...`): the definition goes through an XML
 file (`/XML`, UTF-16 LE), because `/TR` is limited to 261 characters, which three root paths exceed, and because only the XML carries the
 resume-after-sleep and battery settings. `schtasks.exe` (System32 path, never the PATH) is launched by `childproc.Command` behind the
-`Runner` interface; a path with `"`, `%`, `&`, `^`, `!`, `<`, `>`, `|` or a line break is refused (`unsupported_path`) rather than badly
-quoted. The existence test lists the tasks (`/Query /FO CSV /NH`) instead of `/Query /TN`, whose exit code does not tell "absent" from a refusal and
+`Runner` interface. The existence test lists the tasks (`/Query /FO CSV /NH`) instead of `/Query /TN`, whose exit code does not tell "absent" from a refusal and
 whose message is localized. At start-up the loop **reconciles** (setting on: the task is always rewritten with `/F`, one call, so a reinstall in
 another folder or a changed root never leaves a stale task shown as "present"; setting off and a task left over: delete it; otherwise nothing); afterwards each **change** creates or deletes. A failure is logged, exposed as a fixed code (`schtasks_failed`,
-`unsupported_path`) by `GET /settings/desktop` (`scheduled_refresh.state` = `present|absent|error|unknown`) and not retried at every tick.
+`unsupported_path`, `shell_unknown`) by `GET /settings/desktop` (`scheduled_refresh.state` = `present|absent|error|unknown`) and not retried at every tick.
 `-mode refresh-only` takes the instance lock before anything and exits 0 without an exchange when the application runs (D-10, tests
-`refresh_only_test.go` and `e2e_refresh_only_test.go`). Limits: the task runs a console program, so Windows may flash a console window for
-a moment (to be seen at gate 21.y); the uninstaller does not remove the task nor the startup entry (a NSIS hook could not be tested here:
-turn the settings off before uninstalling, or delete them by hand).
+`refresh_only_test.go` and `e2e_refresh_only_test.go`). The uninstaller does not remove the task nor the startup entry from the Tauri template (see the
+uninstall-cleanup notes below, which do).
+
+*Amended 2026-11-22: the task runs the shell, not the server.* The first action was `cmd.exe /d /s /c "set ... && levelup-server.exe -mode refresh-only"`. A console
+program started by the task scheduler in the user's session gets a visible console (Windows Terminal on Windows 11) that takes the foreground, pausing a film
+or a game each time the task fires, every 6 hours and at each wake-up; the earlier note "Windows may flash a console window" understated it, and the
+reconciliation never cured it. The action is now `<shell>\LevelUp.exe --refresh-only --data-dir "<d>" --resources-dir "<r>" --logs-dir "<l>"`, working directory the
+shell's folder. The shell is a graphical-subsystem executable (`windows_subsystem = "windows"` in release): it creates no console. Before the Tauri builder
+(so no single-instance plugin, no window, no plugin) `apps/desktop/src-tauri/src/refresh_only.rs` parses those arguments (absolute paths required), starts the neighbouring
+`levelup-server.exe -mode refresh-only` with `CREATE_NO_WINDOW`, null standard streams, the shell's environment stripped of `LEVELUP_*` and `SPNKR_*`
+(the same rule as the normal sidecar, one shared function) and the three roots set, waits, and exits with the server's code; a server that cannot be started
+gives a non-zero code. The shell has no console in release, so once the roots are read the relay writes its start, any launch failure and the exit code to the shell journal (`desktop.log`); only unreadable arguments, which carry no log folder, go to standard error. The server learns the shell's path from `LEVELUP_SHELL_EXE` (D-1). The "may flash a console window" limit therefore no longer applies: no
+program of the task is a console program, and the only process the shell starts is the server, hidden like at a normal start. Path checks follow: the shell path
+and the three roots are refused (`unsupported_path`) when empty, relative, containing `"`, a carriage return or a line feed, or ending with a backslash (the
+shell splits the line by the `CommandLineToArgvW` rule, where a final backslash before the closing quote would escape it); `%`, `&`, `^`, `!`, `<`, `>`
+and `|` were forbidden only because `cmd.exe` read the line and are accepted now (XML-escaped in the definition). A server started without the shell
+(`LEVELUP_SHELL_EXE` empty: development, `go run`) cannot name a program for the task: nothing is created, `schedtask.ErrShellUnknown` is exposed as the code
+`shell_unknown` (and no `schtasks` call is made), and the setting turning off still deletes a task. The web card shows a sentence per code, in each
+language. An old task still running `cmd.exe` is rewritten at the next start with the setting on, and deleted at the next start with it off.
 
 ### Data and diagnostics (L22)
 
@@ -564,7 +591,7 @@ rebuilds them **on the user's request only**.
 - **When the count runs.** At server start (in the background, behind the game-mode gate), at the end of the queue, and on an explicit
   `POST .../rescan`. `GET` never starts a count. During the final count `checked` is false (the interface never shows "finished" with the old
   count); a count started before a newer one finished is dropped (sequence number).
-- **Routes** (under the shell cookie): `GET /api/v1/desktop/replay-regen` returns `{checked, stale, raw, running, done, total, paused, waiting_for_game, failed, compressing, compressed, compress_failed}`;
+- **Routes** (under the shell cookie): `GET /api/v1/desktop/replay-regen` returns `{checked, stale, running, done, total, paused, waiting_for_game, failed}`;
   `POST .../start`, `.../pause`, `.../resume` drive the queue (`resume` on a finished queue is a 409), `POST .../rescan` recounts in the background.
   Nothing starts without the `POST start`.
 - **The queue.** One film at a time, never two in parallel, in the server process. Each film goes through the existing recipe, never a second one:
@@ -586,27 +613,13 @@ rebuilds them **on the user's request only**.
   (not running, not paused, flag cleared) before its final count, and the flag is written under the same lock as the state;
   a server stop leaves it set, so the queue **resumes at the next opening** (`ResumeIfPending` at boot), the only way it starts without a click, and only
   because the user had started it. A paused queue does not resume by itself.
-- **Raw replays are compressed at the end of a pass (2026-11-11).** A replay the queue rebuilds is written compressed (`{short8}.json.gz`). Those it
-  cannot rebuild (film no longer archived) and those already up to date stay raw `.json` from before the compression of replays, and an installed desktop
-  application has no command line. At the end of a pass the user launched (or resumed from the flag that gesture set), never at server start and never from the count,
-  `replayregen` runs the same conversion as `levelup replay compress` (`replaybuild.CompressDirWith`): one file at a time, behind the same wait for its turn as a film
-  (pause, game-mode gate, no sync cycle in progress), so never in parallel with a cooking. The `.json` is deleted only after its `.json.gz` is read back identical;
-  a stop, a pause or a crash loses nothing and the pass is idempotent (a resumed pass compresses the rest). The status reports `compressing`, `compressed` and
-  `compress_failed` (unreadable file, failed write or check, duplicate with different contents, raw file to delete on a re-run; every failed file stays readable
-  as it is). Guard-rail `archlint/no_auto_replay_compress_test.go` names the two callers of the conversion (the command and this queue).
-  The count also reports `raw`, the replays still in raw `.json` (by the file names the gate lists, no file is opened; a match with both forms is not counted).
-  The offer shows when `stale > 0` or `raw > 0`; when only raw replays remain, the text and the button say "compress" and the pass only compresses
-  (2026-11-11, user decision). The conversion never deletes a `.json.gz` it did not write itself: if another writer (a server re-cooking the match) replaced
-  it after the laying, nothing is touched and the file is counted apart (`replaced` in the command report), not as a failure.
-- **Filesystems without hard links.** `replayartifact.WriteIfAbsent` (the exclusive laying of a `.json.gz`) uses a hard link, which exFAT and FAT32 refuse. When the
-  link refusal means "not supported" (`errors.ErrUnsupported`; Windows `ERROR_INVALID_FUNCTION`, `ERROR_NOT_SUPPORTED`, `ERROR_CALL_NOT_IMPLEMENTED`;
-  POSIX `EPERM`, `ENOTSUP`, `EOPNOTSUPP`, `ENOSYS`) the folder is remembered for the process and every later file there is created with `O_CREATE|O_EXCL`, written and synced. Any other link error
-  (antivirus, sharing violation) only makes that one file fall back, with a warning and `replay_artifact_link_error_total`, and the folder is not remembered; a failed write
-  removes the partial file. This is not atomic, and it is safe because the gate refuses an incomplete gzip (a reader gets an error, never a document) and reads the
-  neighbouring `.json` when the `.json.gz` cannot be read; the conversion recognises an incomplete `.json.gz` left by a crash beside a valid `.json` (non-empty, well-formed JSON; a 0- or 1-byte `.json.gz` counts as incomplete), removes it and
-  converts again; a reader gets one more read of the `.json.gz` before an error is concluded. Counter `replay_artifact_link_fallback_total`.
+- **One storage form: `{short8}.json.gz`.** The queue, the count and every other reader or writer of a replay go through the gate `internal/replayartifact`, which
+  knows only `{short8}.json.gz` (gzip, written atomically through `atomicfile.WriteFile`: a temporary file in the same folder, then a rename). A raw `{short8}.json` left
+  by a version before the compression of replays is neither read, listed nor counted: for the gate that match has no replay. The queue never rebuilds it (a replay that
+  does not exist is not a candidate); only the post-sync catch-up does, for the 64 most recent eligible matches. Nothing is deleted from the disk. The queue compresses nothing and the status carries no compression field; the offer shows
+  when `stale > 0`. A file that is not a complete gzip is an error counted by `replay_artifact_unreadable_total`, never a document.
 - **Journal and expvar.** `replay_regen: ...` lines (start, end, interruption, skipped and failed films), counters `replay_regen_started_total`,
-  `_done_total`, `_skipped_total`, `_failed_total`, `_deferred_game_total`, `_compressed_total`, `_compress_failed_total` and the gauge `replay_regen_stale`.
+  `_done_total`, `_skipped_total`, `_failed_total`, `_deferred_game_total` and the gauge `replay_regen_stale`.
 - **Web.** One component, `ReplayRegenPanel`, serves the banner of the replay page (offer with "Regenerate" and "Later", the latter hiding the offer for the
   session; progress with Pause and Resume while the queue runs) and the Replays card of Settings > Application (which also says "all replays are up to
   date"). A replay opened while its artifact is behind is shown as before, and rebuilt on opening if unreadable: the banner changes nothing there.
@@ -639,7 +652,8 @@ behind its `Runner`), not the shell's.
   task to another's uninstall. No root known (the mode run by hand without the variable) skips the task and says so.
 - **...and only if its action runs the server of this folder (review V4).** Two installations of the same user (a release and a copy elsewhere) share the default root,
   so the task name. `schedtask.Manager.RemoveIfTargets` reads the definition (`schtasks /Query /TN <name> /XML`, UTF-16 or code page, XML entities decoded), extracts the
-  command after the three `set` (`"<server>" -mode refresh-only`) and applies `startupentry.CommandTargets` to it; another folder gives `tache=foreign` and the task stays.
+  program of the action (the `Command` element: the shell, which lives in the install folder next to the server; amended 2026-11-22, it was the server read after the three
+  `set` of a `cmd.exe` line) and applies `startupentry.CommandTargets` to it; another folder gives `tache=foreign` and the task stays.
   A definition without that command is an error (exit 1), never a blind delete.
 - **Not in the updater's flow.** The updater replays the previous version's uninstaller with `/UPDATE` in the Tauri template: the hook is guarded by `$UpdateMode <> 1`, so a
   user who updates keeps the entry and the task. That guard only covers the updater's flow, which in practice never calls the old uninstaller. A MANUAL update (the
@@ -1075,6 +1089,54 @@ maintainer on a clean machine. A lot without a test at its level is not closed.
   constraint, hence the 75 s bound. A dedicated `maintenance` step and event would be the answer if a measured
   compaction needs longer; none is needed before that measurement.
 
+## Amendment of 2026-11-17 - replays are read and written as `.json.gz` only
+
+The server reads and writes `{short8}.json.gz` and nothing else (ADR 0034, amendment of 2026-11-17). For the replay regeneration queue this means:
+
+- The status served by `GET /api/v1/desktop/replay-regen` is `{checked, stale, running, done, total, paused, waiting_for_game, failed}`; the web type and the
+  Replays card carry the same eight fields and no compression text.
+- The queue rebuilds replays and converts nothing: no compression step, no compression counter.
+- A raw `{short8}.json` is not a replay for the gate: it is not counted, not read and not deleted. The queue lists `.json.gz` replays only, so it never rebuilds the match of a raw file; the desktop app has no screen that generates a missing replay.
+- The gate writes atomically (temporary file, then rename); a replay file is never laid by hard link, so no file-system fallback exists.
+
+## Amendment of 2026-12-06 - the server state event
+
+The notification area menu becomes the only view of the application once the window is closed (next amendment), and the
+shell may not compute anything. A sixth event joins D-2 and L21.b/L21.c, **one line, same single writer**:
+`{"event":"server_state","status":"…","work":["…"],"alert":false,"page_busy":false}`, written once the server is ready,
+then at every change read every 5 s (`cmd/server/boot_shell_state.go`, under `ShellIntegration` and `-mode desktop` only).
+The server gathers the facts (a sync cycle running, from the auto-sync scheduler or the presence daemon; the end of the
+last cycle; a token file of the machine marked `reauth_required`; a clip being rendered by the page and its progress,
+`clips.Service.Rendering`; 3D preparations running or queued, `replay3d.Service.PendingCount`) and composes the state in
+the player's language (`internal/analysis/shellstate`, catalogue `shell_state.*`): `status` is one line (sign-in needed,
+then syncing, then the age of the last sync), `work` one line per running job and empty when none, `alert` says that
+an action of the player is expected (today: Xbox sign-in), `page_busy` that the page carries work that must finish
+before it is unloaded (a clip render). The shell keeps the last state (`ShellState::apply_server_state`) and computes
+nothing from it: it only follows `page_busy` when the window closes (next amendment); a malformed line is logged and
+ignored like any other.
+
+## Amendment of 2026-12-06 - closing the window unloads the page
+
+Amends the L21.c close behaviour. With `close_to_tray` on and the notification icon present, the cross (and Alt+F4,
+the taskbar) no longer hides the window: it **destroys** it, so the page is unloaded (WebView2 memory, 3D scene, replay
+playback) while the server, the sync and the requested work go on. No question is asked. With `close_to_tray` off, or
+no icon, the cross still quits through the clean shutdown, unchanged.
+
+- **Clip render.** A clip is rendered by the page. While the last `server_state` says `page_busy`, the cross hides the
+  window instead; the shell destroys it at the first state that says the page is free. Showing the window again in the
+  meantime cancels the pending unload. Only the clip being rendered holds the page; queued clips wait for the next page.
+- **Reopening.** "Open", a click on the icon, a notification click (second instance) or removing the icon recreate the
+  window, from a separate thread (building a WebView2 window inside a main-thread event handler blocks). The window
+  comes back on the last page it showed, kept when it was destroyed, if that page belongs to this server's port and is
+  not the entry route; otherwise on the server home page (`navigation::reopen_url`). The session cookie lives in the
+  WebView2 profile, not in the window: the single-use entry secret is never replayed.
+- **No window.** When the last window disappears, tauri asks to exit without a code. That request now keeps the
+  application running when the page was unloaded on purpose (`ShellState::on_exit_requested`); it is only emitted by
+  the destruction of the last window (session end goes through `RunEvent::Exit`), so it cannot hide a real shutdown.
+- **Server death or "Quit" without a window.** The supervisor recreates the window on an embedded screen before showing
+  the stopped screen; "Quit" from the icon recreates it on the "closing" screen, then starts the clean shutdown.
+- The maximized state of a recreated window is restored when it is shown, as after a hidden start.
+
 ## Alternatives rejected
 
 - **Wails** (D-1): no signed updater and a smaller plugin set than Tauri 2 for the NSIS and updater chain needed.
@@ -1085,6 +1147,15 @@ maintainer on a clean machine. A lot without a test at its level is not closed.
 - **A standalone binary embedding the site** (C10, D-11 of the plan): not retained, resources travel as Tauri resources;
   stays in the backlog.
 - **`tauri-driver` for the end-to-end test** (D-21): depends on a driver aligned with the installed WebView2.
+
+## Amendment of 2026-12-06 - what the icon shows
+
+The shell draws the last `server_state` (`tray_view.rs`, `ShellState::tray_view_to_show`, redrawn only when the view
+changes): the notification menu opens with the status line then the running work (at most three lines, greyed, not
+clickable), then Open, Sync now, Quit; the tooltip is the product name and the status line (127 characters at most);
+an `alert` paints a red dot on the icon and, through `WebviewWindow::set_overlay_icon` (Windows only), on the taskbar
+button, laid again when the window is recreated. All texts come from the server, composed in the player's language;
+there is no entry to suspend the sync.
 
 ## References
 

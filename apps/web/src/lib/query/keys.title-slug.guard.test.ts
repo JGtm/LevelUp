@@ -52,17 +52,27 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   explorer: () => queryKeys.explorer(P, T, 'h'),
   explorerPlayer: () => queryKeys.explorerPlayer(P, T, 'gt', 'x', 1, 'fr'),
   matchView: () => queryKeys.matchView(P, T, 'm', 'fr'),
+  matchViewAllLocales: () => queryKeys.matchViewAllLocales(P, T, 'm'),
+  matchReplayGeneration: () => queryKeys.matchReplayGeneration(P, T, 'm'),
   matchNeighbors: () => queryKeys.matchNeighbors(P, T, 'm'),
   // Calques décodés du film : un match_id ne vaut que dans son titre, et les trois
   // artefacts (timeline objectif, positions, rejeu 2D) sont produits par titre.
   matchObjectiveEvents: () => queryKeys.matchObjectiveEvents(P, T, 'm'),
   matchPositions: () => queryKeys.matchPositions(P, T, 'm'),
+  matchHighlights: () => queryKeys.matchHighlights(P, T, 'm', 'fr'),
   matchReplay: () => queryKeys.matchReplay(P, T, 'm'),
-  matchReplayContext: () => queryKeys.matchReplayContext(P, T, 'm'),
+  matchReplay3dState: () => queryKeys.matchReplay3dState(P, T, 'm', 'fr'),
+  matchReplay3dDocument: () => queryKeys.matchReplay3dDocument(P, T, 'm'),
+  matchReplayContext: () => queryKeys.matchReplayContext(P, T, 'm', 'fr'),
   playerSyncStatus: () => queryKeys.playerSyncStatus(P, T),
   matchReplayBackground: () => queryKeys.matchReplayBackground(P, T, 'm'),
   matchReplayBackgroundImage: () => queryKeys.matchReplayBackgroundImage(P, T, 'm'),
+  matchReplayBackgrounds: () => queryKeys.matchReplayBackgrounds(P, T),
+  matchReplayBackgroundImages: () => queryKeys.matchReplayBackgroundImages(P, T),
+  matchReplayReliefData: () => queryKeys.matchReplayReliefData(P, T, 'm'),
+  matchReplayReliefImage: () => queryKeys.matchReplayReliefImage(P, T, 'm'),
   matchReplayCallouts: () => queryKeys.matchReplayCallouts(P, T, 'm'),
+  matchReplaySpawnForecast: () => queryKeys.matchReplaySpawnForecast(P, T, 'm', 'fr'),
   // Engagement.
   engagementMatch: () => queryKeys.engagementMatch(P, T, 'm'),
   engagementProfile: () => queryKeys.engagementProfile(P, T),
@@ -84,12 +94,20 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   // `presence`) : c'est une donnée de référence du titre, la même pour tous les joueurs.
   tacticalMapBackground: () => queryKeys.tacticalMapBackground(T, 'map-1'),
   tacticalMapBackgroundFrame: () => queryKeys.tacticalMapBackgroundFrame(T, 'map-1'),
+  tacticalMapBackgrounds: () => queryKeys.tacticalMapBackgrounds(T),
+  tacticalMapBackgroundElements: () => queryKeys.tacticalMapBackgroundElements(T),
+  tacticalMapBackgroundFrames: () => queryKeys.tacticalMapBackgroundFrames(T),
+  tacticalMapReliefData: () => queryKeys.tacticalMapReliefData(T, 'map-1'),
+  tacticalMapReliefImage: () => queryKeys.tacticalMapReliefImage(T, 'map-1'),
+  tacticalMapBackgroundElement: () => queryKeys.tacticalMapBackgroundElement(T, 'map-1'),
   // Le raster de placement (vue d'analyse, phase 5) compte les matchs du titre courant,
   // même raison que `tacticalMaps`.
   tacticalRaster: () => queryKeys.tacticalRaster(P, T, 'map-1', 'h', 'fr'),
   // Le détail d'une cellule (lien « voir dans le rejeu », lot M1) : même raison que
   // `tacticalRaster`.
   tacticalCellule: () => queryKeys.tacticalCellule(P, T, 'map-1', 'h', 'fr'),
+  // La lecture des réapparitions adverses compte les matchs du titre courant : même raison.
+  tacticalReapparitionsAdverses: () => queryKeys.tacticalReapparitionsAdverses(P, T, 'map-1', 'h', 'fr'),
   tacticalSequence: () => queryKeys.tacticalSequence(P, T, 'map-1', 'h'),
   // Escouade / synthèse / sessions / compare.
   teammates: () => queryKeys.teammates(P, T, 'h', []),
@@ -101,6 +119,8 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   // Médias (feuilles ; mediaBase est un préfixe large -> agnostique).
   media: () => queryKeys.media(P, T, 'h', 'fr'),
   mediaRail: () => queryKeys.mediaRail(P, T, 5, 'fr'),
+  // Temps forts d'un périmètre (onglet de Médias).
+  highlightsScope: () => queryKeys.highlightsScope(P, T, 'r', 'fr'),
   mediaAuthors: () => queryKeys.mediaAuthors(P, T),
   mediaAudioConfig: () => queryKeys.mediaAudioConfig(P, T),
   mediaMissing: () => queryKeys.mediaMissing(P, T),
@@ -111,7 +131,8 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   medals: () => queryKeys.medals(P, T, 'fr'),
   commendationTotals: () => queryKeys.commendationTotals(P, T, 'fr'),
   timeseries: () => queryKeys.timeseries(P, T, 'h', 'fr'),
-  trends: () => queryKeys.trends(P, T, 'solo', 'ranked_slayer', 'fr', '', false),
+  timeseriesPrecision: () => queryKeys.timeseriesPrecision(P, T, 'h', { weaponId: 'br75', role: 'sniper' }, 'fr'),
+  trends: () => queryKeys.trends(P, T, 'solo', 'ranked_slayer', 'fr', '', false, ''),
   // Classement.
   leaderboard: () => queryKeys.leaderboard(P, T),
   leaderboardCatalog: () => queryKeys.leaderboardCatalog(P, T, 'fr'),
@@ -128,13 +149,15 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   killSourceIcons: () => queryKeys.killSourceIcons(T, 'fr'),
   // Progression (Ascension).
   progressionStreaks: () => queryKeys.progressionStreaks(P, T),
-  progressionRecords: () => queryKeys.progressionRecords(P, T),
-  progressionMilestones: () => queryKeys.progressionMilestones(P, T, 'fr'),
-  progressionProfile: () => queryKeys.progressionProfile(P, T, 'fr'),
-  progressionPatterns: () => queryKeys.progressionPatterns(P, T, 'fr'),
-  progressionActivity: () => queryKeys.progressionActivity(P, T),
+  ascensionProfile: () => queryKeys.ascensionProfile(P, T, '90d', 'all', 'fr'),
+  adminCoachTracking: () => queryKeys.adminCoachTracking(T, '90d', 'fr'),
+  ascensionProgress: () => queryKeys.ascensionProgress(P, T, 'fr'),
+  ascensionProgressAll: () => queryKeys.ascensionProgressAll(P, T),
+  ascensionProfileAll: () => queryKeys.ascensionProfileAll(P, T),
+  ascensionAll: () => queryKeys.ascensionAll(P, T),
+  ascensionJourneyAll: () => queryKeys.ascensionJourneyAll(P, T),
+  ascensionJourney: () => queryKeys.ascensionJourney(P, T, 'fr', '', 50),
   // Coach.
-  coachProposals: () => queryKeys.coachProposals(P, T, 'fr'),
   // Présence en jeu du shell : pas par joueur, mais bien par titre (la réponse
   // ne liste que les joueurs du titre courant).
   presence: () => queryKeys.presence(T),
@@ -144,14 +167,11 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   'prestige.pilotMode': () => queryKeys.prestige.pilotMode(U, T),
   'arc.list': () => queryKeys.arc.list(U, T, 'fr'),
   'arc.listAll': () => queryKeys.arc.listAll(U, T),
+  'squad.challenges': () => queryKeys.squad.challenges('sq-1', T, 'fr'),
+  'squad.orientation': () => queryKeys.squad.orientation('sq-1', U, T, 'fr'),
   'arc.presets': () => queryKeys.arc.presets(U, T, 'fr'),
   'challenge.list': () => queryKeys.challenge.list(U, T, 'fr'),
   'challenge.listAll': () => queryKeys.challenge.listAll(U, T),
-  'challenge.history': () => queryKeys.challenge.history(U, T, 'fr'),
-  'playerProfile.profile': () => queryKeys.playerProfile.profile(P, T, 'fr', 30),
-  'playerProfile.activeCampaign': () => queryKeys.playerProfile.activeCampaign(P, T),
-  'playerProfile.campaign': () => queryKeys.playerProfile.campaign(P, T, 'id'),
-  'playerProfile.campaignHistory': () => queryKeys.playerProfile.campaignHistory(P, T),
 }
 
 /**
@@ -176,10 +196,16 @@ const agnosticKeys = new Set<string>([
   'settings',
   'settingsBackupStatus', // sauvegarde de l'instance : un scheduler pour tous les titres
   'filmArchive', // archive des films : une par instance, tous titres confondus
+  'replay3d', // réglage Rejeu 3D : un seul pour l'instance, indépendant du titre
+  'replay3dDesktop', // préparation 3D du poste : file et disque de l'instance, tous titres confondus
+  'replay3dDesktopAll', // préfixe d'invalidation du précédent : tous titres confondus de même
+  'clipQueue', // file des clips : un rendu à la fois pour le poste, tous titres confondus
+  'clipQueueAll', // préfixe d'invalidation du précédent : tous titres confondus de même
   'desktopStatus', // intégration au poste : état du poste, indépendant du titre
   'dataStatus', // sauvegarde et mémoire du processus : état du poste, indépendant du titre
   'syncCycle', // cycle de synchronisation : un seul pour tous les joueurs et titres suivis
   'historySyncStatus', // état de l'historique de TOUS les titres suivis d'un joueur : cross-titre par nature
+  'historySyncStatusOfPlayer', // préfixe d'invalidation du précédent : cross-titre de même
   'replayRegen', // régénération des rejeux : état du poste, tous titres confondus
   'desktopResources', // paquet de ressources de l'application : état du poste, tous titres confondus
   'siteImport', // import depuis le site : une instance, tous titres confondus
@@ -229,6 +255,7 @@ const agnosticKeys = new Set<string>([
   // que les autres clés adminMonitoring* ci-dessus.
   'adminMonitoringBuildQueue',
   'adminActionJournal',
+  'adminReplaySchema',
   'adminWeaponCoverage',
   'adminLusrGaps',
   'adminDataQuality',
@@ -246,12 +273,10 @@ const agnosticKeys = new Set<string>([
   'prestige.meAll', // préfixe large (userId)
   'arc.one', // identifiant global d'arc
   'challenge.one', // identifiant global de défi
+  'squad.everyChallenges', // préfixe large, toutes escouades (identité)
+  'squad.everyOrientation', // préfixe large, toutes escouades (identité)
   'squad.mine', // squads d'un utilisateur (identité, cross-titre)
-  'squad.challenges', // clé par squadId (identité)
   'squad.challengesAll', // préfixe large (squadId)
-  'squad.orientation', // clé par squadId (identité)
-  'playerProfile.campaignAll', // préfixe large (playerSlug)
-  'playerProfile.profileAll', // préfixe large (playerSlug)
   'watcher.status',
   'watcher.authPoll',
 ])

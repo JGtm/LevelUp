@@ -95,7 +95,7 @@ export function ExplorerEncounterBriefing({ stats, locale }: Props) {
     // Sortie du bloc (cf. demande user) : pas de carte englobante — la rangée de
     // KPI cards (chacune bordée) flotte directement, comme les autres rangées KPI.
     // Contenu des cards inchangé.
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-2 @grille-sm/page:grid-cols-3 @grille-lg/page:grid-cols-6">
           {/* Rencontres */}
           <KpiCard
             label={t('explorer.encounter.encounters')}

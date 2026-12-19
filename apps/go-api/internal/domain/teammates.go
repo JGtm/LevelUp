@@ -114,30 +114,17 @@ type SquadMatchSeriesPoint struct {
 	SessionLabel     *string  `json:"session_label,omitempty"`
 }
 
-// SquadWeaponAccuracyBar est une ligne du comparatif « Précision par rôle » de la page
-// Escouade : agrégat PAR RÔLE d'arme (precision/automatic/sniper/…) — les ~30 armes sont
-// regroupées par rôle pour la lisibilité — avec sa précision (0..1) par joueur, le volume
-// de tirs par joueur (tooltip) et le total de tirs escouade (tri).
-type SquadWeaponAccuracyBar struct {
-	// Role : clé de rôle canonique du registre (ex. "precision", "automatic", "sniper") ;
-	// localisée côté front via frags.role.<role>.
-	Role string `json:"role"`
-	// AccuracyByPlayer : précision native 0..1 (ΣShotsLanded/ΣShotsFired du rôle) par gamertag.
-	AccuracyByPlayer map[string]float64 `json:"accuracy_by_player"`
-	// ShotsFiredByPlayer : Σ tirs du rôle par gamertag (contexte tooltip).
-	ShotsFiredByPlayer map[string]int `json:"shots_fired_by_player"`
-	// TotalShotsSquad : Σ tirs escouade sur le rôle (clé de tri des barres).
-	TotalShotsSquad int `json:"total_shots_squad"`
+// SquadPrecisionPlayer est le bloc « Précision » d'un joueur de l'escouade sur les matchs partagés.
+type SquadPrecisionPlayer struct {
+	Gamertag   string         `json:"gamertag"`
+	MatchCount int            `json:"match_count"`
+	Block      PrecisionBlock `json:"block"`
 }
 
-// SquadWeaponAccuracy alimente la comparaison « Précision par rôle » multi-joueurs de la
-// page Escouade (barres groupées horizontales). Players = ordre canonique (main puis
-// teammates) ; Bars = 1 par RÔLE à précision pertinente (grenade/mêlée/capacités exclues).
-// Précision NATIVE Halo 5 (table weapon_accuracy) ; OMISE sur Halo Infinite (capability
-// absente) → le front ne rend pas les blocs précision.
-type SquadWeaponAccuracy struct {
-	Players []string                 `json:"players"`
-	Bars    []SquadWeaponAccuracyBar `json:"bars"`
+// SquadPrecision alimente la comparaison « Précision » multi-joueurs de la page Escouade. Players suit
+// l'ordre canonique (joueur principal, puis coéquipiers).
+type SquadPrecision struct {
+	Players []SquadPrecisionPlayer `json:"players"`
 }
 
 // SquadKillMechanicBar est une barre du breakdown « mécaniques de kill » de la
@@ -185,7 +172,6 @@ type SquadPerformanceSeriesPoint struct {
 	Deaths                    int      `json:"deaths"`
 	Assists                   int      `json:"assists"`
 	KDA                       *float64 `json:"kda,omitempty"`
-	Accuracy                  *float64 `json:"accuracy,omitempty"`
 	AvgLifeSeconds            *float64 `json:"avg_life_seconds,omitempty"`
 	PerformanceScore          *float64 `json:"performance_score,omitempty"`
 	MaxKillingSpree           *int     `json:"max_killing_spree,omitempty"`
@@ -276,16 +262,17 @@ type SquadIntensityProfile struct {
 
 // SquadPerMinuteEntry est l'agrégat par joueur des stats /minute pour les charts teammates.14
 // (frags, morts, assistances) et « dégâts par minute ». Chaque cadence est la somme des comptes
-// rapportée à la somme des minutes jouées (analysis.PerMinute) ; si TimePlayedSecs == 0, les
-// ratios sont nuls.
+// rapportée à la somme des minutes jouées (analysis.PooledPerMinute), sur les seuls matchs où ce
+// compte est connu et qui ont une durée.
 //
-// Les dégâts sont des pointeurs : nil = aucun match du joueur n'en porte (dégâts subis non fournis
-// par le titre, Halo 5), jamais un zéro fabriqué.
+// Toutes les cadences sont des pointeurs : nil = aucun match retenu pour ce compte (joueur dont les
+// lignes ne se chargent pas, comptes absents, durées absentes, dégâts subis non fournis par le titre,
+// Halo 5), jamais un zéro fabriqué.
 type SquadPerMinuteEntry struct {
 	Player               string   `json:"player"`
-	KillsPerMinute       float64  `json:"kills_per_minute"`
-	DeathsPerMinute      float64  `json:"deaths_per_minute"`
-	AssistsPerMinute     float64  `json:"assists_per_minute"`
+	KillsPerMinute       *float64 `json:"kills_per_minute,omitempty"`
+	DeathsPerMinute      *float64 `json:"deaths_per_minute,omitempty"`
+	AssistsPerMinute     *float64 `json:"assists_per_minute,omitempty"`
 	DamageDealtPerMinute *float64 `json:"damage_dealt_per_minute,omitempty"`
 	DamageTakenPerMinute *float64 `json:"damage_taken_per_minute,omitempty"`
 	MatchCount           int      `json:"match_count"`
@@ -323,46 +310,6 @@ type SquadMapHeatmap struct {
 	Cells    []SquadMapHeatmapCell `json:"cells"`
 }
 
-// SquadImpactBadgeCount est l'agrégat d'un badge sur un joueur (col aggrégat
-// du scoreboard teammates.07).
-type SquadImpactBadgeCount struct {
-	BadgeKey string `json:"badge_key"`
-	Count    int    `json:"count"`
-}
-
-// SquadImpactCell est une cellule joueur×match du scoreboard teammates.07 :
-// la liste des badges obtenus par ce joueur dans ce match.
-type SquadImpactCell struct {
-	Player    string   `json:"player"`
-	MatchID   string   `json:"match_id"`
-	BadgeKeys []string `json:"badge_keys"`
-}
-
-// SquadImpactPlayerSummary agrège les comptes par badge + score pondéré pour
-// un joueur sur l'ensemble des matchs.
-type SquadImpactPlayerSummary struct {
-	Player string                  `json:"player"`
-	Counts []SquadImpactBadgeCount `json:"counts"`
-	Score  float64                 `json:"score"`
-}
-
-// SquadImpactMatchHeader est un en-tête de colonne match dans teammates.07.
-type SquadImpactMatchHeader struct {
-	MatchID string `json:"match_id"`
-	Outcome int    `json:"outcome"` // outcome du joueur principal
-}
-
-// SquadImpactMatrix regroupe toutes les données nécessaires au scoreboard
-// teammates.07. Les players sont triés par Score DESC côté serveur ; le front
-// rend le tableau tel quel + applique badges (Champion / Maillon faible /
-// Passager clandestin) selon position.
-type SquadImpactMatrix struct {
-	Matches  []SquadImpactMatchHeader   `json:"matches"`
-	Players  []SquadImpactPlayerSummary `json:"players"`
-	Cells    []SquadImpactCell          `json:"cells"`
-	BadgeOrd []string                   `json:"badge_ord"` // ordre canonique des badges (= colonnes agg)
-}
-
 // SquadMatchHistoryRow est une ligne du tableau historique des matchs partagés
 // (teammates.11). Une ligne par match unique sur le scope filtré (cascade,
 // période, sessions escouade, sélection coéquipiers). Tri client par
@@ -371,6 +318,7 @@ type SquadMatchHistoryRow struct {
 	MatchID          string   `json:"match_id"`
 	StartTime        string   `json:"start_time"` // ISO 8601
 	MapUI            string   `json:"map_ui"`
+	MapThumbURL      *string  `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
 	PlaylistName     string   `json:"playlist_name,omitempty"`
 	PairName         string   `json:"pair_name,omitempty"` // libellé brut
 	ModeUI           string   `json:"mode_ui,omitempty"`   // mode normalisé (NormalizeModeLabel)
@@ -394,7 +342,10 @@ type SquadMatchHistoryRow struct {
 	// HasReplay : un artefact de rejeu 2D existe pour ce match → la ligne porte un
 	// lien vers la page de rejeu. Résolu en UN listing de dossier par requête, jamais
 	// un accès disque par ligne. Faux/absent = rien n'est rendu (pas de lien mort).
-	HasReplay       bool `json:"has_replay,omitempty"`
+	HasReplay bool `json:"has_replay,omitempty"`
+	// HasReplay3D : la ligne ouvre le rejeu en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène 3D du
+	// bureau). Absent hors bureau ou « Rejeu 3D » inactif.
+	HasReplay3D     bool `json:"has_replay_3d,omitempty"`
 	DurationSeconds int  `json:"duration_seconds,omitempty"`
 	// GameplayDurationSeconds : durée réelle de gameplay (countdown retranché),
 	// préférée par le front pour l'affichage de la durée du match.
@@ -553,15 +504,14 @@ type TeammatesPageResponse struct {
 	SessionTimeline []SquadSessionPoint `json:"session_timeline,omitempty"`
 	// MapHeatmap alimente teammates.03 (heatmap player×map top 15).
 	MapHeatmap *SquadMapHeatmap `json:"map_heatmap,omitempty"`
-	// ImpactMatrix alimente teammates.07 (scoreboard impact, 8 badges).
-	ImpactMatrix *SquadImpactMatrix `json:"impact_matrix,omitempty"`
-	// SquadImpactHistory alimente « Points d'impact par soirée et par rôle » (onglet
-	// Contributions, sous la matrice) : la soirée affichée et les soirées précédentes de la
-	// composition, mêmes rôles et même barème que la matrice (squad_impact_history.go). Nil
-	// sans coéquipier sélectionné, sans soirée ou quand aucun rôle ne tombe sur l'escouade (cause
-	// journalisée côté service) : le front garde alors la carte avec un constat pour un titre qui
-	// déclare la capability match.events.timeline, et la retire sinon.
-	SquadImpactHistory *SquadImpactHistory `json:"squad_impact_history,omitempty"`
+	// SquadImpactSessions alimente « Impact des coéquipiers » par session (onglet Contributions) :
+	// un tableau d'une ligne par session, avec la matrice de rôles de chaque session et le décompte
+	// de toutes les sessions affichées (squad_impact_sessions.go). Nil sans coéquipier
+	// sélectionné, sans session ou quand aucun rôle ne tombe sur l'escouade (cause journalisée côté
+	// service). Le front lit la capability match.events.timeline pour décider de la section : un titre
+	// qui la déclare garde la section (titre et cadre vide quand le champ est absent) ; un titre qui ne
+	// la déclare pas n'a pas la section, titre compris.
+	SquadImpactSessions *SquadImpactSessions `json:"squad_impact_sessions,omitempty"`
 	// PerMinuteStats alimente teammates.14 (bars groupées K/D/A par minute par joueur).
 	PerMinuteStats []SquadPerMinuteEntry `json:"per_minute_stats,omitempty"`
 	// SynergyRadar alimente teammates.06 (radar 6 axes par joueur sur les
@@ -579,6 +529,10 @@ type TeammatesPageResponse struct {
 	// (l'escouade joue du même côté), triée du plus ancien au plus récent. Alimente la carte Mainmise de la
 	// section Dynamique. Vide sans lecteur de la mesure (titre sans film.lead_share) ou sans match.
 	LeadShareSeries []SquadLeadSharePoint `json:"lead_share_series,omitempty"`
+	// RoleTimeByMember : temps passé MVP, LVP et classé par le joueur de la page puis par chaque membre
+	// choisi, sommé sur les matchs MESURÉS du périmètre (rôles MVP et LVP dans le temps). Un membre sans
+	// match mesuré est absent ; vide sans mesure ou pour un titre qui ne les mesure pas.
+	RoleTimeByMember []SquadMemberRoleTime `json:"role_time_by_member,omitempty"`
 	// FragClasses alimente le sous-chart « Répartition des frags » de teammates.16
 	// (barres empilées PAR CLASSE, D8). Map gamertag → classes niveau 1 (agrégat sur
 	// les matchs partagés du scope, réutilise fragdist.Build). Sans mécaniques natives
@@ -588,10 +542,9 @@ type TeammatesPageResponse struct {
 	// WeaponTools alimente « Outils de destruction » (frags par outil et par joueur,
 	// D8). Nil si aucune donnée d'arme (capability absente ou matchs partagés vides).
 	WeaponTools *SquadWeaponTools `json:"weapon_tools,omitempty"`
-	// WeaponAccuracy alimente la comparaison « Précision par arme » multi-joueurs
-	// (heatmap joueurs×armes + dot plot). Précision NATIVE Halo 5 ; OMISE sur Infinite
-	// (capability weapon_accuracy absente) ou si aucune arme à précision pertinente.
-	WeaponAccuracy *SquadWeaponAccuracy `json:"weapon_accuracy,omitempty"`
+	// Precision alimente la comparaison « Précision » multi-joueurs sur les matchs partagés. Nil pour un
+	// titre sans précision par arme ou sans match partagé.
+	Precision *SquadPrecision `json:"precision,omitempty"`
 	// NativeKillMechanics : breakdown des mécaniques natives Halo 5 par coéquipier
 	// (assassinats + compétences spartiate, barres empilées). Nil hors h5
 	// (capability native_kill_mechanics) ou aucune mécanique sur les matchs partagés.

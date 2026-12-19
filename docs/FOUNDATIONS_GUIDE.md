@@ -80,7 +80,6 @@ Two interfaces, separated by Single Responsibility :
 ```go
 // TitleDataAdapter — loads canonical data from title-specific DuckDB
 type TitleDataAdapter interface {
-    LoadMatchSummaries(ctx, []string) ([]canonical.MatchSummary, error)
     LoadMatchDetail(ctx, string) (*canonical.MatchDetail, error)
     LoadPlayerStats(ctx, string, StatsScope) (*canonical.PlayerStats, error)
     // ...
@@ -103,7 +102,7 @@ type MyService struct {
 }
 
 func (s *MyService) GetPage(ctx context.Context) (*domain.MyPage, error) {
-    summaries, err := s.data.LoadMatchSummaries(ctx, ids)
+    stats, err := s.data.LoadPlayerStats(ctx, xuid, canonical.StatsScope{})
     if errors.Is(err, games.ErrCapabilityNotSupported) {
         // graceful degradation — return partial response, never panic
         return &domain.MyPage{HasData: false}, nil
@@ -320,13 +319,25 @@ edges one face carries: walls, voids, platform edges) as `[x1, y1, x2, y2]` in w
 vector, never a second image. A map whose module has no mesh (Live Fire) is cooked by the historical chain, lists the
 degradation in `degradations` and has no `plan`; the web side treats that as normal.
 
-**On the web side.** `lib/replay/wallPlan.ts` normalizes the nullable transport once; the layer
-`features/match-replay/layers/wallPlanLayer.ts` draws the plan as a static layer between the background and the zones.
-The orientation (`lib/replay/orientation.ts`) turns the world by quarter turns, clockwise on screen, **before** the
+**On the web side.** Each background keeps only what is its own: the "Plan" image carries its walls, the "Relief" its
+relief lines, the "Rendu" nothing more. The web client does not read the vector `plan` of the sidecar and draws no wall layer
+over a background; the field is still served. The orientation (`lib/replay/orientation.ts`) turns the world by quarter turns, clockwise on screen, **before** the
 single projection (`CanvasView.orient`), so text and icons stay upright. Both choices are per-viewer preferences
-(`replay-orientation.<mapId>` and `replay-show-wall-plan`); the replay holds the control, and the Tactical tab and
+(`replay-orientation.<mapId>` and `replay-background-style`); the replay holds the control, and the Tactical tab and
 "Terrain occupation" only read them through `useMapViewPreferences`. A new 2D view reads the same hook and draws through
 the same projection; it never defines its own orientation.
+
+**The Relief background (ADR 0049).** A third background beside "Plan" (the default) and "Rendu": the top surface of the map seen from
+above, in one grey tinted per accessibility palette (token `map-relief-base`), lighter when higher, shaded from the upper left of the
+screen. It comes with a layer of vector "relief lines" (height breaks, contour lines, outline) and with the **floor cut** of the three 2D
+views (the chosen storey in full, the others pale). Two files per map sit next to the background: `{key}.relief.webp` (height per pixel
+on 16 bits, two flags, alpha 0 or 255 only) and `{key}.relief.json.gz` (calibration, floors, lines; never `.json`, which the decoder's
+background index would take for a sidecar); the sidecar names them (`reliefImage`, `reliefData`). Everything heavy is computed once at
+baking time, in the `halo-infinite-map-images` brick, and the browser only tints, cuts and draws (`lib/replay/relief/`, in a Web
+Worker). `mapfond-build --relief-seul` adds the relief to a published background by projecting it into the **published** calibration;
+the service serves a relief whose calibration no longer matches its sidecar as absent, and the client falls back on the Plan. Heights are
+game units (about 3 m), so storeys are shown as ranks, never as metres. Principles and starting thresholds follow OpenSpartan
+Cartographer (Den, MIT); the algorithm is written in Go.
 
 **Adding a map.** No code change.
 
@@ -338,7 +349,52 @@ the same projection; it never defines its own orientation.
 5. A change of the mesh decoder or of the cooking options is made in the brick repositories
    (`halo-infinite-files-reader`, `halo-infinite-map-images`) and adopted by a `require` bump (ADR 0043).
 
-Reference: `docs/adr/0048-map-backgrounds-held-by-navigation-mesh.md`, `docs/COMMANDS.md` section "mapfond-build".
+Reference: `docs/adr/0048-map-backgrounds-held-by-navigation-mesh.md`, `docs/adr/0049-relief-map-background-and-floor-cut.md`,
+`docs/COMMANDS.md` section "mapfond-build".
+
+### 3.7 Distance units
+
+Replay positions and every distance computed from them (database, API, replay document) are in **game
+units**, not meters. One game unit is 10 feet, that is **3.048 m**. A field named `_m` that comes from a
+measurement in the film (`distance_mort_m`, `median_m`, `pas_m`, `lobby_delta_m`, ...) is therefore in game
+units: the field names are not renamed, and the contract documents them as such. The only real meters are the
+radar ranges announced by the game (18 m in Arena, 24 m in BTB; `regulation.toml [radar_range_m]`, served as
+`rayon_m` and `rayons_radar_m`).
+
+- **Display**: a distance written "m" is converted with `gameUnitsToMeters` (`apps/web/src/lib/formatters/distance.ts`)
+  where the screen reads it (the chart or table model, or the call to its own formatter, which keeps its own rounding).
+  The string templates carry the unit "m" and receive the already converted number. A guard
+  (`distanceFields.guard.test.ts`) fails when a file reads a contract field documented "game units" without going
+  through the helper; the field list is read from the contract descriptions, not written by hand.
+- **Comparison**: a real-meter value (the radar range) is brought back to game units with `gameunits.MetersToUnits`
+  (Go) or `metersToGameUnits` (web) before it is compared with a distance from the film.
+- **One home for the factor**: `internal/analysis/gameunits` (Go) and `lib/formatters/distance.ts` (web). The literal
+  `3.048` is forbidden elsewhere (guards `archlint/gameunits_factor_test.go` and `distance.guard.test.ts`), and a
+  parity test keeps the two values equal.
+- **Persisted case**: `match_life_placement.beyond_ms` (share of a life spent beyond the radar) is computed at sync by the film decoder, which compares game-unit distances with the range it is given: the collector therefore passes the range already converted (`killcollector.entreeDuPlacement`), and `radar_m` stays in real meters.
+
+### 3.8 Page width templates and container grids
+
+The same rules apply to the website and the desktop app.
+
+- **Three templates per route**, declared by the static route data `gabarit` (read by `gabaritDeLaRoute`,
+  `components/shell/piedDePage.ts`): `lecture` (text and forms, content at most 1,040 px), `tableau` (default,
+  dashboards, at most 1,920 px) and `pleine` (canvas pages: Replay, Tactics; no cap). A new route needs nothing
+  unless it is a text page or a canvas page.
+- **Two query containers** (`styles/globals.css`): `main` is the `coquille` container, where the side margin and the
+  cap are computed; the content box is the `page` container. The shell adds `max(0px, clamp(24px, 3.5cqi, 80px) - 40px)`
+  on each side, on top of the page's own padding: nothing below about 1,150 px of shell, at most 40 px.
+- **Page grids read the `page` container, not the window.** Use the named thresholds `@grille-sm/page:` (600 px),
+  `@grille-md/page:` (720), `@grille-lg/page:` (960) and `@grille-xl/page:` (1,080). A window prefix (`lg:grid-cols-…`)
+  in `features/` is frozen by `features/grillesSurConteneur.guard.test.ts`; only grids inside a card, a dialog or a
+  tooltip keep one, with their reason in the guard's list. A block that changes width without the page (the halves of
+  the session comparison) uses an `auto-fit` track or its own container.
+- **No information depends on the width.** A table keeps all its columns and scrolls sideways; no `hidden lg:…` on a
+  value; a narrow or comparison view shows the same values, labels and legends as the full page, only arranged
+  differently.
+- **Background images are never enlarged**: `components/ui/ImageDeFondCadree.tsx` shows the image at its original
+  size, centred, with a blurred copy filling the sides (up to 115 % only to fill a frame taller than the image).
+  `components/ui/imageDeFond.guard.test.ts` forbids `bg-cover` and `url(` backgrounds elsewhere.
 
 ---
 
@@ -506,6 +562,7 @@ A: The admin dashboard (2026-07 overhaul) has its own canonical primitives under
 | `docs/adr/0040-i18n-n-locales.md` | Why one list of languages (`config/locales.toml`) and how to add a language (§ 3.5) |
 | `docs/adr/0004-narrative-engine.md` | Why 8 roles + 6-axis radar |
 | `docs/adr/0048-map-backgrounds-held-by-navigation-mesh.md` | Map backgrounds held by the navigation mesh, wall plan, orientation (§ 3.6) |
+| `docs/adr/0049-relief-map-background-and-floor-cut.md` | Relief background, relief lines, floor cut (§ 3.6) |
 | `.ai/V7/PLAN_META_FOUNDATIONS_GO.md` | Master plan (Phases 0–4) |
 | `.claude/skills/arch-rules/SKILL.md` | Layer rules + multi-title contract |
 | `.claude/skills/canonical-types/SKILL.md` | Type catalog |

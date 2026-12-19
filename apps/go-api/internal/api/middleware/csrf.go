@@ -78,11 +78,7 @@ func CSRF(allowedOrigins []string, exemptPrefixes ...string) func(http.Handler) 
 				return
 			}
 
-			origin := r.Header.Get("Origin")
-			if origin == "" {
-				origin = extractOrigin(r.Header.Get("Referer"))
-			}
-
+			origin := requestOrigin(r)
 			if origin == "" || !isAllowedOrigin(origin, allowed) {
 				slog.WarnContext(r.Context(), "middleware.csrf: origin non autorisée",
 					"origin", origin, "path", r.URL.Path, "method", r.Method, "ip", chimiddleware.GetClientIP(r.Context()))
@@ -92,6 +88,30 @@ func CSRF(allowedOrigins []string, exemptPrefixes ...string) func(http.Handler) 
 
 			next.ServeHTTP(w, r)
 		})
+	}
+}
+
+// requestOrigin rend l'origine déclarée par la requête : l'en-tête Origin, à défaut l'origine du
+// Referer. Vide quand aucun des deux n'est lisible.
+func requestOrigin(r *http.Request) string {
+	if origin := r.Header.Get("Origin"); origin != "" {
+		return origin
+	}
+	return extractOrigin(r.Header.Get("Referer"))
+}
+
+// OriginAllowed rend la règle d'origine de CSRF sous forme de prédicat : vraie quand la requête
+// déclare une origine (Origin, à défaut Referer) listée dans allowedOrigins, fausse sans origine. Un
+// composant monté sous l'API qui refait lui-même le contrôle d'origine d'une requête mutatrice (la scène
+// 3D) l'emploie, pour ne pas porter une seconde règle.
+func OriginAllowed(allowedOrigins []string) func(*http.Request) bool {
+	allowed := make(map[string]struct{}, len(allowedOrigins))
+	for _, o := range allowedOrigins {
+		allowed[strings.TrimRight(o, "/")] = struct{}{}
+	}
+	return func(r *http.Request) bool {
+		origin := requestOrigin(r)
+		return origin != "" && isAllowedOrigin(origin, allowed)
 	}
 }
 

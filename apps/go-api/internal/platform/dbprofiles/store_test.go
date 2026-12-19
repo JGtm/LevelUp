@@ -210,3 +210,45 @@ func TestEntry_MarshalOmitsEmpty(t *testing.T) {
 		t.Fatalf("champs vides devraient être omis: %s", s)
 	}
 }
+
+// SetHistoryLimit range la limite d'historique du couple visé, sans toucher au reste de l'entrée (xuid,
+// pause, champs inconnus), et la relecture la rend telle quelle.
+func TestSetHistoryLimit_RangeSansToucherAuReste(t *testing.T) {
+	dir := t.TempDir()
+	p := writeFile(t, dir, `{"version":"3.0","profiles":{"halo_infinite":{"Joueur A":{"db_path":"d","xuid":"1","sync_enabled":false,"auth_only":true,"initial_max_matches":50}}}}`)
+	st := NewStore(p)
+	if err := st.SetHistoryLimit("halo_infinite", "joueur a", "since", "2026-02-01", 0); err != nil {
+		t.Fatalf("SetHistoryLimit: %v", err)
+	}
+	f, err := st.Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	e, _ := f.Get("halo_infinite", "Joueur A")
+	if e.HistoryLimit != "since" || e.HistorySince != "2026-02-01" || e.HistoryLastMatches != 0 {
+		t.Errorf("limite = %q/%q/%d, want since/2026-02-01/0", e.HistoryLimit, e.HistorySince, e.HistoryLastMatches)
+	}
+	if e.XUID != "1" || e.InitialMaxMatches != 50 || e.IsActive() {
+		t.Errorf("le reste de l'entrée a bougé : %+v", e)
+	}
+	raw, _ := os.ReadFile(p)
+	if !strings.Contains(string(raw), `"auth_only"`) {
+		t.Errorf("le champ inconnu auth_only a disparu : %s", raw)
+	}
+
+	// Revenir à « tout » efface la date et le nombre du fichier.
+	if err := st.SetHistoryLimit("halo_infinite", "Joueur A", "all", "", 0); err != nil {
+		t.Fatalf("SetHistoryLimit all: %v", err)
+	}
+	raw, _ = os.ReadFile(p)
+	if strings.Contains(string(raw), "history_since") || strings.Contains(string(raw), "history_last_matches") {
+		t.Errorf("une limite « tout » laisse des champs de date ou de nombre : %s", raw)
+	}
+}
+
+func TestSetHistoryLimit_EntreeAbsente(t *testing.T) {
+	p := writeFile(t, t.TempDir(), `{"version":"3.0","profiles":{"halo_infinite":{"A":{"db_path":"d"}}}}`)
+	if err := NewStore(p).SetHistoryLimit("halo_5", "A", "last", "", 10); !errors.Is(err, ErrEntryNotFound) {
+		t.Errorf("err = %v, want ErrEntryNotFound", err)
+	}
+}

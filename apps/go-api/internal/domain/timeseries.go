@@ -21,6 +21,13 @@ import "time"
 // TimeseriesQueryRequest est le corps de POST /pages/timeseries.
 type TimeseriesQueryRequest struct {
 	Filters FilterContextInput `json:"filters"`
+	// PrecisionWeapon : clé de l'arme dont la série de précision est servie (champ weapon_id de
+	// PrecisionSeries.Weapons). Vide ou inconnue = « Toutes armes ».
+	PrecisionWeapon string `json:"precision_weapon,omitempty"`
+	// PrecisionRole : clé du rôle (champ roles de PrecisionSeries) dont la série de précision est servie :
+	// somme par match des armes de ce rôle. Un rôle inconnu ou sans tir donne une série vide ; vide =
+	// « Toutes armes ». Avec PrecisionWeapon, l'arme prime et le rôle est ignoré.
+	PrecisionRole string `json:"precision_role,omitempty"`
 }
 
 // ---------------------------------------------------------------------------
@@ -109,6 +116,29 @@ type LeadSharePeriodPoint struct {
 	LeadShare       *float64 `json:"lead_share,omitempty"`
 	MeasuredMatches int      `json:"measured_matches"`
 	Matches         int      `json:"matches"`
+}
+
+// ObjectiveKillsSeries est la série des éliminations liées à l'objectif par période : la granularité
+// choisie selon la durée du périmètre (celle de OutcomesOverTime) et un point par période.
+type ObjectiveKillsSeries struct {
+	Granularity string                      `json:"granularity" enum:"day,week,month" doc:"Largeur d'une période : jour, semaine ISO ou mois."`
+	Points      []ObjectiveKillsPeriodPoint `json:"points" doc:"Une période par élément, du plus ancien au plus récent."`
+}
+
+// ObjectiveKillsPeriodPoint est, pour une période (jour, semaine ou mois : la même granularité que
+// OutcomesOverTime), les éliminations liées à l'objectif du joueur suivi, tous modes réunis, ramenées au
+// nombre de matchs à objectif de la période.
+type ObjectiveKillsPeriodPoint struct {
+	StartDate string `json:"start_date" doc:"Premier jour de la période (AAAA-MM-JJ)."`
+	// Matches : tous les matchs du périmètre dans la période, à objectif ou non.
+	Matches int `json:"matches"`
+	// MeasuredMatches : les matchs de la période dont les éliminations d'objectif sont mesurées.
+	MeasuredMatches int `json:"measured_matches"`
+	// Kills : somme des cinq éliminations liées à l'objectif sur ces matchs (aides sur le VIP exclues).
+	Kills int `json:"kills"`
+	// PerMatch : Kills / MeasuredMatches, arrondi à deux décimales ; absent quand aucun match n'est mesuré
+	// (la courbe s'interrompt, elle ne tombe pas à zéro).
+	PerMatch *float64 `json:"per_match,omitempty"`
 }
 
 // SoloSessionPerfBlock contient les points + leur granularité (session, week,
@@ -237,11 +267,6 @@ type TimeseriesMatchRow struct {
 	// ne dessine alors aucun marqueur sur la bande de résultats (titre sans
 	// timeline de score, ex. Halo 5 → dégradation silencieuse et correcte).
 	DominanceFlag int `json:"dominance_flag,omitempty"`
-	// LeadShare : la MAINMISE du match — part de la durée jouée passée EN TÊTE du score par l'équipe du
-	// joueur, FRACTION 0..1 (ADR 0006). ABSENT = non mesuré, jamais zéro. LeadChanges : retournements,
-	// absent avec LeadShare.
-	LeadShare   *float64 `json:"lead_share,omitempty"`
-	LeadChanges *int     `json:"lead_changes,omitempty"`
 	// Métriques alimentant les charts Forme (timeseries.16) — sync depuis
 	// match_participants (max_killing_spree, headshot_kills, perfect_kills).
 	MaxKillingSpree *int `json:"max_killing_spree,omitempty"`
@@ -300,10 +325,18 @@ type TimeseriesPageResponse struct {
 	// KPI agrégé de scope (pas de champs par-match sur TimeseriesMatchRow) — cf.
 	// PLAN_V72_OBJECTIVE_STATS.md, Journal P4.
 	ObjectiveStats *ObjectiveAggregate `json:"objective_stats,omitempty"`
+	// ObjectiveKillsOverTime : éliminations liées à l'objectif par match à objectif, par période (même
+	// granularité que OutcomesOverTime). Même condition que ObjectiveStats ; absent quand aucun match du
+	// périmètre n'a d'élimination d'objectif mesurée.
+	ObjectiveKillsOverTime *ObjectiveKillsSeries `json:"objective_kills_over_time,omitempty"`
 	// OutcomesOverTime : V/D/N/X agrégés par période (chart .05).
 	// La granularité (jour/semaine/mois) est choisie automatiquement selon
 	// la durée du scope : <=14j → jour, <=120j → semaine, sinon mois.
 	OutcomesOverTime []OutcomesPeriodPoint `json:"outcomes_over_time"`
+	// RolesOverTime : temps passé MVP, LVP et classé par période, aux périodes de OutcomesOverTime,
+	// sur les matchs MESURÉS (rôles MVP et LVP dans le temps). Absent quand aucun ne l'est ou que le
+	// titre ne les mesure pas.
+	RolesOverTime *RolesOverTime `json:"roles_over_time,omitempty"`
 	// MapBreakdown : stats par carte — session courante (filtrée) avec leurs
 	// pendants historiques (tous matchs solo). Alimente teammates.02 (bullet
 	// winrate) et teammates.13 (grouped-bar perf) sur la page Stats. Vide si
@@ -340,11 +373,11 @@ type TimeseriesPageResponse struct {
 	// melee/grenade/spartan + total, classes gun depuis le registre). Nil si aucun
 	// frag. Title-agnostic (spartan_ability capability-gated native_kill_mechanics).
 	FragDistribution *FragDistribution `json:"frag_distribution,omitempty"`
-	// WeaponAccuracy : précision par arme (tirs au but / tirs tirés, 0..1) sur le
-	// scope filtré — donnée native Halo 5, omise sur les titres sans la donnée
-	// (Infinite → nil → le front retombe sur « Outils de destruction »). MÊME builder
-	// partagé que Synthesis/Sessions (buildWeaponAccuracy). Nil si aucune arme valide.
-	WeaponAccuracy []SynthesisWeaponAccuracyEntry `json:"weapon_accuracy,omitempty"`
+	// PrecisionSeries : précision par match sur le périmètre filtré (une ligne de points par arme tirée,
+	// « Toutes armes » comprise). Les points portent la ligne de l'arme choisie par
+	// TimeseriesQueryRequest.PrecisionWeapon ; la liste des armes porte tous les choix. Nil pour un titre
+	// sans précision par arme.
+	PrecisionSeries *PrecisionSeries `json:"precision_series,omitempty"`
 	// WeaponRange : portée et dénivelé des engagements (mes frags ET mes morts, par arme),
 	// sur le MÊME scope filtré que le reste de la page. Section déplacée de la Synthèse vers
 	// l'onglet Résumé le 2026-09-13 ; même producteur, même contrat de dégradation :

@@ -2,6 +2,8 @@ package archlint
 
 // repoRootLecteursAllowlist : compte figé des sélections `.RepoRoot` par fichier, daté 2026-11-01
 // (lot L11c : 149 lectures dans 91 fichiers). Ne fait que descendre — voir repo_root_readers_test.go.
+// 2026-12-06 : les 12 lectures de server_apiv1.go sont réparties entre ses fichiers de montage par domaine
+// (découpe, déplacement pur) ; somme inchangée.
 var repoRootLecteursAllowlist = map[string]int{
 	"cmd/levelup/cmd_backfill.go":                           1,
 	"cmd/levelup/cmd_backfill_csr.go":                       2,
@@ -15,13 +17,13 @@ var repoRootLecteursAllowlist = map[string]int{
 	"cmd/levelup/cmd_backfill_titled.go":                    2,
 	"cmd/levelup/cmd_backfill_vehicle_takes.go":             1,
 	"cmd/levelup/cmd_compact_passes.go":                     1,
-	"cmd/levelup/cmd_data.go":                               3,
 	"cmd/levelup/cmd_engagement_coefs.go":                   1,
 	"cmd/levelup/cmd_identity.go":                           2,
 	"cmd/levelup/cmd_migrate.go":                            3,
 	"cmd/levelup/cmd_ops.go":                                4,
 	"cmd/levelup/cmd_repair_highlight_phantoms.go":          1,
 	"cmd/levelup/cmd_replay_parc_vies.go":                   1,
+	"cmd/levelup/cmd_seed_demo.go":                          3,
 	"cmd/levelup/cmd_sync_achievements.go":                  2,
 	"cmd/levelup/cmd_tactical_rasters.go":                   1,
 	"cmd/levelup/cmd_title.go":                              2,
@@ -43,7 +45,12 @@ var repoRootLecteursAllowlist = map[string]int{
 	"cmd/server/sync_v2_wiring.go":                          1,
 	"internal/api/handlers/settings.go":                     2,
 	"internal/api/server.go":                                1,
-	"internal/api/server_apiv1.go":                          12,
+	"internal/api/server_apiv1.go":                          2,
+	"internal/api/server_apiv1_admin.go":                    1,
+	"internal/api/server_apiv1_core.go":                     1,
+	"internal/api/server_apiv1_deps.go":                     4,
+	"internal/api/server_apiv1_deps_assets.go":              1,
+	"internal/api/server_apiv1_players.go":                  2,
 	"internal/api/server_player_directory.go":               1,
 	"internal/api/wire/registry_build_queue.go":             1,
 	"internal/api/wire/registry_build_queue_derivations.go": 1,
@@ -78,6 +85,7 @@ var repoRootLecteursAllowlist = map[string]int{
 	"internal/sync/replayartifacts/mvar_rattrapage.go":      1,
 	"internal/sync/replayartifacts/padtiers_preparation.go": 2,
 	"internal/sync/replayartifacts/porte.go":                1,
+	"internal/sync/replayartifacts/usage_frags.go":          1, // 2026-12-13 : dossier des mappings pour la portée du radar (usage_rayon.go)
 	"internal/sync/replayartifacts/raster.go":               1,
 	"internal/sync/replayartifacts/vehicletakes.go":         1,
 	"internal/sync/replayartifacts/zones_rattrapage.go":     2,

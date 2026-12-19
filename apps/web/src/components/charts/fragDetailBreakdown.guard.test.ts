@@ -10,7 +10,8 @@
  * dans AUCUNE feature/aucun composant — sinon la logique re-diverge (double-comptage mêlée).
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // Signature du set GUN_CLASSES (les 3 classes-armes), tolérante aux espaces.

@@ -19,8 +19,8 @@ import { drawZoneStates, staticObjectivesOf, zoneElementsOf } from './zoneStates
 
 const MO: ReplayMapObjectives = {
   zones: [
-    { role: 'hill', team: OBJECTIVE_TEAM_NEUTRAL, x: 3, y: 3, z: 9, family: 'cylinder', radius: 2, fwdX: 1, fwdY: 0 },
-    { role: 'hill', team: OBJECTIVE_TEAM_NEUTRAL, x: 7, y: 7, z: 1, family: 'cylinder', radius: 2, fwdX: 1, fwdY: 0 },
+    { role: 'hill', team: OBJECTIVE_TEAM_NEUTRAL, x: 3, y: 3, z: 9, family: 'cylinder', radius: 2, fwdX: 1, fwdY: 0, upZ: 0, downZ: 0, typeId: 0 },
+    { role: 'hill', team: OBJECTIVE_TEAM_NEUTRAL, x: 7, y: 7, z: 1, family: 'cylinder', radius: 2, fwdX: 1, fwdY: 0, upZ: 0, downZ: 0, typeId: 0 },
   ],
   markers: [{ role: 'flag_spawn', team: 0, x: 1, y: 9, z: 1 }],
 }

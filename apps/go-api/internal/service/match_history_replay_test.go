@@ -25,8 +25,8 @@ type stubReplayService struct {
 	calls    int
 }
 
-func (s *stubReplayService) GetReplay(context.Context, string) (replaydoc.ReplayDocument, error) {
-	return replaydoc.ReplayDocument{}, port.ErrReplayNotAvailable
+func (s *stubReplayService) GetReplay(context.Context, string) (port.ServedReplay, error) {
+	return port.ServedReplay{}, port.ErrReplayNotAvailable
 }
 
 func (s *stubReplayService) IsAvailable(context.Context, string) bool { return false }
@@ -65,6 +65,38 @@ func (s *stubReplayService) MapBackgroundPlanImage(context.Context, string) ([]b
 
 func (s *stubReplayService) MapBackgroundPlanImageForMap(context.Context, string) ([]byte, string, error) {
 	return nil, "", port.ErrMapBackgroundNotAvailable
+}
+
+func (s *stubReplayService) MapBackgroundReliefImage(context.Context, string) ([]byte, string, error) {
+	return nil, "", port.ErrMapBackgroundNotAvailable
+}
+
+func (s *stubReplayService) MapBackgroundReliefImageForMap(context.Context, string) ([]byte, string, error) {
+	return nil, "", port.ErrMapBackgroundNotAvailable
+}
+
+func (s *stubReplayService) MapBackgroundReliefData(context.Context, string) ([]byte, error) {
+	return nil, port.ErrMapBackgroundNotAvailable
+}
+
+func (s *stubReplayService) MapBackgroundReliefDataForMap(context.Context, string) ([]byte, error) {
+	return nil, port.ErrMapBackgroundNotAvailable
+}
+
+func (s *stubReplayService) MapBackgroundVue3DImage(context.Context, string) ([]byte, string, error) {
+	return nil, "", port.ErrMapBackgroundNotAvailable
+}
+
+func (s *stubReplayService) MapBackgroundVue3DImageForMap(context.Context, string) ([]byte, string, error) {
+	return nil, "", port.ErrMapBackgroundNotAvailable
+}
+
+func (s *stubReplayService) StoreMapBackgroundVue3D(context.Context, string, port.MapVue3DUpload) error {
+	return port.ErrMapBackgroundNotAvailable
+}
+
+func (s *stubReplayService) SpawnForecast(context.Context, string) (replaydoc.SpawnForecast, error) {
+	return replaydoc.SpawnForecast{}, port.ErrReplayNotAvailable
 }
 
 func (s *stubReplayService) MapCallouts(context.Context, string) (*replaydoc.MapCalloutsEntry, error) {

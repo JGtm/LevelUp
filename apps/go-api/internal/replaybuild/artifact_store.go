@@ -31,11 +31,14 @@
 package replaybuild
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
+	"os"
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/title"
@@ -81,9 +84,8 @@ func StoreArtifactAt(ctx context.Context, outPath, titleSlug, matchID string, bl
 	if err != nil {
 		return StoredArtifact{}, fmt.Errorf("écriture artefact %s: %w", outPath, err)
 	}
-	canonique, _ := title.ReplayArtifactCandidates(outPath)
 	return StoredArtifact{
-		Path: canonique, MatchID: matchID, Bytes: surDisque.Bytes,
+		Path: outPath, MatchID: matchID, Bytes: surDisque.Bytes,
 		Tracks: surDisque.Tracks, SchemaVersion: surDisque.SchemaVersion,
 	}, nil
 }
@@ -142,9 +144,9 @@ var errRetrograderait = errors.New("l artefact retrograderait celui en place")
 
 // refusParLePuits dit, SANS RIEN ECRIRE, pourquoi le puits refuserait de ranger `blob` — ou nil
 // s il le rangerait. C est la MEME decision que [StoreArtifact] puis [writeArtifactBytes] : les
-// refus de [validateArtifact], puis la garde anti-regression ([wouldDowngrade]). Son seul appelant
-// est `rangerLesFaits` (lot J3.4) : des faits ne s ecrivent que pour un artefact que le puits
-// rangerait.
+// refus de [validateArtifact], puis la garde anti-regression ([wouldDowngrade]). Ses appelants sont
+// `rangerLesFaits` et `rangerLesCauses` : des faits, ou les causes des frags, ne s ecrivent que pour un
+// artefact que le puits rangerait.
 func refusParLePuits(outPath, titleSlug, matchID string, blob []byte) error {
 	if err := validateArtifact(titleSlug, matchID, blob); err != nil {
 		return err
@@ -245,15 +247,42 @@ func writeArtifactBytes(ctx context.Context, outPath, titleSlug, matchID string,
 	if err != nil {
 		return Digest{}, err
 	}
-	replayartifact.RemoveLegacy(ctx, ecritPath)
 	ecrit, _ := digestFromBytes(blob)
 	ecrit.Bytes = len(stocke) // taille stockee, cf. internal/replayartifact/gate.go
 	// L'en-tete voisin, APRES l'artefact : un fichier .meta plus recent que l'artefact fait foi (cf. artifact_meta.go),
 	// un .meta absent ou plus ancien (arret entre les deux ecritures) fait relire l'artefact.
 	ecrireEntete(ctx, ecritPath, ecrit, AppVersion())
+	retirerBrutAncien(ctx, ecritPath, blob)
 	publishArtifactStored(ctx, ArtifactStored{
 		TitleSlug: titleSlug, MatchID: matchID, Path: ecritPath,
 		Bytes: ecrit.Bytes, Tracks: ecrit.Tracks, SchemaVersion: ecrit.SchemaVersion,
 	})
 	return ecrit, nil
+}
+
+// retirerBrutAncien supprime le fichier brut `{short8}.json` d'une version ancienne, voisin de l'artefact
+// `ecritPath` qui vient d'être écrit, et lui seul. Il ne le retire qu'après avoir RELU l'artefact écrit par la
+// porte et constaté qu'il rend les octets de `blob` : tant que le nouvel artefact n'est pas relu, le brut reste.
+// Son absence est le cas nominal (silence). Un retrait fait se dit (INFO) ; une relecture ou un retrait en échec se
+// dit aussi (WARN) sans faire échouer l'écriture, qui a réussi : le brut n'est de toute façon jamais lu.
+func retirerBrutAncien(ctx context.Context, ecritPath string, blob []byte) {
+	brut := title.ReplayArtifactLegacyOf(ecritPath)
+	if brut == "" {
+		return
+	}
+	if _, err := os.Lstat(brut); errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	relu, err := replayartifact.ReadBytes(ecritPath)
+	if err != nil || !bytes.Equal(relu, blob) {
+		slog.WarnContext(ctx, "replaybuild: fichier brut d'une version ancienne non retiré — l'artefact écrit ne se relit pas à l'identique",
+			"path", brut, "artefact", ecritPath, "err", err)
+		return
+	}
+	switch err := os.Remove(brut); {
+	case err == nil:
+		slog.InfoContext(ctx, "replaybuild: fichier brut d'une version ancienne retiré", "path", brut)
+	case !errors.Is(err, fs.ErrNotExist):
+		slog.WarnContext(ctx, "replaybuild: fichier brut d'une version ancienne non retiré", "path", brut, "err", err)
+	}
 }

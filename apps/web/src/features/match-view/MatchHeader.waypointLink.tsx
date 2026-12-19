@@ -13,15 +13,21 @@ import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
 import { matchViewManifest } from '@/lib/i18n/generated/match_view'
 import type { MatchViewLocale } from './i18n'
+import { onImageIconButtonClass } from './MatchHeader.onImage'
 
 interface WaypointLinkProps {
   matchId: string
   playerSlug: string
   locale: MatchViewLocale
+  /** Posé sur le bandeau d'en-tête, toujours sombre : logo blanc, bouton du bandeau (`size` : 36 ou 32 px). */
+  onImage?: { size: 'md' | 'sm' }
 }
 
+const WAYPOINT_LINK_CLASS =
+  'inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-transparent transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
 /** Rien quand le titre courant ne déclare pas de page de match sur Waypoint. */
-export function WaypointLink({ matchId, playerSlug, locale }: WaypointLinkProps) {
+export function WaypointLink({ matchId, playerSlug, locale, onImage }: WaypointLinkProps) {
   const titleSlug = useTitleSlug()
   const available = useCapability('waypoint_match_url')
   // Logo raster à deux variantes : c'est le thème LOCAL déjà tranché par le store qui
@@ -36,12 +42,12 @@ export function WaypointLink({ matchId, playerSlug, locale }: WaypointLinkProps)
       rel="noopener noreferrer"
       title={label}
       aria-label={label}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-transparent transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={onImage ? onImageIconButtonClass(onImage.size) : WAYPOINT_LINK_CLASS}
     >
       {/* Logotype 360x160 (ratio 2.25) : `object-contain` + taille intrinsèque, sinon
           le `fill` par défaut l'écrase dans un carré (déformation constatée I19). */}
       <img
-        src={waypointLogoSrc(theme)}
+        src={waypointLogoSrc(onImage ? 'dark' : theme)}
         alt=""
         aria-hidden
         width={24}

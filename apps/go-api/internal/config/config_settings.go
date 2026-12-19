@@ -50,7 +50,7 @@ func loadBackupConfig(dataRoot, settingsPath string) BackupConfig {
 // — « surface multi-titre validée pour >= 2 titres » — était atteint et le flag
 // valait true dans tous les environnements (prod via app_settings.json, démo via
 // le compose, CI via les deux jobs go test). Les routes /titles/{slug}/* sont
-// désormais montées inconditionnellement (server_apiv1.go) et leurs libellés sont
+// désormais montées inconditionnellement (assembleur du montage /api/v1, server_apiv1*.go) et leurs libellés sont
 // la source unique du front. Ne pas réintroduire de flag ici : ce serait rendre
 // éteignable un affichage qui n'a plus de repli.
 

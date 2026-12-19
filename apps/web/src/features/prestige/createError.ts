@@ -16,6 +16,8 @@ export function createErrorMessage(
       return t.cooldownErrorMessage
     case 'challenge_too_easy':
       return t.tooEasyErrorMessage
+    case 'arc_not_open':
+      return t.arcNotOpenErrorMessage
     case 'invalid_input':
       return t.invalidInputErrorMessage
     default:

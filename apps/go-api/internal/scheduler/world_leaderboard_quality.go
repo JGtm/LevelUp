@@ -1,4 +1,4 @@
-// Package scheduler — world_leaderboard_quality.go : garde-fou de QUALITÉ du cron
+// world_leaderboard_quality.go : garde-fou de QUALITÉ du cron
 // classement mondial (world_leaderboard_cron.go). Décide, playlist par playlist, si
 // un lot fraîchement scrapé a le droit de remplacer le lot actuellement servi.
 //
@@ -23,6 +23,7 @@
 // d'être rafraîchie et le classement servi vieillit en silence. Les refus consécutifs
 // sont donc comptés par playlist (refusalStreaks) et le log passe en ERROR au-delà de
 // maxSilentBatchRefusals — même logique que l'escalade de la découverte de saison.
+
 package scheduler
 
 import (

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"time"
 
+	"levelup/go-api/internal/api/wire"
 	"levelup/go-api/internal/assetnames"
 	"levelup/go-api/internal/cronstore"
 	"levelup/go-api/internal/domain"
@@ -17,8 +18,10 @@ import (
 	"levelup/go-api/internal/games/halo_infinite/haloadapter"
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/observability/logging"
+	"levelup/go-api/internal/platform/auth/pool"
 	"levelup/go-api/internal/platform/duckdb/worldrepo"
 	"levelup/go-api/internal/scheduler"
+	syncpkg "levelup/go-api/internal/sync"
 )
 
 // launchMonitoring ouvre le store monitoring puis lance les boucles de détection, de surveillance
@@ -71,8 +74,24 @@ func launchMonitoring(st *bootState) {
 	// Révisions de mesure changées depuis le dernier démarrage : une passe, joueur par joueur, de deux
 	// étapes indépendantes (rejeu des KPI après un changement de formule ; recalage du départ des
 	// campagnes de l'axe Objectif après un changement de sa mesure), sans effet quand la révision
-	// rangée d'une étape est celle du binaire.
-	boot.launch(scoringRevisionTask(schedulerCtx, reg.NewScoringRevision()))
+	// rangée d'une étape est celle du binaire. Un joueur dont un cycle de synchronisation est en vol garde
+	// ses notes pour le post-sync de ce cycle, que ce cycle vienne du watcher, du HTTP ou de l'auto-sync.
+	boot.launch(scoringRevisionTask(schedulerCtx, reg.NewScoringRevision(st.syncCycleSources())))
+	// Précision par arme et têtes : une passe au démarrage sur les artefacts de rejeu quand la révision rangée diffère
+	// de celle du binaire, lancée après la révision des notes (qui ne l'attend pas, qu'elle ne retient pas).
+	boot.launch(weaponPrecisionTask(schedulerCtx, reg.RunWeaponPrecision))
+	// Temps forts des matchs : calcul à chaque rejeu rangé, rattrapage du dossier des rejeux au départ.
+	boot.launch(highlightsTask(schedulerCtx, reg.NewHighlights()))
+}
+
+// syncCycleSources rend les deux suivis des cycles de synchronisation en vol : le gate de l'ordonnanceur
+// d'auto-sync (le coordinateur du watcher, que startWatcher y branche avant ; un NopSyncGate sans watcher) et
+// les cycles de l'auto-sync eux-mêmes, vus même sans watcher. Sans ordonnanceur : aucun suivi (nil, nil).
+func (st *bootState) syncCycleSources() (syncpkg.SyncGate, wire.CycleEnVolSource) {
+	if st.autoScheduler == nil {
+		return nil, nil
+	}
+	return st.autoScheduler.Gate(), st.autoScheduler
 }
 
 // launchCatalogCrons lance le cron catalogue hebdomadaire et le balayage des noms d'assets.
@@ -100,7 +119,7 @@ func launchCatalogCrons(st *bootState) {
 			slog.InfoContext(cctx, "catalog_refresh_cron: playlists expansées", "module", logging.ModuleCatalog, "children_enqueued", n)
 		}
 		// NB : le balayage des NOMS d'assets (asset_translations) vit dans
-		// asset_name_sweep_cron (découplé, gaté LEVELUP_SYNC_RESOLVE_ASSETS).
+		// asset_name_sweep_cron (découplé du drain catalogue).
 		return reg.RunCatalogUGCDrain(cctx, ts)
 	}, "", 0).
 		// Gate RÉEL (remplace le proxy CapForge) : ne draine QUE les titres dont le
@@ -109,25 +128,37 @@ func launchCatalogCrons(st *bootState) {
 		// pas d'experience_rules.toml → skip propre. Comportement prod identique au
 		// proxy, signal précis.
 		WithCatalogAdapterCheck(reg.HasCatalogAdapter)
-	if boot.launch(loopTask(taskCatalogCron, true, schedulerCtx, catalogCron.Run)) {
+	if boot.launch(loopTask(taskCatalogCron, true, schedulerCtx, afterAccountsResolved(autoSyncPool, catalogCron.Run))) {
 		slog.InfoContext(ctx, "catalog_refresh_cron: scheduled", "module", logging.ModuleCatalog, "interval", scheduler.DefaultCatalogRefreshInterval)
 	}
 
 	// Balayage de noms d'assets (filet de rattrapage de la traîne), distinct du cron
-	// catalogue : ART-safe (asset_translations via ops.UpsertAssetTranslation), gaté par
-	// LEVELUP_SYNC_RESOLVE_ASSETS (ON par défaut, kill-switch). 1er passage ~60s après le
-	// boot (le temps que le pool de tokens se réchauffe), puis hebdomadaire. La résolution
-	// PRIMAIRE des noms reste in-sync ; ce cron ne rattrape que les assets jamais rejoués.
-	if haloadapter.AssetNameResolutionEnabled() {
-		sweepCron := scheduler.NewAssetNameSweepCron(func(cctx context.Context, ts string) (assetnames.Result, error) {
-			return reg.ResolveUnresolvedAssetNames(cctx, ts, autoSyncPool)
-		}, "", 0).
-			// Même gate RÉEL que le drain catalogue : le sweep de noms passe par le
-			// même fetcher /hi/ hardcodé, donc même critère (catalog adapter résolvable).
-			WithCatalogAdapterCheck(reg.HasCatalogAdapter)
-		if boot.launch(loopTask(taskAssetNameSweep, true, schedulerCtx, sweepCron.Run)) {
-			slog.InfoContext(ctx, "asset_name_sweep_cron: scheduled", "module", logging.ModuleSync, "interval", scheduler.DefaultAssetNameSweepInterval)
+	// catalogue : ART-safe (asset_translations via ops.UpsertAssetTranslation). 1er
+	// passage ~60s après le boot (le temps que le pool de tokens se réchauffe), puis
+	// hebdomadaire. La résolution PRIMAIRE des noms reste in-sync ; ce cron ne rattrape
+	// que les assets jamais rejoués.
+	sweepCron := scheduler.NewAssetNameSweepCron(func(cctx context.Context, ts string) (assetnames.Result, error) {
+		return reg.ResolveUnresolvedAssetNames(cctx, ts, autoSyncPool)
+	}, "", 0).
+		// Même gate RÉEL que le drain catalogue : le sweep de noms passe par le
+		// même fetcher /hi/ hardcodé, donc même critère (catalog adapter résolvable).
+		WithCatalogAdapterCheck(reg.HasCatalogAdapter)
+	if boot.launch(loopTask(taskAssetNameSweep, true, schedulerCtx, afterAccountsResolved(autoSyncPool, sweepCron.Run))) {
+		slog.InfoContext(ctx, "asset_name_sweep_cron: scheduled", "module", logging.ModuleSync, "interval", scheduler.DefaultAssetNameSweepInterval)
+	}
+}
+
+// afterAccountsResolved retarde une boucle de fond jusqu'à la fin de la résolution des comptes du pool :
+// celles dont la première passe a lieu au démarrage et qui ne se rejouent que bien plus tard (catalogue :
+// une semaine) ne doivent pas trouver un pool encore vide et perdre leur passe. Pool sans résolution de
+// fond (ou absent) : la boucle part tout de suite. Arrêt demandé pendant l'attente : la boucle ne part pas.
+func afterAccountsResolved(p pool.Pool, run func(context.Context)) func(context.Context) {
+	return func(ctx context.Context) {
+		// Le contexte est relu APRÈS l'attente : à l'arrêt, les deux canaux de WaitResolved peuvent être prêts.
+		if !pool.WaitResolved(ctx, p) || ctx.Err() != nil {
+			return
 		}
+		run(ctx)
 	}
 }
 
@@ -179,7 +210,7 @@ func launchSpartanCron(st *bootState) {
 			_, err = livesync.PersistAppearance(rctx, src, playerDBPath, cacheRoot, p.Gamertag, p.XUID)
 			return err
 		})
-		if boot.launch(loopTask(taskSpartanCron, true, schedulerCtx, spartanCron.Run)) {
+		if boot.launch(loopTask(taskSpartanCron, true, schedulerCtx, afterAccountsResolved(autoSyncPool, spartanCron.Run))) {
 			slog.InfoContext(ctx, "spartan_cron: scheduled",
 				"interval", scheduler.DefaultSpartanCustomizationInterval)
 		}

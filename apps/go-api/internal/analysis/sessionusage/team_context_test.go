@@ -53,3 +53,17 @@ func TestBuildMatchInputs_OrdreMesureEtContexte(t *testing.T) {
 		t.Errorf("m1 = %+v, attendu 2 lignes joueur et les camps du match", got[1])
 	}
 }
+
+// Un fantôme du lobby (inscrit, jamais joué) ne compte pas dans l'effectif du camp : la part équitable d'un joueur est
+// 1 sur les joueurs qui ont joué. Il garde son camp (TeamOf) : l'attribution d'une ligne d'usage n'en dépend pas.
+func TestBuildTeamContext_UnFantomeNeCompteQuePourSonCamp(t *testing.T) {
+	ps := participantsDeContexte()
+	ps = append(ps, ParticipantRow{MatchID: "m1", XUID: "G", TeamID: intp(0), PresentAtCompletion: true, Ghost: true})
+	tc := BuildTeamContext("P", ps)
+	if tc.TeamSize["m1"] != 2 {
+		t.Errorf("effectif de camp m1 = %d ; attendu 2 (le fantôme G ne compte pas)", tc.TeamSize["m1"])
+	}
+	if tc.TeamOf["m1"]["G"] != 0 {
+		t.Errorf("le fantôme garde son camp : %v", tc.TeamOf["m1"])
+	}
+}

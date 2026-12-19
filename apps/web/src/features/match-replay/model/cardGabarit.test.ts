@@ -1,57 +1,54 @@
 /**
- * Tests — cardGabarit : le gabarit NORMAL porte les cotes d'aujourd'hui, valeur pour valeur.
+ * Tests — cardGabarit : les cotes de la fiche en trois formes, valeur pour valeur.
  *
- * Ce test est le pendant chiffré de la fixation DOM 4v4 : si une cote du gabarit normal
- * change, la fixture casse — mais ce test dit LAQUELLE, sans lire 42 Ko de HTML.
+ * Si une cote change, la fixation DOM de la fiche casse — ce test dit LAQUELLE, sans lire le HTML.
  */
 import { describe, expect, it } from 'vitest'
 
-import { GABARIT_COMPACT, GABARIT_NORMAL } from './cardGabarit'
+import {
+  COTES_KIT,
+  COTES_RANGEE,
+  COTES_RANGEE_GRANDE_EQUIPE,
+  GABARIT_FICHE,
+  LARGEUR_KIT_PX,
+} from './cardGabarit'
 
 describe('cardGabarit', () => {
-  it('GABARIT_NORMAL = les constantes de la fiche au 2026-09-06 (40 / 32 / 56 / 30 / 15 / 14 / 16 / 46 / 3)', () => {
-    expect(GABARIT_NORMAL).toEqual({
-      weaponCells: 2,
-      weaponCellW: 40,
-      showAmmo: true,
-      ammoCellW: 32,
-      showGrenadeStock: true,
-      grenadesBoxW: 56,
-      showInventoryMarks: true,
-      showScore: true,
-      scoreCellW: 30,
-      countCellW: 15,
-      gaugeShieldPx: 5,
-      gaugeHealthPx: 3,
-      bodyPx: 35,
-      iconGrenadePx: 14,
-      iconAbilityPx: 16,
-      watermarkPx: 46,
-      boltCount: 3,
-      namePx: 11.5,
-      seatGrid: false,
-    })
+  it('les trois formes ont la largeur minimale et la hauteur de la maquette : 274 × 47, 128 × 65, 84 × 39', () => {
+    expect([GABARIT_FICHE.ligne.minW, GABARIT_FICHE.ligne.heightPx]).toEqual([274, 47])
+    expect([GABARIT_FICHE.tuile.minW, GABARIT_FICHE.tuile.heightPx]).toEqual([128, 65])
+    expect([GABARIT_FICHE.mini.minW, GABARIT_FICHE.mini.heightPx]).toEqual([84, 39])
   })
 
-  it('GABARIT_COMPACT = la tuile A2 : une cellule d’arme de 48, corps de 31, deux éclairs, filigrane 34, grille', () => {
-    expect(GABARIT_COMPACT.weaponCells).toBe(1)
-    expect(GABARIT_COMPACT.weaponCellW).toBe(48)
-    expect(GABARIT_COMPACT.bodyPx).toBe(31)
-    expect(GABARIT_COMPACT.gaugeShieldPx + GABARIT_COMPACT.gaugeHealthPx).toBe(6)
-    expect(GABARIT_COMPACT.countCellW).toBe(10)
-    expect(GABARIT_COMPACT.boltCount).toBe(2)
-    expect(GABARIT_COMPACT.watermarkPx).toBe(34)
-    expect(GABARIT_COMPACT.seatGrid).toBe(true)
-    // Ce qui quitte la tuile : munitions, stock de grenades, score — en infobulle (étape 3).
-    expect(GABARIT_COMPACT.showAmmo).toBe(false)
-    expect(GABARIT_COMPACT.showGrenadeStock).toBe(false)
-    expect(GABARIT_COMPACT.showScore).toBe(false)
-    // Et les marques souples (D5) : en infobulle, jamais en texte sur la tuile.
-    expect(GABARIT_COMPACT.showInventoryMarks).toBe(false)
+  it('les cellules d’équipement tiennent sur 95 px : cinq cellules et quatre écarts de 3', () => {
+    expect(LARGEUR_KIT_PX).toBe(95)
+    expect(COTES_KIT.mainW).toBe(25)
+    expect(COTES_KIT.grenadeW + COTES_KIT.equipementW).toBe(36)
   })
 
-  it('les deux gabarits sont gelés : une cote ne se corrige pas à la volée dans un composant', () => {
-    expect(Object.isFrozen(GABARIT_NORMAL)).toBe(true)
-    expect(Object.isFrozen(GABARIT_COMPACT)).toBe(true)
+  it('la marge à droite des boutons d’action est celle de la marge à gauche de la fiche, sur les trois formes', () => {
+    for (const g of Object.values(GABARIT_FICHE)) {
+      expect(g.actionsMarginPx).toBeGreaterThanOrEqual(6)
+      expect(g.actionsMarginPx).toBe(g.padLeft)
+      expect(g.actionsColW).toBe(g.actionBtnPx + g.actionsMarginPx)
+    }
+  })
+
+  it('le bouclier est plus épais que la santé, sur les trois formes ; la zone des barres les contient', () => {
+    for (const g of Object.values(GABARIT_FICHE)) {
+      expect(g.shieldPx).toBeGreaterThan(g.healthPx)
+      expect(g.shieldPx + 2 + g.healthPx).toBeLessThanOrEqual(g.barsPx)
+    }
+  })
+
+  it('la rangée du Cinéma lit les largeurs minimales de la tuile et de la mini', () => {
+    expect(COTES_RANGEE.ficheMinW).toBe(GABARIT_FICHE.tuile.minW)
+    expect(COTES_RANGEE_GRANDE_EQUIPE.ficheMinW).toBe(GABARIT_FICHE.mini.minW)
+  })
+
+  it('les gabarits et les cotes sont gelés : une cote ne se corrige pas à la volée dans un composant', () => {
+    for (const g of Object.values(GABARIT_FICHE)) expect(Object.isFrozen(g)).toBe(true)
+    expect(Object.isFrozen(GABARIT_FICHE)).toBe(true)
+    expect(Object.isFrozen(COTES_KIT)).toBe(true)
   })
 })

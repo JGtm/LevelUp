@@ -35,13 +35,11 @@
  */
 import { useMemo } from 'react'
 
-import type { MatchScoreboardRow } from '@/lib/api/types'
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
 
 import { NO_MARKS, type PlayerMarkKind } from '../../../lib/replay/playerMarks'
 import { buildSeats, seatedIndexOf, type SeatedIndex } from '../model/seatLogic'
 import {
-  buildPlayers,
   buildSlotOwnership,
   campResolver,
   colorByXuidResolver,
@@ -71,6 +69,11 @@ export interface SlotIdentity {
   colorOfSlotOrLast: (slot: number, frame: number) => string | null
   markOfSlot: (slot: number, frame: number) => PlayerMarkKind | undefined
   nameOfSlot: (slot: number, frame: number) => string | null
+  /**
+   * La clé du film (`ReplayPlayer.xuid`) du propriétaire du slot à l'image ; `null` = slot libre. C'est la clé
+   * des antagonistes du point de vue (`useReplayAntagonistMarks`).
+   */
+  ownerKeyOfSlot: (slot: number, frame: number) => string | null
   /**
    * Nom d'affichage d'un joueur DÉSIGNÉ PAR SON XUID — indépendant du slot et de l'image.
    *
@@ -111,7 +114,8 @@ export interface SlotIdentity {
 
 export interface SlotIdentityInput {
   doc: ReplayDocumentReady
-  scoreboard: MatchScoreboardRow[] | undefined
+  /** La jointure film <-> base du match (`model.players`) : construite UNE fois par la page, jamais ici. */
+  players: readonly ReplayPlayer[]
   /** L'allégeance de chaque joueur, lue dans le film et vue de la référence (`model.allegiance`). */
   allegiance: FilmAllegiance
   marks: ReadonlyMap<string, PlayerMarkKind> | undefined
@@ -199,10 +203,9 @@ export function gatedByFiche(
 }
 
 export function useSlotIdentity({
-  doc, scoreboard, allegiance, marks, teamColorOf, neutral, distinctColors,
+  doc, players, allegiance, marks, teamColorOf, neutral, distinctColors,
 }: SlotIdentityInput): SlotIdentity {
-  // LA JOINTURE FILM <-> BASE, faite une fois : elle donne à chaque vie son propriétaire.
-  const players = useMemo(() => buildPlayers(doc, scoreboard ?? []), [doc, scoreboard])
+  // LA JOINTURE FILM <-> BASE (`players`) donne à chaque vie son propriétaire.
   // L'INDEX DE PROPRIÉTÉ PAR IMAGE : slot -> vies triées, résolu à `ownerAtFrame`. Construit une
   // fois par jointure ; les résolveurs ci-dessous ne font que le lire.
   const ownership = useMemo(() => buildSlotOwnership(players), [players])
@@ -210,7 +213,7 @@ export function useSlotIdentity({
   // même réponse pour un bot (clé `bot:<nom>`) que pour un humain, ce que la table d'identité de
   // la feuille, clée par xuid de base, ne savait pas donner.
   const allyOf = allegiance.ofPlayer
-  // LES FICHES, lues au document comme la feuille les lit (`ReplayTeams`) : une seule définition de
+  // LES FICHES, lues au document comme la feuille les lit (`ReplayRosterColumn`, `ReplayTeamsRow`) : une seule définition de
   // « occupe une fiche », pour la tuile et pour le pion.
   const seated = useMemo(() => seatedIndexOf(buildSeats(players, doc)), [players, doc])
   const seatedAtSlot = useMemo(() => seatedSlotResolver(ownership, seated), [ownership, seated])
@@ -235,6 +238,7 @@ export function useSlotIdentity({
   )
   const markOfSlot = useMemo(() => markResolver(ownership, marks ?? NO_MARKS), [ownership, marks])
   const nameOfSlot = useMemo(() => nameResolver(ownership), [ownership])
+  const ownerKeyOfSlot = useMemo(() => (slot: number, frame: number) => ownership.ownerAtFrame(slot, frame)?.xuid ?? null, [ownership])
   const nameOfXuid = useMemo(() => nameByXuidResolver(players), [players])
   const colorOfXuid = useMemo(
     () =>
@@ -246,7 +250,7 @@ export function useSlotIdentity({
   const campOfSlot = useMemo(() => campResolver(ownership), [ownership])
 
   return {
-    colorOfSlot, colorOfSlotOrLast, colorOfXuid, markOfSlot, nameOfSlot, nameOfXuid, campOfSlot,
+    colorOfSlot, colorOfSlotOrLast, colorOfXuid, markOfSlot, nameOfSlot, ownerKeyOfSlot, nameOfXuid, campOfSlot,
     seatedAtSlot, seatedOfXuid: seated.isSeated,
   }
 }

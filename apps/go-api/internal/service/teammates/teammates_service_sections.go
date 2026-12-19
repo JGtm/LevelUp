@@ -49,15 +49,15 @@ type sectionsEscouade struct {
 	matchHistory        []domain.SquadMatchHistoryRow
 	sessionTimeline     []domain.SquadSessionPoint
 	mapHeatmap          *domain.SquadMapHeatmap
-	impactMatrix        *domain.SquadImpactMatrix
-	impactHistory       *domain.SquadImpactHistory
+	impactSessions      *domain.SquadImpactSessions
 	perMinuteStats      []domain.SquadPerMinuteEntry
 	synergyRadar        []domain.SquadSynergyRadarSeries
 	intensityProfile    *domain.SquadIntensityProfile
 	performanceSeries   map[string][]domain.SquadPerformanceSeriesPoint
 	leadShareSeries     []domain.SquadLeadSharePoint
+	roleTimeByMember    []domain.SquadMemberRoleTime
 	weaponTools         *domain.SquadWeaponTools
-	weaponAccuracy      *domain.SquadWeaponAccuracy
+	precision           *domain.SquadPrecision
 	fragClasses         map[string][]domain.FragClassEntry
 	nativeKillMechanics *domain.SquadKillMechanics
 	firstBlood          []domain.FirstBloodPlayerSeries
@@ -102,6 +102,8 @@ func (s *TeammatesService) tableauxDeLaPopulation(
 		out.matchHistory = buildSquadMatchHistory(
 			p.rows, squadStatsToWinTotal(squadStats, p.groups), s.titleSlug,
 			s.replayAvailability(ctx), s.roundsDecide)
+		attachSquadReplay3D(out.matchHistory, s.replay3DScene())
+		attachSquadMapThumbs(out.matchHistory, p.rows, s.mapThumb)
 		attachSquadTotals(out.matchHistory, p.allies, p.playerXUID, p.selectedXUIDs)
 		stop()
 		stop = timing.FromContext(ctx).Section("session_timeline")
@@ -141,7 +143,7 @@ func (s *TeammatesService) graphesDeLaPopulation(
 	gt, px, sel, tm := s.gamertag, p.playerXUID, p.req.SelectedGamertags, p.teammates
 	siVivante(ctx, func() { out.mapHeatmap = s.buildSquadMapHeatmap(ctx, p.rows, sel, p.issues, p.groups) })
 	siVivante(ctx, func() {
-		out.impactMatrix, out.impactHistory = s.buildSquadImpact(ctx, impactEscouade{
+		out.impactSessions = s.buildSquadImpact(ctx, impactEscouade{
 			rows: p.rows, timeline: p.rowsTimeline, evenings: p.soireesImpact,
 			mainXUID: px, selected: sel, teammates: tm, allies: p.allies,
 		})
@@ -153,10 +155,11 @@ func (s *TeammatesService) graphesDeLaPopulation(
 	})
 	siVivante(ctx, func() { out.performanceSeries = s.buildSquadPerformanceSeries(ctx, p.rows, gt, px, sel, tm) })
 	siVivante(ctx, func() { out.leadShareSeries = s.buildSquadLeadShare(ctx, p.rows, px) })
+	siVivante(ctx, func() { out.roleTimeByMember = s.buildSquadRoleTime(ctx, p.rows, px, tm) })
 	siVivante(ctx, func() {
 		out.weaponTools, out.fragClasses = s.buildSquadWeaponKills(ctx, p.rows, gt, px, tm, out.performanceSeries)
 	})
-	siVivante(ctx, func() { out.weaponAccuracy = s.buildSquadWeaponAccuracy(ctx, p.rows, gt, px, tm) })
+	siVivante(ctx, func() { out.precision = s.buildSquadPrecision(ctx, p.rows, gt, px, tm) })
 	siVivante(ctx, func() { out.nativeKillMechanics = s.buildSquadKillMechanics(ctx, p.rows, gt, px, tm) })
 	siVivante(ctx, func() { out.firstBlood = s.buildSquadFirstBlood(ctx, p.rows, gt, px, tm) })
 	siVivante(ctx, func() { out.assistPairs = s.buildSquadAssistPairs(ctx, p.rows, gt, px, tm) })

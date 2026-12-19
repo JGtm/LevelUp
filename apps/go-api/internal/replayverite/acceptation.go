@@ -15,10 +15,17 @@ const StatutAccepte Statut = "accepte"
 // `motif` à son détail, recalcule le statut de la comparaison et rend le nombre de constats
 // requalifiés. Un constat qui n'était pas FAUX n'est pas touché.
 func (c *Comparaison) Accepter(mesure, motif string) int {
+	return c.AccepterSiValeur(mesure, "", motif)
+}
+
+// AccepterSiValeur est [Comparaison.Accepter] bornée à une valeur : avec `valeur` non vide, seul le constat dont la
+// valeur d'après est exactement `valeur` est requalifié. Une décision inscrite pour la valeur mesurée ne couvre pas un
+// autre écart de la même grandeur.
+func (c *Comparaison) AccepterSiValeur(mesure, valeur, motif string) int {
 	n := 0
 	for i := range c.Constats {
 		x := &c.Constats[i]
-		if x.Sens != StatutFaux || x.Mesure != mesure {
+		if x.Sens != StatutFaux || x.Mesure != mesure || (valeur != "" && x.Apres != valeur) {
 			continue
 		}
 		x.Sens = StatutAccepte

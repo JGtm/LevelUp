@@ -22,6 +22,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => {
 
 const RENDU = '/players/JGtm/matches/m1/replay/background.png'
 const PLAN = '/players/JGtm/matches/m1/replay/background.png?variante=plan'
+const SATELLITE = '/players/JGtm/matches/m1/replay/background.png?variante=vue3d'
 
 /** Un `Image` qui se « décode » aussitôt, avec l'adresse d'objet qu'on lui a donnée. */
 class FausseImage {
@@ -94,7 +95,7 @@ describe('useReplayMapImage — variante', () => {
     )
   })
 
-  it('l’image plan qui ne se charge pas : le rendu est servi, et la variante dite est le rendu (les murs reviennent)', async () => {
+  it('l’image plan qui ne se charge pas : le rendu est servi, et la variante dite est le rendu', async () => {
     getBlob.mockImplementation((path: string) =>
       path === PLAN ? Promise.reject(new Error('404')) : Promise.resolve(new Blob(['x'])),
     )
@@ -104,8 +105,48 @@ describe('useReplayMapImage — variante', () => {
     expect(getBlob).toHaveBeenCalledWith(RENDU)
   })
 
+  it('variante satellite : l’adresse vue3d, ni le rendu ni le plan ne sont demandés', async () => {
+    const { result } = renderHook(() => useReplayMapImage('JGtm', 'm1', true, 'vue3d'), { wrapper })
+    await waitFor(() => expect(result.current.image).not.toBeNull())
+    expect(result.current.variante).toBe('vue3d')
+    expect(getBlob.mock.calls.map((c) => c[0])).toEqual([SATELLITE])
+  })
+
+  it('l’image satellite qui ne se charge pas : le rendu est servi (jamais le plan), la variante dite est le rendu', async () => {
+    getBlob.mockImplementation((path: string) =>
+      path === SATELLITE ? Promise.reject(new Error('404')) : Promise.resolve(new Blob(['x'])),
+    )
+    const { result } = renderHook(() => useReplayMapImage('JGtm', 'm1', true, 'vue3d'), { wrapper })
+    await waitFor(() => expect(result.current.image).not.toBeNull())
+    expect(result.current.variante).toBe('rendu')
+    expect(getBlob).toHaveBeenCalledWith(RENDU)
+    expect(getBlob).not.toHaveBeenCalledWith(PLAN)
+  })
+
   it('désactivé (pas de calage) : aucune image demandée, quelle que soit la variante', () => {
     renderHook(() => useReplayMapImage('JGtm', 'm1', false, 'plan'), { wrapper })
     expect(getBlob).not.toHaveBeenCalled()
+  })
+
+  it('le plan du masque des zones et le fond affiché partagent leurs clés : une seule demande par variante', async () => {
+    // Fond affiché = plan : le masque (plan) ne redemande rien.
+    const plan = renderHook(
+      () => ({ fond: useReplayMapImage('JGtm', 'm1', true, 'plan'), masque: useReplayMapImage('JGtm', 'm1', true, 'plan') }),
+      { wrapper },
+    )
+    await waitFor(() => expect(plan.result.current.masque.image).not.toBeNull())
+    expect(plan.result.current.masque.image).toBe(plan.result.current.fond.image)
+    expect(getBlob.mock.calls.map((c) => c[0])).toEqual([PLAN])
+  })
+
+  it('fond affiché = rendu : le plan du masque est la seule demande en plus', async () => {
+    const { result } = renderHook(
+      () => ({ fond: useReplayMapImage('JGtm', 'm1', true, 'rendu'), masque: useReplayMapImage('JGtm', 'm1', true, 'plan') }),
+      { wrapper },
+    )
+    await waitFor(() => expect(result.current.masque.image).not.toBeNull())
+    await waitFor(() => expect(result.current.fond.image).not.toBeNull())
+    expect(result.current.masque.variante).toBe('plan')
+    expect(getBlob.mock.calls.map((c) => c[0] as string).sort()).toEqual([PLAN, RENDU].sort())
   })
 })

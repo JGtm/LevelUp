@@ -39,10 +39,11 @@ type SessionPageService struct {
 	// (sunburst v2) de la session. Optionnel — nil → FragDistribution best-effort
 	// (classes API servies, ventilation gun retombant dans « Non attribué »).
 	weaponKillsRepo port.WeaponKillsRepository
-	// weaponAccuracyRepo : loader weapon_accuracy agrégé pour le graphe « Précision
-	// par arme » de la session (Halo 5 natif, MIROIR de weaponKillsRepo). Optionnel —
-	// nil ou capability absente (Infinite) → WeaponAccuracy best-effort nil (le front
-	// retombe sur « Détails des frags »).
+	// mapThumb (optionnel) : résolveur d'URL de la vignette de carte des lignes de match. Nil -> pas de vignette.
+	mapThumb domain.MapThumbURLFunc
+	// weaponAccuracyRepo : loader de la précision par match et par arme pour le bloc « Précision »
+	// de la session (Halo 5 natif, Halo Infinite lu du film). Optionnel — nil ou titre sans source →
+	// Precision best-effort nil.
 	weaponAccuracyRepo port.WeaponAccuracyRepository
 	// csrThreshold (optionnel) : résolveur season_id → seuil placement CSR (5 ou 10).
 	// Sans lui, applyMatchPlacements retombe sur le défaut (5). Cf. match_history_placement.go.
@@ -57,6 +58,10 @@ type SessionPageService struct {
 	// Timeseries. nil / xuid vide → IntensityRows reste nil (dégradation gracieuse).
 	highlightEventsRepo highlightEventsLoader
 	playerXUID          string
+	// finalScoreboards (optionnel) : tableaux finaux des matchs de la page, d'où vient la taille du
+	// lobby (la même que l'Explorateur). nil → pas de taille, le front retombe sur la place la plus
+	// haute observée.
+	finalScoreboards port.FinalScoreboardRepository
 	// objectiveTeam / objectiveXUID (optionnels) : lignes d'objectif des deux camps des matchs pour
 	// l'axe « Objectif » du profil de participation (note d'objectif moyenne). Câblé gated par la
 	// capability match.objective.stats (jamais slug==) ; nil → axe retiré.
@@ -95,6 +100,13 @@ func (s *SessionPageService) WithPlayerMatchesRepo(repo port.PlayerMatchesReposi
 	return s
 }
 
+// WithFinalScoreboards branche la lecture des tableaux finaux, source unique de la taille du lobby
+// (celle de l'Explorateur, `MatchHistoryService.WithFinalScoreboards`).
+func (s *SessionPageService) WithFinalScoreboards(repo port.FinalScoreboardRepository) *SessionPageService {
+	s.finalScoreboards = repo
+	return s
+}
+
 // WithCSRThresholds injecte le résolveur de seuil placement CSR (cf. l'Explorer /
 // match-history). Permet à la colonne "Rang" d'afficher "X/Y" en phase de placement.
 func (s *SessionPageService) WithCSRThresholds(resolver CSRThresholdResolver) *SessionPageService {
@@ -107,9 +119,8 @@ func (s *SessionPageService) WithWeaponKillsRepo(repo port.WeaponKillsRepository
 	return s
 }
 
-// WithWeaponAccuracyRepo injecte le loader weapon_accuracy alimentant le graphe
-// « Précision par arme » de la session (Halo 5 natif, MIROIR de WithWeaponKillsRepo).
-// Optionnel — nil / capability absente (Infinite) → WeaponAccuracy best-effort nil.
+// WithWeaponAccuracyRepo injecte le loader alimentant le bloc « Précision » de la session.
+// Optionnel — nil / titre sans source → Precision best-effort nil.
 func (s *SessionPageService) WithWeaponAccuracyRepo(repo port.WeaponAccuracyRepository) *SessionPageService {
 	s.weaponAccuracyRepo = repo
 	return s
@@ -253,9 +264,11 @@ func (s *SessionPageService) GetPage(
 		NextSessionLabel:     nextLabel,
 	}
 
+	attachSessionMapThumbs(resp.Matches, currentMatches, s.mapThumb)
+
 	// Répartition des frags (sunburst v2) de la session courante — nouveau chemin de
 	// données P5 (weapon_kills + compteurs kill-type canoniques du scope session).
-	s.attachSessionFragDistribution(ctx, resp.CurrentSession, canonicalRows, matchIDsFromStatsRows(currentMatches))
+	s.attachSessionFragDistribution(ctx, resp.CurrentSession, canonicalRows, currentMatches)
 
 	if compareEnabled {
 		// Matchs de la session comparée : depuis le vivier élargi, pour qu'une session
@@ -267,7 +280,8 @@ func (s *SessionPageService) GetPage(
 			resp.CompareMetrics = buildCompareMetrics(currentMatches, compareMatches)
 			resp.CompareMatches = buildSessionDetailRows(compareMatches, resp.CompareSession.DominantCategory, req.Locale,
 				computeExpectedAssistsBatch(ctx, s.expectedAssistsModels, s.expectedAssistsCoefs, compareMatches), careerXPEras)
-			s.attachSessionFragDistribution(ctx, resp.CompareSession, canonicalRows, matchIDsFromStatsRows(compareMatches))
+			attachSessionMapThumbs(resp.CompareMatches, compareMatches, s.mapThumb)
+			s.attachSessionFragDistribution(ctx, resp.CompareSession, canonicalRows, compareMatches)
 		} else {
 			resp.CompareEnabled = false
 			slog.WarnContext(ctx, "session page: compare session missing after filtering",
@@ -291,9 +305,10 @@ func (s *SessionPageService) GetPage(
 	applyPlacementsToRows(resp.Matches, placements)
 	applyPlacementsToRows(resp.CompareMatches, placements)
 	appliquerScoresEtDominance(&resp, canonicalRows, s.roundsDecide) // session_page_match_scores.go
+	appliquerDureeDeJeu(&resp, canonicalRows)                        // session_page_match_duration.go
 
-	// Taille de lobby (joueurs présents à la fin, bots inclus) pour le breakdown
-	// des placements — best-effort, dégrade gracieusement si le repo ne le fournit pas.
+	// Taille de lobby (lignes du tableau final, comme l'Explorateur) pour le breakdown
+	// des placements — best-effort, dégrade gracieusement si le lecteur n'est pas câblé.
 	s.attachLobbySizes(ctx, resp.Matches, resp.CompareMatches)
 
 	// Blocs du film et « Coordination » — session courante ET session comparée (D8),
@@ -413,14 +428,6 @@ func filterHighlightEventsByMatches(
 	return out
 }
 
-// lobbySizeProvider est une capability OPTIONNELLE du repo de matchs : compte les
-// participants présents à la fin (present_at_completion) par match. Seul l'adapter
-// DuckDB réel l'implémente ; les mocks de test ne l'implémentent pas → l'axe du
-// breakdown de placements dégrade alors sur max(placement observé) côté front.
-type lobbySizeProvider interface {
-	LobbySizesAtCompletion(ctx context.Context, slug string, matchIDs []string) (map[string]int, error)
-}
-
 // objectiveFor calcule l'axe « Objectif » des matchs fournis pour le joueur suivi : les lignes des DEUX
 // camps de tous les matchs se lisent en UNE requête, la note moyenne vient de
 // narrative.ObjectiveParticipation. Matches == 0 si le repo n'est pas câblé (titre sans capability
@@ -443,12 +450,13 @@ func (s *SessionPageService) objectiveFor(ctx context.Context, matches []legacym
 	return sessionObjective{Score: score, Matches: n}
 }
 
-// attachLobbySizes renseigne LobbySize sur chaque row à partir du provider optionnel.
-// Best-effort : no-op si le repo ne fournit pas la capability ou si la requête échoue.
+// attachLobbySizes renseigne LobbySize sur chaque ligne : la taille du lobby est celle de l'Explorateur,
+// le nombre de lignes du tableau final du match (bots et partants compris, fantômes écartés), lue par
+// le même port (`port.FinalScoreboard.LobbySize`). Best-effort : no-op sans lecteur câblé, et une lecture
+// en échec est journalisée sans bloquer la page.
 func (s *SessionPageService) attachLobbySizes(ctx context.Context, rowSets ...[]domain.SessionDetailMatchRow) {
 	defer timing.FromContext(ctx).Section("lobby_sizes")()
-	provider, ok := s.playerMatchesRepo.(lobbySizeProvider)
-	if !ok {
+	if s.finalScoreboards == nil {
 		return
 	}
 	idSet := make(map[string]struct{})
@@ -464,16 +472,16 @@ func (s *SessionPageService) attachLobbySizes(ctx context.Context, rowSets ...[]
 	for id := range idSet {
 		ids = append(ids, id)
 	}
-	sizes, err := provider.LobbySizesAtCompletion(ctx, s.titleSlug, ids)
+	boards, err := s.finalScoreboards.LoadFinalScoreboards(ctx, ids)
 	if err != nil {
-		slog.WarnContext(ctx, "session page: lobby sizes unavailable", "err", err)
+		slog.WarnContext(ctx, "session page: tableaux finaux illisibles, taille du lobby omise", "err", err)
 		return
 	}
 	for _, rows := range rowSets {
 		for i := range rows {
-			if n, ok := sizes[rows[i].MatchID]; ok && n > 0 {
-				v := n
-				rows[i].LobbySize = &v
+			if fs, ok := boards[rows[i].MatchID]; ok && fs.LobbySize > 0 {
+				n := fs.LobbySize
+				rows[i].LobbySize = &n
 			}
 		}
 	}

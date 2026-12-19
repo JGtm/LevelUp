@@ -7,6 +7,10 @@
 export interface SegmentedOption<V extends string | number> {
   value: V
   label: string
+  /** Choix grisé : il reste affiché, il n'est plus sélectionnable. */
+  disabled?: boolean
+  /** Texte au survol du bouton. */
+  title?: string
 }
 
 export interface SegmentedProps<V extends string | number> {
@@ -34,11 +38,14 @@ export function Segmented<V extends string | number>({
           type="button"
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
+          disabled={option.disabled}
+          title={option.title}
           className={[
             'rounded px-2 py-0.5 transition-colors',
             value === option.value
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground',
+            option.disabled ? 'cursor-not-allowed opacity-50' : '',
           ].join(' ')}
         >
           {option.label}

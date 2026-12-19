@@ -3,7 +3,7 @@
 // MIGRÉ vers Huma (Phase 3b) : Mount crée humacore.NewAPI(r) sur le routeur chi
 // fourni et enregistre les 28 routes via huma.*. Logique métier inchangée
 // (prestige.Service), seul le wrapping HTTP change. Les routes sont relatives au
-// point de montage : server_apiv1.go appelle ph.Mount(r) DANS le groupe
+// point de montage : server_apiv1_players_progression.go appelle ph.Mount(r) DANS le groupe
 // r.Route("/players/{player_slug}", …), gardé par ownershipMW (ADR 0029). Le
 // préfixe /players/{player_slug} n'apparaît donc pas dans les littéraux ci-dessous
 // (chemins relatifs), mais TOUTE route est effectivement servie sous ce préfixe et
@@ -122,7 +122,6 @@ func (h *PrestigeHandler) Mount(r chi.Router, opts ...humacore.MountOption) {
 	huma.Delete(api, "/squads/{squad_id}", h.DeleteSquad, humacore.Op("deleteSquad", "Supprime une escouade", "prestige"))
 	huma.Post(api, "/squads/{squad_id}/members", h.AddSquadMember, humacore.Op("addSquadMember", "Ajoute un membre à une escouade", "prestige"))
 	huma.Delete(api, "/squads/{squad_id}/members/{xuid}", h.RemoveSquadMember, humacore.Op("removeSquadMember", "Retire un membre d'une escouade", "prestige"))
-	huma.Post(api, "/squad-challenges/{id}/evaluate", h.EvaluateSquadChallenge, humacore.Op("evaluateSquadChallenge", "Évalue un défi d'escouade", "prestige"))
 	huma.Get(api, "/squads/{squad_id}/orientation", h.SquadOrientation, humacore.Op("getSquadOrientation", "Orientation stratégique d'une escouade", "prestige"))
 
 	huma.Post(api, "/pilot-mode/enable", h.EnablePilotMode, humacore.Op("enablePilotMode", "Active le mode pilote automatique Prestige", "prestige"))

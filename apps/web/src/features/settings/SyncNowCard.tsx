@@ -74,7 +74,7 @@ export function SyncNowCard() {
         <div className="border-t border-border/50 pt-4">
           {history.data ? (
             history.data.titles && history.data.titles.length > 0 ? (
-              <HistoryState status={history.data} cycleRunning={cycleRunning} locale={locale} t={t} />
+              <HistoryState playerSlug={playerSlug} status={history.data} cycleRunning={cycleRunning} locale={locale} t={t} />
             ) : (
               <EmptyStateNotice size="compact" title={t.emptyTitle} description={t.emptyDescription} />
             )

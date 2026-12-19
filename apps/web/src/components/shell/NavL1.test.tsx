@@ -117,35 +117,31 @@ describe('NavL1', () => {
     ).toBeTruthy()
   })
 
-  it('expose l\'onglet Entraînement dans la dropdown Ascension', () => {
+  it('expose l\'onglet Progresser dans la dropdown Ascension', () => {
     renderWithProviders(<NavL1 />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Onglets Ascension' }))
 
-    const coaching = screen.getByRole('menuitem', { name: 'Entraînement' })
-    expect(coaching).toBeInTheDocument()
-    expect(coaching).toHaveAttribute('href', '/t/halo_infinite/players/test-player/ascension/coaching')
+    const progresser = screen.getByRole('menuitem', { name: 'Progresser' })
+    expect(progresser).toBeInTheDocument()
+    expect(progresser).toHaveAttribute('href', '/t/halo_infinite/players/test-player/ascension/progresser')
   })
 
-  it('ordonne Profil / Objectifs / Entraînement / Réalisations dans la dropdown Ascension', () => {
+  it('ordonne Profil / Progresser / Parcours dans la dropdown Ascension', () => {
     renderWithProviders(<NavL1 />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Onglets Ascension' }))
 
     const profile = screen.getByRole('menuitem', { name: 'Profil' })
-    const objectives = screen.getByRole('menuitem', { name: 'Objectifs' })
-    const coaching = screen.getByRole('menuitem', { name: 'Entraînement' })
-    const realisations = screen.getByRole('menuitem', { name: 'Réalisations' })
+    const progresser = screen.getByRole('menuitem', { name: 'Progresser' })
+    const parcours = screen.getByRole('menuitem', { name: 'Parcours' })
 
-    expect(objectives).toHaveAttribute('href', '/t/halo_infinite/players/test-player/ascension/objectifs')
+    expect(parcours).toHaveAttribute('href', '/t/halo_infinite/players/test-player/ascension/parcours')
     expect(
-      profile.compareDocumentPosition(objectives) & Node.DOCUMENT_POSITION_FOLLOWING,
+      profile.compareDocumentPosition(progresser) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(
-      objectives.compareDocumentPosition(coaching) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    expect(
-      coaching.compareDocumentPosition(realisations) & Node.DOCUMENT_POSITION_FOLLOWING,
+      progresser.compareDocumentPosition(parcours) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
 
@@ -244,14 +240,14 @@ describe('NavL1', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Onglets Ascension' }))
 
-    const realisations = screen.getByRole('menuitem', { name: 'Réalisations' })
+    const parcours = screen.getByRole('menuitem', { name: 'Parcours' })
     const tactique = screen.getByRole('menuitem', { name: 'Tactique' })
     expect(tactique).toHaveAttribute(
       'href',
       '/t/halo_infinite/players/test-player/ascension/tactique',
     )
     expect(
-      realisations.compareDocumentPosition(tactique) & Node.DOCUMENT_POSITION_FOLLOWING,
+      parcours.compareDocumentPosition(tactique) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
 

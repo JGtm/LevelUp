@@ -10,19 +10,23 @@ import { desktopCapabilities, testCapabilities } from '@/test/capabilities'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { AppShell } from './AppShell'
 
+// Chaîne de routes vue par la coquille : le test de largeur y déclare le gabarit de la route.
+let mockMatches: Array<{ staticData?: { gabarit?: 'lecture' | 'tableau' | 'pleine'; piedDePage?: boolean } }> = []
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
     ...actual,
     Outlet: () => <div data-testid="outlet" />,
-    useMatches: () => [],
+    useMatches: ({ select }: { select?: (matches: typeof mockMatches) => unknown } = {}) =>
+      select ? select(mockMatches) : mockMatches,
   }
 })
 
 vi.mock('./NavL1', () => ({ NavL1: () => <nav data-testid="nav-l1" /> }))
 vi.mock('./SidebarNav', () => ({ SidebarNav: () => <aside data-testid="sidebar-nav" /> }))
 vi.mock('./AppFooter', () => ({ AppFooter: () => <footer data-testid="app-footer" /> }))
-vi.mock('./ReauthBanner', () => ({ ReauthBanner: () => null }))
+let mockBanner = false
+vi.mock('./ReauthBanner', () => ({ ReauthBanner: () => (mockBanner ? <div data-testid="banner" /> : null) }))
 vi.mock('./OAuthRefusalBanner', () => ({ OAuthRefusalBanner: () => null }))
 vi.mock('./PoolSharingBanner', () => ({ PoolSharingBanner: () => null }))
 vi.mock('./TopProgressBar', () => ({
@@ -51,6 +55,7 @@ function setCapabilities(desktop: boolean) {
 describe('AppShell — chrome selon la capacité', () => {
   afterEach(() => {
     mockDockedInset = 0
+    mockBanner = false
     act(() => {
       useAppShellStore.setState({ capabilities: null })
     })
@@ -70,6 +75,21 @@ describe('AppShell — chrome selon la capacité', () => {
     expect(progress.parentElement?.className).toContain('relative')
     expect(progress.parentElement).toContainElement(screen.getByTestId('outlet'))
     expect(progress.parentElement).not.toContainElement(screen.getByTestId('asset-docked'))
+  })
+
+  it('capacité vraie : l’écart sous le haut de la fenêtre n’existe que si un bandeau est affiché', () => {
+    setCapabilities(true)
+    const { unmount } = renderWithProviders(<AppShell />)
+    const zone = screen.getByTestId('progress').nextElementSibling as HTMLElement
+    // Sans bandeau, la zone est vide et se masque : elle ne prend pas sa part de l’écart de la colonne.
+    expect(zone.matches(':empty')).toBe(true)
+    expect(zone).toHaveClass('empty:hidden')
+    unmount()
+
+    mockBanner = true
+    renderWithProviders(<AppShell />)
+    const avec = screen.getByTestId('banner').parentElement as HTMLElement
+    expect(avec.matches(':empty')).toBe(false)
   })
 
   it('capacité vraie : les toasts restent à gauche du volet épinglé, contre le bord quand il est fermé ou superposé', () => {
@@ -129,5 +149,62 @@ describe('AppShell — chrome selon la capacité', () => {
     renderWithProviders(<AppShell />)
     expect(screen.getByTestId('nav-l1')).toBeInTheDocument()
     expect(screen.queryByTestId('sidebar-nav')).not.toBeInTheDocument()
+  })
+})
+
+describe('AppShell — largeur du contenu', () => {
+  afterEach(() => {
+    mockMatches = []
+    act(() => {
+      useAppShellStore.setState({ capabilities: null })
+    })
+  })
+
+  // Les trois gabarits se posent à l'identique au bureau et sur le site : la coquille
+  // marque la boîte de contenu par `data-gabarit`, les plafonds vivent dans `globals.css`.
+  const cas = [
+    { nom: 'lecture', staticData: { gabarit: 'lecture' as const }, motif: 'déclaré' },
+    { nom: 'tableau', staticData: { gabarit: 'tableau' as const }, motif: 'déclaré' },
+    { nom: 'pleine', staticData: { gabarit: 'pleine' as const }, motif: 'déclaré' },
+    { nom: 'tableau', staticData: {}, motif: 'défaut sans déclaration' },
+  ]
+
+  describe.each([false, true])('bureau : %s', (desktop) => {
+    it.each(cas)('gabarit $nom ($motif)', ({ nom, staticData }) => {
+      mockMatches = [{ staticData }]
+      setCapabilities(desktop)
+      const { container } = renderWithProviders(<AppShell />)
+
+      const main = container.querySelector('main')
+      expect(main).not.toBeNull()
+      expect(main).toHaveClass('coquille')
+
+      const boite = screen.getByTestId('outlet').closest('[data-gabarit]')
+      expect(boite).not.toBeNull()
+      expect(boite).toHaveAttribute('data-gabarit', nom)
+      expect(boite).toHaveClass('gabarit-contenu')
+      expect(main).toContainElement(boite as HTMLElement)
+
+      // Plus de plafond unique : seul le gabarit de la route borne la boîte.
+      expect(container.querySelector('.app-shell-width')).toBeNull()
+    })
+  })
+
+  it('le pied de page du site suit le gabarit de la route, dans sa propre boîte', () => {
+    mockMatches = [{ staticData: { gabarit: 'lecture' } }]
+    setCapabilities(false)
+    renderWithProviders(<AppShell />)
+    const boitePied = screen.getByTestId('app-footer').closest('[data-gabarit]')
+    expect(boitePied).not.toBeNull()
+    expect(boitePied).toHaveAttribute('data-gabarit', 'lecture')
+    expect(boitePied).not.toHaveClass('gabarit-contenu')
+    expect(boitePied).not.toContainElement(screen.getByTestId('outlet'))
+  })
+
+  it('la route la plus profonde qui déclare un gabarit l’emporte sur la coquille', () => {
+    mockMatches = [{ staticData: { gabarit: 'lecture' } }, { staticData: { gabarit: 'pleine' } }]
+    setCapabilities(true)
+    renderWithProviders(<AppShell />)
+    expect(screen.getByTestId('outlet').closest('[data-gabarit]')).toHaveAttribute('data-gabarit', 'pleine')
   })
 })

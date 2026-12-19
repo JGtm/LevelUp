@@ -85,6 +85,7 @@ describe('SidebarNav — repliement en icônes', () => {
       currentTitleSlug: 'halo_infinite',
       availableTitles: [],
       currentUsername: null,
+      isAdmin: false,
       appInfo: { version: '8.1.0', data_root: 'C:\\Donnees' },
     })
   })
@@ -146,6 +147,24 @@ describe('SidebarNav — repliement en icônes', () => {
     media.resize(false)
     media.resize(true)
     expect(state()).toBe('expanded')
+  })
+
+  it('repliée : l’administrateur atteint /admin par « Plus » ; rien pour un autre', () => {
+    installMatchMedia(true)
+    useAppShellStore.setState({ isAdmin: true })
+    const openMore = () => {
+      fireEvent.mouseEnter(screen.getByRole('button', { name: 'Plus' }).parentElement as HTMLElement)
+      return screen.getByRole('menu', { name: 'Plus' })
+    }
+    const { unmount } = renderWithProviders(<SidebarNav />)
+    expect(state()).toBe('collapsed')
+    expect(menuItemTexts(openMore())).toEqual(['Aide', 'Signaler un problème', 'Paramètres', 'Administration', 'Thème', 'À propos'])
+    expect(within(openMore()).getByRole('menuitem', { name: 'Administration' })).toHaveAttribute('href', '/admin')
+    unmount()
+
+    useAppShellStore.setState({ isAdmin: false })
+    renderWithProviders(<SidebarNav />)
+    expect(within(openMore()).queryByRole('menuitem', { name: 'Administration' })).not.toBeInTheDocument()
   })
 
   it('replié à la main sur une fenêtre large : il le reste', () => {
@@ -235,7 +254,8 @@ describe('SidebarNav — repliement en icônes', () => {
   it('« À propos » reste ouvert quand la barre bascule (Ctrl+B) ou quand la fenêtre change de largeur', () => {
     const media = installMatchMedia(false)
     renderWithProviders(<SidebarNav />)
-    fireEvent.click(screen.getByRole('button', { name: 'À propos' }))
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Plus' }).parentElement as HTMLElement)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'À propos' }))
     expect(screen.getByRole('dialog', { name: 'LevelUp' })).toBeInTheDocument()
 
     fireEvent.keyDown(document, { key: 'b', ctrlKey: true })

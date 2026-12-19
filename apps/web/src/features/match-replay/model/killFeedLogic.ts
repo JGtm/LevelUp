@@ -32,12 +32,14 @@
  * depuis le début du match, le plus récent en tête, et défile pour remonter aux frags
  * anciens. Aucune fenêtre, aucune rémanence — l'éphémère précédent faisait perdre le fil.
  *
- * LES FINS DE VIE SANS TUEUR (suicides, chutes, sorties, mais aussi fins de manche) font leur
- * propre ligne NEUTRE : une fin de vie close qu'aucun kill ne revendique. L'appariement par
- * victime garantit qu'une mort déjà servie par une ligne de kill n'est JAMAIS doublée.
- * La ligne dit seulement qu'une vie s'est fermée ; que ce soit une MORT, le film le prouve
- * (`ReplayDeath.proven`, cf. `model/lifeEndProof`) : une fin de manche supprime le corps sans
- * mort et la ligne neutre n'en est pas une.
+ * LES MORTS SANS TUEUR (suicides, chutes, sorties) font leur propre ligne NEUTRE, à UNE condition : le film
+ * établit la mort. Une fin de vie close qu'aucun kill ne revendique n'a une ligne que si elle est prouvée
+ * (`ReplayDeath.proven` : lâcher de commande, compte à rebours de réapparition, cf. `model/lifeEndProof`)
+ * ou typée (`kind`, `doc.neutralDeaths`) : c'est `isDeathLine`, appliqué par `buildFeedEntries`. Une fin de
+ * manche (corps supprimé encore commandé), un départ suivi d'un retour ou un document sans aucun signal ne
+ * donnent AUCUNE ligne : le fil n'affirme pas une mort que le film n'établit pas. L'appariement par victime
+ * garantit qu'une mort déjà servie par une ligne de kill n'est JAMAIS doublée. Le DÉPART d'un joueur
+ * (`model/departureLogic`) n'en fait aucune non plus : son corps supprimé n'est pas une fin de vie à dire.
  *
  * CE QUE LE CLIENT NE PEUT PAS DÉDUIRE DE CES MORTS, c'est DE QUOI le joueur est mort :
  * cela se lit dans le film, hors ligne. Le document le publie (`doc.neutralDeaths`, schéma
@@ -54,19 +56,18 @@
  * Pas de React : logique pure, testée (killFeedLogic.test.ts).
  */
 import type { KillEvent } from '@/features/match-view/_momentum'
-import type { MatchHighlightEvent } from '@/lib/api/types'
 
-import { countdownStartsByXuid, lifeEndProof } from './lifeEndProof'
+import { attachEliminationMarks, type FragMarks } from './eliminationMarks'
+import { claimLifeEnds, KILL_MATCH_TOL_MS, lifeEndsOf, type LifeEnd } from './feedLifeEnds'
+import { attachMedals } from './feedMedals'
+import type { MedalEvent } from './medalEvent'
+import type { ObjectiveFeedStat } from './objectiveFeedLogic'
+import { matchKickoffMs } from '@/lib/replay/matchClock'
+
 import { replayClock, type ReplayClock } from './replayClock'
-import { frameToMs, msToFrames, trackWindow } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 
-/**
- * Tolérance de rattachement d'une médaille au kill du même acteur, en ms. Mesuré sur
- * 000d5950 : 42/44 à ≤ 500 ms, et AUCUNE de plus ne se rattache avant 5 000 ms — le seuil
- * est dans un plateau, pas sur une pente.
- */
-export const MEDAL_ATTACH_MS = 500
+export type { MedalEvent, MedalSpriteCut } from './medalEvent'
 
 /**
  * Un kill placé sur l'axe de temps du rejeu.
@@ -81,45 +82,17 @@ export interface ReplayKill extends Omit<KillEvent, 'ally'> {
   replayMs: number
   /** Les médailles décrochées par le tueur sur ce kill (±500 ms), dans l'ordre du fil. */
   medals: MedalEvent[]
-}
-
-/** Une médaille du fil, identité résolue côté backend. */
-export interface MedalEvent {
-  /** Instant sur l'horloge gameplay (event_time_ms). */
-  tMs: number
-  xuid: string
-  gamertag: string
-  /** Nom ANGLAIS mesuré (film). Toujours présent — c'est la clé du référentiel. */
-  name: string
-  /** Libellé locale-aware. Vide = non résolue : le nom brut s'affiche en toutes lettres. */
-  label: string
-  description: string
-  imageUrl: string
-}
-
-/**
- * collectMedalEvents extrait les events `medal` exploitables : un acteur, un instant, un
- * nom. Un event medal sans nom (raw_json illisible côté backend) est écarté — il n'y a
- * rien à en montrer, pas même un texte.
- */
-export function collectMedalEvents(
-  events: MatchHighlightEvent[] | null | undefined,
-): MedalEvent[] {
-  const out: MedalEvent[] = []
-  for (const e of events ?? []) {
-    if ((e.event_type ?? '').toLowerCase() !== 'medal') continue
-    if (!e.actor_xuid || e.event_time_ms == null || !e.medal_name) continue
-    out.push({
-      tMs: e.event_time_ms,
-      xuid: e.actor_xuid,
-      gamertag: e.actor_gamertag ?? '',
-      name: e.medal_name,
-      label: e.medal_label ?? '',
-      description: e.medal_description ?? '',
-      imageUrl: e.medal_image_url ?? '',
-    })
-  }
-  return out
+  /**
+   * Les marques VRAIES de l'élimination du tableau des scores que cette ligne désigne (tir à la tête, frag parfait),
+   * posées par `attachEliminationMarks` depuis le document. Absent = aucune marque vraie : la ligne n'a pas d'icône,
+   * qu'elle soit fausse ou inconnue.
+   */
+  fragMarks?: FragMarks
+  /**
+   * Le nom du TUEUR quand la feuille de match ne le connaît pas : une élimination d'un bot, lue dans le film
+   * (`botKillFeed`), porte le nom que le roster lui donne. Absent pour un humain, dont le nom vient de la feuille.
+   */
+  killerGamertag?: string
 }
 
 /**
@@ -154,6 +127,12 @@ export interface ReplayFeedEntry {
    * ne le pose jamais, et `model.feed` n'en porte aucun.
    */
   flagCarrierKill?: true
+  /**
+   * Posé par `withEventLines` sur la copie d'une ligne de FRAG : les éliminations liées à l'objectif que le film date
+   * sur ce frag (`OBJECTIVE_KILL_STATS`, hors « porteur éliminé » qui a son drapeau), repliées en infobulle de la
+   * ligne. Ce fichier ne le pose jamais, et `model.feed` n'en porte aucun.
+   */
+  objectiveKills?: readonly ObjectiveFeedStat[]
 }
 
 /**
@@ -165,24 +144,11 @@ export interface ReplayFeedEntry {
  * non plus côté events, et ne rien ajouter est exactement juste.
  */
 export function toReplayKills(kills: KillEvent[], t0Ms: number): ReplayKill[] {
-  const offset = replayOffset(t0Ms)
+  const offset = matchKickoffMs(t0Ms)
   return kills
     .map((k) => ({ ...k, replayMs: k.tMs + offset, medals: [] as MedalEvent[] }))
     .sort((a, b) => a.replayMs - b.replayMs)
 }
-
-function replayOffset(t0Ms: number): number {
-  return Number.isFinite(t0Ms) && t0Ms > 0 ? t0Ms : 0
-}
-
-/**
- * Tolérance d'appariement d'un kill à une fin de vie de sa victime, en ms, APRÈS
- * correction du décalage médian mesuré. Les paires justes se groupent à ±150 ms de la
- * médiane (87/91 sur 000d5950) et deux vies d'un même joueur sont séparées d'au moins un
- * délai de réapparition (~8 s mesurés) : 2 s ne peut ni rater une vraie paire ni en
- * confondre deux.
- */
-export const KILL_MATCH_TOL_MS = 2_000
 
 /**
  * Fenêtre de veto d'une ligne de mort neutre autour d'un kill SANS victime nommée : tant
@@ -190,13 +156,6 @@ export const KILL_MATCH_TOL_MS = 2_000
  * celui de cette mort — on ne double jamais une mort qui a peut-être déjà sa ligne.
  */
 export const NEUTRAL_DEATH_VETO_MS = 4_000
-
-/**
- * Marge sous l'horizon de l'artefact au-delà de laquelle une fin de vie est une VRAIE
- * mort et non un survivant de fin de partie (mesure 000d5950 : les 3 vies des survivants
- * se ferment dans les 3 dernières secondes du document).
- */
-export const SURVIVOR_GRACE_MS = 3_000
 
 /** Une mort SANS ligne de kill (suicide, chute, sortie), lue dans les pistes du film. */
 export interface ReplayDeath {
@@ -220,6 +179,15 @@ export interface ReplayDeath {
   proven: boolean
 }
 
+/**
+ * Une ligne « mort » sans tueur ne s'écrit que si le film la PROUVE (`proven`) ou en donne le type (`kind`). Une fin de vie
+ * que rien ne prouve (corps supprimé en fin de manche, départ suivi d'un retour) n'est pas dite : le fil n'affirme pas une
+ * mort que le film n'établit pas.
+ */
+function isDeathLine(d: ReplayDeath): boolean {
+  return d.proven || d.kind !== ''
+}
+
 /** Le fil recalé : kills alignés, morts neutres, décalage appliqué. */
 export interface AlignedFeed {
   kills: ReplayKill[]
@@ -234,17 +202,6 @@ export interface AlignedFeed {
    * même horloge que leurs voisines.
    */
   offsetMs: number | null
-}
-
-/** Une fin de vie candidate à l'appariement — interne à l'alignement. */
-interface LifeEnd {
-  xuid: string
-  endMs: number
-  /** Close AVANT l'horizon du document : une vraie mort, pas un survivant. */
-  closed: boolean
-  /** Le film prouve que cette fin de vie est une mort (`lifeEndProof` non nul). */
-  proven: boolean
-  used: boolean
 }
 
 /**
@@ -264,11 +221,12 @@ export function alignFeed(
   kills: KillEvent[],
   t0Ms: number,
   doc: ReplayDocumentReady,
+  botKills: readonly ReplayKill[] = [],
 ): AlignedFeed {
   const clock = replayClock(doc)
   const feed = clock
-    ? alignFeedByOrigin(kills, t0Ms, doc, clock)
-    : alignFeedToTracks(kills, t0Ms, doc)
+    ? alignFeedByOrigin(kills, t0Ms, doc, clock, botKills)
+    : alignFeedToTracks(kills, t0Ms, doc, botKills)
   // LE TYPE DE MORT SE POSE ICI, une seule fois pour les deux recalages : il dépend du
   // décalage, et le décalage n'est connu qu'une fois le recalage choisi. Le poser dans
   // chacune des deux branches en ferait deux copies qui divergeraient.
@@ -289,37 +247,29 @@ export function alignFeed(
  * `KILL_MATCH_TOL_MS` consomme la fin de vie ; un kill SANS victime nommée à moins de
  * `NEUTRAL_DEATH_VETO_MS` lui met un veto — tant que `killer_victim_pairs` est partielle,
  * ce kill peut être celui de cette mort, et on ne double jamais une mort déjà servie.
+ *
+ * `botKills` : les éliminations d'un bot (`botKillFeed`), déjà sur l'axe du rejeu. Elles entrent avec les autres
+ * dans l'appariement aux fins de vie : la mort que revendique un bot n'est pas écrite une seconde fois « X mort ».
  */
 export function alignFeedByOrigin(
   kills: KillEvent[],
   t0Ms: number,
   doc: ReplayDocumentReady,
   clock: ReplayClock,
+  botKills: readonly ReplayKill[] = [],
 ): AlignedFeed {
-  const offset = replayOffset(t0Ms)
-  const aligned: ReplayKill[] = kills
-    .map((k) => ({
+  const offset = matchKickoffMs(t0Ms)
+  const aligned: ReplayKill[] = [
+    ...kills.map((k) => ({
       ...k,
       replayMs: clock.filmMsOfMatchMs(k.tMs + offset),
       medals: [] as MedalEvent[],
-    }))
-    .sort((a, b) => a.replayMs - b.replayMs)
+    })),
+    ...botKills.map((k) => ({ ...k, medals: [] as MedalEvent[] })),
+  ].sort((a, b) => a.replayMs - b.replayMs)
 
   const ends = lifeEndsOf(doc)
-  for (const k of aligned) {
-    if (!k.victimXuid) continue
-    let best: LifeEnd | null = null
-    let bestScore = Number.POSITIVE_INFINITY
-    for (const e of ends) {
-      if (e.used || e.xuid !== k.victimXuid) continue
-      const score = Math.abs(k.replayMs - e.endMs)
-      if (score < bestScore) {
-        bestScore = score
-        best = e
-      }
-    }
-    if (best && bestScore <= KILL_MATCH_TOL_MS) best.used = true
-  }
+  claimLifeEnds(aligned, ends)
   const unattributed = aligned.filter((k) => !k.victimXuid)
   const deaths: ReplayDeath[] = []
   for (const e of ends) {
@@ -388,30 +338,6 @@ export function attachDeathKinds(
 }
 
 /**
- * lifeEndsOf relit les fins de vie des pistes et dit lesquelles sont CLOSES avant
- * l'horizon du document (une vie qui se ferme dans les dernières secondes est un survivant
- * de fin de partie, pas une mort) et lesquelles le film PROUVE comme des morts (`lifeEndProof`).
- * Partagé par les deux recalages : la définition d'une
- * fin de vie ne doit pas dépendre du chemin qui la lit.
- */
-function lifeEndsOf(doc: ReplayDocumentReady): LifeEnd[] {
-  const ends: LifeEnd[] = []
-  const { starts } = countdownStartsByXuid(doc)
-  let maxEndFrame = 0
-  for (const tr of doc.tracks) {
-    if (!tr.xuid || tr.points.length === 0) continue
-    const endFrame = trackWindow(tr).end
-    if (endFrame > maxEndFrame) maxEndFrame = endFrame
-    const proven = lifeEndProof(tr, doc, starts) !== null
-    ends.push({ xuid: tr.xuid, endMs: frameToMs(endFrame, doc), closed: false, proven, used: false })
-  }
-  const horizonFrame = (doc.frameCount ?? 0) > 1 ? (doc.frameCount ?? 0) - 1 : maxEndFrame
-  const graceMs = frameToMs(Math.max(0, horizonFrame - msToFrames(SURVIVOR_GRACE_MS, doc)), doc)
-  for (const e of ends) e.closed = e.endMs < graceMs
-  return ends
-}
-
-/**
  * alignFeedToTracks recale les kills sur le référentiel des PISTES — celui qui date le
  * flash des fiches — et en déduit les morts neutres. C'est le REPLI (cf. `alignFeed`) :
  * il n'est employé que lorsque l'artefact ne publie pas son origine.
@@ -431,8 +357,9 @@ export function alignFeedToTracks(
   kills: KillEvent[],
   t0Ms: number,
   doc: ReplayDocumentReady,
+  botKills: readonly ReplayKill[] = [],
 ): AlignedFeed {
-  const offset = replayOffset(t0Ms)
+  const offset = matchKickoffMs(t0Ms)
   const ends = lifeEndsOf(doc)
 
   // PASSE 1 — la mesure : fins de vie et kills d'une même victime, triés, appariés par
@@ -484,6 +411,11 @@ export function alignFeedToTracks(
       aligned.push({ ...k, replayMs: raw - (offsetMs ?? 0), medals: [] })
     }
   }
+  // LES ÉLIMINATIONS D'UN BOT sont déjà sur l'axe du rejeu : elles ne servent pas la mesure du décalage, et
+  // revendiquent leurs fins de vie après les kills de la base.
+  const fromBots = botKills.map((k) => ({ ...k, medals: [] as MedalEvent[] }))
+  claimLifeEnds(fromBots, ends)
+  aligned.push(...fromBots)
   aligned.sort((a, b) => a.replayMs - b.replayMs)
 
   // MORTS NEUTRES : les fins de vie closes qu'aucun kill n'a consommées — sous garde
@@ -505,8 +437,11 @@ export function alignFeedToTracks(
  * buildFeedEntries assemble le fil : kills recalés par `alignFeed` quand le document est
  * fourni (origine publiée, appariement en repli), morts neutres en
  * lignes propres, médailles rattachées au kill du même acteur le plus proche
- * (±MEDAL_ATTACH_MS, sur l'horloge gameplay commune aux deux sources), médailles
+ * (±`MEDAL_ATTACH_MS` de `feedMedals`, sur l'horloge gameplay commune aux deux sources), médailles
  * orphelines en lignes seules. Trié chronologiquement.
+ *
+ * `botKills` : les éliminations d'un bot (`botKillFeed`), que la base ne porte pas et que le fil écrit comme celles
+ * d'un humain.
  *
  * Sans document (tests, appels historiques) : recalage brut `+t0Ms`, aucune mort neutre.
  */
@@ -515,28 +450,22 @@ export function buildFeedEntries(
   medals: MedalEvent[],
   t0Ms: number,
   doc?: ReplayDocumentReady | null,
+  botKills: readonly ReplayKill[] = [],
 ): ReplayFeedEntry[] {
   const alignedFeed: AlignedFeed =
     doc && doc.tracks.length > 0
-      ? alignFeed(kills, t0Ms, doc)
-      : { kills: toReplayKills(kills, t0Ms), deaths: [], offsetMs: null }
+      ? alignFeed(kills, t0Ms, doc, botKills)
+      : {
+          kills: [...toReplayKills(kills, t0Ms), ...botKills.map((k) => ({ ...k, medals: [] as MedalEvent[] }))].sort(
+            (a, b) => a.replayMs - b.replayMs,
+          ),
+          deaths: [],
+          offsetMs: null,
+        }
   const rk = alignedFeed.kills
-  const offset = replayOffset(t0Ms)
-  const alone: MedalEvent[] = []
-  for (const m of medals) {
-    let best: ReplayKill | null = null
-    let bestDt = MEDAL_ATTACH_MS + 1
-    for (const k of rk) {
-      if (k.xuid !== m.xuid) continue
-      const dt = Math.abs(k.tMs - m.tMs)
-      if (dt < bestDt) {
-        best = k
-        bestDt = dt
-      }
-    }
-    if (best && bestDt <= MEDAL_ATTACH_MS) best.medals.push(m)
-    else alone.push(m)
-  }
+  const offset = matchKickoffMs(t0Ms)
+  const alone = attachMedals(rk, medals)
+  attachEliminationMarks(rk, doc)
   const entries: ReplayFeedEntry[] = rk.map((k, i) => ({
     key: `k-${k.xuid}-${k.replayMs}-${i}`,
     replayMs: k.replayMs,
@@ -555,7 +484,7 @@ export function buildFeedEntries(
       death: null,
     })
   })
-  alignedFeed.deaths.forEach((d, i) => {
+  alignedFeed.deaths.filter(isDeathLine).forEach((d, i) => {
     entries.push({
       key: `d-${d.xuid}-${d.replayMs}-${i}`,
       replayMs: d.replayMs,

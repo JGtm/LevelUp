@@ -5,6 +5,10 @@
  * - Mode sélectionné (refresh_token vs device_code)
  * - Attempt ID du Device Code Flow en cours
  * - Job ID du smoke test en cours
+ * - Saisies de l'écran du profil et de l'écran de profondeur de l'historique, conservées quand on
+ *   passe de l'un à l'autre (le profil n'est créé qu'à la validation du second)
+ * - Drapeau « Personnalisation en cours » : posé une fois le profil créé, retiré au clic sur
+ *   « Ouvrir l'application » ; tant qu'il est levé, aucune relecture du bootstrap ne fait quitter l'assistant
  *
  * Le store ne reçoit pas le statut réel du setup (SetupStatusResponse) —
  * celui-ci est géré par TanStack Query avec la clé ['setup-status'].
@@ -21,12 +25,22 @@
  */
 
 import { create } from 'zustand'
+import type { HistoryLimitDraft } from '@/features/_shared/historyLimit/historyLimit.logic'
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 export type SetupAuthMode = 'refresh_token' | 'device_code'
+
+/** Saisies de l'écran du profil : gamertag, titres cochés (écart au défaut du titre) et nombres de matchs. */
+export interface SetupProfileDraft {
+  gamertag: string
+  /** slug -> coché ; absent = le défaut du titre. */
+  checked: Record<string, boolean>
+  /** slug -> nombre de matchs du premier lot synchronisé ; absent = le défaut. */
+  maxMatches: Record<string, number>
+}
 
 interface SetupFlowState {
   /** Mode d'authentification choisi par l'utilisateur */
@@ -59,6 +73,18 @@ interface SetupFlowState {
   /** Nb de matchs initiaux à synchroniser par titre (slug → nombre). */
   maxMatchesByTitle: Record<string, number>
 
+  /** Saisies de l'écran du profil, conservées entre l'écran du profil et celui de la profondeur. */
+  profileDraft: SetupProfileDraft
+
+  /** L'écran de profondeur de l'historique est ouvert (le profil n'est pas encore créé). */
+  historyDepthOpen: boolean
+
+  /** Profondeur d'historique saisie par titre (slug -> brouillon) ; absent = tout l'historique. */
+  historyDrafts: Record<string, HistoryLimitDraft>
+
+  /** Profil créé, écran « Personnalisation » pas encore quitté. */
+  personalisationPending: boolean
+
   // --- Actions ---
   setSelectedMode: (mode: SetupAuthMode) => void
   setCurrentAttemptId: (id: string | null) => void
@@ -66,6 +92,10 @@ interface SetupFlowState {
   setResolvedIdentity: (gamertag: string, xuid: string | null) => void
   setCurrentJobId: (id: string | null) => void
   setSelectedTitles: (slugs: string[], maxByTitle: Record<string, number>) => void
+  setProfileDraft: (patch: Partial<SetupProfileDraft>) => void
+  setHistoryDepthOpen: (open: boolean) => void
+  setHistoryDraft: (slug: string, draft: HistoryLimitDraft) => void
+  setPersonalisationPending: (pending: boolean) => void
   reset: () => void
 }
 
@@ -84,6 +114,10 @@ const INITIAL_STATE = {
   currentJobId: null as string | null,
   selectedTitleSlugs: [] as string[],
   maxMatchesByTitle: {} as Record<string, number>,
+  profileDraft: { gamertag: '', checked: {}, maxMatches: {} } as SetupProfileDraft,
+  historyDepthOpen: false,
+  historyDrafts: {} as Record<string, HistoryLimitDraft>,
+  personalisationPending: false,
 }
 
 // ---------------------------------------------------------------------------
@@ -107,6 +141,15 @@ export const useSetupFlowStore = create<SetupFlowState>((set) => ({
 
   setSelectedTitles: (slugs, maxByTitle) =>
     set({ selectedTitleSlugs: slugs, maxMatchesByTitle: maxByTitle }),
+
+  setProfileDraft: (patch) => set((state) => ({ profileDraft: { ...state.profileDraft, ...patch } })),
+
+  setHistoryDepthOpen: (open) => set({ historyDepthOpen: open }),
+
+  setHistoryDraft: (slug, draft) =>
+    set((state) => ({ historyDrafts: { ...state.historyDrafts, [slug]: draft } })),
+
+  setPersonalisationPending: (pending) => set({ personalisationPending: pending }),
 
   reset: () => set(INITIAL_STATE),
 }))

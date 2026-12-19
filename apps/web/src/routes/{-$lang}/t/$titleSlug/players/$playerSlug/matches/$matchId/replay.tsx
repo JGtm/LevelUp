@@ -24,6 +24,13 @@
  * recul de `OUVERTURE_AVANT_EVENEMENT_MS`), et positionne `ReplayCanvas` via `openAtFrame`.
  * `clock=match` sur un artefact sans origine du film : le rejeu s'ouvre au début et affiche un
  * avis — JAMAIS un saut approximatif présenté comme exact.
+ *
+ * `?t=<instant_ms>&clock=moment&follow=<xuid>` est le lien « Voir dans le rejeu » d'un temps fort : `moment` ouvre
+ * exactement au début du moment (sur l'axe du film, sans le recul des liens tactiques) et `follow` pose la caméra
+ * sur son joueur (`useOpenFollow`).
+ *
+ * `?view=2d` / `?view=3d` OUVRE LE REJEU DANS CETTE VUE (choix du menu « Rejeu 2D / Rejeu 3D » de `MatchReplayLink` et
+ * du bouton de la page match), sans toucher à la vue mémorisée ; absent, la vue est celle que le joueur a mémorisée.
  */
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -31,9 +38,18 @@ import { z } from 'zod'
 import { ReplayPage } from '@/features/match-replay/ReplayPage'
 import { RouteCapabilityGate } from '@/lib/capabilities/RouteCapabilityGate'
 
+/** Un réglage du rendu d'un clip : chaîne, ou nombre écrit à la main (le routeur lit chaque valeur en JSON). */
+const clipText = z
+  .union([z.string(), z.number()])
+  .transform((v) => String(v))
+  .optional()
+  .catch(undefined)
+
 export const Route = createFileRoute(
   '/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId/replay',
 )({
+  // Le Rejeu prend toute la largeur de la coquille : aucun plafond de page.
+  staticData: { gabarit: 'pleine' },
   // `t` (instant_ms) + `clock` : cf. l'en-tête. Une valeur hostile ou mal formée retombe sur
   // `undefined` (`.catch`) plutôt que de faire échouer la route — un lien cassé ouvre le
   // rejeu au début, comme sans paramètre du tout, jamais une page en erreur.
@@ -56,7 +72,26 @@ export const Route = createFileRoute(
       .transform((v) => String(v))
       .optional()
       .catch(undefined),
-    clock: z.enum(['match', 'film']).optional().catch(undefined),
+    clock: z.enum(['match', 'film', 'moment']).optional().catch(undefined),
+    // `follow=<xuid>` : le joueur que la caméra suit à l'ouverture (lien « Voir dans le rejeu » d'un temps fort).
+    // UNE CHAÎNE SEULE, et sans le détour de `t` par `z.number()` : un xuid de 16 chiffres dépasse la précision d'un
+    // nombre (2^53), donc un `?follow=2533…` écrit à la main, lu en JSON comme un nombre, désignerait un autre
+    // joueur. Les liens de l'app citent la chaîne (`?follow=%22…%22`) ; un nombre retombe sur « personne ».
+    follow: z.string().min(1).optional().catch(undefined),
+    // `view=2d` / `view=3d` ouvre le rejeu dans cette vue (menu « Rejeu 2D / Rejeu 3D » des listes). Toute autre valeur
+    // retombe sur la vue mémorisée : jamais une page en erreur.
+    view: z.enum(['2d', '3d']).optional().catch(undefined),
+    // Le rendu d'un clip (page cachée, application de bureau) : `clip=render` et ses réglages, lus par
+    // `features/match-replay/export/clipRenderContract`. Des chaînes, comme `t` : `FullSearchSchema` les fusionne.
+    clip: z.enum(['render']).optional().catch(undefined),
+    clipStart: clipText,
+    clipEnd: clipText,
+    clipFps: clipText,
+    clipRes: clipText,
+    clipPov: clipText,
+    clipRules: clipText,
+    clipActs: clipText,
+    clipKind: clipText,
   }),
   component: () => (
     <RouteCapabilityGate capability="matchmaking">

@@ -216,71 +216,36 @@ type fakeSquadMatchProvider struct {
 	usualModes     []string
 	lastUsualTitle string    // titre reçu par SquadUsualContexts
 	lastSince      time.Time // capture la borne basse reçue (Lot 4)
+	unsupported    map[string]bool
+	reads          int // lectures de matchs communs demandées au fournisseur
+}
+
+func (f *fakeSquadMatchProvider) SupportsMetric(metric string) bool {
+	return !f.unsupported[metric]
 }
 
 func (f *fakeSquadMatchProvider) SquadMatchMetrics(_ context.Context, _ []string, _, _ string, _ int, since time.Time) ([]SquadMatchMetric, error) {
 	f.lastSince = since
+	f.reads++
 	return f.matches, f.err
+}
+
+func (f *fakeSquadMatchProvider) SquadMatchMetricsFor(_ context.Context, _ []string, _ string, metrics []string, _ int, since time.Time) (map[string][]SquadMatchMetric, error) {
+	f.lastSince = since
+	f.reads++
+	if f.err != nil {
+		return nil, f.err
+	}
+	out := make(map[string][]SquadMatchMetric, len(metrics))
+	for _, m := range metrics {
+		out[m] = f.matches
+	}
+	return out, nil
 }
 
 func (f *fakeSquadMatchProvider) SquadUsualContexts(_ context.Context, _ []string, titleSlug string, _ int) ([]string, []string, error) {
 	f.lastUsualTitle = titleSlug
 	return f.usualPlaylists, f.usualModes, nil
-}
-
-func TestService_EvaluateSquadChallenge_AggregatesAndPersists(t *testing.T) {
-	svc, _, _, scRepo, sqRepo, tplRepo := buildFullService()
-	svc.deps.SquadMatches = &fakeSquadMatchProvider{matches: []SquadMatchMetric{
-		{MatchID: "m1", Xuids: []string{xA, xB}, Values: map[string]float64{xA: 6, xB: 2}},
-		{MatchID: "m2", Xuids: []string{xA, xB}, Values: map[string]float64{xA: 5, xB: 1}},
-	}}
-	scRepo.getResp = SquadChallenge{
-		ID: "sc1", SquadID: "sq1", TemplateID: "tpl1", TitleSlug: "halo_infinite",
-		TargetPerMember: 10, WindowType: WindowLastNMatches, WindowValue: "5",
-	}
-	tplRepo.templates = []Template{{ID: "tpl1", Metric: "kills"}}
-	sqRepo.members = []SquadMember{
-		{SquadID: "sq1", Xuid: xA, UserID: "alice"},
-		{SquadID: "sq1", Xuid: xB, UserID: "bob"},
-	}
-
-	progress, err := svc.EvaluateSquadChallenge(context.Background(), "sc1", "alice")
-	if err != nil {
-		t.Fatalf("EvaluateSquadChallenge: %v", err)
-	}
-	byX := progressByXUID(progress)
-	if byX[xA].Value != 11 || !byX[xA].Completed {
-		t.Errorf("A: %+v, want value=11 completed", byX[xA])
-	}
-	if byX[xB].Value != 3 || byX[xB].Completed {
-		t.Errorf("B: %+v, want value=3 non-completed", byX[xB])
-	}
-	// Les 2 membres-app ont une progression persistée.
-	if len(scRepo.progressUpdates) != 2 {
-		t.Fatalf("progressUpdates=%d, want 2", len(scRepo.progressUpdates))
-	}
-}
-
-func TestService_EvaluateSquadChallenge_RejectsNonMember(t *testing.T) {
-	svc, _, _, scRepo, sqRepo, _ := buildFullService()
-	svc.deps.SquadMatches = &fakeSquadMatchProvider{}
-	scRepo.getResp = SquadChallenge{ID: "sc1", SquadID: "sq1", TemplateID: "tpl1"}
-	sqRepo.members = []SquadMember{{SquadID: "sq1", Xuid: xA, UserID: "alice"}}
-
-	if _, err := svc.EvaluateSquadChallenge(context.Background(), "sc1", "outsider"); !errors.Is(err, ErrInvalidInput) {
-		t.Errorf("non-membre doit être rejeté, got %v", err)
-	}
-}
-
-func TestService_EvaluateSquadChallenge_RequiresTemplate(t *testing.T) {
-	svc, _, _, scRepo, sqRepo, _ := buildFullService()
-	svc.deps.SquadMatches = &fakeSquadMatchProvider{}
-	scRepo.getResp = SquadChallenge{ID: "sc1", SquadID: "sq1", TemplateID: ""} // pas de template
-	sqRepo.members = []SquadMember{{SquadID: "sq1", Xuid: xA, UserID: "alice"}}
-
-	if _, err := svc.EvaluateSquadChallenge(context.Background(), "sc1", "alice"); !errors.Is(err, ErrInvalidInput) {
-		t.Errorf("défi sans template doit être rejeté, got %v", err)
-	}
 }
 
 // TestSquadEvalSince (Lot 4, item 4.1/4.2) : la borne basse est created_at, sauf
@@ -310,47 +275,34 @@ func TestSquadEvalSince(t *testing.T) {
 	}
 }
 
-// TestService_EvaluateSquadChallenge_BoundsSinceToCreatedAt (Lot 4, item 4.1) :
-// EvaluateSquadChallenge transmet une borne basse = created_at au provider (plus
-// de complétion rétroactive avec l'historique antérieur à la création).
-func TestService_EvaluateSquadChallenge_BoundsSinceToCreatedAt(t *testing.T) {
-	svc, _, _, scRepo, sqRepo, tplRepo := buildFullService()
-	prov := &fakeSquadMatchProvider{matches: []SquadMatchMetric{
-		{MatchID: "m1", Xuids: []string{xA, xB}, Values: map[string]float64{xA: 6, xB: 2}},
-	}}
-	svc.deps.SquadMatches = prov
-	created := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
-	scRepo.getResp = SquadChallenge{
-		ID: "sc1", SquadID: "sq1", TemplateID: "tpl1", TitleSlug: "halo_infinite",
-		TargetPerMember: 10, WindowType: WindowLastNMatches, WindowValue: "5", CreatedAt: created,
-	}
-	tplRepo.templates = []Template{{ID: "tpl1", Metric: "kills"}}
-	sqRepo.members = []SquadMember{{SquadID: "sq1", Xuid: xA, UserID: "alice"}, {SquadID: "sq1", Xuid: xB, UserID: "bob"}}
-
-	if _, err := svc.EvaluateSquadChallenge(context.Background(), "sc1", "alice"); err != nil {
-		t.Fatalf("evaluate: %v", err)
-	}
-	if !prov.lastSince.Equal(created) {
-		t.Errorf("borne since = %v, want created_at %v", prov.lastSince, created)
-	}
-}
-
-// fakeSquadProfileProvider renvoie un profil 6-axes figé (sans DB).
+// fakeSquadProfileProvider renvoie des dimensions figées (sans DB), par xuid de membre.
 type fakeSquadProfileProvider struct {
-	axes []map[string]float64
+	values map[string]SquadDimensionValues
 }
 
-func (f *fakeSquadProfileProvider) SquadAxes(_ context.Context, _ []string, _ string) ([]map[string]float64, error) {
-	return f.axes, nil
+func (f *fakeSquadProfileProvider) MemberDimensions(_ context.Context, _ []string, _ string) (map[string]SquadDimensionValues, error) {
+	return f.values, nil
+}
+
+// fakeDimensionTargets est la table du coach réduite à ce que les tests exercent.
+func fakeDimensionTargets(dimension string) (metrics, components []string) {
+	switch dimension {
+	case "teamplay":
+		return []string{"assists"}, nil
+	case "survival":
+		return []string{"deaths_total"}, nil
+	}
+	return nil, nil
 }
 
 func TestService_RefreshSquadPool_CoachBiasFavorsWeakAxis(t *testing.T) {
 	svc, _, _, _, sqRepo, tplRepo := buildFullService()
 	sqRepo.members = []SquadMember{{SquadID: "sq1", Xuid: xA, UserID: "alice"}}
-	// Profil faible sur "support" → axe focal du coach.
-	svc.deps.SquadProfile = &fakeSquadProfileProvider{axes: []map[string]float64{
-		{"combat": 0.9, "support": 0.2, "survival": 0.7},
+	// Profil faible sur « Jeu d'équipe » → axe focal du coach.
+	svc.deps.SquadProfile = &fakeSquadProfileProvider{values: map[string]SquadDimensionValues{
+		xA: {"shooting": 80, "teamplay": 20, "survival": 60},
 	}}
+	svc.deps.DimensionTargets = fakeDimensionTargets
 	// Un seul template "support", noyé parmi des combat/survival.
 	tplRepo.templates = []Template{
 		{ID: "c1", Metric: "kills_total", Cadence: CadenceWeekly},
@@ -365,10 +317,9 @@ func TestService_RefreshSquadPool_CoachBiasFavorsWeakAxis(t *testing.T) {
 	if len(pool) == 0 {
 		t.Fatal("pool vide")
 	}
-	// Le biais place le template de l'axe faible (support) en tête.
-	if MetricToRadarAxis(pool[0].Metric) != "support" {
-		t.Errorf("pool[0] axe = %q (metric %q), want support",
-			MetricToRadarAxis(pool[0].Metric), pool[0].Metric)
+	// Le biais place le modèle de la dimension à travailler en tête.
+	if pool[0].Metric != "assists" {
+		t.Errorf("pool[0] metric = %q, want assists (dimension à travailler)", pool[0].Metric)
 	}
 }
 
@@ -452,18 +403,23 @@ func TestSquadEligibleTemplates_CountsDiscarded(t *testing.T) {
 	}
 }
 
-func TestService_SquadOrientation_WeakestAxis(t *testing.T) {
+func TestService_SquadOrientation_WeakestDimension(t *testing.T) {
 	svc, _, _, _, sqRepo, _ := buildFullService()
-	sqRepo.members = []SquadMember{{SquadID: "sq1", Xuid: xA, UserID: "alice"}}
-	svc.deps.SquadProfile = &fakeSquadProfileProvider{axes: []map[string]float64{
-		{"combat": 0.8, "survival": 0.2, "score": 0.6}, // survival = le plus faible
+	sqRepo.members = []SquadMember{{SquadID: "sq1", Xuid: xA, UserID: "alice"}, {SquadID: "sq1", Xuid: xB}}
+	svc.deps.SquadProfile = &fakeSquadProfileProvider{values: map[string]SquadDimensionValues{
+		xA: {"shooting": 80, "survival": 20, "objective": 55}, // xB sans profil
 	}}
-	axis, err := svc.SquadOrientation(context.Background(), "sq1", "alice")
+	orient, err := svc.SquadOrientation(context.Background(), "sq1", "alice")
 	if err != nil {
 		t.Fatalf("SquadOrientation: %v", err)
 	}
-	if axis != "survival" {
-		t.Errorf("axis = %q, want survival (le plus faible)", axis)
+	if orient.Axis != "survival" || orient.Strongest != "shooting" {
+		t.Errorf("axis=%q strongest=%q, want survival / shooting", orient.Axis, orient.Strongest)
+	}
+	for _, d := range orient.Dimensions {
+		if d.Key == "survival" && (len(d.Members) != 2 || d.Members[1].Value != nil || d.Members[0].Value == nil) {
+			t.Errorf("membres de Survie = %+v, want une valeur puis non mesuré", d.Members)
+		}
 	}
 }
 
@@ -478,12 +434,12 @@ func TestService_SquadOrientation_RejectsNonMember(t *testing.T) {
 func TestService_SquadOrientation_NoProfileReturnsEmpty(t *testing.T) {
 	svc, _, _, _, sqRepo, _ := buildFullService()
 	sqRepo.members = []SquadMember{{SquadID: "sq1", Xuid: xA, UserID: "alice"}}
-	// Pas de SquadProfile provider → axe "" (pas d'orientation, pas d'erreur).
-	axis, err := svc.SquadOrientation(context.Background(), "sq1", "alice")
+	// Pas de SquadProfile provider : aucune dimension mesurée, ni forte ni à travailler.
+	orient, err := svc.SquadOrientation(context.Background(), "sq1", "alice")
 	if err != nil {
 		t.Fatalf("SquadOrientation: %v", err)
 	}
-	if axis != "" {
-		t.Errorf("axis = %q, want vide (pas de provider)", axis)
+	if orient.Axis != "" || orient.Strongest != "" {
+		t.Errorf("orientation = %+v, want vide (pas de provider)", orient)
 	}
 }

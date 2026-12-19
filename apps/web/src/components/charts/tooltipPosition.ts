@@ -13,6 +13,7 @@
  *    nulle part : on la déduit de la dernière position du pointeur (écouteur global posé à
  *    l'import) moins le point local que fournit ECharts pour ce même pointeur.
  */
+import { clampLowWins } from '@/lib/clamp'
 
 /** Rectangle en pixels (même repère que ses voisins : fenêtre pour `placeTooltip`). */
 export interface Box {
@@ -37,10 +38,6 @@ export interface TooltipPlacementInput {
 export const TOOLTIP_GAP = 12
 /** Marge minimale entre l'infobulle et le bord de la fenêtre. */
 export const TOOLTIP_MARGIN = 8
-
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(v, Math.max(min, max)))
-}
 
 /**
  * Coin haut-gauche de l'infobulle, en coordonnées fenêtre.
@@ -70,13 +67,13 @@ export function placeTooltip(input: TooltipPlacementInput): [number, number] {
     const right = mark.left + mark.width + TOOLTIP_GAP
     const left = mark.left - TOOLTIP_GAP - w
     const vertical = (): [number, number] | null => {
-      if (fitsY(above)) return [clamp(centredX, minX, maxX), above]
-      if (fitsY(below)) return [clamp(centredX, minX, maxX), below]
+      if (fitsY(above)) return [clampLowWins(centredX, minX, maxX), above]
+      if (fitsY(below)) return [clampLowWins(centredX, minX, maxX), below]
       return null
     }
     const horizontal = (): [number, number] | null => {
-      if (fitsX(right)) return [right, clamp(centredY, minY, maxY)]
-      if (fitsX(left)) return [left, clamp(centredY, minY, maxY)]
+      if (fitsX(right)) return [right, clampLowWins(centredY, minY, maxY)]
+      if (fitsX(left)) return [left, clampLowWins(centredY, minY, maxY)]
       return null
     }
     const tall = mark.height >= mark.width
@@ -86,7 +83,7 @@ export function placeTooltip(input: TooltipPlacementInput): [number, number] {
 
   const x = fitsX(px + TOOLTIP_GAP) ? px + TOOLTIP_GAP : px - TOOLTIP_GAP - w
   const y = fitsY(py + TOOLTIP_GAP) ? py + TOOLTIP_GAP : py - TOOLTIP_GAP - h
-  return [clamp(x, minX, maxX), clamp(y, minY, maxY)]
+  return [clampLowWins(x, minX, maxX), clampLowWins(y, minY, maxY)]
 }
 
 // --- Suivi du pointeur ---------------------------------------------------------------

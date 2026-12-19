@@ -14,9 +14,6 @@ type stubData struct{ slug string }
 
 func (s *stubData) TitleSlug() string           { return s.slug }
 func (s *stubData) Capabilities() CapabilityMap { return CapabilityMap{} }
-func (s *stubData) LoadMatchSummaries(_ context.Context, _ []string) ([]canonical.MatchSummary, error) {
-	return nil, nil
-}
 func (s *stubData) LoadPlayerStats(_ context.Context, _ string, _ canonical.StatsScope) (*canonical.PlayerStats, error) {
 	return nil, nil
 }
@@ -69,7 +66,6 @@ type stubAssetURL struct{ slug string }
 
 func (s *stubAssetURL) TitleSlug() string                      { return s.slug }
 func (s *stubAssetURL) MapImageURL(_ string) string            { return "" }
-func (s *stubAssetURL) MedalImageURL(_ uint64) string          { return "" }
 func (s *stubAssetURL) CSRRankImageURL(_ string, _ int) string { return "" }
 func (s *stubAssetURL) CSRRankImageURLOnyx() string            { return "" }
 func (s *stubAssetURL) WeaponImageURL(_ int64) string          { return "" }

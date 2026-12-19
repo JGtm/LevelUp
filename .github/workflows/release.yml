@@ -106,7 +106,10 @@ jobs:
       - name: Install dependencies
         run: npm ci --prefer-offline
 
+      # Ce dist ne sert qu'à l'installeur Windows : il embarque la scène 3D (le build hébergé, par défaut, ne l'embarque pas).
       - name: Build Vite
+        env:
+          LEVELUP_WEB_TARGET: desktop
         run: npm run build
 
       - name: Upload web dist
@@ -124,7 +127,7 @@ jobs:
   # signature, aucun secret lu, l'installeur ne sert qu'au test de bout en bout.
   #
   # Budget : son propre timeout (la voie Windows CGO de ci.yml a 15 minutes, un build Tauri en
-  # release avec LTO les dépasse) ; caches Go (setup-go) et cargo.
+  # release les dépasse) ; caches Go (setup-go) et cargo.
   # ─────────────────────────────────────────────────────────────────────────────
   desktop-build:
     name: Desktop (installeur NSIS)
@@ -204,37 +207,6 @@ jobs:
           name: web-dist
           path: apps/web/dist
 
-      # ffmpeg et ffprobe LGPL (ADR 0045 D-17) : archive officielle épinglée par URL ET SHA-256 dans le
-      # script (BtbN/FFmpeg-Builds, release datée, build LGPL « shared » sans libx264).
-      - name: ffmpeg et ffprobe LGPL (archive épinglée, somme de contrôle vérifiée)
-        shell: pwsh
-        run: ./apps/desktop/scripts/fetch-ffmpeg.ps1 -OutDir "$env:RUNNER_TEMP\ffmpeg"
-
-      # Deux unités livrées à part (ADR 0045, amendement L24) : le MOTEUR (front sans titles/, config, mentions)
-      # et le PAQUET DE RESSOURCES (static, web/titles, référentiel, ffmpeg). Le paquet sort aussi en archive
-      # `levelup-resources-<empreinte>.zip` ; son empreinte (SHA-256 du manifeste trié) est son identité.
-      - name: Moteur et paquet de ressources (manifeste, empreinte, archive)
-        id: pack
-        shell: pwsh
-        run: |
-          ./apps/desktop/scripts/stage-bundle.ps1 -WebDist "$env:GITHUB_WORKSPACE\apps\web\dist" -FfmpegDir "$env:RUNNER_TEMP\ffmpeg" -ArchiveDir "$env:RUNNER_TEMP\pack-out" -Version "${{ steps.ver.outputs.version }}"
-          $fingerprint = (Get-Content -Raw apps/desktop/src-tauri/pack-staging.fingerprint).Trim()
-          "fingerprint=$fingerprint" >> $env:GITHUB_OUTPUT
-
-      # Serveur : même binaire que l'hébergé, nommé comme l'attend le bundler (externalBin). Il embarque la version
-      # ET l'empreinte du paquet livré avec lui (`-X main.resourcesFingerprint`) : c'est ce qui le lie à SON paquet.
-      # `-s -w` : sans symboles ni DWARF, traces de panique intactes (L23.3-f ; détail sur l'étape du job build-go).
-      - name: Build du serveur (CGO, DuckDB lié)
-        working-directory: apps/go-api
-        run: |
-          go build \
-            -ldflags "-s -w -X main.version=${{ steps.ver.outputs.version }} -X main.resourcesFingerprint=${{ steps.pack.outputs.fingerprint }}" \
-            -o ../desktop/src-tauri/binaries/levelup-server-x86_64-pc-windows-msvc.exe \
-            ./cmd/server/
-
-      - name: Version check (-ldflags du serveur compilé, version et empreinte du paquet)
-        run: bash apps/desktop/scripts/check-version.sh "${{ steps.ver.outputs.version }}" apps/desktop/src-tauri/binaries/levelup-server-x86_64-pc-windows-msvc.exe "${{ steps.pack.outputs.fingerprint }}"
-
       - name: Set up Rust
         run: rustup toolchain install stable --profile minimal
 
@@ -245,7 +217,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             apps/desktop/src-tauri/target
-          key: desktop-release-cargo-${{ runner.os }}-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock') }}
+          # Cargo.toml entre dans la clé : il porte le profil de release, et un cache retrouvé sous sa clé exacte
+          # n'est jamais réenregistré. Sans lui, un changement de profil recompile toutes les dépendances à chaque fois.
+          key: desktop-release-cargo-${{ runner.os }}-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock', 'apps/desktop/src-tauri/Cargo.toml') }}
           restore-keys: desktop-release-cargo-${{ runner.os }}-
 
       - name: Set up Node.js
@@ -259,37 +233,36 @@ jobs:
         working-directory: apps/desktop
         run: npm ci
 
-      # Deux installeurs (ADR 0045, amendement L24) : l'installeur COMPLET (moteur + paquet), celui de la première
-      # installation et de la page de téléchargement, jamais proposé à l'updater ; l'installeur MOTEUR SEUL, celui que
-      # `latest.json` désigne : l'updater n'installe qu'un moteur, le paquet ne se retélécharge que s'il a changé.
-      # `createUpdaterArtifacts` n'est posé que sur le second et sur un tag : un build hors tag n'a besoin d'aucune clé.
-      # La signature est calculée par le CLI Tauri depuis TAURI_SIGNING_PRIVATE_KEY ; celle du paquet par `signer sign`.
-      - name: Build Tauri (installeurs NSIS complet et moteur seul)
-        working-directory: apps/desktop
+      # Les trois livrables sortent de `build-installer.ps1`, le même script qu'en local (`make desktop-installer`) :
+      #  - ffmpeg et ffprobe LGPL (ADR 0045 D-17) : archive officielle épinglée par URL ET SHA-256 dans
+      #    `fetch-ffmpeg.ps1` (BtbN/FFmpeg-Builds, release datée, build LGPL « shared » sans libx264) ;
+      #  - deux unités livrées à part (ADR 0045, amendement L24) : le MOTEUR (front sans titles/, config, mentions) et
+      #    le PAQUET DE RESSOURCES (static, web/titles, référentiel, ffmpeg), qui sort aussi en archive
+      #    `levelup-resources-<empreinte>.zip` ; son empreinte (SHA-256 du manifeste trié) est son identité ;
+      #  - serveur du bureau, avec l'étiquette `scene3d` (ADR 0051 ; le serveur hébergé reste sans), qui embarque la
+      #    version ET l'empreinte du paquet livré avec lui : c'est ce qui le lie à SON paquet ; `-s -w` : sans symboles
+      #    ni DWARF, traces de panique intactes ;
+      #  - deux installeurs : l'installeur COMPLET (moteur + paquet), celui de la première installation et de la page
+      #    de téléchargement, jamais proposé à l'updater ; l'installeur MOTEUR SEUL, celui que `latest.json` désigne :
+      #    l'updater n'installe qu'un moteur, le paquet ne se retélécharge que s'il a changé.
+      # La signature de l'updater se déclenche par TAURI_SIGNING_PRIVATE_KEY, posée sur un tag seulement : un build hors
+      # tag n'a besoin d'aucune clé. Le script lit la version dans Cargo.toml ; sur un tag, l'étape « Version check (tag,
+      # Cargo.toml, tauri.conf.json) » garantit déjà qu'elle égale le tag.
+      - name: Installeurs NSIS (complet, moteur seul), paquet de ressources et signatures
+        id: pack
+        shell: pwsh
         env:
-          TAG_BUILD: ${{ steps.ver.outputs.tag }}
-          VERSION: ${{ steps.ver.outputs.version }}
-          FINGERPRINT: ${{ steps.pack.outputs.fingerprint }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ steps.ver.outputs.tag == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ steps.ver.outputs.tag == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: |
-          out="$RUNNER_TEMP/pack-out"
-          bundle=src-tauri/target/release/bundle/nsis
-          rm -rf src-tauri/target/release/bundle
-          npx tauri build --config src-tauri/tauri.bundle.conf.json
-          mv "$bundle/LevelUp_${VERSION}_x64-setup.exe" "$out/LevelUp_${VERSION}_x64-setup.exe"
-          rm -rf src-tauri/target/release/bundle
-          args=(--config src-tauri/tauri.engine.conf.json)
-          if [ "$TAG_BUILD" = "true" ]; then
-            args+=(--config src-tauri/tauri.updater.conf.json)
-          fi
-          npx tauri build "${args[@]}"
-          mv "$bundle/LevelUp_${VERSION}_x64-setup.exe" "$out/LevelUp_${VERSION}_x64-engine-setup.exe"
-          if [ "$TAG_BUILD" = "true" ]; then
-            mv "$bundle/LevelUp_${VERSION}_x64-setup.exe.sig" "$out/LevelUp_${VERSION}_x64-engine-setup.exe.sig"
-            npx tauri signer sign "$out/levelup-resources-${FINGERPRINT}.zip"
-          fi
-          printf '%s' "$FINGERPRINT" > "$out/pack-fingerprint.txt"
+          $out = "$env:RUNNER_TEMP\pack-out"
+          ./apps/desktop/scripts/build-installer.ps1 -SkipWeb -OutDir $out
+          $fingerprint = (Get-Content -Raw apps/desktop/src-tauri/pack-staging.fingerprint).Trim()
+          "fingerprint=$fingerprint" >> $env:GITHUB_OUTPUT
+          [System.IO.File]::WriteAllText("$out\pack-fingerprint.txt", $fingerprint)
+
+      - name: Version check (-ldflags du serveur compilé, version et empreinte du paquet)
+        run: bash apps/desktop/scripts/check-version.sh "${{ steps.ver.outputs.version }}" apps/desktop/src-tauri/binaries/levelup-server-x86_64-pc-windows-msvc.exe "${{ steps.pack.outputs.fingerprint }}"
 
       - name: Installeurs, paquet et signatures présents
         env:

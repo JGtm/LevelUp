@@ -23,6 +23,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"levelup/go-api/internal/ctxkeys"
@@ -65,6 +67,34 @@ type LUSRGapReport struct {
 // des notés vide : tout éligible non-rated devient trou/pending selon le
 // watermark (dégradation propre, pas d'erreur).
 func ScanLUSRGaps(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string) (*LUSRGapReport, error) {
+	return scanLUSRGaps(ctx, playerDB, sharedDB, xuid, nil)
+}
+
+// InteriorGapsAmong rend les trous d'intérieur LUSR du joueur parmi les matchs `ids` seulement : même lecture et
+// mêmes prédicats que [ScanLUSRGaps] (chaîne, éligibilité, filigrane), l'éligibilité n'étant évaluée que pour ces
+// matchs. Sert au post-sync, qui demande si un match qu'il vient de ranger est arrivé sous le filigrane de son
+// groupe. Read-only ; aucun identifiant, aucun trou.
+func InteriorGapsAmong(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string, ids []string) ([]LUSRGapMatch, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	among := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		among[id] = true
+	}
+	rep, err := scanLUSRGaps(ctx, playerDB, sharedDB, xuid, among)
+	if err != nil {
+		return nil, err
+	}
+	var out []LUSRGapMatch
+	for _, g := range rep.Groups {
+		out = append(out, g.InteriorGaps...)
+	}
+	return out, nil
+}
+
+// scanLUSRGaps : le corps de [ScanLUSRGaps]. among non nil restreint le scan aux matchs qu'il porte.
+func scanLUSRGaps(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string, among map[string]bool) (*LUSRGapReport, error) {
 	if sharedDB == nil {
 		return nil, fmt.Errorf("ScanLUSRGaps: sharedDB nil")
 	}
@@ -84,6 +114,9 @@ func ScanLUSRGaps(ctx context.Context, playerDB, sharedDB *sql.DB, xuid string) 
 	byGroup := make(map[string]*LUSRGroupGaps)
 	title := ctxkeys.TitleSlug(ctx)
 	for _, m := range candidates {
+		if among != nil && !among[m.matchID] {
+			continue
+		}
 		group := GetLUSRChainForTitle(title, m.pairName)
 		if group == "" {
 			continue // pas de chaîne LUSR → pas un match éligible (skippedChain)
@@ -187,4 +220,45 @@ func loadGroupWatermarks(ctx context.Context, sharedDB *sql.DB, xuid string) (ma
 		}
 	}
 	return out, rows.Err()
+}
+
+// maxIDsParRequete borne la liste d'identifiants d'une requête `IN (...)`.
+const maxIDsParRequete = 500
+
+// TrackedMatesOf rend, triés, les participants des matchs `ids` que `tracked` déclare suivis, hors `owner`. Lecture
+// seule de la base partagée.
+func TrackedMatesOf(ctx context.Context, sharedDB *sql.DB, owner string, tracked func(xuid string) bool, ids []string) ([]string, error) {
+	seen := map[string]bool{}
+	var out []string
+	for chunk := range slices.Chunk(ids, maxIDsParRequete) {
+		args := make([]any, 0, len(chunk)+1)
+		args = append(args, owner)
+		for _, id := range chunk {
+			args = append(args, id)
+		}
+		rows, err := sharedDB.QueryContext(ctx,
+			`SELECT DISTINCT xuid FROM match_participants WHERE xuid <> '' AND xuid <> ? AND match_id IN (`+
+				strings.TrimSuffix(strings.Repeat("?,", len(chunk)), ",")+`)`, args...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var xuid string
+			if err := rows.Scan(&xuid); err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			if !seen[xuid] && tracked(xuid) {
+				seen[xuid] = true
+				out = append(out, xuid)
+			}
+		}
+		err = rows.Err()
+		_ = rows.Close()
+		if err != nil {
+			return nil, err
+		}
+	}
+	slices.Sort(out)
+	return out, nil
 }

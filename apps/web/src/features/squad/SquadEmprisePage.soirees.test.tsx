@@ -95,7 +95,7 @@ describe('Soirées précédentes', () => {
     const habitude = screen.getByTestId('emprise-section-habitude')
     expect(prendre.compareDocumentPosition(habitude) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const card = screen.getByTestId('emprise-habit')
-    expect(card.parentElement?.className).toContain('lg:grid-cols-2')
+    expect(card.parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     expect(card.parentElement?.children).toHaveLength(1)
     expect(await within(card).findByTestId('echarts-mock')).toBeInTheDocument()
     const legend = within(card).getByTestId('chart-card-legend')
@@ -143,7 +143,7 @@ describe('Soirées précédentes — une rangée, deux cartes', () => {
     const evenings = screen.getByTestId('objective-evenings')
     expect(habit.parentElement).toBe(evenings.parentElement)
     expect(habit.parentElement?.children).toHaveLength(2)
-    expect(habit.parentElement?.className).toContain('lg:grid-cols-2')
+    expect(habit.parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     expect(habit.compareDocumentPosition(evenings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Une seule section « Soirées précédentes » les porte ; la section Objectif n'a plus la carte.
     const section = screen.getByTestId('emprise-section-habitude')
@@ -233,5 +233,32 @@ describe('Objectif (arrivé de Contributions)', () => {
     expect(screen.queryByText('Aucun film décodé')).toBeNull()
     expect(empriseTabHasContent({ squad_emprise: undefined, formes_retenues: block0709() })).toBe(true)
     expect(empriseTabHasContent({ squad_emprise: undefined, formes_retenues: undefined })).toBe(false)
+  })
+})
+
+describe('Éliminations d’objectif mesurées sans autre contenu', () => {
+  const killsOnly = (): SquadFormesBlock => ({
+    available: true,
+    matches_measured: 0,
+    matches_total: 2,
+    main_xuid: XUID.jgtm,
+    matches: [],
+    objective_kills: [
+      {
+        xuid: XUID.jgtm, totals: {}, measured_matches: 1, kills: 0, per_match: 0,
+        matches: [{ match_id: 'z1', kills: 0, start_time: '2026-11-02T10:00:00Z' }],
+      },
+    ],
+  }) as unknown as SquadFormesBlock
+
+  it('l’onglet reste visible : le prédicat lit aussi les éliminations mesurées', () => {
+    expect(empriseTabHasContent({ squad_emprise: undefined, formes_retenues: killsOnly() })).toBe(true)
+  })
+
+  it('la page montre la carte « par match à objectif » (graphe seul), pas « aucun film décodé »', () => {
+    mount({ pageData: { ...page(), squad_emprise: undefined, formes_retenues: killsOnly() } as TeammatesPageResponse })
+    expect(screen.queryByText('Aucun film décodé')).toBeNull()
+    expect(screen.getByTestId('objective-kills')).toHaveTextContent('Éliminations liées à l’objectif, par match à objectif')
+    expect(screen.queryByTestId('objective-kills-totals')).toBeNull()
   })
 })

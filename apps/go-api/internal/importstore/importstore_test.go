@@ -13,6 +13,7 @@ import (
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/domain/highlightevent"
+	"levelup/go-api/internal/persist"
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/sync"
@@ -112,6 +113,38 @@ func TestSharedAcquirer_EcritMatchEvenementsEtAlias(t *testing.T) {
 	}
 }
 
+// Le coup d'envoi d'un match importé se compte à l'insertion réelle de son registre : un réimport, qui
+// n'insère rien, ne le recompte pas.
+func TestSharedStore_ReimportNeRecomptePasLeCoupDEnvoi(t *testing.T) {
+	db := sharedMemoryDB(t)
+	acq := NewSharedAcquirer(sharedprovider.FromInMemoryDB(db, ""), "")
+	ctx := context.Background()
+	store, release, err := acq.AcquireShared(ctx)
+	if err != nil {
+		t.Fatalf("AcquireShared: %v", err)
+	}
+	defer release()
+
+	var comptes atomic.Int32
+	prev := persist.OnMatchInserted
+	persist.OnMatchInserted = func(context.Context, string, string, domain.KickoffObservation) { comptes.Add(1) }
+	t.Cleanup(func() { persist.OnMatchInserted = prev })
+
+	start := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	write := port.OpenSpartanMatchWrite{
+		Registry: domain.MatchRegistryRow{MatchID: "22222222-2222-2222-2222-222222222222", StartTime: start, ModeCategory: "Other"},
+		Kickoff:  &domain.KickoffObservation{Source: "api"},
+	}
+	for i := 0; i < 2; i++ {
+		if err := store.PersistMatch(ctx, write); err != nil {
+			t.Fatalf("PersistMatch #%d: %v", i, err)
+		}
+	}
+	if got := comptes.Load(); got != 1 {
+		t.Fatalf("coups d'envoi comptés = %d, attendu 1 (le réimport n'insère rien)", got)
+	}
+}
+
 // failingProvider refuse la prise du writer et compte les essais.
 type failingProvider struct {
 	sharedprovider.Provider
@@ -123,6 +156,12 @@ var errWriterRefused = errors.New("writer refusé par le test")
 func (p *failingProvider) AcquireWriter(context.Context) (*sharedprovider.WriterHandle, error) {
 	p.tries.Add(1)
 	return nil, errWriterRefused
+}
+
+// Get refuse aussi la lecture : les étapes qui ne font que lire la base partagée passent par lui.
+func (p *failingProvider) Get(context.Context) (*sql.DB, func(), error) {
+	p.tries.Add(1)
+	return nil, nil, errWriterRefused
 }
 
 func TestSharedAcquirer_RendLErreurDeLaPriseDuWriter(t *testing.T) {

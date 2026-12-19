@@ -15,6 +15,7 @@ import type {
   MatchScoreboardRow,
   MatchViewHeader,
 } from '@/lib/api/types'
+import { isDbBusyError } from '@/lib/api/dbBusy'
 import { matchViewHasAnalysisPending } from '@/lib/analysis-pending/analysisPending.logic'
 import {
   matchRefetchInterval,
@@ -57,8 +58,9 @@ export function normalizeReplayMatchContext(raw: ReplayMatchContextWire): Replay
 }
 
 /** L'état transitoire du contexte, lu par la politique partagée avec la vue complète. */
-function refreshStateOf(data: ReplayMatchContext | undefined): MatchRefreshState {
+function refreshStateOf(data: ReplayMatchContext | undefined, error?: unknown): MatchRefreshState {
   return {
+    dbBusy: isDbBusyError(error),
     sourceUnavailable: data?.source_unavailable === true,
     analysisPending: matchViewHasAnalysisPending(data),
   }
@@ -72,7 +74,7 @@ export function replayContextStaleTime(data: ReplayMatchContext | undefined): nu
   return matchStaleTime(refreshStateOf(data))
 }
 
-/** Rechargement du contexte : 30 s sur lecture en échec, 60 s pendant l'analyse, arrêt sinon. */
-export function replayContextRefetchInterval(data: ReplayMatchContext | undefined): number | false {
-  return matchRefetchInterval(refreshStateOf(data))
+/** Rechargement du contexte : 5 s sur base occupée, 30 s sur lecture en échec, 60 s pendant l'analyse, arrêt sinon. */
+export function replayContextRefetchInterval(data: ReplayMatchContext | undefined, error?: unknown): number | false {
+  return matchRefetchInterval(refreshStateOf(data, error))
 }

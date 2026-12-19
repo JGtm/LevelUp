@@ -75,6 +75,12 @@ async function mockServer(page: Page, compact: boolean) {
   await page.waitForLoadState('networkidle')
 }
 
+/** « À propos » vit dans le menu « Plus » du pied de la barre latérale. */
+async function openAbout(page: Page) {
+  await page.getByRole('complementary', { name: 'Navigation principale' }).getByRole('button', { name: 'Plus' }).click()
+  await page.getByRole('menuitem', { name: 'À propos' }).click()
+}
+
 test.describe('Interface de bureau', () => {
   test('capacité vraie : barre latérale, ni barre haute ni pied de page', async ({ page }) => {
     await mockServer(page, true)
@@ -82,7 +88,9 @@ test.describe('Interface de bureau', () => {
     const sidebar = page.getByRole('complementary', { name: 'Navigation principale' })
     await expect(sidebar).toBeVisible()
     await expect(sidebar.getByRole('link', { name: 'Accueil', exact: true })).toBeVisible()
-    await expect(sidebar.getByRole('button', { name: 'À propos' })).toBeVisible()
+    await openAbout(page)
+    await expect(page.getByRole('dialog', { name: 'LevelUp' })).toBeVisible()
+    await page.keyboard.press('Escape')
     await expect(sidebar.getByTestId('sidebar-version')).toHaveText('Version 8.1.0')
     // Aucun pied de page de site, aucune déconnexion, aucun lien « Application Windows ».
     await expect(page.locator(FOOTER)).toHaveCount(0)
@@ -94,7 +102,7 @@ test.describe('Interface de bureau', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await mockServer(page, true)
 
-    await page.getByRole('button', { name: 'À propos' }).click()
+    await openAbout(page)
     const dialog = page.getByRole('dialog', { name: 'LevelUp' })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByTestId('about-version')).toContainText('8.1.0')
@@ -118,7 +126,7 @@ test.describe('Interface de bureau', () => {
     await mockServer(page, true)
     const before = page.url()
 
-    await page.getByRole('button', { name: 'À propos' }).click()
+    await openAbout(page)
     await page.getByRole('button', { name: 'Rechercher une mise à jour' }).click()
 
     await expect(page.getByRole('status')).toContainText('Recherche lancée')

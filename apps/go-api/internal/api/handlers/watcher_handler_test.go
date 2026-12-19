@@ -33,6 +33,7 @@ type mockDaemon struct {
 	rtaConnected  bool
 	authHeader    string
 	subscriptions []string
+	players       []watcher.PlayerPresenceStatus
 }
 
 var _ watcher.DaemonController = (*mockDaemon)(nil)
@@ -68,7 +69,7 @@ func (m *mockDaemon) GetStatus() watcher.WatcherStatus {
 	return watcher.WatcherStatus{
 		Running:      m.running,
 		RTAConnected: m.rtaConnected,
-		Players:      []watcher.PlayerPresenceStatus{},
+		Players:      append([]watcher.PlayerPresenceStatus{}, m.players...),
 	}
 }
 
@@ -121,6 +122,34 @@ func TestWatcherHandler_GetStatus_NoDaemon(t *testing.T) {
 	subs, ok := resp["subscribed_players"].([]interface{})
 	if !ok || len(subs) == 0 {
 		t.Errorf("expected subscribed_players=[\"all\"], got %v", resp["subscribed_players"])
+	}
+}
+
+// Un joueur suivi sur deux titres n'est listé qu'une fois dans la réponse.
+func TestWatcherHandler_GetStatus_UnJoueurUneSeuleFois(t *testing.T) {
+	d := &mockDaemon{running: true, players: []watcher.PlayerPresenceStatus{
+		{Gamertag: "Bob", XUID: "2", State: "Idle", TitleSlug: "halo_5"},
+		{Gamertag: "Alice", XUID: "1", State: "Idle", TitleSlug: "halo_infinite"},
+		{Gamertag: "Bob", XUID: "2", State: "Watching", TitleSlug: "halo_infinite"},
+	}}
+	r := newWatcherRouter(t, d, &stubTokenProvider{})
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/watcher/status", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+	}
+	var resp struct {
+		Players []struct {
+			Gamertag string `json:"gamertag"`
+			State    string `json:"state"`
+		} `json:"players"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if len(resp.Players) != 2 || resp.Players[0].Gamertag != "Alice" ||
+		resp.Players[1].Gamertag != "Bob" || resp.Players[1].State != "Watching" {
+		t.Errorf("deux joueurs uniques attendus (Alice, Bob en surveillance) : %+v", resp.Players)
 	}
 }
 

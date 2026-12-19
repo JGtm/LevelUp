@@ -3,7 +3,7 @@
 // (replayartifacts). Chaque étape publie ce qui lui reste à la fin de sa passe ; l'ordonnanceur et
 // l'écran d'état de l'historique le lisent par le port port.FilmBacklogReader (Reader).
 //
-// L'arriéré est celui du TITRE, pas d'un joueur : les deux étapes lisent un registre de matchs
+// L'arriéré [Lire] est celui du TITRE : les deux étapes lisent un registre de matchs
 // partagé par tous les joueurs du titre, et une seule passe de la source des frags tourne à la fois
 // par titre. La valeur publiée est celle de la dernière passe qui a lu l'arriéré ; tant qu'aucune
 // passe n'a tourné (titre sans l'étape, processus neuf), elle vaut zéro.
@@ -32,9 +32,13 @@ const (
 )
 
 var (
-	mu       sync.Mutex
-	parTitre = map[string]port.FilmBacklog{}
+	mu        sync.Mutex
+	parTitre  = map[string]port.FilmBacklog{}
+	parJoueur = map[cleJoueur]port.FilmBacklog{}
 )
+
+// cleJoueur désigne un joueur d'un titre : un xuid ne vaut que dans son titre.
+type cleJoueur struct{ titre, xuid string }
 
 // Publier range l'arriéré d'une étape pour un titre ; une valeur négative vaut zéro.
 func Publier(titre string, etape Etape, restant int) {
@@ -77,6 +81,7 @@ func Reset() {
 	mu.Lock()
 	defer mu.Unlock()
 	parTitre = map[string]port.FilmBacklog{}
+	parJoueur = map[cleJoueur]port.FilmBacklog{}
 }
 
 // Reader lit l'arriéré publié : il satisfait port.FilmBacklogReader.
@@ -96,4 +101,30 @@ func ReaderFor(filmCatchUp bool) port.FilmBacklogReader {
 		return nil
 	}
 	return Reader{}
+}
+
+// PublierJoueur range l'arriéré d'une étape tel que le voit un joueur du titre : les matchs auxquels il a pris part
+// et que la passe de son cycle a laissés derrière elle. Il sert à décider de reporter ses propres traitements ; il
+// n'entre pas dans l'arriéré du titre ([Publier]), que lisent l'ordonnanceur et l'écran d'état. Une valeur négative
+// vaut zéro.
+func PublierJoueur(titre, xuid string, etape Etape, restant int) {
+	restant = max(restant, 0)
+	mu.Lock()
+	defer mu.Unlock()
+	k := cleJoueur{titre, xuid}
+	b := parJoueur[k]
+	switch etape {
+	case Frags:
+		b.Frags = restant
+	case Rejeux:
+		b.Rejeux = restant
+	}
+	parJoueur[k] = b
+}
+
+// LireJoueur rend l'arriéré publié pour un joueur d'un titre ; vide tant que la passe de son cycle n'a rien publié.
+func LireJoueur(titre, xuid string) port.FilmBacklog {
+	mu.Lock()
+	defer mu.Unlock()
+	return parJoueur[cleJoueur{titre, xuid}]
 }

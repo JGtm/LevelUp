@@ -1,7 +1,7 @@
 /**
  * SessionDetailPage — page détail d'une session avec colonne compare inline.
  *
- * Quand le compare est ouvert, la page passe en deux colonnes côte-à-côte (≥ xl)
+ * Quand le compare est ouvert, la page passe en deux colonnes côte-à-côte (boîte de contenu ≥ seuil xl)
  * dans le même conteneur de scroll (`main`), donnant un scroll synchronisé naturel.
  * La colonne compare commence sous le bandeau des filtres car elle est dans le flux DOM de l'Outlet,
  * pas en position fixed.
@@ -19,7 +19,7 @@
  * Le profil de participation reste en miroir (axe a droite a gauche / a gauche a droite).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PAGE_HEADER_TABS_HEIGHT_REM } from '@/components/foundations/pageHeaderLogic'
+import { useStickyTopBelowFilters } from '@/components/shell/useStickyTopBelowFilters'
 import { useNavigate, useParams, useSearch, useRouter } from '@tanstack/react-router'
 import { useTitleSlug } from '@/lib/title-routing'
 
@@ -31,7 +31,8 @@ import { PageUnavailable } from '@/components/ui/page-unavailable'
 import { Spinner } from '@/components/ui/spinner'
 import { apiErrorCode } from '@/lib/api/client'
 import { useSoloFilterStore } from '@/stores/soloFilterStore'
-import { useSessionContextStore } from '@/stores/sessionContextStore'
+import { useSessionContextStore, type SessionMatchContext } from '@/stores/sessionContextStore'
+import type { SessionManifestKey } from '@/lib/i18n/generated/session'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { useEffectiveHpToKill, useProvidesDamageTaken } from '@/lib/damage/effectiveHp'
@@ -40,11 +41,35 @@ import { useSessionDetailPage } from './queries'
 import { useSessionT } from './_shared'
 import { SessionParamPills } from './SessionParamPills'
 import { SessionColumnBody } from './SessionColumnBody'
+import { useSessionPrecisionBindings } from './useSessionPrecisionBindings'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { sessionRowKeys } from './_sections'
 import { sessionColumnBlocks } from './sessionEmprise.logic'
 import { computeCompareScale, rangeDeltaDomain, type CompareScale } from './_compareScale'
 import { perMinuteDomains } from './sessionPerMinute.logic'
+
+/**
+ * Message de la page sans session, selon le contexte Solo / Escouade / Mixte : en Solo ou en
+ * Escouade, il dit que le contexte écarte des matchs et où les retrouver (une session choisie
+ * peut n'avoir été jouée que dans l'autre contexte).
+ */
+const NO_SESSION_IN_SCOPE_KEYS: Record<
+  SessionMatchContext,
+  { title: SessionManifestKey; description: SessionManifestKey }
+> = {
+  solo: {
+    title: 'session.detail.no_session_in_scope_solo_title',
+    description: 'session.detail.no_session_in_scope_solo_description',
+  },
+  squad: {
+    title: 'session.detail.no_session_in_scope_squad_title',
+    description: 'session.detail.no_session_in_scope_squad_description',
+  },
+  all: {
+    title: 'session.detail.no_session_in_scope_title',
+    description: 'session.detail.no_session_in_scope_description',
+  },
+}
 
 export function SessionDetailPage() {
   const { playerSlug } = useParams({ strict: false }) as { playerSlug: string }
@@ -107,26 +132,10 @@ export function SessionDetailPage() {
     locale,
   )
 
-  // En-tête L3 sticky : il doit se coller SOUS le bandeau des filtres (SoloFiltersBar, lui-même
-  // sticky top-0 dans le même conteneur de scroll). On mesure la hauteur réelle de ce bandeau (sibling
-  // précédent du root de la page dans PlayerLayout, repéré par son rôle `navigation`) et on
-  // l'applique en `top` — sinon les deux se chevauchent à top-0 et le header L3 disparaît derrière le
-  // bandeau au scroll. Le sibling précédent peut aussi être l'en-tête de page : ignoré.
+  // En-tête L3 sticky : il se colle SOUS la ligne d'onglets de l'en-tête de page puis sous le bandeau
+  // des filtres (mesuré par le hook, partagé avec les autres pages à collant sous les filtres).
   const rootRef = useRef<HTMLDivElement>(null)
-  const [navHeight, setNavHeight] = useState(0)
-  // Sous la ligne d'onglets collante de l'en-tête de page, puis sous le bandeau des filtres.
-  const stickyTop = `calc(${PAGE_HEADER_TABS_HEIGHT_REM}rem + ${navHeight}px)`
-  useEffect(() => {
-    const root = rootRef.current
-    if (!root) return
-    const nav = root.previousElementSibling as HTMLElement | null
-    if (!nav || nav.getAttribute('role') !== 'navigation') return
-    const update = () => setNavHeight(nav.offsetHeight)
-    update()
-    const ro = new ResizeObserver(update)
-    ro.observe(nav)
-    return () => ro.disconnect()
-  }, [data])
+  const stickyTop = useStickyTopBelowFilters(rootRef)
 
   // Échelle PARTAGÉE A/B (mode comparaison) : bornes communes calculées une fois depuis les
   // deux sessions, passées aux DEUX colonnes → graphes directement comparables. Drawer fermé
@@ -156,6 +165,8 @@ export function SessionDetailPage() {
   // Les blocs de chaque colonne, stables tant que la réponse ne change pas (modèles mémoïsés des cartes).
   const currentBlocks = useMemo(() => (data ? sessionColumnBlocks(data, 'current') : null), [data])
   const compareBlocks = useMemo(() => (data ? sessionColumnBlocks(data, 'compare') : null), [data])
+  // Tri du bloc « Précision » : un état pour les deux colonnes (la commande est dans la principale).
+  const precision = useSessionPrecisionBindings(currentBlocks, compareBlocks, enableCompare && compareBlocks?.entry != null)
 
   // Bouton « Voir les synergies » (V72-09) — deep-link vers /squad scopé sur la
   // session, MÊME pattern que la card session escouade de l'accueil
@@ -281,15 +292,15 @@ export function SessionDetailPage() {
     <div
       ref={rootRef}
       style={gridRowsStyle}
-      className={`xl:grid xl:transition-[grid-template-columns] xl:duration-300 xl:ease-out ${
+      className={`@grille-xl/page:grid @grille-xl/page:transition-[grid-template-columns] @grille-xl/page:duration-300 @grille-xl/page:ease-out ${
         drawerOpen
-          ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
-          : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,0fr)]'
+          ? '@grille-xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
+          : '@grille-xl/page:grid-cols-[minmax(0,1fr)_minmax(0,0fr)]'
       }`}
     >
       {/* Colonne principale.
           `[&>*]:min-w-0` + `overflow-x-clip` QUAND LE DRAWER EST OUVERT, et pas avant : la
-          colonne cesse alors d'être un bloc pour devenir une grille (`xl:grid` +
+          colonne cesse alors d'être un bloc pour devenir une grille (`@grille-xl/page:grid` +
           `grid-rows-subgrid`, lot D16). Un enfant de bloc a `min-width: 0` et rétrécit avec
           son parent ; un ÉLÉMENT DE GRILLE a `min-width: auto` et refuse de descendre sous
           la largeur intrinsèque de son contenu — un canevas ECharts, qui porte une largeur
@@ -302,7 +313,7 @@ export function SessionDetailPage() {
       <div
         className={`min-w-0 space-y-6 p-6 ${
           drawerOpen
-            ? 'overflow-x-clip [&>*]:min-w-0 xl:row-span-full xl:grid xl:grid-rows-subgrid xl:gap-6 xl:space-y-0 xl:border-r'
+            ? 'overflow-x-clip [&>*]:min-w-0 @grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid @grille-xl/page:gap-6 @grille-xl/page:space-y-0 @grille-xl/page:border-r'
             : ''
         }`}
       >
@@ -310,10 +321,10 @@ export function SessionDetailPage() {
           <>
             {/* En-tete session "L3" : sticky sous le bandeau des filtres (top = sa hauteur mesurée),
                 bleed horizontal via -mx-6 pour s'aligner sur les bords de la colonne.
-                xl:h-14 → hauteur fixe en vue côte-à-côte, identique au L3 drawer, pour
+                @grille-xl/page:h-14 → hauteur fixe en vue côte-à-côte, identique au L3 drawer, pour
                 que les deux headers (et le contenu sous eux) s'alignent pile. */}
             <div
-              className="sticky z-20 -mx-6 -mt-6 flex flex-col gap-3 border-b border-border bg-background px-6 py-3 sm:flex-row sm:items-center sm:justify-between xl:h-14 xl:overflow-x-clip"
+              className="sticky z-20 -mx-6 -mt-6 flex flex-col gap-3 border-b border-border bg-background px-6 py-3 sm:flex-row sm:items-center sm:justify-between @grille-xl/page:h-14 @grille-xl/page:overflow-x-clip"
               style={{ top: stickyTop }}
             >
               <div className="flex items-center gap-3">
@@ -327,7 +338,7 @@ export function SessionDetailPage() {
                   <ChevronIcon direction="left" />
                 </button>
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+                  <div className="flex flex-wrap items-center gap-2 @grille-xl/page:flex-nowrap">
                     <h2 className="min-w-0 truncate text-lg font-semibold text-foreground">{selectedSessionLabel}</h2>
                     <SessionParamPills entry={data.current_session} />
                   </div>
@@ -396,6 +407,7 @@ export function SessionDetailPage() {
               playerSlug={playerSlug}
               compact={drawerOpen}
               rowKeys={rowKeys ?? undefined}
+              precision={precision.main}
               scale={compareScale}
               intensityRows={data.intensity_rows ?? []}
               firstBlood={data.first_blood ?? []}
@@ -403,8 +415,8 @@ export function SessionDetailPage() {
           </>
         ) : (
           <EmptyStateCard
-            title={t('session.detail.no_session_in_scope_title')}
-            description={t('session.detail.no_session_in_scope_description')}
+            title={t(NO_SESSION_IN_SCOPE_KEYS[sessionMatchContext].title)}
+            description={t(NO_SESSION_IN_SCOPE_KEYS[sessionMatchContext].description)}
           />
         )}
       </div>
@@ -416,17 +428,17 @@ export function SessionDetailPage() {
           drawer (il se collerait a cette piste au lieu du `<main>`). `clip` clippe le meme
           debordement (pas de scrollbar horizontale pendant l'animation) SANS creer de conteneur
           de scroll, et laisse overflow-y visible pour que le sticky resolve bien sur `<main>`.
-          Sur mobile (< xl) la colonne se place sous la colonne principale. */}
+          Sous le seuil xl de la boîte de contenu, la colonne se place sous la colonne principale. */}
       <div
         className={`overflow-x-clip ${
-          drawerOpen ? 'xl:row-span-full xl:grid xl:grid-rows-subgrid' : 'hidden xl:block'
+          drawerOpen ? '@grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid' : 'hidden @grille-xl/page:block'
         }`}
         aria-hidden={!drawerOpen}
       >
         <div
-          className={`flex flex-col space-y-6 border-t p-6 transition-opacity duration-300 xl:border-l xl:border-t-0 ${
+          className={`flex flex-col space-y-6 border-t p-6 transition-opacity duration-300 @grille-xl/page:border-l @grille-xl/page:border-t-0 ${
             drawerOpen
-              ? 'opacity-100 xl:row-span-full xl:grid xl:grid-rows-subgrid xl:gap-6 xl:space-y-0'
+              ? 'opacity-100 @grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid @grille-xl/page:gap-6 @grille-xl/page:space-y-0'
               : 'opacity-0'
           }`}
         >
@@ -490,6 +502,7 @@ export function SessionDetailPage() {
                   playerSlug={playerSlug}
                   compact
                   rowKeys={rowKeys ?? undefined}
+                  precision={precision.compare}
                   participationSide="left"
                   scale={compareScale}
                   intensityRows={data.compare_intensity_rows ?? []}

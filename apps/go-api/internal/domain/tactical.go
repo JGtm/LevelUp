@@ -286,11 +286,8 @@ type TacticalMatch struct {
 	// UN MATCH NON MESURE N'EST PAS UN MATCH A ZERO MORT, c'est un match ILLISIBLE :
 	// son film n'a jamais ete decode, ou il a EXPIRE cote serveur. Il ne peut
 	// alimenter aucun numerateur ; le compter au denominateur « par match » ferait
-	// varier la grandeur avec la COUVERTURE DE FILM au lieu du jeu — deux filtres a
-	// couverture differente (20 matchs sur 20 decodes contre 2 sur 20) rendraient
-	// 0,20 et 0,02 pour exactement le meme jeu. C'est le pendant du defaut P0 de la
-	// phase 1 : le zero LEGITIME compte au denominateur, l'ILLISIBLE est compte a
-	// part (correction G2, revue du 2026-09-06).
+	// varier la grandeur avec la COUVERTURE DE FILM au lieu du jeu. Le zero LEGITIME
+	// compte au denominateur, l'ILLISIBLE est compte a part (correction G2).
 	Mesure bool
 
 	// GameVariantName est le nom d'asset UGC de la variante jouee
@@ -321,8 +318,8 @@ type TacticalMatch struct {
 	Outcome int
 
 	// T0Ms est le coup d'envoi du match sur l'axe du MATCH, en ms depuis son debut (countdown
-	// compris) : `real_start_time − start_time` du registre. Le registre y porte le coup d'envoi
-	// MESURE dans le film des qu'il a ete reporte, l'estimation de l'API sinon. nil = inconnu
+	// compris), lu par sqlfrag.SQLT0Ms. Le registre y porte le coup d'envoi du film quand le
+	// match a un rejeu, l'estimation de l'API sinon (ADR 0050). nil = inconnu
 	// (jamais 0 de repli : un match inconnu ne se date pas sur l'horloge affichee).
 	T0Ms *int64
 }

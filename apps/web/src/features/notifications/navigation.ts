@@ -55,7 +55,7 @@ function isFantomTargetRoute(route: string): boolean {
  * `FileRouteTypes['to']`) + `params` (lot 2-C — plus aucun littéral `/players/` d'URL
  * ancien format). Le segment `lang` est hérité de l'URL courante (jamais dans `params`,
  * prouvé par `langSegmentInheritance.test.ts`). `suffix` est le chemin sous la racine
- * joueur (`/media`, `/ascension/objectifs`, …).
+ * joueur (`/media`, `/ascension/progresser`, …).
  */
 function playerTarget(
   titleSlug: string,
@@ -101,37 +101,26 @@ export function resolveTarget(
     case 'match_synced':
       return playerTarget(titleSlug, playerSlug, '/explorer')
     case 'objective_assigned':
-      // Objectif attribué → onglet "Objectifs" (couche Prestige, l'actif).
+      // Objectif attribué → onglet « Progresser ».
       return playerTarget(
         titleSlug,
         playerSlug,
-        '/ascension/objectifs',
+        '/ascension/progresser',
         notif.params?.id ? { selectedObjectiveId: String(notif.params.id) } : undefined,
       )
     case 'objective_completed':
-      // Objectif complété → onglet "Réalisations" où l'item apparaît en carte
-      // moment (AM-5). selectedObjectiveId ancre/surligne la carte concernée.
+      // Objectif complété → onglet « Parcours » où l'item apparaît en carte
+      // moment. selectedObjectiveId ancre/surligne la carte concernée.
       return playerTarget(
         titleSlug,
         playerSlug,
-        '/ascension/realisations',
+        '/ascension/parcours',
         notif.params?.id ? { selectedObjectiveId: String(notif.params.id) } : undefined,
       )
     case 'challenge_added':
-      return playerTarget(
-        titleSlug,
-        playerSlug,
-        '/ascension/objectifs',
-        notif.params?.id ? { selectedChallengeId: String(notif.params.id) } : undefined,
-      )
     case 'challenge_completed':
-      // Défi complété → "Réalisations" avec ancrage de la carte moment (AM-5).
-      return playerTarget(
-        titleSlug,
-        playerSlug,
-        '/ascension/realisations',
-        notif.params?.id ? { selectedChallengeId: String(notif.params.id) } : undefined,
-      )
+      // Défis officiels du jeu : section des défis de la page Parcours.
+      return playerTarget(titleSlug, playerSlug, '/ascension/parcours', { evenement: 'defi' })
     case 'season_pass_level':
       return playerTarget(titleSlug, playerSlug, '/career/season-pass')
     case 'app_release':
@@ -155,8 +144,8 @@ export function resolveTarget(
       // joueur qui affiche le body complet (compteurs + hint repair).
       return playerTarget(titleSlug, playerSlug, '/notifications')
     case 'trend_consolidate':
-      // Onglet Entraînement (CoachFocusCard « Cap du moment »).
-      return playerTarget(titleSlug, playerSlug, '/ascension/coaching')
+      // Onglet « Progresser » (cap du moment).
+      return playerTarget(titleSlug, playerSlug, '/ascension/progresser')
     case 'title_ready':
       // MT-19 / axe E : accueil du titre — l'écran « première synchro » y bascule
       // sur le dashboard désormais peuplé. (Le backend renvoie déjà ce target_route.)
@@ -177,6 +166,21 @@ export function resolveTarget(
       // target_route (priorité ci-dessus) ; ce fallback couvre le cas où il serait
       // absent (notif persistée sans route).
       return playerTarget(titleSlug, playerSlug, '/career/medals')
+    case 'sync_digest':
+      // Le backend renvoie déjà le Parcours ; ce fallback couvre une ligne persistée sans route.
+      return playerTarget(titleSlug, playerSlug, '/ascension/parcours')
+    case 'levelup_objective_succeeded':
+    case 'arc_completed':
+    case 'prestige_level_gained':
+      // Parcours : la page ouverte sur l'événement. Le backend renvoie déjà ce target_route
+      // (priorité ci-dessus) ; ce fallback couvre une notif persistée sans route, en relisant
+      // l'événement dans la clé de dédoublonnage « genre:identifiant ».
+      return playerTarget(
+        titleSlug,
+        playerSlug,
+        '/ascension/parcours',
+        notif.params?.dedup_key ? { evenement: String(notif.params.dedup_key) } : undefined,
+      )
     default:
       return null
   }

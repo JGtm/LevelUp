@@ -232,15 +232,6 @@ en = "Kills by weapon"
 fr = "Frags par type d'arme"
 en = "Kills by weapon role"
 
-[synthesis.charts.weapon_accuracy_title]
-fr = "Précision par arme"
-en = "Accuracy by weapon"
-
-# Unité du décompte « touchés / tirés » de l'infobulle du graphe (précision par arme).
-[synthesis.charts.weapon_accuracy_shots_unit]
-fr = "tirs"
-en = "shots"
-
 [synthesis.charts.role_automatic]
 fr = "Automatique"
 en = "Automatic"
@@ -594,3 +585,8 @@ en = "Distance between the killer and the victim at the moment of the kill."
 [synthesis.weapon_records.empty_all_excluded]
 fr = "Toutes les armes de la période sont écartées : aucun record à tracer."
 en = "Every weapon of the period is excluded: no record to draw."
+
+# Marque « approximatif » de la précision par arme d'Halo Infinite (Synthèse, Sessions, Escouade).
+[synthesis.charts.approximate_legend]
+fr = "≈ : valeur approximative"
+en = "≈ : approximate value"

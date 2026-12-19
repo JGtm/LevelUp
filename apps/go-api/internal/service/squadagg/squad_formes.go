@@ -50,6 +50,9 @@ type SquadFormesQuery struct {
 	// Lectures : les trois lectures du résumé d'usage déjà faites sur ce scope par la page,
 	// partagées avec l'Emprise (ADR 0036 I4). Nil ⇒ lues ici.
 	Lectures *LecturesUsage
+	// NotPlayed : les matchs où un joueur est inscrit sans y avoir joué, écartés de ses éliminations
+	// liées à l'objectif (squadformes.Input.NotPlayed). Nil : chaque ligne compte.
+	NotPlayed func(matchID, xuid string) bool
 }
 
 // BuildSquadFormesBlock lit le scope et rend le bloc contractuel. Scope vide ⇒
@@ -87,6 +90,7 @@ func BuildSquadFormesBlock(ctx context.Context, q SquadFormesQuery) *domain.Squa
 		Metas:        q.Metas,
 		Matches:      sessionusage.BuildMatchInputs(matchIDs, films, players, tc),
 		Objectives:   loadFormesObjectives(ctx, q, matchIDs),
+		NotPlayed:    q.NotPlayed,
 	}
 	block := squadformes.Build(in)
 	// Un scope entier sans film n'est pas une panne (le bloc dit « 0 sur N »),

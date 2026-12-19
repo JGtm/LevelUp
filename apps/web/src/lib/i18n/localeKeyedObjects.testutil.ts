@@ -15,7 +15,8 @@
  *  - `inline-union` : le type `'fr' | 'en'` écrit en toutes lettres, qui fige la liste des
  *    langues hors de `config/locales.toml` (le type s'écrit `Locale`).
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 

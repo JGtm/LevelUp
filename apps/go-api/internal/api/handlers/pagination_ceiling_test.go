@@ -30,16 +30,16 @@ const hugeCount = "1000000000"
 
 func TestAdminDQ_GetIssues_LimitCeiling(t *testing.T) {
 	var gotLimit int
-	h := NewAdminDataQualityHandler(
-		func(_ context.Context, titleSlug, locale string) (domain.AdminDataQualityCounts, error) {
+	h := NewAdminDataQualityHandler(AdminDataQualityDeps{
+		Counts: func(_ context.Context, titleSlug, locale string) (domain.AdminDataQualityCounts, error) {
 			return domain.AdminDataQualityCounts{TitleSlug: titleSlug, Locale: locale}, nil
 		},
-		func(_ context.Context, titleSlug, kind, locale string, limit, _ int) (domain.AdminDataQualityIssues, error) {
+		Issues: func(_ context.Context, titleSlug, kind, locale string, limit, _ int) (domain.AdminDataQualityIssues, error) {
 			gotLimit = limit
 			return domain.AdminDataQualityIssues{TitleSlug: titleSlug, Kind: kind, Locale: locale}, nil
 		},
-		nil, nil, nil, nil, nil, errBusySentinel,
-	)
+		BusyErr: errBusySentinel,
+	})
 	rec := serveAdminDataQuality(h, httptest.NewRequest(http.MethodGet,
 		"/admin/monitoring/data-quality/issues?kind=untranslated_modes&limit="+hugeCount, nil))
 	if rec.Code != http.StatusOK {
@@ -55,7 +55,7 @@ func TestAdminMonitoring_Jobs_LimitCeiling(t *testing.T) {
 	for i := 0; i < 60; i++ {
 		store.Create(domain.JobTypeBackfill, fmt.Sprintf("p%d", i))
 	}
-	h := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, nil, nil, nil, nil, store)
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{Jobs: store})
 	rec := serveAdminMonitoring(h, httptest.NewRequest(http.MethodGet, "/admin/monitoring/jobs?limit="+hugeCount, nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d (attendu 200)", rec.Code)

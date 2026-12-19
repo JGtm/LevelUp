@@ -2,6 +2,12 @@
 /**
  * MatchScoreboard — tableau de score du match.
  *
+ * MVP et LVP : un seul de chaque par match, désignés par le serveur
+ * (`is_mvp` / `is_lvp` de chaque ligne, calcul pondéré de `analysis.ComputeMVPLVP`).
+ * Une ligne sans ces champs ne porte pas de badge ; le navigateur ne recalcule rien.
+ * Les cases vertes et rouges par colonne (meilleure / pire valeur du lobby) restent
+ * calculées ici : elles ne désignent pas le MVP.
+ *
  * Ordre des colonnes : Joueur · Rang · Score · Frags · Morts · Assist. · FDA
  *   · Outil de destr. · Folie meurt. · Tirs à la Tête · Frags parfaits
  *   · Tirs · Tirs au but · Précision · Corps à corps · Armes lourdes
@@ -20,15 +26,16 @@ import {
 } from '@tanstack/react-table'
 import { NUMERIC_SORT, localeTextSortingFn } from '@/features/explorer/explorerMatchesClientSort'
 import { ariaSortOf, sortSuffixOf } from './sortHeader'
-import { teamTintStyles } from './teamColor'
 import { teamTokenCssVar } from './teamSeriesColor'
 import { useParams, useNavigate } from '@tanstack/react-router'
 import { useTitleSlug } from '@/lib/title-routing'
 import { useCapability } from '@/lib/capabilities/capabilities'
+import type { MatchAntagonistsReading } from './MatchNemesisCards.logic'
 import { PlayerDetailPanel } from './PlayerDetailPanel'
+import { MatchScoreboardTeamTitle } from './MatchScoreboardTeamTitle'
+import { SectionCard } from '@/components/ui/section-card'
 import type {
   MatchCitationSnippet,
-  MatchKillerVictimPair,
   MatchScoreboardRow,
   MatchViewHeader,
   MatchViewRank,
@@ -47,7 +54,8 @@ import {
   cellState,
   cellStyle,
   getExtremes,
-  getMvpLvp,
+  scoreboardTeamSides,
+  teamOutcomeOf,
   type CellState,
   type ColDef,
   type Extremes,
@@ -132,8 +140,8 @@ interface ScoreboardRowVM extends MatchScoreboardRow {
 
 interface Props {
   rows: MatchScoreboardRow[]
-  /** Pairs killer→victim du match — utilisés par PlayerDetailPanel pour Nemesis/Bully. */
-  killerVictim?: MatchKillerVictimPair[] | null
+  /** Némésis et souffre-douleur d'un joueur du match (lus par le panneau de détail). */
+  antagonistsOf?: (xuid: string) => MatchAntagonistsReading
   /** Citations du joueur principal — section "Médailles & citations" du panneau (is_me only). */
   citations?: MatchCitationSnippet[]
   /** Header — perf score + had_bot_teammate, utilisé par la section Local du panneau (is_me). */
@@ -144,7 +152,7 @@ interface Props {
   t: MatchViewText
 }
 
-export function MatchScoreboard({ rows, killerVictim, citations, header, rank, t }: Props) {
+export function MatchScoreboard({ rows, antagonistsOf, citations, header, rank, t }: Props) {
   const [expandedXuid, setExpandedXuid] = useState<string | null>(null)
   const { playerSlug } = useParams({ strict: false }) as { playerSlug?: string }
   const navigate = useNavigate()
@@ -161,10 +169,7 @@ export function MatchScoreboard({ rows, killerVictim, citations, header, rank, t
     () => buildHighlightCols(t, offensiveLabel, defensiveLabel, showNativeKillMechanics),
     [t, offensiveLabel, defensiveLabel, showNativeKillMechanics],
   )
-  const teams = useMemo(
-    () => Array.from(new Set(rows.map((r) => r.team_side ?? ''))).sort(),
-    [rows],
-  )
+  const teams = useMemo(() => scoreboardTeamSides(rows), [rows])
   // Détecte le team_side du joueur principal pour distinguer "Mon équipe" vs
   // "Équipe adverse" (seul critère fiable — l'ancien check `side === '0'`
   // était faux quand le joueur est sur Cobra/Hades/etc.).
@@ -172,17 +177,12 @@ export function MatchScoreboard({ rows, killerVictim, citations, header, rank, t
     () => rows.find((r) => r.is_me)?.team_side ?? null,
     [rows],
   )
-  // Best/worst + MVP/LVP calculés au niveau LOBBY (toutes équipes confondues),
-  // pas par équipe. Bots exclus (un bot avec le plus de kills ne doit pas
-  // voler le badge MVP). Le résultat est partagé par tous les TeamScoreboard.
+  // Best/worst calculés au niveau LOBBY (toutes équipes confondues), pas par
+  // équipe, bots exclus. Partagés par tous les TeamScoreboard.
   const humanRows = useMemo(() => rows.filter((r) => !r.is_bot), [rows])
   const extremesByKey = useMemo(
     () => Object.fromEntries(highlightCols.map((c) => [String(c.key), getExtremes(humanRows, c.key)])),
     [humanRows, highlightCols],
-  )
-  const { mvp: mvpXuid, lvp: lvpXuid } = useMemo(
-    () => getMvpLvp(humanRows, highlightCols, extremesByKey),
-    [humanRows, highlightCols, extremesByKey],
   )
 
   // Masquage data-driven des colonnes : une colonne statistique dont AUCUNE
@@ -244,13 +244,11 @@ export function MatchScoreboard({ rows, killerVictim, citations, header, rank, t
           presentKeys={presentKeys}
           playerColWidth={playerColWidth}
           extremesByKey={extremesByKey}
-          mvpXuid={mvpXuid}
-          lvpXuid={lvpXuid}
           expandedXuid={expandedXuid}
           onToggleExpand={(xuid) => setExpandedXuid((cur) => (cur === xuid ? null : xuid))}
           onPlayerClick={(gt, e) => goToExplorer(gt, e)}
           playerSlug={playerSlug}
-          killerVictim={killerVictim}
+          antagonistsOf={antagonistsOf}
           citations={citations}
           header={header}
           rank={rank}
@@ -279,14 +277,11 @@ interface TeamScoreboardProps {
   playerColWidth: string
   /** Extremes (min/max) par colonne, calculés au niveau LOBBY (toutes équipes). */
   extremesByKey: Record<string, Extremes>
-  /** MVP/LVP du LOBBY (un seul de chaque, partagé par tous les TeamScoreboard). */
-  mvpXuid: string | null
-  lvpXuid: string | null
   expandedXuid: string | null
   onToggleExpand: (xuid: string) => void
   onPlayerClick: (gamertag: string, e: React.MouseEvent) => void
   playerSlug?: string
-  killerVictim?: MatchKillerVictimPair[] | null
+  antagonistsOf?: (xuid: string) => MatchAntagonistsReading
   citations?: MatchCitationSnippet[]
   header?: MatchViewHeader
   rank?: MatchViewRank
@@ -302,13 +297,11 @@ function TeamScoreboard({
   presentKeys,
   playerColWidth,
   extremesByKey,
-  mvpXuid: mvp,
-  lvpXuid: lvp,
   expandedXuid,
   onToggleExpand,
   onPlayerClick,
   playerSlug,
-  killerVictim,
+  antagonistsOf,
   citations,
   header,
   rank,
@@ -332,11 +325,11 @@ function TeamScoreboard({
         return {
           ...r,
           _cellStates: states,
-          _isMvp: !r.is_bot && r.xuid === mvp,
-          _isLvp: !r.is_bot && r.xuid === lvp,
+          _isMvp: !r.is_bot && r.is_mvp === true,
+          _isLvp: !r.is_bot && r.is_lvp === true,
         }
       }),
-    [rows, highlightCols, extremesByKey, mvp, lvp],
+    [rows, highlightCols, extremesByKey],
   )
 
   const isRanked = !!header?.is_ranked
@@ -535,60 +528,30 @@ function TeamScoreboard({
   // nom officiel préfixé, puis « Équipe N », puis inconnue).
   const teamLabel = resolveTeamLabel(rows, teamSide, t)
   const teamID = parseTeamSideID(teamSide)
-  // LA TEINTE DE L'EN-TÊTE SUIT LE RÉGLAGE D'ACCESSIBILITÉ DE L'UTILISATEUR, et pas la
-  // couleur officielle du jeu. RÉGRESSION CORRIGÉE le 2026-09-13 : jusqu'au commit 3f116dfe6
-  // (2026-07-23, « couleur d'identite + logos d'equipe »), cet en-tête prenait
-  // `tokenCssVar('team-ally' | 'team-enemy')` — donc les couleurs réglées dans Accessibilité.
-  // Ce commit a mis devant la cascade d'IDENTITÉ (`teamColorResolver` : `team_color` du
-  // backend, puis couleur officielle par `team_id`) ; or sur Halo Infinite le `team_id` est
-  // TOUJOURS présent, si bien que la cascade n'atteignait jamais le jeton et que le réglage
-  // utilisateur n'avait plus AUCUN effet (« avant ça marchait très bien »). Le choix explicite
-  // de l'utilisateur passe devant la convention du jeu — c'est la même frontière que
-  // `teamSeriesColor.ts` tient déjà pour les graphes. Le LOGO et le NOM officiels restent :
-  // l'identité de l'équipe se lit là, la couleur sert l'accessibilité.
-  //
-  // Accent lisible : fond subtil + soulignement + bordure gauche marquée. Le TEXTE reste
-  // en `var(--foreground)` pour garantir le contraste. La RECETTE (22 % / 55 % / plein) est
-  // celle du dépôt — `teamTintStyles`, partagée avec l'écran de victoire du rejeu ; seules
-  // les ÉPAISSEURS restent ici, parce qu'elles disent le rôle de chaque trait.
-  const tint = teamTintStyles(teamTokenCssVar(isMyTeam))
-  const teamHeaderBorder = `2px solid ${tint.border}`
-  const teamHeaderLeftBorder = `4px solid ${tint.accent}`
+  // LA COULEUR D'ÉQUIPE SUIT LE RÉGLAGE D'ACCESSIBILITÉ DE L'UTILISATEUR, pas la couleur officielle
+  // du jeu (régression corrigée le 2026-09-13 : une cascade d'identité passée devant le jeton
+  // rendait le réglage sans effet). Elle est posée en pastille dans le bandeau de la carte
+  // (`MatchScoreboardTeamTitle`) ; le LOGO et le NOM officiels restent, l'identité de l'équipe se
+  // lit là. Le nom et l'issue prennent la couleur de l'issue.
+  const teamColor = teamTokenCssVar(isMyTeam)
+  // Issue de l'équipe : celle de ses joueurs restés jusqu'au bout (`teamOutcomeOf`).
+  const teamOutcome = teamOutcomeOf(rows)
   // Logo d'équipe : `/titles/{slug}/teams/{id}.png`. null si slug/team_id absent → pas de
   // logo ; onError masque proprement les team_id sans asset.
   const teamLogoSrc = teamLogoPath(slug, teamID)
 
   return (
-    <div className="rounded-lg overflow-hidden border-2 border-border">
+    <SectionCard
+      title={teamLabel}
+      label={`${teamLabel} — ${isMyTeam ? t.teamMine : t.teamEnemy}`}
+      titleAdornment={(label) => (
+        <MatchScoreboardTeamTitle teamLabel={label} outcome={teamOutcome} teamColor={teamColor} logoSrc={teamLogoSrc} />
+      )}
+      className="overflow-hidden"
+    >
       <div className="overflow-x-auto">
       <table className="w-full border-collapse text-3xs">
         <thead>
-          <tr>
-            <th
-              colSpan={columns.length}
-              className="border border-border px-3 py-2 text-left text-sm font-bold uppercase tracking-wider"
-              style={{
-                background: tint.background,
-                borderBottom: teamHeaderBorder,
-                borderLeft: teamHeaderLeftBorder,
-              }}
-              aria-label={isMyTeam ? t.teamMine : t.teamEnemy}
-            >
-              <span className="inline-flex items-center gap-2 align-middle">
-                {teamLogoSrc && (
-                  <img
-                    src={teamLogoSrc}
-                    alt={teamLabel}
-                    className="h-6 w-6 shrink-0 object-contain"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none'
-                    }}
-                  />
-                )}
-                <span>{teamLabel}</span>
-              </span>
-            </th>
-          </tr>
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id} className="text-muted-foreground">
               {hg.headers.map((h) => {
@@ -599,7 +562,7 @@ function TeamScoreboard({
                 return (
                   <th
                     key={h.id}
-                    className={`border border-border border-b-2 px-2 pb-1 pt-1 ${align} ${canSort ? 'cursor-pointer select-none' : ''}`}
+                    className={`border-b border-border bg-accent/45 px-2 py-1 ${align} ${canSort ? 'cursor-pointer select-none' : ''}`}
                     style={isPlayerCol ? { width: playerColWidth, minWidth: playerColWidth } : undefined}
                     onClick={canSort ? h.column.getToggleSortingHandler() : undefined}
                     aria-sort={canSort ? ariaSortOf(sortDir) : undefined}
@@ -623,7 +586,7 @@ function TeamScoreboard({
             </tr>
           ))}
         </thead>
-        <tbody>
+        <tbody className="[&_tr:last-child_td]:border-b-0">
           {table.getRowModel().rows.map((row) => {
             const r = row.original
             const isExpanded = expandedXuid === r.xuid
@@ -664,7 +627,7 @@ function TeamScoreboard({
                     return (
                       <td
                         key={cell.id}
-                        className={`border border-border px-2 py-1 ${align} whitespace-nowrap`}
+                        className={`border-b border-border/50 px-2 py-1 ${align} whitespace-nowrap`}
                         style={tone}
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -674,10 +637,10 @@ function TeamScoreboard({
                 </tr>
                 {isExpanded && (
                   <tr>
-                    <td colSpan={columns.length} className="border border-border p-0">
+                    <td colSpan={columns.length} className="border-b border-border/50 p-0">
                       <PlayerDetailPanel
                         row={r}
-                        killerVictim={killerVictim}
+                        antagonists={antagonistsOf?.(r.xuid)}
                         citations={r.is_me ? citations : undefined}
                         header={header}
                         rank={rank}
@@ -693,6 +656,6 @@ function TeamScoreboard({
         </tbody>
       </table>
       </div>
-    </div>
+    </SectionCard>
   )
 }

@@ -3,8 +3,9 @@
  * plus étroite que ses onglets (sous ~620 px, « Tactique » sortait de l'écran sans moyen de
  * l'atteindre).
  *
- *   - l'onglet ACTIF est ramené dans la partie visible à chaque changement d'onglet et de
- *     largeur (défilement de la seule barre, jamais de la page) ;
+ *   - l'onglet ACTIF (`aria-current` d'un lien, `aria-selected` d'un onglet à bouton) est ramené
+ *     dans la partie visible à chaque changement d'onglet et de largeur (défilement de la seule
+ *     barre, jamais de la page) ;
  *   - un fondu au bord qui cache encore des onglets dit qu'il y a de la suite (la barre de
  *     défilement est masquée, motif du carrousel).
  */
@@ -40,12 +41,12 @@ export function edgeFadeMask({ before, after }: HiddenEdges): CSSProperties | un
   return { maskImage: mask, WebkitMaskImage: mask }
 }
 
-export function useTabStripScroll(activeKey: string): {
-  ref: RefObject<HTMLElement | null>
+export function useTabStripScroll<T extends HTMLElement = HTMLElement>(activeKey: string): {
+  ref: RefObject<T | null>
   edges: HiddenEdges
   onScroll: () => void
 } {
-  const ref = useRef<HTMLElement | null>(null)
+  const ref = useRef<T | null>(null)
   const [edges, setEdges] = useState<HiddenEdges>({ before: false, after: false })
 
   const measure = useCallback(() => {
@@ -57,7 +58,7 @@ export function useTabStripScroll(activeKey: string): {
 
   const revealActive = useCallback(() => {
     const strip = ref.current
-    const active = strip?.querySelector<HTMLElement>('[aria-current="page"]')
+    const active = strip?.querySelector<HTMLElement>('[aria-current="page"], [aria-selected="true"]')
     if (!strip || !active) return
     // La barre est positionnée (`relative`) : `offsetLeft` d'un onglet se lit depuis elle.
     const left = active.offsetLeft

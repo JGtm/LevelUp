@@ -139,3 +139,16 @@ func TestBuildExplorerRowFromMatchHistory_badgeAndPersonalScore(t *testing.T) {
 		t.Errorf("ligne nue = (%v, %v), want (nil, nil)", bare.SkillRankImageURL, bare.PersonalScore)
 	}
 }
+
+// La vignette de la carte de la ligne d'historique est recopiée telle quelle sur la ligne de
+// l'Explorateur (Explorateur, recherche par joueur, Progression, Carrière) ; absente, elle reste nil.
+func TestBuildExplorerRowFromMatchHistory_mapThumbURLPropagates(t *testing.T) {
+	thumb := "/api/v1/assets/maps/halo_infinite/map-1/thumb"
+	row := BuildExplorerRowFromMatchHistory(domain.MatchHistoryRow{MatchID: "m1", MapThumbURL: &thumb})
+	if row.MapThumbURL == nil || *row.MapThumbURL != thumb {
+		t.Errorf("MapThumbURL = %v, want %q", row.MapThumbURL, thumb)
+	}
+	if got := BuildExplorerRowFromMatchHistory(domain.MatchHistoryRow{MatchID: "m2"}); got.MapThumbURL != nil {
+		t.Errorf("sans vignette : MapThumbURL = %q, want nil", *got.MapThumbURL)
+	}
+}

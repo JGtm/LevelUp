@@ -1,4 +1,4 @@
-// Package scheduler — replay_purge_cron.go : purge récurrente des artefacts de rejeu 2D
+// replay_purge_cron.go : purge récurrente des artefacts de rejeu 2D
 // hors fenêtre de rétention (lot 6 v7.5).
 //
 // CE CRON SUPPRIME DES ARTEFACTS, JAMAIS DES FILMS. Les artefacts
@@ -19,12 +19,14 @@
 //
 // Visible sur /admin/monitoring/crons via observability.ReportCronRun (patron
 // world_leaderboard_cron).
+
 package scheduler
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -211,6 +213,8 @@ func purgeReplayArtifactsForTitle(
 		// refait. Le laisser en place accumulerait des orphelins que rien ne collecterait
 		// jamais.
 		supprimerSidecarRaster(ctx, artifactsDir, short)
+		// SES TEMPS FORTS AUSSI : même dérivé, même raison (un fichier sans artefact ne serait jamais relu).
+		supprimerTempsForts(ctx, artifactsDir, short)
 		// LA MARQUE SUIT SON ARTEFACT : sans cette ligne elle resterait indéfiniment, à
 		// décrire des dérivations d'un fichier qui n'existe plus.
 		if rmErr := replaybuild.RemoveDerivationsMark(chemin); rmErr != nil {
@@ -238,16 +242,32 @@ func contientUnArtefact(entries []os.DirEntry) bool {
 	return false
 }
 
-// supprimerSidecarRaster efface le sidecar d'occupation d'un match purgé.
+// supprimerSidecarRaster efface les fichiers voisins d un match purgé : le sidecar d occupation, sous son extension
+// courante et sous celle d une version ancienne (JSON brut, jamais lu), et le fichier des causes des frags.
 //
 // BEST-EFFORT ET JAMAIS BLOQUANT : l'absence est le cas NOMINAL (la grande majorité des
 // artefacts n'ont pas encore été projetés), et toute autre erreur est un WARN — la purge
 // de l'artefact, elle, a déjà réussi, et la rejouer n'est pas possible.
 func supprimerSidecarRaster(ctx context.Context, artifactsDir, short string) {
-	path := filepath.Join(artifactsDir, titlePkg.SousDossierRasters, short+titlePkg.ReplaySidecarExt)
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		slog.WarnContext(ctx, "replay_purge_cron: sidecar de raster non supprimé",
-			"sidecar", path, "err", err)
+	for _, path := range []string{
+		titlePkg.TacticalRasterFileIn(artifactsDir, short),
+		titlePkg.TacticalRasterLegacyFileIn(artifactsDir, short),
+		// Les causes des frags sont un dérivé du même ordre : un artefact purgé emporte son fichier.
+		titlePkg.KillCausesFileIn(artifactsDir, short),
+	} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			slog.WarnContext(ctx, "replay_purge_cron: sidecar de raster non supprimé",
+				"sidecar", path, "err", err)
+		}
+	}
+}
+
+// supprimerTempsForts efface le fichier de temps forts d'un match purgé. Même régime que le sidecar de
+// raster : l'absence est le cas nominal, toute autre erreur est un WARN (la purge de l'artefact a réussi).
+func supprimerTempsForts(ctx context.Context, artifactsDir, short string) {
+	path := titlePkg.HighlightsFileIn(artifactsDir, short)
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		slog.WarnContext(ctx, "replay_purge_cron: fichier de temps forts non supprimé", "fichier", path, "err", err)
 	}
 }
 

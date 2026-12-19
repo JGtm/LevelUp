@@ -7,7 +7,9 @@
     La coquille lance le binaire serveur comme sidecar. Tauri le cherche sous
     apps/desktop/src-tauri/binaries/levelup-server-<triple de la cible>.exe et le copie a cote de
     l'executable sous le nom levelup-server.exe. Ce script compile apps/go-api/cmd/server (CGO,
-    DuckDB lie : gcc de msys64) vers ce chemin.
+    DuckDB lie : gcc de msys64) vers ce chemin, avec l'etiquette `scene3d` : le serveur du bureau
+    porte la scene du rejeu 3D (ADR 0051, g++ de msys64 requis). La compilation est celle de
+    apps/desktop/scripts/build-server.ps1, commune a l'installeur et au rafraichissement.
 
     Avec -Tauri, il lance `npx tauri dev` sur la racine du depot (ressources) et un dossier de
     donnees DE DEVELOPPEMENT, jamais la racine de l'application installee : un test de la
@@ -43,24 +45,14 @@ $binaries = Join-Path $desktop 'src-tauri\binaries'
 $triple = ((& rustc -vV) | Where-Object { $_ -like 'host:*' }) -replace '^host:\s*', ''
 if (-not $triple) { throw 'rustc introuvable : le triple de la cible ne peut pas etre lu.' }
 
-# DuckDB est lie par CGO : gcc de msys64 (convention du poste, cf. CLAUDE.md).
-$env:CGO_ENABLED = '1'
-$gcc = 'C:\msys64\ucrt64\bin'
-if ((Test-Path $gcc) -and ($env:PATH -notlike "*$gcc*")) { $env:PATH = "$gcc;$env:PATH" }
-
 New-Item -ItemType Directory -Force -Path $binaries | Out-Null
 $server = Join-Path $binaries "levelup-server-$triple.exe"
-Write-Host "Compilation du serveur vers $server"
-Push-Location (Join-Path $repo 'apps\go-api')
-try {
-    & go build -ldflags '-X main.version=dev' -o $server ./cmd/server
-    if ($LASTEXITCODE -ne 0) { throw "go build a echoue (code $LASTEXITCODE)" }
-}
-finally { Pop-Location }
+& (Join-Path $desktop 'scripts\build-server.ps1') -Out $server
 
 if ($BuildWeb) {
     Push-Location (Join-Path $repo 'apps/web')
     try {
+        $env:LEVELUP_WEB_TARGET = 'desktop'  # la scene 3D n'est embarquee que dans le build du bureau
         & npm run build
         if ($LASTEXITCODE -ne 0) { throw "npm run build a echoue (code $LASTEXITCODE)" }
     }

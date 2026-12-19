@@ -278,6 +278,7 @@ func (r *MatchViewRepo) GetMatchMedia(ctx context.Context, matchID string) ([]do
 		var m domain.MediaAssocRaw
 		var captureStart, captureTime *time.Time
 		var durationSeconds sql.NullFloat64
+		var origin sql.NullString
 		if err := rows.Scan(
 			&m.FileID,
 			&m.FileName,
@@ -289,11 +290,15 @@ func (r *MatchViewRepo) GetMatchMedia(ctx context.Context, matchID string) ([]do
 			&durationSeconds,
 			&m.OwnerSlug,
 			&m.Liked,
+			&origin,
 		); err != nil {
 			return nil, fmt.Errorf("MatchViewRepo.GetMatchMedia scan: %w", err)
 		}
 		m.CaptureStartTime = rfc3339OrNil(captureStart)
 		m.CaptureTime = rfc3339OrNil(captureTime)
+		if origin.Valid && origin.String != "" {
+			m.Origin = &origin.String
+		}
 		if durationSeconds.Valid {
 			// La base stocke un DOUBLE ; le DTO expose des secondes entières —
 			// l'arrondi coûte au pire une demi-seconde de placement sur la frise,

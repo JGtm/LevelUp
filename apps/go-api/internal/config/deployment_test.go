@@ -75,7 +75,7 @@ func TestDeployment_TableDesCombinaisonsActuelles(t *testing.T) {
 					if c.CompactChrome || c.AdoptSystemLocale || c.FrequentCheckpoint || c.LoginViaBrowser ||
 						c.GameProcessWatch || c.ShellIntegration || c.ScheduledRefresh || c.AutoSyncByDefault ||
 						c.ParquetBackup || c.ImportFromSite || c.DiagnosticReport || c.MemoryLimit || c.ReplayRegen ||
-						c.KeepMediaSources || c.RevealFilesInExplorer || c.TrashMediaSources || c.PickFolder || c.CompactPassesAtStartup || c.FilmCatchUp {
+						c.KeepMediaSources || c.RevealFilesInExplorer || c.TrashMediaSources || c.PickFolder || c.UseGameInstall || c.RenderClips || c.CompactPassesAtStartup || c.FilmCatchUp {
 						t.Errorf("hors desktop : chrome de bureau ou langue du système offerts : %+v", c)
 					}
 					if c.UpdateApp || !c.OfferWindowsDownload {
@@ -102,21 +102,23 @@ func TestDeployment_CapacitesParProfil(t *testing.T) {
 		{DeploymentHosted, "production", "", LaunchModeDefault, DeploymentCapabilities{
 			UseGroups: true, PoolTokens: true, UseAdmin: true, UseResticBackup: true, UseDiscord: true,
 			UseOutboundNetwork: true, OfferWindowsDownload: true, EditSettings: true, UploadMedia: true, CompareAccounts: true,
-			ExportForDesktop: true, ResourcePackFatal: true}},
+			ExportForDesktop: true, ResourcePackFatal: true, DecoderThreads: 1, CompressResponses: true}},
 		{DeploymentDev, "", "", LaunchModeDefault, DeploymentCapabilities{
 			UseGroups: true, PoolTokens: true, UseAdmin: true, UseResticBackup: true, UseDiscord: true,
 			UseOutboundNetwork: true, OfferWindowsDownload: true, EditSettings: true, UploadMedia: true, CompareAccounts: true,
-			ExportForDesktop: true}},
+			ExportForDesktop: true, GenerateReplays: true, DecoderThreads: 4, ArchiveFilmsByDefault: true, CompressResponses: true}},
 		{DeploymentDemo, "", "true", LaunchModeDefault, DeploymentCapabilities{
-			UseAdmin: true, OfferWindowsDownload: true, CompareAccounts: true, ResourcePackFatal: true}},
+			UseAdmin: true, OfferWindowsDownload: true, CompareAccounts: true, ResourcePackFatal: true, DecoderThreads: 1,
+			ArchiveFilmsByDefault: true, CompressResponses: true}},
 		{DeploymentDesktop, "", "", LaunchModeDesktop, DeploymentCapabilities{
 			UseOutboundNetwork: true, UpdateApp: true, EditSettings: true, UploadMedia: true,
 			ShellEntryGate: true, PoolGrantedToLocalUser: true, WakeSequence: true, TokenVault: true,
 			CompactChrome: true, AdoptSystemLocale: true, FrequentCheckpoint: true, LoginViaBrowser: true,
 			GameProcessWatch: true, ShellIntegration: true, ScheduledRefresh: true, AutoSyncByDefault: true,
 			ParquetBackup: true, ImportFromSite: true, DiagnosticReport: true, MemoryLimit: true, ReplayRegen: true,
-			KeepMediaSources: true, RevealFilesInExplorer: true, TrashMediaSources: true, PickFolder: true,
-			CompactPassesAtStartup: true, FilmCatchUp: true}},
+			KeepMediaSources: true, RevealFilesInExplorer: true, TrashMediaSources: true, PickFolder: true, UseGameInstall: true, RenderClips: true,
+			CompactPassesAtStartup: true, GenerateReplays: true, DecoderThreads: 4, FilmCatchUp: true,
+			ArchiveFilmsByDefault: true, PresenceWatchByDefault: true}},
 	}
 	for _, c := range cas {
 		t.Run(string(c.profil), func(t *testing.T) {
@@ -283,5 +285,78 @@ func TestDeployment_ValidateEnProductionInchange(t *testing.T) {
 	}
 	if err := demo.Validate(); err != nil {
 		t.Errorf("la démo en production n'est jamais refusée : %v", err)
+	}
+}
+
+// TestDeployment_GenerationDesRejeuxSeulementEnLocal : la génération à la demande d'un rejeu est offerte au bureau et à
+// un développement dont l'écoute reste locale ; un développement joignable (hôte non bouclé), l'hébergé et la démo ne
+// l'ont pas.
+func TestDeployment_GenerationDesRejeuxSeulementEnLocal(t *testing.T) {
+	cas := []struct {
+		nom    string
+		launch string
+		env    string
+		demo   string
+		host   string
+		profil Deployment
+		want   bool
+	}{
+		{"développement, boucle locale par défaut", LaunchModeDefault, "", "", "", DeploymentDev, true},
+		{"développement, localhost", LaunchModeDefault, "", "", "localhost", DeploymentDev, true},
+		{"développement, IPv6 bouclé", LaunchModeDefault, "", "", "::1", DeploymentDev, true},
+		{"développement, toutes les interfaces", LaunchModeDefault, "", "", "0.0.0.0", DeploymentDev, false},
+		{"développement, adresse de réseau local", LaunchModeDefault, "", "", "192.168.1.20", DeploymentDev, false},
+		{"environnement development, boucle locale", LaunchModeDefault, "development", "", "127.0.0.1", DeploymentDev, true},
+		{"hébergé", LaunchModeDefault, "production", "", "", DeploymentHosted, false},
+		{"hébergé en boucle locale", LaunchModeDefault, "staging", "", "127.0.0.1", DeploymentHosted, false},
+		{"démo", LaunchModeDefault, "", "true", "", DeploymentDemo, false},
+		{"bureau", LaunchModeDesktop, "", "", "", DeploymentDesktop, true},
+		{"bureau, hôte d'environnement ignoré", LaunchModeDesktop, "", "", "0.0.0.0", DeploymentDesktop, true},
+	}
+	for _, c := range cas {
+		t.Run(c.nom, func(t *testing.T) {
+			cfg, err := chargerServeur(t, c.launch, c.env, c.demo, "", c.host)
+			if err != nil {
+				t.Fatalf("LoadServer : %v", err)
+			}
+			if cfg.Deployment != c.profil {
+				t.Fatalf("profil = %q, attendu %q", cfg.Deployment, c.profil)
+			}
+			if got := cfg.Capabilities.GenerateReplays; got != c.want {
+				t.Errorf("GenerateReplays = %v, attendu %v (hôte %q)", got, c.want, cfg.APIHost)
+			}
+		})
+	}
+}
+
+// TestDeployment_FilsDuDecodeurParProfil : le nombre de fils du décodeur est une valeur dérivée du profil, lue une fois
+// ici : un fil sur un serveur (hébergé, démo), quatre sur le bureau et en développement.
+func TestDeployment_FilsDuDecodeurParProfil(t *testing.T) {
+	cas := []struct {
+		nom    string
+		launch string
+		env    string
+		demo   string
+		profil Deployment
+		want   int
+	}{
+		{"hébergé", LaunchModeDefault, "production", "", DeploymentHosted, 1},
+		{"démo", LaunchModeDefault, "", "true", DeploymentDemo, 1},
+		{"développement", LaunchModeDefault, "", "", DeploymentDev, 4},
+		{"bureau", LaunchModeDesktop, "", "", DeploymentDesktop, 4},
+	}
+	for _, c := range cas {
+		t.Run(c.nom, func(t *testing.T) {
+			cfg, err := chargerServeur(t, c.launch, c.env, c.demo, "", "")
+			if err != nil {
+				t.Fatalf("LoadServer : %v", err)
+			}
+			if cfg.Deployment != c.profil {
+				t.Fatalf("profil = %q, attendu %q", cfg.Deployment, c.profil)
+			}
+			if got := cfg.Capabilities.DecoderThreads; got != c.want {
+				t.Errorf("DecoderThreads = %d, attendu %d", got, c.want)
+			}
+		})
 	}
 }

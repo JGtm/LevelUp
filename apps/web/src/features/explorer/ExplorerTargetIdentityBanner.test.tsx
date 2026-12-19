@@ -94,6 +94,10 @@ describe('ExplorerTargetIdentityBanner', () => {
       IDENTITY_FULL.emblem_image_url,
     )
     expect(screen.getByTestId('explorer-target-banner-image')).toBeInTheDocument()
+    // La bannière est une couche d'image de fond, pas un fond CSS du cadre.
+    const cadre = screen.getByTestId('explorer-target-banner-image')
+    expect(cadre.querySelector(':scope > [data-disposition] img')).toHaveAttribute('src', IDENTITY_FULL.banner_image_url)
+    expect(cadre.style.backgroundImage).toBe('')
     expect(screen.getByTestId('explorer-target-adornment-image')).toHaveAttribute(
       'src',
       IDENTITY_FULL.career_rank?.adornment_image_url,

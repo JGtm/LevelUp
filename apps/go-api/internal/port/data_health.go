@@ -62,8 +62,9 @@ type DataHealthShared interface {
 
 // DataHealthStore ouvre les bases de l'audit de santé des données.
 type DataHealthStore interface {
-	// OpenShared ouvre la base partagée du chemin donné en lecture seule.
-	OpenShared(path string) (DataHealthShared, error)
+	// OpenShared rend la base partagée du titre (slug et chemin) pour un audit en lecture seule. Le handle rendu
+	// ne tient aucune référence de lecture hors du fournisseur de la base entre ses appels.
+	OpenShared(titleSlug, path string) (DataHealthShared, error)
 	// CountPlayerProbe exécute une sonde de la base d'un joueur (ProbeGarbageBannerURLs). Une base inouvrable
 	// rend ErrDataHealthUnavailable.
 	CountPlayerProbe(ctx context.Context, probe HealthProbe, playerDBPath string) (int, error)

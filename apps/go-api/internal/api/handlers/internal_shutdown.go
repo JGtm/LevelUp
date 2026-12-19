@@ -2,7 +2,7 @@
 // demandé par le processus qui a lancé le serveur (coquille desktop, pré-commande d'air).
 //
 // Trois portes, dans cet ordre : la route n'est montée que si LEVELUP_DESKTOP_SECRET est
-// posé (un serveur hébergé n'a pas cette route) ; LoopbackOnly (montage, server_apiv1.go)
+// posé (un serveur hébergé n'a pas cette route) ; LoopbackOnly (montage, server_apiv1_admin.go)
 // refuse tout pair TCP hors boucle locale ; l'en-tête X-LevelUp-Shutdown-Secret est comparé
 // en temps constant au secret. Le secret ne vit jamais dans un argument de ligne de commande
 // et n'est jamais journalisé.

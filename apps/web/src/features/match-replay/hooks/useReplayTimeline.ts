@@ -42,6 +42,8 @@ import {
   type TrackKill,
   type TrackMedal,
 } from '../model/replayTimelineTracksLogic'
+import { buildFragMarks, type FragMark } from '../model/fragMarks'
+import type { PlacedHighlight } from '../model/highlightMarks'
 import { presenceShades, teammatesAbsence } from '../model/presenceTrackLogic'
 import { buildViewpointOptions, type ViewpointOptionLabels } from '../model/viewpointOptions'
 import { campLabel } from '../../../lib/replay/replayCamps'
@@ -89,10 +91,16 @@ export interface ReplayTimelineOptions {
    * le fil. Défaut vide — le canvas peut être monté avant que la vue du match soit là.
    */
   media?: readonly ReplayMediaItem[]
+  /**
+   * LES TEMPS FORTS DU MATCH, déjà posés sur l'échelle de la frise et le geste d'un clic (`useReplayHighlights`) : comme
+   * le fil et les médias, ils viennent d'en haut, la frise ne fait que les relayer aux deux barres. Absents = pas de repère.
+   */
+  highlights?: readonly PlacedHighlight[]
+  onSelectHighlight?: (id: string) => void
   /** Bascule du son, pour le raccourci « M ». */
   toggleSound: () => void
-  /** Bascule du mode plein écran, pour le raccourci « F » (cf. useReplayFullscreen). */
-  toggleFullscreen: () => void
+  /** Bascule du Cinéma, pour le raccourci « F » (cf. useReplayFrame). */
+  toggleCinema: () => void
   /** Largeur de dessin : 0 = pas de rejeu à l'écran, le clavier n'écoute rien. */
   renderWidth: number
   /** Le cadrage, relaye tel quel aux raccourcis clavier (cf. useReplayShortcuts). */
@@ -119,6 +127,8 @@ export interface ReplayPlaybackForTimeline {
   stepFrames: (frames: number) => void
   /** Aller à une image précise, sans mettre en pause : le clic sur un repère de présence. */
   seekToFrame: (frame: number) => void
+  /** Reposer le curseur à la position courante : une frise qui naît le demande (`useSyncCursorOnMount`). */
+  syncCursor: () => void
 }
 
 /** L'objet unique que le canvas repasse tel quel à la barre (patron de `ReplaySound`). */
@@ -128,11 +138,20 @@ export interface ReplayPlaybackForTimeline {
  * (`useReplayClock`), pas à ce hook : elle traverse la barre de lecture et se greffe au dernier
  * moment. L'exclure ici est ce qui empêche ce hook de prétendre la fournir.
  */
-export type ReplayTimeline = Omit<ComponentProps<typeof ReplayTimelineTracks>, 'clockRef'>
+export type ReplayTimeline = Omit<ComponentProps<typeof ReplayTimelineTracks>, 'clockRef'> & {
+  /**
+   * LES REPÈRES D'ÉLIMINATIONS DE LA FRISE COMPACTE : les frags de TOUS les joueurs, au camp du
+   * tueur (cf. `buildFragMarks`). Ils sortent du même parcours du fil que les pistes et que la
+   * dominance ; la frise à pistes ne les lit pas. Absent = aucun repère (une frise montée à la
+   * main, sans fil).
+   */
+  fragMarks?: readonly FragMark[]
+}
 
 export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
-  const { doc, playWindow, feedEntries, marks, lead, playback, toggleSound, toggleFullscreen, renderWidth, locale, zoom } = o
+  const { doc, playWindow, feedEntries, marks, lead, playback, toggleSound, toggleCinema, renderWidth, locale, zoom } = o
   const { media: mediaItems = EMPTY_MEDIA, viewpoint, allegiance, players, onSelectViewpoint, scoreTimelineKind } = o
+  const { highlights, onSelectHighlight } = o
   const t = REPLAY_TEXT[locale]
   const { frameIntervalMs, frameCount } = doc
   // LE REPLI EST UNE PRÉFÉRENCE DU LECTEUR, pas un calque : il ne passe pas par le tiroir mais
@@ -203,6 +222,10 @@ export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
     () => buildFragDominance(reduit.frags, frameIntervalMs ?? 0, scale),
     [reduit, frameIntervalMs, scale],
   )
+  const fragMarks = useMemo(
+    () => buildFragMarks(reduit.frags, frameIntervalMs ?? 0, scale),
+    [reduit, frameIntervalMs, scale],
+  )
   const score = useMemo(
     () => buildScoreTrack(doc, scale, scoreTimelineKind),
     [doc, scale, scoreTimelineKind],
@@ -221,7 +244,7 @@ export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
     stepFrames: playback.stepFrames,
     restart: playback.restart,
     toggleSound,
-    toggleFullscreen,
+    toggleCinema,
     skipSeconds: SKIP_SECONDS,
     enabled: renderWidth > 0,
     zoom,
@@ -232,6 +255,7 @@ export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
     minFrame: playback.startFrame,
     maxFrame: playback.endFrame,
     onScrub: playback.onScrub,
+    syncCursor: playback.syncCursor,
     own: tracks.own,
     teammates: tracks.teammates,
     shades,
@@ -242,11 +266,14 @@ export function useReplayTimeline(o: ReplayTimelineOptions): ReplayTimeline {
     viewpointGroups,
     onSelectViewpoint,
     dominance,
+    fragMarks,
     score,
     allyOf: lead.allyOf,
     labelOf: lead.labelOf,
     media,
     showMediaTrack,
+    highlights,
+    onSelectHighlight,
     tracksExpanded,
     onToggleTracks: toggleTracks,
     playing: playback.playing,

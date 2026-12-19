@@ -52,6 +52,12 @@ var tablesDeVersement = map[string]exemptionEcrivain{
 		Raison: "la seule porte entre les comptes de replis que grammar, profile, killsource et objectives rendent EN DONNEES et le " +
 			"compteur de la cuisson (decision 1 du superviseur, lot J8.7) : une ligne par entree, un champ source par ligne.",
 	},
+	"libs/film/replay/shots_replis.go": {
+		Fichier: "libs/film/replay/shots_replis.go",
+		Date:    "2026-12-10",
+		Raison: "decodeur v1.11.1 : les quatre replis de position d un tir se versent par la table `replisDesSources` " +
+			"(source de position -> nom), un `DeclencheN` par nom et par document, apres tout filtre des tirs publies.",
+	},
 }
 
 // replisComptesAuDocumentServi : les entrees BRANCHEES dont le compte n est PAS un declenchement du
@@ -102,6 +108,9 @@ func nomsCitesParUneTable(f *ast.File) []string {
 			return true
 		}
 		for _, e := range lit.Elts {
+			if kv, ok := e.(*ast.KeyValueExpr); ok { // table de correspondance : le nom est la valeur
+				e = kv.Value
+			}
 			sel, ok := e.(*ast.SelectorExpr)
 			if !ok || !strings.HasPrefix(sel.Sel.Name, "Nom") {
 				continue

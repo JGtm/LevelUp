@@ -8,39 +8,44 @@ use std::sync::atomic::Ordering;
 use levelup_desktop::autostart::{self, AutostartOutcome};
 use levelup_desktop::launch::{self, InitialWindow};
 use levelup_desktop::logfile::LogSink;
-use levelup_desktop::shell_settings::{CloseAction, ShellAction, ShellSettings, ShellState, TrayChange, TrayCommand};
+use levelup_desktop::screen::Screen;
+use levelup_desktop::server_state::ServerState;
+use levelup_desktop::shell_settings::{
+    CloseAction, ExitDecision, ShellAction, ShellSettings, ShellState, TrayChange, TrayCommand, WindowChange,
+};
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_window_state::{StateFlags, WindowExt};
 
 use crate::autostart_tauri::PluginAutostart;
-use crate::{MAIN_WINDOW, Shell, begin_close, focus_main, report, tray_tauri};
+use crate::{MAIN_WINDOW, Shell, begin_close, focus_main, report, tray_tauri, window_tauri};
 
-/// Ce que fait la croix : cacher dans la zone de notification ou quitter (`ShellState::on_close_requested`).
+/// Ce que fait la croix : decharger la page, cacher le temps d'un rendu, ou quitter (`ShellState::on_close_requested`).
 pub fn close_action(app: &AppHandle) -> CloseAction {
     app.try_state::<Shell>().map_or(CloseAction::Quit, |s| {
         s.shell.lock().unwrap_or_else(|p| p.into_inner()).on_close_requested()
     })
 }
 
-/// Cache la fenetre principale (zone de notification) ; le serveur continue.
-pub fn hide_main(app: &AppHandle) {
-    let log = shell_log(app);
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-        match window.hide() {
-            Ok(()) => report(log.as_deref(), "event=window_hidden reason=close_to_tray"),
-            Err(e) => report(log.as_deref(), &format!("event=window_hide_failed err={e}")),
-        }
-    }
+/// Ce que devient une sortie demandee sans code (`ShellState::on_exit_requested`).
+pub fn exit_decision(app: &AppHandle) -> ExitDecision {
+    app.try_state::<Shell>().map_or(ExitDecision::Close, |s| {
+        s.shell.lock().unwrap_or_else(|p| p.into_inner()).on_exit_requested()
+    })
 }
 
-/// Montre la fenetre principale si elle est cachee (zone de notification) ; une fenetre deja visible n'est pas
-/// touchee (pas de vol de focus). Une visibilite illisible vaut « cachee » : mieux vaut montrer que rester muet.
+/// Montre la fenetre principale si elle est cachee ou dechargee (zone de notification) ; une fenetre deja visible
+/// n'est pas touchee (pas de vol de focus). Une visibilite illisible vaut « cachee » : mieux vaut montrer que rester
+/// muet. Appelee par le superviseur quand le serveur meurt, AVANT l'ecran d'arret : une fenetre dechargee est recreee
+/// ici, sur le fil du superviseur, pour que cet ecran s'y affiche.
 pub fn reveal_if_hidden(app: &AppHandle) {
-    let hidden = app
-        .get_webview_window(MAIN_WINDOW)
-        .is_some_and(|w| !matches!(w.is_visible(), Ok(true)));
-    if hidden {
-        focus_main(app);
+    match app.get_webview_window(MAIN_WINDOW) {
+        Some(window) if matches!(window.is_visible(), Ok(true)) => {}
+        Some(window) => window_tauri::bring_to_front(app, &window),
+        None => {
+            if let Some(window) = window_tauri::ensure_main(app, Some(Screen::Stopped)) {
+                window_tauri::bring_to_front(app, &window);
+            }
+        }
     }
 }
 
@@ -70,11 +75,8 @@ pub fn on_tray_command(app: &AppHandle, command: TrayCommand) {
             }
         }
         // La fermeture propre (stdin ferme, attente de `stopped`) : la fenetre revient pour montrer
-        // « LevelUp se ferme ».
-        ShellAction::Quit => {
-            focus_main(app);
-            begin_close(app);
-        }
+        // « LevelUp se ferme » ; dechargee, elle est recreee sur cet ecran avant que la fermeture parte.
+        ShellAction::Quit => window_tauri::open_main(app, Some(Screen::Stopping), begin_close),
     }
 }
 
@@ -91,6 +93,23 @@ pub fn apply_shell_settings(app: &AppHandle, settings: &ShellSettings) {
         .apply_settings(settings.clone());
     dispatch_tray_change(app, change);
     apply_autostart(app, settings.start_with_windows);
+}
+
+/// Garde l'etat que le serveur annonce (`ShellState::apply_server_state`) ; decharge la page que la croix avait
+/// cachee le temps d'un rendu, quand le serveur la dit libre.
+pub fn apply_server_state(app: &AppHandle, state: &ServerState) {
+    let Some(shell) = app.try_state::<Shell>() else {
+        return;
+    };
+    let change = shell
+        .shell
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .apply_server_state(state.clone());
+    if change == WindowChange::Unload {
+        window_tauri::unload_main(app, "render_done");
+    }
+    dispatch_tray_view(app);
 }
 
 /// Ramene l'entree de demarrage avec Windows a l'etat voulu (`autostart::reconcile` : n'ecrit que pour changer).
@@ -164,6 +183,7 @@ fn execute_tray_change(app: &AppHandle, change: TrayChange) {
                 Ok(()) => {
                     state(&|s| s.tray_created(locale));
                     report(log.as_deref(), &format!("event=tray_created locale={locale}"));
+                    refresh_tray_view(app);
                 }
                 Err(e) => {
                     state(&ShellState::tray_failed);
@@ -175,7 +195,7 @@ fn execute_tray_change(app: &AppHandle, change: TrayChange) {
             tray_tauri::remove(app);
             state(&ShellState::tray_removed);
             report(log.as_deref(), "event=tray_removed");
-            // Sans icone, une fenetre cachee ne se rouvrirait plus : elle revient.
+            // Sans icone, une fenetre cachee ou dechargee ne se rouvrirait plus : elle revient (recreee au besoin).
             focus_main(app);
         }
         TrayChange::Keep => {}
@@ -202,5 +222,63 @@ pub fn restore_maximized_if_pending(app: &AppHandle, window: &WebviewWindow) {
     if pending && let Err(e) = window.restore_state(StateFlags::MAXIMIZED) {
         let log = shell_log(app);
         report(log.as_deref(), &format!("event=restore_maximized_failed err={e}"));
+    }
+}
+
+/// Confie au fil principal la mise a jour de l'icone (menu, bulle, pastille) et de la pastille de la barre des taches
+/// d'apres le dernier etat du serveur. Appelable depuis n'importe quel fil.
+pub fn dispatch_tray_view(app: &AppHandle) {
+    let deferred = app.clone();
+    if let Err(e) = app.run_on_main_thread(move || {
+        refresh_tray_view(&deferred);
+        apply_taskbar_alert(&deferred);
+    }) {
+        report(shell_log(app).as_deref(), &format!("event=tray_view_failed err={e}"));
+    }
+}
+
+/// Met l'icone au niveau de l'etat du serveur, si elle existe et si ce qu'elle montre change. FIL PRINCIPAL SEULEMENT.
+fn refresh_tray_view(app: &AppHandle) {
+    let Some(shell) = app.try_state::<Shell>() else {
+        return;
+    };
+    let (view, locale) = {
+        let mut state = shell.shell.lock().unwrap_or_else(|p| p.into_inner());
+        let locale = state.tray_locale();
+        (state.tray_view_to_show(), locale)
+    };
+    let Some(view) = view else {
+        return;
+    };
+    if let Err(e) = tray_tauri::refresh(app, locale, &view) {
+        report(shell_log(app).as_deref(), &format!("event=tray_view_failed err={e}"));
+    }
+}
+
+/// Pose ou retire la pastille d'alerte sur l'icone de la fenetre dans la barre des taches (Windows : icone
+/// superposee), d'apres l'alerte du serveur. Sans fenetre (page dechargee), rien : elle est reposee a la recreation.
+/// FIL PRINCIPAL SEULEMENT.
+pub fn apply_taskbar_alert(app: &AppHandle) {
+    let Some(shell) = app.try_state::<Shell>() else {
+        return;
+    };
+    let alert = shell
+        .shell
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .server_state()
+        .alert;
+    let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+        return;
+    };
+    let overlay = alert.then(|| {
+        let size = levelup_desktop::tray_view::OVERLAY_SIZE;
+        tauri::image::Image::new_owned(levelup_desktop::tray_view::alert_overlay(size), size, size)
+    });
+    if let Err(e) = window.set_overlay_icon(overlay) {
+        report(
+            shell_log(app).as_deref(),
+            &format!("event=taskbar_alert_failed err={e}"),
+        );
     }
 }

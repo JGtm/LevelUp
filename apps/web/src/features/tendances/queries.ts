@@ -43,6 +43,8 @@ export function useTrendsPage(playerSlug: string, request: TrendsQueryRequest) {
   const squad = view === 'squad'
   const composition = squad ? compositionKey(request.selected_gamertags) : ''
   const exactComposition = squad && !!request.exact_composition
+  // La carte « Zones touchées » n'existe qu'en vue Solo : en Escouade l'arme ne change pas la clé.
+  const zonesWeapon = squad ? '' : (request.zones_weapon ?? '')
   return useQuery({
     queryKey: queryKeys.trends(
       playerSlug,
@@ -52,6 +54,7 @@ export function useTrendsPage(playerSlug: string, request: TrendsQueryRequest) {
       locale,
       composition,
       exactComposition,
+      zonesWeapon,
     ),
     queryFn: ({ signal }) =>
       api.post<TrendsPageResponse>(

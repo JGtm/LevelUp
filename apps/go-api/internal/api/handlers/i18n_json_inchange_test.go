@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/i18n"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 )
 
 // Preuve de l'étape 5 du plan i18n (lot B) : les données internes sont des i18n.Text, le JSON de
@@ -28,8 +28,8 @@ func decodeObject(t *testing.T, v any) map[string]any {
 }
 
 func TestContratLangue_PropositionDuCoach(t *testing.T) {
-	p := coach_advisor.Proposal{
-		ID: "p1", Kind: coach_advisor.ProposalKindArc,
+	p := coachadvisor.Proposal{
+		ID: "p1", Kind: coachadvisor.ProposalKindArc,
 		ReasonKey: i18n.FromColumns("coach.proposal.arc.combat.en", "coach.proposal.arc.combat.fr"),
 		CreatedAt: time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC),
 	}
@@ -46,7 +46,7 @@ func TestContratLangue_PropositionDuCoach(t *testing.T) {
 	}
 
 	// Sans motif : la clé est omise (omitempty).
-	bare := decodeObject(t, toProposalDTO(context.Background(), coach_advisor.Proposal{ID: "p2"}, i18n.LocaleFR))
+	bare := decodeObject(t, toProposalDTO(context.Background(), coachadvisor.Proposal{ID: "p2"}, i18n.LocaleFR))
 	if _, ok := bare["reason_key"]; ok {
 		t.Errorf("reason_key doit être omis sans motif : %v", bare)
 	}

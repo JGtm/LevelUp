@@ -7,6 +7,11 @@
  * FiltresPill…) : pas de dépendance Radix, ARIA `role="alertdialog"`,
  * fermeture sur Escape, focus initial sur le bouton de confirmation.
  *
+ * Rendu dans `document.body` par un portail : sous un ancêtre `inert`, transformé ou masqué (en-tête
+ * replié, volet), un dialogue rendu sur place disparaissait ou perdait son `fixed`. Ses identifiants
+ * (titre, description) sont propres à l'instance (`useId`) : deux dialogues ouverts ensemble ne les
+ * partagent pas.
+ *
  * Usage :
  *   <AlertDialog
  *     open={isOpen}
@@ -19,9 +24,11 @@
  *     onConfirm={handleExclude}
  *   />
  */
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
+import { useDismissable } from '@/lib/hooks/useDismissable'
 
 export interface AlertDialogProps {
   open: boolean
@@ -40,6 +47,8 @@ export interface AlertDialogProps {
    * pour lui laisser le focus initial.
    */
   children?: ReactNode
+  /** Retire le bouton de confirmation : la fenêtre n'a rien à valider (information seule). */
+  hideConfirm?: boolean
   /** Focus initial sur le bouton de confirmation (défaut true). */
   autoFocusConfirm?: boolean
   onConfirm: () => void
@@ -56,21 +65,23 @@ export function AlertDialog({
   busy = false,
   children,
   autoFocusConfirm = true,
+  hideConfirm = false,
   onConfirm,
 }: AlertDialogProps) {
   const confirmRef = useRef<HTMLButtonElement>(null)
+  const instanceId = useId()
+  const titleId = `${instanceId}-title`
+  const descriptionId = `${instanceId}-description`
 
-  useEffect(() => {
-    if (!open) return
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !busy) {
-        event.preventDefault()
-        onOpenChange(false)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, busy, onOpenChange])
+  // Occupé, la couche garde sa place dans la pile : la frappe est consommée sans fermer, et ne
+  // ferme pas la couche du dessous.
+  useDismissable(
+    open,
+    () => {
+      if (!busy) onOpenChange(false)
+    },
+    { outside: null },
+  )
 
   useEffect(() => {
     if (open && autoFocusConfirm) {
@@ -80,12 +91,12 @@ export function AlertDialog({
 
   if (!open) return null
 
-  return (
+  return createPortal(
     <div
       role="alertdialog"
       aria-modal="true"
-      aria-labelledby="alert-dialog-title"
-      aria-describedby="alert-dialog-description"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
     >
       {/*
@@ -109,13 +120,13 @@ export function AlertDialog({
       >
         <div className="px-6 py-5">
           <h2
-            id="alert-dialog-title"
+            id={titleId}
             className="text-lg font-semibold tracking-tight text-foreground"
           >
             {title}
           </h2>
           <p
-            id="alert-dialog-description"
+            id={descriptionId}
             className="mt-2 text-sm text-muted-foreground"
           >
             {description}
@@ -132,19 +143,22 @@ export function AlertDialog({
           >
             {cancelLabel}
           </Button>
-          <Button
-            ref={confirmRef}
-            type="button"
-            variant={destructive ? 'destructive' : 'default'}
-            size="sm"
-            onClick={onConfirm}
-            loading={busy}
-            disabled={busy}
-          >
-            {confirmLabel}
-          </Button>
+          {!hideConfirm && (
+            <Button
+              ref={confirmRef}
+              type="button"
+              variant={destructive ? 'destructive' : 'default'}
+              size="sm"
+              onClick={onConfirm}
+              loading={busy}
+              disabled={busy}
+            >
+              {confirmLabel}
+            </Button>
+          )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

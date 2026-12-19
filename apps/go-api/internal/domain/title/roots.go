@@ -32,6 +32,15 @@ type Roots struct {
 	// FilmArchive : dossier de l'archive des films (setting `film_archive_dir`, lot L14), chemin
 	// absolu ; vide = <Data>/cache, la disposition d'avant le réglage. Cf. FilmArchiveDir.
 	FilmArchive string
+	// Replay3D : dossier des fichiers 3D du rejeu (réglage `replay_3d.dossier`), chemin absolu ; vide =
+	// <Data>/cache/replay3d. Cf. Replay3DRoot.
+	Replay3D string
+	// ReplayArtifacts : dossier PARTAGÉ des rejeux 2D (réglage `replay_artifacts_dir`), chemin absolu ;
+	// vide = <Data>/cache/replays, la disposition d'avant le réglage. Cf. ReplayArtifactsDir.
+	ReplayArtifacts string
+	// ReplayLayers : nom du dossier d'empreinte des couches du décodeur courant (`replayshare.Fingerprint`),
+	// posé par internal/config ; ce paquet ne connaît pas le décodeur. Sans effet quand ReplayArtifacts est vide.
+	ReplayLayers string
 }
 
 // DefaultRoots rend les racines d'un checkout enraciné en resources.
@@ -86,6 +95,13 @@ func (p *PathResolver) Roots() Roots { return p.roots }
 // ResourcesRoot rend la racine des ressources livrées avec le programme.
 func (p *PathResolver) ResourcesRoot() string { return p.roots.Resources }
 
+// Replay3DRoot rend le dossier des fichiers 3D du rejeu (cf. la méthode de [Roots]).
+func (p *PathResolver) Replay3DRoot() string { return p.roots.Replay3DRoot() }
+
+// Replay3DStateDir rend le dossier d'état du rejeu 3D PROPRE à ce serveur : sa file de préparation et son index,
+// qui ne se partagent pas avec un autre serveur ouvert sur le même dossier des fichiers 3D (cf. la méthode de [Roots]).
+func (p *PathResolver) Replay3DStateDir() string { return p.roots.Replay3DStateDir() }
+
 // FilmArchiveDir rend la racine de l'ARCHIVE DES FILMS : le dossier qui contient `film_chunks/` ET
 // `film_manifests/` (l'unité d'archive est le film, ADR 0045 D-12). Le réglage `film_archive_dir`
 // la pose ; sans lui c'est la racine du cache applicatif (<Data>/cache), exactement le chemin
@@ -110,6 +126,40 @@ func (r Roots) FilmArchiveDir() string {
 	return r.DefaultFilmArchiveDir()
 }
 
+// Replay3DRoot rend le dossier des fichiers 3D de ces racines : le réglage `replay_3d.dossier`, pris à chaud
+// par [SetReplay3DRuntime] ou lu au démarrage, sinon [Roots.DefaultReplay3DRoot].
+func (r Roots) Replay3DRoot() string {
+	if o := replay3DRuntime.Load(); o != nil {
+		if *o == "" {
+			return r.DefaultReplay3DRoot()
+		}
+		return *o
+	}
+	if r.Replay3D != "" {
+		return r.Replay3D
+	}
+	return r.DefaultReplay3DRoot()
+}
+
+// DefaultReplay3DRoot rend l'emplacement des fichiers 3D sans réglage : <Data>/cache/replay3d.
+func (r Roots) DefaultReplay3DRoot() string { return filepath.Join(r.Data, "cache", "replay3d") }
+
+// Replay3DStateDir rend le dossier d'état du rejeu 3D de ces racines : <Data>/replay3d-state. Il vit sous la racine
+// de données du serveur, jamais dans le dossier des fichiers 3D, que deux serveurs peuvent partager : la file des
+// demandes et l'index des matchs sont ceux de CE serveur.
+func (r Roots) Replay3DStateDir() string { return filepath.Join(r.Data, "replay3d-state") }
+
+// replay3DRuntime : le dossier des fichiers 3D posé À CHAUD par les réglages, même mécanisme que
+// filmArchiveRuntime. Vide (pointeur non nul, chaîne vide) = emplacement par défaut.
+var replay3DRuntime atomic.Pointer[string]
+
+// SetReplay3DRuntime pose le dossier des fichiers 3D pour la vie du processus ("" = défaut). Le réglage
+// `replay_3d.dossier` est enregistré par l'appelant : au démarrage suivant, c'est lui qui fait foi.
+func SetReplay3DRuntime(dir string) { replay3DRuntime.Store(&dir) }
+
+// ResetReplay3DRuntime retire la valeur posée à chaud (tests).
+func ResetReplay3DRuntime() { replay3DRuntime.Store(nil) }
+
 // filmArchiveRuntime : le dossier de l'archive posé À CHAUD par les réglages (lot L14, revue
 // adversariale). Une archive VIDE peut changer d'emplacement sans redémarrage — c'est le cas de
 // l'assistant de premier lancement, avant la première synchronisation : sans cela, les films de
@@ -129,6 +179,32 @@ func ResetFilmArchiveRuntime() { filmArchiveRuntime.Store(nil) }
 // DefaultFilmArchiveDir rend l'emplacement de l'archive sans réglage : la racine du cache
 // applicatif, là où `film_chunks/` et `film_manifests/` ont toujours vécu.
 func (r Roots) DefaultFilmArchiveDir() string { return filepath.Join(r.Data, "cache") }
+
+// ReplayArtifactsDir rend le dossier des rejeux 2D d'un titre. Sans réglage `replay_artifacts_dir`
+// c'est <Data>/cache/replays/<titre>, exactement le chemin d'avant le réglage. Avec le réglage, les
+// rejeux se rangent sous <dossier>/<titre>/<empreinte des couches> : deux versions du décodeur
+// qui partagent le dossier ne s'écrasent pas.
+func (r Roots) ReplayArtifactsDir(titleSlug string) string {
+	if r.ReplayArtifacts == "" {
+		return filepath.Join(r.Data, "cache", "replays", titleSlug)
+	}
+	return filepath.Join(r.ReplayArtifacts, titleSlug, r.replayLayersDir())
+}
+
+// replayLayersDir rend le dossier d'empreinte ; une empreinte non posée (racines montées sans
+// internal/config) donne un dossier nommé qui ne se confond avec aucune empreinte réelle.
+func (r Roots) replayLayersDir() string {
+	if r.ReplayLayers == "" {
+		return "couches-inconnues"
+	}
+	return r.ReplayLayers
+}
+
+// ReplayArtifactsSharedRoot rend le dossier partagé des rejeux 2D, "" quand le réglage est vide.
+func (p *PathResolver) ReplayArtifactsSharedRoot() string { return p.roots.ReplayArtifacts }
+
+// ReplayLayersDir rend le nom du dossier d'empreinte courant (cf. [Roots.ReplayLayers]).
+func (p *PathResolver) ReplayLayersDir() string { return p.roots.replayLayersDir() }
 
 // DataRoot rend la racine des données écrites par le programme.
 func (p *PathResolver) DataRoot() string { return p.roots.Data }

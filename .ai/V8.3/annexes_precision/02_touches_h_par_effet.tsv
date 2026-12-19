@@ -1,0 +1,73 @@
+# Fiesta ; 3828 joueurs (ajustement 1928, test 1900) ; test, touches : aujourd hui (une par trame) |erreur| mediane 12.0, biais median -12.0, a +-2 : 14.3 % ; regle proposee sans coefficient |erreur| mediane 5.4, biais median -2.8, a +-2 : 23.0 % ; avec h ajustes |erreur| mediane 5.6, biais median 0.9, a +-2 : 20.0 %
+effet	arme_table_decodeur	regle	h	ic2.5	ic97.5	joueurs	touches_par_trame	messages
+17d6bd23	Sentinel Beam	une par message	1.10	1.07	1.13	2000	69521	70222
+0000d580	Needler	une par message	0.92	0.78	1.03	1981	29833	30300
+fc1ca9c2	Mk51 Sidekick	une par message	1.09	1.00	1.19	1892	16304	16462
+7fe3cedc	Disruptor	une par message	1.44	0.97	1.95	1881	11120	11408
+67db304a	MA40 AR	une par message	1.10	0.98	1.22	1095	9800	9892
+83225b95	BR75	une par message	0.96	0.84	1.08	1096	8959	9048
+eea85c26	Disruptor	une par message	0.62	0.00	1.18	1855	8774	8958
+7d012346	S7 Sniper	une par message	1.09	0.88	1.28	1627	7336	7423
+4fbad006	VK78 Commando	une par message	0.96	0.83	1.12	1033	6986	7087
+0e7eac6d	Cindershot	une par message	1.33	0.93	2.01	1508	6666	7384
+0ff7b934	Shock Rifle	une par message	1.34	1.18	1.51	1007	6271	6380
+ba5ac78e	Ravager	une par message	0.91	0.67	1.13	1386	5665	7043
+f81f1a01	Stalker Rifle	une par message	1.03	0.90	1.20	1256	5577	5644
+acd1cff4	M41 SPNKr	une par message	1.04	0.69	1.46	2142	5516	6933
+13ff7bdf	Heatwave	une par message	1.10	1.00	1.20	1293	5282	14726
+1b6370f9	Pulse Carbine	une par message	1.09	0.88	1.29	665	4911	4990
+2f9b7b5f	CQS48 Bulldog	une par trame	1.19	0.90	1.43	1439	4772	25188
+8c1a1ef4	Plasma Pistol	une par message	0.88	0.73	0.98	430	3534	3637
+bebe70df	Mangler	une par message	1.08	0.89	1.28	1003	3393	7201
+4a555df8	Needler	une par message	1.15	0.00	2.61	1540	2766	2897
+8b1f83ee	Sentinel Beam	une par message	1.17	0.99	1.56	35	2732	2905
+003ce739	MLRS-2 Hydra	une par message	1.00	0.49	1.58	748	1664	1829
+2d2cdd58	Plasma Pistol	une par message	0.95	0.88	1.05	789	1591	9658
+0c64b43f	M41 SPNKr	une par message	0.63	0.00	1.47	974	1304	1345
+1ed34604	Ravager	une par message	0.03	0.00	0.91	758	1237	1360
+35e75533	MA5K Avenger	une par message	1.17	0.92	1.42	42	1121	1149
+ffebe84e	Disruptor / Shock Rifle / Shock Rifle (Ranked)	une par message	1.58	0.98	2.33	475	1039	1078
+d60cb047	Skewer	une par message	0.16	0.00	1.45	717	1037	1171
+130c4b61	Skewer	une par message	1.80	0.25	2.93	662	801	901
+ec919da5	Needler	une par message	1.19	0.33	2.08	40	658	689
+0000b29c	BR75	une par message	1.50	0.75	2.23	45	642	659
+003ce738	MLRS-2 Hydra	une par message	1.08	0.53	1.52	887	592	2850
+0000b238	MA40 AR	une par message	0.73	0.00	1.20	29	545	546
+ab06203c	?	une par message	1.61	1.05	2.39	33	529	534
+f712c64a	?	une par message	1.44	1.04	2.08	45	397	406
+177a79ee	Vestige Carbine	une par message	1.29	0.34	1.98	40	381	383
+d8cea1aa	?	une par message	1.04	0.39	1.60	153	378	451
+64ab85c4	?	une par message	1.80	0.00	4.05	209	338	370
+1cf5d9aa	?	une par message	2.77	0.00	8.34	286	328	331
+1f11df6b	VK78 Commando	une par message	1.03	0.00	1.71	40	303	327
+AUTRES_effets_d_arme			0.79	0.55	1.17	844		6163
+MARTEAU_touches			0.83	0.66	1.02	2367		9045
+MELEE_touches			0.68	0.05	1.12	1505		2221
+
+# Classique (temoin) ; 6133 joueurs (ajustement 2895, test 3238) ; test, touches : aujourd hui (une par trame) |erreur| mediane 3.0, biais median -1.0, a +-2 : 49.9 % ; regle proposee sans coefficient |erreur| mediane 2.0, biais median 0.0, a +-2 : 56.2 % ; avec h ajustes |erreur| mediane 2.4, biais median 0.0, a +-2 : 45.3 %
+effet	arme_table_decodeur	regle	h	ic2.5	ic97.5	joueurs	touches_par_trame	messages
+0000b238	MA40 AR	une par message	1.00	1.00	1.01	5113	379862	385010
+0000b29c	BR75	une par message	1.00	0.99	1.00	3166	240433	243794
+bb1a095b	Mk51 Sidekick	une par message	1.00	0.99	1.02	3434	133485	135203
+8b1f83ee	Sentinel Beam	une par message	1.01	0.99	1.03	252	23046	23252
+f3c1f9a8	Bandit Evo / M392 Bandit	une par message	1.18	1.00	1.29	977	12476	12699
+ec919da5	Needler	une par message	0.86	0.83	0.90	612	12272	12613
+177a79ee	Vestige Carbine	une par message	0.99	0.95	1.05	713	9769	9889
+1f11df6b	VK78 Commando	une par message	1.01	0.95	1.10	598	7798	7909
+35e75533	MA5K Avenger	une par message	1.12	1.03	1.27	243	7082	7161
+7654f890	S7 Sniper	une par message	0.95	0.79	1.14	1548	5718	5831
+f712c64a	?	une par message	1.40	1.16	1.72	165	4621	4723
+f01d60e9	Mangler	une par message	0.95	0.81	1.09	574	3074	3120
+d468178e	M41 SPNKr	une par message	0.73	0.49	0.99	948	2879	3278
+cf2285af	Pulse Carbine	une par message	0.96	0.86	1.09	243	2369	2399
+5f4f28f1	Disruptor	une par message	1.10	0.86	1.55	262	2064	2191
+038ad14c	CQS48 Bulldog	une par trame	0.87	0.71	1.06	466	1999	14323
+15dcdfe3	Mutilator	une par trame	0.48	0.18	0.89	557	1956	14611
+7ff0849c	Shock Rifle / Shock Rifle (Ranked)	une par message	1.37	0.92	1.81	200	1572	1687
+0000d580	Needler	une par message	0.80	0.67	0.95	61	1492	1544
+5eaa815c	Fuel Rod SPNKr	une par message	1.00	0.88	1.13	336	1427	1858
+13ff7bdf	Heatwave	une par message	0.89	0.78	0.97	342	1395	3750
+003f582d	?	une par message	1.71	1.16	2.79	54	1067	1087
+AUTRES_effets_d_arme			1.34	1.13	1.59	2233		14749
+MARTEAU_touches			2.21	0.00	3.28	50		189
+MELEE_touches			0.00	0.00	0.09	5168		18771

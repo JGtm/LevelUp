@@ -200,6 +200,8 @@ func TestExtensionForKind(t *testing.T) {
 		{KindChallengeBadge, ".png"},
 		{KindBPTrackImage, ".png"},
 		{KindBPBackground, ".png"},
+		{KindMapHero, ".jpg"},
+		{KindMapThumb, ".jpg"},
 		{KindMedalMetadata, ".json"},
 		{KindChallengeDefinition, ".json"},
 		{KindRewardTrackDefinition, ".json"},

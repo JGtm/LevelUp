@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette précision et têtes</title>
+<meta name="claude:search" content="Maquette interactive de l'affichage de la précision dans un tableau de bord de statistiques de jeu de tir : précision générale, précision par arme et part des touches à la tête. Trois formes à comparer par boutons (barre des tirs, barre et losange, nuage de points), puis leur déclinaison par page : session, escouade, séries temporelles, synthèse. Thème sombre façon application, chiffres d'exemple.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f6f9,#0b0b0c);--card:light-dark(#ffffff,#171717);--line:light-dark(#e2e5ec,#2a2a2a);
+--track:light-dark(#eceef3,#262626);--ink:light-dark(#222632,#f4f4f5);--mute:light-dark(#667085,#a1a1aa);
+--head:light-dark(#c0267e,#f472b6);--body:light-dark(#2f6fe0,#5b9cff);--unk:light-dark(#9aa3b5,#6b7280);
+--on:light-dark(#e8efff,#26324d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 6px;font-weight:700}
+h2{font-size:22px;margin:0 0 14px;font-weight:600}
+.small{font-size:13px;color:var(--mute);margin:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.seg button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--on);border-color:var(--body);font-weight:600}
+button:focus-visible,select:focus-visible{outline:2px solid var(--body);outline-offset:2px}
+.cost{margin:0 0 16px;color:var(--mute);font-size:15px;min-height:3em;max-width:70ch}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.ctrl label{font-size:14px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px 12px}
+.ch{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.ch h3{margin:0;font-size:16px;font-weight:600}
+.ch .i{width:20px;height:20px;border:1px solid var(--mute);border-radius:50%;font-size:12px;display:grid;place-items:center;color:var(--mute);cursor:help}
+.ch{flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.dim{opacity:.4}
+.row.off .lab,.row.off .none{opacity:.45}
+.cmp .row{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 8.8em;gap:8px}
+.hmw{overflow-x:auto}
+.hm{display:grid;grid-template-columns:minmax(7.5em,9em) repeat(12,minmax(36px,1fr)) 10px repeat(4,minmax(40px,1fr));gap:3px;font-size:12px;min-width:720px;align-items:stretch}
+.hm .c{border-radius:4px;display:grid;place-items:center;min-height:28px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.hm .c.na{color:var(--mute);border:1px dashed var(--line)}
+.hm .hd{color:var(--mute);text-align:center;align-self:end}
+.hm .rl{font-size:13px;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm .gap{background:none}
+.hm h4{grid-column:1/-1;margin:10px 0 2px;font-size:13px;font-weight:600;color:var(--mute)}
+.sw.dash{width:18px;height:0;border-top:2px dashed var(--mute);border-radius:0}
+.ch .ctx{margin-inline-start:auto;font-size:13px;color:var(--mute)}
+.ch select{font-size:14px;min-height:36px;padding:5px 10px}
+.ch .dir{font:inherit;font-size:16px;min-width:36px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.ch .tool{display:flex;gap:6px;flex-wrap:wrap}
+.row{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 9.5em;gap:12px;align-items:center;padding:6px 0}
+.row.big{padding:4px 0 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.lab b{display:block;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.big .lab b{font-weight:700}
+.lab small,.val small{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
+.bar{position:relative;height:14px;background:var(--track);border-radius:4px;display:flex;overflow:hidden}
+.row.big .bar{height:20px}
+.bar i{display:block;height:100%}
+.bar{animation:reveal .7s ease-out both}
+.bar .h{background:var(--head)}.bar .c{background:var(--body)}.bar .u{background:var(--unk)}
+.bar.b2{overflow:visible;background:var(--track)}
+.bar.b2 .c{position:absolute;left:0;top:0;border-radius:4px 0 0 4px}
+.dia{position:absolute;top:50%;width:13px;height:13px;background:var(--head);border:2px solid var(--card);transform:translate(-50%,-50%) rotate(45deg);animation:fade .6s .3s both}
+.row.big .dia{width:17px;height:17px}
+.axis{position:relative;height:16px;font-size:12px;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.val b{font-size:16px;font-weight:600}
+.row.big .val b{font-size:20px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--head);margin-inline-end:5px}
+.none{font-size:13px;color:var(--mute);border:1px dashed var(--line);border-radius:6px;padding:4px 8px}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:14px;color:var(--mute);font-size:14px;text-align:center;margin-top:6px}
+.leg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.sw.h{background:var(--head)}.sw.c{background:var(--body)}.sw.m{background:var(--track);border:1px solid var(--line)}.sw.u{background:var(--unk)}
+.sw.d{width:10px;height:10px;background:var(--head);transform:rotate(45deg);border-radius:1px}
+.sw.l{width:18px;height:3px;border-radius:2px}
+svg{display:block;width:100%}
+svg text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
+svg .lbl{fill:var(--ink);font-size:13px}
+.nohead{font-size:13px;color:var(--mute);margin:8px 0 0}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:pre-line;box-shadow:0 6px 20px rgb(0 0 0/.25);opacity:0;transition:opacity .1s;max-width:260px}
+[data-tip]{cursor:default}
+@keyframes reveal{from{clip-path:inset(-12px 100% -12px -12px)}to{clip-path:inset(-12px -12px -12px -12px)}}
+@keyframes fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.bar,.dia{animation:none}}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 8.6em;gap:8px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Précision, par arme et à la tête</h1>
+<p class="small">Maquette · Halo Infinite · chiffres d'exemple, pas de vraies parties</p>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Le bloc « Précision »</h2>
+<p class="cost">Retenu le 11 décembre : la barre des tirs (tête, corps, manqués) et la part des têtes comptée sur les touches.</p>
+<div class="seg" id="variants" hidden role="group" aria-label="Forme">
+<button id="vA" data-v="A" aria-pressed="true">Barre des tirs (recommandée)</button>
+<button id="vB" data-v="B" aria-pressed="false">Barre et losange</button>
+<button id="vC" data-v="C" aria-pressed="false">Nuage</button>
+</div>
+<p class="cost" id="cost" hidden></p>
+<div class="seg" id="hb" hidden role="group" aria-label="Base de la part des têtes">
+<button id="bTirs" data-b="tirs" aria-pressed="true">Têtes comptées sur les tirs (recommandée)</button>
+<button id="bTouches" data-b="touches" aria-pressed="false">Têtes comptées sur les touches</button>
+</div>
+<p class="cost" id="hbcost" hidden></p>
+<div class="seg" id="states" role="group" aria-label="Exemple de match">
+<button id="sClassic" data-s="classic" aria-pressed="true">Match classique</button>
+<button id="sFiesta" data-s="fiesta" aria-pressed="false">Fiesta</button>
+<button id="sInc" data-s="inc" aria-pressed="false">Film incomplet</button>
+</div>
+<div class="card" id="match"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Sur les autres pages</h2>
+<div class="seg" id="tabs" role="group" aria-label="Page">
+<button id="tSession" data-t="session" aria-pressed="true">Session</button>
+<button id="tSquad" data-t="squad" aria-pressed="false">Escouade</button>
+<button id="tSeries" data-t="series" aria-pressed="false">Séries temporelles</button>
+<button id="tSynth" data-t="synth" aria-pressed="false">Synthèse</button>
+<button id="tTrends" data-t="trends" aria-pressed="false">Tendances</button>
+</div>
+<div class="seg" id="smode" role="group" aria-label="Variante de la session">
+<button id="mSolo" data-m="solo" aria-pressed="true">Session seule</button>
+<button id="mCmp" data-m="cmp" aria-pressed="false">Comparée à une autre session</button>
+</div>
+<div class="seg" id="tmode" role="group" aria-label="Variante de Tendances">
+<button id="hOn" data-h="on" aria-pressed="true">Précision et têtes (recommandée)</button>
+<button id="hOff" data-h="off" aria-pressed="false">Précision seule (comme aujourd’hui)</button>
+</div>
+<p class="cost" id="note"></p>
+<div class="card" id="page"></div>
+</div></section>
+<div id="tip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const nf=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const n0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+const pc=v=>nf.format(v*100)+' %';
+const p0=v=>n0.format(v*100)+' %';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+const W=[
+{n:'BR75',a:.43,h:.29,u:30},{n:'MA40 AR',a:.42,h:.08,u:34},{n:'MK50 Sidekick',a:.465,h:.26,u:10},
+{n:'Bandit EVO',a:.50,h:.31,u:5},{n:'S7 Sniper',a:.30,h:.45,u:2},{n:'VK78 Commando',a:.37,h:.20,u:4},
+{n:'Needler',a:.41,h:0,u:5,x:1},{n:'CQS48 Bulldog',a:.55,h:0,u:4,x:1},{n:'M41 SPNKr',a:.33,h:0,u:1,x:1}];
+const mk=(n,tirs,touches,tete,o={})=>({n,tirs,touches,tete,...o});
+const total=l=>({n:'Toutes armes',tirs:l.reduce((s,d)=>s+d.tirs,0),touches:l.reduce((s,d)=>s+d.touches,0),
+ tete:l.reduce((s,d)=>s+(d.tete||0),0),th:l.reduce((s,d)=>s+(d.x?0:d.touches),0),x:l.every(d=>d.x),ap:l.some(d=>d.ap)});
+const acc=d=>d.touches/d.tirs;
+const hsT=d=>d.x||d.tete==null||(d.th??d.touches)===0?null:d.tete/(d.th??d.touches);
+const BASE={v:'touches'};
+const hs=d=>BASE.v==='tirs'?(d.x||d.tete==null?null:d.tete/d.tirs):hsT(d);
+const HN=()=>BASE.v==='tirs'?'Tirs à la tête':'Part des têtes';
+function gen(seed,shots,skill){const r=rng(seed),su=W.reduce((s,w)=>s+w.u,0),out=[];
+ for(const w of W){const t=Math.round(shots*w.u/su*(.3+r()*1.4));if(t<4)continue;
+  const tou=Math.round(t*clamp(w.a*skill+(r()-.5)*.1,.05,.9));
+  const hd=w.x?0:Math.round(tou*clamp(w.h+(r()-.5)*.1,0,.9));
+  out.push(mk(w.n,t,tou,hd,{x:w.x}))}
+ return out}
+const ent=(n,sub,list,inc)=>({n,sub,list:inc?null:list,tot:inc?{...total(list),tete:null,x:false}:total(list)});
+
+const MATCH={
+ classic:{ctx:'Houseki · Assassin',list:[mk('BR75',212,91,26),mk('MA40 AR',268,112,9),mk('MK50 Sidekick',64,30,8),mk('Needler',46,19,0,{x:1}),mk('S7 Sniper',10,3,2)]},
+ fiesta:{ctx:'Behemoth · Fiesta',list:[mk('Rayon de Sentinelle',840,390,0,{x:1,ap:1}),mk('Marteau antigravité',84,30,0,{x:1,ap:1}),mk('Needler',60,27,0,{x:1,ap:1}),mk('Bandit EVO',50,26,9),mk('Hydra',36,14,0,{x:1})]},
+ inc:{ctx:'Aquarius · Capture du drapeau',list:null,tot:{n:'Toutes armes',tirs:540,touches:228,tete:null}}};
+const SESSION=[['Houseki','Assassin'],['Aquarius','Capture du drapeau'],['Streets','Bases'],['Recharge','Assassin'],['Live Fire','Roi de la colline'],['Empyrean','Assassin']]
+ .map(([m,mo],i)=>ent(m,mo,gen(11+i,620,.92+i*.03),i===2));
+const SQUAD=['Spartan A','Spartan B','Spartan C','Spartan D'].map((p,i)=>ent(p,'14 matchs',gen(40+i,8400,[1.08,.97,.9,1.02][i])));
+const SYNTH=gen(7,26000,1);
+const T0=new Date(2026,9,14);
+const SERIES=Array.from({length:40},(_,i)=>{const r=rng(900+i)();const d=new Date(T0);d.setDate(d.getDate()+Math.round(i*1.4));
+ const e=ent(['Houseki','Aquarius','Streets','Recharge','Live Fire','Empyrean','Forbidden','Catalyst'][i%8],'',gen(300+i,600,.9+i*.004+(r-.5)*.15),r<.2);e.date=d;return e});
+
+const tipOf=d=>{if(d.empty)return'';const h=hs(d);
+ return `${d.n}\n${n0.format(d.tirs)} tirs, ${n0.format(d.touches)} touches : ${d.ap?'≈ ':''}${pc(acc(d))}`+
+ (d.x?'\nPas de tir à la tête avec cette arme':h==null?'\nTêtes inconnues : film incomplet':`\n${n0.format(d.tete)} à la tête : ${pc(d.tete/d.tirs)} des tirs, ${pc(hsT(d))} des touches${d.th!=null&&d.th<d.touches?' (armes à tête)':''}`)};
+const valHtml=d=>{const h=hs(d);
+ return `<div class="val"><b>${d.ap?'≈ ':''}${pc(acc(d))}</b><small>${d.x?'sans tête':h==null?'têtes —':'<span class="dot"></span>'+(BASE.v==='tirs'?'dont tête '+pc(h):'têtes '+p0(h)+' des touches')}</small></div>`};
+const labHtml=(l,s)=>`<div class="lab"><b title="${esc(l)}">${esc(l)}</b><small>${esc(s)}</small></div>`;
+
+function rowA(d,l,s,big){
+ if(d.empty)return `<div class="row off${big?' big':''}">${labHtml(l,s)}<div class="none">${esc(d.empty)}</div><div></div></div>`;
+ const T=d.tirs,th=(d.tete||0)/T,tc=(d.touches-(d.tete||0))/T,split=d.tete!=null||d.x;
+ const bar=split?`<i class="h" style="width:${th*100}%"></i><i class="c" style="width:${tc*100}%"></i>`:`<i class="u" style="width:${acc(d)*100}%"></i>`;
+ return `<div class="row${big?' big':''}" data-tip="${esc(tipOf(d))}">${labHtml(l,s??n0.format(T)+' tirs')}<div class="bar">${bar}</div>${valHtml(d)}</div>`}
+function rowB(d,l,s,big,S){
+ if(d.empty)return `<div class="row off${big?' big':''}">${labHtml(l,s)}<div class="none">${esc(d.empty)}</div><div></div></div>`;
+ const h=hs(d);
+ return `<div class="row${big?' big':''}" data-tip="${esc(tipOf(d))}">${labHtml(l,s??n0.format(d.tirs)+' tirs')}<div class="bar b2"><i class="c" style="width:${acc(d)/S*100}%"></i>${h==null?'':`<span class="dia" style="left:${h/S*100}%"></span>`}</div>${valHtml(d)}</div>`}
+const axisB=S=>{let t='';for(let v=0;v<=S+1e-9;v+=.2)t+=`<span style="left:${v/S*100}%">${p0(v)}</span>`;
+ return `<div class="row" style="padding:0"><div></div><div class="axis">${t}</div><div></div></div>`};
+
+const LEGF=()=>({
+ A:'<span><i class="sw h"></i>Tête</span><span><i class="sw c"></i>Corps</span><span><i class="sw m"></i>Manqué</span>',
+ B:'<span><i class="sw c"></i>Précision</span><span><i class="sw d"></i>'+HN()+'</span>',
+ C:'<span><i class="sw c" style="border-radius:50%"></i>Taille = tirs</span><span>→ précision</span><span>↑ '+HN().toLowerCase()+'</span>'});
+const INFOF=()=>'Précision : touches sur tirs, toutes armes d’après le compteur du jeu. '+(BASE.v==='tirs'?'Tirs à la tête : touches à la tête sur tirs, donc une part de la précision ;':'Part des têtes : touches à la tête sur touches des armes qui peuvent toucher la tête ;')+' un peu sous-estimée (environ 7 % des têtes ne sont pas vues), jamais gonflée.';
+const COST={
+ A:'Chaque barre représente tous les tirs de l’arme : tête, corps, manqués. Les trois lectures tiennent dans un seul trait ; rien de neuf à apprendre.',
+ B:'La précision en barre, la part des têtes en losange sur la même échelle. Chaque chiffre a sa marque ; le losange demande la légende la première fois.',
+ C:'Précision en largeur, part des têtes en hauteur, taille selon les tirs. Les armes se comparent d’un coup d’œil ; peu lisible sous trois points ou au-delà de dix.'};
+
+const UNK='<span><i class="sw u"></i>Tête ou corps inconnu</span>';
+const hasUnk=xs=>xs.some(x=>x&&!x.d.empty&&x.d.tete==null&&!x.d.x);
+let ros=[];
+const clearRos=()=>{ros.forEach(r=>r.disconnect());ros=[]};
+const observe=(el,draw)=>{const ro=new ResizeObserver(draw);ro.observe(el);ros.push(ro)};
+
+function card(title,ctx,body,leg,tool=''){return `<div class="ch"><h3>${esc(title)}</h3><span class="i" title="${esc(INFOF())}" tabindex="0">i</span>${tool?`<span class="tool">${tool}</span>`:''}<span class="ctx">${esc(ctx)}</span></div>${body}<div class="leg">${leg}</div>`}
+
+// items: [{d,l,s}] ; tot: {d,l,s} or null
+function block(v,tot,items,emptyMsg){
+ if(v==='C')return `<svg class="sc" height="300"></svg>`;
+ const all=[tot,...items].filter(x=>x&&!x.d.empty).map(x=>x.d);
+ const S=Math.max(.4,Math.ceil(Math.max(...all.map(d=>Math.max(acc(d),hs(d)||0)))*5+.05)/5);
+ const R=v==='A'?(x,b)=>rowA(x.d,x.l,x.s,b):(x,b)=>rowB(x.d,x.l,x.s,b,S);
+ return (v==='B'?axisB(S):'')+(tot?R(tot,true):'')+items.map(x=>R(x,false)).join('')+(emptyMsg?`<div class="empty">${esc(emptyMsg)}</div>`:'')}
+
+function drawScatter(svg,tot,items){
+ const W0=svg.clientWidth,H=300,m={l:44,r:16,t:14,b:34};
+ const pts=[tot,...items].filter(x=>x&&!x.d.empty);
+ const withH=pts.filter(x=>hs(x.d)!=null),noH=pts.filter(x=>hs(x.d)==null);
+ const ax=pts.map(x=>acc(x.d)),ay=withH.map(x=>hs(x.d));
+ const lo=(a,p)=>Math.max(0,Math.floor((Math.min(...a)-p)*20)/20),hi=(a,p)=>Math.ceil((Math.max(...a)+p)*20)/20;
+ const x0=lo(ax,.03),mx=hi(ax,.03),y0=ay.length?lo(ay,.04):0,my=ay.length?hi(ay,.04):.3;
+ const X=v=>m.l+(v-x0)/(mx-x0)*(W0-m.l-m.r),Y=v=>H-m.b-(v-y0)/(my-y0)*(H-m.t-m.b);
+ const maxT=Math.max(...items.filter(x=>!x.d.empty).map(x=>x.d.tirs),1);
+ const stp=s=>s>.3?.1:.05;
+ let g='';
+ for(let v=x0;v<=mx+1e-9;v+=stp(mx-x0)){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)"/><text x="${X(v)}" y="${H-m.b+16}" text-anchor="middle">${p0(v)}</text>`}
+ for(let v=y0;v<=my+1e-9;v+=stp(my-y0)){g+=`<line x1="${m.l}" x2="${W0-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${p0(v)}</text>`}
+ const boxes=[];
+ const hit=(x,y,w)=>boxes.some(b=>Math.abs(b.y-y)<15&&x<b.x+b.w&&x+w>b.x);
+ const place=(k,w)=>{const R=k.cx+k.r+4,L=k.cx-k.r-4-w,y=k.cy+4;
+  const sides=R+w<=W0?[R,L]:[L,R];
+  for(const o of [0,-14,14,-28,28])for(const x of sides)if(!hit(x,y+o,w)){boxes.push({x,y:y+o,w});return{x,y:y+o,left:x===L}}
+  boxes.push({x:sides[0],y,w});return{x:sides[0],y,left:sides[0]===L}};
+ g+=`<text x="${W0-m.r}" y="${H-4}" text-anchor="end">Précision →</text><text x="${m.l}" y="${m.t-2}" text-anchor="start" dy="-2">↑ ${HN()}</text>`;
+ const marks=withH.map(x=>{const d=x.d,isT=x===tot;return{x,d,isT,r:isT?9:4+10*Math.sqrt(d.tirs/maxT),cx:X(acc(d)),cy:Y(hs(d))}});
+ for(const k of marks)g+=`<circle data-tip="${esc(tipOf(k.d))}" cx="${k.cx}" cy="${k.cy}" r="${k.r}" fill="${k.isT?'none':'var(--body)'}" fill-opacity=".7" stroke="${k.isT?'var(--ink)':'var(--card)'}" stroke-width="2"/>`;
+ for(const k of marks)boxes.push({x:k.cx-k.r,y:k.cy+4,w:2*k.r});
+ for(const k of [...marks].sort((a,b)=>a.cy-b.cy)){const t=esc(k.x.l)+(k.d.ap?' ≈':''),w=k.x.l.length*7.5+8,p=place(k,w);
+  g+=`<text class="lbl" data-tip="${esc(tipOf(k.d))}" x="${p.left?k.cx-k.r-4:p.x}" y="${p.y}"${p.left?' text-anchor="end"':''}${k.isT?' font-weight="600"':''}>${t}</text>`}
+ svg.setAttribute('viewBox',`0 0 ${W0} ${H}`);svg.innerHTML=g;
+ const p=svg.nextElementSibling;
+ if(p&&p.classList.contains('nohead')){const f=l=>l.map(x=>`${x.l} ${x.d.ap?'≈ ':''}${pc(acc(x.d))}`).join(' · '),nx=noH.filter(x=>x.d.x),nu=noH.filter(x=>!x.d.x);
+  p.textContent=[nx.length?'Sans tir à la tête : '+f(nx):'',nu.length?'Têtes inconnues (film incomplet) : '+f(nu):''].filter(Boolean).join('  —  ')}
+}
+
+function drawSeries(svg,weapon){
+ const W0=svg.clientWidth,H=280,m={l:46,r:46,t:16,b:30};
+ const pts=SERIES.map(e=>{const d=weapon==='all'?e.tot:(e.list?e.list.find(x=>x.n===weapon):null);
+  return{e,d,a:d?acc(d):null,h:d?hs(d):null}});
+ const as=pts.map(p=>p.a).filter(v=>v!=null),hv=pts.map(p=>p.h).filter(v=>v!=null);
+ if(!as.length){svg.innerHTML='';const q=svg.nextElementSibling;if(q)q.textContent='Arme non utilisée sur la période.';return}
+ const amin=Math.max(0,Math.floor((Math.min(...as)-.03)*20)/20),amax=Math.ceil((Math.max(...as)+.03)*20)/20;
+ const nT=Math.max(2,Math.round((amax-amin)/.05));
+ const hstep=hv.length?Math.ceil(Math.max(...hv)/nT*100)/100:.1,hmax=hstep*nT;
+ const X=i=>m.l+i/(pts.length-1)*(W0-m.l-m.r),YA=v=>H-m.b-(v-amin)/(amax-amin)*(H-m.t-m.b),YH=v=>H-m.b-v/hmax*(H-m.t-m.b);
+ let g='';
+ for(let k=0;k<=nT;k++){const va=amin+.05*k,vh=hstep*k,y=YA(va);
+  g+=`<line x1="${m.l}" x2="${W0-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end" style="fill:var(--body)">${p0(va)}</text>`;
+  if(hv.length)g+=`<text x="${W0-m.r+6}" y="${YH(vh)+4}" style="fill:var(--head)">${p0(vh)}</text>`}
+ const path=(key,Y)=>{let s='',pen=false;pts.forEach((p,i)=>{const v=p[key];if(v==null){pen=false;return}s+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1);pen=true});return s};
+ g+=`<path d="${path('a',YA)}" fill="none" stroke="var(--body)" stroke-width="2"/>`;
+ if(hv.length)g+=`<path d="${path('h',YH)}" fill="none" stroke="var(--head)" stroke-width="2"/>`;
+ const df=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short'});
+ pts.forEach((p,i)=>{if(i%8===0)g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${df.format(p.e.date)}</text>`;
+  const t=`${df.format(p.e.date)} · ${p.e.n}\n`+(p.d?tipOf(p.d).split('\n').slice(1).join('\n'):'Arme non utilisée ou film incomplet');
+  if(p.a!=null)g+=`<circle data-tip="${esc(t)}" cx="${X(i)}" cy="${YA(p.a)}" r="4" fill="var(--body)" stroke="var(--card)" stroke-width="1.5"/>`;
+  if(p.h!=null)g+=`<circle data-tip="${esc(t)}" cx="${X(i)}" cy="${YH(p.h)}" r="4" fill="var(--head)" stroke="var(--card)" stroke-width="1.5"/>`});
+ svg.setAttribute('viewBox',`0 0 ${W0} ${H}`);svg.innerHTML=g;
+ const p=svg.nextElementSibling;if(p)p.textContent=hv.length?'':'Pas de part des têtes avec cette arme.';
+}
+
+const st={dir:'desc',b:'touches',v:'A',s:'classic',t:'session',w:'all',sort:'tirs',m:'solo',h:'on'};
+const TW=Array.from({length:26},(_,i)=>{const r=rng(700+i);const d=new Date(2026,5,15);d.setDate(d.getDate()+7*i);
+ return{d,a:.395+i*.0012+(r()-.5)*.03,h:.165+i*.0009+(r()-.5)*.035,l:31+(r()-.5)*5+i*.05}}).map(p=>({...p,ht:p.h*p.a}));
+const PREV={a:.392,h:.158,l:30.5,ht:.392*.158};
+function drawTrend(svg,keys){
+ const W0=svg.clientWidth,H=240,m={l:46,r:keys.length>1?46:14,t:12,b:26};
+ const df=new Intl.DateTimeFormat('fr-FR',{month:'short'});
+ const X=i=>m.l+i/(TW.length-1)*(W0-m.l-m.r);
+ const ax=keys.map((k,j)=>{const v=TW.map(p=>p[k.k]).concat(PREV[k.k]);const lo=Math.floor(Math.min(...v)/k.st)*k.st,hi=Math.ceil(Math.max(...v)/k.st)*k.st;
+  return{...k,lo,hi,Y:x=>H-m.b-(x-lo)/(hi-lo)*(H-m.t-m.b),side:j}});
+ let g='';const a0=ax[0];
+ for(let v=a0.lo;v<=a0.hi+1e-9;v+=a0.st){const y=a0.Y(v);g+=`<line x1="${m.l}" x2="${W0-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end"${ax.length>1?` style="fill:${a0.c}"`:''}>${a0.f(v)}</text>`}
+ if(ax[1]){const b=ax[1];for(let v=b.lo;v<=b.hi+1e-9;v+=b.st)g+=`<text x="${W0-m.r+6}" y="${b.Y(v)+4}" style="fill:${b.c}">${b.f(v)}</text>`}
+ TW.forEach((p,i)=>{if(i===0||p.d.getMonth()!==TW[i-1].d.getMonth())g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${df.format(p.d)}</text>`});
+ for(const k of ax){g+=`<line x1="${m.l}" x2="${W0-m.r}" y1="${k.Y(PREV[k.k])}" y2="${k.Y(PREV[k.k])}" stroke="${k.c}" stroke-dasharray="5 4" opacity=".8"/>`;
+  g+=`<path d="${TW.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+','+k.Y(p[k.k]).toFixed(1)).join('')}" fill="none" stroke="${k.c}" stroke-width="2"/>`;
+  TW.forEach((p,i)=>{g+=`<circle data-tip="${esc('Semaine du '+p.d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'\n'+k.n+' : '+k.f(p[k.k],1)+'\nPériode précédente : '+k.f(PREV[k.k],1))}" cx="${X(i)}" cy="${k.Y(p[k.k])}" r="3" fill="${k.c}"/>`})}
+ svg.setAttribute('viewBox',`0 0 ${W0} ${H}`);svg.innerHTML=g}
+const fP=(v,d)=>d?pc(v):p0(v);
+const selW=()=>'<select id="weapon" aria-label="Arme">'+[['all','Toutes armes'],...W.map(w=>[w.n,w.n])].map(([v,l])=>`<option value="${esc(v)}"${v===st.w?' selected':''}>${esc(l)}</option>`).join('')+'</select>';
+const selS=()=>'<select id="sort" aria-label="Trier par">'+[['tirs','Nombre de tirs'],['acc','Précision']].map(([v,l])=>'<option value="'+v+'"'+(v===st.sort?' selected':'')+'>'+l+'</option>').join('')+'</select>'+
+ '<button type="button" id="dir" class="dir" aria-label="'+(st.dir==='desc'?'Décroissant, passer en croissant':'Croissant, passer en décroissant')+'" title="'+(st.dir==='desc'?'Décroissant':'Croissant')+'">'+(st.dir==='desc'?'↓':'↑')+'</button>';
+const sorter=l=>{const k=st.sort==='acc'?acc:d=>d.tirs,sg=st.dir==='desc'?-1:1;return [...l].sort((a,b)=>sg*(k(a)-k(b)))};
+
+function renderMatch(){
+ const M=MATCH[st.s],el=$('#match');
+ const tot=M.list?total(M.list):M.tot;
+ const items=M.list?sorter(M.list).map(d=>({d,l:d.n})):[];
+ const msg=M.list?'':'Le film de ce match est incomplet : ni détail par arme, ni part des têtes. La précision vient du compteur du jeu.';
+ const leg=LEGF()[st.v]+(st.v==='A'&&!M.list?UNK:'')+(M.list&&M.list.some(d=>d.ap)?'<span>≈ estimé</span>':'');
+ el.innerHTML=card('Précision',M.ctx,block(st.v,{d:tot,l:'Toutes armes'},items,msg)+(st.v==='C'?'<p class="nohead"></p>':''),leg);
+ if(st.v==='C'){const svg=el.querySelector('svg');observe(svg,()=>drawScatter(svg,{d:tot,l:'Toutes armes'},items))}
+}
+const aggW=l=>Object.values(l.reduce((m,d)=>{(m[d.n]??=[]).push(d);return m},{})).map(g=>({...total(g),n:g[0].n}));
+function cmpRender(el,sessTot){
+ $('#note').textContent='Vue compacte et tiroir de comparaison : les mêmes armes, dans le même ordre, des deux côtés. Une arme absente d’une session reste à sa place, grisée. Le tri, posé dans la colonne principale, range les deux colonnes sur les deux sessions réunies.';
+ const L1=aggW(SESSION.flatMap(e=>e.list||[])).filter(d=>d.n!=='M41 SPNKr');
+ const L2=gen(77,3200,1.04).filter(d=>d.n!=='S7 Sniper'&&d.n!=='CQS48 Bulldog');
+ const T1={...sessTot,th:L1.reduce((a,d)=>a+(d.x?0:d.touches),0)},T2=total(L2);
+ const tirsOf=(L,n)=>(L.find(d=>d.n===n)||{tirs:0}).tirs;
+ const names=[...new Set([...L1,...L2].map(d=>d.n))].map(n=>{const g=[L1,L2].map(L=>L.find(d=>d.n===n)).filter(Boolean);return{n,tirs:g.reduce((a,d)=>a+d.tirs,0),touches:g.reduce((a,d)=>a+d.touches,0)}});
+ const order=sorter(names).map(x=>x.n);
+ const col=(L,T,ctx,sub,tool)=>{
+  const items=order.map(n=>{const d=L.find(x=>x.n===n);return{d:d||{empty:'non utilisée dans cette session'},l:n,s:d?n0.format(d.tirs)+' tirs':'—'}});
+  return '<div class="card">'+card('Précision',ctx,block('A',{d:T,l:'Toutes armes',s:sub+' · '+n0.format(T.tirs)+' tirs'},items,''),LEGF().A,tool||'')+'</div>'};
+ el.className='';
+ el.innerHTML='<div class="grid2 cmp">'+col(L1,T1,'session du 10 décembre','6 matchs',selS())+col(L2,T2,'session du 3 décembre · tiroir','5 matchs')+'</div>'}
+const MONTHS=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat('fr-FR',{month:'short'}).format(new Date(2026,i,1)));
+const HZ=['365 j','90 j','30 j','7 j'];
+function hmRows(){
+ const rows=[{n:'Toutes armes',a:.42,h:.17,u:99},...W.filter(w=>w.n!=='M41 SPNKr')];
+ return rows.map((w,ri)=>{const r=rng(500+ri);const rare=w.u<4;
+  const m=MONTHS.map((_,i)=>rare&&r()<.35?null:{a:clamp(w.a+(i-6)*.002+(r()-.5)*.05,.05,.9),h:w.x?null:clamp(w.h+(i-6)*.0015+(r()-.5)*.06,0,.9),t:Math.round((w.u||5)*40*(.5+r()))});
+  const vals=m.filter(Boolean);
+  const mean=k=>vals.reduce((s,x)=>s+x[k],0)/vals.length;
+  const sd=k=>Math.sqrt(vals.reduce((s,x)=>s+(x[k]-mean(k))**2,0)/vals.length)||.01;
+  const hz=[12,3,1,.25].map(k=>{const last=vals.slice(-Math.max(1,Math.ceil(k)));const f=key=>last.reduce((s,x)=>s+x[key],0)/last.length+(k<1?(r()-.5)*.04:0);
+   return{a:f('a'),h:w.x?null:f('h'),t:Math.round(last.reduce((s,x)=>s+x.t,0)*Math.min(1,k))}});
+  return{n:w.n,x:w.x,m,hz,ma:mean('a'),mh:w.x?null:mean('h'),sa:sd('a'),sh:w.x?null:sd('h')}})}
+const HM=hmRows();
+function hmCell(row,c,key,lab){
+ if(!c||c[key]==null)return '<div class="c na" data-tip="'+esc(row.n+' · '+lab+'\n'+(!c?'Arme non utilisée':'Pas de tir à la tête avec cette arme'))+'">—</div>';
+ const z=clamp((c[key]-row['m'+key])/row['s'+key],-2.5,2.5),pct=Math.round(Math.abs(z)/2.5*55);
+ const bg='color-mix(in srgb,'+(z>=0?'#10B981':'#EF4444')+' '+pct+'%,transparent)';
+ return '<div class="c" style="background:'+bg+'" data-tip="'+esc(row.n+' · '+lab+'\n'+(key==='a'?'Précision : ':'Têtes : ')+pc(c[key])+(key==='h'?' des touches':'')+'\n'+n0.format(c.t)+' tirs')+'">'+p0(c[key])+'</div>'}
+function hmHtml(){
+ const head='<div></div>'+MONTHS.map(m=>'<div class="hd">'+esc(m)+'</div>').join('')+'<div></div>'+HZ.map(h=>'<div class="hd">'+h+'</div>').join('');
+ const grid=(key,title)=>'<h4>'+title+'</h4>'+HM.map(row=>'<div class="rl" title="'+esc(row.n)+'"'+(row.n==='Toutes armes'?' style="font-weight:600"':'')+'>'+esc(row.n)+'</div>'+row.m.map((c,i)=>hmCell(row,c,key,MONTHS[i]+' 2026')).join('')+'<div class="gap"></div>'+row.hz.map((c,i)=>hmCell(row,c,key,'derniers '+HZ[i])).join('')).join('');
+ return '<div class="hmw"><div class="hm">'+head+grid('a','Précision')+grid('h','Têtes, en part des touches')+'</div></div>'}
+function renderPage(){
+ const el=$('#page'),w=st.w;
+ $('#smode').hidden=st.t!=='session';
+ $('#tmode').hidden=true;
+ el.className=st.t==='trends'?'':'card';
+ if(st.t==='trends'){
+  el.className='card';
+  $('#note').textContent='Une carte de plus sur Tendances, sur le modèle de la matrice du haut de la page : une ligne par arme, les douze mois puis les horizons. Le nombre est la valeur ; la couleur, l’écart à l’habitude de la ligne.';
+  el.innerHTML=card('Précision par arme','12 derniers mois',hmHtml(),'<span><i class="sw" style="background:color-mix(in srgb,#10B981 55%,transparent)"></i>Au-dessus de l’habitude</span><span><i class="sw" style="background:color-mix(in srgb,#EF4444 55%,transparent)"></i>En dessous</span><span><i class="sw m"></i>Arme non utilisée</span>');return;
+  const keys=[{k:'a',n:'Précision',c:'var(--body)',st:.02,f:fP}].concat(st.h==='on'?[{k:BASE.v==='tirs'?'ht':'h',n:HN(),c:'var(--head)',st:BASE.v==='tirs'?.01:.02,f:fP}]:[]);
+  const leg=keys.map(k=>`<span><i class="sw l" style="background:${k.c}"></i>${k.n}</span>`).join('')+'<span><i class="sw dash"></i>Moyenne de la période précédente</span>';
+  const life={k:'l',n:'Durée de vie',c:'var(--mute)',st:2,f:v=>n0.format(v)+' s'};
+  el.innerHTML=`<div class="grid2"><div class="card">${card('Précision','6 derniers mois','<svg id="trA" height="240"></svg>',leg)}</div><div class="card dim">${card('Durée de vie','graphe voisin, inchangé','<svg id="trB" height="240"></svg>','<span><i class="sw l u"></i>Durée de vie</span>')}</div></div>`;
+  const a=$('#trA'),b=$('#trB');observe(a,()=>drawTrend(a,keys));observe(b,()=>drawTrend(b,[life]));return}
+ let tool=selW(),foot='';
+ const pick=e=>w==='all'?e.tot:(e.list?(e.list.find(d=>d.n===w)||{empty:'arme non utilisée'}):{empty:'film incomplet'});
+ if(st.t==='series'){
+  $('#note').textContent='Un point par match, précision sur l’axe gauche, part des têtes sur l’axe droit. Un trou quand le film ne donne pas les têtes.';
+  el.innerHTML=card('Précision','40 derniers matchs','<svg height="280"></svg><p class="nohead"></p>','<span><i class="sw l c"></i>Précision</span><span><i class="sw l h"></i>'+HN()+'</span>',tool);
+  const svg=el.querySelector('svg');observe(svg,()=>drawSeries(svg,w));return}
+ let tot=null,items,ctx;
+ if(st.t==='session'){
+  const agg=total(SESSION.flatMap(e=>e.list||[]));const tou=SESSION.reduce((s,e)=>s+e.tot.touches,0);
+  const sessTot={...agg,tirs:SESSION.reduce((s,e)=>s+e.tot.tirs,0),touches:tou,tete:Math.round(agg.tete*tou/agg.touches),th:Math.round(agg.th*tou/agg.touches)};
+  const wt=w==='all'?sessTot:total(SESSION.flatMap(e=>(e.list||[]).filter(d=>d.n===w)));
+  ctx='session du 10 décembre';
+  if(st.m==='cmp'){cmpRender(el,sessTot);return}
+  if(true){$('#note').textContent='Le bloc du match, sur toute la session : une ligne par arme, la session entière en tête.';
+   tool=selS();tot={d:{...sessTot,n:'Toutes armes'},l:'Toutes armes',s:'6 matchs · '+n0.format(sessTot.tirs)+' tirs'};
+   items=sorter(Object.values(SESSION.flatMap(e=>e.list||[]).reduce((m,d)=>{(m[d.n]??=[]).push(d);return m},{})).map(g=>({...total(g),n:g[0].n}))).map(d=>({d,l:d.n}));
+   const inc=SESSION.filter(e=>!e.list).map(e=>e.n);
+   if(inc.length)foot=`<p class="nohead">${esc(inc.join(', '))} : film incomplet, compté dans « Toutes armes » seulement.</p>`}
+  else{$('#note').textContent='Une ligne par match de la session, la session entière en tête. La liste, dans le bloc, choisit l’arme.';
+   tot={d:wt.tirs?{...wt,n:'Session'}:{empty:'arme non utilisée'},l:'Session',s:'6 matchs'};
+   items=SESSION.map(e=>({d:{...pick(e),n:e.n},l:e.n,s:e.sub}))}}
+ else if(st.t==='squad'){$('#note').textContent='Une ligne par joueur de l’escouade sur la période des filtres. La liste, dans le bloc, choisit l’arme.';
+  items=SQUAD.map(e=>({d:{...pick(e),n:e.n},l:e.n,s:e.sub}));ctx='30 derniers jours'}
+ else{$('#note').textContent='Le bloc du match, sur la période. Il sert aussi à la recherche d’un joueur quand ses matchs sont sur le poste.';
+  const l=SYNTH;tool=selS();tot={d:total(l),l:'Toutes armes'};items=sorter(l).map(d=>({d,l:d.n}));ctx='90 derniers jours'}
+ const leg=LEGF()[st.v]+(st.v==='A'&&hasUnk([tot,...items])?UNK:'');
+ el.innerHTML=card('Précision',ctx,block(st.v,tot,items,'')+(st.v==='C'?'<p class="nohead"></p>':'')+foot,leg,tool);
+ if(st.v==='C'){const svg=el.querySelector('svg');observe(svg,()=>drawScatter(svg,tot,items))}
+}
+function render(){clearRos();BASE.v=st.b;
+ for(const b of document.querySelectorAll('#variants button'))b.setAttribute('aria-pressed',b.dataset.v===st.v);
+ for(const b of document.querySelectorAll('#states button'))b.setAttribute('aria-pressed',b.dataset.s===st.s);
+ for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-pressed',b.dataset.t===st.t);
+ for(const b of document.querySelectorAll('#smode button'))b.setAttribute('aria-pressed',b.dataset.m===st.m);
+ for(const b of document.querySelectorAll('#tmode button'))b.setAttribute('aria-pressed',b.dataset.h===st.h);
+ $('#cost').textContent=COST[st.v];
+ for(const b of document.querySelectorAll('#hb button'))b.setAttribute('aria-pressed',b.dataset.b===st.b);
+ $('#hbcost').textContent=st.b==='tirs'?'« Dont tête » : une part de la précision, jamais au-dessus d’elle, comme le rose dans la barre.':'Part des touches qui sont à la tête : le chiffre habituel des joueurs, mais il peut dépasser la précision (S7 Sniper : 30 % de précision, 67 % des touches à la tête).';renderMatch();renderPage()}
+
+$('#variants').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.v=b.dataset.v;render()}});
+$('#states').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.s=b.dataset.s;render()}});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.t=b.dataset.t;render()}});
+$('#hb').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.b=b.dataset.b;render()}});
+$('#tmode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.h=b.dataset.h;render()}});
+$('#smode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.m=b.dataset.m;render()}});
+$('#page').addEventListener('click',e=>{if(e.target.closest('#dir')){st.dir=st.dir==='desc'?'asc':'desc';render();const n=document.getElementById('dir');if(n)n.focus()}});
+$('#page').addEventListener('change',e=>{const id=e.target.id;if(id==='weapon')st.w=e.target.value;else if(id==='sort')st.sort=e.target.value;else return;render();const n=document.getElementById(id);if(n)n.focus()});
+
+const tip=$('#tip');
+document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');
+ if(!t||!t.dataset.tip){tip.style.opacity=0;return}
+ tip.textContent=t.dataset.tip;tip.style.opacity=1;
+ const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8);
+ tip.style.left=x+'px';tip.style.top=y+'px'});
+render();
+}
+</script>
+</body>
+</html>

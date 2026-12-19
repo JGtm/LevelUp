@@ -14,18 +14,27 @@
 
 ## What's new
 
-**v8.2 — A fuller replay, truer map backgrounds and Lead share**
+**v8.3 — The replay in 3D, highlights and their clips, a new replay page and a rebuilt Ascension**
 
-The 2D replay reads much more of the film, the map backgrounds follow the area that can really be played, and a new stat tells who led the match.
+The Windows app plays matches in 3D and turns their highlights into clips, the replay is rebuilt around three ways of watching, Ascension shows you what to work on, and accuracy is read weapon by weapon.
 
-- **A replay you can filter and explore** — the feed filters by kind (eliminations, objectives, weapons and power-ups, vehicles, medals, assists), a click on an elimination pauses on it and highlights the killer and the victim, and vehicle destructions join the feed.
-- **Spawns, deaths and killers on the map** — three layers, under "Lives" in the "View" panel, show where each life began, where each player died and where the killer stood.
-- **Truer map backgrounds** — cut to the area that can really be played, with a plan of the walls, a new "Plan" background tinted by height, and a map you can rotate a quarter turn at a time.
-- **Smoother, smaller replays** — 30 frames per second, and replays stored about five times smaller.
-- **Lead share** — the share of the match spent alone in the lead, with the number of lead changes, in the match view, Sessions, Time series and Squad.
-- **Fairer scores on objective modes** — the performance score now weighs your share of your team's objective play; scores are recomputed on their own at the first start.
+- **The replay in 3D** — in the Windows app, a match can also be watched in 3D, with the map, armour and weapons of the installed game: first- or third-person, free or top-down camera.
+- **Highlights and their clips** — each match's standout moments, for you and your friends, in a Media tab and on the match page; in the Windows app, one click turns them into video clips with the game's sound and display.
+- **Three ways to watch a replay** — Standard, Cinema (T key) and Full frame (F key), with player cards above the map, the last eliminations over it and a playback bar on one line.
+- **A much fuller player card** — click a player: shield, health, weapons and equipment at the moment you watch, then everything they have done since the start of the match (kills by weapon, shots and damage, pickups, medals, moves).
+- **Generate a missing replay** — in the Windows app, a match without a replay offers a "Generate replay" button; the page shows the place in the queue and the progress.
+- **Where players respawn** — while a dead player waits, the map tints the zones where they are most likely to come back; Tactics shows where the opposition respawns while your team holds a zone.
+- **The Spartans speak** — their spoken lines appear as bubbles on the map and in the feed, with the voice when the replay sound is on (French voices for now).
+- **Ascension, rebuilt** — your profile ranks you against the players of your own matches in six dimensions (shooting, survival, duels, teamplay, objective, resources) and names what would raise your rating the most; the Journey tab tells your last twelve months.
+- **A coach with reachable targets, and squad objectives** — a suggestion is only made if you have already hit its target in some of your recent matches; a squad objective is won when every enrolled member reaches it, and pays each of them once.
+- **Accuracy by weapon, and where your shots land** — one Accuracy block on the match, Sessions, Squad, Time series, Summary and Trends pages, with weapons grouped by role and, on Halo Infinite, the body zones hit (head, torso, pelvis, arms, legs).
+- **Satellite and Relief backgrounds, one floor at a time** — two more map backgrounds show the terrain from above, and a floor picker fades the other floors, in the replay, Tactics and Terrain occupation.
+- **Your own views** — the "View" panel is rebuilt in five sections; save your settings as a view and tie it to a type of game.
+- **A new match header** — the map's large picture behind the header, a one-line bar when you scroll, and tabs that stay in view.
+- **Pages that use your screen** — on a wide screen, the replay, Tactics and the tables take the room they need instead of a fixed width, on the site and in the app.
+- **A first launch that sets you up** — your language from the first screen, the history depth (and, in the Windows app, the film folder) before the first sync, then theme and colours while your matches arrive.
 
-**Also**: per-minute stats in Trends, Sessions, Time series and Squad, two new charts in the match Timeline (score gap and numbers advantage), and, since v8.2.2 and v8.2.3, an automatic sync that catches up your older matches and brings new ones first, even when Halo limits requests.
+**Also**: replays generated two to three times faster, the heaviest ones about four times lighter to load, distances in real meters (about three times larger than before), one kickoff per match on every page, at most three notifications per sync, and Escape or a click outside closes screens and menus the same way everywhere.
 
 **Good to know**: the Windows app (since v8.1) needs Windows 10 or 11 (64-bit). The installer isn't signed with a paid certificate, so Windows shows a warning when you install ("More info", then "Run anyway"); the download page explains it.
 
@@ -43,7 +52,7 @@ Full details in the [changelog](docs/CHANGELOG.md).
 - **25 layers you switch on and off** — aim cone, trails, muzzle flashes, shot and kill effects, grenade flights and explosions, melee stars, heat map (time spent or eliminations), weapon spots and power-up pads, weapons left on the ground with their exact ammunition, deployed equipment (wall, rift, sensor, translocator…), dropped objects, vehicles, named zones, off-screen chevrons
 - **Live objectives** — flag carries and the return zone, Oddball skull, King of the Hill ownership gauge, Strongholds A/B/C, the Assault bomb with its fuse countdown, the VIP crown
 - **Score band** — the score of the round in progress, the victory target, and the score curve of the mode
-- **The game's own sound** — 177 sounds taken from the game (weapons, grenades, melee, equipment, objectives, announcer, end-of-match fanfare), muted by default, filtered by category
+- **The game's own sound** — 177 sounds taken from the game (weapons, grenades, melee, equipment, objectives, announcer, end-of-match fanfare) and 519 French voice lines of the Spartans (text bubbles, feed lines and voice, filtered by family and frequency), muted by default, filtered by category
 - **Zoom, pan and framing** — steps, wheel, keyboard or a directional pad; the canvas takes the whole block and zooming never crops the map
 - **Capture and record** — a PNG in one click, or a full video export of the replay with its mixed soundtrack, encoded away from real time
 
@@ -94,11 +103,11 @@ Full details in the [changelog](docs/CHANGELOG.md).
 - **Impact timeline** — narrative badges (Top Killer, Silent Hero, False Brother…) per match
 - **Objective panels** — the squad's objective statistics, per mode and per role
 
-### Ascension — profile, objectives, coaching, achievements, tactics
-- **Profile** — your combat axes, streaks, records timeline, behavior alerts, levers to pull, pattern context and improvement campaigns
+### Ascension — profile, progress, journey, tactics
+- **Profile** — your position among the players of your own matches in six dimensions (shooting, survival, duels, teamplay, objective, resources), over 30 days, 90 days, the season or 12 months, with your strengths, what to work on first and the gap to the next tier
 - **Objectives** — create individual or squad challenges (collective or competitive) on any Halo metric with configurable windows, tiers (Normal / Heroic / Legendary / Mythic), and narrative arcs; earn Prestige Points (PP) on completion
-- **Coaching** — proposals built from your own measured patterns, not from a generic checklist
-- **Achievements** — milestone grid per title
+- **Coaching** — proposals built from your own measures, with targets you have already reached in some of your recent matches
+- **Journey** — your rating over 12 months, prestige, records, streaks, finished objectives and next milestones in one journal
 - **Tactics** — one cockpit screen: the maps you play with their record, a search and a sample floor; the map plan answering seven readings (deaths, kills, kills − deaths, wins − losses, time on map, routes after respawn, deaths alone, the latter with a radius read per match from the variant reference), its settings in pills and a vertical scale; and the selected zone, named from the in-game callouts, whose mini-tiles (what happened, weapon, alone or near, result and score) open the replay at the exact instant. The match view's "Ground occupancy" opens the tab on the match's map
 
 ### Community
@@ -394,9 +403,12 @@ published before 2026-10-16 were released under MIT and remain so for those who 
 
 ## Acknowledgements
 
-LevelUp talks to the Halo services through its own Go client — no third-party Halo API library. The work below is prior art we learned from, not code we ship:
+LevelUp talks to the Halo services through its own Go client — no third-party Halo API library.
 
-- **Andy Curtis** ([acurtis166](https://github.com/acurtis166)) for [SPNKr](https://github.com/acurtis166/SPNKr) — endpoints and Theater film format
+- **Jordan Hewitt** ([llampwall](https://github.com/llampwall)) for [Installation 08](https://github.com/llampwall/installation-08) — the 3D replay scene of the desktop app, built in through our public fork [Hindsight](https://github.com/JGtm/installation-08) (AGPL-3.0)
+
+The work below is prior art we learned from, not code we ship:
+
 - **Den Delimarsky** ([dend](https://github.com/dend)) for [Grunt](https://github.com/dend/grunt) and [OpenSpartan](https://github.com/OpenSpartan) — community documentation and the OpenSpartan import path
 - **Gravemind2401** ([Gravemind2401](https://github.com/Gravemind2401)) for [Reclaimer](https://github.com/Gravemind2401/Reclaimer) — Halo map file formats, the reference behind our geometry decoder
 

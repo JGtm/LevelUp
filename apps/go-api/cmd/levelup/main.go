@@ -22,9 +22,13 @@
 //	levelup populate-assets [--types map,playlist] [--langs fr-FR] [--dry-run] [--force] [--title-id slug]
 //	levelup backfill-registry-names [--dry-run] [--title slug]
 //	levelup backfill-is-ranked [--dry-run] [--title slug]
+//	levelup backfill-kickoff [--dry-run] [--db PATH] [--replays-dir DIR] [--lot N] [--title slug]
+//	levelup calibrate-highlights [--dry-run] [--db PATH] [--replays-dir DIR] [--truth FILE] [--table FILE] [--ids-locaux FILE] [--title slug]
+//	levelup backfill-durations (--liste | --gamertag X) [--dry-run] [--match ID,ID] [--db PATH] [--title slug]
 //	levelup identity       list | purge <xuid> [--yes]
 //	levelup pool-sharing   list | grandfather --players GT1,GT2 | --all [--yes]
 //	levelup film           recompress [--dry-run] [--films ID,ID] | archive-move (--to DIR | --default) [--resume]
+//	levelup replay3d       move (--to DIR | --default | --adopt DIR) [--resume]
 //
 // Variables d'environnement : LEVELUP_REPO_ROOT (auto-detecte si absent).
 //
@@ -38,6 +42,9 @@
 //   - cmd_populate_assets.go - populate-assets (traductions d'assets Discovery UGC)
 //   - cmd_backfill_registry_names.go - backfill-registry-names (convergence des noms du registre)
 //   - cmd_backfill_is_ranked.go - backfill-is-ranked (is_ranked du registre depuis le CSR)
+//   - cmd_backfill_kickoff.go - backfill-kickoff (coup d envoi, source et temps de jeu, ADR 0050)
+//   - cmd_backfill_durations.go - backfill-durations (reprise des durees ecretees, relecture de l API)
+//   - cmd_calibrate_highlights.go - calibrate-highlights (rejets de moments vers la verite terrain du detecteur, ADR 0052)
 //   - cmd_identity.go - identity list / identity purge (annuaire des identites, ADR 0035)
 package main
 
@@ -65,6 +72,76 @@ func wireStartupSeams(cfg *config.AppConfig) {
 	titleseams.RegisterAll(titleseams.PrestigeConfigDir(cfg.RepoRoot))
 }
 
+// commandes associe chaque sous-commande de la CLI à son exécution. L'aide (usageText)
+// les décrit ; TestUsageDecritChaqueCommande tient les deux d'accord.
+func commandes() map[string]func(cfg *config.AppConfig, args []string) error {
+	return map[string]func(cfg *config.AppConfig, args []string) error{
+		"backup":                     runBackup,
+		"restore":                    runRestore,
+		"healthcheck":                runHealthcheck,
+		"diagnose":                   func(_ *config.AppConfig, args []string) error { return runDiagnose(args) },
+		"check-env":                  func(cfg *config.AppConfig, _ []string) error { return runCheckEnv(cfg) },
+		"archive":                    runArchive,
+		"media-capture-times":        runMediaCaptureTimes,
+		"index-media":                runIndexMedia,
+		"seed":                       runSeed,
+		"seed-demo":                  runSeedDemo,
+		"notify-version":             runNotifyVersion,
+		"notify-sync":                runNotifySync,
+		"compare-db":                 runCompareDB,
+		"gate-check":                 runGateCheck,
+		"sync-delta":                 runSyncDelta,
+		"sync-full":                  runSyncFull,
+		"sync-achievements":          runSyncAchievements,
+		"backfill":                   runBackfill,
+		"replay-events":              runReplayEvents,
+		"reset-bitmasks":             runResetBitmasks,
+		"engagement-coefs":           runEngagementCoefs,
+		"rebuild-pme-art":            runRebuildPME,
+		"compact-passes":             runCompactPasses,
+		"repair-highlight-phantoms":  runRepairHighlightPhantoms,
+		"consolidate-aliases":        runConsolidateAliases,
+		"recompute-friends":          runRecomputeFriends,
+		"backfill-squad-creators":    runBackfillSquadCreators,
+		"backfill-h5-kill-mechanics": runBackfillH5KillMechanics,
+		"backfill-killsource":        runBackfillKillSource,
+		"backfill-medailles-feed":    runBackfillMedaillesFeed,
+		"archive-films":              runArchiveFilms,
+		"import-matches":             runImportMatches,
+		"backfill-replay":            runBackfillReplay,
+		"backfill-usage-summary":     runBackfillUsageSummary,
+		"backfill-registry-names":    runBackfillRegistryNames,
+		"backfill-is-ranked":         runBackfillIsRanked,
+		"backfill-bomb-stats":        runBackfillBombStats,
+		"backfill-flag-grabs-net":    runBackfillFlagGrabsNet,
+		"backfill-weapon-accuracy":   runBackfillWeaponAccuracy,
+		"backfill-pad-tiers":         runBackfillPadTiers,
+		"backfill-vehicle-takes":     runBackfillVehicleTakes,
+		"backfill-lead-share":        runBackfillLeadShare,
+		"backfill-role-timeline":     runBackfillRoleTimeline,
+		"backfill-kickoff":           runBackfillKickoff,
+		"backfill-durations":         runBackfillDurations,
+		"calibrate-highlights":       runCalibrateHighlights,
+		"backfill-match-summaries":   runBackfillMatchSummaries,
+		"backfill-map-callouts":      runBackfillMapCallouts,
+		"tactical-rasters":           runTacticalRasters,
+		"spawn-model":                runSpawnModel,
+		"replay-facts-export":        runReplayFactsExport,
+		"replay-parc-vies":           runReplayParcVies,
+		"diag-portages":              runDiagPortages,
+		"ascension-validity":         runAscensionValidity,
+		"migrate":                    runMigrate,
+		"restore-csr":                runRestoreCSR,
+		"add-title":                  runAddTitle,
+		"populate-assets":            runPopulateAssets,
+		"identity":                   runIdentity,
+		"pool-sharing":               runPoolSharing,
+		"film":                       runFilm,
+		"replay":                     runReplay,
+		"replay3d":                   runReplay3D,
+	}
+}
+
 func main() {
 	// Enfant de cuisson d'un film (protocole replaychild) : `seed-demo` recuit les rejeux
 	// figés de la démo en relançant CE binaire avec ce drapeau, un film par processus.
@@ -89,118 +166,11 @@ func main() {
 	args := os.Args[2:]
 
 	var exitErr error
-	switch subcmd {
-	case "backup":
-		exitErr = runBackup(cfg, args)
-	case "restore":
-		exitErr = runRestore(cfg, args)
-	case "healthcheck":
-		exitErr = runHealthcheck(cfg, args)
-	case "diagnose":
-		exitErr = runDiagnose(args)
-	case "check-env":
-		exitErr = runCheckEnv(cfg)
-	case "archive":
-		exitErr = runArchive(cfg, args)
-	case "media-capture-times":
-		exitErr = runMediaCaptureTimes(cfg, args)
-	case "index-media":
-		exitErr = runIndexMedia(cfg, args)
-	case "seed":
-		exitErr = runSeed(cfg, args)
-	case "seed-demo":
-		exitErr = runSeedDemo(cfg, args)
-	case "notify-version":
-		exitErr = runNotifyVersion(cfg, args)
-	case "notify-sync":
-		exitErr = runNotifySync(cfg, args)
-	case "compare-db":
-		exitErr = runCompareDB(cfg, args)
-	case "gate-check":
-		exitErr = runGateCheck(cfg, args)
-	case "sync-delta":
-		exitErr = runSyncDelta(cfg, args)
-	case "sync-full":
-		exitErr = runSyncFull(cfg, args)
-	case "sync-achievements":
-		exitErr = runSyncAchievements(cfg, args)
-	case "backfill":
-		exitErr = runBackfill(cfg, args)
-	case "replay-events":
-		exitErr = runReplayEvents(cfg, args)
-	case "reset-bitmasks":
-		exitErr = runResetBitmasks(cfg, args)
-	case "engagement-coefs":
-		exitErr = runEngagementCoefs(cfg, args)
-	case "rebuild-pme-art":
-		exitErr = runRebuildPME(cfg, args)
-	case "compact-passes":
-		exitErr = runCompactPasses(cfg, args)
-	case "repair-highlight-phantoms":
-		exitErr = runRepairHighlightPhantoms(cfg, args)
-	case "consolidate-aliases":
-		exitErr = runConsolidateAliases(cfg, args)
-	case "recompute-friends":
-		exitErr = runRecomputeFriends(cfg, args)
-	case "backfill-squad-creators":
-		exitErr = runBackfillSquadCreators(cfg, args)
-	case "backfill-h5-kill-mechanics":
-		exitErr = runBackfillH5KillMechanics(cfg, args)
-	case "backfill-killsource":
-		exitErr = runBackfillKillSource(cfg, args)
-	case "backfill-medailles-feed":
-		exitErr = runBackfillMedaillesFeed(cfg, args)
-	case "archive-films":
-		exitErr = runArchiveFilms(cfg, args)
-	case "backfill-replay":
-		exitErr = runBackfillReplay(cfg, args)
-	case "backfill-usage-summary":
-		exitErr = runBackfillUsageSummary(cfg, args)
-	case "backfill-registry-names":
-		exitErr = runBackfillRegistryNames(cfg, args)
-	case "backfill-is-ranked":
-		exitErr = runBackfillIsRanked(cfg, args)
-	case "backfill-bomb-stats":
-		exitErr = runBackfillBombStats(cfg, args)
-	case "backfill-flag-grabs-net":
-		exitErr = runBackfillFlagGrabsNet(cfg, args)
-	case "backfill-pad-tiers":
-		exitErr = runBackfillPadTiers(cfg, args)
-	case "backfill-vehicle-takes":
-		exitErr = runBackfillVehicleTakes(cfg, args)
-	case "backfill-lead-share":
-		exitErr = runBackfillLeadShare(cfg, args)
-	case "backfill-match-summaries":
-		exitErr = runBackfillMatchSummaries(cfg, args)
-	case "backfill-map-callouts":
-		exitErr = runBackfillMapCallouts(cfg, args)
-	case "tactical-rasters":
-		exitErr = runTacticalRasters(cfg, args)
-	case "spawn-model":
-		exitErr = runSpawnModel(cfg, args)
-	case "replay-facts-export":
-		exitErr = runReplayFactsExport(cfg, args)
-	case "replay-parc-vies":
-		exitErr = runReplayParcVies(cfg, args)
-	case "migrate":
-		exitErr = runMigrate(cfg, args)
-	case "restore-csr":
-		exitErr = runRestoreCSR(cfg, args)
-	case "add-title":
-		exitErr = runAddTitle(cfg, args)
-	case "populate-assets":
-		exitErr = runPopulateAssets(cfg, args)
-	case "identity":
-		exitErr = runIdentity(cfg, args)
-	case "pool-sharing":
-		exitErr = runPoolSharing(cfg, args)
-	case "film":
-		exitErr = runFilm(cfg, args)
-	case "replay":
-		exitErr = runReplay(cfg, args)
-	case "help", "--help", "-h":
+	if run, ok := commandes()[subcmd]; ok {
+		exitErr = run(cfg, args)
+	} else if subcmd == "help" || subcmd == "--help" || subcmd == "-h" {
 		printUsage()
-	default:
+	} else {
 		fmt.Fprintf(os.Stderr, "sous-commande inconnue: %q\n", subcmd)
 		printUsage()
 		os.Exit(1)
@@ -215,8 +185,8 @@ func main() {
 	}
 }
 
-func printUsage() {
-	fmt.Print(`levelup - Outil d'exploitation LevelUp (backend Go)
+// usageText est l'aide globale de la CLI.
+const usageText = `levelup - Outil d'exploitation LevelUp (backend Go)
 
 Usage:
   levelup <commande> [options]
@@ -273,6 +243,10 @@ Commandes:
                   films EXPIRENT côté 343 et ne se retéléchargent jamais : cette passe est la seule qui les sauve. Lecture seule sur
                   la base (elle ne peut rien corrompre) mais SERVEUR ARRÊTÉ quand même : DuckDB n'autorise qu'un processus par
                   fichier (--dry-run, --limit, --gamertag, --sauter-marques)
+  import-matches  Fait entrer des matchs NOMMÉS par identifiant dans la base partagée (sans toucher à aucune base de joueur : ils
+                  n'entrent ni dans l'historique ni dans les statistiques d'un joueur absent du match), puis archive leur film.
+                  Pour rendre en 3D une carte que le poste n'a jamais jouée. Déjà au registre = sauté, film absent = compté
+                  (--match ID[,ID...], --from-file, --player, --dry-run, --cache, --bureau, --migrer, serveur arrêté)
   backfill-bomb-stats  Projette en base les statistiques d'Assaut portées par les artefacts de rejeu déjà cuits (match_bomb_stats
                   append-only + faits datés dans match_objective_events) : AUCUN décodage de film. À lancer APRÈS backfill-replay,
                   qui est la passe qui les fait naître dans les artefacts (--dry-run, --force, --match, --limit, serveur arrêté)
@@ -280,6 +254,11 @@ Commandes:
                   déjà rangés (match_flag_grabs_net append-only) : AUCUN décodage, AUCUNE recuisson — tout artefact de schéma >= 14
                   est lisible tel quel. La fenêtre de jonglage vient de regulation.toml ; un changement de fenêtre EXIGE --force
                   (--dry-run, --force, --match, --limit, serveur arrêté)
+  backfill-weapon-accuracy  Projette en base la PRECISION PAR ARME (tirs, touches, part approximative, touches par zone du corps) lue du bilan de tir des artefacts
+                  de rejeu deja ranges (match_weapon_accuracy append-only) : AUCUN decodage, AUCUNE recuisson. Un artefact d un schema
+                  anterieur au bilan par arme est compte « sans bilan », jamais ecrit a zero ; un artefact d un schema sans zone (avant 156) n ecrit rien (zones inconnues, NULL).
+                  Apres une regeneration du parc, --force
+                  (--dry-run, --force, --match, --limit, serveur arrete)
   backfill-pad-tiers       Projette en base les prises de socle VENTILEES PAR NIVEAU d arme (base / terrain / puissance) lues des artefacts de rejeu
   backfill-vehicle-takes  Projette en base la ressource VEHICULES de l Emprise (prises, temps a bord, frags apparies par camp/joueur/famille) lue du calque
                   vehicules des artefacts de rejeu deja ranges (match_vehicle_takes append-only) : AUCUN decodage, AUCUNE recuisson. Un artefact
@@ -289,6 +268,24 @@ Commandes:
                   peu de points, un score non couvert ou une horloge sans origine est ecrit « non mesure » avec sa raison. --dry-run ouvre la
                   base en LECTURE SEULE (rien d ecrit, aucune migration). Apres une recuisson, --force (--dry-run, --force, --match, --limit,
                   serveur arrete)
+  backfill-role-timeline  Projette en base les ROLES MVP ET LVP DANS LE TEMPS (titulaire de chaque tranche de 30 s, temps par role de chaque
+                  joueur) lus des compteurs de joueur des artefacts de rejeu deja ranges et du tableau final (match_role_timeline
+                  append-only) : AUCUN decodage. La derniere tranche egale le badge de fin de match. Reprise par revision du calcul : une
+                  passe d une autre revision est reprise. --dry-run ouvre la base en LECTURE (rien d ecrit, aucune migration)
+                  (--dry-run, --force, --match, --limit, --db, --replays-dir, serveur arrete)
+  calibrate-highlights  Verse les moments ecartes par les joueurs (clips supprimes) dans la verite terrain du detecteur de temps
+                  forts, comme negatifs ANONYMISES ; la table cle anonyme -> match et joueur reels reste sous data/, jamais
+                  versionnee. Idempotente ; --dry-run = bilan sans rien ecrire (--dry-run, --db, --replays-dir, --truth, --table, --ids-locaux, --title)
+  backfill-kickoff  Recalcule le COUP D ENVOI de chaque match (source : rejeu, sinon estimation par les arrivees, sinon
+                  inconnue), sa source et le temps de jeu des joueurs, puis range la revision (ADR 0050) : la meme fonction
+                  que le rattrapage du demarrage. AUCUN decodage : le coup d envoi du rejeu est lu dans les artefacts ranges.
+                  --dry-run liste les ecarts sans rien ecrire (base en lecture seule, aucune migration) (--dry-run, --db,
+                  --replays-dir, --lot, --title, serveur arrete pour l application)
+  backfill-durations  Reprend les DUREES ECRETEES : les matchs dont la duree du registre est plus courte que le jeu (dernier temps
+                  fort, ou longueur du rejeu) sont relus aupres de l API Halo ; duree, heure de fin et temps de jeu des joueurs sont
+                  reecrits par le persisteur unique du coup d envoi, sauf si la duree relue reste trop courte. --liste affiche les
+                  matchs touches SANS appel a l API (--liste, --gamertag, --dry-run, --match, --db, --replays-dir, --rps, --title,
+                  serveur arrete pour l application)
   backfill-map-callouts  Donne leurs ZONES NOMMEES (callouts) aux cartes Forge jouees qui n en ont pas : variante .mvar lue au cache,
                   sinon telechargee une fois (pool de jetons) et deposee au cache, zones rangees au catalogue GENERE
                   reference/generated/map_callouts.json (le versionne n est jamais ecrit). AUCUNE recuisson : les zones se
@@ -309,16 +306,21 @@ Commandes:
                   est relue en base (match_kill_events_latest). Reprenable (anti-jointure passe courante / tête), lots avec journal de
                   progression, jauge finale (--title, --dry-run, --batch, serveur arrêté)
   tactical-rasters  Depose le sidecar d'occupation (« ou chaque joueur a passe son temps ») des artefacts de rejeu deja cuits :
-                  AUCUN decodage de film, AUCUNE base ouverte — une lecture d'artefacts suivie de petits JSON ranges sous
+                  AUCUN decodage de film, AUCUNE base ouverte — une lecture d'artefacts suivie de petits JSON compresses (.json.gz) ranges sous
                   data/cache/replays/{slug}/rasters/. Idempotent (un sidecar n'est refait que s'il manque ou si son artefact a
                   change de schema) (--backfill obligatoire, --dry-run, --title, --limit)
   spawn-model   Mesure (evaluate) et ajuste (fit) le modele de reapparition : lit les artefacts de rejeu un a un (aucun film decode)
                   et le registre de la base partagee en lecture seule ; fit ecrit data/titles/{slug}/reference/spawn_model.json
-                  (evaluate | fit ; --title, --sections m1,m2,m3,m4|poids, --famille, --limit, --par-carte, --variantes, --ligne-de-vue)
+                  (evaluate | fit ; --title, --sections m3,m4|poids, --famille, --limit, --variantes)
   replay-facts-export  Exporte les faits de match (JSON, forme de replay-build --facts) et les cartes candidates de matchs nommes, pour le harnais d'equivalence (--out, --title, --oracle : + <short8>.oracle.json)
   replay-parc-vies  Mesure les vies sans identite du parc : cuit chaque film nomme par un fichier de faits dans un enfant borne (un a la fois,
                   verrou solo), sans base ni ecriture sous le depot ; films.tsv + identites/<id>.tsv (--faits, --cache, --sortie, --ids) ;
                   --comparer <avant> <apres> : vies nommees, perdues, noms changes entre deux passes
+  diag-portages   Compare, film par film, les portages d objectif du sync et ceux du document de rejeu (lecture seule :
+                  COPIE de la base, décode les films du cache ; --base, --rejeux, --films, --matchs | --fichier, --metadata, --seuil-ms)
+  ascension-validity  Garde-fou de validite des mesures nouvelles du profil Ascension (lecture seule : COPIE de la base partagee ;
+                  correlation des moyennes pairs/impairs entre joueurs et signe de l ecart victoires/defaites ; imprime le rapport chiffre
+                  et la ligne de verdict : --base, --title, --months, --measures, --players, --batch)
   migrate         Migrer les donnees vers le namespace multi-titres
   restore-csr     Ajouter les CSR historiques absents depuis un backup DuckDB legacy (INSERT seul, le CSR prime sur le LUSR à la lecture) (--gamertag X --backup PATH [--dry-run])
   add-title       Initialiser l'arborescence d'un nouveau titre de jeu
@@ -343,9 +345,15 @@ Commandes:
                   film recompress [--dry-run] [--films ID,ID] (passe en zstd-3 les chunks bruts et zlib, un film a la fois,
                   ecriture atomique, reprenable ; --dry-run chiffre le gain sans ecrire) et film archive-move
                   (--to DIR | --default) [--resume] (range les films dans un autre dossier puis enregistre film_archive_dir)
-  replay          Rejeux, geste de l utilisateur (jamais lance automatiquement) : replay compress [--dry-run] [--title SLUG]
-                  [--dir DIR] (convertit en place les artefacts bruts {short8}.json en {short8}.json.gz, un a la fois, releus et
-                  verifies avant de supprimer le .json, idempotent ; --dry-run chiffre le gain sans ecrire ; le contenu ne change pas)
+  replay          Dossier partage des rejeux 2D (replay_artifacts_dir), geste de l utilisateur, jamais lance automatiquement :
+                  replay prune [--apply [--include-newer]] (SIMULATION par defaut : liste les empreintes de couches du decodeur autres que celle de
+                  ce serveur, avec date de derniere ecriture et fichiers, de la plus ancienne a la plus recente, et la place rendue ;
+                  --apply supprime les plus anciennes ; une empreinte plus recente (autre serveur ?) n est supprimee qu avec
+                  --include-newer ; l empreinte de ce serveur ne se supprime jamais)
+  replay3d        Dossier des fichiers 3D, geste de l utilisateur (serveur arrete, scene fermee dans TOUS les serveurs, jamais
+                  lance automatiquement) : replay3d move (--to DIR | --default) [--resume] (copie verifiee vers un dossier absent
+                  ou vide, puis enregistre replay_3d.dossier, puis retire l origine ; la file et l index restent dans le dossier
+                  d etat du serveur) ou replay3d move --adopt DIR (rejoint un dossier 3D existant sans rien copier, second serveur)
 
 Options globales:
   LEVELUP_REPO_ROOT        Racine du repo (auto-detecte si absent)
@@ -354,5 +362,8 @@ Options globales:
 
 Aide par commande:
   levelup <commande> --help
-`)
+`
+
+func printUsage() {
+	fmt.Print(usageText)
 }

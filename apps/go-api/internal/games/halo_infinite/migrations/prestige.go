@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/pelletier/go-toml/v2"
@@ -23,7 +24,26 @@ import (
 	"levelup/go-api/internal/migration"
 )
 
-const prestigeSeedMigrationName = "seed_prestige_catalog_v1"
+const (
+	prestigeSeedMigrationName = "seed_prestige_catalog_v1"
+
+	// prestigeSeedRetireMigrationName rejoue le seed après un retrait de modèles du catalogue :
+	// les lignes ne sont jamais supprimées (bug ART), les modèles disparus du fichier sont marqués
+	// `retired` et les métriques modifiées sont réécrites.
+	prestigeSeedRetireMigrationName = "seed_prestige_catalog_v2"
+
+	// prestigeSeedTextsMigrationName rejoue le seed après une réécriture des textes du catalogue.
+	// Les libellés et descriptions des modèles et des arcs sont servis depuis asset_translations,
+	// écrite par le seed ; une migration ne passe qu'une fois par base, donc modifier un texte des
+	// TOML sans nouvelle étape laisse l'écran sur l'ancien texte. Règle : toute réécriture de
+	// texte de templates.toml ou presets.toml s'accompagne d'une étape seed_prestige_catalog_v<N+1>
+	// (cette liste, plus TestCatalogueServiLesTextesDesTOMLApresRedemarrage (platform/duckdb/prestige)).
+	prestigeSeedTextsMigrationName = "seed_prestige_catalog_v3"
+
+	// templateSourceCatalog et templateSourceRetired : valeurs de `challenge_template.source`.
+	templateSourceCatalog = "catalog"
+	templateSourceRetired = "retired"
+)
 
 // RegisterPrestigeSeedMigration enregistre la migration de seed des catalogues
 // Prestige (challenge_template + preset_arc) depuis les TOML. Idempotent.
@@ -32,15 +52,31 @@ func RegisterPrestigeSeedMigration(tomlDir string) {
 	if migration.IsRegistered(prestigeSeedMigrationName) {
 		return
 	}
-	migration.Register(migration.Migration{
-		Name:        prestigeSeedMigrationName,
-		TargetDB:    migration.TargetMetadata,
-		Description: "Seed challenge_template et preset_arc depuis TOML config",
-		ApplySchema: func(db *sql.DB) error { return nil },
-		ApplyBackfill: func(db *sql.DB) error {
-			return seedPrestigeFromTOML(db, tomlDir)
-		},
-	})
+	for _, m := range PrestigeSeedSteps(tomlDir) {
+		migration.Register(m)
+	}
+}
+
+// PrestigeSeedSteps rend les étapes de seed du catalogue Prestige sans les enregistrer : le registre
+// est global au processus, un test qui les y poserait sèmerait toutes les bases créées après lui.
+func PrestigeSeedSteps(tomlDir string) []migration.Migration {
+	steps := make([]migration.Migration, 0, 3)
+	for _, step := range []struct{ name, description string }{
+		{prestigeSeedMigrationName, "Seed challenge_template et preset_arc depuis TOML config"},
+		{prestigeSeedRetireMigrationName, "Rejoue le seed Prestige et retire du catalogue les modèles absents du fichier"},
+		{prestigeSeedTextsMigrationName, "Rejoue le seed Prestige pour servir les textes (libellés, descriptions, arcs) du catalogue courant"},
+	} {
+		steps = append(steps, migration.Migration{
+			Name:        step.name,
+			TargetDB:    migration.TargetMetadata,
+			Description: step.description,
+			ApplySchema: func(db *sql.DB) error { return nil },
+			ApplyBackfill: func(db *sql.DB) error {
+				return seedPrestigeFromTOML(db, tomlDir)
+			},
+		})
+	}
+	return steps
 }
 
 // seedPrestigeFromTOML seede templates et preset arcs depuis les fichiers TOML.
@@ -136,12 +172,13 @@ func seedTemplates(db *sql.DB, path string) error {
 				heroic_target    = excluded.heroic_target,
 				legendary_target = excluded.legendary_target,
 				mythic_target    = excluded.mythic_target,
+				source           = CASE WHEN challenge_template.source = ? THEN ? ELSE challenge_template.source END,
 				schema_version   = excluded.schema_version,
 				updated_at       = excluded.updated_at`,
 			t.ID, doc.Meta.TitleSlug, t.Metric, t.WindowType, t.WindowValue,
 			t.Cadence, t.EvalType, modeFilter,
 			t.NormalTarget, t.HeroicTarget, t.LegendaryTarget, t.MythicTarget,
-			now,
+			now, templateSourceRetired, templateSourceCatalog,
 		)
 		if err != nil {
 			return fmt.Errorf("seed templates: upsert %s: %w", t.ID, err)
@@ -149,6 +186,26 @@ func seedTemplates(db *sql.DB, path string) error {
 		if err := migration.UpsertAssetTexts(migration.BootCtx(), db, migration.AssetTypeChallengeTemplate, t.ID, t.Label, t.Description); err != nil {
 			return fmt.Errorf("seed templates: textes de %s: %w", t.ID, err)
 		}
+	}
+	return retireAbsentTemplates(db, doc)
+}
+
+// retireAbsentTemplates marque `retired` les modèles du catalogue que le fichier ne déclare plus.
+// UPDATE seulement : pas de DELETE (bug ART). Un défi déjà créé sur un modèle retiré se relit
+// par son identifiant (GetByID ne filtre pas) ; seuls les listes et les tirages l'ignorent.
+// Les modèles synthétisés par le coach (source autre que `catalog`) ne sont pas touchés.
+func retireAbsentTemplates(db *sql.DB, doc seedTemplatesTOML) error {
+	args := []any{templateSourceRetired, doc.Meta.TitleSlug, templateSourceCatalog}
+	q := `UPDATE challenge_template SET source = ? WHERE title_slug = ? AND COALESCE(source, ?) = ?`
+	args = append(args, templateSourceCatalog)
+	if len(doc.Templates) > 0 {
+		q += " AND id NOT IN (" + strings.TrimSuffix(strings.Repeat("?,", len(doc.Templates)), ",") + ")"
+		for _, t := range doc.Templates {
+			args = append(args, t.ID)
+		}
+	}
+	if _, err := db.ExecContext(migration.BootCtx(), q, args...); err != nil {
+		return fmt.Errorf("seed templates: retrait des modèles absents: %w", err)
 	}
 	return nil
 }

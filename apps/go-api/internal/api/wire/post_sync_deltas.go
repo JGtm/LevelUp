@@ -4,7 +4,7 @@
 // count des awards complétés), après la sync on capture une nouvelle, et on
 // émet les notifications correspondant aux deltas observés.
 //
-// MVP couvre `season_pass_level` et `objective_completed`. Les hooks plus
+// MVP couvre `season_pass_level` et les compteurs du jeu. Les hooks plus
 // complexes (challenge_completed via citations diff, personal_record via
 // référentiel records, threshold_crossed sur KD/winrate, objective_assigned)
 // sont laissés en TODO documenté ci-dessous — l'infrastructure est en place
@@ -84,19 +84,30 @@ type counterDelta struct {
 	logLabel    string
 }
 
-// postSyncCounterDeltas — les 7 deltas compteur uniformes émis après une sync.
+// postSyncCounterDeltas — les deltas compteur uniformes émis après une sync.
 var postSyncCounterDeltas = []counterDelta{
-	{field: func(s *PlayerSnapshot) int { return s.PersonalAwardCount }, category: notifications.CategoryObjectiveCompleted, severity: notifications.SeveritySuccess, titleKey: "notif.objective_completed.title", bodyKey: "notif.objective_completed.body", routeSuffix: "ascension", logLabel: "objective_completed"},
-	{field: func(s *PlayerSnapshot) int { return s.ChallengeCompletedCount }, category: notifications.CategoryChallengeCompleted, severity: notifications.SeveritySuccess, titleKey: "notif.challenge_completed.title", bodyKey: "notif.challenge_completed.body", routeSuffix: "ascension", search: map[string]any{"tab": "challenges"}, logLabel: "challenge_completed"},
+	{
+		field:    func(s *PlayerSnapshot) int { return s.ChallengeCompletedCount },
+		category: notifications.CategoryChallengeCompleted, severity: notifications.SeveritySuccess,
+		titleKey: "notif.challenge_completed.title", bodyKey: "notif.challenge_completed.body",
+		routeSuffix: parcoursRouteSuffix, search: map[string]any{targetSearchEvent: eventKindOfficialChallenge},
+		logLabel: "challenge_completed",
+	},
 	{field: func(s *PlayerSnapshot) int { return s.BattlepassCompletedTracks }, category: notifications.CategoryBattlepassCompleted, severity: notifications.SeveritySuccess, titleKey: "notif.battlepass_completed.title", bodyKey: "notif.battlepass_completed.body", routeSuffix: "career/season-pass", logLabel: "battlepass_completed"},
 	{field: func(s *PlayerSnapshot) int { return s.CitationTotalEarnedTiers }, category: notifications.CategoryCitationTier, severity: notifications.SeveritySuccess, titleKey: "notif.citation_tier.title", bodyKey: "notif.citation_tier.body", routeSuffix: "career/citations", logLabel: "citation_tier"},
 	{field: func(s *PlayerSnapshot) int { return s.CitationMasteryCount }, category: notifications.CategoryCitationMastery, severity: notifications.SeveritySuccess, titleKey: "notif.citation_mastery.title", bodyKey: "notif.citation_mastery.body", routeSuffix: "career/citations", logLabel: "citation_mastery"},
-	{field: func(s *PlayerSnapshot) int { return s.ChallengePathsCount }, category: notifications.CategoryChallengeAdded, severity: notifications.SeverityInfo, titleKey: "notif.challenge_added.title", bodyKey: "notif.challenge_added.body", routeSuffix: "ascension", search: map[string]any{"tab": "challenges"}, logLabel: "challenge_added"},
-	// B1/DP2 (2026-07) : objective_assigned SUPPRIMÉ — doublon exact de
-	// objective_completed (les deux étaient branchés sur PersonalAwardCount, une
-	// paire de notifs à chaque cycle de sync). Catégorie conservée en rétro-compat
-	// (types.go) mais plus jamais émise post-sync. Garde-rail :
-	// TestPostSyncNeverEmitsObjectiveAssigned.
+	{
+		field:    func(s *PlayerSnapshot) int { return s.ChallengePathsCount },
+		category: notifications.CategoryChallengeAdded, severity: notifications.SeverityInfo,
+		titleKey: "notif.challenge_added.title", bodyKey: "notif.challenge_added.body",
+		routeSuffix: parcoursRouteSuffix, search: map[string]any{targetSearchEvent: eventKindOfficialChallenge},
+		logLabel: "challenge_added",
+	},
+	// objective_assigned et objective_completed ne sont PLUS émises : toutes deux étaient
+	// branchées sur PersonalAwardCount (doublon exact), et la seconde est retirée aussi. Les
+	// catégories restent déclarées (types.go) pour que les notifications déjà stockées
+	// s'affichent. Garde-rails : TestPostSyncNeverEmitsObjectiveAssigned,
+	// TestPostSyncNeverEmitsObjectiveCompleted.
 }
 
 // BuildPostSyncDeltaHook construit la closure consommée par le post-sync runner :
@@ -153,17 +164,16 @@ func BuildPostSyncDeltaHook(reg *ServiceRegistry) func(ctx context.Context, slug
 			// bloquant : toute erreur reste en slog.Warn.
 			// PMT-4 : coach proactif + pipeline progression résolus pour le TITRE
 			// du joueur syncé (pdb2.TitleSlug), JAMAIS le slug joueur de la closure
-			// (`slug` = PlayerSlug ici, cf. SyncJobService.launchSyncJob). Limite connue :
-			// en post-sync background (auto-sync/CLI) le ctx ne porte pas de titre
-			// → pdb2.TitleSlug = DefaultSlug (correct mono-titre ; à threader depuis
-			// l'engine quand un 2e titre arrivera).
+			// (`slug` = PlayerSlug ici, cf. SyncJobService.launchSyncJob). Le ctx du post-sync
+			// porte le titre du joueur syncé : posé par launchSyncJob (sync HTTP) et par
+			// l'auto-sync avant le moteur ; sans lui, la résolution retomberait sur le titre par
+			// défaut et les propositions du coach naîtraient dans la base d'un autre titre.
 			progDeps := BuildPlayerProgressionDepsWithAdvisor(
-				pdb2, emitter,
-				reg.CoachAdvisorBundle(),
-				reg.PrestigeBundle(),
+				pdb2, emitter, reg,
 				readCoachProactiveMode(reg, pdb2.TitleSlug),
 				slug,
 			)
+			progDeps.ToImprove = newToImproveSource(reg.AscensionService(), slug)
 			if _, err := EvaluateProgressionAfterSync(ctx, pdb2, pdb2.TitleSlug, progDeps, time.Now().UTC()); err != nil {
 				slog.WarnContext(ctx, "post_sync: progression evaluate", "slug", slug, "err", err)
 			}

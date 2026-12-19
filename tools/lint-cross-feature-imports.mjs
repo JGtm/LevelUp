@@ -129,14 +129,16 @@ const ALLOWED_CROSS_IMPORTS = new Set([
   //  - `model/equipmentUsageLogic` : `equipmentKillBadges` y lit `EPISODE_FAMILIES`, les deux
   //    familles dont l'usage forme un episode. Le module ne peut pas descendre dans `lib/`
   //    (il depend d'un calque), la constante ne peut pas se recopier (regle n° 6).
-  // La page du Rejeu 2D (`match-replay/ReplayPage`, descendue de la route le 2026-11-13) reprend le fil d'Ariane et le titre de la
-  // Vue match (même en-tête, même libellé de match) et la liste d'amis pour colorer le fil des éliminations : ces trois
-  // dépendances existaient déjà, cachées dans le fichier de route que le lint ne balaie pas. Modules nommés.
-  'match-replay=>match-view/MatchHeader',
+  // La page du Rejeu 2D (`match-replay/ReplayPage`, descendue de la route le 2026-11-13) reprend le libellé de match de la
+  // Vue match et la liste d'amis pour colorer le fil des éliminations : ces dépendances existaient déjà, cachées dans le
+  // fichier de route que le lint ne balaie pas. Modules nommés.
   'match-replay=>match-view/format',
   'match-replay=>friends/queries',
   'match-view=>match-replay/MatchEquipmentUsageSection',
   'match-view=>match-replay/i18n/i18n',
+  // 2026-12-06 : les antagonistes de la page du match se calculent par le rejeu, source unique de l'équipe d'un bot
+  //   (la base n'écrit aucune élimination dont un bot est l'auteur). Une seule porte, qui n'expose que cette lecture.
+  'match-view=>match-replay/matchPageAntagonists',
   'match-view=>match-replay/model/equipmentUsageLogic',
   //  - hooks de zoom / deplacement et leur controle (2026-09-21, ajustements pre-v7.5) :
   //    « Occupation du terrain » se zoome et se deplace avec EXACTEMENT les hooks du rejeu
@@ -307,21 +309,21 @@ const ALLOWED_CROSS_IMPORTS = new Set([
   'tendances=>career/lusr-chains',
   // Le rang par chaîne de l'Escouade (sélecteur de chaîne, 2026-11-14) nomme ses chaînes par la même table.
   'squad=>career/lusr-chains',
-  // L'onglet Entraînement de l'Ascension agrège les cartes du coach et lit le réglage du mode
-  // proactif par le hook que la section d'administration qui l'édite lit aussi ; la
-  // progression Prestige lit la liste d'amis du joueur (même source que la page Amis).
+  // L'onglet Progresser de l'Ascension accepte et ignore les suggestions du coach par les mutations
+  // du coach.
   'ascension=>coach',
-  'ascension=>settings/queries',
-  'ascension=>friends/queries',
-  // Les liens profonds de l'Ascension vers les Séries temporelles se construisent avec
-  // l'encodeur UNIQUE du paramètre ?f= (filterLink).
-  'ascension=>filters/filterLink',
   // Le donut de victoires du Versus de l'Explorateur est celui de Palmarès (relations).
   'explorer=>palmares/RelationWinRateDonut',
   // Le tri client des lignes de l'Explorateur sert aussi les tableaux de rencontres, du
   // classement de match et de l'historique des synergies : une seule règle de tri.
   'match-view=>explorer/explorerMatchesClientSort',
   'squad=>explorer/explorerMatchesClientSort',
+  // L'onglet « Temps forts » de Médias (2026-12-02) liste les moments dans LE tableau de l'Explorateur
+  // (colonnes du match, cellules, pagination, en-têtes) allégé et complété de colonnes de moment, et lit
+  // les lignes par la normalisation que l'Explorateur applique aux siennes : un second tableau divergerait
+  // sur chaque cellule. Modules nommés, dépendance durable.
+  'media=>explorer/ExplorerMatchesTable',
+  'media=>explorer/explorerTableRows',
 ])
 
 // Fichiers shell autorisés à importer @/features/ (orchestration globale).

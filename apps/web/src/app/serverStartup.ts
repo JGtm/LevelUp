@@ -17,6 +17,7 @@
  * `migrations`, l'attente maximale repart à zéro à chaque réponse : une migration longue
  * progresse, elle n'est pas un serveur injoignable.
  */
+import { NetworkFailure } from '@/lib/api/client'
 import type { CommonManifestKey } from '@/lib/i18n/generated/common'
 
 /** Intervalle de réinterrogation pendant le démarrage du serveur. */
@@ -64,7 +65,6 @@ const SERVER_STARTING_STATUS = 503
 const STEP_MESSAGE_KEYS: Readonly<Record<string, CommonManifestKey>> = {
   migrations: 'common.root.server_step.migrations',
   databases: 'common.root.server_step.databases',
-  accounts: 'common.root.server_step.accounts',
   services: 'common.root.server_step.services',
 }
 
@@ -88,12 +88,12 @@ function asErrorShape(error: unknown): ErrorShape | null {
 }
 
 /**
- * Vrai si l'erreur signifie « le serveur démarre » : échec réseau de fetch (TypeError,
- * aucune réponse), 502 du proxy, ou 503 `server_starting`. Une annulation (AbortError)
+ * Vrai si l'erreur signifie « le serveur démarre » : échec réseau de fetch (`NetworkFailure`,
+ * aucune réponse ; une `TypeError` de programmation n'en est pas un), 502 du proxy, ou 503 `server_starting`. Une annulation (AbortError)
  * ou une réponse illisible (SyntaxError) n'en est pas une.
  */
 export function isServerStartingError(error: unknown): boolean {
-  if (error instanceof TypeError) return true
+  if (error instanceof NetworkFailure) return true
   const e = asErrorShape(error)
   if (e?.status === PROXY_NO_SERVER_STATUS) return true
   return e?.status === SERVER_STARTING_STATUS && e?.code === SERVER_STARTING_CODE

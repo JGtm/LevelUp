@@ -45,6 +45,7 @@ const (
 	captureSourceShadowPlayRecording = "shadowplay_recording"
 	captureSourceXboxConsole         = "xbox_console"
 	captureSourceFileDate            = "file_date"
+	captureSourceReplayClip          = "replay_3d_clip"
 )
 
 // Horodatages des noms de fichier. Groupes : 1 année, 2 mois, 3 jour, 4 heure, 5 minute,
@@ -67,7 +68,8 @@ type captureTimeSource struct {
 func (s captureTimeSource) fromName() bool { return s.pattern != nil }
 
 // captureTimeSources : les sources lisibles dans un nom, dans l'ORDRE D'ESSAI (la première qui
-// reconnaît le nom l'emporte), puis la date du fichier, toujours en dernier.
+// reconnaît le nom l'emporte), puis la source posée par l'application pour un clip rendu (sans motif),
+// puis la date du fichier, toujours en dernier.
 var captureTimeSources = []captureTimeSource{
 	// OBS, tampon de relecture : préfixe « Replay » par défaut, nommé à la sauvegarde. Mesuré
 	// sur le parc local (27 clips) : date de modification = H + 0 à 1,5 s, et la dernière image
@@ -83,6 +85,9 @@ var captureTimeSources = []captureTimeSource{
 	{captureSourceShadowPlayRecording, captureAnchorStart, regexp.MustCompile(dottedStamp)},
 	// Console Xbox, « Xbox, record that » (clips Halo 5, téléchargés par l'application Xbox).
 	{captureSourceXboxConsole, captureAnchorEnd, regexp.MustCompile(xboxStamp)},
+	// Clip rendu depuis le rejeu 3D : l'heure est celle du MOMENT dans le match (début du match + coup d'envoi + décalage du
+	// moment), pas celle du rendu ; la fenêtre du clip commence à elle. Posée par l'application, jamais lue dans un nom.
+	{captureSourceReplayClip, captureAnchorStart, nil},
 	// Date de modification du fichier (file.lastModified du navigateur à l'envoi, sinon mtime
 	// du disque) : la dernière écriture, donc la fin.
 	{captureSourceFileDate, captureAnchorEnd, nil},

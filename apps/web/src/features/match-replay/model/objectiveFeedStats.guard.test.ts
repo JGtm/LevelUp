@@ -8,8 +8,7 @@
  * décodeur sans libellé ici rendrait la ligne muette sans que rien le dise : ce test le dit.
  * Et chaque action de la liste a son libellé dans CHAQUE langue du rejeu.
  */
-import { readFileSync } from 'node:fs'
-
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { describe, expect, it } from 'vitest'
 
 import { KNOWN_LOCALES } from '@/lib/i18n/locale'

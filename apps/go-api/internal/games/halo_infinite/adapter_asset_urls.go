@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"levelup/go-api/internal/analysis"
@@ -263,9 +262,10 @@ func (a *AssetURLAdapter) KillSourceIcon(sourceTag uint32) (canonical.KillSource
 		return canonical.KillSourceIcon{}, false
 	}
 	out := canonical.KillSourceIcon{
-		WeaponKey: ic.WeaponKey,
-		ImageURL:  static.URL(static.KindWeapon, a.titleSlug, weaponIconDir+ic.Sprite, ".png"),
-		Tinted:    true,
+		WeaponKey:   ic.WeaponKey,
+		WeaponClass: killSourceClass(sourceTag, ic.WeaponKey),
+		ImageURL:    static.URL(static.KindWeapon, a.titleSlug, weaponIconDir+ic.Sprite, ".png"),
+		Tinted:      true,
 	}
 	// Le nom PROPRE vient de la même table embarquée que l'icône, et n'est publié que si
 	// elle autorise à l'afficher (statut AMBIGU exclu). Une mêlée ou une grenade n'a pas
@@ -330,11 +330,6 @@ func (a *AssetURLAdapter) PlayerMatchWebURL(gamertag, matchID string) string {
 		return ""
 	}
 	return waypointMatchBaseURL + "/players/" + gt + "/matches/" + matchID
-}
-
-// MedalImageURL retourne l'URL de l'icône d'une médaille à partir de son ID numérique.
-func (a *AssetURLAdapter) MedalImageURL(medalID uint64) string {
-	return static.URL(static.KindMedal, a.titleSlug, strconv.FormatUint(medalID, 10), ".png")
 }
 
 // CSRRankImageURL retourne l'URL du badge d'un rang CSR.

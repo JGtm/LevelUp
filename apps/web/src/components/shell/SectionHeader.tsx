@@ -10,7 +10,9 @@
  *   ses données) ;
  * - une page hors section (détail d'un match, notifications...).
  */
+import type { ComponentType } from 'react'
 import { useRouterState } from '@tanstack/react-router'
+import { AscensionTipsBanner } from '@/features/ascension/AscensionTipsBanner'
 import { PageHeader } from '@/components/foundations/PageHeader'
 import type { PageHeaderTab } from '@/components/foundations/pageHeaderLogic'
 import { useTitleCapabilities } from '@/lib/capabilities/capabilities'
@@ -19,6 +21,11 @@ import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/com
 import { useAppShellStore } from '@/stores/appShellStore'
 import { sectionWithHeader } from './sectionHeaderLogic'
 import { useVisibleNavSections } from './useVisibleNavSections'
+
+/** Bandeau posé entre le chapeau et la barre d'onglets, par clé de section. */
+const SECTION_BANNERS: Record<string, ComponentType | undefined> = {
+  ascension: AscensionTipsBanner,
+}
 
 export function SectionHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -36,10 +43,12 @@ export function SectionHeader() {
     to: tab.path,
     capability: tab.capability,
   }))
+  const Banner = SECTION_BANNERS[section.key]
   return (
     <PageHeader
       title={title}
       lead={t(section.leadKey)}
+      aboveTabs={Banner ? <Banner /> : undefined}
       tabs={tabs}
       tabsAriaLabel={t('common.nav.section_tabs_aria', { section: title })}
     />

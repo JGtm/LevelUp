@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -46,20 +47,30 @@ var (
 // sourceFailures collecte, de façon sûre entre goroutines, les sources dont la lecture a
 // échoué pendant un chargement parallèle. Le zéro (nil) est valide : aucune panne.
 type sourceFailures struct {
-	mu     sync.Mutex
-	failed map[string]struct{}
+	mu sync.Mutex
+	// failed : source -> cause de son échec. first : la toute première cause retenue, toutes
+	// sources confondues (l'ordre d'arrivée des goroutines fait foi), dont dépend le classement
+	// HTTP d'une vue illisible.
+	failed map[string]error
+	first  error
 	// section : au moins un chargeur SANS raison dédiée a échoué (code générique).
 	section bool
 }
 
 func newSourceFailures() *sourceFailures {
-	return &sourceFailures{failed: make(map[string]struct{})}
+	return &sourceFailures{failed: make(map[string]error)}
 }
 
-func (f *sourceFailures) mark(src matchViewSource) {
+// mark retient l'échec de src et sa cause err (la première reçue pour une source est gardée).
+func (f *sourceFailures) mark(src matchViewSource, err error) {
 	f.mu.Lock()
-	f.failed[src.name] = struct{}{}
-	f.mu.Unlock()
+	defer f.mu.Unlock()
+	if _, dejaVue := f.failed[src.name]; !dejaVue {
+		f.failed[src.name] = err
+	}
+	if f.first == nil {
+		f.first = err
+	}
 }
 
 func (f *sourceFailures) has(src matchViewSource) bool {
@@ -102,7 +113,7 @@ func (f *sourceFailures) goLoad(gctx context.Context, g *errgroup.Group, matchID
 			return nil
 		}
 		reportLoadFailure(gctx, matchID, src.name, err)
-		f.mark(src)
+		f.mark(src, err)
 		return nil
 	})
 }
@@ -225,4 +236,23 @@ var matchViewSourcesTimedInRepo = map[string]bool{
 	srcNameEvents:     true,
 	"encounters":      true,
 	"encounter_stats": true,
+}
+
+// errUnreadable construit l'erreur d'une vue sans AUCUNE donnée lisible : les quatre sources à
+// raison dédiée (matchViewSources) ont toutes échoué. Elle enveloppe la première cause reçue
+// (%w), pour que l'appelant la classe par errors.Is (base occupée, annulation) plutôt que de
+// servir une vue vide sous un bandeau « une partie du match » alors que rien n'a été lu.
+// Renvoie nil dès qu'une seule source a répondu, même à vide : la vue partielle reste servie.
+func (f *sourceFailures) errUnreadable(matchID string) error {
+	if f == nil {
+		return nil
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, src := range matchViewSources {
+		if _, ok := f.failed[src.name]; !ok {
+			return nil
+		}
+	}
+	return fmt.Errorf("vue du match %s illisible, les %d sources ont échoué: %w", matchID, len(matchViewSources), f.first)
 }

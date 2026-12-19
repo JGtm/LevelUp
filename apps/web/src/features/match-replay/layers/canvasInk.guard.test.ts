@@ -18,7 +18,7 @@
  *  - les encres PROPRES AU REJEU (`--replay-*`) doivent l'être dans les DEUX thèmes : elles
  *    n'ont pas de valeur héritée du système de design sur laquelle retomber.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 

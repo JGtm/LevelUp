@@ -8,11 +8,11 @@ import (
 )
 
 // La porte des assets du serveur juge les versions de carte aussi par les matchs joués : la
-// configuration des assets de server_apiv1.go renseigne PlayedMapVersions (sans quoi la
+// configuration des assets de server_apiv1_deps_assets.go renseigne PlayedMapVersions (sans quoi la
 // version d'un vrai match reste refusée à un anonyme).
 func TestAssetConfig_WiresPlayedMapVersions(t *testing.T) {
 	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "server_apiv1.go", nil, 0)
+	file, err := parser.ParseFile(fset, "server_apiv1_deps_assets.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

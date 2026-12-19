@@ -80,6 +80,7 @@ type NotificationInsert struct {
 	ActorName    *string // gamertag de l'auteur
 	Source       string  // origine ("sync_engine", "social_action", etc.)
 	CreatedAt    time.Time
+	ReadAt       *time.Time // non nil : insérée déjà lue (une seule écriture, jamais visible non lue)
 }
 
 // NotificationReadUpdate : marque une notification comme lue (UPDATE read_at).
@@ -111,4 +112,16 @@ type PlayerRecordAppend struct {
 	PreviousValue      *float64
 	PreviousAchievedAt *time.Time
 	WrittenAt          time.Time // horodatage de l'écriture (utilisé pour vue _latest)
+}
+
+// MomentVoteAppend : un vote sur un moment des temps forts (D-12), INSERT pur dans highlight_moment_votes_history. La date
+// d'écriture est celle de la base (UTC).
+type MomentVoteAppend struct {
+	VoterSlug string // joueur qui vote
+	MatchID   string
+	MomentID  string
+	XUID      string // joueur dont le moment montre la vue
+	Vote      string // « nul » (domain.MomentVoteNul)
+	// WindowStartMs et WindowEndMs : la fenêtre du moment écarté sur l'axe du rejeu ; nil pour un rejet sans fenêtre.
+	WindowStartMs, WindowEndMs *int64
 }

@@ -132,3 +132,23 @@ func TestPreuves_FermetureContradictionsVerdicts(t *testing.T) {
 		}
 	}
 }
+
+// TestAbsent_UnPorteurDeDrapeauQuiEstUnBot : depuis le decodeur v1.7.0, le portage d'un bot est publie sous son
+// `bid(N.0)`. Le bot est present au roster (par son `bid`) et sa vie, qui ne porte que son nom, le couvre : aucun faux.
+// Un portage hors de sa vie reste un faux, et un nom que deux bots portent ne preterait aucune vie.
+func TestAbsent_UnPorteurDeDrapeauQuiEstUnBot(t *testing.T) {
+	bot := piste(520, "", 30, 120)
+	bot.Bot = "343 Test"
+	d := documentJuste()
+	d.Tracks = append(d.Tracks, bot)
+	d.Roster = append(d.Roster, Inscrit{Name: "343 Test", Bid: "bid(3.0)", Presence: []Presence{{From: 0, To: 300}}})
+	d.FlagCarries = []Drapeau{{Spans: []EtatDrapeau{{State: etatDrapeauPorte, T0: 40, T1: 110, XUID: ptr("bid(3.0)")}}}}
+	exigerViolations(t, Noter(d, faitsJustes(), nil), ViolAbsent, 0)
+
+	d.FlagCarries = []Drapeau{{Spans: []EtatDrapeau{{State: etatDrapeauPorte, T0: 40, T1: 200, XUID: ptr("bid(3.0)")}}}}
+	exigerViolations(t, Noter(d, faitsJustes(), nil), ViolAbsent, 1) // la vie du bot s'arrete a 120
+
+	d.Roster = append(d.Roster, Inscrit{Name: "343 Test", Bid: "bid(4.0)", Presence: []Presence{{From: 0, To: 300}}})
+	d.FlagCarries = []Drapeau{{Spans: []EtatDrapeau{{State: etatDrapeauPorte, T0: 40, T1: 110, XUID: ptr("bid(3.0)")}}}}
+	exigerViolations(t, Noter(d, faitsJustes(), nil), ViolAbsent, 1) // deux bots du meme nom : la vie n'est a aucun des deux
+}

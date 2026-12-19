@@ -18,7 +18,6 @@ import (
 	"levelup/go-api/internal/domain/killscope"
 	"levelup/go-api/internal/sync/killcollector"
 
-	"github.com/JGtm/halo-infinite-film-decoder/decfilm"
 	"github.com/JGtm/halo-infinite-film-decoder/filmcache"
 )
 
@@ -155,8 +154,8 @@ func matchsAJour(ctx context.Context, db *sql.DB) (map[string]bool, error) {
 		  )
 		UNION
 		SELECT r.match_id FROM match_registry r WHERE r.killsource_sans_killfeed_rev = ?`,
-		decfilm.Rev, killscope.ReadPathCreditBackfill,
-		killcollector.IsolationDecoderRev, killcollector.PlacementRev, decfilm.Rev)
+		killcollector.KillSourceDecoderRev, killscope.ReadPathCreditBackfill,
+		killcollector.IsolationDecoderRev, killcollector.PlacementRev, killcollector.KillSourceDecoderRev)
 	if err != nil {
 		return nil, fmt.Errorf("matchs deja a jour: %w", err)
 	}

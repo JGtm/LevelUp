@@ -152,6 +152,14 @@ filter placed on another relation of the join only: each of these leaves the win
 whole table while every returned number stays the same, so no value test can see it. Only
 `match_id` is pushed; a filter on a player (killer, victim) does not cross the window.
 
+A view that joins a `_latest` view follows the same rule from the inside: it must expose, as its
+`match_id`, the partition column of the window it joins (not the other side's copy), and it must not
+decide a per-match fact with a correlated `NOT EXISTS`: an equality on `match_id` crosses a join to
+the window, a list does not, and the filter never enters a correlated subquery. `v_medals_earned`
+(derived medals, `migration/steps_shared_usage_summary_medals_view.go`) starts its derived branches
+from `match_usage_films_latest` and exposes its `match_id`, and decides "a derived Vengeur exists for
+this match" with a `PARTITION BY match_id` window over the union.
+
 **Guardrails**: `platform/duckdb/tactical_repo_fenetres_test.go` —
 `TestTacticalRepo_PerimetreRestreint_FenetresBornees`;
 `platform/duckdb/weapon_range_repo_fenetres_test.go` — `TestWeaponRange_Perimetre_FenetresBornees`;
@@ -164,7 +172,8 @@ whole table while every returned number stays the same, so no value test can see
 `platform/duckdb/tactical_repo_contextes_test.go` — `TestTacticalRepo_ContextesDeMort_BorneEtNull` (Tactical tab, the death context behind the "alone / near" badge of a zone's replay tiles: `match_death_context_latest` bound on its `match_id`, the whitelist required, 2026-10-06);
 `platform/duckdb/explorer_repo_fenetres_test.go` — `TestExplorerRepo_LecturesDuJoueur_FenetresBornees` (Explorer "Player" tab, 2026-10-09: frags exchanged between two players bound to the matches of the page's player, `QMatchsOuJoue`, and read in one scan instead of two; assists exchanged with each teammate (Q28c, also behind Relations and the match view's encounter history) bound to the same list, with an equality-only join; rival timeline bound to the common matches; each checked against the unbound result);
 `platform/duckdb/home_repo_assisted_frags_fenetres_test.go` — `TestHomeRepo_LoadMatchAssistedFrags_FenetresBornees` (Home match tiles, assisted frags Q26l, 2026-10-20: both reads of `match_kill_events_latest` bound on their own `match_id`; the semi-join on the matches whose film carries assists alone left the window over the whole kill feed, past the read deadline in production);
-`platform/duckdb/match_view_repo_encounters_fenetres_test.go` — `TestMatchViewRepo_EncounterStats_FenetreBornee` (match view encounter stats Q23b, 2026-10-20: the kill-feed leg bound to the player's matches, `QMatchsOuJoue`).
+`platform/duckdb/match_view_repo_encounters_fenetres_test.go` — `TestMatchViewRepo_EncounterStats_FenetreBornee` (match view encounter stats Q23b, 2026-10-20: the kill-feed leg bound to the player's matches, `QMatchsOuJoue`);
+`platform/duckdb/medals_earned_fenetres_test.go` — `TestMedailles_LecturesBornees_FenetresBornees` (medals bound to matches, 2026-11-22: the match view's Q14 and Q27 on one match, the Home tiles' Q26h, the Explorer's `GetMedalCountsForMatches` and `GetTopMedalsForMatches` and `LoadMedalsForMatchesByXUID` on two matches of ten, each window of `v_medals_earned` (the usage summary's and the view's own merge window) held to the requested matches; rewriting the view's derived branches and its Vengeur rule was needed to pass: a list did not cross the join to `match_usage_films_latest`).
 
 ### I3 — Data re-read from one request to the next goes through a cache invalidated at sync, never filled by a degraded load
 
@@ -314,7 +323,9 @@ field, for page sizes from 1 to 1000), `TestGetHomeMatches_SynchroEntreDeuxPages
 - Binding a list is not free. At full history an `IN` list of 1,158 values costs about 0.3 s per
   `_latest` view, and beyond about 800 matches the bound list costs more than the whole window.
   I2 makes session- and period-scoped reads proportional; full-history reads keep the cost of the
-  window (SQL on the copy at full history: Synthesis records about 2.1 s, Sessions about 2 to
+  window (the career medal totals `Q36aMedalTotals`, read by `medals_repo.go` and `citations_repo.go`,
+  are such reads: `v_medals_earned` has no match scope to bind there, and its usage-summary window
+  holds one row per match and pass; SQL on the copy at full history: Synthesis records about 2.1 s, Sessions about 2 to
   2.9 s, Timeseries about 8.5 to 9.3 s). Only a change of design, materialising or compacting the
   `_latest` state along the ADR 0026 recipe, changes that order of magnitude; it touches the
   anti-ART invariants and waits for production evidence. Lot B (2026-09-27) measured that the cost
@@ -407,11 +418,11 @@ Each reads the player's matches (`QMatchsDuJoueurTpl`, Campaign excluded) or the
 filter perimeter, binds that list as one `VARCHAR[]` parameter on every `_latest` view it reads (see
 *Consequences*), and hands the same list to its directory. Measured on the compacted copy (2 threads
 / 512 MB, whole read with its directory, three alternated runs before -> after on a loaded
-machine): Q26 `JGtm` 282-301 -> 169-287 ms, `XxDaemonGamerxX` 144-161 -> 42-46 ms; Q27 `JGtm`
-460-465 -> 133-247 ms, `Madina97294` 371-500 -> 122-163 ms; Q28 `JGtm` 371-421 -> 253-437 ms (five
-runs: 302-391 -> 233-272 ms), `XxDaemonGamerxX` 139-168 -> 43-44 ms; `MortsParCarte` with the
+machine): Q26 `JGtm` 282-301 -> 169-287 ms, `joueur_291` 144-161 -> 42-46 ms; Q27 `JGtm`
+460-465 -> 133-247 ms, `joueur_117` 371-500 -> 122-163 ms; Q28 `JGtm` 371-421 -> 253-437 ms (five
+runs: 302-391 -> 233-272 ms), `joueur_291` 139-168 -> 43-44 ms; `MortsParCarte` with the
 whitelist the tab sends by default (all the player's matches) `JGtm` 371-622 -> 227-383 ms, with a
-30-match whitelist 313-480 -> 30-53 ms. `Nuzzles` (7,190 matches, whose kill feed holds 66 % of the
+30-match whitelist 313-480 -> 30-53 ms. `joueur_074` (7,190 matches, whose kill feed holds 66 % of the
 journal, so the list saves little): Q27 388-457 -> 306-354 ms, `MortsParCarte` 356-588 -> 238-260
 ms, Q26 and Q28 unchanged within the noise (five runs, medians 519 -> 579 ms and 1,061 -> 1,158 ms;
 0.8 to 0.9 s of Q28 is its directory, whose reads were already bound: see the next paragraph). Served rows identical on the
@@ -423,11 +434,11 @@ the Halo 5 copy no longer count.
 
 Item B.7 (2026-09-27): the directory itself (`platform/duckdb/squad_repo_annuaire.go`, templates
 `analysis/identity_annuaire.go`) bound its lists as `IN (?, ?, …)`: up to 14,900, 10,163 and
-17,741 parameters per query for `Nuzzles`' Relations. Every list of the directory is now one
+17,741 parameters per query for `joueur_074`' Relations. Every list of the directory is now one
 `VARCHAR[]` parameter — the `match_id`s of the kill-feed leg as the constant that crosses the
 `_latest` window, every other list in a semi-join, the locating read's xuids unfolded in its
 `cherches` CTE — with the templates still the single source shared with the view (the view's DDL is
-unchanged). Measured on the compacted copy (three alternated runs): `Nuzzles` Relations Q28
+unchanged). Measured on the compacted copy (three alternated runs): `joueur_074` Relations Q28
 1,118-1,339 -> 551-839 ms (directory 731-912 -> 256-286 ms), heatmap 294-340 -> 179-199 ms; Squad
 (`JGtm`, a composition of 579 matches) Q32 314-702 -> 192-257 ms, Q32b 103-106 -> 46-62 ms; the
 match view of `JGtm`, whose lists are short, pays the fixed cost of the parameter: medians Q12
@@ -441,7 +452,7 @@ leaving an unnamed xuid out of its map. Guardrail: `TestAnnuaire_ListesLieesEnUn
 Not a window, but the same kind of cost, listed here because it is a whole-table read on a request
 path: when the base-scope directory's last fallback fires (a player that no alias, participant
 gamertag or kill feed of the read's matches names: 23 of `JGtm`'s 1,160 matches, 4,688 of
-`Nuzzles`'s 7,190), its locating read scans the raw `match_kill_events` (3.95 M rows) in two passes
+`joueur_074`'s 7,190), its locating read scans the raw `match_kill_events` (3.95 M rows) in two passes
 (killer, then victim): the directory then costs 150 to 360 ms, above the 100 ms budget of a match
 view read (`platform/duckdb/squad_repo_annuaire.go`, `localiserKillFeed`). A single pass (killer OR
 victim) is the lead; not measured. Not assigned.
@@ -455,9 +466,9 @@ database of 2026-09-26, 90 % of the film-table rows were superseded passes (11.2
 `DELETE`, view output, DDL, indexes and sequences checked before each COMMIT) and is run, server
 stopped, after each re-decode campaign — never at boot nor after a sync. Measured on a copy
 (2 threads / 512 MB, loaded machine, two runs, before -> after): Career encounters Q26 1.6-2.4 s ->
-0.24-0.76 s, rivals Q27 3.1-4.3 s -> 0.28-0.64 s, Relations Q28 1.8-2.9 s -> 0.16-0.51 s (`Nuzzles`
+0.24-0.76 s, rivals Q27 3.1-4.3 s -> 0.28-0.64 s, Relations Q28 1.8-2.9 s -> 0.16-0.51 s (`joueur_074`
 3.3-3.7 s -> 1.6-1.7 s), match view Q23b median 1.9-2.5 s -> 0.23-0.30 s, `MortsParCarte`
-2.7-5.0 s -> 0.35-0.64 s, the directory's locating read (`Nuzzles`, 2,973 xuids) 0.19-0.25 s -> 0.06-0.09 s (the raw
+2.7-5.0 s -> 0.35-0.64 s, the directory's locating read (`joueur_074`, 2,973 xuids) 0.19-0.25 s -> 0.06-0.09 s (the raw
 journal now holds only the served pass: same candidates). Compaction does not retire these
 exceptions — the windows still span the whole history — it keeps their cost proportional to the
 history instead of to the number of decodes; lot B then bound three of them to the player's matches
@@ -486,7 +497,7 @@ as for any DuckDB test). Integration: `go test -tags=integration -p 1 ./internal
 | Inv. | Test (file) | Runs in | What it actually blocks | What it does not see |
 |---|---|---|---|---|
 | I1 | `TestLecturesDeLaVueDesNoms_Ratchet` (`platform/duckdb/annuaire_ratchet_test.go`) | default suite | Parses every non-test Go file under `internal/` and counts, per file, the bare identifier `v_gamertag_lookup` in string literals (a Go comment does not count, an SQL comment inside a literal does); fails when a file exceeds its dated allowance and when it falls below it, so the table only descends. | A new page read that calls a reader still in the table (for instance the Explorer's `ResolveXUIDByGamertag`) adds no literal and passes. |
-| I2 | `TestTacticalRepo_PerimetreRestreint_FenetresBornees` (`platform/duckdb/tactical_repo_fenetres_test.go`), `TestWeaponRange_Perimetre_FenetresBornees` (`platform/duckdb/weapon_range_repo_fenetres_test.go`), `TestLecturesHistorique_FenetresBorneesAuxMatchsDuJoueur`, `TestLecturesHistorique_CampagneHorsDeLaListe` (`platform/duckdb/career_repo_fenetres_test.go`), `TestAnnuaire_ListesLieesEnUnParametre` (`platform/duckdb/annuaire_fenetres_test.go`), `TestSoloLivesRepo_BorneEtDernierePasse`, `TestSoloLivesRepo_ParJoueurs_BorneEtDernierePasse` (`platform/duckdb/solo_lives_repo_test.go`), `TestTacticalRepo_ContextesDeMort_BorneEtNull` (`platform/duckdb/tactical_repo_contextes_test.go`), `TestExplorerRepo_LecturesDuJoueur_FenetresBornees` (`platform/duckdb/explorer_repo_fenetres_test.go`), `TestHomeRepo_LoadMatchAssistedFrags_FenetresBornees` (`platform/duckdb/home_repo_assisted_frags_fenetres_test.go`), `TestMatchViewRepo_EncounterStats_FenetreBornee` (`platform/duckdb/match_view_repo_encounters_fenetres_test.go`) | default suite | Seed ten matches, ask for two, record the SQL the real reader sends, replay each query under `EXPLAIN (ANALYZE, FORMAT JSON)` and fail if any `WINDOW` operator saw more rows than the two matches hold, or if fewer queries than expected carry a window (shared helper `exigerFenetresBornees`). Covers `MortsAvecContexte`, `KillPositions`, `Univers`, `MortsParCarte`, `ContextesDeMort`, `LoadWeaponRange`, `LoadWeaponOpening`, `LoadMatchRangeKills`. The lot B test seeds four matches of the player among ten and holds the whole-history reads (`GetTopEncountersGlobal`, `GetRivals`, `GetRelations` on the history and on a scope) to the player's matches; a Tactical read without a whitelist is refused (`exigerLaListe`, `TestTacticalRepo_EntreesVides_Refus` in `platform/duckdb/tactical_repo_cartes_test.go`); it also fails if `GetRivals` reads its aggregate more than once, and if a Halo 5 Campaign duel enters the rivals or the encounters. The item B.7 test holds the directory's kill-feed leg to the player's matches in read and base scope, requires the name a kill feed alone gives, and fails if a directory query binds more than five arguments (a list bound value by value). | Any other `_latest` reader: nothing checks the windows of a read these tests do not call. |
+| I2 | `TestTacticalRepo_PerimetreRestreint_FenetresBornees` (`platform/duckdb/tactical_repo_fenetres_test.go`), `TestWeaponRange_Perimetre_FenetresBornees` (`platform/duckdb/weapon_range_repo_fenetres_test.go`), `TestLecturesHistorique_FenetresBorneesAuxMatchsDuJoueur`, `TestLecturesHistorique_CampagneHorsDeLaListe` (`platform/duckdb/career_repo_fenetres_test.go`), `TestAnnuaire_ListesLieesEnUnParametre` (`platform/duckdb/annuaire_fenetres_test.go`), `TestSoloLivesRepo_BorneEtDernierePasse`, `TestSoloLivesRepo_ParJoueurs_BorneEtDernierePasse` (`platform/duckdb/solo_lives_repo_test.go`), `TestTacticalRepo_ContextesDeMort_BorneEtNull` (`platform/duckdb/tactical_repo_contextes_test.go`), `TestExplorerRepo_LecturesDuJoueur_FenetresBornees` (`platform/duckdb/explorer_repo_fenetres_test.go`), `TestHomeRepo_LoadMatchAssistedFrags_FenetresBornees` (`platform/duckdb/home_repo_assisted_frags_fenetres_test.go`), `TestMatchViewRepo_EncounterStats_FenetreBornee` (`platform/duckdb/match_view_repo_encounters_fenetres_test.go`), `TestMedailles_LecturesBornees_FenetresBornees` (`platform/duckdb/medals_earned_fenetres_test.go`) | default suite | Seed ten matches, ask for two, record the SQL the real reader sends, replay each query under `EXPLAIN (ANALYZE, FORMAT JSON)` and fail if any `WINDOW` operator saw more rows than the two matches hold, or if fewer queries than expected carry a window (shared helper `exigerFenetresBornees`). Covers `MortsAvecContexte`, `KillPositions`, `Univers`, `MortsParCarte`, `ContextesDeMort`, `LoadWeaponRange`, `LoadWeaponOpening`, `LoadMatchRangeKills`, and, for the medals test, `GetMatchMedals`, `GetMatchBulkMedals`, `LoadMatchMedals`, `GetMedalCountsForMatches`, `GetTopMedalsForMatches`, `LoadMedalsForMatchesByXUID` (two usage-summary passes per match, the bound counting the rows one match holds in the view). The lot B test seeds four matches of the player among ten and holds the whole-history reads (`GetTopEncountersGlobal`, `GetRivals`, `GetRelations` on the history and on a scope) to the player's matches; a Tactical read without a whitelist is refused (`exigerLaListe`, `TestTacticalRepo_EntreesVides_Refus` in `platform/duckdb/tactical_repo_cartes_test.go`); it also fails if `GetRivals` reads its aggregate more than once, and if a Halo 5 Campaign duel enters the rivals or the encounters. The item B.7 test holds the directory's kill-feed leg to the player's matches in read and base scope, requires the name a kill feed alone gives, and fails if a directory query binds more than five arguments (a list bound value by value). | Any other `_latest` reader: nothing checks the windows of a read these tests do not call. |
 | I3 | `TestPlayerReadCacheInvalidationPoints` (`archlint/player_read_cache_invalidation_test.go`) | default suite | Parses `runPostSyncPipeline`, `RecomputeIsWithFriends` and `SetExclusion` and fails if one of them no longer calls `InvalidatePlayerReadCaches`, or cannot be found. | A new writer of the cached rows without the call, or a new cache. |
 | I3 | `TestPlayerReadCache_DegradedLoadNotStored`, `TestPlayerReadCache_RequestEndedDuringLoadNotStored`, `TestPlayerReadCache_DegradedLoadNotSharedWithWaiters` (`platform/duckdb/player_read_cache_test.go`) | default suite | With fake loaders: a load that reports a degraded step, or whose request ends while it runs, is returned to its requester but not stored; a request waiting on a degraded load reloads for itself. | A best-effort step that swallows its error without reporting it: the cache cannot know. |
 | I4 | `TestGetPage_LitLesEvenementsDImpactUneSeuleFois`, `TestGetPage_UnLoadForParMembre`, `TestGetPage_DeuxRequetesDeuxLectures` (`service/teammates/teammates_service_loads_test.go`) | default suite | Run the Squad `GetPage` on a page where every consumer renders its section and count the reads: one `LoadImpactEvents` for the four consumers, one history load per member, and two requests read twice (the memo does not outlive its request). | Pages other than Squad. |

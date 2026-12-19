@@ -66,19 +66,14 @@ schema_version = 1
 "match.events.timeline"  = "degraded"
 "match.killfeed.per_kill" = "degraded"
 "match.events.spatial"   = "not_exposed"
-# Précision par arme : REMISÉE le 2026-09-01 (not_exposed). Le numérateur reconstruit du
-# film par l'APPARIEMENT tir↔dégât (action_weapon_fire 0xD2 ↔ damage_aftermath 0xC0 du même
-# attaquant, NOTE_ATTRIBUTION_ARME_TIR_2026-08-31) s'est révélé NON FIABLE au recalage : le
-# pairing rate ~40 %+ des touches et les armes automatiques ressortent à 0,9-3,3 % vs ~40 %
-# côté API (RECALAGE_WEAPON_ACCURACY_FILM_2026-09-01, commit 945c9fdb7). On REMISE : le code
-# backend (décodeur, mapper killcollector/hits.go, persister, table match_weapon_hit_distance)
-# est conservé, seule l'exposition est retirée. Cette clé data-level gate le numérateur film
-# (collectHits) : not_exposed ⇒ la passe film ne s'exécute pas pour Infinite, et le front
-# useCapability('weapon_accuracy') repasse à false (charts a/c masqués). La précision GLOBALE
-# reste servie par l'API. Reprise : piste compteur ECS (cf. .ai/REGISTRE_REPORTS.md).
-# Cohérent avec la note « le taux est match.weapon.accuracy, et il est not_exposed » sur
-# film.weapon_shots plus bas.
-"match.weapon.accuracy"  = "not_exposed"
+# Précision par arme d'Infinite : exposée depuis le 2026-12-07. Le décodeur lit les tirs et les touches par
+# arme dans le film (shotStats[].weapons[] du rejeu) -> shared.match_weapon_accuracy, joueurs aux données
+# suffisantes seulement, avec la part approximative de chaque arme (règle ajustée ou repli). Mesure finale
+# du plan de précision de la Fiesta (6.3) : écart médian à l'API de 1,5 point au plus pour les armes à arme
+# dominante ; Fiesta à 70,7 % des joueurs à 3 points ou moins, d'où l'indication « approximatif » par arme.
+# Remplace le retrait du 2026-09-01 (numérateur du film faux). Le film est produit sous film.weapon_accuracy.
+# Halo 5 la déclare aussi `supported` (compteurs de tirs natifs).
+"match.weapon.accuracy"  = "supported"
 # Libellés de playlist préfixés d'une catégorie matchmaking ("Arène delta : Héritage")
 # à retirer pour l'affichage (analysis.NormalizePlaylistLabel). Trait d'affichage du
 # titre lu au site de résolution du libellé (match_view_repo) — absente pour un titre
@@ -105,7 +100,7 @@ schema_version = 1
 # réserves (Fiesta et BTB non livrables). ABSENTE pour Halo 5 : pas de décodeur de film,
 # et ses compteurs de tirs sont natifs (match.weapon.accuracy).
 # ⚠ CETTE CLÉ GOUVERNE LE STOCKAGE, PAS UNE PUBLICATION : la table stocke des COMPTES,
-# elle ne publie aucun TAUX (le taux est match.weapon.accuracy, et il est not_exposed).
+# elle ne publie aucun TAUX (le taux est match.weapon.accuracy, lu de film.weapon_accuracy).
 "film.weapon_shots"      = "supported"
 # Positions monde (x,y,z) tueur/victime PAR KILL, décodées du MÊME film dans la MÊME
 # passe → shared.kill_positions (G.2bis, sync/killcollector). Troisième famille de
@@ -205,6 +200,30 @@ schema_version = 1
 # l'EXPOSITION de cette mesure, rien d'autre du score.
 # ABSENTE pour Halo 5 : pas de décodeur de film, donc aucune courbe de score.
 "film.lead_share"        = "supported"
+
+# film.role_timeline — LES RÔLES MVP ET LVP DANS LE TEMPS : titulaire de chaque rôle par tranche de
+# 30 s de la partie jouée et temps passé par chaque joueur dans chaque rôle, par match ->
+# shared.match_role_timeline (append-only + vue _latest). La règle est celle du badge de fin de
+# match, appliquée aux cumuls depuis le coup d envoi ; la dernière tranche égale le badge.
+#
+# ⚠ Clé FINE, même doctrine que les film.* ci-dessus.
+# ABSENTE pour Halo 5 : pas de décodeur de film, donc aucun compteur de joueur dans le temps.
+"film.role_timeline"     = "supported"
+# film.weapon_accuracy — LA PRECISION PAR ARME lue du film : tirs, touches et part approximative de
+# chacun, par joueur et par arme, tires du bilan shotStats[].weapons[] de l'artefact de rejeu ->
+# shared.match_weapon_accuracy (append-only + vue _latest). Gouverne la PRODUCTION (étape post-sync,
+# rattrapage `levelup backfill-weapon-accuracy`) ; l'exposition est match.weapon.accuracy plus haut.
+# ⚠ Clé FINE, distincte de film.weapon_shots (tirs bruts du décodage, autre table, aucune touche).
+# ABSENTE pour Halo 5 : pas de décodeur de film, sa précision par arme est native.
+"film.weapon_accuracy"  = "supported"
+# film.weapon_hit_zones — LES TOUCHES PAR ZONE DU CORPS de cette précision par arme : colonnes zone_* de
+# shared.match_weapon_accuracy (bilan shotStats[].weapons[].zones du rejeu ; NULL = zones inconnues). La tête
+# est une zone. Gouverne la production des colonnes et l'exposition des zones et de la part des têtes dans
+# le bloc « Précision » (états known, unknown ; sans la clé : unavailable). Pendant title-level :
+# weapon_hit_zones (le bootstrap ne sert que celles-ci).
+# ⚠ Clé FINE, colonnes de film.weapon_accuracy : ne pas l'élargir.
+# ABSENTE pour Halo 5 : ses touches n'ont aucune zone.
+"film.weapon_hit_zones" = "supported"
 # L'ARTEFACT DE REJEU 2D lui-même (data/cache/replays/halo_infinite/{match}.json.gz) : trame de
 # positions, kill-feed recalé, score, roster, calques d'objectif. C'est la SOURCE dont les
 # quatre dérivés du film sont les projections (film.usage_summary, film.bomb_stats, la
@@ -226,6 +245,12 @@ schema_version = 1
 # ABSENTE pour Halo 5 : aucun artefact, donc aucune mesure — silence propre.
 # Clé FINE, même doctrine que les film.* ci-dessus : elle gouverne le modèle et ses lectures, rien d'autre.
 "film.spawn_forecast"    = "supported"
+# film.replay_3d — le REJEU 3D : la carte et les pièces du match se construisent depuis l installation locale
+# du jeu (réglage « Rejeu 3D », application de bureau seulement, capacité de déploiement can_use_game_install).
+# ABSENTE pour Halo 5 : autre format de film, aucune scène 3D — silence propre.
+# Clé FINE, même doctrine que les film.* ci-dessus : elle gouverne la préparation et le service des fichiers
+# 3D, pas le rejeu 2D (film.replay_artifact).
+"film.replay_3d"          = "supported"
 # map.forge_callouts — les ZONES NOMMEES (callouts) des cartes Forge, lues dans la variante
 # .mvar de l asset UGC de la carte, et rangees au catalogue GENERE des zones
 # (reference/generated/map_callouts.json, non versionne). Elle gouverne la PRODUCTION : le
@@ -234,3 +259,15 @@ schema_version = 1
 # ABSENTE pour Halo 5 : pas de variante .mvar dans ce format — silence propre.
 # Clé FINE, distincte de film.replay_artifact : les zones viennent de la carte, pas du film.
 "map.forge_callouts"     = "supported"
+# map.derived_images — les images de carte DERIVEES (grande image de presentation de l en-tete de
+# la fiche du match, vignette des tableaux qui listent des cartes), tirees de Discovery UGC et
+# gardees en cache disque. Gouverne les champs map_hero_url / map_thumb_url et les appels sortants.
+# ABSENTE pour Halo 5 : ses cartes ne sont pas publiees dans Discovery UGC — le web retombe sur
+# la miniature, puis sur un fond uni. Cle FINE : ne gouverne que ces deux images.
+"map.derived_images"     = "supported"
+
+# highlights — les temps forts d'un match (épisodes saillants repérés par le détecteur).
+# Halo 5 : clé ABSENTE (aucun détecteur branché sur son format), donc refus propre
+# (ErrCapabilityNotSupported côté appelant), pas une dégradation.
+# Clé FINE : elle gouverne la production des temps forts, rien d'autre.
+"highlights"             = "supported"

@@ -63,37 +63,32 @@ export interface PisteCampsFormProps {
   axisMaxLabel: string
   /** Largeur de la colonne des noms (px) ; maquette : 118. */
   labelWidth?: number
-  /**
-   * Parts seules (vue compacte du tiroir de comparaison de Sessions) : chaque segment
-   * n'écrit que la part ; le compte reste dans l'infobulle. Défaut : « compte · part ».
-   */
-  pctOnly?: boolean
 }
 
 const fitKey = (row: string, side: 'us' | 'them') => `${row}|${side}`
 
-/** Ce que chaque camp écrit : « compte · part » (nous) / « part · compte » (adversaire), la part seule en compact. */
-function campTexts(row: PisteCampsRow, pctFmt: (v: number) => string, pctOnly: boolean): { us: string; them: string } {
+/** Ce que chaque camp écrit : « compte · part » (nous) / « part · compte » (adversaire). */
+function campTexts(row: PisteCampsRow, pctFmt: (v: number) => string): { us: string; them: string } {
   const n = row.us + row.them
   const share = n > 0 ? (row.us / n) * 100 : 0
   const usPct = pctFmt(share)
   const themPct = pctFmt(100 - share)
-  return pctOnly ? { us: usPct, them: themPct } : { us: `${row.us} · ${usPct}`, them: `${themPct} · ${row.them}` }
+  return { us: `${row.us} · ${usPct}`, them: `${themPct} · ${row.them}` }
 }
 
-export function PisteCampsForm({ rows, pctFmt, axisMaxLabel, labelWidth = 118, pctOnly = false }: PisteCampsFormProps) {
+export function PisteCampsForm({ rows, pctFmt, axisMaxLabel, labelWidth = 118 }: PisteCampsFormProps) {
   const ref = useRef<HTMLDivElement | null>(null)
   const hidden = useSegmentLabelFit(ref, rows)
   const columns = pisteColumns(labelWidth)
   // La place des valeurs qui débordent, réservée de chaque côté d'après les textes possibles.
   const inset = {
-    left: sideSlotPx(rows.map((r) => campTexts(r, pctFmt, pctOnly).us)),
-    right: sideSlotPx(rows.map((r) => campTexts(r, pctFmt, pctOnly).them)),
+    left: sideSlotPx(rows.map((r) => campTexts(r, pctFmt).us)),
+    right: sideSlotPx(rows.map((r) => campTexts(r, pctFmt).them)),
   }
   return (
     <div ref={ref} className="flex flex-col gap-3.5">
       {rows.map((row) => (
-        <PisteRow key={row.key} row={row} columns={columns} hidden={hidden} pctFmt={pctFmt} pctOnly={pctOnly} inset={inset} />
+        <PisteRow key={row.key} row={row} columns={columns} hidden={hidden} pctFmt={pctFmt} inset={inset} />
       ))}
       <TrackAxis columns={columns} inset={inset} ticks={TICKS.map((v) => ({ at: v, label: v === 100 ? axisMaxLabel : String(v) }))} />
     </div>
@@ -144,14 +139,12 @@ function PisteRow({
   columns,
   hidden,
   pctFmt,
-  pctOnly,
   inset,
 }: {
   row: PisteCampsRow
   columns: string
   hidden: ReadonlySet<string>
   pctFmt: (v: number) => string
-  pctOnly: boolean
   inset: { left: number; right: number }
 }) {
   const n = row.us + row.them
@@ -193,7 +186,7 @@ function PisteRow({
         <CampTrack
           row={row}
           share={share}
-          labels={{ us: usPct, them: themPct, pctOnly }}
+          labels={{ us: usPct, them: themPct }}
           usHidden={usHidden}
           themHidden={themHidden}
           inset={inset}
@@ -216,23 +209,19 @@ function CampTrack({
 }: {
   row: PisteCampsRow
   share: number
-  /** Les parts de chaque camp, et `pctOnly` : la part seule dans le segment (vue compacte). */
-  labels: { us: string; them: string; pctOnly: boolean }
+  /** Les parts de chaque camp. */
+  labels: { us: string; them: string }
   usHidden: boolean
   themHidden: boolean
   inset: { left: number; right: number }
 }) {
-  const { us: usPct, them: themPct, pctOnly } = labels
-  const usNode = pctOnly ? (
-    <b className="font-extrabold">{usPct}</b>
-  ) : (
+  const { us: usPct, them: themPct } = labels
+  const usNode = (
     <>
       <b className="font-extrabold">{row.us}</b> · {usPct}
     </>
   )
-  const themNode = pctOnly ? (
-    <b className="font-extrabold">{themPct}</b>
-  ) : (
+  const themNode = (
     <>
       {themPct} · <b className="font-extrabold">{row.them}</b>
     </>

@@ -89,21 +89,27 @@
  * `replayTimelineGrid.ts` définit une fois pour les trois lecteurs, le trait compris : il a
  * besoin des mêmes nombres pour savoir où commence la colonne des pistes.
  */
-import { useState, type ChangeEvent, type RefObject } from 'react'
+import { useState, type ChangeEvent, type ReactNode, type RefObject } from 'react'
 
-import { tokenCssVar } from '@/lib/accessibility/semantic-tokens'
+import { formatMessage } from '@/lib/i18n/format'
+import { highlightsManifest } from '@/lib/i18n/generated/highlights'
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
 
 import { CURSOR_RATIO_VAR } from '../hooks/useReplayPlayback'
+import { useSyncCursorOnMount } from '../hooks/useSyncCursorOnMount'
+import { dominanceInk } from '../model/campInk'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
+import { ReplayHighlightMarks } from './ReplayHighlightMarks'
 import { ReplayMarkTrack } from './ReplayMarkTrack'
 import { ReplayMediaLightbox } from './ReplayMediaLightbox'
 import { ReplayPlayhead } from './ReplayPlayhead'
 import { ReplayAbsenceShade, ReplayPresenceShade } from './ReplayPresenceShade'
+import { ReplayTracksFold } from './ReplayTracksFold'
 import { ReplayViewpointSelect } from './ReplayViewpointSelect'
 import { TIMELINE_GRID_COLUMNS } from './replayTimelineGrid'
 import type { AbsenceStep, PresenceShade } from '../model/presenceTrackLogic'
 import type { ViewpointOptionGroup } from '../model/viewpointOptions'
+import type { PlacedHighlight } from '../model/highlightMarks'
 import {
   clipFrameCount,
   trackLeft,
@@ -123,12 +129,16 @@ import {
  */
 const BUBBLE_EDGE = '1.4rem'
 
+const NO_HIGHLIGHTS: readonly PlacedHighlight[] = []
+
 interface ReplayTimelineTracksProps {
   /** Le curseur, piloté par la boucle de dessin — jamais contrôlé par React. */
   sliderRef: RefObject<HTMLInputElement | null>
   minFrame: number
   maxFrame: number
   onScrub: (e: ChangeEvent<HTMLInputElement>) => void
+  /** Reposer le curseur à la position courante au montage de la frise (`useSyncCursorOnMount`) ; absent = rien (frise montée à la main). */
+  syncCursor?: () => void
   /** Les marques du joueur regardé, celles de ses coéquipiers (cf. buildEventTracks). */
   own: readonly TrackMark[]
   teammates: readonly TrackMark[]
@@ -160,9 +170,18 @@ interface ReplayTimelineTracksProps {
   media: readonly PlacedMedia[]
   /** Le titre déclare-t-il `media` ? Faux = la rangée n'existe pas (cf. l'en-tête). */
   showMediaTrack: boolean
+  /**
+   * Les temps forts du match, un repère chacun (cf. `placeHighlightMarks`) ; absent ou vide = pas de rangée. Ils sont sur
+   * la rangée du curseur, pas dans les pistes : ils restent visibles frise repliée.
+   */
+  highlights?: readonly PlacedHighlight[]
+  /** Un clic sur un repère : saute au début du moment et fait suivre son joueur (cf. `useReplayHighlights`). */
+  onSelectHighlight?: (id: string) => void
   /** Frise dépliée (les pistes) ou repliée (la seule barre de lecture). Préférence persistée. */
   tracksExpanded: boolean
   onToggleTracks: () => void
+  /** La bande des titres, posée en tête de la grille ; absente = rien (cf. `ReplayAntagonistBand`). */
+  antagonistBand?: ReactNode
   /** Ouvrir un média met le rejeu EN PAUSE : la lightbox le dit, l'appelant l'applique. */
   playing: boolean
   onRequestPause: () => void
@@ -178,14 +197,16 @@ interface ReplayTimelineTracksProps {
 }
 
 export function ReplayTimelineTracks({
-  sliderRef, minFrame, maxFrame, onScrub,
+  sliderRef, minFrame, maxFrame, onScrub, syncCursor,
   own, teammates, shades, absence, allegiance, onSeekFrame,
   viewpoint, viewpointGroups, onSelectViewpoint,
   dominance, score, allyOf, labelOf, media, showMediaTrack,
-  tracksExpanded, onToggleTracks,
+  tracksExpanded, onToggleTracks, antagonistBand,
+  highlights = NO_HIGHLIGHTS, onSelectHighlight,
   playing, onRequestPause, clockRef, locale,
 }: ReplayTimelineTracksProps) {
   const t = REPLAY_TEXT[locale]
+  useSyncCursorOnMount(syncCursor)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = media.find((m) => m.item.id === openId) ?? null
 
@@ -202,8 +223,9 @@ export function ReplayTimelineTracks({
     // propriété personnalisée n'hérite que vers le bas. Rien dans le typage ne relie l'écriture
     // et cette pose : c'est un test qui le fait (`ReplayTimelineTracks.test.tsx`).
     <div className="relative" data-replay-cursor-host="">
-      {tracksExpanded && (
+      <ReplayTracksFold open={tracksExpanded}>
         <div className="relative mb-[5px] grid items-center gap-y-[5px]" style={TIMELINE_GRID_COLUMNS}>
+          {antagonistBand}
           {/* LE LIBELLÉ DE LA PREMIÈRE RANGÉE EST LA COMMANDE (cf. l'en-tête) : c'est là qu'on
               lit de qui parle la piste, donc là qu'on change de joueur. */}
           <ReplayViewpointSelect
@@ -212,11 +234,8 @@ export function ReplayTimelineTracks({
             label={t.viewpointLabel}
             onSelect={onSelectViewpoint}
           />
-          {/* VINGT-QUATRE PIXELS ET NON QUATORZE, dix-huit depuis le 2026-09-09 (décision D7) :
-              c'est la seule rangée qui porte un badge de médaille EN IMAGE (16 px, cf.
-              `ReplayMarkTrack`) et une porte de présence, et les rogner les rendrait illisibles.
-              Celle des coéquipiers garde ses quatorze — l'écart de hauteur dit laquelle des deux
-              est le sujet. */}
+          {/* VINGT-QUATRE PIXELS : seule rangée à porter un badge de médaille (24 px), une porte de présence
+              et deux moitiés (éliminations, morts) ; celle des coéquipiers garde ses quatorze. */}
           <ReplayMarkTrack marks={own} height="h-[24px]" tall>
             <ReplayPresenceShade
               shades={shades}
@@ -302,6 +321,17 @@ export function ReplayTimelineTracks({
           {/* LE TRAIT DE LECTURE FERME LA PILE : il est le dernier enfant pour passer AU-DESSUS
               des pistes, et il ne vit qu'ici — repliée, la frise n'a rien à traverser. */}
           <ReplayPlayhead />
+        </div>
+      </ReplayTracksFold>
+
+      {/* LES TEMPS FORTS : une rangée à part, juste au-dessus du curseur, hors de la frise repliable. Elle n'existe que
+          s'il y a des repères (la rangée Médias, elle, reste vide : un emplacement, pas un fait du match). */}
+      {highlights.length > 0 && onSelectHighlight && (
+        <div className="grid items-center" style={TIMELINE_GRID_COLUMNS}>
+          <TrackLabel>{formatMessage(highlightsManifest, 'highlights.track.label', locale)}</TrackLabel>
+          <div className="pointer-events-none relative h-4" data-replay-highlights="">
+            <ReplayHighlightMarks highlights={highlights} onSelect={onSelectHighlight} variant="track" />
+          </div>
         </div>
       )}
 
@@ -502,22 +532,6 @@ function LeadTrack({
       ))}
     </div>
   )
-}
-
-/**
- * L'encre d'une bande de dominance. TROIS CAS, ET TROIS ENCRES DISTINCTES :
- *  - ÉGALITÉ (`teamId === null`) : l'encre d'égalité DU DÉPÔT (`outcome-draw`, le bleu des
- *    matchs nuls, des tuiles neutres et des barres de bilan) — demande utilisateur du
- *    2026-08-28. Une quatrième couleur inventée ici ferait diverger le vocabulaire.
- *  - CAMP CONNU : allié ou adverse, les deux encres du rejeu.
- *  - CAMP NON RÉSOLU (`allyOf` rend `null`, joueur hors scoreboard) : la bordure neutre —
- *    jamais l'une des deux couleurs par défaut, qui désignerait un camp au hasard.
- */
-function dominanceInk(teamId: number | null, allyOf: (teamId: number) => boolean | null): string {
-  if (teamId == null) return tokenCssVar('outcome-draw')
-  const ally = allyOf(teamId)
-  if (ally === null) return 'var(--border)'
-  return tokenCssVar(ally ? 'team-ally' : 'team-enemy')
 }
 
 function TrackLabel({ children }: { children: React.ReactNode }) {

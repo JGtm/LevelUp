@@ -49,12 +49,11 @@ type MatchHistoryRawRow struct {
 	AverageLifeSeconds *float64
 	TimePlayedSeconds  *int
 	DurationSeconds    *int // r.duration_seconds (v_match_full) — nil si absent ; socle « Durée totale » (DEC-DURATION)
-	// ElapsedSeconds : durée de JEU observée du match (médiane du temps joué des
-	// participants présents du début à la fin ; repli MAX). DISTINCTE de
-	// DurationSeconds (durée de session, countdown/écrans inclus). Chargée par un
-	// merge best-effort (cf. duckdb/elapsed_seconds.go) ; nil = non estimable →
-	// aucun flag « Prolongation ».
-	ElapsedSeconds   *int
+	// GameplaySeconds : durée de JEU du match (durée du registre moins le coup d'envoi,
+	// sqlfrag.SQLGameplayDurationMs). DISTINCTE de DurationSeconds (durée de session,
+	// countdown/écrans inclus). Chargée par un merge best-effort (cf. duckdb/gameplay_seconds.go) ;
+	// nil = non exploitable → aucun flag « Prolongation ».
+	GameplaySeconds  *int
 	IsExcluded       bool
 	PerformanceScore *float64
 	SkillTier        string  // nom canonique anglais du palier ("Diamond"), clé de filtre ; le libellé d'une langue se déduit du code
@@ -140,6 +139,7 @@ type MatchHistoryRow struct {
 	MapUI                    *string  `json:"map_ui"`
 	ModeUI                   *string  `json:"mode_ui"`
 	PlaylistLabel            *string  `json:"playlist_label"`
+	MapThumbURL              *string  `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
 	TeamMMR                  *float64 `json:"team_mmr"`
 	EnemyMMR                 *float64 `json:"enemy_mmr"`
 	DeltaMMR                 *float64 `json:"delta_mmr"`
@@ -188,7 +188,10 @@ type MatchHistoryRow struct {
 	// porter un lien vers la page de rejeu. Résolu en UN listing de dossier par requête
 	// (port.ReplayAvailability), jamais un accès disque par ligne. Faux/absent quand le
 	// titre n'a pas de rejeu construit : le front n'affiche alors rien (pas de lien mort).
-	HasReplay           bool   `json:"has_replay,omitempty"`
+	HasReplay bool `json:"has_replay,omitempty"`
+	// HasReplay3D : la ligne ouvre le rejeu en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène 3D du
+	// bureau). Absent hors bureau ou « Rejeu 3D » inactif.
+	HasReplay3D         bool   `json:"has_replay_3d,omitempty"`
 	IsExcluded          bool   `json:"is_excluded"`
 	IsWithFriends       bool   `json:"is_with_friends"`
 	ExperienceTypeLabel string `json:"experience_type_label,omitempty"`
@@ -196,6 +199,19 @@ type MatchHistoryRow struct {
 	// 4=débandade, 5=contre-remontada. Le front résout le label via
 	// narrative.dominance.* (manifest match_view) et affiche "-" pour 0.
 	DominanceFlag int `json:"dominance_flag,omitempty"`
+	MatchPlacementFields
+}
+
+// MatchPlacementFields : la place du joueur au tableau des scores final et son titre de fin de match.
+// Lus pour les seules lignes de la page servie. Absents quand le joueur n'est pas au tableau.
+type MatchPlacementFields struct {
+	// LobbyRank : place du joueur au tableau des scores (rang de l'API, 1 = premier).
+	LobbyRank *int `json:"lobby_rank,omitempty"`
+	// LobbySize : nombre de lignes du tableau des scores de la page du match (bots et partants compris,
+	// fantômes écartés). La page Sessions sert la même taille (`SessionDetailMatchRow.LobbySize`).
+	LobbySize *int `json:"lobby_size,omitempty"`
+	// FinalRole : titre de fin de match du joueur, celui du badge de la page du match. Absent : aucun.
+	FinalRole string `json:"final_role,omitempty" enum:"mvp,lvp"`
 }
 
 // MatchHistoryQuerySummary est le résumé de la requête historique.
@@ -243,6 +259,8 @@ type MatchHistoryQueryRequest struct {
 	// §5 plan Squad/Sessions : filtre multi-sessions solo. Liste vide = pas
 	// de filtre. Filtré côté service (post-LoadAll, avant pagination).
 	PickedSoloSessionLabels []string `json:"picked_solo_session_labels,omitempty"`
+	// PickedSquadSessionLabels : sessions d'escouade choisies (temps forts) ; elles gardent tous les matchs de leur label.
+	PickedSquadSessionLabels []string `json:"picked_squad_session_labels,omitempty"`
 	// PerfTiers filtre par palier de performance (1=Excellent … 5=Mauvais).
 	// Liste vide = pas de filtre. Valeurs hors [1-5] ignorées.
 	PerfTiers []int `json:"perf_tiers,omitempty"`
@@ -263,7 +281,7 @@ type MatchHistoryQueryRequest struct {
 	MapNames        []string   `json:"map_names,omitempty"`
 	ModeNames       []string   `json:"mode_names,omitempty"`
 	SquadScope      string     `json:"squad_scope,omitempty"`
-	// ReplayScope : présence d'un rejeu 2D — "" (tous) | "with" | "without".
+	// ReplayScope : présence d'un rejeu — "" (tous) | "with" (rejeu 2D) | "without" | "with_3d" (s'ouvre en 3D).
 	// Même forme à 3 états que SquadScope. Filtré côté Go depuis l'ensemble des
 	// artefacts listé une fois par requête (jamais un accès disque par ligne).
 	ReplayScope   string `json:"replay_scope,omitempty"`

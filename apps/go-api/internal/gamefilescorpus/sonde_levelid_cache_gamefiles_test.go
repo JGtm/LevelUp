@@ -59,6 +59,26 @@ var preuvesLevelIDCache = []struct {
 	{"Skyblocks", "1e940e54-600e-4992-ab27-4400abb61918", himap.CanevasBlank},
 	{"Thunderbowl", "5a842f47-e4d2-4aa6-9a24-aac078a6f0f3", himap.CanevasBlank},
 	{"Timberland Evolved", "1231d3f0-2363-4d28-8047-717a069fb0e4", himap.CanevasWetland},
+	// Boulevard (2026-12-09) : carte Forge sans module natif, variante rapatriée sans jeton par
+	// `mapnav-fetch -fichier map.mvar`.
+	{"Boulevard", "252e2a45-93fa-4661-a5cf-4a35803f9149", himap.CanevasBlank},
+	// Quatorze cartes Forge sans module natif (2026-12-09), variantes rapatriées sans jeton par
+	// `mapnav-fetch -fichier map.mvar`. Vacancy (base) : même canevas que « Vacancy - Ranked », clé
+	// de catalogue déjà présente.
+	{"Megapolis", "0c299a3a-260e-4f74-8111-d2c048d0b033", himap.CanevasSpace},
+	{"Showdown Arena", "1042b738-30d6-453b-a057-cec8bda009b3", himap.CanevasBlank},
+	{"Ivory Tower", "2143a29c-19ec-4671-8992-f15cbfeeab21", himap.CanevasDeadland},
+	{"Ruujaya", "37a9b5f0-6be7-4a46-8010-1fe6f7ea5611", himap.CanevasBlank},
+	{"Security Zone", "3922c263-396e-4686-8097-a6b43c3e11b7", himap.CanevasBlank},
+	{"Vacancy", "4fb5b69f-5104-450b-9ed0-a232f997e8f9", himap.CanevasAcademy},
+	{"Diminished", "50a1a3b5-c54d-4e40-8744-b92051d48897", himap.CanevasBlank},
+	{"Alpha Site", "6c433ed1-d56b-4ea1-9520-423ddf8e0f11", himap.CanevasBlank},
+	{"Ghost Town", "71c3a721-a4db-4866-a831-19991594f384", himap.CanevasWetland},
+	{"Courtyard", "841242db-013f-4b10-871e-c432379e852c", himap.CanevasAcademy},
+	{"Ardent Prayer", "8cf45707-ced1-4722-b736-c139cbf0d1e2", himap.CanevasBlank},
+	{"Yuletide", "b6c7bdfa-0021-4ef7-b99f-332084f1060c", himap.CanevasFrost},
+	{"Powerhouse", "e6d73380-fbe2-467d-a63f-427939411d13", himap.CanevasAcademy},
+	{"Lone Wolf", "fdde5715-cd2b-4f78-ad7d-9a83a4f968c6", himap.CanevasAcademy},
 }
 
 func TestPreuveLevelIDCartesDuCache(t *testing.T) {

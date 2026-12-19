@@ -63,10 +63,6 @@ func (a *DataAdapter) Capabilities() games.CapabilityMap {
 	}
 }
 
-func (a *DataAdapter) LoadMatchSummaries(ctx context.Context, matchIDs []string) ([]canonical.MatchSummary, error) {
-	return []canonical.MatchSummary{}, nil
-}
-
 // LoadPlayerStats projette les FakePlayerStats injectées vers le canonique.
 func (a *DataAdapter) LoadPlayerStats(ctx context.Context, xuid string, scope canonical.StatsScope) (*canonical.PlayerStats, error) {
 	if a.stats == nil {
@@ -173,7 +169,6 @@ func NewAssetURLAdapter() *AssetURLAdapter { return &AssetURLAdapter{} }
 
 func (a *AssetURLAdapter) TitleSlug() string                      { return TitleSlug }
 func (a *AssetURLAdapter) MapImageURL(_ string) string            { return "" }
-func (a *AssetURLAdapter) MedalImageURL(_ uint64) string          { return "" }
 func (a *AssetURLAdapter) CSRRankImageURL(_ string, _ int) string { return "" }
 func (a *AssetURLAdapter) CSRRankImageURLOnyx() string            { return "" }
 func (a *AssetURLAdapter) WeaponImageURL(_ int64) string          { return "" }

@@ -61,7 +61,13 @@ type ReplayDocument struct {
 	KillEffects         map[string]string        `json:"killEffects,omitempty"`
 	NeutralDeaths       []NeutralDeath           `json:"neutralDeaths,omitempty"`
 	Medals              []Medal                  `json:"medals,omitempty"`
+	MedalLabels         map[string]MedalLabel    `json:"medalLabels,omitempty"`
+	ShieldCycles        map[string]ShieldCycle   `json:"shieldCycles,omitempty"`
+	DeadReads           map[string][]int         `json:"deadReads,omitempty"`
 	ScoreActions        []ScoreAction            `json:"scoreActions,omitempty"`
+	Hits                []Hit                    `json:"hits,omitempty"`
+	Damage              []Damage                 `json:"damage,omitempty"`
+	ShotStats           []ShotStat               `json:"shotStats,omitempty"`
 	Roster              []RosterEntry            `json:"roster,omitempty"`
 	MapObjectives       *MapObjectives           `json:"mapObjectives,omitempty"`
 	MapWeaponPads       *MapWeaponPads           `json:"mapWeaponPads,omitempty"`
@@ -83,6 +89,10 @@ type ReplayDocument struct {
 	RespawnCountdowns   []RespawnCountdown       `json:"respawnCountdowns,omitempty"`
 	Rules               *MatchRules              `json:"rules,omitempty"`
 	Identity            *IdentitySection         `json:"identity,omitempty"`
+	Reloads             []Reload                 `json:"reloads,omitempty"`
+	Eliminations        []Elimination            `json:"eliminations,omitempty"`
+	Gestures            []Gesture                `json:"gestures,omitempty"`
+	Chatter             []Chatter                `json:"chatter,omitempty"`
 	// Layers dit, CALQUE PAR CALQUE, SOUS QUELLE REVISION DE COUCHE il a ete produit (schema 62).
 	// La cle est la balise JSON du calque a cette racine ; la valeur est `source-...`,
 	// `profile-...`, `grammar-...`, `killsource-...` ou `publication-<schemaVersion>`.
@@ -90,7 +100,7 @@ type ReplayDocument struct {
 	// Objet ABSENT = artefact anterieur au schema 62 ; entree ABSENTE dans un objet PRESENT = ce
 	// calque n a pas ete produit, et c est une reponse, pas un trou ; entree presente = produit
 	// sous la revision nommee. Les calques resolus a la requete (`mapObjectives`, `mapWeaponPads`,
-	// `weaponTiers`, `vehicleLabels`, `vehicleWeapons`, `vehicleScenery`) n y figurent jamais : la cuisson ne les
+	// `weaponTiers`, `vehicleLabels`, `medalLabels`, `vehicleWeapons`, `vehicleScenery`) n y figurent jamais : la cuisson ne les
 	// ecrit pas.
 	Layers map[string]string `json:"layers,omitempty"`
 }
@@ -122,6 +132,10 @@ type Track struct {
 	EndReason string `json:"endReason,omitempty"`
 	// ReleaseFrame est la frame du lacher de commande, sur l'axe de `startFrame` et `endFrame`.
 	ReleaseFrame *int `json:"releaseFrame,omitempty"`
+	// EndCause dit pourquoi la vie finit, decide par le decodeur : `killed`, `died`, `filmEnd`, `left`, `roundEnd` ou
+	// `unknown`. Une mort n'y est comptee que là où le tableau des scores en compte une. Absent d'un document plus
+	// ancien : le client applique alors son repli.
+	EndCause string `json:"endCause,omitempty"`
 }
 
 // Point est une position echantillonnee au pas de temps T. X/Y = plan horizontal de la
@@ -203,6 +217,9 @@ type Shot struct {
 	P       float32 `json:"p,omitempty"`
 	Weapon  string  `json:"w,omitempty"`
 	Vehicle *uint32 `json:"v,omitempty"`
+	// Pos : d'où viennent X, Y quand ce n'est pas un échantillon du tireur (`held`, `interp`, `nearest`, `last`), ou
+	// `none` : aucune position, X et Y valent 0 et le tir ne se dessine pas ; il reste compté.
+	Pos string `json:"ps,omitempty"`
 }
 
 // Loadout est l'ensemble des armes PORTÉES par un slot à un instant de référence.

@@ -60,6 +60,8 @@ export function desktopCapabilities(): Partial<CapabilityMap> {
     can_reveal_files_in_explorer: true,
     can_trash_media_sources: true,
     can_pick_folder: true,
+    can_use_game_install: true,
+    can_ask_game_install: true,
     deployment: 'desktop',
   }
 }

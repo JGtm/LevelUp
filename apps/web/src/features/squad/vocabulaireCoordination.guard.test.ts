@@ -25,7 +25,8 @@
  * du KDA, médailles, compteurs) et les noms d'armes (« MA5K Avenger » : `avenge` n'est banni
  * que comme mot entier). Seules les formules qui DÉSIGNENT LA NOTION sont bannies.
  */
-import { readFileSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

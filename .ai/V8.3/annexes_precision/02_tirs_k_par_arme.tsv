@@ -1,0 +1,218 @@
+# Fiesta, tous joueurs ; variante ecrits ; 3828 joueurs (ajustement 1928 sur 231 matchs, test 1900) ; test : erreur relative mediane 10.4 %, a +-10 % : 48.5 %, a +-5 % : 27.3 %
+arme	libelle	k	ic2.5	ic97.5	joueurs	tirs_ecrits	canon_lu_dans_le_jeu
+b533957e	Needler	1.09	0.94	1.19	2205	88759	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+f408190f	MK50 Sidekick	1.21	1.03	1.35	2075	42497	canon0: 1 tir/pression, 5.6/s, 1 proj/tir
+48c19d2d	MA40 AR	0.93	0.81	1.10	1326	36459	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+2b1824d5	BR75	1.17	0.97	1.35	1362	35005	canon0: 3 tir/pression, 15.0/s, 1 proj/tir
+84bd29ed	Disrupteur	1.40	1.15	1.64	2135	28650	canon0: 0 tir/pression, 4.3/s, 1 proj/tir
+30484ea6	Carabine à impulsion	1.15	0.97	1.31	982	25896	canon0: 5 tir/pression, 15.0/s, 1 proj/tir
+fd98554c	VK78 Commando	1.01	0.84	1.22	1263	24790	canon0: 0 tir/pression, 6.7/s, 1 proj/tir
+c3542946	Pistolet à plasma	1.22	1.01	1.42	1451	20833	canon0: 1 tir/pression, 6.8/s, 1 proj/tir | canon1: 1 tir/pression, 30.0/s, 1 proj/tir
+9387a8b9	Fusil électrique	1.40	1.09	1.76	1329	20459	canon0: 3 tir/pression, 60.0/s, 1 proj/tir
+c30d87c7	Ravageur	0.99	0.53	1.45	2017	19460	canon0: 3 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+0a1992bc	S7 Sniper	1.13	0.39	1.72	1887	15802	canon0: 1 tir/pression, 1.2/s, 1 proj/tir
+230447b1	Crémateur	2.32	1.76	2.92	1908	14559	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+daf193c7	Fusil traqueur	0.78	0.47	1.30	1532	13587	canon0: 1 tir/pression, 2.2/s, 1 proj/tir | canon1: 1 tir/pression, 60.0/s, 1 proj/tir
+2ac9c2ff	Calcineur	6.63	5.91	7.18	1515	10198	canon0: 0 tir/pression, 1.3/s, 6 proj/tir | canon1: 0 tir/pression, 1.3/s, 6 proj/tir
+71ab0a2c	M41 SPNKr	0.92	0.00	1.75	2371	9205	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+b619d84a	CQS48 Bulldog	1.58	0.62	2.34	1721	7996	canon0: 0 tir/pression, 1.6/s, 1 proj/tir
+767db96d	Hydra	1.45	0.77	2.31	1264	7446	canon0: 0 tir/pression, 1.5/s, 1 proj/tir | canon1: 0 tir/pression, 2.3/s, 1 proj/tir
+80977ba5	Déchiqueteur	3.91	2.96	4.93	1305	7147	canon0: 1 tir/pression, 1.7/s, 1 proj/tir
+0d20c469	Empaleur	1.74	0.00	3.26	1574	3835	canon0: 1 tir/pression, 30.0/s, 1 proj/tir
+f5c335df	MA5K Avenger	1.24	0.68	1.79	49	2414	canon0: 0 tir/pression, 20.0/s, 1 proj/tir
+3e070217	Carabine Vestige	1.42	0.16	2.30	49	867	canon0: 1 tir/pression, 4.8/s, 1 proj/tir
+c7d50912	(sans libelle)	1.95	0.00	2.57	28	622	canon0: 0 tir/pression, 2.1/s, 1 proj/tir
+2fb21c87	Bandit EVO	0.27	0.00	2.15	46	589	canon0: 1 tir/pression, 2.7/s, 1 proj/tir
+11725dc4	(sans libelle)	11.51	8.89	22.14	36	534	canon0: 1 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+0042678e	(sans libelle)	9.57	0.04	14.66	27	440	canon0: 2 tir/pression, 7.0/s, 1 proj/tir
+9d6aaed2	SPNKr à combustible	1.98	0.42	4.43	57	398	canon0: 1 tir/pression, 1.9/s, 1 proj/tir
+BEAM_s	Rayon de Sentinelle, par seconde de rafale	59.58	57.38	61.00	2170		
+RAYON_TENU_SANS_RAFALE_s	Rayon tenu sans rafale lue, par seconde	0.97	0.00	3.63	358		
+MARTEAU_s	Marteau, par seconde en main	1.56	0.22	1.66	3323		
+MARTEAU_deltas	Marteau, par baisse de jauge	0.89	0.46	17.43	2728		
+
+# Fiesta, joueurs sans marteau ; variante ecrits ; 504 joueurs (ajustement 255 sur 133 matchs, test 249) ; test : erreur relative mediane 9.4 %, a +-10 % : 51.4 %, a +-5 % : 28.1 %
+arme	libelle	k	ic2.5	ic97.5	joueurs	tirs_ecrits	canon_lu_dans_le_jeu
+b533957e	Needler	1.23	0.97	1.47	238	9722	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+f408190f	MK50 Sidekick	0.85	0.49	1.16	247	5423	canon0: 1 tir/pression, 5.6/s, 1 proj/tir
+48c19d2d	MA40 AR	0.94	0.51	1.42	171	4859	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+2b1824d5	BR75	1.20	0.54	1.95	166	4649	canon0: 3 tir/pression, 15.0/s, 1 proj/tir
+84bd29ed	Disrupteur	1.30	0.55	1.72	271	3719	canon0: 0 tir/pression, 4.3/s, 1 proj/tir
+30484ea6	Carabine à impulsion	0.57	0.21	0.92	120	3612	canon0: 5 tir/pression, 15.0/s, 1 proj/tir
+fd98554c	VK78 Commando	0.85	0.19	1.30	162	3245	canon0: 0 tir/pression, 6.7/s, 1 proj/tir
+9387a8b9	Fusil électrique	2.24	1.19	3.45	170	2715	canon0: 3 tir/pression, 60.0/s, 1 proj/tir
+c30d87c7	Ravageur	1.40	0.26	2.51	238	2160	canon0: 3 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+daf193c7	Fusil traqueur	0.61	0.00	1.62	216	2157	canon0: 1 tir/pression, 2.2/s, 1 proj/tir | canon1: 1 tir/pression, 60.0/s, 1 proj/tir
+c3542946	Pistolet à plasma	1.24	0.42	1.67	144	1987	canon0: 1 tir/pression, 6.8/s, 1 proj/tir | canon1: 1 tir/pression, 30.0/s, 1 proj/tir
+0a1992bc	S7 Sniper	0.00	0.00	1.44	226	1929	canon0: 1 tir/pression, 1.2/s, 1 proj/tir
+230447b1	Crémateur	0.60	0.00	2.66	235	1707	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+2ac9c2ff	Calcineur	7.89	6.19	9.18	159	1136	canon0: 0 tir/pression, 1.3/s, 6 proj/tir | canon1: 0 tir/pression, 1.3/s, 6 proj/tir
+71ab0a2c	M41 SPNKr	0.00	0.00	1.96	298	1104	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+80977ba5	Déchiqueteur	4.33	2.08	8.35	166	976	canon0: 1 tir/pression, 1.7/s, 1 proj/tir
+b619d84a	CQS48 Bulldog	1.41	0.00	2.33	216	972	canon0: 0 tir/pression, 1.6/s, 1 proj/tir
+767db96d	Hydra	2.96	0.39	5.27	158	922	canon0: 0 tir/pression, 1.5/s, 1 proj/tir | canon1: 0 tir/pression, 2.3/s, 1 proj/tir
+f5c335df	MA5K Avenger	2.62	0.70	3.73	17	660	canon0: 0 tir/pression, 20.0/s, 1 proj/tir
+0d20c469	Empaleur	1.47	0.00	6.22	188	436	canon0: 1 tir/pression, 30.0/s, 1 proj/tir
+c7d50912	(sans libelle)	2.16	0.00	3.14	8	245	canon0: 0 tir/pression, 2.1/s, 1 proj/tir
+2fb21c87	Bandit EVO	0.00	0.00	1.39	20	224	canon0: 1 tir/pression, 2.7/s, 1 proj/tir
+3e070217	Carabine Vestige	2.63	0.03	9.19	13	207	canon0: 1 tir/pression, 4.8/s, 1 proj/tir
+0042678e	(sans libelle)	12.55	0.00	17.03	4	168	canon0: 2 tir/pression, 7.0/s, 1 proj/tir
+BEAM_s	Rayon de Sentinelle, par seconde de rafale	60.16	55.66	64.30	269		
+RAYON_TENU_SANS_RAFALE_s	Rayon tenu sans rafale lue, par seconde	9.66	0.00	16.13	49		
+
+# Fiesta, tous joueurs ; variante prorata ; 3828 joueurs (ajustement 1928 sur 231 matchs, test 1900) ; test : erreur relative mediane 15.3 %, a +-10 % : 33.5 %, a +-5 % : 16.8 %
+arme	libelle	k	ic2.5	ic97.5	joueurs	tirs_ecrits	canon_lu_dans_le_jeu
+b533957e	Needler	0.89	0.77	0.96	2205	88759	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+f408190f	MK50 Sidekick	0.96	0.83	1.07	2075	42497	canon0: 1 tir/pression, 5.6/s, 1 proj/tir
+48c19d2d	MA40 AR	0.76	0.63	0.93	1326	36459	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+2b1824d5	BR75	1.17	0.98	1.35	1362	35005	canon0: 3 tir/pression, 15.0/s, 1 proj/tir
+84bd29ed	Disrupteur	0.87	0.63	1.11	2135	28650	canon0: 0 tir/pression, 4.3/s, 1 proj/tir
+30484ea6	Carabine à impulsion	1.09	0.88	1.24	982	25896	canon0: 5 tir/pression, 15.0/s, 1 proj/tir
+fd98554c	VK78 Commando	1.00	0.76	1.21	1263	24790	canon0: 0 tir/pression, 6.7/s, 1 proj/tir
+c3542946	Pistolet à plasma	0.92	0.72	1.12	1451	20833	canon0: 1 tir/pression, 6.8/s, 1 proj/tir | canon1: 1 tir/pression, 30.0/s, 1 proj/tir
+9387a8b9	Fusil électrique	1.18	0.92	1.49	1329	20459	canon0: 3 tir/pression, 60.0/s, 1 proj/tir
+c30d87c7	Ravageur	0.75	0.45	1.10	2017	19460	canon0: 3 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+0a1992bc	S7 Sniper	0.69	0.35	0.96	1887	15802	canon0: 1 tir/pression, 1.2/s, 1 proj/tir
+230447b1	Crémateur	1.10	0.74	1.57	1908	14559	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+daf193c7	Fusil traqueur	0.67	0.34	1.14	1532	13587	canon0: 1 tir/pression, 2.2/s, 1 proj/tir | canon1: 1 tir/pression, 60.0/s, 1 proj/tir
+2ac9c2ff	Calcineur	2.84	2.24	3.52	1515	10198	canon0: 0 tir/pression, 1.3/s, 6 proj/tir | canon1: 0 tir/pression, 1.3/s, 6 proj/tir
+71ab0a2c	M41 SPNKr	0.00	0.00	0.26	2371	9205	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+b619d84a	CQS48 Bulldog	0.78	0.25	1.24	1721	7996	canon0: 0 tir/pression, 1.6/s, 1 proj/tir
+767db96d	Hydra	0.63	0.23	1.15	1264	7446	canon0: 0 tir/pression, 1.5/s, 1 proj/tir | canon1: 0 tir/pression, 2.3/s, 1 proj/tir
+80977ba5	Déchiqueteur	1.80	1.31	2.47	1305	7147	canon0: 1 tir/pression, 1.7/s, 1 proj/tir
+0d20c469	Empaleur	0.75	0.00	1.98	1574	3835	canon0: 1 tir/pression, 30.0/s, 1 proj/tir
+f5c335df	MA5K Avenger	0.70	0.21	1.31	49	2414	canon0: 0 tir/pression, 20.0/s, 1 proj/tir
+3e070217	Carabine Vestige	1.45	0.69	2.01	49	867	canon0: 1 tir/pression, 4.8/s, 1 proj/tir
+c7d50912	(sans libelle)	1.34	1.11	2.08	28	622	canon0: 0 tir/pression, 2.1/s, 1 proj/tir
+2fb21c87	Bandit EVO	1.03	0.00	1.96	46	589	canon0: 1 tir/pression, 2.7/s, 1 proj/tir
+11725dc4	(sans libelle)	1.81	0.76	2.62	36	534	canon0: 1 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+0042678e	(sans libelle)	3.76	0.00	6.26	27	440	canon0: 2 tir/pression, 7.0/s, 1 proj/tir
+9d6aaed2	SPNKr à combustible	2.91	0.77	5.31	57	398	canon0: 1 tir/pression, 1.9/s, 1 proj/tir
+BEAM_s	Rayon de Sentinelle, par seconde de rafale	24.66	19.51	29.39	2170		
+RAYON_TENU_SANS_RAFALE_s	Rayon tenu sans rafale lue, par seconde	2.07	0.31	4.65	358		
+MARTEAU_s	Marteau, par seconde en main	1.83	0.37	1.94	3323		
+MARTEAU_deltas	Marteau, par baisse de jauge	1.02	0.54	18.93	2728		
+
+# Fiesta, joueurs sans Rayon de Sentinelle ; variante prorata ; 1288 joueurs (ajustement 654 sur 216 matchs, test 634) ; test : erreur relative mediane 10.4 %, a +-10 % : 48.4 %, a +-5 % : 26.3 %
+arme	libelle	k	ic2.5	ic97.5	joueurs	tirs_ecrits	canon_lu_dans_le_jeu
+b533957e	Needler	1.01	0.82	1.20	731	29230	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+f408190f	MK50 Sidekick	1.35	1.14	1.54	666	13748	canon0: 1 tir/pression, 5.6/s, 1 proj/tir
+2b1824d5	BR75	1.16	0.96	1.33	464	12774	canon0: 3 tir/pression, 15.0/s, 1 proj/tir
+48c19d2d	MA40 AR	0.68	0.44	0.93	436	11970	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+30484ea6	Carabine à impulsion	1.28	1.06	1.46	352	9532	canon0: 5 tir/pression, 15.0/s, 1 proj/tir
+84bd29ed	Disrupteur	1.17	0.80	1.60	673	9475	canon0: 0 tir/pression, 4.3/s, 1 proj/tir
+fd98554c	VK78 Commando	0.71	0.44	1.02	439	8752	canon0: 0 tir/pression, 6.7/s, 1 proj/tir
+9387a8b9	Fusil électrique	1.26	0.98	1.52	425	6950	canon0: 3 tir/pression, 60.0/s, 1 proj/tir
+c30d87c7	Ravageur	1.33	0.92	1.67	662	6592	canon0: 3 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+c3542946	Pistolet à plasma	1.20	0.99	1.39	463	6484	canon0: 1 tir/pression, 6.8/s, 1 proj/tir | canon1: 1 tir/pression, 30.0/s, 1 proj/tir
+0a1992bc	S7 Sniper	1.00	0.45	1.53	618	5259	canon0: 1 tir/pression, 1.2/s, 1 proj/tir
+230447b1	Crémateur	2.52	1.91	2.93	612	4859	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+daf193c7	Fusil traqueur	0.92	0.14	1.46	483	4429	canon0: 1 tir/pression, 2.2/s, 1 proj/tir | canon1: 1 tir/pression, 60.0/s, 1 proj/tir
+2ac9c2ff	Calcineur	5.12	3.82	6.78	516	3774	canon0: 0 tir/pression, 1.3/s, 6 proj/tir | canon1: 0 tir/pression, 1.3/s, 6 proj/tir
+71ab0a2c	M41 SPNKr	0.00	0.00	0.59	767	3033	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+b619d84a	CQS48 Bulldog	1.46	0.73	2.74	597	2783	canon0: 0 tir/pression, 1.6/s, 1 proj/tir
+767db96d	Hydra	0.97	0.32	1.71	438	2658	canon0: 0 tir/pression, 1.5/s, 1 proj/tir | canon1: 0 tir/pression, 2.3/s, 1 proj/tir
+80977ba5	Déchiqueteur	3.22	2.42	4.20	438	2487	canon0: 1 tir/pression, 1.7/s, 1 proj/tir
+f5c335df	MA5K Avenger	0.65	0.06	1.09	22	1470	canon0: 0 tir/pression, 20.0/s, 1 proj/tir
+0d20c469	Empaleur	0.90	0.00	3.18	523	1321	canon0: 1 tir/pression, 30.0/s, 1 proj/tir
+3e070217	Carabine Vestige	2.66	0.00	3.55	25	385	canon0: 1 tir/pression, 4.8/s, 1 proj/tir
+2fb21c87	Bandit EVO	1.46	0.00	3.88	22	307	canon0: 1 tir/pression, 2.7/s, 1 proj/tir
+c7d50912	(sans libelle)	1.03	0.00	2.10	13	260	canon0: 0 tir/pression, 2.1/s, 1 proj/tir
+11725dc4	(sans libelle)	1.22	0.00	6.99	14	222	canon0: 1 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+9d6aaed2	SPNKr à combustible	2.72	0.00	9.12	27	179	canon0: 1 tir/pression, 1.9/s, 1 proj/tir
+0042678e	(sans libelle)	1.09	0.00	1.56	10	161	canon0: 2 tir/pression, 7.0/s, 1 proj/tir
+MARTEAU_s	Marteau, par seconde en main	0.33	0.16	0.51	1102		
+MARTEAU_deltas	Marteau, par baisse de jauge	16.88	14.45	18.90	889		
+
+# Fiesta, joueurs sans Rayon de Sentinelle ; variante ecrits ; 1288 joueurs (ajustement 654 sur 216 matchs, test 634) ; test : erreur relative mediane 10.7 %, a +-10 % : 47.0 %, a +-5 % : 26.5 %
+arme	libelle	k	ic2.5	ic97.5	joueurs	tirs_ecrits	canon_lu_dans_le_jeu
+b533957e	Needler	1.12	1.01	1.21	731	29230	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+f408190f	MK50 Sidekick	1.37	1.11	1.61	666	13748	canon0: 1 tir/pression, 5.6/s, 1 proj/tir
+2b1824d5	BR75	1.17	0.98	1.37	464	12774	canon0: 3 tir/pression, 15.0/s, 1 proj/tir
+48c19d2d	MA40 AR	0.86	0.70	1.07	436	11970	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+30484ea6	Carabine à impulsion	1.20	1.00	1.41	352	9532	canon0: 5 tir/pression, 15.0/s, 1 proj/tir
+84bd29ed	Disrupteur	1.34	1.00	1.68	673	9475	canon0: 0 tir/pression, 4.3/s, 1 proj/tir
+fd98554c	VK78 Commando	0.79	0.59	1.03	439	8752	canon0: 0 tir/pression, 6.7/s, 1 proj/tir
+9387a8b9	Fusil électrique	1.10	0.85	1.39	425	6950	canon0: 3 tir/pression, 60.0/s, 1 proj/tir
+c30d87c7	Ravageur	1.03	0.62	1.41	662	6592	canon0: 3 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+c3542946	Pistolet à plasma	1.27	0.97	1.74	463	6484	canon0: 1 tir/pression, 6.8/s, 1 proj/tir | canon1: 1 tir/pression, 30.0/s, 1 proj/tir
+0a1992bc	S7 Sniper	0.86	0.33	1.47	618	5259	canon0: 1 tir/pression, 1.2/s, 1 proj/tir
+230447b1	Crémateur	2.04	1.57	2.49	612	4859	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+daf193c7	Fusil traqueur	1.27	0.86	1.69	483	4429	canon0: 1 tir/pression, 2.2/s, 1 proj/tir | canon1: 1 tir/pression, 60.0/s, 1 proj/tir
+2ac9c2ff	Calcineur	6.25	5.60	7.07	516	3774	canon0: 0 tir/pression, 1.3/s, 6 proj/tir | canon1: 0 tir/pression, 1.3/s, 6 proj/tir
+71ab0a2c	M41 SPNKr	0.00	0.00	0.32	767	3033	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+b619d84a	CQS48 Bulldog	2.13	0.75	3.69	597	2783	canon0: 0 tir/pression, 1.6/s, 1 proj/tir
+767db96d	Hydra	1.95	0.82	2.99	438	2658	canon0: 0 tir/pression, 1.5/s, 1 proj/tir | canon1: 0 tir/pression, 2.3/s, 1 proj/tir
+80977ba5	Déchiqueteur	3.46	2.71	4.07	438	2487	canon0: 1 tir/pression, 1.7/s, 1 proj/tir
+f5c335df	MA5K Avenger	1.55	0.97	1.82	22	1470	canon0: 0 tir/pression, 20.0/s, 1 proj/tir
+0d20c469	Empaleur	0.77	0.00	2.57	523	1321	canon0: 1 tir/pression, 30.0/s, 1 proj/tir
+3e070217	Carabine Vestige	2.96	0.00	5.04	25	385	canon0: 1 tir/pression, 4.8/s, 1 proj/tir
+2fb21c87	Bandit EVO	0.00	0.00	4.73	22	307	canon0: 1 tir/pression, 2.7/s, 1 proj/tir
+c7d50912	(sans libelle)	2.29	0.00	2.84	13	260	canon0: 0 tir/pression, 2.1/s, 1 proj/tir
+11725dc4	(sans libelle)	10.31	0.00	27.08	14	222	canon0: 1 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+9d6aaed2	SPNKr à combustible	4.63	0.00	8.26	27	179	canon0: 1 tir/pression, 1.9/s, 1 proj/tir
+0042678e	(sans libelle)	1.01	0.00	1.53	10	161	canon0: 2 tir/pression, 7.0/s, 1 proj/tir
+MARTEAU_s	Marteau, par seconde en main	0.36	0.17	0.54	1102		
+MARTEAU_deltas	Marteau, par baisse de jauge	16.11	14.06	18.27	889		
+
+# Classique (temoin) ; variante ecrits ; 6133 joueurs (ajustement 2895 sur 349 matchs, test 3238) ; test : erreur relative mediane 2.6 %, a +-10 % : 84.0 %, a +-5 % : 70.4 %
+arme	libelle	k	ic2.5	ic97.5	joueurs	tirs_ecrits	canon_lu_dans_le_jeu
+48c19d2d	MA40 AR	1.06	1.04	1.07	5244	847269	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+2b1824d5	BR75	1.00	0.99	1.02	3217	544859	canon0: 3 tir/pression, 15.0/s, 1 proj/tir
+f408190f	MK50 Sidekick	1.01	0.99	1.03	3534	314490	canon0: 1 tir/pression, 5.6/s, 1 proj/tir
+b533957e	Needler	1.07	0.99	1.17	714	33869	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+3e070217	Carabine Vestige	1.03	0.91	1.14	748	20773	canon0: 1 tir/pression, 4.8/s, 1 proj/tir
+fd98554c	VK78 Commando	0.91	0.76	1.07	659	20244	canon0: 0 tir/pression, 6.7/s, 1 proj/tir
+2fb21c87	Bandit EVO	1.99	1.18	2.54	563	15275	canon0: 1 tir/pression, 2.7/s, 1 proj/tir
+0a1992bc	S7 Sniper	1.10	0.62	1.73	1869	12746	canon0: 1 tir/pression, 1.2/s, 1 proj/tir
+f5c335df	MA5K Avenger	1.65	1.47	1.84	264	12674	canon0: 0 tir/pression, 20.0/s, 1 proj/tir
+6acdc44d	Bandit EVO	0.93	0.63	1.08	509	11782	canon0: 1 tir/pression, 2.7/s, 1 proj/tir
+30484ea6	Carabine à impulsion	1.08	0.91	1.33	296	7905	canon0: 5 tir/pression, 15.0/s, 1 proj/tir
+84bd29ed	Disrupteur	1.89	1.30	2.43	304	5719	canon0: 0 tir/pression, 4.3/s, 1 proj/tir
+80977ba5	Déchiqueteur	0.96	0.59	1.44	630	5561	canon0: 1 tir/pression, 1.7/s, 1 proj/tir
+9387a8b9	Fusil électrique	1.86	0.98	2.61	266	4650	canon0: 3 tir/pression, 60.0/s, 1 proj/tir
+c30d87c7	Ravageur	3.31	1.42	4.93	247	3954	canon0: 3 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+71ab0a2c	M41 SPNKr	2.43	0.85	3.72	1018	3798	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+9d6aaed2	SPNKr à combustible	1.20	0.71	1.75	367	3549	canon0: 1 tir/pression, 1.9/s, 1 proj/tir
+b619d84a	CQS48 Bulldog	1.91	0.00	2.80	515	2739	canon0: 0 tir/pression, 1.6/s, 1 proj/tir
+d7915565	Mutilateur	1.33	0.40	2.72	598	2505	canon0: 1 tir/pression, 30.0/s, 1 proj/tir | canon1: 2 tir/pression, 30.0/s, 1 proj/tir
+767db96d	Hydra	2.67	1.05	4.34	227	2170	canon0: 0 tir/pression, 1.5/s, 1 proj/tir | canon1: 0 tir/pression, 2.3/s, 1 proj/tir
+c3542946	Pistolet à plasma	2.10	0.70	3.92	270	2021	canon0: 1 tir/pression, 6.8/s, 1 proj/tir | canon1: 1 tir/pression, 30.0/s, 1 proj/tir
+230447b1	Crémateur	0.86	0.00	2.30	226	1993	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+2ac9c2ff	Calcineur	8.13	5.48	10.13	289	1934	canon0: 0 tir/pression, 1.3/s, 6 proj/tir | canon1: 0 tir/pression, 1.3/s, 6 proj/tir
+daf193c7	Fusil traqueur	1.52	0.26	2.68	136	1471	canon0: 1 tir/pression, 2.2/s, 1 proj/tir | canon1: 1 tir/pression, 60.0/s, 1 proj/tir
+BEAM_s	Rayon de Sentinelle, par seconde de rafale	59.43	57.90	61.41	267		
+RAYON_TENU_SANS_RAFALE_s	Rayon tenu sans rafale lue, par seconde	0.00	0.00	0.64	53		
+MARTEAU_s	Marteau, par seconde en main	0.74	0.00	1.93	243		
+MARTEAU_deltas	Marteau, par baisse de jauge	11.68	1.09	17.84	158		
+
+# Classique (temoin) ; variante prorata ; 6133 joueurs (ajustement 2895 sur 349 matchs, test 3238) ; test : erreur relative mediane 1.7 %, a +-10 % : 86.3 %, a +-5 % : 75.0 %
+arme	libelle	k	ic2.5	ic97.5	joueurs	tirs_ecrits	canon_lu_dans_le_jeu
+48c19d2d	MA40 AR	1.00	0.98	1.01	5244	847269	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+2b1824d5	BR75	1.00	0.98	1.02	3217	544859	canon0: 3 tir/pression, 15.0/s, 1 proj/tir
+f408190f	MK50 Sidekick	1.00	0.98	1.02	3534	314490	canon0: 1 tir/pression, 5.6/s, 1 proj/tir
+b533957e	Needler	1.00	0.86	1.10	714	33869	canon0: 0 tir/pression, 12.0/s, 1 proj/tir
+3e070217	Carabine Vestige	1.02	0.87	1.14	748	20773	canon0: 1 tir/pression, 4.8/s, 1 proj/tir
+fd98554c	VK78 Commando	0.88	0.69	1.05	659	20244	canon0: 0 tir/pression, 6.7/s, 1 proj/tir
+2fb21c87	Bandit EVO	1.24	1.05	1.76	563	15275	canon0: 1 tir/pression, 2.7/s, 1 proj/tir
+0a1992bc	S7 Sniper	0.97	0.26	1.81	1869	12746	canon0: 1 tir/pression, 1.2/s, 1 proj/tir
+f5c335df	MA5K Avenger	1.03	0.92	1.15	264	12674	canon0: 0 tir/pression, 20.0/s, 1 proj/tir
+6acdc44d	Bandit EVO	0.89	0.59	1.06	509	11782	canon0: 1 tir/pression, 2.7/s, 1 proj/tir
+30484ea6	Carabine à impulsion	0.93	0.63	1.19	296	7905	canon0: 5 tir/pression, 15.0/s, 1 proj/tir
+84bd29ed	Disrupteur	1.61	0.69	2.24	304	5719	canon0: 0 tir/pression, 4.3/s, 1 proj/tir
+80977ba5	Déchiqueteur	1.04	0.51	1.63	630	5561	canon0: 1 tir/pression, 1.7/s, 1 proj/tir
+9387a8b9	Fusil électrique	1.86	1.29	2.32	266	4650	canon0: 3 tir/pression, 60.0/s, 1 proj/tir
+c30d87c7	Ravageur	1.88	1.15	2.53	247	3954	canon0: 3 tir/pression, 7.5/s, 1 proj/tir | canon1: 1 tir/pression, 7.5/s, 1 proj/tir
+71ab0a2c	M41 SPNKr	0.96	0.00	2.93	1018	3798	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+9d6aaed2	SPNKr à combustible	0.81	0.08	1.54	367	3549	canon0: 1 tir/pression, 1.9/s, 1 proj/tir
+b619d84a	CQS48 Bulldog	2.10	0.97	2.72	515	2739	canon0: 0 tir/pression, 1.6/s, 1 proj/tir
+d7915565	Mutilateur	1.63	0.56	2.75	598	2505	canon0: 1 tir/pression, 30.0/s, 1 proj/tir | canon1: 2 tir/pression, 30.0/s, 1 proj/tir
+767db96d	Hydra	2.26	1.10	3.84	227	2170	canon0: 0 tir/pression, 1.5/s, 1 proj/tir | canon1: 0 tir/pression, 2.3/s, 1 proj/tir
+c3542946	Pistolet à plasma	1.71	0.79	3.84	270	2021	canon0: 1 tir/pression, 6.8/s, 1 proj/tir | canon1: 1 tir/pression, 30.0/s, 1 proj/tir
+230447b1	Crémateur	0.66	0.00	2.02	226	1993	canon0: 1 tir/pression, 1.1/s, 1 proj/tir
+2ac9c2ff	Calcineur	5.61	3.56	8.40	289	1934	canon0: 0 tir/pression, 1.3/s, 6 proj/tir | canon1: 0 tir/pression, 1.3/s, 6 proj/tir
+daf193c7	Fusil traqueur	2.51	0.99	3.35	136	1471	canon0: 1 tir/pression, 2.2/s, 1 proj/tir | canon1: 1 tir/pression, 60.0/s, 1 proj/tir
+BEAM_s	Rayon de Sentinelle, par seconde de rafale	28.49	24.17	32.92	267		
+RAYON_TENU_SANS_RAFALE_s	Rayon tenu sans rafale lue, par seconde	0.22	0.00	1.19	53		
+MARTEAU_s	Marteau, par seconde en main	0.55	0.00	1.33	243		
+MARTEAU_deltas	Marteau, par baisse de jauge	13.34	0.47	18.40	158		

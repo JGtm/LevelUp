@@ -9,6 +9,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createTestQueryClient, renderWithProviders } from '@/test/render-utils'
 import { queryKeys } from '@/lib/query/keys'
+import { api } from '@/lib/api/client'
 import type { SettingsResponse } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { desktopCapabilities, testCapabilities } from '@/test/capabilities'
@@ -121,15 +122,19 @@ describe('SettingsPage', () => {
   })
 
   it('appelle la mutation immédiatement lors du changement de langue', async () => {
-    renderWithProviders(<SettingsPage />)
-    const select = await screen.findByLabelText
-      ? screen.queryByDisplayValue('Français') ?? await waitFor(() => screen.getByDisplayValue('Français'))
-      : await waitFor(() => screen.getByDisplayValue('Français'))
-    fireEvent.change(select, { target: { value: 'en' } })
-    // La mutation est déclenchée sans clic sur Enregistrer
-    await waitFor(() => {
-      expect(select).toBeInTheDocument()
-    })
+    // Instance sans comptes : le choix de langue part tout de suite en PATCH /settings, sans
+    // clic sur Enregistrer. On espionne l'appel réseau pour vérifier la mutation elle-même.
+    const patch = vi.spyOn(api, 'patch').mockResolvedValue({ lang: 'en' } as SettingsResponse)
+    try {
+      renderWithProviders(<SettingsPage />)
+      const select = await waitFor(() => screen.getByDisplayValue('Français'))
+      fireEvent.change(select, { target: { value: 'en' } })
+      await waitFor(() => {
+        expect(patch).toHaveBeenCalledWith('/settings', { lang: 'en' })
+      })
+    } finally {
+      patch.mockRestore()
+    }
   })
 
   it("l'onglet « Application » n'existe que là où une intégration au poste est offerte", async () => {
@@ -192,5 +197,18 @@ describe('SettingsPage', () => {
     renderWithProviders(<SettingsPage />)
     await screen.findByRole('tab', { name: 'Compte' })
     expect(screen.queryByText("Exporter vers l'application de bureau")).not.toBeInTheDocument()
+  })
+
+  it('les onglets sont une liste nommée, collée en haut au défilement, avant le contenu', async () => {
+    vi.mocked(useRouterState).mockReturnValue({
+      location: { pathname: '/settings', search: '?tab=account' },
+    } as ReturnType<typeof useRouterState>)
+    renderWithProviders(<SettingsPage />)
+    const liste = await screen.findByRole('tablist', { name: 'Onglets paramètres' })
+    const rangee = liste.parentElement as HTMLElement
+    expect(rangee).toHaveClass('sticky')
+    expect(rangee.style.top).toBe('0px')
+    expect(screen.getByRole('tab', { name: 'Compte' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByRole('tab').length).toBeGreaterThanOrEqual(6)
   })
 })

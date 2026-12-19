@@ -36,7 +36,7 @@ import (
 	titlePkg "levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/observability/logging"
 	"levelup/go-api/internal/platform/duckdb"
-	"levelup/go-api/internal/progression/coach_advisor"
+	"levelup/go-api/internal/progression/coachadvisor"
 )
 
 // tuningLog route les logs de la CLI vers logs/prestige.log (tag explicite : le
@@ -53,6 +53,7 @@ type options struct {
 	minSample     int
 	source        string
 	grammarPath   string
+	trackingDays  string
 }
 
 func main() {
@@ -85,7 +86,14 @@ func run(ctx context.Context) error {
 	}
 	players = filterPlayers(players, opt.player)
 
-	counts, accept, scanned := collectAll(ctx, cfg, titleSlug, players)
+	since := time.Now().UTC()
+	trackingPeriod := opt.trackingDays
+	if days, ok := domain.CoachTrackingDays(trackingPeriod); ok {
+		since = domain.CoachTrackingSince(since, days)
+	} else if trackingPeriod != "" {
+		return fmt.Errorf("--tracking-period inconnue %q (30d, 90d ou 12m)", trackingPeriod)
+	}
+	counts, accept, tracking, scanned := collectAll(ctx, cfg, titleSlug, players, trackingPeriod != "", since)
 
 	thr := prestigetuning.Thresholds{
 		MinCompletionRate: opt.minCompletion,
@@ -100,6 +108,13 @@ func run(ctx context.Context) error {
 	rep.TitleSlug = titleSlug
 	rep.PlayersScanned = scanned
 	rep.PlayerScope = playerScope(opt.player)
+	if trackingPeriod != "" {
+		merged := domain.MergeCoachTracking(tracking...)
+		rep.CoachTracking = &domain.CoachTracking{
+			TitleSlug: titleSlug, Period: trackingPeriod, Since: since.Format(time.RFC3339),
+			PlayersScanned: scanned, Funnel: merged.Funnel, ByMeasure: merged.Rows(), ReachFilter: merged.ReachFilter,
+		}
+	}
 
 	return emit(rep, opt.format)
 }
@@ -114,6 +129,7 @@ func parseFlags() options {
 	flag.IntVar(&opt.minSample, "min-sample", def.MinSample, "échantillon minimal de défis acceptés pour statuer")
 	flag.StringVar(&opt.source, "source", def.Source, "origine des défis analysée pour les recommandations")
 	flag.StringVar(&opt.grammarPath, "grammar", "", "chemin de synthesis_grammar.toml (défaut : config/coach_advisor/)")
+	flag.StringVar(&opt.trackingDays, "tracking-period", "", "ajoute le suivi des propositions du coach sur 30d | 90d | 12m (même comptage que la route d'administration) ; vide = sans suivi")
 	flag.Parse()
 	return opt
 }
@@ -124,7 +140,7 @@ func loadGrammar(repoRoot, override string) (prestigetuning.GrammarView, error) 
 	if path == "" {
 		path = filepath.Join(repoRoot, "config", "coach_advisor", "synthesis_grammar.toml")
 	}
-	g, err := coach_advisor.LoadSynthesisGrammar(path)
+	g, err := coachadvisor.LoadSynthesisGrammar(path)
 	if err != nil {
 		return prestigetuning.GrammarView{}, fmt.Errorf("chargement grammaire: %w", err)
 	}
@@ -152,12 +168,13 @@ func filterPlayers(players []domain.PlayerSummary, want string) []domain.PlayerS
 // collectAll agrège la télémétrie de chaque player DB en lecture seule.
 // Best-effort : une DB illisible (verrouillée, absente, legacy sans tables) est
 // loguée puis ignorée — l'analyse continue sur les DB disponibles.
-func collectAll(ctx context.Context, cfg *config.AppConfig, titleSlug string, players []domain.PlayerSummary) (
-	[]prestigetuning.MetricWindowCount, []prestigetuning.SourceAcceptance, int) {
+func collectAll(ctx context.Context, cfg *config.AppConfig, titleSlug string, players []domain.PlayerSummary, withTracking bool, since time.Time) (
+	[]prestigetuning.MetricWindowCount, []prestigetuning.SourceAcceptance, []domain.CoachTrackingCounts, int) {
 
 	pr := cfg.PathResolver()
 	var counts []prestigetuning.MetricWindowCount
 	var accept []prestigetuning.SourceAcceptance
+	var tracking []domain.CoachTrackingCounts
 	scanned := 0
 
 	for _, p := range players {
@@ -173,6 +190,15 @@ func collectAll(ctx context.Context, cfg *config.AppConfig, titleSlug string, pl
 			continue
 		}
 		c, a, err := duckdb.CollectPrestigeTelemetry(ctx, db)
+		if err == nil && withTracking {
+			tr, terr := duckdb.CollectCoachTracking(ctx, db, titleSlug, since)
+			if terr != nil {
+				tuningLog.WarnContext(ctx, "suivi du coach échoué, joueur ignoré pour le suivi",
+					"player", p.Gamertag, "err", terr)
+			} else {
+				tracking = append(tracking, tr)
+			}
+		}
 		release()
 		if err != nil {
 			tuningLog.WarnContext(ctx, "agrégation télémétrie échouée, joueur ignoré",
@@ -183,7 +209,7 @@ func collectAll(ctx context.Context, cfg *config.AppConfig, titleSlug string, pl
 		accept = append(accept, a...)
 		scanned++
 	}
-	return counts, accept, scanned
+	return counts, accept, tracking, scanned
 }
 
 func emit(rep prestigetuning.Report, format string) error {

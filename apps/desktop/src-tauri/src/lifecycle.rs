@@ -28,6 +28,7 @@ use std::time::Duration;
 
 use crate::events::{SidecarEvent, Toast};
 use crate::screen::{FailureKind, Screen};
+use crate::server_state::ServerState;
 use crate::shell_settings::ShellSettings;
 
 /// Delai accorde au serveur pour annoncer `ready` (plan, section 6).
@@ -103,6 +104,8 @@ pub enum Action {
     Notify(Toast),
     /// Appliquer les reglages annonces par le serveur : icone de la zone de notification, croix (L21.c).
     ApplyShellSettings(ShellSettings),
+    /// Garder l'etat que le serveur publie (ligne d'etat, travail en cours, alerte, page occupee).
+    ApplyServerState(ServerState),
     /// Ecrire la commande `sync` sur la stdin du serveur : un cycle de synchronisation immediat (L21.c).
     SendSync,
     /// Ecrire la commande `resources <json>` sur la stdin du serveur : preparer un paquet de ressources (L24).
@@ -257,6 +260,8 @@ impl Lifecycle {
             SidecarEvent::ShellSettings(settings) if self.phase == Phase::Ready => {
                 vec![Action::ApplyShellSettings(settings)]
             }
+            // L'etat aussi : il decrit une application ouverte.
+            SidecarEvent::ServerState(state) if self.phase == Phase::Ready => vec![Action::ApplyServerState(state)],
             SidecarEvent::Stopped { clean } => {
                 self.stopped_clean = Some(clean);
                 if self.phase == Phase::Closing {

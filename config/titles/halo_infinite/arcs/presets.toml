@@ -15,11 +15,11 @@ title_slug     = "halo_infinite"
 [[arcs]]
 id              = "halo_infinite.slayer"
 title           = { en = "The Slayer", fr = "L'assassin" }
-description     = { en = "Become the offensive force your team needs.", fr = "Deviens la force offensive dont ton équipe a besoin." }
+description     = { en = "Become the offensive force the team needs.", fr = "Devenir la force offensive dont l'équipe a besoin." }
 
   [[arcs.steps]]
   position    = 1
-  template_id = "halo_infinite.daily.kda_session"
+  template_id = "halo_infinite.weekly.kda_3sessions"
   target_tier = "normal"
 
   [[arcs.steps]]
@@ -37,7 +37,7 @@ description     = { en = "Become the offensive force your team needs.", fr = "De
 [[arcs]]
 id              = "halo_infinite.support"
 title           = { en = "The Support", fr = "Le Support" }
-description     = { en = "Lift your team without seeking the spotlight.", fr = "Soutiens ton équipe sans chercher la lumière." }
+description     = { en = "Lift the team without seeking the spotlight.", fr = "Soutenir l'équipe sans chercher la lumière." }
 
   [[arcs.steps]]
   position    = 1
@@ -46,7 +46,7 @@ description     = { en = "Lift your team without seeking the spotlight.", fr = "
 
   [[arcs.steps]]
   position    = 2
-  template_id = "halo_infinite.daily.power_weapon_session"
+  template_id = "halo_infinite.weekly.power_weapons_3sessions"
   target_tier = "heroic"
 
   [[arcs.steps]]
@@ -73,7 +73,7 @@ description     = { en = "Reliability beats brilliance over the long run.", fr =
 
   [[arcs.steps]]
   position    = 3
-  template_id = "halo_infinite.weekly.csr_floor"
+  template_id = "halo_infinite.weekly.kills_vs_expected"
   target_tier = "heroic"
 
 # ═════════════════════ L'Explorateur ═════════════════════════════════════════
@@ -81,7 +81,7 @@ description     = { en = "Reliability beats brilliance over the long run.", fr =
 [[arcs]]
 id              = "halo_infinite.explorer"
 title           = { en = "The Explorer", fr = "L'Explorateur" }
-description     = { en = "Master every map and every mode.", fr = "Maîtrise toutes les maps et tous les modes." }
+description     = { en = "Master every map and every mode.", fr = "Maîtriser toutes les cartes et tous les modes." }
 
   [[arcs.steps]]
   position    = 1
@@ -109,11 +109,11 @@ description     = { en = "Master every map and every mode.", fr = "Maîtrise tou
 [[arcs]]
 id              = "halo_infinite.marksman"
 title           = { en = "The Marksman", fr = "Le Tireur d'Élite" }
-description     = { en = "Tighten your aim, session by session, then make it last.", fr = "Affine ta visée session après session, puis tiens-la dans le temps." }
+description     = { en = "Tighten aim, session by session, then make it last.", fr = "Affiner la visée session après session, puis la tenir dans le temps." }
 
   [[arcs.steps]]
   position    = 1
-  template_id = "halo_infinite.daily.accuracy_session"
+  template_id = "halo_infinite.weekly.accuracy_3sessions"
   target_tier = "normal"
 
   [[arcs.steps]]
@@ -131,7 +131,7 @@ description     = { en = "Tighten your aim, session by session, then make it las
 [[arcs]]
 id              = "halo_infinite.survivor"
 title           = { en = "The Survivor", fr = "Le Survivant" }
-description     = { en = "Stay alive when others fall. KDR first, then defy expectations.", fr = "Reste en vie quand les autres tombent. Le KDR d'abord, puis défier les attentes." }
+description     = { en = "Stay alive when others fall. Kill/death ratio first, then defy expectations.", fr = "Rester en vie quand les autres tombent : le ratio frags/morts d'abord, puis dépasser les attentes." }
 
   [[arcs.steps]]
   position    = 1

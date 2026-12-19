@@ -13,22 +13,22 @@ import type { XY } from '../../../lib/replay/replayLogic'
 import type { ShapeStyle } from './placementShapes'
 
 /**
- * Rayon de l'écran occultant, en mètres monde. VALEUR DÉCLARÉE, PAS MESURÉE, PAS OFFICIELLE —
+ * Rayon de l'écran occultant, en unités du jeu (coordonnées monde). VALEUR DÉCLARÉE, PAS MESURÉE, PAS OFFICIELLE —
  * même statut que celui du champ de réparation, et il faut le dire aussi franchement.
  *
  * LES TROIS SOURCES SONT VIDES, ET C'EST LA RAISON D'ÊTRE DU BORD FLOU. Le film ne porte
- * aucune portée pour cet objet ; la source officielle qui chiffre le détecteur (4,25 m) ne
- * chiffre pas cet écran ; et rien n'a été mesuré dans le corpus. 6 m — 12 m de diamètre — est
+ * aucune portée pour cet objet ; la source officielle qui chiffre le détecteur (4,25 wu) ne
+ * chiffre pas cet écran ; et rien n'a été mesuré dans le corpus. 6 unités — 12 de diamètre — est
  * un choix d'ÉCRAN, calibré sur ce que la bulle du jeu couvre en pratique (un couloir, un
  * passage étroit), et volontairement DEUX FOIS le champ de réparation pour que les trois
- * disques du calque (capteur 4,25 m, champ 3 m, écran 6 m) ne se confondent jamais.
+ * disques du calque (capteur 4,25, champ 3, écran 6 unités) ne se confondent jamais.
  *
  * LE BORD FLOU PORTE CETTE RÉSERVE À L'ÉCRAN, comme le pointillé la porte pour le champ. Deux
  * conventions différentes pour la même réserve, et c'est voulu : le champ a une BORNE dont on
  * doute (un anneau, en pointillé), l'écran n'a pas de borne du tout (un dégradé, sans anneau).
  * Une limite nette dirait « au-delà de ce trait on se voit », ce que personne n'a établi.
  */
-export const SHROUD_RADIUS_M = 6
+export const SHROUD_RADIUS_WU = 6
 
 /**
  * LA DURÉE DE REPLI DE L'ÉCRAN OCCULTANT, en ms : 7,5 s, LUE DANS LE FILM. À l'impact, le film fait naître un
@@ -67,7 +67,7 @@ const SHROUD_BOLT_KEYS: readonly (readonly [number, number])[] = [
 
 /**
  * Décalage de chaque éclair dans le cycle, en secondes — partagé avec la fiche
- * (`ReplayPlayerCard.SHROUD_BOLTS`), pour que les éclairs de la carte et ceux de la fiche
+ * (`ReplayCardFx.SHROUD_BOLTS`), pour que les éclairs de la carte et ceux de la fiche
  * s'allument au même instant.
  */
 export const SHROUD_BOLT_OFFSETS_S = [0, 1.3, 2.05] as const

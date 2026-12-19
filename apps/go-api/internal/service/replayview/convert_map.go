@@ -31,6 +31,9 @@ func toObjectiveZoneDTO(v replay.ObjectiveZoneDTO) replaydoc.ObjectiveZoneDTO {
 		Radius: v.Radius,
 		FwdX:   v.FwdX,
 		FwdY:   v.FwdY,
+		UpZ:    v.UpZ,
+		DownZ:  v.DownZ,
+		TypeID: v.TypeID,
 	}
 }
 
@@ -97,9 +100,15 @@ func toMapBackground(v mapfondsidecar.MapBackground) replaydoc.MapBackground {
 		Calibration:   toMapBackgroundCalibration(v.Calibration),
 		Stats:         toMapBackgroundStats(v.Stats),
 		Degradations:  v.Degradations,
-		Plan:          v.Plan,
 		PlanImage:     v.PlanImage,
+		ReliefImage:   v.ReliefImage,
+		ReliefData:    v.ReliefData,
+		Spawns:        sliceOf(v.Spawns, toMapBackgroundSpawn),
 	}
+}
+
+func toMapBackgroundSpawn(v mapfondsidecar.MapBackgroundSpawn) replaydoc.MapBackgroundSpawn {
+	return replaydoc.MapBackgroundSpawn{X: v.X, Y: v.Y, Z: v.Z, H: v.H}
 }
 
 func toMapBackgroundCalibration(v replay.MapBackgroundCalibration) replaydoc.MapBackgroundCalibration {

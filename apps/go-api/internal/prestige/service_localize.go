@@ -53,16 +53,18 @@ func (s *service) localizeChallenge(ctx context.Context, c Challenge) Challenge 
 }
 
 // localizeArcs remplace en place titre et description des arcs adoptés depuis un preset
-// (IsPreset et PresetID) par ceux de la langue de la requête. Un arc libre n'est pas touché.
+// (IsPreset et PresetID), puis ceux des arcs proposés par le coach (localizeCoachArc), par ceux de
+// la langue de la requête. Un arc libre n'est pas touché.
 func (s *service) localizeArcs(ctx context.Context, arcs []Arc) []Arc {
 	loc := i18n.FromContext(ctx)
-	if s.deps.PresetArcs == nil {
-		return arcs
-	}
 	cache := map[string]*PresetArc{}
 	for i := range arcs {
 		id := arcs[i].PresetID
 		if !arcs[i].IsPreset || id == "" {
+			s.localizeCoachArc(ctx, &arcs[i], loc)
+			continue
+		}
+		if s.deps.PresetArcs == nil {
 			continue
 		}
 		preset, seen := cache[id]
@@ -76,6 +78,32 @@ func (s *service) localizeArcs(ctx context.Context, arcs []Arc) []Arc {
 		}
 	}
 	return arcs
+}
+
+// localizeCoachArc sert le titre et la description d'un arc sans preset dans la langue de la requête
+// quand l'arc a été créé à l'acceptation d'une proposition du coach : la proposition porte les textes
+// dans toutes les langues, l'arc n'en a gardé qu'une (la langue par défaut). Même règle que pour un
+// preset : un texte rangé qui n'est pas la copie exacte d'un texte de la proposition (édité, libre)
+// reste tel quel. Sans source, sans proposition ou sur une lecture en échec (journalisée), le texte
+// rangé est servi.
+func (s *service) localizeCoachArc(ctx context.Context, a *Arc, loc i18n.Locale) {
+	if s.deps.ArcTexts == nil || a.IsPreset || a.ID == "" {
+		return
+	}
+	titles, descs, found, err := s.deps.ArcTexts.ArcTexts(ctx, a.ID)
+	if err != nil {
+		logUnresolvedOrigin(ctx, "coach_proposal", a.ID, err)
+		return
+	}
+	if !found {
+		return
+	}
+	if isStoredCopy(a.Title, titles.Pick(i18n.Default), titles) {
+		a.Title = titles.Pick(loc)
+	}
+	if isStoredCopy(a.Description, descs.PickOptional(i18n.Default), descs) {
+		a.Description = descs.PickOptional(loc)
+	}
 }
 
 // localizeArc est localizeArcs pour un seul arc.

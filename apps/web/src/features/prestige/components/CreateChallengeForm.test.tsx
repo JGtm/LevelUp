@@ -3,7 +3,7 @@
  *
  * Vérifient :
  *   1. Mode hybride : un modèle dont la métrique est en cooldown affiche un
- *      badge « Dispo dans … » et n'est pas sélectionnable (aria-disabled).
+ *      badge « Disponible dans … » et n'est pas sélectionnable (aria-disabled).
  *   2. Le refus 429 (code cooldown_active) affiche un message lisible.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -16,7 +16,7 @@ vi.mock('@/stores/appShellStore', () => ({
 }))
 
 vi.mock('@/lib/i18n/fieldMappings', () => ({
-  useAssetLabel: () => 'free',
+  useAssetLabel: (_kind: string, id: string) => id,
 }))
 
 const mutate = vi.fn()
@@ -68,7 +68,7 @@ describe('CreateChallengeForm — cooldown UI', () => {
     }
     render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
 
-    expect(screen.getByText(/Dispo dans/i)).toBeInTheDocument()
+    expect(screen.getByText(/Disponible dans/i)).toBeInTheDocument()
     const item = screen.getByText('Défi KDA').closest('li')
     expect(item).toHaveAttribute('aria-disabled', 'true')
 
@@ -81,7 +81,7 @@ describe('CreateChallengeForm — cooldown UI', () => {
     mockSuggested.data = { templates: [makeTemplate({ id: 'ok' })] }
     render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
 
-    expect(screen.queryByText(/Dispo dans/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Disponible dans/i)).not.toBeInTheDocument()
     const item = screen.getByText('Défi KDA').closest('li')
     fireEvent.click(item as HTMLElement)
     expect(screen.getByText(/Cible ajustée/i)).toBeInTheDocument()
@@ -92,7 +92,7 @@ describe('CreateChallengeForm — cooldown UI', () => {
     mockCreate.error = { code: 'cooldown_active', message: 'prestige: cooldown actif sur cette métrique' }
     render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
 
-    expect(screen.getByText(/Métrique en repos \(cooldown\)/i)).toBeInTheDocument()
+    expect(screen.getByText(/Métrique en période de repos/i)).toBeInTheDocument()
   })
 
   // L9-5 : le serveur ne renvoie qu'un code et un message fixe en anglais ; l'écran écrit le texte.
@@ -125,5 +125,81 @@ describe('CreateChallengeForm — cooldown UI', () => {
     } finally {
       mockShellState.locale = 'fr'
     }
+  })
+})
+
+describe('CreateChallengeForm — rattachement à un arc', () => {
+  beforeEach(() => {
+    cleanup()
+    mutate.mockClear()
+    mockShellState.locale = 'fr'
+    mockCreate.error = null
+    mockSuggested.data = { templates: [makeTemplate({ id: 'ok' })] }
+  })
+
+  it('envoie arc_id et position avec le modèle choisi', () => {
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" arcId="arc-1" position={2} />)
+    fireEvent.click(screen.getByText('Défi KDA').closest('li') as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: /Créer/ }))
+    expect(mutate.mock.calls[0][0]).toMatchObject({ arc_id: 'arc-1', position: 2, template_id: 'ok' })
+  })
+
+  it('sans arc : ni arc_id ni position', () => {
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    fireEvent.click(screen.getByText('Défi KDA').closest('li') as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: /Créer/ }))
+    const body = mutate.mock.calls[0][0]
+    expect(body.arc_id).toBeUndefined()
+    expect(body.position).toBeUndefined()
+  })
+})
+
+describe('CreateChallengeForm — seuils et vocabulaire', () => {
+  beforeEach(() => {
+    cleanup()
+    mockShellState.locale = 'fr'
+    mockCreate.error = null
+    mockSuggested.data = { templates: [] }
+  })
+
+  it('seuils d\'un modèle : décimales dans la langue (virgule en français, point en anglais)', () => {
+    mockSuggested.data = {
+      templates: [makeTemplate({ normal_target: 1.05, heroic_target: 1.3, legendary_target: 1.55, mythic_target: 2 })],
+    }
+    const { unmount } = render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(screen.getByText('N: 1,05 · H: 1,3 · L: 1,55 · M: 2')).toBeInTheDocument()
+    unmount()
+    mockShellState.locale = 'en'
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(screen.getByText('N: 1.05 · H: 1.3 · L: 1.55 · M: 2')).toBeInTheDocument()
+  })
+
+  it('le formulaire parle d\'objectif, plus de défi', () => {
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(screen.getByText('Nouvel objectif')).toBeInTheDocument()
+    expect(screen.queryByText(/défi/i)).not.toBeInTheDocument()
+  })
+
+  it('sélecteur de mode : libellés traduits, aucune clé brute (mappings du serveur non chargés)', () => {
+    const { unmount } = render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    const modes = () => screen.getAllByRole('button', { name: /Hybri|Libre|Free|Autom|Automatic/ }).map((b) => b.textContent)
+    expect(modes()).toEqual(['Hybride', 'Libre', 'Automatique'])
+    expect(screen.queryByText('free')).not.toBeInTheDocument()
+    unmount()
+    mockShellState.locale = 'en'
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(modes()).toEqual(['Hybrid', 'Free', 'Automatic'])
+  })
+
+  it('modèle en période de repos : nom et mention séparés, mention complète', () => {
+    const future = new Date(Date.now() + 2 * 24 * 3_600_000 - 60_000).toISOString()
+    mockSuggested.data = { templates: [makeTemplate({ id: 'cd', label: 'Cuisson parfaite', cooldown_ends_at: future })] }
+    const { unmount } = render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    const heading = screen.getByRole('heading', { level: 3 })
+    expect(heading.textContent).toBe('Cuisson parfaite Disponible dans 2 j')
+    unmount()
+    mockShellState.locale = 'en'
+    render(<CreateChallengeForm userId="u1" titleSlug="halo_infinite" />)
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Cuisson parfaite Available in 2 d')
   })
 })

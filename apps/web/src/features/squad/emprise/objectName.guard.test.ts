@@ -9,7 +9,8 @@
  * Empreinte : un fichier de production qui appelle À LA FOIS `equipmentFamilyLabel(` et
  * `vehicleFamilyName(` réécrit ce nommage. Le module canonique et les tests sont exclus.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'

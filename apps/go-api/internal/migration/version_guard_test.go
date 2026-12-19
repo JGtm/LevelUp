@@ -152,3 +152,21 @@ func TestInspectSchema_BaseN1_Detectee(t *testing.T) {
 		t.Errorf("base N+1 non détectée : %+v", st)
 	}
 }
+
+// TestSchemaFingerprint_SuitLesEtapes : l'empreinte est stable pour un même jeu d'étapes,
+// change quand une étape s'ajoute à la target, et distingue deux targets.
+func TestSchemaFingerprint_SuitLesEtapes(t *testing.T) {
+	target := TargetDB("guard_test_fingerprint")
+	registerGuardSteps(t, target, "guard_fp_a")
+	avant := SchemaFingerprint(DefaultSlug, target)
+	if avant == "" || avant != SchemaFingerprint(DefaultSlug, target) {
+		t.Fatalf("empreinte instable ou vide : %q", avant)
+	}
+	if avant == SchemaFingerprint(DefaultSlug, TargetDB("guard_test_fingerprint_autre")) {
+		t.Fatal("deux targets aux étapes différentes ont la même empreinte")
+	}
+	registerGuardSteps(t, target, fmt.Sprintf("guard_fp_b_%d", time.Now().UnixNano())) // neuve à chaque rejeu (-count)
+	if apres := SchemaFingerprint(DefaultSlug, target); apres == avant {
+		t.Fatalf("empreinte inchangée (%q) après l'ajout d'une étape", apres)
+	}
+}

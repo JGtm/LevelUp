@@ -35,21 +35,27 @@
 import { collectKillEvents, type KillEvent } from '@/features/match-view/_momentum'
 import { meXUIDOf, resolveXuidMeta } from '@/features/match-view/xuidMeta'
 import type { MatchScoreboardRow } from '@/lib/api/types'
+import { FALLBACK_LOCALE, type Locale } from '@/lib/i18n/locale'
+import { matchKickoffMs } from '@/lib/replay/matchClock'
 
+import { botKillsForFeed } from './botKillFeed'
+import { docWeaponNamesByKey, localizeKillWeapons } from './docWeaponNames'
+import { clampFragsToWindowEnd } from './feedWindowClamp'
 import {
   buildFeedEntries,
-  collectMedalEvents,
   type MedalEvent,
   type ReplayFeedEntry,
 } from './killFeedLogic'
 import { buildFilmAllegiance, NO_ALLEGIANCE, type FilmAllegiance } from '../../../lib/replay/filmAllegiance'
 import { buildPlayerMarks, type PlayerMarkKind } from '../../../lib/replay/playerMarks'
 import { mergeFeedWithPresence, presenceEntries } from './presenceFeed'
+import { readMatchMedals } from './matchMedals'
 import { buildReplayMedia } from './replayMediaLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayMatchContext } from '../../../lib/replay/replayMatchContext'
 import type { ReplayMediaItem } from './replayTimelineTracksLogic'
 import { replayWindow, type ReplayWindowBounds } from './replayWindow'
+import { frameToMs } from '../../../lib/replay/replayLogic'
 import { buildPlayers, type ReplayPlayer } from '../../../lib/replay/rosterLogic'
 import { finalScoreFromHeader, type FinalScoreReading } from './victoryLogic'
 import { replayClock, type ReplayClock } from './replayClock'
@@ -61,6 +67,8 @@ import { replayClock, type ReplayClock } from './replayClock'
  */
 export interface ReplayModelSettings {
   friendGamertags?: readonly string[] | null
+  /** Langue des libellés de médaille lus dans le document ; la langue par défaut quand elle manque. */
+  locale?: Locale
 }
 
 /** La page de rejeu, jointe. Tous les champs sont dérivés — rien n'est mutable ici. */
@@ -91,9 +99,8 @@ export interface ReplayModel {
   marks: ReadonlyMap<string, PlayerMarkKind>
   /**
    * Le roster du film joint au scoreboard. Consommé ici par les lignes d'entrée/sortie ;
-   * `ReplayTeams` en rebâtit encore un pour son propre usage — même fonction pure, mêmes
-   * entrées, donc même résultat (mesuré, V-WEB-1 constat 2) : sa migration suit le lot des
-   * canoniques.
+   * la colonne et la rangée des équipes le reçoivent tout fait (`ReplayRosterColumn`,
+   * `ReplayTeamsRow`) : la jointure se construit une fois par page.
    */
   players: ReplayPlayer[]
   /** L'horloge de la page, ou `null` : un seul verdict pour toutes les surfaces (P0-5). */
@@ -153,7 +160,7 @@ export function buildReplayModel(
   const marks = buildPlayerMarks(scoreboard, settings?.friendGamertags ?? [], subject)
 
   // LES DEUX HORLOGES NE COÏNCIDENT PAS : cf. `killFeedLogic` et `header.t0_ms`.
-  const t0Ms = header?.t0_ms ?? 0
+  const t0Ms = matchKickoffMs(header?.t0_ms)
   const clock = replayClock(doc, header)
   // LE CADRAGE SUR LE MATCH RÉEL : le film déborde le match du countdown et d'une queue de
   // 5-6 s, et les deux bornes demandent l'artefact ET l'en-tête.
@@ -161,10 +168,16 @@ export function buildReplayModel(
   const players = buildPlayers(doc, scoreboard)
   const allegiance = buildFilmAllegiance(players, subject)
 
-  // LE KILL FEED VIENT DE LA BASE, PAS DU FILM : le rejeu ne porte pas les kills ; la vue
-  // match, elle, les sert déjà résolus (auteur, équipe, ARME du kill avec son icône).
-  const kills: KillEvent[] = collectKillEvents(context?.highlight_events, identity)
-  const medals: MedalEvent[] = collectMedalEvents(context?.highlight_events)
+  // LE KILL FEED VIENT DE LA BASE : la vue match sert les kills résolus (auteur, équipe, ARME du kill avec son
+  // icône). La base ne porte aucune élimination dont un bot est l'auteur ; le film les date (`botKillFeed`), sans
+  // arme, et le fil les écrit comme celles d'un humain. LE NOM DE L'ARME est celui de la langue du lecteur, lu dans
+  // le document (`docWeaponNames`), pas le nom propre du serveur.
+  const kills: KillEvent[] = localizeKillWeapons(
+    collectKillEvents(context?.highlight_events, identity),
+    docWeaponNamesByKey(doc, settings?.locale ?? FALLBACK_LOCALE),
+  )
+  // LES MÉDAILLES VIENNENT DU DOCUMENT, pas de la base : une seule lecture (`readMatchMedals`), sans repli.
+  const medals: MedalEvent[] = readMatchMedals(doc, settings?.locale, t0Ms)
 
   return {
     scoreboard,
@@ -176,8 +189,12 @@ export function buildReplayModel(
     clock,
     window,
     // LES LIGNES D'ENTRÉE/SORTIE se fusionnent au fil, sur le même axe que le reste.
+    // UNE ÉLIMINATION DATÉE APRÈS LA FIN DE LA LECTURE entre au fil à son dernier instant (`feedWindowClamp`).
     feed: mergeFeedWithPresence(
-      buildFeedEntries(kills, medals, t0Ms, doc),
+      clampFragsToWindowEnd(
+        buildFeedEntries(kills, medals, t0Ms, doc, botKillsForFeed(doc, players)),
+        window ? frameToMs(window.endFrame, doc) : null,
+      ),
       presenceEntries(players, window, doc, header),
     ),
     // Les médias portent des instants ABSOLUS : la soustraction se fait une fois, sur la

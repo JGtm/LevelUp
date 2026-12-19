@@ -57,6 +57,10 @@ type MatchBatch struct {
 
 	// Données pour metadata.duckdb (rare, nil si pas d'update mappings).
 	Metadata *MetadataBatch `json:"metadata,omitempty"`
+
+	// Kickoff : le coup d'envoi résolu du match, que SharedPersister compte quand il insère réellement la
+	// ligne du registre (OnMatchInserted). Nil : rien à compter.
+	Kickoff *domain.KickoffObservation `json:"kickoff,omitempty"`
 }
 
 // SharedBatch contient les écritures pour shared_matches_v2.duckdb
@@ -187,6 +191,26 @@ type SharedBatch struct {
 	// Table cible `match_lead_share` : append-only, lecture par la vue `match_lead_share_latest`
 	// UNIQUEMENT (ADR 0026).
 	LeadShare *LeadShareBatch `json:"lead_share,omitempty"`
+
+	// RoleTimeline : LES RÔLES MVP ET LVP DANS LE TEMPS (rôle de chaque tranche de 30 s, temps passé
+	// par chaque joueur dans chaque rôle), calculés de l artefact rangé et du tableau final. Même
+	// régime que LeadShare : produits par l étape post-sync (`sync/replayartifacts/roles.go`).
+	//
+	// Table cible `match_role_timeline` : append-only, lecture par la vue
+	// `match_role_timeline_latest` UNIQUEMENT (ADR 0026).
+	RoleTimeline *RoleTimelineBatch `json:"role_timeline,omitempty"`
+
+	// WeaponAccuracy : LA PRECISION PAR ARME lue du film (tirs, touches et part approximative par
+	// joueur et arme), tiree de `shotStats[].weapons[]` de l artefact range. Meme regime que
+	// RoleTimeline : produite par l etape post-sync (`sync/replayartifacts/weaponaccuracy.go`), jamais
+	// au sync primaire.
+	//
+	// Table cible `match_weapon_accuracy` : append-only, lecture par la vue
+	// `match_weapon_accuracy_latest` UNIQUEMENT (ADR 0026).
+	//
+	// ⚠ NE PAS confondre avec `WeaponAccuracy` de Halo 5 ci-dessus (table native `weapon_accuracy`,
+	// comptes entiers), ni avec `WeaponShots` (tirs bruts du decodage, sans touche).
+	FilmWeaponAccuracy *WeaponAccuracyBatch `json:"film_weapon_accuracy,omitempty"`
 }
 
 // PlayerBatch contient les écritures pour stats.duckdb (du joueur Player).

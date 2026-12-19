@@ -24,18 +24,20 @@ import { peindreLaScene } from './coequipiersPaint'
 import { getTacticalText } from './i18n'
 import { BILAN, FRAG, MORT_COMPLETE, SEQUENCE } from './mort.fixtures'
 import { peindreLePlan } from './planPaint'
-import { TacticalPlanCard, type ReglagesDuPlan } from './TacticalPlanCard'
+import { TacticalPlanCard } from './TacticalPlanCard'
+import { REGLAGES } from './test/reglages'
 import { TacticalZoneCard } from './TacticalZoneCard'
 import { peindreLaCouche } from './tueursPaint'
 import type { LectureDeSequence } from './useLectureDeSequence'
 import type { VueDeMort } from './vueDeMort'
+import { CADRE_STANDARD, MENU_CARTES_VIDE } from './test/cadre'
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
 vi.mock('./tueursPaint', () => ({ peindreLaCouche: vi.fn() }))
 vi.mock('./coequipiersPaint', () => ({ peindreLaScene: vi.fn() }))
 vi.mock('./queries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./queries')>()
-  return { ...actual, useTacticalMapBackgroundFrame: () => null, useTacticalMapBackgroundPlan: () => null, useTacticalMapBackgroundImage: () => ({ url: null, variante: 'rendu' }), useTacticalMapPlanImage: () => ({ planImage: undefined, pending: false }) }
+  return { ...actual, useTacticalMapBackgroundFrame: () => null, useTacticalMapBackgroundImage: () => ({ url: null, variante: 'rendu', pending: false }), useTacticalMapPlanImage: () => ({ planImage: undefined, pending: false }) }
 })
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
@@ -78,11 +80,6 @@ const LECTURE: TacticalRaster = {
   cellules: [CELLULE], grappes: [],
   matchs_filtres: 50, matchs_retenus: 45, matchs_victoire: 20, matchs_defaite: 25, matchs_en_attente: 0, points_ignores: 0,
 }
-const REGLAGES: ReglagesDuPlan = {
-  question: 'morts', onQuestionChange: () => {}, qui: 'moi', onQuiChange: () => {},
-  escouadeDisponible: false, escouadeEnAttente: false, spawn: '', onSpawnChange: () => {}, vies: 'depart', onViesChange: () => {}, grappes: [],
-  zonesVisibles: true, onZonesVisiblesChange: () => {},
-}
 
 const DETAIL: TacticalCelluleReponse = {
   contributions: [MORT_COMPLETE, FRAG],
@@ -114,6 +111,8 @@ function rendreZone(props: { question?: 'morts' | 'isole' | 'kills' | 'solde' | 
 function rendrePlan(v: VueDeMort | null, contributions = [MORT_COMPLETE, FRAG]) {
   return renderWithProviders(
     <TacticalPlanCard
+      cadre={CADRE_STANDARD}
+      menuCartes={MENU_CARTES_VIDE}
       t={t}
       locale="fr"
       playerSlug="JGtm"
@@ -202,8 +201,8 @@ describe('vue C — la zone, dans le bloc du bas', () => {
     expect(within(bilan).getByTestId('tactical-bilan-barre').children).toHaveLength(4)
     expect(within(bilan).getByTestId('tactical-rose').querySelectorAll('line')).toHaveLength(6)
     expect(bilan).toHaveTextContent('5 sur 14 par la droite')
-    expect(bilan).toHaveTextContent('médiane 16 m')
-    expect(bilan).toHaveTextContent(/Coéquipier le plus proche.*médiane 21 m/)
+    expect(bilan).toHaveTextContent('médiane 49 m')
+    expect(bilan).toHaveTextContent(/Coéquipier le plus proche.*médiane 64 m/)
     expect(bilan.textContent).not.toMatch(/abattu/i)
     // Aucun « non mesuré » à l'écran, et le bilan est dans le bloc du bas, APRÈS la liste.
     expect(container.textContent).not.toMatch(/non mesur/i)
@@ -268,11 +267,11 @@ describe('vues A et B — la mort choisie', () => {
     rendreZone({ vue: vue() })
     const fiche = screen.getByTestId('tactical-mort-fiche')
     expect(fiche).toHaveTextContent('Hollow Vex · BR75')
-    expect(fiche).toHaveTextContent('15 m')
+    expect(fiche).toHaveTextContent('46 m')
     const lignes = fiche.textContent ?? ''
     expect(lignes).toContain('Kestrel 77')
-    expect(lignes).toContain('12 m')
-    expect(lignes).toContain('27 m')
+    expect(lignes).toContain('37 m')
+    expect(lignes).toContain('82 m')
     expect(fiche.querySelector('[data-forme="plein"]')).not.toBeNull()
     expect(fiche.querySelector('[data-forme="creux"]')).not.toBeNull()
     expect(fiche).toHaveTextContent('Brisk Otter · en attente de réapparition')
@@ -343,9 +342,9 @@ describe('vue D — la séquence', () => {
     expect(fiche).toHaveTextContent('À 7:20')
     expect(fiche).toHaveTextContent('1 sur 1 dans le rayon de 18 m')
     expect(fiche).toHaveTextContent('Hollow Vex')
-    expect(fiche).toHaveTextContent('15 m')
+    expect(fiche).toHaveTextContent('46 m')
     expect(fiche).toHaveTextContent('Kestrel 77')
-    expect(fiche).toHaveTextContent('12 m')
+    expect(fiche).toHaveTextContent('37 m')
     expect(screen.queryByTestId('tactical-mort-fiche')).toBeNull()
   })
 

@@ -28,6 +28,7 @@ import { MatchScoreCurveChart } from './MatchScoreCurveChart'
 import { MatchScoreDeltaChart } from './MatchScoreDeltaChart'
 import { MatchScoreEventsChart } from './MatchScoreEventsChart'
 import { MatchTugOfWarChart } from './MatchTugOfWarChart'
+import { useMatchEndMs } from './useMatchEndMs'
 import type { MatchViewText } from './i18n'
 import { SCORE_TIMELINE_EVENTS } from '@/lib/halo/scoreTimelineKind'
 
@@ -80,28 +81,30 @@ export function MatchViewTabChronology({
   leadChanges,
   t,
 }: Props) {
+  // Fin du match lue sur le film : le bord commun des cinq graphiques empilés (`matchTimeAxis`).
+  const endMs = useMatchEndMs(playerSlug, matchId, replayAvailable, t0Ms)
   return (
     /* §1 — Déroulé du match (lecture chronologique) */
     <DetailSection title={t.sectionFlow}>
-      {/* Faits marquants | Frags cumulés */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[180px_1fr]">
-        <MatchImpactBadgesBar
-          badges={impactBadges}
-          scoreboard={scoreboard}
-          t={t}
-          playerSlug={playerSlug}
-          matchId={matchId}
-          replayAvailable={replayAvailable}
-        />
-        <MatchKDCumulChart
-          events={highlightEvents}
-          badges={impactBadges}
-          scoreboard={scoreboard}
-          meXUID={meXUID}
-          objectiveEvents={objectiveEvents}
-          t={t}
-        />
-      </div>
+      {/* Faits marquants en rangée, puis « Frags cumulés » sur TOUTE la largeur : son tracé commence au même pixel que
+          les graphiques pleine largeur du dessous (`matchTimeGrid`), une colonne à côté de lui le décalait. */}
+      <MatchImpactBadgesBar
+        badges={impactBadges}
+        scoreboard={scoreboard}
+        t={t}
+        playerSlug={playerSlug}
+        matchId={matchId}
+        replayAvailable={replayAvailable}
+      />
+      <MatchKDCumulChart
+        events={highlightEvents}
+        badges={impactBadges}
+        scoreboard={scoreboard}
+        meXUID={meXUID}
+        objectiveEvents={objectiveEvents}
+        endMs={endMs}
+        t={t}
+      />
 
       {/* Le SCORE DANS LE TEMPS (film) ouvre le déroulé : c'est le fil du match.
           Sans artefact il ne rend rien, et la mise en page ne bouge pas.
@@ -165,7 +168,7 @@ export function MatchViewTabChronology({
       />
 
       {/* Dominance | Cadence des frags */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2">
         <MatchTugOfWarChart
           bins={tugOfWar}
           events={highlightEvents}
@@ -190,6 +193,7 @@ export function MatchViewTabChronology({
           playerSlug={playerSlug}
           matchId={matchId}
           granularity="intra"
+          timeAxisEndMs={endMs}
           emptyBehavior="placeholder"
         />
       </FeatureGate>

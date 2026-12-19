@@ -33,29 +33,18 @@ interface Props {
   /** « Moi 3, reste du camp 2 » : qui chez nous a pris l'objet. */
   whoText: (who: GridWho[]) => string
   t: EmpriseText
-  /**
-   * Vue compacte du tiroir de comparaison de Sessions (maquette `renderGridCompact`) : les seules
-   * lignes de ressource (synthèse, frags aux armes spéciales ; aucune ligne d'objet, râteliers en une
-   * ligne), la part de notre camp dans la case (« 71 % ») ; colonnes sans largeur minimale, la table
-   * tient dans sa demi-largeur.
-   */
-  compact?: boolean
 }
 
 type RowRole = 'summary' | 'item' | 'kills'
 
-export function ResourceGridTable({ columns, sections, itemName, whoText, t, compact = false }: Props) {
+export function ResourceGridTable({ columns, sections, itemName, whoText, t }: Props) {
   const [racksOpen, setRacksOpen] = useState(false)
-  const ctx: RowContext = { tipHeads: columns.map((c) => c.tipHead), whoText, t, compact }
+  const ctx: RowContext = { tipHeads: columns.map((c) => c.tipHead), whoText, t }
   return (
-    <div className={compact ? '' : 'overflow-x-auto'}>
+    <div className="overflow-x-auto">
       <div
-        className={`grid items-stretch gap-1 ${compact ? '' : 'min-w-[640px]'}`}
-        style={{
-          gridTemplateColumns: compact
-            ? `86px repeat(${columns.length}, minmax(0, 1fr))`
-            : `170px repeat(${columns.length}, minmax(72px, 1fr))`,
-        }}
+        className="grid min-w-[640px] items-stretch gap-1"
+        style={{ gridTemplateColumns: `170px repeat(${columns.length}, minmax(72px, 1fr))` }}
         data-testid="emprise-grid-table"
       >
         <div />
@@ -84,7 +73,6 @@ interface RowContext {
   tipHeads: string[]
   whoText: (who: GridWho[]) => string
   t: EmpriseText
-  compact: boolean
 }
 
 /** Une ressource de la grille : synthèse, objets (repliés pour les râteliers), frags obtenus avec. */
@@ -101,10 +89,10 @@ function SectionRows({
   onToggleRacks: () => void
   ctx: RowContext
 }) {
-  const { t, compact } = ctx
+  const { t } = ctx
   const res = t.resources[s.resource]
   const racks = s.resource === RESOURCE_RACK
-  const summaryLabel = racks && !compact ? (
+  const summaryLabel = racks ? (
     <div className="flex flex-col justify-center text-[12.5px] leading-tight">
       <button
         type="button"
@@ -123,8 +111,7 @@ function SectionRows({
   return (
     <>
       {s.summary && <GridLine label={summaryLabel} row={s.summary} role="summary" name={res.label} absent={res.absent} ctx={ctx} />}
-      {!compact &&
-        (!racks || racksOpen) &&
+      {(!racks || racksOpen) &&
         s.items.map((row) => {
           const name = itemName(row)
           return (
@@ -178,8 +165,6 @@ function GridLine({
           cell={cell}
           role={role}
           tip={cell.kind === 'blank' ? '' : cellTip(cell, ctx.tipHeads[ci], name, absent, ctx.whoText, ctx.t)}
-          t={ctx.t}
-          compact={ctx.compact}
         />
       ))}
     </>
@@ -228,17 +213,17 @@ function cellTip(
   }
 }
 
-function Cell({ cell, role, tip, t, compact }: { cell: GridCell; role: RowRole; tip: string; t: EmpriseText; compact: boolean }) {
+function Cell({ cell, role, tip }: { cell: GridCell; role: RowRole; tip: string }) {
   const item = role === 'item'
   const base = `grid h-full w-full cursor-default place-items-center rounded-[3px] tabular-nums ${
-    item ? 'min-h-6 text-[11.5px]' : compact ? 'min-h-7 text-[11.5px]' : 'min-h-[34px] text-[12.5px]'
+    item ? 'min-h-6 text-[11.5px]' : 'min-h-[34px] text-[12.5px]'
   }`
   let body: ReactNode
   switch (cell.kind) {
     case 'value':
       body = (
         <div className={base} style={{ backgroundColor: bandCellInk((cell.share - 0.5) * 100) }} data-cell="value">
-          {compact ? t.pctIntFmt(cell.share * 100) : `${cell.us}–${cell.them}`}
+          {`${cell.us}–${cell.them}`}
         </div>
       )
       break

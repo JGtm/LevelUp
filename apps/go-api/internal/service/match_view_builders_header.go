@@ -56,12 +56,15 @@ func buildMatchHeader(
 
 	applyMatchHeaderMetaLabels(&h, meta, ctxkeys.Locale(ctx))
 	applyMatchHeaderMapImage(ctx, &h, matchID, meta, assetURL)
-	h.PlayableDurationSeconds = headerGameplayDurationSeconds(meta)
-	// L'offset de countdown voyage tel quel : les events de cette page sont recalés sur le
-	// gameplay, le film ne l'est pas. Cf. MatchViewHeader.T0Ms pour la mesure.
-	if meta.T0Ms != nil && *meta.T0Ms > 0 {
-		h.T0Ms = *meta.T0Ms
+	// Durée de jeu et coup d'envoi : la même chronologie que la Dominance et les événements
+	// (matchViewTimeline). Le coup d'envoi voyage tel quel : les events de cette page sont recalés
+	// sur le gameplay, le film ne l'est pas. Cf. MatchViewHeader.T0Ms pour la mesure.
+	tl, hasDuration := matchViewTimeline(meta)
+	if hasDuration {
+		gp := tl.GameplayDurationSeconds()
+		h.GameplayDurationSeconds = &gp
 	}
+	h.T0Ms = tl.T0Ms
 	h.IsRanked = meta.IsRanked
 	// Lien vers la page publique du match (Waypoint pour Infinite). Via l'adapter
 	// du titre (F3) : un titre sans page publique (H5) → "" → pas de lien mort.
@@ -73,23 +76,6 @@ func buildMatchHeader(
 	applyMatchHeaderEnrichment(&h, stats, enrich)
 
 	return h
-}
-
-// headerGameplayDurationSeconds retourne la VRAIE durée de gameplay du match
-// (countdown retranché) : duration_seconds − T0/1000 quand disponible, source la
-// plus fiable. Fallback sur playable_duration_seconds (API) si duration absente.
-func headerGameplayDurationSeconds(meta *domain.MatchMetaRaw) *int64 {
-	if meta.DurationSeconds == nil {
-		return meta.PlayableDurationSeconds
-	}
-	gp := int64(*meta.DurationSeconds)
-	if meta.T0Ms != nil {
-		gp -= *meta.T0Ms / 1000
-	}
-	if gp < 0 {
-		gp = 0
-	}
-	return &gp
 }
 
 // applyMatchHeaderMetaLabels renseigne StartTime, MapUI, MapID, ModeUI, PlaylistLabel,
@@ -147,6 +133,8 @@ func applyMatchHeaderMapImage(
 	ctx context.Context, h *domain.MatchViewHeader, matchID string,
 	meta *domain.MatchMetaRaw, assetURL games.TitleAssetURLAdapter,
 ) {
+	// Grande image de présentation : indépendante de la miniature, la cascade ci-dessous ne change pas.
+	h.MapHeroURL = meta.MapHeroURL
 	if meta.MapImageURL != nil && *meta.MapImageURL != "" {
 		h.MapImageURL = meta.MapImageURL
 		return
@@ -245,6 +233,15 @@ func applyMatchHeaderReplay(
 	h.ReplayAvailable = svc.IsAvailable(ctx, matchID)
 }
 
+// applyMatchHeaderReplay3D renseigne HasReplay3D : le match s'ouvre en 3D (rejeu 2D posé par applyMatchHeaderReplay
+// et rejeu 3D prêt dans la scène). Lecture en mémoire ; src nil → aucun repère.
+func applyMatchHeaderReplay3D(h *domain.MatchViewHeader, matchID string, src port.Replay3DAvailabilitySource) {
+	if h == nil || src == nil {
+		return
+	}
+	h.HasReplay3D = src().OpensIn3D(matchID, h.ReplayAvailable)
+}
+
 // applyMatchHeaderOvertime renseigne IsOvertime / OvertimeSeconds — deuxième
 // marqueur narratif du header, à côté du badge dominance (les deux coexistent).
 //
@@ -256,8 +253,12 @@ func applyMatchHeaderOvertime(h *domain.MatchViewHeader, meta *domain.MatchMetaR
 	if h == nil || meta == nil {
 		return
 	}
-	isOvertime, seconds := analysis.ResolveOvertime(
-		strDeref(meta.GameVariantName), meta.ElapsedSeconds, regulation)
+	var gameplay *int
+	if tl, ok := matchViewTimeline(meta); ok && tl.GameplayDurationSeconds() > 0 {
+		secs := int(tl.GameplayDurationSeconds())
+		gameplay = &secs
+	}
+	isOvertime, seconds := analysis.ResolveOvertime(strDeref(meta.GameVariantName), gameplay, regulation)
 	h.IsOvertime = isOvertime
 	h.OvertimeSeconds = seconds
 }
@@ -456,4 +457,24 @@ func buildRankBlock(sr *domain.SkillRankRaw, assetURL games.TitleAssetURLAdapter
 	// Badge image — délégué au helper partagé avec le scoreboard.
 	rank.IconURL = resolveSkillIconURL(sr.Tier, sr.SubTier, assetURL)
 	return rank
+}
+
+// matchRadarKey est la clé du match unique que l'on passe à la résolution par match de la portée.
+const matchRadarKey = "match"
+
+// applyMatchHeaderRadarRange renseigne RadarRangeM : la portée du radar de la variante jouée, en
+// mètres. La table `variante -> mètres` est celle du titre (`regulation.toml [radar_range_m]`,
+// injectée par `WithRadarRange`, la même que l'onglet Tactique) ; la résolution (clé nettoyée,
+// portée nulle refusée) est celle du dépôt, `mappings.PorteesDuRadarParMatch`.
+//
+// UNE VARIANTE SANS PORTÉE LAISSE LE CHAMP ABSENT : table nulle (titre sans radar), variante absente
+// de la table ou inconnue du match. Le lecteur y lit « portée inconnue » et ne devine rien.
+func applyMatchHeaderRadarRange(h *domain.MatchViewHeader, meta *domain.MatchMetaRaw, table map[string]int) {
+	if h == nil || meta == nil || meta.GameVariantName == nil {
+		return
+	}
+	portees, _ := mappings.PorteesDuRadarParMatch(table, map[string]string{matchRadarKey: *meta.GameVariantName})
+	if metres, ok := portees[matchRadarKey]; ok {
+		h.RadarRangeM = &metres
+	}
 }

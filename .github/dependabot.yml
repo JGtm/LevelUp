@@ -6,7 +6,7 @@
 # fonctionnent independamment de ce fichier.
 #
 # Config sobre (apres l'incident des 15 PRs du scan initial) :
-#   - mensuel (pas hebdo) pour limiter les vagues
+#   - semestriel (décision du user du 2026-11-16) pour limiter les vagues ; les alertes de sécurité restent immédiates
 #   - groupe : 1 PR groupee par ecosysteme pour les bumps minor/patch
 #   - github-actions : on ignore les majors (sauts v4->v7 risquant de casser
 #     la CI / le deploy) ; ils restent traitables a la main si besoin.
@@ -21,7 +21,7 @@ updates:
   - package-ecosystem: "npm"
     directory: "/apps/web"
     schedule:
-      interval: "monthly"
+      interval: "semiannually"
     open-pull-requests-limit: 3
     groups:
       npm-minor-patch:
@@ -48,12 +48,17 @@ updates:
       - dependency-name: "@tanstack/react-table"
         update-types:
           - "version-update:semver-major"
+      # Versions majeures : jamais par PR automatique (bruit quotidien des PR rouges laissées ouvertes,
+      # décision du user du 2026-11-16) ; une montée majeure est un lot décidé et fait à la main.
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
 
   # Backend (Go modules) — apps/go-api
   - package-ecosystem: "gomod"
     directory: "/apps/go-api"
     schedule:
-      interval: "monthly"
+      interval: "semiannually"
     open-pull-requests-limit: 3
     groups:
       go-minor-patch:
@@ -66,13 +71,18 @@ updates:
       # Briques publiées (ADR 0043) : leur version se monte à la main, par un lot qui rejoue les
       # témoins du décodeur (replay-equiv, gate de corpus), jamais par une PR automatique.
       - dependency-name: "github.com/JGtm/*"
+      # Versions majeures : jamais par PR automatique (bruit quotidien des PR rouges laissées ouvertes,
+      # décision du user du 2026-11-16) ; une montée majeure est un lot décidé et fait à la main.
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
 
   # Coquille desktop (Rust, ADR 0045 D-18) : Cargo.lock est versionne, les bumps passent par la CI
   # (cargo test contre le faux serveur, clippy, audit).
   - package-ecosystem: "cargo"
     directory: "/apps/desktop/src-tauri"
     schedule:
-      interval: "monthly"
+      interval: "semiannually"
     open-pull-requests-limit: 3
     groups:
       cargo-minor-patch:
@@ -81,12 +91,18 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # Versions majeures : jamais par PR automatique (bruit quotidien des PR rouges laissées ouvertes,
+      # décision du user du 2026-11-16) ; une montée majeure est un lot décidé et fait à la main.
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
 
   # Workflows GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: "semiannually"
     open-pull-requests-limit: 3
     groups:
       actions-minor-patch:
@@ -104,7 +120,7 @@ updates:
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: "semiannually"
     open-pull-requests-limit: 3
     groups:
       docker-minor-patch:

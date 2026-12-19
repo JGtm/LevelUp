@@ -2,8 +2,7 @@
  * AssistFlowChart — le diagramme de flux « assistant -> finisseur », partagé par « Appui »
  * (Escouade › Synergies) et « Assistances » (page Match) : à question identique, forme identique.
  *
- * En-tête : deux mini-phrases, une par colonne (« Assistant : prépare le frag » à gauche,
- * « Finisseur : conclut le frag » à droite), et une flèche qui dit le sens de lecture, de gauche
+ * En-tête : deux titres, un par colonne (« Assistant » à gauche, « Finisseur » à droite), et une flèche qui dit le sens de lecture, de gauche
  * à droite. Dessous : le graphe (`assistFlowOption.ts`). Un cadre optionnel (`frame`) reproduit
  * celui d'un `ChartCard` titré, pour la page Match où le graphe est une carte ; dans une
  * `SectionCard` (Escouade) le graphe est nu.

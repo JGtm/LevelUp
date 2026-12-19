@@ -16,7 +16,8 @@
  * n'appartient qu'à cet habillage-là.
  */
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join, resolve } from 'node:path'
 
 // La signature du fond teinté, quel que soit l'espace de mélange et la couleur source.

@@ -46,6 +46,10 @@ func (r *ServiceRegistry) cablerFilmMatchView(svc *service.MatchViewService, pdb
 	if caps.Has(games.CapFilmLeadShare) {
 		svc = svc.WithLeadShare(duckdb.NewLeadShareRepo(pdb))
 	}
+	// Les roles MVP et LVP dans le temps : la capability fine film.role_timeline (absente -> bloc absent).
+	if caps.Has(games.CapFilmRoleTimeline) {
+		svc = svc.WithRoleTimeline(duckdb.NewRoleTimelineRepo(pdb))
+	}
 	return svc
 }
 

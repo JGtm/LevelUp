@@ -38,7 +38,7 @@ export function MatchFragCard({ distribution, tools, locale }: Props) {
   if (!hasMatchFragData(distribution, tools)) return <MatchFragDonut distribution={distribution} locale={locale} />
   const both = hasFragSunburst(distribution) && hasWeaponTools(tools)
   return (
-    <div className={both ? 'grid grid-cols-1 gap-4 lg:grid-cols-2' : ''}>
+    <div className={both ? 'grid grid-cols-1 gap-4 @grille-lg/page:grid-cols-2' : ''}>
       {hasFragSunburst(distribution) && <MatchFragDonut distribution={distribution} locale={locale} />}
       {hasWeaponTools(tools) && <MatchToolsCard tools={tools} locale={locale} />}
     </div>

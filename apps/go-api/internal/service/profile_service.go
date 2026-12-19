@@ -89,6 +89,15 @@ func (s *ProfileService) CreatePlayer(req domain.CreatePlayerProfileRequest) (st
 		if req.InitialMaxMatches > 0 {
 			entry.InitialMaxMatches = req.InitialMaxMatches
 		}
+		if req.HistoryLimit != nil {
+			// Même validation et même forme rangée que SetTitleHistoryLimit ; une limite refusée annule la
+			// mutation entière (aucun profil écrit).
+			norm, err := req.HistoryLimit.Normalized()
+			if err != nil {
+				return err
+			}
+			entry.HistoryLimit, entry.HistorySince, entry.HistoryLastMatches = historyLimitKind(norm), norm.Since, norm.Matches
+		}
 		f.Set(titleSlug, key, entry)
 		return nil
 	})
@@ -110,6 +119,27 @@ func (s *ProfileService) CreatePlayer(req domain.CreatePlayerProfileRequest) (st
 // (refus de mettre en pause le dernier titre actif du joueur).
 func (s *ProfileService) SetTitleSyncEnabled(titleSlug, gamertag string, enabled bool) error {
 	return s.store.SetSyncEnabled(titleSlug, gamertag, enabled)
+}
+
+// SetTitleHistoryLimit range la limite d'historique du couple (titleSlug, gamertag) dans sa fiche de
+// db_profiles.json (la seule source du réglage). La limite est validée et rangée sous sa forme canonique :
+// domain.ErrInvalidHistoryLimit avant toute écriture, dbprofiles.ErrEntryNotFound pour un couple inconnu.
+// Resserrer ne supprime aucun match ; élargir fait reprendre le rattrapage à la synchronisation suivante
+// (la fin d'historique rangée ne couvre plus la nouvelle limite, voir sync/historystate).
+func (s *ProfileService) SetTitleHistoryLimit(titleSlug, gamertag string, limit domain.HistoryLimit) error {
+	norm, err := limit.Normalized()
+	if err != nil {
+		return err
+	}
+	return s.store.SetHistoryLimit(titleSlug, gamertag, historyLimitKind(norm), norm.Since, norm.Matches)
+}
+
+// historyLimitKind range « tout » comme l'absence de genre : une fiche sans limite reste sans champ.
+func historyLimitKind(l domain.HistoryLimit) string {
+	if l.IsAll() {
+		return ""
+	}
+	return l.Kind
 }
 
 // PurgeTitleData retire le couple (titleSlug, gamertag) de db_profiles.json puis

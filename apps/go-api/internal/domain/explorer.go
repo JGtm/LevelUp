@@ -445,7 +445,7 @@ type ExplorerMatchesQueryRequest struct {
 	MapNames        []string   `json:"map_names,omitempty"`
 	ModeNames       []string   `json:"mode_names,omitempty"`
 	SquadScope      string     `json:"squad_scope,omitempty"`
-	// ReplayScope : présence d'un rejeu 2D — "" (tous) | "with" | "without".
+	// ReplayScope : présence d'un rejeu — "" (tous) | "with" (rejeu 2D) | "without" | "with_3d" (s'ouvre en 3D).
 	// Miroir de MatchHistoryQueryRequest.ReplayScope (même filtre, appliqué côté Go).
 	ReplayScope   string `json:"replay_scope,omitempty"`
 	MatchIDSearch string `json:"match_id_search,omitempty"`
@@ -465,6 +465,7 @@ type ExplorerMatchesRow struct {
 	MapUI          *string   `json:"map_ui"`
 	ModeUI         *string   `json:"mode_ui"`
 	PlaylistLabel  *string   `json:"playlist_label"`
+	MapThumbURL    *string   `json:"map_thumb_url,omitempty"` // vignette de la carte (route /thumb) ; nil sans la capability map.derived_images
 	OutcomeCode    int       `json:"outcome_code"`
 	// Outcome : clé canonique d'issue (win|loss|tie|dnf, MT-06) ; vide si non mappée. Le
 	// web localise via useOutcomeLabel — jamais de texte servi ici.
@@ -480,6 +481,9 @@ type ExplorerMatchesRow struct {
 	// HasReplay : un artefact de rejeu 2D existe pour ce match → la ligne porte un
 	// lien vers la page de rejeu. Faux/absent = rien n'est rendu (pas de lien mort).
 	HasReplay bool `json:"has_replay,omitempty"`
+	// HasReplay3D : ce match s'ouvre en 3D (rejeu 2D présent et rejeu 3D prêt dans la scène 3D du bureau) ;
+	// la colonne « Rejeu » ajoute alors le repère 3D. Absent hors bureau ou « Rejeu 3D » inactif.
+	HasReplay3D bool `json:"has_replay_3d,omitempty"`
 	// Combat stats
 	Kills   int `json:"kills,omitempty"`
 	Deaths  int `json:"deaths,omitempty"`
@@ -525,6 +529,9 @@ type ExplorerMatchesRow struct {
 	// cas JGtm BTB). done = nombre de matchs éligibles de la chaîne, total = seuil.
 	PerfPlacementDone  *int `json:"perf_placement_done,omitempty"`
 	PerfPlacementTotal *int `json:"perf_placement_total,omitempty"`
+	// Place au tableau des scores et titre de fin de match (colonne « Placement »), recopiés de la
+	// ligne de l'historique.
+	MatchPlacementFields
 	// DeltaMMR : variation de MMR/CSR/LUSR pour ce match (nil si non rankée).
 	DeltaMMR *float64 `json:"delta_mmr,omitempty"`
 	// TeamMMR : MMR moyen de l'équipe du joueur sur ce match (nil si non rankée).
@@ -535,7 +542,8 @@ type ExplorerMatchesRow struct {
 	// (Halo 5), nette (peut être négative), lue telle quelle ; jamais un
 	// quotient/deaths.
 	KDA *float64 `json:"kda,omitempty"`
-	// DurationSeconds : durée du match en secondes (nil si manquante).
+	// DurationSeconds : durée de JEU du match en secondes (durée du registre moins le coup d'envoi,
+	// la même que l'en-tête de la page du match) ; nil si manquante.
 	DurationSeconds *int `json:"duration_seconds,omitempty"`
 	// IsOvertime : le match est parti en PROLONGATION — durée de jeu observée
 	// au-delà du temps réglementaire de la variante + marge mesurée

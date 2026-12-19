@@ -11,7 +11,7 @@
 > anciennes URLs redirigent via un splat). Ne pas s'appuyer
 > sur les sections ci-dessous sans re-vérifier dans le code.
 >
-> **Dernière mise à jour : 2026-11-14** (clôture de la 8.2.0 : `libs/` et `go.work` supprimés au profit des modules publiés, îlot « Briques Go » ajouté ; îlot « Frontières de couches » du 2026-11-13) — îlot « i18n à N langues » ajouté (ci-dessous) ; section « Documentation IA
+> **Dernière mise à jour : 2026-12-13** (îlot « Ascension » ajouté ; avant : 2026-11-14, clôture de la 8.2.0 : `libs/` et `go.work` supprimés au profit des modules publiés, îlot « Briques Go » ajouté ; îlot « Frontières de couches » du 2026-11-13) — îlot « i18n à N langues » ajouté (ci-dessous) ; section « Documentation IA
 > (.ai/) » réécrite le 2026-09-23 sur l'état final de la racine après le lot d'archivage (îlot du décodeur de film :
 > 2026-09-18).
 
@@ -46,7 +46,7 @@
 
 | Rôle | Chemin réel |
 |---|---|
-| Lectures du profil de progression (13 requêtes) derrière `port.ProfileStore` | `platform/duckdb/profilerepo/` |
+| Lectures du profil par dimensions derrière `port.PlayerDimsStore` (une requête par famille de source), note LUSR, jours joués (ancien `port.ProfileStore` supprimé le 2026-12-13) | `platform/duckdb/profilerepo/` |
 | Classement mondial derrière `port.WorldLeaderboardStore` (fournisseur partagé, bascule B-swap) | `platform/duckdb/worldrepo/` |
 | Fragments SQL partagés (fuseau canonique, listes, annuaire des noms), sortis d'`analysis/` | `platform/duckdb/sqlfrag/` |
 | Classement des pannes de lecture pour la couche HTTP (503 retentable) | `platform/dbfault/` |
@@ -59,6 +59,31 @@
 | Gardes d'imports et de SQL | `archlint/frontieres_imports_test.go`, `archlint/frontieres_sql_test.go`, `archlint/no_env_read_outside_config_test.go`, `archlint/no_title_package_in_analysis_test.go` |
 | Gardes web | `tools/lint-cross-feature-imports.mjs` ; `apps/web/src/**/*.guard.test.ts` (graphes, `fetch`, contrat, requêtes, tris, routes) |
 
+## Ascension, coach, objectifs d'escouade — cartographie À JOUR AU 2026-12-13 (îlot de fraîcheur)
+
+> Mesurée sur l'arbre de la branche `feat/ascension-refonte` (version 8.4.0). Les décisions vivent dans l'ADR 0053
+> (`docs/adr/0053-ascension-profile-by-dimensions-coach-reach-and-squad-objectives.md`). Chemins sous
+> `apps/go-api/internal/` sauf mention contraire. Le code fait foi.
+
+| Rôle | Chemin réel |
+|---|---|
+| Calcul pur du profil : catalogue des mesures, position par rang parmi les humains d'un match, fenêtres, périmètres, évolution, garde-fou de validité | `analysis/playerdims/` |
+| Faits de duel lus dans le film (bouclier au début d'un duel perdu, part des frags isolés) | `analysis/duelfacts/` |
+| Service du profil (fenêtre, capacités, palier suivant, contextes, distances par arme) et du parcours en lecture seule (`journey_*.go`) | `service/ascension/` |
+| Lectures du profil, une requête par famille de source, bornées par la fenêtre | `platform/duckdb/profilerepo/` (port `port.PlayerDimsStore`) |
+| Lectures de la note LUSR pour le coach, les campagnes et l'orientation d'escouade (remplace l'ancien `progression/profile`, supprimé) | `progression/lusrread/` |
+| Coach : signaux issus des points à travailler, règle de portée, cibles en valeur, non-répétition, suivi | `progression/coach_advisor/` (`profile_signals.go`, `reach.go`, `repeat.go`) |
+| Règle de portée (3 à 12 sur 20) commune au coach personnel et au coach d'escouade ; objectifs d'escouade : réussite, crédit, session commune, orientation ; bonus de série | `prestige/` (`reach.go`, `squad_success.go`, `service_squad_credit.go`, `squad_reach_session.go`, `squad_dimensions.go`, `streak_bonus.go`) ; sens d'une cible « au plus » ou « au moins » tiré du catalogue des mesures (`direction.go`, `stretch.go`, `evaluator.go`, `catalog_loader.go`) |
+| Routes : profil, progression, parcours, suivi du coach | `api/handlers/` (`player_ascension.go`, `ascension_progress.go`, `ascension_journey.go`, `admin_coach_tracking.go`) |
+| Sources du parcours, notifications du Parcours | `api/wire/` (`ascension_journey*.go`, `prestige_notifier.go`) |
+| Calibrage des cibles des modèles du film (mesure sur copie, limites des petits échantillons) | `.ai/annexes/ascension/calibrage_modeles.md` ; `config/titles/halo_infinite/challenges/templates.toml` |
+| Titre d'une synchronisation lancée depuis l'interface (suivi, propositions du coach) | `service/sync_jobs_profile.go` (`syncTitle`), `service/sync_jobs_run.go` |
+| Commandes | `cmd/levelup/cmd_ascension_validity.go`, `cmd_backfill_usage_summary*.go` ; `cmd/prestige-tuning-analyze` (`--tracking-period`) |
+| Web : onglets Profil, Progresser, Parcours (Tactique inchangé) | `apps/web/src/features/ascension/` (`profil/`, `progresser/`, `parcours/`) |
+| Web : bloc « Objectifs d'escouade » et orientation en six dimensions | `apps/web/src/features/squad/` (`SquadObjectivesBlock.tsx`, `SquadOrientationRows.tsx`) |
+| Web : onglet d'administration « Coach » | `apps/web/src/features/admin/coach/` |
+| Supprimé | `progression/profile/`, route `GET .../profile`, route d'évaluation d'un objectif d'escouade, section repliable d'objectifs de la page Escouade |
+
 ## Décodeur de film — cartographie À JOUR AU 2026-09-18 (îlot de fraîcheur)
 
 > Le reste de ce fichier est gelé (bandeau ci-dessus). Cette section-ci est mesurée sur l'arbre
@@ -69,7 +94,7 @@
 
 > **Mise à jour 2026-11-14** : les chemins `internal/games/halo_infinite/film/` de ce tableau n'existent plus dans ce dépôt ; ils vivent
 > dans le dépôt dédié `halo-infinite-film-decoder` (voir « Briques Go » plus bas), et les nombres (`SchemaVersion` 62, façade de 166
-> symboles) sont ceux du 2026-09-18 : le schéma est à 115 avec le décodeur v1.3.6.
+> symboles) sont ceux du 2026-09-18 : le schéma est à 115 avec le décodeur v1.3.6 (127 avec le décodeur v1.6.1, au 2026-11-24).
 
 Chemins sous `apps/go-api/` sauf mention contraire.
 
@@ -112,7 +137,7 @@ Chemins sous `apps/go-api/` sauf mention contraire.
 
 | Rôle | Chemin réel |
 |---|---|
-| Quatre modules requis par `apps/go-api/go.mod` (versions du 2026-11-14 : `halo-api` v1.0.1, `halo-infinite-files-reader` v1.1.0, `halo-infinite-map-images` v1.1.0, `halo-infinite-film-decoder` v1.3.6) | `github.com/JGtm/{halo-api,halo-infinite-files-reader,halo-infinite-map-images,halo-infinite-film-decoder}` |
+| Quatre modules requis par `apps/go-api/go.mod` (versions du 2026-11-24 : `halo-api` v1.0.1, `halo-infinite-files-reader` v1.2.0, `halo-infinite-map-images` v1.4.0, `halo-infinite-film-decoder` v1.6.1) | `github.com/JGtm/{halo-api,halo-infinite-files-reader,halo-infinite-map-images,halo-infinite-film-decoder}` |
 | Résolveur unique du dossier d'une brique sur le disque (`go list -m -f {{.Dir}}`), pour les tests et les outils hors ligne ; le serveur ne l'importe pas | `apps/go-api/internal/briques/` |
 | Espace de travail LOCAL pour modifier une brique avant son tag (jamais versionné, désigné par `GOWORK`) | `scripts/briques-workspace.sh` -> `levelup-briques.work` ; garde-rail : `archlint/no_go_work_versionne_test.go` |
 | Frontières entre briques et LevelUp | `archlint/briques_imports_test.go`, `archlint/briques_notice_test.go` (chaque brique a un `NOTICE.md`) |
@@ -165,7 +190,7 @@ Le sync écrit dans les player DBs : `player_match_enrichment` + `personal_score
 - Home record block (2026-04-22 ter) : `career_progression` transporte maintenant aussi `emblem_image_url` et `backdrop_image_url`, `Q26cHomeSpartanIdentity` retombe sur la dernière valeur non vide pour `spartan_id` et les assets identitaires, et [apps/web/src/features/home/HomePage.tsx](apps/web/src/features/home/HomePage.tsx) rend désormais un vrai bandeau d'identité joueur inspiré de SpartanRecord au lieu de deux cartes minimales.
 - Home record block (2026-04-22 quater) : la Home ne publie plus de liens GameCMS directs pour l'identité Spartan. [apps/go-api/internal/platform/duckdb/home_repo.go](apps/go-api/internal/platform/duckdb/home_repo.go) convertit maintenant emblème, backdrop et image de rang vers des URLs internes `/api/v1/assets/spartan/...`, et [apps/go-api/internal/assets](apps/go-api/internal/assets) les sert via le même resolver cache-aside local-first que les autres assets du produit.
 - Home record block (2026-04-22 quinquies) : la distinction legacy `banner/nameplate` vs `backdrop` est maintenant rétablie de bout en bout. `career_progression` persiste aussi `banner_image_url`, `internal/assets` ajoute `spartan-banner`, la Home backend publie `/api/v1/assets/spartan/banner/...` séparément de `/backdrop/...`, et [apps/web/src/features/home/HomePage.tsx](apps/web/src/features/home/HomePage.tsx) rend enfin la bannière centrale et le fond comme deux couches différentes.
-- Home record block (2026-04-22 sexies) : l'archéologie de `v7/cockpit` a confirmé que la vraie bannière legacy était reconstruite depuis `player_title_path`, ou à défaut depuis `emblem_path + configuration_id`. `apps/go-api/internal/sync/halo_client.go` porte maintenant ce fallback `nameplate`, et une resync live fait ressortir `banner_image_url` dans `GET /api/v1/players/JGtm/pages/home` et `GET /api/v1/players/Chocoboflor/pages/home` avec des URLs internes `/api/v1/assets/spartan/banner/halo_infinite/hi/Waypoint/file/images/nameplates/...`.
+- Home record block (2026-04-22 sexies) : l'archéologie de `v7/cockpit` a confirmé que la vraie bannière legacy était reconstruite depuis `player_title_path`, ou à défaut depuis `emblem_path + configuration_id`. `apps/go-api/internal/sync/halo_client.go` porte maintenant ce fallback `nameplate`, et une resync live fait ressortir `banner_image_url` dans `GET /api/v1/players/JGtm/pages/home` et `GET /api/v1/players/joueur_165/pages/home` avec des URLs internes `/api/v1/assets/spartan/banner/halo_infinite/hi/Waypoint/file/images/nameplates/...`.
 - Home record block (2026-04-22 septies) : `spartan_identity` transporte maintenant aussi `highest_csr` et `highest_lusr`, lus directement dans `match_skill_rank` par `rating_type` depuis la player DB. Le backend dérive leurs badges depuis les assets statiques existants `/static/ranks/120px-HINF-CSR_<Tier><SubTier>.png`, et [apps/web/src/features/home/HomePage.tsx](apps/web/src/features/home/HomePage.tsx) rend ces deux pics compétitifs dans le bandeau Spartan, juste à droite du `Spartan ID`.
 - Home skill type fix (2026-04-22) : `match_skill_rank.rating_type` n'est plus traité comme source d'autorité pour les surfaces produit quand `shared.match_registry` est disponible. [apps/go-api/internal/platform/duckdb/queries_match.go](apps/go-api/internal/platform/duckdb/queries_match.go) et [apps/go-api/internal/platform/duckdb/queries_home_citations.go](apps/go-api/internal/platform/duckdb/queries_home_citations.go) dérivent maintenant le type effectif via `is_ranked` (`CSR` si classé, sinon `LUSR`), avec fallback sur la valeur stockée seulement si le match n'existe plus dans `shared`. Cela corrige les profils comme JGtm où des matchs classés remontaient encore en `LUSR` sur la Home et la Match View.
 - Home rank states (2026-04-22) : `HomePageResponse` expose désormais `has_ranked_history` et `has_unranked_history`, calculés depuis les matchs Home hors Firefight. [apps/web/src/features/home/HomePage.tsx](apps/web/src/features/home/HomePage.tsx) distingue maintenant quatre états dans le panneau CSR/LUSR : valeur connue, `En placement` pour un CSR sans rang final, `Sans classement` pour un historique non classé sans LUSR, et `Aucune partie classée/non classée` quand le joueur n'a jamais joué ce type. [apps/web/src/features/home/HomeRecentPlaylistsCard.tsx](apps/web/src/features/home/HomeRecentPlaylistsCard.tsx) ne réutilise plus `Unranked.png` pour les playlists non classées sans rang.
@@ -446,7 +471,7 @@ data/
 | `docs/COMMENDATIONS.md` | Commendations (ex "citations") |
 | `docs/COMMENDATIONS_REFERENCE.md` | Référentiel complet des commendations |
 
-### Documentation IA (.ai/) — état au 2026-09-23 (seule section tenue de ce fichier, avec l'îlot du décodeur)
+### Documentation IA (.ai/) — état au 2026-11-24 (seule section tenue de ce fichier, avec l'îlot du décodeur)
 
 > Réécrite par le lot d'archivage du 2026-09-23 : l'ancienne table énumérait 26 chemins qui
 > n'existaient plus (corpus `go_migration*`, `migration/`, `sprints/`, monde Python). Règle
@@ -455,27 +480,29 @@ data/
 > vit sous `.ai/archive/`. Verdict et preuve de chaque document : `.ai/archive/V7.5/README.md`,
 > section « Ce qui est resté à la racine ».
 
+État relevé le 2026-11-24 (rangement de la racine : plans clos, annexes et références déplacés).
+
 | Racine de `.ai/` | Rôle |
 |---|---|
 | `thought_log.md` | Journal des décisions (trimestre courant + précédent ; rotation vers `archive/thought_log_<AAAA>-Q<N>.md`) |
 | `project_map.md` | Ce fichier (historique gelé, hors cette section et l'îlot du décodeur) |
 | `BACKLOG.md` | Tâches et reports centralisés |
-| `PLAN_DECODEUR_FILM_2026-09-13.md`, `HANDOFF_DECODEUR_FILM_SERIE5_2026-09-22.md` | Décodeur de film : plan et handoff de la série 5 (lot 5.26 en cours) |
-| `PLAN_*` ouverts (finitions, niveaux d'armes, prises nettes, libellés en dur, tactique suite, restes v2, duels, frise, fiches compactes, ajustements pré-v7.5, fork et release, équipement gâchis, orchestration, quantum, repli game changers, retours rejeu/match view) | Chantiers vivants — un plan par chantier, source de vérité de son avancement |
-| `HANDOFF_ASSAUT_DESAMORCAGE_2026-09-04.md`, `HANDOFF_VEHICULES_2026-09-04.md`, `DECOUVERTES_TACTIQUE_2026-09-07.md`, `PROCEDURE_BASCULE_LEVELUP_2026-09-13.md` | Handoffs, registre de découvertes et procédure encore ouverts |
-| `REFERENCE_CANAUX_EQUIPEMENT_2026-09-09.md` | Équipement : à lire avant toute affirmation (CLAUDE.md) |
-| `ETAT_DE_L_ART_KILLWEAPON.md`, `ADDENDUM_ETAT_DE_L_ART_2026-07-26.md`, `README_KILLWEAPON_INDEX.md`, `GUIDE_WEAPON_SHOTS.md`, `ETAT_DE_L_ART_FORGE_PALETTE_ZONES.md`, `ARCHITECTURE_CIBLE_DECODEUR_FILM_2026-09-12.md`, `AUDIT_LECTEURS_VIES_ANONYMES_2026-09-06.md` | Références du film et des armes, citées par du code, un ADR ou un plan vivant |
-| `REFERENCE_WEAPON_IDS.md`, `I18N_REFERENCE.md`, `ENRICHMENTS_CATALOG.md`, `CHARTS_AND_TABLES.md`, `MCC_UNOFFICIAL_API_REFERENCE.md`, `STEAKTACULAR.md`, `duckdb_7659_upstream_report.md` | Références transverses (armes, i18n, enrichissements, graphes, API MCC, comeback, rapport DuckDB amont) |
-| `HANDOFF_DECODEUR_FILM_2026-09-13.md`, `PREPARATION_M2_PAS_4_A_6_2026-09-17.md`, `PREPARATION_M4_ORDRE_ET_FRONTIERES_2026-09-17.md`, `PLAN_ARME_FAVORITE_BRIEFING_EXPLORER_2026-09-17.md`, `PLAN_COMPARE_PROFIL_ARMES_2026-09-17.md`, `PLAN_EXPLORER_PORTEE_FRAGS_2026-09-17.md`, `PLAN_ESCOUADE_HORS_CADRE_2026-09-09.md`, `PLAN_FINALISATION_REJEU_2D.md`, `PLAN_MASTER_FILM_KILLFEED_REJEU.md`, `PLAN_OBJECTIFS_TEMPS_REEL.md`, `PLAN_DEPS_ECHARTS_TS7_2026-07-27.md`, `PLAN_REVUE_ANALYTIQUE_TIMESERIES_SQUAD_2026-07.md` | À ARBITRER (le 2026-09-23) : restés en place faute de preuve nette de clôture, ou parce que `PLAN_DECODEUR_FILM_2026-09-13.md` les cite ; la question posée pour chacun est dans `.ai/archive/V7.5/README.md` |
+| `REGISTRE_REPORTS.md` | Registre des reports, alimenté à chaque clôture de plan |
+| `gestes_prod_8_3_0.md` | Gestes de production de la version en cours |
+| `PLAN_MAITRE_8_3_0_2026-11-17.md`, `PLAN_REJEU_3D_2026-11-15.md`, `PLAN_TEMPS_FORTS_2026-11-15.md`, `PLAN_POSITIONS_DE_FORCE_V3_2026-10-27.md` | Plans dont des cases restent ouvertes |
+| `PLAN_ANTAGONISTES_TUILES_2026-11-22.md` | Plan livré, gardé à la racine jusqu'à la validation à l'écran du user |
 
 | Sous-dossier de `.ai/` | Contenu |
 |---|---|
-| `V7.5/` | Archives de chantier v7.5 (`film_re/`, `killweapon/`, `replay2d/`, `chantiers/`, `cartes/`, `icones/`, `dumps/`, `v2/`, `outillage/`, …) — index `V7.5/README.md` ; registre des reports `REGISTRE_REPORTS.md` (racine de `.ai/`) |
-| `archive/` | Tout ce qui précède v7.5 (V6, V7, V7.1, journaux trimestriels) |
-| `V7.2/`, `V7.2.1/`, `V7.3/` | Plans des versions 7.2 à 7.3 |
+| `V8.3/` | Plans clos des versions 8.1.2 à 8.3.0 et leurs annexes (`annexes_*`) |
+| `archive/` | Versions closes (`v6.0`, `V7` à `V7.5`, `V8`), journaux trimestriels ; index v7.5 : `archive/V7.5/README.md` |
+| `annexes_rejeu_3d/` | Annexes du plan du rejeu 3D (plan ouvert) |
+| `refs/` | Références transverses : tables du film, armes, i18n, enrichissements, graphes, API MCC, rapport DuckDB amont |
 | `H5_EXPLORATION/` | Exploration Halo 5 (registre des reports H5) |
-| `AUDIT_V75_DEPUIS_V7.3.0_2026-09-05_annexes/` | Vérifications par worker de l'audit `V7.5/v2/AUDIT_V75_DEPUIS_V7.3.0_2026-09-05.md` |
-| `charts_specs/`, `mocks/`, `diagnostics/`, `baselines/`, `migrations/`, `refs/` | Spécifications de graphes, maquettes, diagnostics, baselines, notes de migration, références externes |
+| `baselines/` | Baselines de tests lues par la CI et le Makefile |
+| `charts_specs/` | Spécifications de graphes, lues par `tools/specs/echarts-converter` |
+| `migrations/` | Notes de migration (`squashed/`) |
+| `re_dump/` | Dumps du jeu, local, ignoré par git |
 
 ## Problèmes Connus
 

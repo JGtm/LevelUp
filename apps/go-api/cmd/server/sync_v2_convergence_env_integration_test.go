@@ -358,7 +358,7 @@ type convergenceEnv struct {
 // newConvergenceEnv monte le banc : racine temporaire (rien sous data/ du dépôt), réglages, profil
 // suivi, bases migrées comme au démarrage, file de persistance et worker, orchestrateur de production,
 // ordonnanceur avec sa boucle Run.
-func newConvergenceEnv(t *testing.T, total int) *convergenceEnv {
+func newConvergenceEnv(t *testing.T, total int, options ...func(*SyncV2WiringDeps)) *convergenceEnv {
 	t.Helper()
 	duckdbpkg.CloseAll()
 	t.Cleanup(duckdbpkg.CloseAll)
@@ -445,15 +445,19 @@ func newConvergenceEnv(t *testing.T, total int) *convergenceEnv {
 		st.workerWG.Wait()
 	})
 
-	// Orchestrateur de production. Écart assumé : Settings, Friends, PostSyncRunner, PrestigeHook et
+	// Orchestrateur de production. Écart assumé par défaut (options les câble) : Settings, Friends, PostSyncRunner, PrestigeHook et
 	// ReplayEnqueue restent nuls. Settings câblerait l'indexation des médias (elle lit les dossiers de
 	// captures de la machine) et la construction des rejeux (film, ffmpeg) ; PostSyncRunner,
 	// PrestigeHook et Friends servent des notifications et des défis. Aucun ne participe à la
 	// découverte, à la récupération, à la persistance ni à la fin d'historique, que ce banc éprouve.
-	inner := buildSyncV2Orchestrator(SyncV2WiringDeps{
+	deps := SyncV2WiringDeps{
 		Cfg: cfg, PathResolver: pr, TitleSlug: slug, TokenPool: fakeTokenPool{},
 		BatchQueue: st.autoBatchQueue, MetaDB: metaDB.SQLDb(),
-	})
+	}
+	for _, w := range options {
+		w(&deps) // un banc qui éprouve un câblage précis (nouveautés d'après synchronisation) l'ajoute ici
+	}
+	inner := buildSyncV2Orchestrator(deps)
 	if inner == nil {
 		t.Fatal("buildSyncV2Orchestrator a rendu nil")
 	}
@@ -523,7 +527,7 @@ func (e *convergenceEnv) historyState() (complete bool, cursor *historystate.Cur
 		e.t.Fatalf("lecture base joueur: %v", err)
 	}
 	defer release()
-	complete, err = historystate.Complete(e.ctx, db)
+	complete, err = historystate.Complete(e.ctx, db, domain.HistoryLimit{})
 	if err != nil {
 		e.t.Fatalf("état de l'historique: %v", err)
 	}

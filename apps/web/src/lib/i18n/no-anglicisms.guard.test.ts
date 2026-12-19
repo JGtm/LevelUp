@@ -82,7 +82,7 @@
  *     interdits, aucune exception nécessaire.
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@/lib/srcFs.testutil'
 import { join } from 'node:path'
 // Import nommé (pas de default export dans les types @iarna/toml) : évite une
 // dépendance à esModuleInterop, non activé dans tsconfig.app.json.

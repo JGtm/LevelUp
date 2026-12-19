@@ -49,7 +49,6 @@ export interface PlacementHoverInput {
   time: PlacementWindowTime
   /** Faux quand le calque est éteint : rien n'est dessiné, rien ne se survole. */
   enabled: boolean
-  showUnnamed: boolean
   /**
    * Les objets de PUISSANCE lâchés se survolent-ils ? La valeur est celle du réglage, la même
    * que celle du tracé : le survol suit le dessin, jamais l'inverse.
@@ -69,7 +68,6 @@ export function usePlacementHover({
   time,
   frameRef,
   enabled,
-  showUnnamed,
   showDropped,
 }: PlacementHoverInput): PlacementHoverHandlers {
   const [hover, setHover] = useState<PlacementHover | null>(null)
@@ -90,7 +88,7 @@ export function usePlacementHover({
       const found = placementAt(
         placements,
         view,
-        { frame: frameRef.current, showUnnamed, showDropped, frameMs: time.frameMs, frames: time.frames },
+        { frame: frameRef.current, showDropped, frameMs: time.frameMs, frames: time.frames },
         at,
       )
       setHover((prev) => {
@@ -99,7 +97,7 @@ export function usePlacementHover({
         return { placement: found, at, atMs: found.t0 * time.frameMs }
       })
     },
-    [enabled, placements, view, frameRef, showUnnamed, showDropped, time.frameMs, time.frames],
+    [enabled, placements, view, frameRef, showDropped, time.frameMs, time.frames],
   )
 
   const onPointerLeave = useCallback(() => {

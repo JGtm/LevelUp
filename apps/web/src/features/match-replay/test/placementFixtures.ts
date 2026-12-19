@@ -41,7 +41,6 @@ export const TIME: PlacementTime = {
   frames: 600,
   k: 1,
   reducedMotion: false,
-  showUnnamed: false,
   /**
    * LES DEUX BASCULES SONT ÉTEINTES DANS LA FIXTURE, y compris celle des objets lâchés — qui
    * est pourtant ALLUMÉE en production. C'est délibéré : le décor par défaut de

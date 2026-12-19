@@ -10,12 +10,7 @@ package service
 
 import (
 	"context"
-	"errors"
-	"log/slog"
-	"os"
 
-	"levelup/go-api/internal/domain/title"
-	"levelup/go-api/internal/mapfondsidecar"
 	"levelup/go-api/internal/port"
 )
 
@@ -26,7 +21,7 @@ func (s *replayService) MapBackgroundPlanImage(ctx context.Context, matchID stri
 	if err != nil {
 		return nil, "", err
 	}
-	return s.readPlanImage(ctx, key)
+	return s.readPlanImage(ctx, key, matchID)
 }
 
 // MapBackgroundPlanImageForMap est la jumelle de MapBackgroundPlanImage keyée par CARTE (map_id).
@@ -35,27 +30,27 @@ func (s *replayService) MapBackgroundPlanImageForMap(ctx context.Context, mapID 
 	if err != nil {
 		return nil, "", err
 	}
-	return s.readPlanImage(ctx, key)
+	return s.readPlanImage(ctx, key, "")
 }
 
 // readPlanImage lit l'image plan d'une clé de fond. Le sidecar doit être lisible : une image sans
-// calage ne se superpose à rien.
-func (s *replayService) readPlanImage(ctx context.Context, key string) ([]byte, string, error) {
-	path := title.NewPathResolver(s.repoRoot).MapBackgroundMetaPath(s.titleSlug, key)
-	full, err := mapfondsidecar.Load(path)
+// calage ne se superpose à rien. `matchID` non vide : l'image est celle du mode du match quand elle diffère du
+// plan commun (replay_map_background_plan_mode.go).
+func (s *replayService) readPlanImage(ctx context.Context, key, matchID string) ([]byte, string, error) {
+	full, err := s.loadFullSidecar(ctx, key)
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			slog.DebugContext(ctx, "rejeu 2D : pas de fond figé pour cette clé", "cle", key, "titleSlug", s.titleSlug)
-		} else {
-			slog.WarnContext(ctx, "rejeu 2D : fond de carte illisible, pas d'image plan",
-				"err", err, "cle", key, "path", path, "titleSlug", s.titleSlug)
-		}
-		return nil, "", port.ErrMapBackgroundNotAvailable
+		return nil, "", err
 	}
 	if full.PlanImage == "" {
 		return nil, "", port.ErrMapBackgroundNotAvailable
 	}
-	chemin, mime, err := s.imageFileNamed(ctx, key, full.PlanImage)
+	nom := full.PlanImage
+	if matchID != "" {
+		if nomMode := s.imageDePlanDuMatch(ctx, matchID, full); nomMode != "" {
+			nom = nomMode
+		}
+	}
+	chemin, mime, err := s.imageFileNamed(ctx, key, nom)
 	if err != nil {
 		return nil, "", err
 	}

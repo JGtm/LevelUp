@@ -1,16 +1,19 @@
 /**
- * CareerRivalsSection — Top némésis + Top souffre-douleur.
+ * CareerRivalsSection — « Rivalités » : le graphe en papillon des némésis (à gauche) et des
+ * souffre-douleur (à droite), dans une carte de section au titre neutre, l'aide en ⓘ.
  *
- * Vue butterfly (back-to-back bar chart) :
- *  - Gauche (rouge) : joueurs qui m'ont le plus tué, triés par deaths DESC
- *  - Droite (vert)  : joueurs que j'ai le plus tués, triés par frags DESC
- * Pairing par rang uniquement — les deux listes restent indépendantes.
- * Clic gamertag → Explorer mode joueur.
+ *  - Gauche (morts) : les adversaires qui ont le plus éliminé le joueur, triés par morts décroissantes ;
+ *  - Droite (frags) : les adversaires le plus souvent éliminés par le joueur, triés par frags décroissants.
+ * Les deux listes restent indépendantes : seul le rang les met en regard. Le rang est posé sur la
+ * ligne d'axe, sur le fond de la carte. Clic sur un gamertag : Explorer en mode joueur.
  */
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useTitleSlug } from '@/lib/title-routing'
 import { ratioColorGuarded } from '@/lib/colors/outcomePalette'
+import { EmptyStateNotice } from '@/components/ui/empty-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Spinner } from '@/components/ui/spinner'
+import { titleWithInfo } from '@/components/ui/title-with-info'
 import { useCareerRivals } from './queries'
 import { careerManifest } from '@/lib/i18n/generated/career'
 import type { ManifestLocale } from '@/lib/i18n/format'
@@ -23,7 +26,78 @@ function formatRatio(r: number): string {
   return r.toFixed(2)
 }
 
-// ─── Butterfly chart ─────────────────────────────────────────────────────────
+const PLAYER_BUTTON = 'shrink-0 whitespace-nowrap text-xs font-semibold leading-none text-info hover:underline'
+const EMPTY_HALF = <span className="text-xs leading-none text-muted-foreground">—</span>
+
+/** Barre horizontale d'un côté du papillon : longueur proportionnelle au maximum du côté. */
+function Bar({ pct, token, align }: { pct: number; token: 'stat-deaths' | 'stat-kills'; align: 'end' | 'start' }) {
+  return (
+    <div className={`flex h-3 min-w-8 flex-1 items-center ${align === 'end' ? 'justify-end' : 'justify-start'}`}>
+      <div
+        style={{
+          width: `${pct}%`,
+          height: '100%',
+          backgroundColor: tokenCssVar(token),
+          minWidth: pct > 0 ? '3px' : '0',
+        }}
+      />
+    </div>
+  )
+}
+
+interface HalfProps {
+  rival: CareerRival | undefined
+  max: number
+  onPlayerClick: (gamertag: string) => void
+}
+
+/** Moitié gauche : ratio · morts · matchs, gamertag, barre vers le centre. */
+function NemesisHalf({ rival, max, onPlayerClick }: HalfProps) {
+  if (!rival) return EMPTY_HALF
+  return (
+    <>
+      <span
+        className="shrink-0 font-mono text-xs font-bold leading-none tabular-nums"
+        style={{ color: ratioColorGuarded(rival.deaths, rival.ratio) }}
+      >
+        {formatRatio(rival.ratio)}
+      </span>
+      <span className="shrink-0 text-xs leading-none text-muted-foreground">·</span>
+      <span className="shrink-0 whitespace-nowrap font-mono text-xs leading-none">
+        <span style={{ color: tokenCssVar('stat-deaths') }}>{rival.deaths}</span>
+        <span className="text-muted-foreground"> · {rival.match_count}</span>
+      </span>
+      <button type="button" className={PLAYER_BUTTON} onClick={() => onPlayerClick(rival.gamertag)}>
+        {rival.gamertag}
+      </button>
+      <Bar pct={(rival.deaths / max) * 100} token="stat-deaths" align="end" />
+    </>
+  )
+}
+
+/** Moitié droite : barre depuis le centre, gamertag, matchs · frags, ratio. */
+function VictimHalf({ rival, max, onPlayerClick }: HalfProps) {
+  if (!rival) return EMPTY_HALF
+  return (
+    <>
+      <Bar pct={(rival.frags / max) * 100} token="stat-kills" align="start" />
+      <button type="button" className={PLAYER_BUTTON} onClick={() => onPlayerClick(rival.gamertag)}>
+        {rival.gamertag}
+      </button>
+      <span className="shrink-0 whitespace-nowrap font-mono text-xs leading-none">
+        <span className="text-muted-foreground">{rival.match_count} · </span>
+        <span style={{ color: tokenCssVar('stat-kills') }}>{rival.frags}</span>
+      </span>
+      <span className="shrink-0 text-xs leading-none text-muted-foreground">·</span>
+      <span
+        className="shrink-0 font-mono text-xs font-bold leading-none tabular-nums"
+        style={{ color: ratioColorGuarded(rival.deaths, rival.ratio) }}
+      >
+        {formatRatio(rival.ratio)}
+      </span>
+    </>
+  )
+}
 
 interface ButterflyRowProps {
   rank: number
@@ -35,93 +109,22 @@ interface ButterflyRowProps {
 }
 
 function ButterflyRow({ rank, nemesis, victim, maxDeaths, maxFrags, onPlayerClick }: ButterflyRowProps) {
-  const leftPct = nemesis ? (nemesis.deaths / maxDeaths) * 100 : 0
-  const rightPct = victim ? (victim.frags / maxFrags) * 100 : 0
-
   return (
-    <div className="flex items-center h-8">
-      {/* LEFT: ratio · deaths · matches  gamertag  [bar→centre] */}
-      <div className="flex-1 flex items-center gap-2 min-w-0 h-full">
-        {nemesis ? (
-          <>
-            <span
-              className="font-mono font-bold tabular-nums text-xs shrink-0 leading-none"
-              style={{ color: ratioColorGuarded(nemesis.deaths, nemesis.ratio) }}
-            >
-              {formatRatio(nemesis.ratio)}
-            </span>
-            <span className="text-muted-foreground text-xs leading-none shrink-0">·</span>
-            <span className="font-mono shrink-0 leading-none whitespace-nowrap text-xs">
-              <span style={{ color: tokenCssVar('stat-deaths') }}>{nemesis.deaths}</span>
-              <span className="text-muted-foreground"> · {nemesis.match_count}</span>
-            </span>
-            <button
-              type="button"
-              className="font-semibold text-info hover:underline text-xs leading-none shrink-0 whitespace-nowrap"
-              onClick={() => onPlayerClick(nemesis.gamertag)}
-            >
-              {nemesis.gamertag}
-            </button>
-            <div className="flex-1 min-w-8 h-3 flex items-center justify-end">
-              <div
-                style={{
-                  width: `${leftPct}%`,
-                  height: '100%',
-                  backgroundColor: tokenCssVar('stat-deaths'),
-                  minWidth: leftPct > 0 ? '3px' : '0',
-                }}
-              />
-            </div>
-          </>
-        ) : (
-          <span className="text-xs text-muted-foreground leading-none">—</span>
-        )}
+    <div className="flex h-8 items-center">
+      <div className="flex h-full min-w-0 flex-1 items-center gap-2">
+        <NemesisHalf rival={nemesis} max={maxDeaths} onPlayerClick={onPlayerClick} />
       </div>
 
-      {/* CENTRE: rang centré sur la ligne d'axe */}
-      <div className="w-8 shrink-0 self-stretch relative flex items-center justify-center">
-        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-border/60" />
-        <span className="relative z-10 text-xs font-mono text-muted-foreground leading-none bg-background px-px">
+      {/* Centre : le rang est posé sur la ligne d'axe, sur le fond de la carte. */}
+      <div className="relative flex w-8 shrink-0 items-center justify-center self-stretch">
+        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border/60" />
+        <span className="relative z-10 bg-card px-px font-mono text-xs leading-none text-muted-foreground">
           {rank}
         </span>
       </div>
 
-      {/* RIGHT: [bar←centre]  gamertag  matches · frags · ratio */}
-      <div className="flex-1 flex items-center gap-2 min-w-0 h-full">
-        {victim ? (
-          <>
-            <div className="flex-1 min-w-8 h-3 flex items-center justify-start">
-              <div
-                style={{
-                  width: `${rightPct}%`,
-                  height: '100%',
-                  backgroundColor: tokenCssVar('stat-kills'),
-                  minWidth: rightPct > 0 ? '3px' : '0',
-                }}
-              />
-            </div>
-            <button
-              type="button"
-              className="font-semibold text-info hover:underline text-xs leading-none shrink-0 whitespace-nowrap"
-              onClick={() => onPlayerClick(victim.gamertag)}
-            >
-              {victim.gamertag}
-            </button>
-            <span className="font-mono shrink-0 leading-none whitespace-nowrap text-xs">
-              <span className="text-muted-foreground">{victim.match_count} · </span>
-              <span style={{ color: tokenCssVar('stat-kills') }}>{victim.frags}</span>
-            </span>
-            <span className="text-muted-foreground text-xs leading-none shrink-0">·</span>
-            <span
-              className="font-mono font-bold tabular-nums text-xs shrink-0 leading-none"
-              style={{ color: ratioColorGuarded(victim.deaths, victim.ratio) }}
-            >
-              {formatRatio(victim.ratio)}
-            </span>
-          </>
-        ) : (
-          <span className="text-xs text-muted-foreground leading-none">—</span>
-        )}
+      <div className="flex h-full min-w-0 flex-1 items-center gap-2">
+        <VictimHalf rival={victim} max={maxFrags} onPlayerClick={onPlayerClick} />
       </div>
     </div>
   )
@@ -135,51 +138,61 @@ interface ColLabels {
   matches: string
 }
 
+const TH = 'shrink-0 whitespace-nowrap text-2xs font-semibold uppercase leading-none tracking-wide text-muted-foreground'
+
+function ButterflyColHeader({ colLabels }: { colLabels: ColLabels }) {
+  return (
+    <div className="flex h-6 items-center border-b border-border">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <span className={TH}>{colLabels.ratio}</span>
+        <span className={TH}>
+          {colLabels.deaths} · {colLabels.matches}
+        </span>
+        <div className="flex-1" />
+      </div>
+      <div className="flex w-8 shrink-0 items-center justify-center">
+        <span className={TH}>{colLabels.rank}</span>
+      </div>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex-1" />
+        <span className={TH}>
+          {colLabels.matches} · {colLabels.frags}
+        </span>
+        <span className={TH}>{colLabels.ratio}</span>
+      </div>
+    </div>
+  )
+}
+
 interface RivalsButterflyChartProps {
-  nemeses: CareerRival[]
-  victims: CareerRival[]
+  nemeses: readonly CareerRival[]
+  victims: readonly CareerRival[]
   nemesisLabel: string
   victimLabel: string
   colLabels: ColLabels
   onPlayerClick: (gamertag: string) => void
 }
 
-function ButterflyColHeader({ colLabels }: { colLabels: ColLabels }) {
-  const th = 'text-2xs font-semibold text-muted-foreground uppercase tracking-wide leading-none shrink-0 whitespace-nowrap'
-  return (
-    <div className="flex items-center h-6 border-b border-border">
-      <div className="flex-1 flex items-center gap-2 min-w-0">
-        <span className={th}>{colLabels.ratio}</span>
-        <span className={th}>{colLabels.deaths} · {colLabels.matches}</span>
-        <div className="flex-1" />
-      </div>
-      <div className="w-8 shrink-0 flex items-center justify-center">
-        <span className={th}>{colLabels.rank}</span>
-      </div>
-      <div className="flex-1 flex items-center gap-2 min-w-0">
-        <div className="flex-1" />
-        <span className={th}>{colLabels.matches} · {colLabels.frags}</span>
-        <span className={th}>{colLabels.ratio}</span>
-      </div>
-    </div>
-  )
-}
-
-function RivalsButterflyChart({ nemeses, victims, nemesisLabel, victimLabel, colLabels, onPlayerClick }: RivalsButterflyChartProps) {
+function RivalsButterflyChart({
+  nemeses,
+  victims,
+  nemesisLabel,
+  victimLabel,
+  colLabels,
+  onPlayerClick,
+}: RivalsButterflyChartProps) {
   const maxDeaths = Math.max(...nemeses.map((n) => n.deaths), 1)
   const maxFrags = Math.max(...victims.map((v) => v.frags), 1)
   const rowCount = Math.max(nemeses.length, victims.length)
 
-  if (rowCount === 0) return null
-
   return (
-    <div className="space-y-1">
-      <div className="flex items-center text-xs uppercase tracking-wide font-semibold select-none mb-2">
-        <div className="flex-1 text-right pr-10">
+    <div className="space-y-1 p-3" data-testid="career-rivals-butterfly">
+      <div className="mb-2 flex select-none items-center text-xs font-semibold uppercase tracking-wide">
+        <div className="flex-1 pr-10 text-right" data-testid="career-rivals-nemeses-title">
           <span style={{ color: tokenCssVar('stat-deaths') }}>← {nemesisLabel}</span>
         </div>
         <div className="w-8 shrink-0" />
-        <div className="flex-1 pl-10">
+        <div className="flex-1 pl-10" data-testid="career-rivals-victims-title">
           <span style={{ color: tokenCssVar('stat-kills') }}>{victimLabel} →</span>
         </div>
       </div>
@@ -200,8 +213,6 @@ function RivalsButterflyChart({ nemeses, victims, nemesisLabel, victimLabel, col
     </div>
   )
 }
-
-// ─── Section principale ───────────────────────────────────────────────────────
 
 export function CareerRivalsSection() {
   const { playerSlug } = useParams({ strict: false }) as { playerSlug: string }
@@ -227,27 +238,35 @@ export function CareerRivalsSection() {
     ratio: t('career.rivals.col_ratio'),
     matches: t('career.rivals.col_matches'),
   }
+  const nemeses = data?.nemeses ?? []
+  const victims = data?.victims ?? []
+  const vide = nemeses.length === 0 && victims.length === 0
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-semibold">{t('career.rivals.section_title')}</h2>
-
+    <SectionCard
+      title={t('career.rivals.section_title')}
+      label={t('career.rivals.section_title')}
+      titleAdornment={titleWithInfo(t('career.rivals.info'))}
+    >
       {isLoading && (
         <div className="flex h-24 items-center justify-center">
           <Spinner size="md" />
         </div>
       )}
-      {isError && <p className="text-sm text-destructive">{t('career.errors.load_progression_failed')}</p>}
-      {!isLoading && !isError && (
+      {isError && <p className="p-3 text-sm text-destructive">{t('career.errors.load_progression_failed')}</p>}
+      {!isLoading && !isError && vide && (
+        <EmptyStateNotice className="m-3" title={t('career.rivals.empty_title')} description={t('career.rivals.empty')} />
+      )}
+      {!isLoading && !isError && !vide && (
         <RivalsButterflyChart
-          nemeses={data?.nemeses ?? []}
-          victims={data?.victims ?? []}
+          nemeses={nemeses}
+          victims={victims}
           nemesisLabel={t('career.rivals.nemesis_title')}
           victimLabel={t('career.rivals.victims_title')}
           colLabels={colLabels}
           onPlayerClick={onPlayerClick}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

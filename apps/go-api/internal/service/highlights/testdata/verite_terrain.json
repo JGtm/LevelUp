@@ -1,0 +1,1211 @@
+{
+ "note": "Votes du user sur des moments candidats de 12 matchs (clés Mxx, jamais d identifiant de match), rejugés le 2026-11-30, et les treize fins de partie serrées marquées, toutes votées bon. debut et fin : horloge du match (m:ss).",
+ "matchs_choisis": [
+  "M08",
+  "M09",
+  "M10",
+  "M11",
+  "M12",
+  "M24",
+  "M25",
+  "M26",
+  "M27",
+  "M28",
+  "M29",
+  "M30"
+ ],
+ "votes": [
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C01",
+   "vote": "bon",
+   "debut": "4:56",
+   "fin": "5:04"
+  },
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C02",
+   "vote": "bon",
+   "debut": "0:20",
+   "fin": "0:28"
+  },
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C03",
+   "vote": "moyen",
+   "debut": "6:04",
+   "fin": "6:13"
+  },
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C04",
+   "vote": "moyen",
+   "debut": "7:01",
+   "fin": "7:10"
+  },
+  {
+   "match": "M08",
+   "version": 2,
+   "candidat": "M08-C05",
+   "vote": "moyen",
+   "debut": "2:43",
+   "fin": "2:52"
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C07",
+   "vote": "moyen",
+   "debut": "1:49",
+   "fin": "1:54"
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C10",
+   "vote": "moyen",
+   "debut": "2:13",
+   "fin": "2:18"
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C14",
+   "vote": "moyen",
+   "debut": "2:45",
+   "fin": "2:50"
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C32",
+   "vote": "bon",
+   "debut": "4:58",
+   "fin": "5:03"
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C33",
+   "vote": "moyen",
+   "debut": "5:07",
+   "fin": "5:12"
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C38",
+   "vote": "moyen",
+   "debut": "6:06",
+   "fin": "6:11"
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C43",
+   "vote": "moyen",
+   "debut": "7:04",
+   "fin": "7:09"
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C45",
+   "vote": "moyen",
+   "debut": "7:10",
+   "fin": "7:15"
+  },
+  {
+   "match": "M08",
+   "version": 1,
+   "candidat": "M08-C49",
+   "vote": "bon",
+   "debut": "8:08",
+   "fin": "8:17"
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C01",
+   "vote": "moyen",
+   "debut": "8:18",
+   "fin": "8:27"
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C02",
+   "vote": "bon",
+   "debut": "5:29",
+   "fin": "5:42"
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C03",
+   "vote": "bon",
+   "debut": "9:13",
+   "fin": "9:20"
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C04",
+   "vote": "bon",
+   "debut": "5:42",
+   "fin": "5:56"
+  },
+  {
+   "match": "M09",
+   "version": 2,
+   "candidat": "M09-C05",
+   "vote": "moyen",
+   "debut": "6:47",
+   "fin": "6:55"
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C39",
+   "vote": "bon",
+   "debut": "5:32",
+   "fin": "5:41"
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C41",
+   "vote": "bon",
+   "debut": "5:45",
+   "fin": "5:54"
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C49",
+   "vote": "moyen",
+   "debut": "6:49",
+   "fin": "6:52"
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C56",
+   "vote": "moyen",
+   "debut": "7:45",
+   "fin": "7:50"
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C58",
+   "vote": "moyen",
+   "debut": "8:10",
+   "fin": "8:15"
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C62",
+   "vote": "moyen",
+   "debut": "8:21",
+   "fin": "8:26"
+  },
+  {
+   "match": "M09",
+   "version": 1,
+   "candidat": "M09-C69",
+   "vote": "moyen",
+   "debut": "9:14",
+   "fin": "9:17"
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C01",
+   "vote": "bon",
+   "debut": "2:55",
+   "fin": "3:09"
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C02",
+   "vote": "bon",
+   "debut": "4:22",
+   "fin": "4:31"
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C03",
+   "vote": "moyen",
+   "debut": "4:52",
+   "fin": "5:01"
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C04",
+   "vote": "moyen",
+   "debut": "6:19",
+   "fin": "6:28"
+  },
+  {
+   "match": "M10",
+   "version": 2,
+   "candidat": "M10-C05",
+   "vote": "moyen",
+   "debut": "5:27",
+   "fin": "5:35"
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C08",
+   "vote": "nul",
+   "debut": "0:48",
+   "fin": "0:53"
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C22",
+   "vote": "moyen",
+   "debut": "2:47",
+   "fin": "2:52"
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C24",
+   "vote": "bon",
+   "debut": "2:57",
+   "fin": "3:08"
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C34",
+   "vote": "bon",
+   "debut": "4:25",
+   "fin": "4:30"
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C36",
+   "vote": "bon",
+   "debut": "4:35",
+   "fin": "4:40"
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C42",
+   "vote": "moyen",
+   "debut": "4:55",
+   "fin": "5:00"
+  },
+  {
+   "match": "M10",
+   "version": 1,
+   "candidat": "M10-C51",
+   "vote": "moyen",
+   "debut": "6:22",
+   "fin": "6:27"
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C01",
+   "vote": "bon",
+   "debut": "7:13",
+   "fin": "7:24"
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C02",
+   "vote": "bon",
+   "debut": "1:24",
+   "fin": "1:31"
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C03",
+   "vote": "bon",
+   "debut": "6:30",
+   "fin": "6:39"
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C04",
+   "vote": "bon",
+   "debut": "5:06",
+   "fin": "5:15"
+  },
+  {
+   "match": "M11",
+   "version": 2,
+   "candidat": "M11-C05",
+   "vote": "bon",
+   "debut": "0:28",
+   "fin": "0:35"
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C06",
+   "vote": "bon",
+   "debut": "0:30",
+   "fin": "0:35"
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C13",
+   "vote": "bon",
+   "debut": "1:25",
+   "fin": "1:30"
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C36",
+   "vote": "bon",
+   "debut": "5:08",
+   "fin": "5:12"
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C41",
+   "vote": "moyen",
+   "debut": "5:48",
+   "fin": "5:53"
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C50",
+   "vote": "bon",
+   "debut": "6:32",
+   "fin": "6:37"
+  },
+  {
+   "match": "M11",
+   "version": 1,
+   "candidat": "M11-C56",
+   "vote": "bon",
+   "debut": "7:15",
+   "fin": "7:22"
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C01",
+   "vote": "bon",
+   "debut": "0:33",
+   "fin": "0:41"
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C02",
+   "vote": "bon",
+   "debut": "6:00",
+   "fin": "6:08"
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C03",
+   "vote": "bon",
+   "debut": "3:18",
+   "fin": "3:30"
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C04",
+   "vote": "moyen",
+   "debut": "2:42",
+   "fin": "2:51"
+  },
+  {
+   "match": "M12",
+   "version": 2,
+   "candidat": "M12-C05",
+   "vote": "moyen",
+   "debut": "1:35",
+   "fin": "1:43"
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C12",
+   "vote": "bon",
+   "debut": "1:37",
+   "fin": "1:42"
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C28",
+   "vote": "moyen",
+   "debut": "2:45",
+   "fin": "2:50"
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C29",
+   "vote": "moyen",
+   "debut": "2:59",
+   "fin": "3:04"
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C35",
+   "vote": "bon",
+   "debut": "3:21",
+   "fin": "3:27"
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C54",
+   "vote": "bon",
+   "debut": "5:16",
+   "fin": "5:21"
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C56",
+   "vote": "moyen",
+   "debut": "5:41",
+   "fin": "5:46"
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C58",
+   "vote": "moyen",
+   "debut": "5:51",
+   "fin": "5:56"
+  },
+  {
+   "match": "M12",
+   "version": 1,
+   "candidat": "M12-C61",
+   "vote": "bon",
+   "debut": "6:02",
+   "fin": "6:07"
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C01",
+   "vote": "bon",
+   "debut": "9:35",
+   "fin": "9:43"
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C02",
+   "vote": "bon",
+   "debut": "8:07",
+   "fin": "8:19"
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C03",
+   "vote": "bon",
+   "debut": "11:51",
+   "fin": "11:58"
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C04",
+   "vote": "moyen",
+   "debut": "9:10",
+   "fin": "9:18"
+  },
+  {
+   "match": "M24",
+   "version": 2,
+   "candidat": "M24-C05",
+   "vote": "bon",
+   "debut": "0:54",
+   "fin": "1:09"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C08",
+   "vote": "bon",
+   "debut": "0:57",
+   "fin": "1:07"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C101",
+   "vote": "bon",
+   "debut": "11:52",
+   "fin": "11:57"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C107",
+   "vote": "bon",
+   "debut": "12:32",
+   "fin": "12:37"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C13",
+   "vote": "moyen",
+   "debut": "1:50",
+   "fin": "1:55"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C33",
+   "vote": "moyen",
+   "debut": "3:42",
+   "fin": "3:47"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C56",
+   "vote": "moyen",
+   "debut": "6:31",
+   "fin": "6:36"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C61",
+   "vote": "bon",
+   "debut": "7:07",
+   "fin": "7:11"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C71",
+   "vote": "bon",
+   "debut": "8:10",
+   "fin": "8:16"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C85",
+   "vote": "bon",
+   "debut": "9:37",
+   "fin": "9:42"
+  },
+  {
+   "match": "M24",
+   "version": 1,
+   "candidat": "M24-C89",
+   "vote": "moyen",
+   "debut": "10:12",
+   "fin": "10:17"
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C01",
+   "vote": "bon",
+   "debut": "8:47",
+   "fin": "8:55"
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C02",
+   "vote": "bon",
+   "debut": "5:06",
+   "fin": "5:15"
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C03",
+   "vote": "bon",
+   "debut": "8:04",
+   "fin": "8:13"
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C04",
+   "vote": "moyen",
+   "debut": "7:46",
+   "fin": "7:54"
+  },
+  {
+   "match": "M25",
+   "version": 2,
+   "candidat": "M25-C05",
+   "vote": "moyen",
+   "debut": "8:23",
+   "fin": "8:32"
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C11",
+   "vote": "moyen",
+   "debut": "2:22",
+   "fin": "2:27"
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C27",
+   "vote": "bon",
+   "debut": "5:09",
+   "fin": "5:14"
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C35",
+   "vote": "nul",
+   "debut": "6:28",
+   "fin": "6:33"
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C36",
+   "vote": "moyen",
+   "debut": "6:39",
+   "fin": "6:44"
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C46",
+   "vote": "bon",
+   "debut": "8:07",
+   "fin": "8:12"
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C49",
+   "vote": "moyen",
+   "debut": "8:25",
+   "fin": "8:29"
+  },
+  {
+   "match": "M25",
+   "version": 1,
+   "candidat": "M25-C55",
+   "vote": "bon",
+   "debut": "8:49",
+   "fin": "8:54"
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C01",
+   "vote": "bon",
+   "debut": "0:14",
+   "fin": "0:22"
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C02",
+   "vote": "moyen",
+   "debut": "8:12",
+   "fin": "8:22"
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C03",
+   "vote": "moyen",
+   "debut": "7:39",
+   "fin": "7:48"
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C04",
+   "vote": "moyen",
+   "debut": "2:12",
+   "fin": "2:20"
+  },
+  {
+   "match": "M26",
+   "version": 2,
+   "candidat": "M26-C05",
+   "vote": "moyen",
+   "debut": "3:08",
+   "fin": "3:17"
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C23",
+   "vote": "moyen",
+   "debut": "2:55",
+   "fin": "3:00"
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C25",
+   "vote": "moyen",
+   "debut": "3:11",
+   "fin": "3:16"
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C30",
+   "vote": "moyen",
+   "debut": "4:05",
+   "fin": "4:10"
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C53",
+   "vote": "moyen",
+   "debut": "7:42",
+   "fin": "7:47"
+  },
+  {
+   "match": "M26",
+   "version": 1,
+   "candidat": "M26-C56",
+   "vote": "moyen",
+   "debut": "8:15",
+   "fin": "8:20"
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C01",
+   "vote": "bon",
+   "debut": "5:27",
+   "fin": "5:35"
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C02",
+   "vote": "moyen",
+   "debut": "2:36",
+   "fin": "2:45"
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C03",
+   "vote": "moyen",
+   "debut": "2:01",
+   "fin": "2:10"
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C04",
+   "vote": "moyen",
+   "debut": "1:37",
+   "fin": "1:46"
+  },
+  {
+   "match": "M27",
+   "version": 2,
+   "candidat": "M27-C05",
+   "vote": "moyen",
+   "debut": "3:17",
+   "fin": "3:25"
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C11",
+   "vote": "moyen",
+   "debut": "2:04",
+   "fin": "2:09"
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C29",
+   "vote": "bon",
+   "debut": "5:29",
+   "fin": "5:34"
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C39",
+   "vote": "moyen",
+   "debut": "6:53",
+   "fin": "6:58"
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C42",
+   "vote": "moyen",
+   "debut": "7:16",
+   "fin": "7:21"
+  },
+  {
+   "match": "M27",
+   "version": 1,
+   "candidat": "M27-C49",
+   "vote": "moyen",
+   "debut": "7:35",
+   "fin": "7:40"
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C01",
+   "vote": "moyen",
+   "debut": "8:40",
+   "fin": "8:48"
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C02",
+   "vote": "moyen",
+   "debut": "4:18",
+   "fin": "4:26"
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C03",
+   "vote": "moyen",
+   "debut": "3:42",
+   "fin": "3:50"
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C04",
+   "vote": "moyen",
+   "debut": "5:30",
+   "fin": "5:38"
+  },
+  {
+   "match": "M28",
+   "version": 2,
+   "candidat": "M28-C05",
+   "vote": "moyen",
+   "debut": "5:02",
+   "fin": "5:10"
+  },
+  {
+   "match": "M28",
+   "version": 1,
+   "candidat": "M28-C23",
+   "vote": "moyen",
+   "debut": "4:20",
+   "fin": "4:25"
+  },
+  {
+   "match": "M28",
+   "version": 1,
+   "candidat": "M28-C25",
+   "vote": "moyen",
+   "debut": "5:04",
+   "fin": "5:09"
+  },
+  {
+   "match": "M28",
+   "version": 1,
+   "candidat": "M28-C28",
+   "vote": "moyen",
+   "debut": "5:48",
+   "fin": "5:53"
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C01",
+   "vote": "bon",
+   "debut": "3:49",
+   "fin": "3:57"
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C02",
+   "vote": "bon",
+   "debut": "5:33",
+   "fin": "5:41"
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C03",
+   "vote": "bon",
+   "debut": "2:47",
+   "fin": "2:55"
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C04",
+   "vote": "moyen",
+   "debut": "6:32",
+   "fin": "6:40"
+  },
+  {
+   "match": "M29",
+   "version": 2,
+   "candidat": "M29-C05",
+   "vote": "moyen",
+   "debut": "4:43",
+   "fin": "4:51"
+  },
+  {
+   "match": "M29",
+   "version": 1,
+   "candidat": "M29-C17",
+   "vote": "bon",
+   "debut": "2:49",
+   "fin": "2:54"
+  },
+  {
+   "match": "M29",
+   "version": 1,
+   "candidat": "M29-C23",
+   "vote": "moyen",
+   "debut": "3:51",
+   "fin": "3:56"
+  },
+  {
+   "match": "M29",
+   "version": 1,
+   "candidat": "M29-C39",
+   "vote": "bon",
+   "debut": "5:35",
+   "fin": "5:38"
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C01",
+   "vote": "nul",
+   "debut": "9:38",
+   "fin": "9:47"
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C02",
+   "vote": "bon",
+   "debut": "4:04",
+   "fin": "4:20"
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C03",
+   "vote": "bon",
+   "debut": "1:18",
+   "fin": "1:32"
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C04",
+   "vote": "bon",
+   "debut": "6:35",
+   "fin": "6:43"
+  },
+  {
+   "match": "M30",
+   "version": 2,
+   "candidat": "M30-C05",
+   "vote": "bon",
+   "debut": "8:26",
+   "fin": "8:35"
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C126",
+   "vote": "moyen",
+   "debut": "8:29",
+   "fin": "8:34"
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C138",
+   "vote": "nul",
+   "debut": "9:27",
+   "fin": "9:32"
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C14",
+   "vote": "moyen",
+   "debut": "0:51",
+   "fin": "0:56"
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C151",
+   "vote": "nul",
+   "debut": "10:21",
+   "fin": "10:26"
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C31",
+   "vote": "nul",
+   "debut": "1:59",
+   "fin": "2:04"
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C41",
+   "vote": "nul",
+   "debut": "2:44",
+   "fin": "2:49"
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C65",
+   "vote": "bon",
+   "debut": "4:07",
+   "fin": "4:18"
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C79",
+   "vote": "nul",
+   "debut": "5:19",
+   "fin": "5:24"
+  },
+  {
+   "match": "M30",
+   "version": 1,
+   "candidat": "M30-C97",
+   "vote": "bon",
+   "debut": "6:37",
+   "fin": "6:41"
+  }
+ ],
+ "clutch": [
+  {
+   "cle": "M19-K2",
+   "match": "M19",
+   "instant": "8:05",
+   "vote": "bon"
+  },
+  {
+   "cle": "M20-K1",
+   "match": "M20",
+   "instant": "13:19",
+   "vote": "bon"
+  },
+  {
+   "cle": "M19-K1",
+   "match": "M19",
+   "instant": "7:51",
+   "vote": "bon"
+  },
+  {
+   "cle": "M28-K1",
+   "match": "M28",
+   "instant": "8:45",
+   "vote": "bon"
+  },
+  {
+   "cle": "M09-K2",
+   "match": "M09",
+   "instant": "9:17",
+   "vote": "bon"
+  },
+  {
+   "cle": "M09-K1",
+   "match": "M09",
+   "instant": "8:24",
+   "vote": "bon"
+  },
+  {
+   "cle": "M11-K1",
+   "match": "M11",
+   "instant": "7:18",
+   "vote": "bon"
+  },
+  {
+   "cle": "M11-K2",
+   "match": "M11",
+   "instant": "7:20",
+   "vote": "bon"
+  },
+  {
+   "cle": "M14-K1",
+   "match": "M14",
+   "instant": "7:50",
+   "vote": "bon"
+  },
+  {
+   "cle": "M14-K2",
+   "match": "M14",
+   "instant": "8:06",
+   "vote": "bon"
+  },
+  {
+   "cle": "M01-K1",
+   "match": "M01",
+   "instant": "7:38",
+   "vote": "bon"
+  },
+  {
+   "cle": "M01-K2",
+   "match": "M01",
+   "instant": "7:50",
+   "vote": "bon"
+  },
+  {
+   "cle": "M01-K3",
+   "match": "M01",
+   "instant": "7:56",
+   "vote": "bon"
+  }
+ ]
+}

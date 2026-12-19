@@ -98,8 +98,7 @@ export interface L1Section {
 // - Synthèse devient un onglet de Stats (transverse : sa famille naturelle)
 // - Pass saisonnier devient un onglet de Carrière (progression temporelle)
 // - Palmarès renommé en "Communauté" + ajout onglet Leaderboard PP
-// - Nouvelle entrée L1 "Ascension" (page Prestige : Objectifs + Parcours)
-//   Route path /objectifs conservé. Label rétabli "Objectifs" (≠ "Défis" in-game Halo).
+// - Nouvelle entrée L1 "Ascension" (Profil, Progresser, Parcours, Tactique)
 export const L1_SECTIONS: L1Section[] = [
   {
     key: 'home',
@@ -160,7 +159,7 @@ export const L1_SECTIONS: L1Section[] = [
     labelKey: 'common.nav.section_ascension',
     leadKey: 'common.page_lead.ascension',
     icon: flameIcon,
-    // Ascension (profil LUSR + leviers + coaching) dérive entièrement du rating
+    // Ascension (profil par dimensions, objectifs, parcours) s'appuie sur le rating
     // LUSR ⇒ gatée sur `lusr`. (Reste aussi conditionnée par le réglage
     // `show_progression` côté NavL1.)
     capability: 'lusr',
@@ -168,14 +167,11 @@ export const L1_SECTIONS: L1Section[] = [
     matchPathname: (p) => under(p, /^\/(objectifs|ascension)/),
     tabs: [
       { key: 'profile', labelKey: 'common.nav.tab_profile', path: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension' },
-      { key: 'objectives', labelKey: 'common.nav.tab_objectives', path: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs' },
-      { key: 'coaching', labelKey: 'common.nav.tab_coaching', path: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/coaching' },
-      { key: 'realisations', labelKey: 'common.nav.tab_realisations', path: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations' },
-      // TACTIQUE EST LE MIROIR EXACT DU 5e ONGLET DE `AscensionLayout` (2026-09-08). La page
-      // portait ses cinq onglets en L2 depuis le 2026-09-06 ; le dropdown L1, lui, en comptait
-      // quatre — la page existait sans qu'aucun menu n'y mène. Même position (dernière) et même
-      // porte (`replay`) qu'au L2 : deux listes qui divergeraient sur l'ordre ou sur la
-      // capability se liraient comme deux fonctionnalités différentes.
+      { key: 'progress', labelKey: 'common.nav.tab_progress', path: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser' },
+      { key: 'journey', labelKey: 'common.nav.tab_journey', path: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours' },
+      // Tactique est le dernier onglet, derrière la capacité `replay`, dans la barre d'onglets
+      // comme dans le menu L1 : deux listes qui divergeraient sur l'ordre ou sur la capacité se
+      // liraient comme deux fonctionnalités différentes.
       {
         key: 'tactique',
         labelKey: 'common.nav.tab_tactique',
@@ -208,6 +204,9 @@ export const L1_SECTIONS: L1Section[] = [
     key: 'media',
     labelKey: 'common.nav.section_media',
     leadKey: 'common.page_lead.media',
+    // Les onglets « Galerie » et « Temps forts » partagent une route (paramètre `onglet`) et le second dépend de
+    // la capacité `highlights` : la page rend elle-même son en-tête (`MediaSection`).
+    headerInLayout: true,
     capability: 'media',
     defaultPath: '/{-$lang}/t/$titleSlug/players/$playerSlug/media',
     matchPathname: (p) => under(p, /^\/media/),

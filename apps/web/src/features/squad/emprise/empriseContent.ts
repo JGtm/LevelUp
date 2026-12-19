@@ -21,6 +21,7 @@ import type { SquadEmpriseBlock, SquadEmprisePlacement, SquadFormesBlock } from 
 import { filmExpected } from '@/features/_shared/filmGap/filmGap.logic'
 
 import { hasSquadObjective } from '../objectif/objectif.logic'
+import { hasObjectiveKills } from '../objectif/objectiveKills.logic'
 import { buildControlRows, buildMatchGrid, buildPickupSheets, squadPickupSheets, type MatchGrid, type PickupSheets } from './emprise.logic'
 import { buildHabitView, type HabitView } from './habit.logic'
 import { buildProductionRows, buildYieldRows, type ProductionRow, type YieldRow } from './production.logic'
@@ -85,6 +86,14 @@ export function empriseHasContent(block: SquadEmpriseBlock | null | undefined): 
 }
 
 /**
+ * La section d'objectif a-t-elle quelque chose à montrer ? Un match à objectif, ou des éliminations d'objectif
+ * mesurées (même à zéro, sans aucune feuille publiée) : le seul prédicat de la page ET de l'onglet.
+ */
+export function squadObjectiveShown(formes: SquadFormesBlock | null | undefined): boolean {
+  return hasSquadObjective(formes) || hasObjectiveKills(formes)
+}
+
+/**
  * L'onglet Emprise de l'Escouade a-t-il quelque chose à montrer ? Les blocs du film, ou l'objectif
  * (arrivé de Contributions, il se lit sur la feuille de match : présent aussi sans film).
  */
@@ -92,5 +101,5 @@ export function empriseTabHasContent(data: {
   squad_emprise?: SquadEmpriseBlock | null
   formes_retenues?: SquadFormesBlock | null
 }): boolean {
-  return empriseHasContent(data.squad_emprise) || hasSquadObjective(data.formes_retenues)
+  return empriseHasContent(data.squad_emprise) || squadObjectiveShown(data.formes_retenues)
 }

@@ -156,7 +156,7 @@ func historyStateKeys(t *testing.T, env *e2eTestEnv) (keys []string, complete bo
 	if err := rows.Err(); err != nil {
 		t.Fatalf("itération sync_meta: %v", err)
 	}
-	complete, err = historystate.Complete(t.Context(), handle.SQLDb())
+	complete, err = historystate.Complete(t.Context(), handle.SQLDb(), domain.HistoryLimit{})
 	if err != nil {
 		t.Fatalf("état de l'historique: %v", err)
 	}

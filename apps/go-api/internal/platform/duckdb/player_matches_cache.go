@@ -34,12 +34,10 @@ var playerMatchesReadCache = newPlayerReadCache("player_matches_cache", clonePla
 // en production (lignes enrichies), un faux en test.
 type playerMatchesSource interface {
 	LoadPlayerMatches(ctx context.Context, slug, gamertag string, filters port.PlayerMatchFilters) ([]canonical.PlayerMatchRow, error)
-	LobbySizesAtCompletion(ctx context.Context, slug string, matchIDs []string) (map[string]int, error)
 }
 
-// CachedPlayerMatchesRepo implémente port.PlayerMatchesRepository (plus la
-// capacité optionnelle LobbySizesAtCompletion, lue par SessionPageService) derrière
-// le cache process-wide des lectures joueur. Threadsafe.
+// CachedPlayerMatchesRepo implémente port.PlayerMatchesRepository derrière le cache
+// process-wide des lectures joueur. Threadsafe.
 type CachedPlayerMatchesRepo struct {
 	inner playerMatchesSource
 	cache *playerReadCache[[]canonical.PlayerMatchRow]
@@ -67,11 +65,6 @@ func (c *CachedPlayerMatchesRepo) LoadPlayerMatches(
 	return c.cache.load(ctx, c.scope, filtersCacheKey(filters), func(ctx context.Context) ([]canonical.PlayerMatchRow, error) {
 		return c.inner.LoadPlayerMatches(ctx, slug, gamertag, filters)
 	})
-}
-
-// LobbySizesAtCompletion délègue à l'adapter (lecture non cachée).
-func (c *CachedPlayerMatchesRepo) LobbySizesAtCompletion(ctx context.Context, slug string, matchIDs []string) (map[string]int, error) {
-	return c.inner.LobbySizesAtCompletion(ctx, slug, matchIDs)
 }
 
 // InvalidatePlayer retire du cache toutes les variantes du joueur de ce repo (les

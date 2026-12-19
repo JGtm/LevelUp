@@ -5,6 +5,8 @@
 
 export interface SquadText {
   intlLocale: string
+  /** Libellé affiché pendant le chargement du contenu, sous la barre de filtres. */
+  loading: string
   title: {
     teammates: string
     allTeammates: string
@@ -160,7 +162,6 @@ export interface SquadText {
     replayHeader: string
     /** aria-label du bouton de tri d'un en-tête « Trier par {col} » (I16). */
     sortByAriaLabel: (col: string) => string
-    /** Tooltips d'en-tête de colonne (V72-04, icône ⓘ). */
     /**
      * Aide de l'en-tete de la colonne Score : sur les modes qui se jouent en manches,
      * ce sont les MANCHES qui sont affichees, pas les points de l'API (ADR 0032).
@@ -178,6 +179,10 @@ export interface SquadText {
     description: string
     /** Mesuré, mais aucune assistance interne à l'escouade. */
     noPairs: string
+    /** En-tête de la colonne de gauche du diagramme (les assistants). */
+    assistantHeader: string
+    /** En-tête de la colonne de droite du diagramme (les finisseurs). */
+    finisherHeader: string
     /** La part d'un ruban, dite après la phrase de l'infobulle : « 25 % des assistances de l'escouade » (la part arrive formatée). */
     tooltipShare: (share: string) => string
   }
@@ -206,18 +211,9 @@ export interface SquadText {
   }
   impact: {
     title: string
-    colPlayer: string
-    colScore: string
-    colBadge: string
-    /** Tooltips d'en-tête de colonne (V72-04, icône ⓘ). */
-    colScoreTooltip: string
-    colBadgeTooltip: string
     badgeChampion: string
-    badgeChampionShort: string
     badgeWeakLink: string
-    badgeWeakLinkShort: string
     badgeStowaway: string
-    badgeStowawayShort: string
     badgeNames: Record<string, string>
     badgeDescriptions: Record<string, string>
   }
@@ -294,7 +290,6 @@ export interface SquadText {
     bonusInfo: string
     assistsTitle: string
     kdaTitle: string
-    accuracyTitle: string
     avgLifeTitle: string
     performanceTitle: string
     maxSpreeTitle: string
@@ -345,12 +340,6 @@ export interface SquadText {
     environment: string
     /** Infobulle d'une barre : compte de frags et part du total du joueur (en %, déjà arrondie). */
     killsShare: (kills: number, sharePct: number) => string
-  }
-  /** Comparatif « Précision par rôle » multi-joueurs (Halo 5) : barres groupées horizontales (1 barre/joueur/rôle, longueur = précision %). */
-  weaponAccuracy: {
-    title: string
-    /** Libellé « Tirs » (contexte tooltip). */
-    shotsLabel: string
   }
   killMechanics: {
     title: string

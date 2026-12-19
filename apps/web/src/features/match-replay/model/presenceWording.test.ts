@@ -21,7 +21,7 @@ describe('presenceWording', () => {
     expect(presenceWording({ kind: 'joined', source: 'film' }, t).label).toBe('a rejoint la partie')
     const left = presenceWording({ kind: 'left', source: 'film' }, t)
     expect(left.label).toBe('a quitté la partie')
-    expect(left.hint).toContain('le film ne les distingue pas')
+    expect(left.hint).toContain('élimination définitive')
   })
 
   it('EN : « joined the game » / « left the game », réserve gardée dans l infobulle du repli', () => {
@@ -29,6 +29,6 @@ describe('presenceWording', () => {
     expect(presenceWording({ kind: 'joined', source: 'film' }, t).label).toBe('joined the game')
     const left = presenceWording({ kind: 'left', source: 'film' }, t)
     expect(left.label).toBe('left the game')
-    expect(left.hint).toContain('does not tell them apart')
+    expect(left.hint).toContain('final elimination')
   })
 })

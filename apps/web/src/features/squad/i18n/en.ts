@@ -4,6 +4,7 @@ import type { SquadText } from './contract'
 
 export const EN_TEXT = {
   intlLocale: intlLocale('en'),
+  loading: 'Loading…',
   title: {
     teammates: 'Teammates',
     allTeammates: 'All teammates',
@@ -19,7 +20,7 @@ export const EN_TEXT = {
     fragsArmes: 'Kills and weapons',
     appuiPortee: 'Support and range',
     appuiPorteeHelp: [
-      'Support: assists between squad players, from the assister who sets up the kill to the finisher who completes it, on the matches of the selection.',
+      'Support: assists between squad players, from the assister to the finisher, on the matches of the selection.',
       "Range: gap between each player's median kill distance and the lobby's, match by match, on decoded films.",
     ],
   },
@@ -157,8 +158,10 @@ export const EN_TEXT = {
   assists: {
     title: 'Support',
     description:
-      'Each ribbon links an assister, who sets up the kill, to a finisher, who completes it; its width is the number of assists, across the selected matches.',
+      'Each ribbon links an assister to a finisher; its width is the number of assists, across the selected matches.',
     noPairs: 'No assists between squad members across the matches of the selection.',
+    assistantHeader: 'Assister',
+    finisherHeader: 'Finisher',
     tooltipShare: (share) => `${share} of the squad's assists`,
   },
   timeline: {
@@ -183,17 +186,9 @@ export const EN_TEXT = {
   },
   impact: {
     title: 'Teammates impact',
-    colPlayer: 'Player',
-    colScore: 'Score',
-    colBadge: 'Rank',
-    colScoreTooltip: 'Cumulative impact score: each positive pill adds, each negative one subtracts.',
-    colBadgeTooltip: 'Role in the squad: Champion (1st), Stowaway or Weak link (last).',
     badgeChampion: 'Champion (rank #1)',
-    badgeChampionShort: 'Champion',
     badgeWeakLink: 'Weak link (last rank, negative score)',
-    badgeWeakLinkShort: 'Weak link',
     badgeStowaway: 'Stowaway (last rank, non-negative score)',
-    badgeStowawayShort: 'Stowaway',
     badgeNames: {
       first_blood: 'First blood',
       clutch_finisher: 'Finisher',
@@ -203,9 +198,9 @@ export const EN_TEXT = {
       silent_hero: 'Silent hero',
       false_brother: 'False brother',
       top_killer: 'Top killer',
-      top_gun: 'Top Gun',
       kamikaze: 'Kamikaze',
       thief: 'Thief',
+      glass_jaw: 'Glass Jaw',
     },
     badgeDescriptions: {
       first_blood: 'First kill of the match, across all teams',
@@ -216,9 +211,9 @@ export const EN_TEXT = {
       silent_hero: 'Winner (excl. top killer) with most assists and fewest deaths',
       false_brother: 'Loser (excl. top killer) with most deaths and fewest assists',
       top_killer: 'Player with the highest kill count in the match',
-      top_gun: 'First squad member to reach 10 kills',
       kamikaze: 'Player killed within 1.5 s after one of their own frags (most frequent in the match)',
       thief: 'Player with the most kills stolen from a friend: assisted by that friend, 10% of the damage or less, friend alive just before and just after the kill',
+      glass_jaw: 'Player whose shield was broken most often in the match',
     },
   },
   perMinute: {
@@ -292,7 +287,6 @@ export const EN_TEXT = {
       'Bonus = assists ÷ 3: in KDA, 3 assists count as 1 kill (KDA = (kills + assists/3) − deaths). The series stacks that bonus on top of the match kills; it is hidden by default.',
     assistsTitle: 'Assists',
     kdaTitle: 'KDA',
-    accuracyTitle: 'Accuracy',
     avgLifeTitle: 'Avg lifespan',
     performanceTitle: 'Performance',
     maxSpreeTitle: 'Max killing spree',
@@ -330,10 +324,6 @@ export const EN_TEXT = {
     explosiveObject: 'Explosive object (barrel)',
     environment: 'Fall, environment',
     killsShare: (kills, sharePct) => `${kills} kill${kills > 1 ? 's' : ''} (${sharePct}% of theirs)`,
-  },
-  weaponAccuracy: {
-    title: 'Accuracy by role',
-    shotsLabel: 'Shots',
   },
   killMechanics: {
     title: 'Kill mechanics',

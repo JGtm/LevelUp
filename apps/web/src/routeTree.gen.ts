@@ -23,6 +23,7 @@ import { Route as TelechargerRouteImport } from './routes/telecharger'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAccessRouteImport } from './routes/admin/access'
+import { Route as AdminCoachRouteImport } from './routes/admin/coach'
 import { Route as AdminConvergenceRouteImport } from './routes/admin/convergence'
 import { Route as AdminDataRouteImport } from './routes/admin/data'
 import { Route as AdminDataQualityRouteImport } from './routes/admin/data-quality'
@@ -32,6 +33,7 @@ import { Route as AdminLogsRouteImport } from './routes/admin/logs'
 import { Route as AdminManagementRouteImport } from './routes/admin/management'
 import { Route as AdminSyncRouteImport } from './routes/admin/sync'
 import { Route as AdminSystemRouteImport } from './routes/admin/system'
+import { Route as AdminTasksRouteImport } from './routes/admin/tasks'
 import { Route as AdminTitlesRouteImport } from './routes/admin/titles'
 import { Route as LabChartsRouteImport } from './routes/lab/charts'
 import { Route as OnboardingOpenspartanRouteImport } from './routes/onboarding.openspartan'
@@ -52,6 +54,8 @@ import { Route as Char123LangChar125TTitleSlugPlayersPlayerSlugSynthesisRouteImp
 import { Route as Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionIndexRouteImport } from './routes/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/index'
 import { Route as Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionCoachingRouteImport } from './routes/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/coaching'
 import { Route as Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRouteImport } from './routes/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs'
+import { Route as Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRouteImport } from './routes/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours'
+import { Route as Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRouteImport } from './routes/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser'
 import { Route as Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRealisationsRouteImport } from './routes/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations'
 import { Route as Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTactiqueRouteImport } from './routes/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tactique'
 import { Route as Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTendancesRouteImport } from './routes/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tendances'
@@ -153,6 +157,11 @@ const AdminAccessRoute = AdminAccessRouteImport.update({
   path: '/access',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCoachRoute = AdminCoachRouteImport.update({
+  id: '/coach',
+  path: '/coach',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminConvergenceRoute = AdminConvergenceRouteImport.update({
   id: '/convergence',
   path: '/convergence',
@@ -196,6 +205,11 @@ const AdminSyncRoute = AdminSyncRouteImport.update({
 const AdminSystemRoute = AdminSystemRouteImport.update({
   id: '/system',
   path: '/system',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTasksRoute = AdminTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTitlesRoute = AdminTitlesRouteImport.update({
@@ -318,6 +332,24 @@ const Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRoute =
     {
       id: '/objectifs',
       path: '/objectifs',
+      getParentRoute: () =>
+        Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRoute,
+    } as any,
+  )
+const Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRoute =
+  Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRouteImport.update(
+    {
+      id: '/parcours',
+      path: '/parcours',
+      getParentRoute: () =>
+        Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRoute,
+    } as any,
+  )
+const Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRoute =
+  Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRouteImport.update(
+    {
+      id: '/progresser',
+      path: '/progresser',
       getParentRoute: () =>
         Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRoute,
     } as any,
@@ -572,6 +604,7 @@ export interface FileRoutesByFullPath {
   '/telecharger': typeof TelechargerRoute
   '/terms': typeof TermsRoute
   '/admin/access': typeof AdminAccessRoute
+  '/admin/coach': typeof AdminCoachRoute
   '/admin/convergence': typeof AdminConvergenceRoute
   '/admin/data': typeof AdminDataRoute
   '/admin/data-quality': typeof AdminDataQualityRoute
@@ -581,6 +614,7 @@ export interface FileRoutesByFullPath {
   '/admin/management': typeof AdminManagementRoute
   '/admin/sync': typeof AdminSyncRoute
   '/admin/system': typeof AdminSystemRoute
+  '/admin/tasks': typeof AdminTasksRoute
   '/admin/titles': typeof AdminTitlesRoute
   '/lab/charts': typeof LabChartsRoute
   '/onboarding/openspartan': typeof OnboardingOpenspartanRoute
@@ -601,6 +635,8 @@ export interface FileRoutesByFullPath {
   '/{-$lang}/t/$titleSlug/players/$playerSlug/synthesis': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugSynthesisRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/coaching': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionCoachingRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRoute
+  '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRoute
+  '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRealisationsRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tactique': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTactiqueRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tendances': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTendancesRoute
@@ -646,6 +682,7 @@ export interface FileRoutesByTo {
   '/telecharger': typeof TelechargerRoute
   '/terms': typeof TermsRoute
   '/admin/access': typeof AdminAccessRoute
+  '/admin/coach': typeof AdminCoachRoute
   '/admin/convergence': typeof AdminConvergenceRoute
   '/admin/data': typeof AdminDataRoute
   '/admin/data-quality': typeof AdminDataQualityRoute
@@ -655,6 +692,7 @@ export interface FileRoutesByTo {
   '/admin/management': typeof AdminManagementRoute
   '/admin/sync': typeof AdminSyncRoute
   '/admin/system': typeof AdminSystemRoute
+  '/admin/tasks': typeof AdminTasksRoute
   '/admin/titles': typeof AdminTitlesRoute
   '/lab/charts': typeof LabChartsRoute
   '/onboarding/openspartan': typeof OnboardingOpenspartanRoute
@@ -673,6 +711,8 @@ export interface FileRoutesByTo {
   '/{-$lang}/t/$titleSlug/players/$playerSlug/synthesis': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugSynthesisRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/coaching': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionCoachingRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRoute
+  '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRoute
+  '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRealisationsRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tactique': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTactiqueRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tendances': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTendancesRoute
@@ -719,6 +759,7 @@ export interface FileRoutesById {
   '/telecharger': typeof TelechargerRoute
   '/terms': typeof TermsRoute
   '/admin/access': typeof AdminAccessRoute
+  '/admin/coach': typeof AdminCoachRoute
   '/admin/convergence': typeof AdminConvergenceRoute
   '/admin/data': typeof AdminDataRoute
   '/admin/data-quality': typeof AdminDataQualityRoute
@@ -728,6 +769,7 @@ export interface FileRoutesById {
   '/admin/management': typeof AdminManagementRoute
   '/admin/sync': typeof AdminSyncRoute
   '/admin/system': typeof AdminSystemRoute
+  '/admin/tasks': typeof AdminTasksRoute
   '/admin/titles': typeof AdminTitlesRoute
   '/lab/charts': typeof LabChartsRoute
   '/onboarding/openspartan': typeof OnboardingOpenspartanRoute
@@ -748,6 +790,8 @@ export interface FileRoutesById {
   '/{-$lang}/t/$titleSlug/players/$playerSlug/synthesis': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugSynthesisRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/coaching': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionCoachingRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRoute
+  '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRoute
+  '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRealisationsRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tactique': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTactiqueRoute
   '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tendances': typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTendancesRoute
@@ -796,6 +840,7 @@ export interface FileRouteTypes {
     | '/telecharger'
     | '/terms'
     | '/admin/access'
+    | '/admin/coach'
     | '/admin/convergence'
     | '/admin/data'
     | '/admin/data-quality'
@@ -805,6 +850,7 @@ export interface FileRouteTypes {
     | '/admin/management'
     | '/admin/sync'
     | '/admin/system'
+    | '/admin/tasks'
     | '/admin/titles'
     | '/lab/charts'
     | '/onboarding/openspartan'
@@ -825,6 +871,8 @@ export interface FileRouteTypes {
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/synthesis'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/coaching'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs'
+    | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours'
+    | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tactique'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tendances'
@@ -870,6 +918,7 @@ export interface FileRouteTypes {
     | '/telecharger'
     | '/terms'
     | '/admin/access'
+    | '/admin/coach'
     | '/admin/convergence'
     | '/admin/data'
     | '/admin/data-quality'
@@ -879,6 +928,7 @@ export interface FileRouteTypes {
     | '/admin/management'
     | '/admin/sync'
     | '/admin/system'
+    | '/admin/tasks'
     | '/admin/titles'
     | '/lab/charts'
     | '/onboarding/openspartan'
@@ -897,6 +947,8 @@ export interface FileRouteTypes {
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/synthesis'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/coaching'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs'
+    | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours'
+    | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tactique'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tendances'
@@ -942,6 +994,7 @@ export interface FileRouteTypes {
     | '/telecharger'
     | '/terms'
     | '/admin/access'
+    | '/admin/coach'
     | '/admin/convergence'
     | '/admin/data'
     | '/admin/data-quality'
@@ -951,6 +1004,7 @@ export interface FileRouteTypes {
     | '/admin/management'
     | '/admin/sync'
     | '/admin/system'
+    | '/admin/tasks'
     | '/admin/titles'
     | '/lab/charts'
     | '/onboarding/openspartan'
@@ -971,6 +1025,8 @@ export interface FileRouteTypes {
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/synthesis'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/coaching'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs'
+    | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours'
+    | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tactique'
     | '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/tendances'
@@ -1124,6 +1180,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAccessRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/coach': {
+      id: '/admin/coach'
+      path: '/coach'
+      fullPath: '/admin/coach'
+      preLoaderRoute: typeof AdminCoachRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/convergence': {
       id: '/admin/convergence'
       path: '/convergence'
@@ -1185,6 +1248,13 @@ declare module '@tanstack/react-router' {
       path: '/system'
       fullPath: '/admin/system'
       preLoaderRoute: typeof AdminSystemRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tasks': {
+      id: '/admin/tasks'
+      path: '/tasks'
+      fullPath: '/admin/tasks'
+      preLoaderRoute: typeof AdminTasksRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/titles': {
@@ -1325,6 +1395,20 @@ declare module '@tanstack/react-router' {
       path: '/objectifs'
       fullPath: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs'
       preLoaderRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRouteImport
+      parentRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRoute
+    }
+    '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours': {
+      id: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours'
+      path: '/parcours'
+      fullPath: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/parcours'
+      preLoaderRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRouteImport
+      parentRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRoute
+    }
+    '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser': {
+      id: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser'
+      path: '/progresser'
+      fullPath: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser'
+      preLoaderRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRouteImport
       parentRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRoute
     }
     '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/realisations': {
@@ -1542,6 +1626,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminAccessRoute: typeof AdminAccessRoute
+  AdminCoachRoute: typeof AdminCoachRoute
   AdminConvergenceRoute: typeof AdminConvergenceRoute
   AdminDataRoute: typeof AdminDataRoute
   AdminDataQualityRoute: typeof AdminDataQualityRoute
@@ -1551,12 +1636,14 @@ interface AdminRouteChildren {
   AdminManagementRoute: typeof AdminManagementRoute
   AdminSyncRoute: typeof AdminSyncRoute
   AdminSystemRoute: typeof AdminSystemRoute
+  AdminTasksRoute: typeof AdminTasksRoute
   AdminTitlesRoute: typeof AdminTitlesRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAccessRoute: AdminAccessRoute,
+  AdminCoachRoute: AdminCoachRoute,
   AdminConvergenceRoute: AdminConvergenceRoute,
   AdminDataRoute: AdminDataRoute,
   AdminDataQualityRoute: AdminDataQualityRoute,
@@ -1566,6 +1653,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminManagementRoute: AdminManagementRoute,
   AdminSyncRoute: AdminSyncRoute,
   AdminSystemRoute: AdminSystemRoute,
+  AdminTasksRoute: AdminTasksRoute,
   AdminTitlesRoute: AdminTitlesRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
@@ -1575,6 +1663,8 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 interface Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRouteChildren {
   Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionCoachingRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionCoachingRoute
   Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRoute
+  Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRoute
+  Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRoute
   Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRealisationsRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRealisationsRoute
   Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTactiqueRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTactiqueRoute
   Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTendancesRoute: typeof Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTendancesRoute
@@ -1587,6 +1677,10 @@ const Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRouteChildren: Char1
       Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionCoachingRoute,
     Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRoute:
       Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionObjectifsRoute,
+    Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRoute:
+      Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionParcoursRoute,
+    Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRoute:
+      Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionProgresserRoute,
     Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRealisationsRoute:
       Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionRealisationsRoute,
     Char123LangChar125TTitleSlugPlayersPlayerSlugAscensionTactiqueRoute:

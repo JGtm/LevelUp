@@ -1,7 +1,8 @@
-// Package scheduler — auto_sync_engine.go : factory du moteur de sync (BuildEngine, la
+// auto_sync_engine.go : factory du moteur de sync (BuildEngine, la
 // source unique de wiring engine) + résolution des runners (default / live-title) et du
 // slug de titre. Extrait de auto_sync.go (K2c, 2026-07-06) pour scinder le god-file
 // (scheduler / factory engine / métriques-convergence).
+
 package scheduler
 
 import (
@@ -47,6 +48,9 @@ func (s *AutoSyncScheduler) BuildEngine(ctx context.Context, gamertag, xuid stri
 	// Fallback DefaultSlug si le ctx ne porte pas de titre → byte-identique halo.
 	titleSlug := ctxkeys.TitleSlug(ctx)
 	engine := sync.NewSyncEngineForTitle(s.cfg.RepoRoot, titleSlug, gamertag, xuid, &domain.HaloTokens{}, s.provider)
+	// La profondeur d'historique choisie par le joueur borne tout parcours de la liste de l'API, quel que soit
+	// l'appelant (auto-sync, delta manuel, watcher, convergence).
+	engine.WithHistoryLimit(s.cfg.HistoryLimitFor(titleSlug, gamertag))
 	// Router les ouvertures RW de shared via Provider.AcquireWriter au lieu
 	// d'OpenSharedDB direct (le provider arbitre seul lectures et écriture, ADR 0016).
 	// Le provider est celui du titre du moteur (SharedProviderForTitle) : le provider du
@@ -99,8 +103,7 @@ func (s *AutoSyncScheduler) BuildEngine(ctx context.Context, gamertag, xuid stri
 	}
 	// Résolution autonome des noms d'assets au sync (primary write) — chemin V1
 	// engine.run (fallback quand V2 off + CLI). On passe le POOL UNIFIÉ (s.pool,
-	// la même source que tous les syncs) ; GameCMS exige un token. Gate
-	// LEVELUP_SYNC_RESOLVE_ASSETS appliqué côté sync. Le chemin prod V2 est câblé
+	// la même source que tous les syncs) ; GameCMS exige un token. Le chemin prod V2 est câblé
 	// séparément (persister).
 	engine.WithAssetNameResolution(s.pool)
 	// Hook Prestige post-sync (best-effort). Fire à engine.run() après le pipeline

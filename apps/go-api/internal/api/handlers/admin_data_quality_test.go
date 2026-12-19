@@ -58,11 +58,11 @@ func newDQHandler(t *testing.T) *AdminDataQualityHandler {
 func newDQHandlerRec(t *testing.T) (*AdminDataQualityHandler, *dqTranslationCalls) {
 	t.Helper()
 	calls := &dqTranslationCalls{}
-	return NewAdminDataQualityHandler(
-		func(_ context.Context, titleSlug, locale string) (domain.AdminDataQualityCounts, error) {
+	return NewAdminDataQualityHandler(AdminDataQualityDeps{
+		Counts: func(_ context.Context, titleSlug, locale string) (domain.AdminDataQualityCounts, error) {
 			return domain.AdminDataQualityCounts{TitleSlug: titleSlug, Locale: locale, RawUUIDTotal: 3}, nil
 		},
-		func(_ context.Context, titleSlug, kind, locale string, limit, offset int) (domain.AdminDataQualityIssues, error) {
+		Issues: func(_ context.Context, titleSlug, kind, locale string, limit, offset int) (domain.AdminDataQualityIssues, error) {
 			if limit > 500 {
 				t.Errorf("limit non clampé : %d", limit)
 			}
@@ -72,31 +72,31 @@ func newDQHandlerRec(t *testing.T) (*AdminDataQualityHandler, *dqTranslationCall
 			return domain.AdminDataQualityIssues{TitleSlug: titleSlug, Kind: kind, Locale: locale, Total: 1,
 				Items: []domain.AdminDataQualityIssue{{Kind: "untranslated_mode", ID: "Husky Raid CTF", Occurrences: 4}}}, nil
 		},
-		func(_ context.Context, _ string, dryRun bool) (domain.RegistryNamesBackfillResult, error) {
+		RegistryNames: func(_ context.Context, _ string, dryRun bool) (domain.RegistryNamesBackfillResult, error) {
 			if dryRun {
 				return domain.RegistryNamesBackfillResult{DryRun: true, PairsScanned: 2}, nil
 			}
 			return domain.RegistryNamesBackfillResult{}, errBusySentinel
 		},
-		func(_ context.Context, _ string, req domain.ModeTranslationRequest) (domain.ResolveResult, error) {
+		ModeTranslation: func(_ context.Context, _ string, req domain.ModeTranslationRequest) (domain.ResolveResult, error) {
 			calls.mode = append(calls.mode, req)
 			return domain.ResolveResult{Action: "created", ModeKey: req.ModeKey}, nil
 		},
-		func(_ context.Context, _ string, req domain.AssetTranslationRequest) (domain.ResolveResult, error) {
+		AssetTranslation: func(_ context.Context, _ string, req domain.AssetTranslationRequest) (domain.ResolveResult, error) {
 			calls.asset = append(calls.asset, req)
 			return domain.ResolveResult{Action: "created", Langs: []string{"fr-FR"}}, nil
 		},
-		func(_ context.Context, _ string) (domain.CatalogRefreshResult, error) {
+		CatalogRefresh: func(_ context.Context, _ string) (domain.CatalogRefreshResult, error) {
 			return domain.CatalogRefreshResult{Playlists: 5}, nil
 		},
-		func(_ context.Context, _ string, dryRun bool) (domain.LyingBitsResetResult, error) {
+		LyingBitsReset: func(_ context.Context, _ string, dryRun bool) (domain.LyingBitsResetResult, error) {
 			if dryRun {
 				return domain.LyingBitsResetResult{DryRun: true, EventsBitsCleared: 7, Total: 7}, nil
 			}
 			return domain.LyingBitsResetResult{}, errBusySentinel
 		},
-		errBusySentinel,
-	), calls
+		BusyErr: errBusySentinel,
+	}), calls
 }
 
 // TestAdminDQ_CatalogRefresh : 200 + compteurs.

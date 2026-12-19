@@ -59,7 +59,7 @@ Everything below is in the "Application" tab of the settings, absent on the site
   Windows task manager (Startup apps), LevelUp respects it and does not turn it back on (the journal says `left_disabled`).
 - **Keep the sign-in alive while the application is closed** (off). Creates the per-user scheduled task `LevelUp\Refresh-<8 hex>` (the suffix is a fingerprint of the data folder, so a test or a second
   installation on other folders never touches yours; every 6 hours,
-  no administrator rights, hidden) that runs `levelup-server.exe -mode refresh-only` to rotate the Microsoft tokens; with the application
+  no administrator rights, hidden) that runs `LevelUp.exe --refresh-only` (the shell, no console window; it starts the server in `-mode refresh-only` hidden and exits with its code) to rotate the Microsoft tokens; with the application
   open it exits at once (the instance lock). The tab shows whether the task is present, absent or in error. To inspect it by hand:
   `schtasks /Query /FO LIST | findstr /i "LevelUp\Refresh"` to read its exact name, then `schtasks /Query /TN "<name>" /V /FO LIST`; to remove it
   without LevelUp: `schtasks /Delete /TN "<name>" /F`. At each start with the setting on, the task is rewritten (a reinstall in another
@@ -121,10 +121,8 @@ rebuilds them by itself.
 - **The same line in Settings > Application** ("Replays" card): the count, or "All replays are up to date", with the same buttons.
 - **While it runs**, the banner shows `done of total` with **Pause** / **Resume**. One film at a time, in the background. It never starts a film
   while the game runs (the line says it is waiting for the game to end). **Pause** lets the film in progress finish.
-- **At the end of a pass**, the replays it could not rebuild (film no longer archived) are compressed on disk, one file at a time, behind the same waits (pause,
-  game, sync). The offer also appears when no replay needs rebuilding but raw replays remain ("N replays to compress to free up disk space"): the pass then only compresses. The card then says how many were compressed and how many could not be (those stay readable). After an update, expect no raw `<match>.json` left in the
-  replays folder (`data/cache/replays/<title>/`) and less space used. On an exFAT or FAT32 drive the files are laid without hard links
-  (`replay_artifact_link_fallback_total` counts them).
+- **Raw replays are not read.** Only `<match>.json.gz` is a replay: a raw `<match>.json` left in the replays folder
+  (`data/cache/replays/<title>/`) by an older version counts as no replay, and nothing deletes it. The banner and the Replays card never rebuild it (they list `<match>.json.gz` replays that are behind). Only the post-sync catch-up does, for the 64 most recent eligible matches of the registry, at most five per cycle, while the film is still available; an older match stays without replay ("No 2D replay available for this match") and no screen of the app generates it. `levelup backfill-replay` is not shipped with the Windows app; the admin action `POST /api/v1/admin/actions/replay-build/run` (API only, one match) is the other way.
 - **If you close LevelUp while it runs**, it picks up again at the next opening. A paused queue does not.
 - **A replay that cannot be rebuilt** (map outside the catalogue, unfinished film) is set aside and not counted again until the next launch; others
   that fail are counted ("N replays could not be regenerated") and can be offered again.

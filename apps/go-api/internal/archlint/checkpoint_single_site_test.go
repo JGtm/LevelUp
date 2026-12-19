@@ -63,6 +63,10 @@ type checkpointAllowance struct {
 	why   string // raison datée : sans elle, l'entrée n'a pas lieu d'être
 }
 
+// dateISOValide : une date AAAA-MM-JJ valide (mois 01 à 12, jour 01 à 31), de n'importe quelle année,
+// n'importe où dans une raison. Les gardes dont la raison porte la date ailleurs qu'en tête la partagent.
+var dateISOValide = regexp.MustCompile(`\b\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b`)
+
 // checkpointAllowlist : fichier -> CHECKPOINT tolérés. Recompte réel au 2026-11-02 (lot L20, revue
 // adversariale : l'ancienne détection ne voyait que le littéral « CHECKPOINT » seul et comptait à tort
 // des noms de drapeau). Exact : un fichier qui en a plus échoue, un fichier qui en a moins aussi.
@@ -87,7 +91,7 @@ var checkpointAllowlist = map[string]checkpointAllowance{
 	"internal/ops/media_hls.go":                                                 {1, "checkpointBestEffort : flush immédiat d'une écriture d'état de transcodage, journalisé s'il échoue (2026-11-02)"},
 	"internal/ops/media_store.go":                                               {1, "checkpointMediaSchemaChange : CHECKPOINT après un changement de schéma de la base média (2026-11-02)"},
 	"internal/ops/seed_demo_prestige_social.go":                                 {1, "génération de la base démo : sans CHECKPOINT le WAL de shared_social peut être perdu (ADR 0022, 2026-11-02)"},
-	"internal/persist/shared_social_persister.go":                               {3, "CommitWithCheckpoint : écritures sociales critiques à flush immédiat (ADR 0022, 2026-11-02)"},
+	"internal/persist/shared_social_persister.go":                               {1, "checkpointBestEffort : écritures sociales critiques à flush immédiat (ADR 0022, 2026-11-02 ; regroupé le 2026-12-06)"},
 	"internal/platform/dblease/writer.go":                                       {1, "LeasedWriter.CommitWithCheckpoint : CHECKPOINT sous le bail que ce paquet vient de prendre (ADR 0013, 2026-11-02)"},
 	"scripts/repair_tracks_table/main.go":                                       {2, "script de réparation ponctuel, base hors service (2026-11-02)"},
 }
@@ -149,7 +153,7 @@ func TestCheckpointOnlyInTheCentralPackage(t *testing.T) {
 // datée.
 func TestCheckpointAllowlistEntriesAreJustified(t *testing.T) {
 	for file, a := range checkpointAllowlist {
-		if a.count <= 0 || !strings.Contains(a.why, "2026-") {
+		if a.count <= 0 || !dateISOValide.MatchString(a.why) {
 			t.Errorf("%s : entrée sans compte positif ou sans raison datée (%+v)", file, a)
 		}
 	}
@@ -209,5 +213,30 @@ func TestCheckpointProblems_UnusedEntryAndExcessFail(t *testing.T) {
 	ok := checkpointProblems(sources[:1], map[string]checkpointAllowance{"cmd/a/main.go": {2, "outil (2026-11-02)"}})
 	if len(ok) != 0 {
 		t.Errorf("compte exact : aucun problème attendu, obtenu %v", ok)
+	}
+}
+
+// Le motif de date accepte toute année et refuse ce qui n'est pas une date AAAA-MM-JJ valide.
+func TestDateISOValide(t *testing.T) {
+	cases := []struct {
+		raison string
+		want   bool
+	}{
+		{"outil (2026-11-02)", true},
+		{"2027-01-05 : test", true},
+		{"avant le 2031-12-31, retirer", true},
+		{"outil sans date", false},
+		{"2026- : annee seule", false},
+		{"26-11-18 : annee sur deux chiffres", false},
+		{"2027-13-01 : mois 13", false},
+		{"2027-00-10 : mois 00", false},
+		{"2027-01-32 : jour 32", false},
+		{"2027-01-1 : jour sur un chiffre", false},
+		{"", false},
+	}
+	for _, tc := range cases {
+		if got := dateISOValide.MatchString(tc.raison); got != tc.want {
+			t.Errorf("%q : accepte=%v, attendu %v", tc.raison, got, tc.want)
+		}
 	}
 }

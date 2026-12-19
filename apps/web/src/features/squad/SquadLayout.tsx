@@ -23,9 +23,11 @@
  * Routes enfants : /squad/synergies · /squad/contributions · /squad/dynamique · /squad/emprise
  * (/squad/usages, l'ancien nom de l'onglet, redirige vers /squad/emprise).
  */
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { Outlet, useParams, useMatchRoute } from '@tanstack/react-router'
-import { PageHeader } from '@/components/foundations/PageHeader'
+import { PageHeader, PageHeaderTabStrip } from '@/components/foundations/PageHeader'
+import { StickyTabRow } from '@/components/foundations/StickyTabBar'
+import { useStickyTopBelowFilters } from '@/components/shell/useStickyTopBelowFilters'
 import type { PageHeaderTab } from '@/components/foundations/pageHeaderLogic'
 import { useSquadFilterStore } from '@/stores/squadFilterStore'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -33,6 +35,8 @@ import { useSquadPageRequests } from './useSquadPageRequests'
 import { useSquadSessionSelection } from './useSquadSessionSelection'
 import { useFiltersResolve } from '@/features/filters/queries'
 import { EmptyStateCard } from '@/components/ui/empty-state'
+import { DataUpdating } from '@/components/ui/data-updating'
+import { useDbBusyView } from '@/lib/api/useDbBusy'
 import { AddFriendModal } from '@/features/friends/AddFriendFlow'
 import { getSquadText } from './i18n'
 import { formatMessage } from '@/lib/i18n/format'
@@ -40,7 +44,7 @@ import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/com
 import { log } from './_logger'
 import { SquadContext, type SquadContextValue } from './SquadContext'
 import { SquadFilterBar } from './SquadFilterBar'
-import { SquadFocusStrip } from './SquadFocusStrip'
+import { SquadObjectivesBlock } from './SquadObjectivesBlock'
 import type { TeammateRow, TeammatesQueryRequest } from '@/lib/api/types'
 import { SessionBriefing } from '@/features/_shared/SessionBriefing'
 import { formatDataIssues } from './squadDataIssues'
@@ -140,10 +144,7 @@ export function SquadLayout() {
   // sessions pickées. `isPending` et non `isLoading` : tant qu'elle attend (composition
   // initiale inconnue, D4.2 ; ancrage pas encore décidé, L4b), la requête lourde est
   // DÉSACTIVÉE — « Chargement… », jamais l'état vide.
-  const {
-    teammates: { data, isPending, isError, error },
-    compositionSessions,
-  } = useSquadPageRequests({
+  const { teammates: pageQuery, compositionSessions } = useSquadPageRequests({
     playerSlug,
     request,
     filterContextHash,
@@ -153,6 +154,11 @@ export function SquadLayout() {
     pickedSquadSessionLabels,
     applySessionLabels,
   })
+  const { data, isPending, isError, error } = pageQuery
+  const busyView = useDbBusyView(pageQuery)
+  const dbBusy = busyView !== 'none'
+  // Erreur qui remplace le contenu : une base occupée sur une page déjà chargée le garde, avec le message.
+  const errorReplacesContent = isError && busyView !== 'banner'
   // `compositionSessions` (sélecteur, rail, état vide) : avec coéquipier(s), les sessions
   // de la COMPOSITION (intersection, historique complet) — jamais celles du joueur
   // principal quand elle est vide, on afficherait des sessions non jouées par la
@@ -234,6 +240,12 @@ export function SquadLayout() {
     [t, showEmprise],
   )
 
+  // Les onglets collent sous la barre de filtres (collante en haut : l'en-tête de la section n'a pas de ligne
+  // d'onglets collante, ils sont posés plus bas) ; sa hauteur varie, elle est mesurée.
+  const contentRef = useRef<HTMLDivElement>(null)
+  const filterBarRef = useRef<HTMLDivElement>(null)
+  const tabsTop = useStickyTopBelowFilters(contentRef, { bar: filterBarRef, belowTabsRow: false })
+
   // ── Gestion chargement / erreur ──────────────────────────────────────────
   // La barre de filtres (sticky) est toujours rendue; seul le contenu est
   // conditionnel pour ne pas faire disparaître les contrôles lors d'un refetch.
@@ -283,14 +295,11 @@ export function SquadLayout() {
 
   return (
     <SquadContext.Provider value={squadContextValue}>
-      {/* En-tête de page (titre, chapeau, onglets) : posé par le layout car l'onglet Emprise dépend des données. */}
-      <PageHeader
-        title={tCommon('common.nav.section_squad')}
-        lead={tCommon('common.page_lead.squad')}
-        tabs={headerTabs}
-        tabsAriaLabel={tCommon('common.nav.section_tabs_aria', { section: tCommon('common.nav.section_squad') })}
-      />
+      {/* En-tête de page (titre, chapeau) : posé par le layout. Les onglets ne sont pas dans l'en-tête :
+          ils se posent plus bas, sous les indicateurs et le cap d'escouade (l'onglet Emprise dépend des données). */}
+      <PageHeader title={tCommon('common.nav.section_squad')} lead={tCommon('common.page_lead.squad')} omitTabsRow />
       <SquadFilterBar
+        barRef={filterBarRef}
         playerSlug={playerSlug}
         locale={locale}
         selectedGts={selectedGts}
@@ -311,13 +320,21 @@ export function SquadLayout() {
       />
 
       {/* ─── Contenu ─────────────────────────────────────────────────────────── */}
-      {isPending && (
+      {!dbBusy && isPending && (
         <div className="flex items-center justify-center p-12 text-sm text-muted-foreground">
-          Chargement…
+          {t.loading}
         </div>
       )}
 
-      {!isPending && isError && (
+      {/* Base occupée (503 db_busy) : la requête se relance seule toutes les 5 s (défaut du queryClient) ;
+          le message tient entre deux essais, avant « Chargement… ». */}
+      {dbBusy && (
+        <div className="p-6">
+          <DataUpdating testId="squad-data-updating" error={error} />
+        </div>
+      )}
+
+      {!isPending && isError && !dbBusy && (
         <div className="p-6 text-center text-destructive">
           {t.errors.loadError(formatError(error))}
         </div>
@@ -343,7 +360,7 @@ export function SquadLayout() {
         </div>
       )}
 
-      {!isPending && !isError && !data && (
+      {!isPending && !errorReplacesContent && !data && (
         <div className="p-6">
           <EmptyStateCard title={t.empty.noDataTitle} description={t.empty.noDataDescription} />
         </div>
@@ -352,7 +369,7 @@ export function SquadLayout() {
       {/* Coéquipier(s) sélectionné(s) mais aucune session commune : la composition
           exacte n'a jamais joué ensemble (sur le scope filtré) → état vide clair,
           pas les stats du joueur principal. */}
-      {!isPending && !isError && data && hasTeammates && compositionSessions.length === 0 && (
+      {!isPending && !errorReplacesContent && data && hasTeammates && compositionSessions.length === 0 && (
         <div className="p-6">
           <EmptyStateCard
             title={t.empty.invalidSelectionTitle}
@@ -361,8 +378,8 @@ export function SquadLayout() {
         </div>
       )}
 
-      {!isPending && !isError && data && !(hasTeammates && compositionSessions.length === 0) && (
-        <div className="flex flex-col gap-6 p-6">
+      {!isPending && !errorReplacesContent && data && !(hasTeammates && compositionSessions.length === 0) && (
+        <div ref={contentRef} className="flex flex-col gap-6 p-6">
           {/* SessionBriefing — KPIs + verdict squad + drill-down click */}
           {/* Remplace l'ancienne section "Synergies avec les coéquipiers sélectionnés"
              (KPIBlock par teammate) — meme info accessible via le drill-down click sur
@@ -390,9 +407,17 @@ export function SquadLayout() {
             return <SessionBriefing kpis={soloKpis} squad={briefingSquad} />
           })()}
 
-          {/* « Cap d'escouade » (Enregistrer cette compo) — remonté AU-DESSUS de la
-              barre d'onglets L3, commun aux deux onglets (Synergies / Contributions). */}
-          <SquadFocusStrip />
+          {/* « Cap d'escouade » (Enregistrer cette compo), commun à tous les onglets. */}
+          <SquadObjectivesBlock />
+
+          {/* Barre d'onglets : sous les indicateurs et le cap d'escouade, au-dessus du contenu de l'onglet.
+              Collante sous la barre de filtres ; les indicateurs et le cap défilent au-dessus. */}
+          <StickyTabRow top={tabsTop} bleed>
+            <PageHeaderTabStrip
+              tabs={headerTabs}
+              ariaLabel={tCommon('common.nav.section_tabs_aria', { section: tCommon('common.nav.section_squad') })}
+            />
+          </StickyTabRow>
 
           <Outlet />
         </div>

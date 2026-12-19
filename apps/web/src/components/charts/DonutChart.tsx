@@ -13,12 +13,11 @@
  *
  * Le ChartCard parent gère les états loading/error/empty.
  */
-import { useCallback } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import type { EChartsCoreOption } from 'echarts/core'
 
 import { resolveToken, type SemanticToken } from '@/lib/accessibility'
 
-import { barLabel } from './barLabel'
 import { ChartCard, type ChartSeries } from './ChartCard'
 import { CHART_BG, escapeHtml, getEChartsThemeColors, getLegendBase, getTooltipBase, seriesColor } from './_utils'
 import { tipNumber, tipNumberAuto } from './tipNumber'
@@ -39,7 +38,8 @@ export interface ChartPointDonut {
 }
 
 export interface DonutChartProps {
-  title?: string
+  /** Titre de la carte ; un nœud permet d'y joindre un bouton d'information. */
+  title?: ReactNode
   series: ChartSeries<ChartPointDonut>[]
   loading?: boolean
   error?: Error | null
@@ -58,15 +58,14 @@ export interface DonutChartProps {
    * tranche (nom + %) restent affichées via les connecteurs.
    */
   showLegend?: boolean
-  /**
-   * Mode compact (colonne divisée / drawer) : pourcentages DANS le donut, aucune étiquette
-   * externe ni connecteur (les connecteurs débordent et se font clipper en colonne étroite).
-   */
-  compact?: boolean
   /** Valeur affichée au centre du donut (gros texte) — ex "62 %". */
   centerValue?: string
   /** Libellé affiché au centre, sous la valeur (petit texte) — ex "Victoires". */
   centerLabel?: string
+  /** Légende posée en pied de carte (hors canvas), p. ex. `RoleLegend`. */
+  legend?: ReactNode
+  /** Écriture de la valeur d'une tranche dans l'infobulle (défaut : le nombre). */
+  formatValue?: (value: number) => string
 }
 
 export function DonutChart({
@@ -81,9 +80,10 @@ export function DonutChart({
   outerRadius,
   showPercent,
   showLegend,
-  compact,
   centerValue,
   centerLabel,
+  legend,
+  formatValue,
 }: DonutChartProps) {
   const buildOption = useCallback(
     (s: ChartSeries<ChartPointDonut>[]) =>
@@ -93,9 +93,9 @@ export function DonutChart({
         outerRadius,
         showPercent,
         showLegend,
-        compact,
         centerValue,
         centerLabel,
+        formatValue,
       }),
     [
       sliceColors,
@@ -103,9 +103,9 @@ export function DonutChart({
       outerRadius,
       showPercent,
       showLegend,
-      compact,
       centerValue,
       centerLabel,
+      formatValue,
     ],
   )
 
@@ -118,6 +118,7 @@ export function DonutChart({
       emptyMessage={emptyMessage}
       height={height}
       buildOption={buildOption}
+      legend={legend}
     />
   )
 }
@@ -128,9 +129,9 @@ interface BuildOpts {
   outerRadius?: string
   showPercent?: boolean
   showLegend?: boolean
-  compact?: boolean
   centerValue?: string
   centerLabel?: string
+  formatValue?: (value: number) => string
 }
 
 /**
@@ -147,9 +148,9 @@ export function buildDonutOption(
     outerRadius = '75%',
     showPercent = true,
     showLegend = true,
-    compact = false,
     centerValue,
     centerLabel,
+    formatValue,
   } = opts
   if (series.length === 0) {
     return { backgroundColor: CHART_BG }
@@ -168,8 +169,6 @@ export function buildDonutOption(
       name: p.name,
       value: p.value,
       itemStyle: { color },
-      // Compact : le % est DANS la tranche, à l'encre qui contraste avec elle.
-      ...(compact ? { label: barLabel({ fontSize: 11, formatter: slicePercent }) } : {}),
     }
   })
 
@@ -225,7 +224,7 @@ export function buildDonutOption(
       trigger: 'item',
       // Le compte et la part à la langue de l'application (« 1 234 » et « 33,3 % »), jamais le gabarit brut.
       formatter: (p: SliceParam) =>
-        `${escapeHtml(p.name ?? '')} : <b>${tipNumberAuto(p.value ?? 0)}</b> (${tipNumber(p.percent ?? 0, 1)} %)`,
+        `${escapeHtml(p.name ?? '')} : <b>${formatValue ? escapeHtml(formatValue(p.value ?? 0)) : tipNumberAuto(p.value ?? 0)}</b> (${tipNumber(p.percent ?? 0, 1)} %)`,
     },
     // Légende désactivée quand un texte central est affiché (les labels de tranche
     // suffisent et libèrent le canvas pour le `graphic` centré) ou quand
@@ -236,18 +235,13 @@ export function buildDonutOption(
         type: 'pie',
         radius: [innerRadius, outerRadius],
         avoidLabelOverlap: true,
-        // Compact : % DANS le donut, pas d'étiquette externe ni de connecteur (sinon ils
-        // débordent et se font clipper en colonne étroite). Sinon : étiquette externe.
-        label: compact
-          ? // barLabel-allow: la couleur vient de chaque tranche (data[].label = barLabel).
-            { show: true, position: 'inside', fontSize: 11, formatter: slicePercent }
-          : {
-              show: showPercent,
-              color: tc.text,
-              fontSize: 11,
-              formatter: showPercent ? (p: SliceParam) => `${p.name ?? ''}\n${slicePercent(p)}` : '{b}',
-            },
-        labelLine: compact ? { show: false } : { length: 8, length2: 6 },
+        label: {
+          show: showPercent,
+          color: tc.text,
+          fontSize: 11,
+          formatter: showPercent ? (p: SliceParam) => `${p.name ?? ''}\n${slicePercent(p)}` : '{b}',
+        },
+        labelLine: { length: 8, length2: 6 },
         data,
       },
     ],

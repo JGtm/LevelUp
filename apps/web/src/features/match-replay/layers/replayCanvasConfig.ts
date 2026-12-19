@@ -6,10 +6,14 @@
  * en tête du composant et le composant n'en avait besoin qu'à la lecture — les sortir ne déplace
  * pas une ligne de logique et rend au canvas la marge qu'un calque de plus lui prend.
  */
+import type { CSSProperties } from 'react'
+
 import type { SemanticToken } from '@/lib/accessibility/semantic-tokens'
+import type { HighlightMoment } from '@/lib/api/types'
 
 import type { CalloutZoneReady } from '../../../lib/replay/calloutsPaint'
 import type { ReplayFeedEntry } from '../model/killFeedLogic'
+import { COTES_MINIMAP } from '../model/stageOverlayLayout'
 import type { ReplayMediaItem } from '../model/replayTimelineTracksLogic'
 import type { ReplayPlayer } from '../../../lib/replay/rosterLogic'
 
@@ -34,6 +38,12 @@ export const EMPTY_ZONES: CalloutZoneReady[] = []
  * les zones : il reconstruirait le placement de la piste à chaque rendu.
  */
 export const EMPTY_MEDIA: ReplayMediaItem[] = []
+
+/**
+ * Référence STABLE pour « pas de temps forts » (canevas monté sans la page, titre sans la capacité, match sans
+ * fichier) : la même raison que `EMPTY_MEDIA` — un `[]` inline reconstruirait les repères à chaque rendu.
+ */
+export const EMPTY_MOMENTS: HighlightMoment[] = []
 
 /**
  * Référence STABLE pour « pas de fil » : le canvas peut être monté sans que la page ait encore
@@ -78,3 +88,13 @@ export const EMPTY_PLAYERS: ReplayPlayer[] = []
  * Référence stable, pour ne pas remémoïser la frise à chaque rendu.
  */
 export const NO_VIEWPOINT_SELECT = (): void => {}
+
+/**
+ * LA TOILE 2D EN MINI-CARTE DE LA VUE 3D : la même toile, réduite en carré dans le coin bas gauche de la BOÎTE de la
+ * scène, sur la même horloge. Sa taille et sa marge sont celles de `model/stageOverlayLayout`, identiques dans les trois
+ * cadres ; au Cinéma son bas est relevé de la hauteur de la barre posée sur le plan (`bottomPx`). Au-dessus de la scène (`z-10`), sous les commandes de la scène (`z-20`).
+ */
+export const MINIMAP_CLASS = 'absolute z-10 rounded-md border border-border shadow-sm'
+export function minimapStyle(sidePx: number, bottomPx: number = COTES_MINIMAP.margePx): CSSProperties {
+  return { left: COTES_MINIMAP.margePx, bottom: bottomPx, width: sidePx, height: sidePx, objectFit: 'contain' }
+}

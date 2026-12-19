@@ -6,6 +6,7 @@
 // ou archivé) :
 //
 //	PATCH  /api/v1/profiles/{player_slug}/titles/{slug}/sync   body {enabled}
+//	PATCH  /api/v1/profiles/{player_slug}/titles/{slug}/history-limit   body {kind, since, matches}
 //	DELETE /api/v1/profiles/{player_slug}/titles/{slug}/data
 //
 // Sélection par titre (Pass B.5). player_slug == gamertag (cf. loadPlayersV3).
@@ -130,6 +131,7 @@ func (h *TitleSyncHandler) syncWatcher(ctx context.Context, titleSlug, playerSlu
 func (h *TitleSyncHandler) Mount(r chi.Router, opts ...humacore.MountOption) {
 	api := humacore.NewAPI(r, opts...)
 	huma.Patch(api, "/sync", h.SetSync, humacore.Op("setTitleSync", "Activer ou mettre en pause un titre pour un joueur", "setup"))
+	huma.Patch(api, "/history-limit", h.SetHistoryLimit, humacore.Op("setTitleHistoryLimit", "Set the history depth followed for a title", "setup"))
 	huma.Delete(api, "/data", h.Purge, humacore.Op("purgeTitleData", "Purger les données d'un titre pour un joueur", "setup"))
 }
 
@@ -148,6 +150,20 @@ type titleSyncOutput struct {
 		Gamertag    string `json:"gamertag"`
 		TitleSlug   string `json:"title_slug"`
 		SyncEnabled bool   `json:"sync_enabled"`
+	}
+}
+
+type titleHistoryLimitInput struct {
+	PlayerSlug string `path:"player_slug"`
+	Slug       string `path:"slug"`
+	Body       domain.HistoryLimit
+}
+
+type titleHistoryLimitOutput struct {
+	Body struct {
+		Gamertag  string              `json:"gamertag"`
+		TitleSlug string              `json:"title_slug"`
+		Limit     domain.HistoryLimit `json:"limit"`
 	}
 }
 
@@ -183,6 +199,30 @@ func (h *TitleSyncHandler) SetSync(ctx context.Context, in *titleSyncInput) (*ti
 	out.Body.Gamertag = in.PlayerSlug
 	out.Body.TitleSlug = in.Slug
 	out.Body.SyncEnabled = in.Body.Enabled
+	return out, nil
+}
+
+// SetHistoryLimit règle la profondeur d'historique que le joueur suit sur le titre : tout, depuis une
+// date, ou les N derniers matchs. Resserrer ne supprime rien ; élargir fait reprendre le rattrapage à la
+// synchronisation suivante.
+func (h *TitleSyncHandler) SetHistoryLimit(ctx context.Context, in *titleHistoryLimitInput) (*titleHistoryLimitOutput, error) {
+	limit, err := in.Body.Normalized()
+	if err != nil {
+		slog.WarnContext(ctx, "title history limit refused",
+			"player_slug", in.PlayerSlug, "titleSlug", in.Slug, "err", err)
+		return nil, humacore.NewError(http.StatusBadRequest, "history_limit_invalid", "The history limit is not valid.")
+	}
+	if err := h.profiles.SetTitleHistoryLimit(in.Slug, in.PlayerSlug, limit); err != nil {
+		if e := mapTitleSyncError(ctx, err, "history_limit", in.PlayerSlug, in.Slug); e != nil {
+			return nil, e
+		}
+	}
+	slog.InfoContext(ctx, "title history limit set",
+		"player_slug", in.PlayerSlug, "titleSlug", in.Slug, "limit", limit.Key())
+	out := &titleHistoryLimitOutput{}
+	out.Body.Gamertag = in.PlayerSlug
+	out.Body.TitleSlug = in.Slug
+	out.Body.Limit = limit
 	return out, nil
 }
 

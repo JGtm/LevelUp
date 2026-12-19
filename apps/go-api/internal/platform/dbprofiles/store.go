@@ -53,6 +53,12 @@ type Entry struct {
 	SyncEnabled *bool `json:"sync_enabled,omitempty"`
 	// InitialMaxMatches : nombre de matchs demandés à l'onboarding (0 = défaut).
 	InitialMaxMatches int `json:"initial_max_matches,omitempty"`
+	// HistoryLimit, HistorySince, HistoryLastMatches : la profondeur d'historique choisie par le joueur
+	// (genre « all », « since » ou « last », la date AAAA-MM-JJ, le nombre de matchs). Genre absent = tout
+	// l'historique. Le sens et la validation sont ceux de domain.HistoryLimit ; ce paquet ne les connaît pas.
+	HistoryLimit       string `json:"history_limit,omitempty"`
+	HistorySince       string `json:"history_since,omitempty"`
+	HistoryLastMatches int    `json:"history_last_matches,omitempty"`
 	// extra conserve les champs JSON non typés de l'entrée (round-trip fidèle).
 	extra map[string]json.RawMessage
 }
@@ -64,6 +70,7 @@ func (e Entry) IsActive() bool { return e.SyncEnabled == nil || *e.SyncEnabled }
 var entryKnownFields = map[string]struct{}{
 	"db_path": {}, "xuid": {}, "waypoint_player": {},
 	"sync_enabled": {}, "initial_max_matches": {},
+	"history_limit": {}, "history_since": {}, "history_last_matches": {},
 }
 
 // UnmarshalJSON décode une entrée en capturant les champs inconnus dans extra.
@@ -355,6 +362,22 @@ func (s *Store) SetSyncEnabled(slug, gt string, enabled bool) error {
 		e := f.Profiles[slug][key]
 		v := enabled
 		e.SyncEnabled = &v
+		f.Profiles[slug][key] = e
+		return nil
+	})
+}
+
+// SetHistoryLimit range la limite d'historique du couple (slug, gt) : genre, date et nombre de matchs
+// (un champ étranger au genre est rangé vide). Entrée absente → ErrEntryNotFound. Ne touche à rien d'autre
+// de l'entrée.
+func (s *Store) SetHistoryLimit(slug, gt, kind, since string, lastMatches int) error {
+	return s.Mutate(func(f *File) error {
+		key, ok := f.FindKey(slug, gt)
+		if !ok {
+			return ErrEntryNotFound
+		}
+		e := f.Profiles[slug][key]
+		e.HistoryLimit, e.HistorySince, e.HistoryLastMatches = kind, since, lastMatches
 		f.Profiles[slug][key] = e
 		return nil
 	})

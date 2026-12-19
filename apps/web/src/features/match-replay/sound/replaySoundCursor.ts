@@ -14,6 +14,8 @@
  *
  * Pas de React, pas de Web Audio : logique pure, testée (replaySound.test.ts).
  */
+import { upperBound } from '@/lib/indexSearch'
+
 import type { ReplaySoundEvent } from './replaySound'
 
 /**
@@ -48,14 +50,7 @@ export interface SoundCursor {
 /** resyncSoundCursor pose le curseur À l'instant donné : rien avant lui ne jouera. */
 export function resyncSoundCursor(timeline: ReplaySoundEvent[], ms: number): SoundCursor {
   // Premier index strictement postérieur à `ms` (recherche binaire, timeline triée).
-  let lo = 0
-  let hi = timeline.length
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1
-    if (timeline[mid].ms <= ms) lo = mid + 1
-    else hi = mid
-  }
-  return { ms, idx: lo }
+  return { ms, idx: upperBound(timeline, (e) => e.ms, ms) }
 }
 
 /**

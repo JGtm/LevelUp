@@ -5,7 +5,7 @@ package replayartifacts
 // # CE QUE CE FICHIER FAIT
 //
 // Chaque artefact CUIT DANS CE CYCLE est projete en sidecar d'occupation
-// (`data/cache/replays/{slug}/rasters/{short}.json`, cf.
+// (`data/cache/replays/{slug}/rasters/{short}.json.gz`, cf.
 // title.PathResolver.TacticalRasterPath) : par joueur nomme, le temps passe dans chaque
 // cellule de 0,5 m, ses reapparitions, et sa premiere entree dans chaque cellule. C'est la
 // matiere de la lecture « ou je passe mon temps » de l'onglet Tactique.
@@ -52,26 +52,27 @@ package replayartifacts
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
-	"path/filepath"
 
 	"levelup/go-api/internal/analysis/tactical"
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	titlePkg "levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/observability"
-	"levelup/go-api/internal/platform/atomicfile"
+	"levelup/go-api/internal/replayartifact"
 
 	"github.com/JGtm/halo-infinite-film-decoder/replay"
 
 	"context"
 )
 
-// permSidecarRaster : les droits a la CREATION du sidecar. Meme regime que les autres
-// derives de cache du depot — lisible, non executable.
-const permSidecarRaster = 0o644
+// degradationSansLectureDuFilm : le nom de la degradation d'un document sans aucune lecture de fin de
+// vie du film (cle `degradation` du journal).
+const degradationSansLectureDuFilm = "reapparitions_sans_lecture_du_film"
 
 // ProjeterRasterTactique lit UN artefact range et en tire son sidecar d'occupation.
 //
@@ -91,12 +92,12 @@ const permSidecarRaster = 0o644
 // `previsionArmee` dit si le titre declare `film.spawn_forecast` : seulement alors le sidecar porte
 // la matiere de la prevision de reapparition (voir spawnsDeLOccupation). L'appelant la lit dans les
 // capabilities du titre ; ce paquet-ci ne devine rien.
-func ProjeterRasterTactique(path string, previsionArmee bool) (domain.TacticalRasterSidecar, error) {
+func ProjeterRasterTactique(ctx context.Context, path string, previsionArmee bool) (domain.TacticalRasterSidecar, error) {
 	doc, _, err := lireDocumentRange(path)
 	if err != nil {
 		return domain.TacticalRasterSidecar{}, err
 	}
-	return projeterRasterDepuisDocument(doc, previsionArmee)
+	return projeterRasterDepuisDocument(ctx, doc, previsionArmee)
 }
 
 // projeterRasterDepuisDocument est le calcul pur du sidecar, a partir d'un document DEJA
@@ -107,7 +108,7 @@ func ProjeterRasterTactique(path string, previsionArmee bool) (domain.TacticalRa
 // `frameIntervalMs` absent (artefacts anciens) : la cadence historique ([cadenceHistoriqueMS]) est
 // appliquee ICI, chez l'appelant du calcul pur — `analysis/tactical` ne devine aucune cadence.
 // Ce n'est pas la cadence de cuisson du decodeur : un artefact sans champ date de la grille a 100 ms.
-func projeterRasterDepuisDocument(doc *replay.ReplayDocument, previsionArmee bool) (domain.TacticalRasterSidecar, error) {
+func projeterRasterDepuisDocument(ctx context.Context, doc *replay.ReplayDocument, previsionArmee bool) (domain.TacticalRasterSidecar, error) {
 	if doc == nil {
 		// Ne devrait jamais arriver : `lireArtefacts` ne pose `artefactLu` qu'apres une
 		// lecture reussie, et `ProjeterRasterTactique` ne l'appelle qu'avec un document
@@ -122,6 +123,9 @@ func projeterRasterDepuisDocument(doc *replay.ReplayDocument, previsionArmee boo
 	}
 	g := tactical.GrilleParDefaut()
 	entree := EntreeOccupationDeLArtefact(doc)
+	if previsionArmee && !tactical.LectureDuFilm(entree) {
+		signalerSansLectureDuFilm(ctx, doc.MatchID)
+	}
 	intervalle := entree.IntervalleFrameMs
 	joueurs, ignores, err := rasteriserParJoueur(g, entree, previsionArmee)
 	if err != nil {
@@ -138,10 +142,16 @@ func projeterRasterDepuisDocument(doc *replay.ReplayDocument, previsionArmee boo
 		PointsIgnores:         ignores,
 		Joueurs:               joueurs,
 	}
-	if previsionArmee {
-		sidecar.Reapparitions = sourcesDesReapparitions(joueurs)
-	}
 	return sidecar, nil
+}
+
+// signalerSansLectureDuFilm nomme et compte la degradation d'un document sans aucune lecture de fin
+// de vie du film : son sidecar ne porte aucune reapparition, et la Tactique comme le calque du rejeu
+// disent « pas de reapparitions » pour ce match.
+func signalerSansLectureDuFilm(ctx context.Context, matchID string) {
+	slog.WarnContext(ctx, "raster tactique: aucune lecture du film dans le document, aucune reapparition",
+		"match_id", matchID, "degradation", degradationSansLectureDuFilm)
+	observability.IncCounterT(ctxkeys.TitleSlug(ctx), CompteurRastersSansLectureFilm)
 }
 
 // pistesDeLArtefact projette les pistes du document vers les types PURS du rasterisage.
@@ -286,24 +296,41 @@ func entreesDeLOccupation(entrees []tactical.EntreeCellule) []domain.TacticalRas
 	return out
 }
 
-// EcrireSidecarRaster serialise et depose le sidecar, ATOMIQUEMENT quand l'environnement
-// le permet (platform/atomicfile). Le dossier est cree au besoin : le rattrapage tourne
-// sur des postes ou aucun sidecar n'a jamais ete ecrit.
+// EcrireSidecarRaster serialise le sidecar et le depose COMPRESSE (gzip) et ATOMIQUEMENT, par la
+// porte `replayartifact.Write`, qui cree aussi le dossier : le rattrapage tourne sur des postes ou aucun
+// sidecar n'a jamais ete ecrit. Le fichier d'une version ancienne qui lui est voisin (JSON brut, jamais
+// lu) est retire une fois l'ecriture reussie ([retirerSidecarAncien]).
 //
 // Exportee pour le rattrapage CLI, meme raison que ProjeterRasterTactique : une seconde
 // ecriture du meme fichier divergerait.
-func EcrireSidecarRaster(path string, s domain.TacticalRasterSidecar) error {
+func EcrireSidecarRaster(ctx context.Context, path string, s domain.TacticalRasterSidecar) error {
 	raw, err := json.Marshal(s)
 	if err != nil {
 		return fmt.Errorf("serialisation du sidecar: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return fmt.Errorf("creation du dossier des rasters: %w", err)
-	}
-	if err := atomicfile.WriteFile(context.Background(), path, raw, permSidecarRaster); err != nil {
+	if _, _, err := replayartifact.Write(ctx, path, raw); err != nil {
 		return fmt.Errorf("ecriture du sidecar: %w", err)
 	}
+	retirerSidecarAncien(ctx, path)
 	return nil
+}
+
+// retirerSidecarAncien supprime le fichier tactique d'une version ancienne voisin de `path`. Son absence
+// est le cas nominal (silence) ; un retrait fait se dit, et un retrait en echec se dit aussi : l'ecriture,
+// elle, a reussi, et le fichier ancien ne sera de toute facon jamais lu.
+func retirerSidecarAncien(ctx context.Context, path string) {
+	ancien := titlePkg.TacticalRasterLegacyOf(path)
+	if ancien == "" {
+		return
+	}
+	err := os.Remove(ancien)
+	switch {
+	case err == nil:
+		slog.InfoContext(ctx, "rasters tactiques : fichier d'une version ancienne retire", "path", ancien)
+	case !errors.Is(err, fs.ErrNotExist):
+		slog.WarnContext(ctx, "rasters tactiques : fichier d'une version ancienne non retire",
+			"path", ancien, "err", err)
+	}
 }
 
 // projeterRastersTactiques projette et depose les sidecars des artefacts cuits du cycle.
@@ -334,14 +361,14 @@ func projeterRastersTactiques(ctx context.Context, d Deps, rapports []artefactLu
 		return
 	}
 	for _, r := range rapports {
-		s, err := projeterRasterDepuisDocument(r.doc, prevision)
+		s, err := projeterRasterDepuisDocument(ctx, r.doc, prevision)
 		if err != nil {
 			slog.ErrorContext(ctx, "post-sync: artefact range mais raster tactique impossible",
 				"gamertag", d.Gamertag, "match_id", r.matchID, "err", err)
 			echecs++
 			continue
 		}
-		if err := EcrireSidecarRaster(pr.TacticalRasterPath(d.TitleSlug, r.matchID), s); err != nil {
+		if err := EcrireSidecarRaster(ctx, pr.TacticalRasterPath(d.TitleSlug, r.matchID), s); err != nil {
 			slog.ErrorContext(ctx, "post-sync: sidecar de raster tactique non ecrit",
 				"gamertag", d.Gamertag, "match_id", r.matchID, "err", err)
 			echecs++

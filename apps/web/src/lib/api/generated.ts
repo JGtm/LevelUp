@@ -512,6 +512,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/monitoring/coach-tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monitoring dashboard - coach proposal tracking over 30 days, 90 days or 12 months: funnel, breakdown by profile measure and reachability filter (admin auth required) */
+        get: operations["getAdminMonitoringCoachTracking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/monitoring/convergence": {
         parameters: {
             query?: never;
@@ -742,6 +759,23 @@ export interface paths {
         };
         /** Dashboard monitoring — agrégats de performance depuis le boot : latences API Halo par appel + buckets d'erreurs, phases d'écriture persist par DB, étapes post-sync, fenêtre d'indisponibilité des lectures shared (expvar pur, zéro I/O) (auth admin requis) */
         get: operations["getAdminMonitoringPerf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/monitoring/replay-schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monitoring dashboard: stored replays counted by schema version (current, on an older schema, unreadable), per title (admin auth required) */
+        get: operations["getAdminMonitoringReplaySchema"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1056,6 +1090,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/maps/{title_id}/{map_id}/hero": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur) */
+        get: operations["getMapHeroAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assets/maps/{title_id}/{map_id}/image": {
         parameters: {
             query?: never;
@@ -1065,6 +1116,23 @@ export interface paths {
         };
         /** Sert l'image d'une carte */
         get: operations["getMapAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/maps/{title_id}/{map_id}/thumb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur) */
+        get: operations["getMapThumbAsset"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1617,23 +1685,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/players/{player_slug}/activity-calendar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Calendrier d'activité : nombre de matchs par jour UTC sur la fenêtre (jours vides omis) */
-        get: operations["getActivityCalendar"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/players/{player_slug}/arcs": {
         parameters: {
             query?: never;
@@ -1704,6 +1755,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{player_slug}/ascension/journey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Player journey: event log, 12-month rating, records, calendar, streaks, milestones, Prestige */
+        get: operations["getAscensionJourney"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{player_slug}/ascension/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dimension profile: position among the human players of the same matches, strengths and weaknesses, next tier */
+        get: operations["getPlayerAscensionProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{player_slug}/ascension/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Player progress: current focus, running objectives, coach suggestions, current arc */
+        get: operations["getAscensionProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_slug}/campaigns": {
         parameters: {
             query?: never;
@@ -1713,42 +1815,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Démarrer une campagne d'amélioration sur un axe (snapshot des 100 derniers matchs) */
+        /** Démarrer une campagne d'amélioration (cap) sur une dimension du profil (snapshot des 100 derniers matchs) */
         post: operations["startCampaign"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/campaigns/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Détail d'une campagne + défis liés */
-        get: operations["getCampaignByID"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/campaigns/{id}/abandon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Abandonner une campagne (status=abandoned, sans pénalité) */
-        post: operations["abandonCampaign"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1800,40 +1868,6 @@ export interface paths {
         put?: never;
         /** Reprendre une campagne en pause */
         post: operations["resumeCampaign"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/campaigns/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Campagne active du joueur (null si aucune) */
-        get: operations["getActiveCampaign"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/campaigns/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Campagnes closes du joueur (historique, les plus récentes d'abord) */
-        get: operations["listEndedCampaigns"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2123,6 +2157,23 @@ export interface paths {
         patch: operations["patchMatchFavorite"];
         trace?: never;
     };
+    "/players/{player_slug}/matches/{match_id}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Highlights of a match, the player and their friends */
+        get: operations["getMatchHighlights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_slug}/matches/{match_id}/neighbors": {
         parameters: {
             query?: never;
@@ -2181,7 +2232,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Rejeu 2D pré-construit d'un match */
+        /**
+         * Rejeu 2D pré-construit d'un match
+         * @description With the `encoding=columns` parameter the body is the SAME document in its column form: its root carries `$enc`, and every list of at least 16 objects (or numeric tuples) is replaced by an object that carries `$c` (row count), `k` (field keys) and `c` (one column per field); the client undoes it before any use. Without the parameter the body is the document described by the response schema.
+         */
         get: operations["getMatchReplay"];
         put?: never;
         post?: never;
@@ -2231,6 +2285,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{player_slug}/matches/{match_id}/replay/background.relief.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sert les données du relief du fond de carte du rejeu 2D
+         * @description Données du relief de la carte du match, cuites hors ligne par `cmd/mapfond-build` : bornes de
+         *     hauteur, étages détectés, traits. Rangées en JSON compressé sur disque, elles sont servies en
+         *     clair (la compression de transport est celle du serveur). Un fichier de version de schéma
+         *     inconnue ou au calage différent de celui du fond est tenu pour absent. Elles vont avec l'image du relief
+         *     (`background.png?variante=relief`), dans le même cadre et au même calage.
+         */
+        get: operations["getMatchReplayBackgroundReliefData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_slug}/matches/{match_id}/replay/callouts": {
         parameters: {
             query?: never;
@@ -2257,6 +2335,23 @@ export interface paths {
         };
         /** Contexte de match de la page de rejeu */
         get: operations["getMatchReplayContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{player_slug}/matches/{match_id}/replay/reapparitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Respawn forecast of each death in the 2D replay of a match */
+        get: operations["getMatchReplaySpawnForecast"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2942,6 +3037,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{player_slug}/pages/highlights/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Highlights of the matches in a scope (paginated list) */
+        post: operations["queryHighlights"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_slug}/pages/home": {
         parameters: {
             query?: never;
@@ -3491,23 +3603,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/players/{player_slug}/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Profil joueur complet (radar 6 axes, style FK/FD, tier LUSR + 8 composantes, leviers, suggestions) */
-        get: operations["getPlayerProfile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/players/{player_slug}/records": {
         parameters: {
             query?: never;
@@ -3537,23 +3632,6 @@ export interface paths {
         post?: never;
         /** Abandonne un défi d'escouade */
         delete: operations["abandonSquadChallenge"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{player_slug}/squad-challenges/{id}/evaluate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Évalue un défi d'escouade */
-        post: operations["evaluateSquadChallenge"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3808,6 +3886,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{player_slug}/tactical/{map_id}/background.relief.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sert les données du relief du fond d'une carte de l'onglet Tactique
+         * @description Données du relief d'une carte (JSON servi en clair), résolues par la même cascade que le fond mais
+         *     adressées par `map_id`. Elles vont avec l'image du relief
+         *     (`background.png?variante=relief`). Comme le fond, cette route n'est PAS restreinte à la
+         *     boucle locale : c'est une donnée de référence versionnée.
+         */
+        get: operations["getTacticalMapBackgroundReliefData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_slug}/tactical/{map_id}/cellule": {
         parameters: {
             query?: never;
@@ -3836,6 +3937,23 @@ export interface paths {
         put?: never;
         /** Lecture de placement d'une carte (ou je meurs, ou je tue, ou je gagne, ou je passe mon temps) */
         post: operations["getTacticalRaster"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{player_slug}/tactical/{map_id}/reapparitions-adverses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ou les adversaires reapparaissent quand l'equipe tient la zone choisie, avec la repartition sans condition en reference */
+        post: operations["getTacticalReapparitionsAdverses"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3931,6 +4049,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/profiles/{player_slug}/titles/{slug}/history-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set the history depth followed for a title */
+        patch: operations["setTitleHistoryLimit"];
         trace?: never;
     };
     "/profiles/{player_slug}/titles/{slug}/sync": {
@@ -4184,6 +4319,9 @@ export interface paths {
          *     Onboarding multi-titre : appeler une fois par titre choisi, avec son
          *     title_slug et son initial_max_matches. title_slug du body prime sur le
          *     titre du contexte (header X-LevelUp-Title).
+         *     history_limit (facultatif) : profondeur d'historique du couple, validée comme
+         *     PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+         *     n'est créé) et rangée avec le profil, avant la première synchronisation.
          */
         post: operations["postSetupPlayers"];
         delete?: never;
@@ -4611,11 +4749,6 @@ export interface components {
             /** Format: int64 */
             unlocked_count: number;
         };
-        ActivityCalendar: {
-            days: components["schemas"]["ActivityDay"][] | null;
-            since: string;
-            until: string;
-        };
         ActivityDay: {
             /** Format: int64 */
             count: number;
@@ -4836,6 +4969,23 @@ export interface components {
             postsync_steps: components["schemas"]["PerfCallStats"][] | null;
             postsync_total: components["schemas"]["PerfCallStats"];
         };
+        AdminReplaySchema: {
+            /** Format: int64 */
+            current_schema: number;
+            generated_at: string;
+            titles: components["schemas"]["AdminReplaySchemaTitle"][] | null;
+        };
+        AdminReplaySchemaTitle: {
+            /** Format: int64 */
+            behind: number;
+            /** Format: int64 */
+            current: number;
+            title_slug: string;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            unreadable: number;
+        };
         AdminResourcesResponse: {
             budgets?: {
                 [key: string]: unknown;
@@ -5010,6 +5160,344 @@ export interface components {
             title: string;
             title_slug: string;
             user_id: string;
+        };
+        AscensionArc: {
+            id: string;
+            label: string;
+            steps: components["schemas"]["AscensionArcStep"][] | null;
+        };
+        AscensionArcStep: {
+            label: string;
+            /** Format: int64 */
+            position: number;
+            /** Format: double */
+            progress: number;
+            /** @enum {string} */
+            status: "done" | "current" | "upcoming" | "missed";
+        };
+        AscensionComponentGain: {
+            /** Format: double */
+            gain: number;
+            key: string;
+            label: string;
+            /** Format: int64 */
+            matches?: number;
+        };
+        AscensionContext: {
+            key: string;
+            kind: string;
+            label: string;
+            /** Format: int64 */
+            matches: number;
+            /** Format: double */
+            win_rate_gap: number;
+        };
+        AscensionDimension: {
+            key: string;
+            label: string;
+            measures: components["schemas"]["AscensionMeasure"][] | null;
+            /** Format: double */
+            position?: number;
+            /** Format: double */
+            previous_position?: number;
+        };
+        AscensionDimensionHistory: {
+            dimension: components["schemas"]["AscensionLabeled"];
+            /** @description N equal slices, N <= 6 (30d, 90d) or 12 (season, 12m) and N x 20 <= matches in scope, 2 at least; under 40 matches: empty. A slice under 20 matches has no point. */
+            points: components["schemas"]["AscensionHistoryPoint"][] | null;
+        };
+        AscensionFocus: {
+            axis: components["schemas"]["AscensionLabeled"];
+            /** Format: double */
+            current?: number;
+            id: string;
+            series: number[] | null;
+            /** Format: double */
+            start?: number;
+            /** Format: date-time */
+            started_at: string;
+            /** @enum {string} */
+            status: "active" | "paused";
+            target?: components["schemas"]["AscensionFocusTarget"];
+        };
+        AscensionFocusTarget: {
+            /** @enum {string} */
+            direction: "at_least" | "at_most";
+            label: string;
+            /** Format: double */
+            target: number;
+            /** Format: double */
+            value: number;
+        };
+        AscensionHighlight: {
+            kind: string;
+            label: string;
+            measure_key: string;
+            /** Format: double */
+            reference?: number;
+            /** Format: double */
+            value: number;
+        };
+        AscensionHistoryPoint: {
+            /** Format: date-time */
+            from: string;
+            /** Format: int64 */
+            matches: number;
+            /** Format: date-time */
+            to: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionJourney: {
+            calendar: components["schemas"]["ActivityDay"][] | null;
+            events: components["schemas"]["AscensionJourneyEvent"][] | null;
+            game_challenges: components["schemas"]["AscensionJourneyGameWeek"][] | null;
+            next_milestones: components["schemas"]["AscensionJourneyMilestone"][] | null;
+            prestige?: components["schemas"]["AscensionJourneyPrestige"];
+            rating_marks: components["schemas"]["AscensionJourneyEvent"][] | null;
+            rating_year: components["schemas"]["AscensionJourneyPoint"][] | null;
+            records: components["schemas"]["AscensionJourneyRecord"][] | null;
+            streaks: components["schemas"]["AscensionJourneyStreak"][] | null;
+        };
+        AscensionJourneyEvent: {
+            /** Format: date-time */
+            date: string;
+            detail?: string;
+            id: string;
+            kind: string;
+            label: string;
+        };
+        AscensionJourneyFriend: {
+            gamertag: string;
+            /** Format: int64 */
+            points: number;
+        };
+        AscensionJourneyGameWeek: {
+            /** Format: int64 */
+            completed: number;
+            week: string;
+            /** Format: int64 */
+            xp: number;
+        };
+        AscensionJourneyLevel: {
+            label: string;
+            /** Format: int64 */
+            threshold: number;
+        };
+        AscensionJourneyMilestone: {
+            label: string;
+            /** Format: double */
+            threshold: number;
+            /** Format: double */
+            value: number;
+        };
+        AscensionJourneyPoint: {
+            date: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionJourneyPrestige: {
+            /** Format: double */
+            bonus: number;
+            friends: components["schemas"]["AscensionJourneyFriend"][] | null;
+            /** Format: int64 */
+            level: number;
+            level_name: string;
+            levels: components["schemas"]["AscensionJourneyLevel"][] | null;
+            /** Format: int64 */
+            next_threshold?: number;
+            /** Format: int64 */
+            points: number;
+            weekly: components["schemas"]["AscensionJourneyWeek"][] | null;
+        };
+        AscensionJourneyRecord: {
+            /** Format: double */
+            career_best?: number;
+            label: string;
+            metric: string;
+            /** Format: double */
+            recent_best?: number;
+        };
+        AscensionJourneyStreak: {
+            broken_at?: string;
+            from: string;
+            status: string;
+            to: string;
+        };
+        AscensionJourneyWeek: {
+            /** Format: int64 */
+            arcs: number;
+            /** Format: int64 */
+            objectives: number;
+            /** Format: int64 */
+            other_sources?: number;
+            /** Format: int64 */
+            streak_bonus: number;
+            week: string;
+        };
+        AscensionLabeled: {
+            key: string;
+            label: string;
+        };
+        AscensionLever: {
+            /** Format: double */
+            gain: number;
+            key: string;
+            label: string;
+            /** Format: int64 */
+            matches?: number;
+            sub_levers: components["schemas"]["AscensionSubLever"][] | null;
+        };
+        AscensionMeasure: {
+            higher_is_better: boolean;
+            key: string;
+            label: string;
+            /** Format: int64 */
+            matches: number;
+            /** Format: double */
+            position?: number;
+            /** Format: double */
+            reference?: number;
+            source: string;
+            /** @description Unit of value and reference; game_units is a distance in game units (1 unit = 3.048 m), to convert to meters for display. */
+            unit: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionNextTier: {
+            components: components["schemas"]["AscensionComponentGain"][] | null;
+            current: components["schemas"]["AscensionTierRef"];
+            /** Format: double */
+            gap: number;
+            next: components["schemas"]["AscensionTierRef"];
+            scale: string;
+        };
+        AscensionObjective: {
+            /** @enum {string} */
+            direction: "at_least" | "at_most";
+            /** Format: date-time */
+            expires_at?: string;
+            id: string;
+            label: string;
+            pace: components["schemas"]["AscensionPace"];
+            /** Format: int64 */
+            points: number;
+            source: string;
+            /** Format: double */
+            target: number;
+            tier: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionPace: {
+            label: string;
+            /** @enum {string} */
+            state: "reached" | "not_started" | "on_track" | "behind" | "open";
+        };
+        AscensionProfile: {
+            contexts: components["schemas"]["AscensionContext"][] | null;
+            dimension_history: components["schemas"]["AscensionDimensionHistory"][] | null;
+            dimensions: components["schemas"]["AscensionDimension"][] | null;
+            enough_data: boolean;
+            levers: components["schemas"]["AscensionLever"][] | null;
+            next_tier?: components["schemas"]["AscensionNextTier"];
+            next_tier_ranked?: components["schemas"]["AscensionRankedTier"];
+            /** @enum {string} */
+            scope: "all" | "ranked" | "social";
+            scope_matches: components["schemas"]["AscensionScopeCounts"];
+            session_curve: components["schemas"]["AscensionSessionPoint"][] | null;
+            strengths: components["schemas"]["AscensionHighlight"][] | null;
+            to_improve: components["schemas"]["AscensionHighlight"][] | null;
+            type?: components["schemas"]["AscensionLabeled"];
+            weapon_ranges: components["schemas"]["AscensionWeaponRange"][] | null;
+            window: components["schemas"]["AscensionWindow"];
+        };
+        AscensionProgress: {
+            arc?: components["schemas"]["AscensionArc"];
+            focus?: components["schemas"]["AscensionFocus"];
+            objectives: components["schemas"]["AscensionObjective"][] | null;
+            proposals: components["schemas"]["AscensionProposal"][] | null;
+        };
+        AscensionProposal: {
+            id: string;
+            label: string;
+            measure?: components["schemas"]["AscensionLabeled"];
+            /** Format: int64 */
+            points: number;
+            reach?: components["schemas"]["AscensionReach"];
+            tier: string;
+            why: string;
+        };
+        AscensionRankedTier: {
+            current: components["schemas"]["AscensionTierRef"];
+            /** Format: double */
+            gap: number;
+            next: components["schemas"]["AscensionTierRef"];
+            playlist_label: string;
+        };
+        AscensionReach: {
+            /** Format: int64 */
+            hits: number;
+            /** Format: int64 */
+            of: number;
+        };
+        AscensionScopeCounts: {
+            /** Format: int64 */
+            all: number;
+            /** Format: int64 */
+            ranked: number;
+            /** Format: int64 */
+            social: number;
+        };
+        AscensionSessionPoint: {
+            /** Format: double */
+            fda: number;
+            /** Format: int64 */
+            rank: number;
+        };
+        AscensionSubLever: {
+            dimension: string;
+            key: string;
+            label: string;
+            /** Format: double */
+            position: number;
+            /** Format: double */
+            reference?: number;
+            to_improve_kind?: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionTierRef: {
+            label: string;
+            /** Format: double */
+            value: number;
+        };
+        AscensionWeapon: {
+            image?: string;
+            key: string;
+            label: string;
+        };
+        AscensionWeaponRange: {
+            /** Format: int64 */
+            kills: number;
+            /** Format: double */
+            median: number;
+            /** Format: double */
+            p25: number;
+            /** Format: double */
+            p75: number;
+            weapon: components["schemas"]["AscensionWeapon"];
+        };
+        AscensionWindow: {
+            /** Format: int64 */
+            film_matches: number;
+            /** Format: date-time */
+            from: string;
+            /** Format: int64 */
+            matches: number;
+            /** Format: date-time */
+            to: string;
+            widened: boolean;
         };
         AssetMeta: {
             description?: string;
@@ -5312,7 +5800,6 @@ export interface components {
             players: number;
         };
         BootstrapResponse: {
-            active_sync_job_id?: string;
             /** @description Version de l'application et racine des données, pour la fenêtre À propos (chrome de bureau seulement). */
             app_info?: components["schemas"]["AppInfo"];
             /** @enum {string} */
@@ -5604,28 +6091,6 @@ export interface components {
             /** Format: double */
             z_top: number;
         };
-        CampaignHistoryItem: {
-            axis: string;
-            axis_kind: string;
-            /** Format: double */
-            delta?: number;
-            /** Format: date-time */
-            ended_at?: string;
-            /** Format: double */
-            final_value?: number;
-            id: string;
-            playlist_group: string;
-            /** Format: double */
-            snapshot_value: number;
-            /** Format: date-time */
-            started_at: string;
-            status: string;
-        };
-        CampaignHistoryResponse: {
-            campaigns: components["schemas"]["CampaignHistoryItem"][] | null;
-            /** Format: int64 */
-            count: number;
-        };
         CapabilityGap: {
             CapabilityKey: string;
             Message: string;
@@ -5634,6 +6099,8 @@ export interface components {
             Severity: string;
         };
         CapabilityMap: {
+            /** @description La question « Où est installé Halo Infinite ? » a un sens : bureau et titre courant capable de fabriquer un rejeu 3D. Branche sa carte d'accueil. */
+            can_ask_game_install: boolean;
             /** @description Sauvegarde périodique des données en Parquet vers un dossier choisi, et restauration. */
             can_backup_to_folder: boolean;
             /** @description L'instance suit plusieurs comptes : les pages qui les confrontent (classements de la communauté) sont offertes. */
@@ -5642,6 +6109,8 @@ export interface components {
             can_edit_settings: boolean;
             /** @description L'instance livre au joueur connecté ses données pour l'application de bureau. */
             can_export_for_desktop: boolean;
+            /** @description Génération à la demande du rejeu d'un match qui n'en a pas (bureau et poste de développement, titre qui sait fabriquer un rejeu). */
+            can_generate_replays: boolean;
             /** @description Import des données d'un joueur depuis une instance hébergée (jeton d'export à usage unique). */
             can_import_from_site: boolean;
             /** @description Intégration de la coquille avec le poste : notifications Windows, zone de notification, démarrage avec Windows. */
@@ -5663,6 +6132,8 @@ export interface components {
             can_read_local_data: boolean;
             /** @description Régénération des rejeux en retard sur la version de l'application, sur demande (file de fond, un film à la fois). */
             can_regenerate_replays: boolean;
+            /** @description Rendu de clips des temps forts : bureau, rejeu 3D actif et titre avec temps forts. Branche la section « Clips » de Médias et « Créer le clip ». */
+            can_render_clips: boolean;
             /** @description Rapport de diagnostic (archive de journaux et d'état, sans secret) à joindre à un signalement. */
             can_report_diagnostic: boolean;
             can_reset_media_index: boolean;
@@ -5689,6 +6160,8 @@ export interface components {
             can_use_compact_chrome: boolean;
             /** @description Relais d'alertes Discord. */
             can_use_discord: boolean;
+            /** @description Recherche et lecture de l'installation locale de Halo Infinite (réglage « Rejeu 3D »), au bureau seulement. */
+            can_use_game_install: boolean;
             /** @description Groupes (accès mutuel entre comptes). */
             can_use_groups: boolean;
             /** @description Codes d'invitation entre comptes et groupes. */
@@ -5699,6 +6172,8 @@ export interface components {
             /** @description Sauvegarde restic des bases. */
             can_use_restic: boolean;
             can_view_media: boolean;
+            /** @description Rejeu 3D offert : bureau, réglage « Rejeu 3D » actif avec un jeu désigné, titre capable de le fabriquer. Branche le commutateur 2D / 3D. */
+            can_view_replay_3d: boolean;
             /** @description Détection du jeu en cours (mode jeu : cuisson et tâches lourdes suspendues pendant la partie, synchronisation à sa fermeture). */
             can_watch_game_process: boolean;
             /**
@@ -6177,6 +6652,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        Chatter: {
+            name?: string;
+            player?: string;
+            sound?: string;
+            /** Format: int64 */
+            t: number;
+        };
         CitationCategoryGroup: {
             category: string;
             /** Format: int64 */
@@ -6252,6 +6734,57 @@ export interface components {
             withheldReusedIndex: number;
             /** Format: int64 */
             withheldUnknownIndex: number;
+        };
+        CoachFunnel: {
+            /** Format: int64 */
+            accepted: number;
+            /** Format: int64 */
+            expired: number;
+            /** Format: int64 */
+            ignored: number;
+            /** Format: int64 */
+            obsoleted: number;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            proposed: number;
+            /** Format: int64 */
+            succeeded: number;
+            /** Format: int64 */
+            superseded: number;
+        };
+        CoachMeasureStat: {
+            /** Format: int64 */
+            accepted: number;
+            /** Format: int64 */
+            ignored: number;
+            key: string;
+            kind: string;
+            label: string;
+            /** Format: int64 */
+            proposed: number;
+            /** Format: int64 */
+            succeeded: number;
+        };
+        CoachReachFilter: {
+            /** Format: int64 */
+            candidates: number;
+            /** Format: int64 */
+            kept: number;
+            /** Format: int64 */
+            too_easy: number;
+            /** Format: int64 */
+            too_hard: number;
+        };
+        CoachTracking: {
+            by_measure: components["schemas"]["CoachMeasureStat"][] | null;
+            funnel: components["schemas"]["CoachFunnel"];
+            period: string;
+            /** Format: int64 */
+            players_scanned: number;
+            reach_filter: components["schemas"]["CoachReachFilter"];
+            since: string;
+            title_slug: string;
         };
         CombatProfileBlock: {
             /** Format: double */
@@ -6584,17 +7117,20 @@ export interface components {
             continuousFire?: components["schemas"]["ContinuousFireCoverage"];
             deathsPaths?: components["schemas"]["DeathsPathsCoverage"];
             decoder?: components["schemas"]["DecoderCoverage"];
+            eliminations?: components["schemas"]["EliminationCoverage"];
             equipment?: components["schemas"]["EquipmentCoverage"];
             equipmentChanges?: components["schemas"]["EquipmentChangeCoverage"];
             fallbacks?: components["schemas"]["FallbackHit"][] | null;
             /** Format: int64 */
             filmMajorVersion?: number;
             flagCarries?: components["schemas"]["FlagCarriesCoverage"];
+            gestures?: components["schemas"]["GestureCoverage"];
             grapple?: components["schemas"]["GrappleCoverage"];
             grenadeReads?: components["schemas"]["GrenadeReadCoverage"];
             grenades: components["schemas"]["LayerCoverage"];
             groundWeaponItems?: components["schemas"]["GroundWeaponItemsCoverage"];
             groundWeapons?: components["schemas"]["GroundWeaponCoverage"];
+            hits?: components["schemas"]["HitCoverage"];
             inventory?: components["schemas"]["InventoryCoverage"];
             keyframes?: components["schemas"]["KeyframeCoverage"];
             knockbacks?: components["schemas"]["KnockbackCoverage"];
@@ -6606,6 +7142,7 @@ export interface components {
             pickups?: components["schemas"]["PickupCoverage"];
             placements?: components["schemas"]["EquipmentPlacementCoverage"];
             projectiles?: components["schemas"]["ProjectileCoverage"];
+            reloads?: components["schemas"]["ReloadCoverage"];
             score?: components["schemas"]["ScoreCoverage"];
             scoreActions?: components["schemas"]["ScoreActionCoverage"];
             seats?: components["schemas"]["SeatCoverage"];
@@ -6722,6 +7259,19 @@ export interface components {
             swaps: number;
             /** Format: int64 */
             watchdog_fired: number;
+        };
+        Damage: {
+            attacker?: string;
+            /** Format: double */
+            body: number;
+            effect: string;
+            measured?: boolean;
+            /** Format: double */
+            shield: number;
+            /** Format: int64 */
+            t: number;
+            victim?: string;
+            w?: string;
         };
         DataBackupAttempt: {
             /**
@@ -6873,6 +7423,19 @@ export interface components {
             p95: number;
             symetrique: boolean;
         };
+        Elimination: {
+            headshot?: boolean;
+            perfect?: boolean;
+            /** Format: int64 */
+            place?: number;
+            /** Format: int64 */
+            t: number;
+            victim?: string;
+            /** Format: int64 */
+            victimPlace?: number;
+            xuid?: string;
+        };
+        EliminationCoverage: Record<string, never>;
         EmpriseEquipment: {
             families: components["schemas"]["EmpriseEquipmentFamily"][] | null;
             /** Format: int64 */
@@ -7028,16 +7591,6 @@ export interface components {
             residual_brut: number;
             /** @description 1re porte F7 : suffisance du vecteur de signaux (full | partial). Vide si non calcule. */
             signal_basis?: string;
-        };
-        EngagementSnapshot: {
-            /** Format: double */
-            matches_per_day_avg: number;
-            /** Format: int64 */
-            max_gap_days: number;
-            regularity_coach?: string;
-            /** Format: double */
-            score: number;
-            tier: string;
         };
         EngagementTimeseriesRequest: {
             filters: components["schemas"]["FilterContextInput"];
@@ -7428,7 +7981,7 @@ export interface components {
             /** @enum {string} */
             ranked_context?: "" | "ranked" | "unranked";
             /** @enum {string} */
-            replay_scope?: "" | "with" | "without";
+            replay_scope?: "" | "with" | "without" | "with_3d";
             skill_tiers?: string[] | null;
             sort_dir?: string;
             sort_field?: string;
@@ -7462,15 +8015,23 @@ export interface components {
             enemy_mmr?: number;
             /** @default Non classé */
             experience_type_label: string;
+            /** @enum {string} */
+            final_role?: "mvp" | "lvp";
             /** @description Un coéquipier était un bot. Exposé sur les best_matches de la carrière (les LOSS avec bot sont exclus côté backend). */
             had_bot_teammate?: boolean;
             has_replay?: boolean;
+            has_replay_3d?: boolean;
             is_overtime?: boolean;
             is_with_friends: boolean;
             /** Format: double */
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            /** Format: int64 */
+            lobby_rank?: number;
+            /** Format: int64 */
+            lobby_size?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
@@ -7885,6 +8446,10 @@ export interface components {
             /** Format: int64 */
             gaugeSpans: number;
             /** Format: int64 */
+            gaugeWalkReads: number;
+            /** Format: int64 */
+            gaugeWalkSpans: number;
+            /** Format: int64 */
             homeByObject: number;
             /** Format: int64 */
             markerConfirmed: number;
@@ -7914,6 +8479,8 @@ export interface components {
             /** Format: int64 */
             ownFlagRefused: number;
             /** Format: int64 */
+            seatsBeyondBand: number;
+            /** Format: int64 */
             spawns: number;
             /** Format: int64 */
             spawnsFromFilm?: number;
@@ -7932,10 +8499,13 @@ export interface components {
             team: number;
         };
         FlagReturnZone: {
-            /** Format: float */
+            /**
+             * Format: float
+             * @description Rayon de la zone en unités du jeu (1 unité = 3,048 m), pas en mètres.
+             */
             radiusM: number;
             /** Format: float */
-            resetSeconds: number;
+            resetSeconds?: number;
             /** Format: float */
             soloSeconds: number;
         };
@@ -8043,6 +8613,21 @@ export interface components {
             t: number;
             /** Format: float */
             v: number;
+        };
+        Gesture: {
+            kind: string;
+            /** Format: int64 */
+            place: number;
+            /** Format: int64 */
+            t: number;
+        };
+        GestureCoverage: {
+            /** Format: int64 */
+            gated: number;
+            /** Format: int64 */
+            stoppedFrames: number;
+            /** Format: int64 */
+            withoutPlayer: number;
         };
         GrappleCoverage: {
             /** Format: int64 */
@@ -8258,11 +8843,54 @@ export interface components {
             /** @enum {string} */
             value: "all" | "ranked" | "unranked";
         };
+        HighlightInstant: {
+            /** Format: int64 */
+            alive_opponent?: number;
+            /** Format: int64 */
+            alive_own?: number;
+            /** Format: int64 */
+            assists?: number;
+            /** Format: int64 */
+            deaths?: number;
+            /** @enum {string} */
+            dominance?: "own" | "opponent" | "tie";
+            /** Format: double */
+            fda?: number;
+            /** Format: int64 */
+            kills?: number;
+            /** Format: int64 */
+            score_opponent?: number;
+            /** Format: int64 */
+            score_own?: number;
+            /** Format: int64 */
+            streak?: number;
+            /** Format: int64 */
+            time_left_s?: number;
+        };
         HighlightModeCount: {
             /** Format: int64 */
             count: number;
             label: string;
             value: string;
+        };
+        HighlightMoment: {
+            /** Format: int64 */
+            end_replay_ms: number;
+            gamertag?: string;
+            id: string;
+            instant?: components["schemas"]["HighlightInstant"];
+            /** @enum {string} */
+            kind: "clutch" | "series" | "gesture" | "long_shot" | "objective" | "end_of_time" | "tight_finish" | "precision";
+            kind_label: string;
+            /** Format: int64 */
+            rank: number;
+            /** Format: double */
+            score: number;
+            /** Format: int64 */
+            start_match_ms?: number;
+            /** Format: int64 */
+            start_replay_ms: number;
+            xuid: string;
         };
         HighlightPlaylistCount: {
             /** Format: int64 */
@@ -8274,6 +8902,56 @@ export interface components {
             /** Format: int64 */
             count: number;
             value: string;
+        };
+        /**
+         * @description Corps de POST highlights/query, lu en brut comme celui de l'Explorer : `filters` est l'objet de
+         *     filtres de l'Explorer, sans libellé de session obligatoire. Tout le corps est facultatif.
+         */
+        HighlightsScopeQuery: {
+            filters?: components["schemas"]["FilterContextInput"];
+            pagination?: components["schemas"]["PaginationRequest"];
+            picked_solo_session_labels?: string[] | null;
+            picked_squad_session_labels?: string[] | null;
+            /** @enum {string} */
+            sort_dir?: "asc" | "desc";
+            sort_field?: string;
+            teammate_xuids?: string[] | null;
+        };
+        HighlightsScopeResponse: {
+            available_sort_fields: string[] | null;
+            summary: components["schemas"]["HighlightsScopeSummary"];
+            table: components["schemas"]["HighlightsScopeTable"];
+        };
+        HighlightsScopeRow: {
+            match: components["schemas"]["ExplorerMatchesRow"];
+            moment: components["schemas"]["HighlightMoment"];
+        };
+        HighlightsScopeSummary: {
+            /** Format: int64 */
+            matches_awaiting_highlights: number;
+            /** Format: int64 */
+            matches_with_moments: number;
+            /** Format: int64 */
+            total_moments: number;
+            truncated?: boolean;
+        };
+        HighlightsScopeTable: {
+            items: components["schemas"]["HighlightsScopeRow"][] | null;
+            pagination: components["schemas"]["PaginationMeta"];
+        };
+        HistoryLimit: {
+            /**
+             * @description all : tout l'historique ; since : depuis une date ; last : les N derniers matchs.
+             * @enum {string}
+             */
+            kind: "all" | "since" | "last";
+            /**
+             * Format: int64
+             * @description Nombre de matchs les plus récents, pour kind=last.
+             */
+            matches?: number;
+            /** @description Date de début (AAAA-MM-JJ, UTC), pour kind=since. */
+            since?: string;
         };
         HistoryPass: {
             /**
@@ -8304,6 +8982,59 @@ export interface components {
             next_cycle_at?: string;
             /** @description Un élément par titre suivi pour ce joueur. */
             titles: components["schemas"]["TitleHistoryStatus"][] | null;
+        };
+        Hit: {
+            effect: string;
+            shooter: string;
+            /** Format: int64 */
+            t: number;
+            victim: string;
+            w?: string;
+        };
+        HitCoverage: {
+            /** Format: int64 */
+            afterEnd: number;
+            /** Format: int64 */
+            beforeOrigin: number;
+            /** Format: int64 */
+            damages: number;
+            /** Format: int64 */
+            damagesMeasured: number;
+            /** Format: int64 */
+            damagesOffUnit: number;
+            estimated: boolean;
+            /** Format: int64 */
+            frames: number;
+            /** Format: int64 */
+            hits: number;
+            /** Format: double */
+            maxDuplicates: number;
+            /** Format: double */
+            maxStoppedShare: number;
+            /** Format: int64 */
+            messages: number;
+            /** Format: double */
+            minCoverage: number;
+            /** Format: int64 */
+            noShooter: number;
+            /** Format: int64 */
+            noVictim: number;
+            /** Format: int64 */
+            players: number;
+            /** Format: int64 */
+            published: number;
+            /** Format: int64 */
+            selfDamages: number;
+            /** Format: int64 */
+            selfHits: number;
+            /** Format: int64 */
+            stoppedFrames: number;
+            /** Format: int64 */
+            sufficient: number;
+            /** Format: int64 */
+            vitalsUnread: number;
+            /** Format: int64 */
+            weaponMessages: number;
         };
         HomeCareerRankSummary: {
             adornment_image_url?: string;
@@ -8438,7 +9169,6 @@ export interface components {
             auto_closure_reason?: string;
             auto_closure_suggested: boolean;
             axis: string;
-            axis_kind: string;
             /** Format: double */
             current_value_lowess?: number;
             /** Format: double */
@@ -8448,7 +9178,6 @@ export interface components {
             id: string;
             /** Format: date-time */
             last_evaluated_at?: string;
-            linked_challenge_ids?: string[] | null;
             /** Format: double */
             mann_whitney_p?: number;
             /** Format: int64 */
@@ -8652,13 +9381,6 @@ export interface components {
             /** Format: int64 */
             withoutImpulse: number;
         };
-        LOWESSTrend: {
-            Metric: string;
-            /** Format: double */
-            Slope: number;
-            /** Format: int64 */
-            Window: number;
-        };
         LUSRCheckpointDTO: {
             badge_image_url?: string;
             playlist_group: string | null;
@@ -8671,19 +9393,6 @@ export interface components {
             /** Format: date-time */
             recorded_at: string | null;
             tier_label: string | null;
-        };
-        LUSRComponentBreakdown: {
-            /** Format: double */
-            current_avg: number;
-            name: string;
-            /** Format: double */
-            personal_top_20: number;
-            /** Format: double */
-            target_for_tier: number;
-            /** Format: double */
-            trend: number;
-            /** Format: double */
-            weight: number;
         };
         LUSRGapItem: {
             group: string;
@@ -8722,16 +9431,6 @@ export interface components {
             rating_deviation: number;
             /** Format: double */
             rating_value: number;
-        };
-        LUSRState: {
-            /** Format: date-time */
-            LastMatchAt: string | null;
-            /** Format: int64 */
-            MatchesCount: number;
-            /** Format: double */
-            Mu: number;
-            /** Format: double */
-            Sigma: number;
         };
         LUSRSummary: {
             checkpoints: components["schemas"]["LUSRCheckpointDTO"][] | null;
@@ -9004,13 +9703,16 @@ export interface components {
             image: string;
             mapNames?: string[] | null;
             module: string;
-            plan?: components["schemas"]["MapBackgroundPlan"];
             planImage?: string;
+            reliefData?: string;
+            reliefImage?: string;
             /** Format: int64 */
             schemaVersion: number;
             source: string;
+            spawns?: components["schemas"]["MapBackgroundSpawn"][] | null;
             stats: components["schemas"]["MapBackgroundStats"];
             style: string;
+            vue3dImage?: string;
         };
         MapBackgroundCalibration: {
             convention: string;
@@ -9025,13 +9727,15 @@ export interface components {
             /** Format: int64 */
             widthPx: number;
         };
-        MapBackgroundPlan: {
-            edges: (number[] | null)[] | null;
-            /** Format: int64 */
-            faces: number;
-            source: string;
-            /** Format: int64 */
-            vertices: number;
+        MapBackgroundSpawn: {
+            /** Format: double */
+            h: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            z: number;
         };
         MapBackgroundStats: {
             /** Format: double */
@@ -9168,6 +9872,11 @@ export interface components {
             file_path: string;
             kind: string;
             liked: boolean;
+            /**
+             * @description Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l'utilisateur.
+             * @enum {string}
+             */
+            origin?: "replay_3d_clip";
             owner_gamertag?: string;
             thumbnail_url?: string;
         };
@@ -9211,7 +9920,7 @@ export interface components {
             kd_timeline: components["schemas"]["MatchKDTimelinePoint"][] | null;
             kill_distance_by_weapon?: components["schemas"]["MatchKillDistancePlayer"][] | null;
             killer_victim?: components["schemas"]["MatchKillerVictimPair"][] | null;
-            nemesis_duels: components["schemas"]["MatchNemesisRow"][] | null;
+            precision?: components["schemas"]["PrecisionBlock"];
             tug_of_war: components["schemas"]["MatchTugOfWarBin"][] | null;
             weapon_tools?: components["schemas"]["SquadWeaponTools"];
         };
@@ -9341,6 +10050,7 @@ export interface components {
         MatchFacts: {
             gameVariantName?: string;
             mapId?: string;
+            pairName?: string;
             players?: components["schemas"]["MatchPlayerFact"][] | null;
             teamScores?: number[];
         };
@@ -9377,20 +10087,20 @@ export interface components {
             headshot?: boolean;
             /** Format: int64 */
             killer_damage_pct?: number;
-            medal_description?: string;
-            medal_image_url?: string;
-            medal_label?: string;
-            medal_name?: string;
-            /** Format: int64 */
-            medal_name_id?: number;
             victim_gamertag?: string;
             /** Format: int64 */
             victim_team_id?: number;
             victim_xuid?: string;
+            weapon_class?: string;
             weapon_image_tinted?: boolean;
             weapon_image_url?: string;
             weapon_key?: string;
             weapon_label?: string;
+        };
+        MatchHighlightsPage: {
+            clock_known: boolean;
+            match_id: string;
+            moments: components["schemas"]["HighlightMoment"][] | null;
         };
         MatchHistoryExportRequest: {
             columns?: string[] | null;
@@ -9428,11 +10138,12 @@ export interface components {
             pagination?: components["schemas"]["PaginationRequest"];
             perf_tiers?: number[] | null;
             picked_solo_session_labels?: string[] | null;
+            picked_squad_session_labels?: string[] | null;
             playlists?: string[] | null;
             /** @enum {string} */
             ranked_context?: "" | "ranked" | "unranked";
             /** @enum {string} */
-            replay_scope?: "" | "with" | "without";
+            replay_scope?: "" | "with" | "without" | "with_3d";
             skill_tiers?: string[] | null;
             sort_dir?: string;
             sort_field?: string;
@@ -9471,7 +10182,10 @@ export interface components {
             /** Format: double */
             enemy_mmr: number | null;
             experience_type_label?: string;
+            /** @enum {string} */
+            final_role?: "mvp" | "lvp";
             has_replay?: boolean;
+            has_replay_3d?: boolean;
             is_excluded: boolean;
             is_overtime?: boolean;
             is_with_friends: boolean;
@@ -9479,6 +10193,11 @@ export interface components {
             kda?: number;
             /** Format: int64 */
             kills?: number;
+            /** Format: int64 */
+            lobby_rank?: number;
+            /** Format: int64 */
+            lobby_size?: number;
+            map_thumb_url?: string;
             map_ui: string | null;
             match_id: string;
             match_url: string;
@@ -9545,14 +10264,23 @@ export interface components {
             xuid: string;
         };
         MatchKillDistanceWeapon: {
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             avg_distance_m: number;
             label?: string;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             max_distance_m: number;
             /** Format: int64 */
             measured_kills: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             min_distance_m: number;
             weapon_key: string;
         };
@@ -9624,14 +10352,6 @@ export interface components {
             previous_match_id: string | null;
             /** Format: int64 */
             total_matches: number;
-        };
-        MatchNemesisRow: {
-            gamertag: string;
-            /** Format: int64 */
-            i_killed: number;
-            /** Format: int64 */
-            killed_me: number;
-            xuid: string;
         };
         MatchParticipant: {
             /** Format: double */
@@ -9750,18 +10470,27 @@ export interface components {
         };
         MatchRangePlayer: {
             gamertag?: string;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             lobby_delta_m: number;
             /** Format: int64 */
             measured: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             median_m: number;
             xuid: string;
         };
         MatchRangeProfile: {
             /** Format: int64 */
             lobby_measured: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             lobby_median_m: number;
             map_name?: string;
             match_id: string;
@@ -9776,6 +10505,63 @@ export interface components {
             scoreboard: components["schemas"]["MatchScoreboardRow"][] | null;
             /** @description Une lecture a échoué côté serveur : contexte transitoire, à redemander (jamais conservé en cache). */
             source_unavailable: boolean;
+        };
+        MatchRolePlayer: {
+            /**
+             * Format: int64
+             * @description Entrée dans le classement, en millisecondes depuis le coup d'envoi (0 : dès la première tranche).
+             */
+            joined_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé LVP, en millisecondes.
+             */
+            lvp_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé MVP, en millisecondes.
+             */
+            mvp_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé dans le classement, en millisecondes.
+             */
+            ranked_ms: number;
+            xuid: string;
+        };
+        MatchRoleSlice: {
+            /**
+             * Format: int64
+             * @description Fin de la tranche, en millisecondes depuis le coup d'envoi.
+             */
+            end_ms: number;
+            /** @description Joueur LVP de la tranche ; absent quand personne ne tient le rôle. */
+            lvp_xuid?: string;
+            /** @description Joueur MVP de la tranche ; absent quand personne ne tient le rôle. */
+            mvp_xuid?: string;
+            /**
+             * Format: int64
+             * @description Début de la tranche, en millisecondes depuis le coup d'envoi.
+             */
+            start_ms: number;
+        };
+        MatchRoleTimeline: {
+            /** @description Vrai quand des dégâts ou une précision estimés ont servi avant la dernière tranche. */
+            estimated?: boolean;
+            /** @description Temps passé dans chaque rôle, par joueur classé. */
+            players?: components["schemas"]["MatchRolePlayer"][] | null;
+            /**
+             * Format: int64
+             * @description Largeur d'une tranche, en millisecondes ; absent hors mesure.
+             */
+            slice_ms?: number;
+            /** @description Tranches de la partie jouée, dans l'ordre ; la dernière porte le badge de fin de match. */
+            slices?: components["schemas"]["MatchRoleSlice"][] | null;
+            /**
+             * @description measured : tranches et temps servis ; no_film : aucune mesure rangée pour ce match ; unmeasured : le film ne permet pas la mesure.
+             * @enum {string}
+             */
+            status: "measured" | "no_film" | "unmeasured";
         };
         MatchRosterRow: {
             /** Format: int64 */
@@ -9799,6 +10585,8 @@ export interface components {
         MatchRules: {
             /** Format: int64 */
             betrayalPenaltyS?: number;
+            /** Format: double */
+            flagReturnS?: number;
             friendlyFire?: boolean;
             /** Format: int64 */
             minRespawnS?: number;
@@ -10055,7 +10843,7 @@ export interface components {
         };
         MatchTeamTab: {
             encounters: components["schemas"]["MatchEncounterRow"][] | null;
-            nemesis: components["schemas"]["MatchNemesisRow"][] | null;
+            role_timeline?: components["schemas"]["MatchRoleTimeline"];
             roster: components["schemas"]["MatchRosterRow"][] | null;
             scoreboard: components["schemas"]["MatchScoreboardRow"][] | null;
         };
@@ -10083,7 +10871,10 @@ export interface components {
             analysis_state?: string;
             dominance_badge?: components["schemas"]["MatchViewDominanceBadge"];
             dominance_flag: boolean;
+            /** Format: int64 */
+            gameplay_duration_seconds?: number;
             had_bot_teammate: boolean;
+            has_replay_3d?: boolean;
             is_excluded: boolean;
             is_favorite: boolean;
             is_overtime?: boolean;
@@ -10092,6 +10883,7 @@ export interface components {
             lead_changes?: number;
             /** Format: double */
             lead_share?: number;
+            map_hero_url?: string;
             map_id?: string;
             map_image_url?: string;
             map_ui: string;
@@ -10109,9 +10901,12 @@ export interface components {
             performance_color?: string;
             performance_color_token?: string;
             performance_display: string;
-            /** Format: int64 */
-            playable_duration_seconds?: number;
             playlist_label: string;
+            /**
+             * Format: double
+             * @description Portée du radar du mode joué, en mètres ; absente si elle n'est pas connue.
+             */
+            radar_range_m?: number;
             replay_available: boolean;
             score_kind?: string;
             score_label?: string;
@@ -10190,6 +10985,10 @@ export interface components {
             /** Format: int64 */
             unknownName: number;
         };
+        MedalDescription: {
+            en?: string;
+            fr?: string;
+        };
         MedalDigestEntry: {
             all_medals: components["schemas"]["MedalDigestItem"][] | null;
             /** Format: double */
@@ -10227,6 +11026,25 @@ export interface components {
             sprite_width?: number;
             /** Format: int64 */
             total_count: number;
+        };
+        MedalLabel: {
+            description?: components["schemas"]["MedalDescription"];
+            difficulty?: string;
+            en?: string;
+            fr?: string;
+            img?: string;
+            sprite?: components["schemas"]["MedalSprite"];
+        };
+        MedalSprite: {
+            /** Format: int64 */
+            height: number;
+            /** Format: int64 */
+            left: number;
+            sheet: string;
+            /** Format: int64 */
+            top: number;
+            /** Format: int64 */
+            width: number;
         };
         MedalSummaryItem: {
             category: string;
@@ -10321,6 +11139,11 @@ export interface components {
             /** Format: date-time */
             match_start_time?: string;
             mode_name?: string;
+            /**
+             * @description Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l'utilisateur.
+             * @enum {string}
+             */
+            origin?: "replay_3d_clip";
             owner_gamertag?: string;
             section: string;
             thumbnail_path?: string;
@@ -10749,15 +11572,27 @@ export interface components {
             /** Format: double */
             flag_carrier_seconds?: number;
             /** Format: int64 */
+            flag_carriers_killed?: number;
+            /** Format: int64 */
+            flag_returners_killed?: number;
+            /** Format: int64 */
             flag_returns?: number;
             /** Format: int64 */
             flag_steals?: number;
             /** Format: double */
             skull_carrier_seconds?: number;
             /** Format: int64 */
+            skull_carriers_killed?: number;
+            /** Format: int64 */
             skull_grabs?: number;
             /** Format: int64 */
+            vip_assists?: number;
+            /** Format: int64 */
             zone_captures?: number;
+            /** Format: int64 */
+            zone_defensive_kills?: number;
+            /** Format: int64 */
+            zone_offensive_kills?: number;
             /** Format: double */
             zone_seconds?: number;
             /** Format: int64 */
@@ -10782,6 +11617,27 @@ export interface components {
         ObjectiveEventPlayerDTO: {
             role: string;
             xuid: string;
+        };
+        ObjectiveKillsPeriodPoint: {
+            /** Format: int64 */
+            kills: number;
+            /** Format: int64 */
+            matches: number;
+            /** Format: int64 */
+            measured_matches: number;
+            /** Format: double */
+            per_match?: number;
+            /** @description Premier jour de la période (AAAA-MM-JJ). */
+            start_date: string;
+        };
+        ObjectiveKillsSeries: {
+            /**
+             * @description Largeur d'une période : jour, semaine ISO ou mois.
+             * @enum {string}
+             */
+            granularity: "day" | "week" | "month";
+            /** @description Une période par élément, du plus ancien au plus récent. */
+            points: components["schemas"]["ObjectiveKillsPeriodPoint"][] | null;
         };
         ObjectiveMarkerDTO: {
             role: string;
@@ -10842,6 +11698,8 @@ export interface components {
             total_score: number;
         };
         ObjectiveZoneDTO: {
+            /** Format: float */
+            downZ: number;
             family: string;
             /** Format: float */
             fwdX: number;
@@ -10856,6 +11714,10 @@ export interface components {
             role: string;
             /** Format: int64 */
             team: number;
+            /** Format: int32 */
+            typeId: number;
+            /** Format: float */
+            upZ: number;
             /** Format: float */
             x: number;
             /** Format: float */
@@ -10946,13 +11808,6 @@ export interface components {
             page: number;
             /** @default 50 */
             page_size: number;
-        };
-        ParticipationAxisValue: {
-            axis: string;
-            /** Format: double */
-            raw?: number;
-            /** Format: double */
-            value: number;
         };
         ParticipationProfile: {
             color: string;
@@ -11250,29 +12105,6 @@ export interface components {
             title_slug?: string;
             xuid: string;
         };
-        PlayerProfile: {
-            dominant_role?: string;
-            engagement_snap: components["schemas"]["EngagementSnapshot"];
-            has_enough_data: boolean;
-            improvement_areas?: components["schemas"]["RadarAxisInsight"][] | null;
-            leverages?: components["schemas"]["ProgressionLeverage"][] | null;
-            lusr: components["schemas"]["LUSRState"];
-            lusr_components?: components["schemas"]["LUSRComponentBreakdown"][] | null;
-            /** Format: int64 */
-            matches_analyzed: number;
-            mu_trend: components["schemas"]["LOWESSTrend"];
-            radar_axes?: components["schemas"]["ParticipationAxisValue"][] | null;
-            secondary_role?: string;
-            skill_rating: components["schemas"]["SkillRatingSnapshot"];
-            skill_trend?: components["schemas"]["SkillTrendPoint"][] | null;
-            strengths?: components["schemas"]["RadarAxisInsight"][] | null;
-            style_signature: components["schemas"]["StyleSignature"];
-            suggested_challenges?: components["schemas"]["SuggestedChallenge"][] | null;
-            title_slug: string;
-            /** Format: date-time */
-            updated_at: string;
-            user_id: string;
-        };
         PlayerScore: {
             assists: components["schemas"]["ScoreSeries"];
             deaths: components["schemas"]["ScoreSeries"];
@@ -11424,6 +12256,87 @@ export interface components {
             items: number;
             step: string;
         };
+        PrecisionBlock: {
+            detail: string;
+            incomplete_matches?: components["schemas"]["PrecisionMatchRef"][] | null;
+            /** Format: int64 */
+            match_count: number;
+            total: components["schemas"]["PrecisionLine"];
+            weapons: components["schemas"]["PrecisionLine"][] | null;
+            zones_capable: boolean;
+        };
+        PrecisionHead: {
+            /** Format: int64 */
+            head_hits?: number;
+            /** Format: double */
+            share?: number;
+            state: string;
+        };
+        PrecisionLine: {
+            /** Format: double */
+            accuracy: number;
+            approximate?: boolean;
+            head: components["schemas"]["PrecisionHead"];
+            /** Format: double */
+            hits: number;
+            label: string;
+            /** Format: int64 */
+            shots: number;
+            weapon_class?: string;
+            weapon_id?: string;
+            weapon_role?: string;
+            zones: components["schemas"]["PrecisionZones"];
+        };
+        PrecisionMatchRef: {
+            map_label: string;
+        };
+        PrecisionSeries: {
+            points: components["schemas"]["PrecisionSeriesPoint"][] | null;
+            roles: string[] | null;
+            selected_role: string;
+            selected_weapon_id: string;
+            weapons: components["schemas"]["PrecisionSeriesWeapon"][] | null;
+        };
+        PrecisionSeriesPoint: {
+            /** Format: double */
+            base_hits?: number;
+            /** Format: int64 */
+            head_hits?: number;
+            /** Format: double */
+            hits: number;
+            map_label: string;
+            match_id: string;
+            /** Format: int64 */
+            shots: number;
+            /** Format: date-time */
+            start_time: string;
+        };
+        PrecisionSeriesWeapon: {
+            head_state: string;
+            label: string;
+            weapon_id: string;
+        };
+        PrecisionZones: {
+            /** Format: double */
+            chest?: number;
+            /** Format: double */
+            head?: number;
+            /** Format: double */
+            hits?: number;
+            /** Format: double */
+            left_arm?: number;
+            /** Format: double */
+            left_leg?: number;
+            /** Format: double */
+            none?: number;
+            /** Format: double */
+            pelvis?: number;
+            /** Format: double */
+            right_arm?: number;
+            /** Format: double */
+            right_leg?: number;
+            state: string;
+        };
         Preference: {
             category: string;
             delivery: string;
@@ -11494,13 +12407,6 @@ export interface components {
             /** Format: int64 */
             streak_count: number;
         };
-        ProgressionLeverage: {
-            coaching_message: string;
-            component: string;
-            /** Format: double */
-            leverage_value: number;
-            narrative_axes: string[] | null;
-        };
         Projectile: {
             detoLue?: boolean;
             /** Format: int64 */
@@ -11535,6 +12441,7 @@ export interface components {
             kind: string;
             origin: string;
             radar_axis?: string;
+            reach?: components["schemas"]["Reach"];
             reason_key?: string;
             reason_params?: string;
             /** Format: date-time */
@@ -11554,23 +12461,26 @@ export interface components {
         PublicHealthResponse: {
             status: string;
         };
-        RadarAxisInsight: {
-            axis: string;
-            message?: string;
-            /** Format: double */
-            value: number;
-        };
         RangeReferenceBlock: {
             /** Format: int64 */
             matches_measured: number;
             /** Format: int64 */
             matches_total: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             period_median_delta_m?: number;
             profiles: components["schemas"]["MatchRangeProfile"][] | null;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             role_high_m?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             role_low_m?: number;
         };
         RankDelta: {
@@ -11579,6 +12489,12 @@ export interface components {
             kind: string;
             /** Format: double */
             value: number;
+        };
+        Reach: {
+            /** Format: int64 */
+            hits: number;
+            /** Format: int64 */
+            of: number;
         };
         RecomputeReport: {
             modes_skipped?: string[] | null;
@@ -11674,6 +12590,16 @@ export interface components {
             hour: number;
             xuid: string;
         };
+        RelationHeatmapDayMomentCell: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            day_of_week: number;
+            gamertag: string;
+            /** Format: int64 */
+            moment: number;
+            xuid: string;
+        };
         RelationHeatmapDowCell: {
             /** Format: int64 */
             count: number;
@@ -11744,6 +12670,7 @@ export interface components {
         };
         RelationsMomentsResponse: {
             heatmap: components["schemas"]["RelationHeatmapCell"][] | null;
+            heatmap_day_moment: components["schemas"]["RelationHeatmapDayMomentCell"][] | null;
             heatmap_dow: components["schemas"]["RelationHeatmapDowCell"][] | null;
             rivalries: components["schemas"]["RelationRivalry"][] | null;
             /** Format: int64 */
@@ -11770,6 +12697,18 @@ export interface components {
             overview: components["schemas"]["RelationsOverview"];
             relations: components["schemas"]["RelationInsight"][] | null;
         };
+        Reload: {
+            /** Format: int64 */
+            place: number;
+            /** Format: int64 */
+            t: number;
+        };
+        ReloadCoverage: {
+            /** Format: int64 */
+            stoppedFrames: number;
+            /** Format: int64 */
+            withoutPlayer: number;
+        };
         ReplayBuildEnqueueResponse: {
             created: boolean;
             job: components["schemas"]["BuildQueueJob"];
@@ -11788,9 +12727,15 @@ export interface components {
             bounds: components["schemas"]["Bounds"];
             bursts?: components["schemas"]["FireBurst"][] | null;
             carriedEquipment?: components["schemas"]["CarriedEquipment"][] | null;
+            chatter?: components["schemas"]["Chatter"][] | null;
             coverage?: components["schemas"]["Coverage"];
+            damage?: components["schemas"]["Damage"][] | null;
+            deadReads?: {
+                [key: string]: number[] | null;
+            };
             /** Format: int64 */
             durationMs?: number;
+            eliminations?: components["schemas"]["Elimination"][] | null;
             equipmentChanges?: components["schemas"]["EquipmentChange"][] | null;
             equipmentEpisodes?: components["schemas"]["EquipmentEpisode"][] | null;
             equipmentPlacements?: components["schemas"]["EquipmentPlacement"][] | null;
@@ -11802,11 +12747,13 @@ export interface components {
             frameIntervalMs?: number;
             geometry?: components["schemas"]["MapObject"][] | null;
             geometryBounds?: components["schemas"]["Bounds"];
+            gestures?: components["schemas"]["Gesture"][] | null;
             grappleLines?: components["schemas"]["GrappleLine"][] | null;
             grenadeLabels?: components["schemas"]["Label"][] | null;
             grenadeReads?: components["schemas"]["GrenadeRead"][] | null;
             grenades?: components["schemas"]["Grenade"][] | null;
             groundWeapons?: components["schemas"]["GroundWeapon"][] | null;
+            hits?: components["schemas"]["Hit"][] | null;
             identity?: components["schemas"]["IdentitySection"];
             inventory?: components["schemas"]["Inventory"][] | null;
             killEffects?: {
@@ -11820,6 +12767,9 @@ export interface components {
             mapObjectives?: components["schemas"]["MapObjectives"];
             mapWeaponPads?: components["schemas"]["MapWeaponPads"];
             matchId: string;
+            medalLabels?: {
+                [key: string]: components["schemas"]["MedalLabel"];
+            };
             medals?: components["schemas"]["Medal"][] | null;
             neutralDeaths?: components["schemas"]["NeutralDeath"][] | null;
             objectiveObjects?: components["schemas"]["ObjectiveObjectLife"][] | null;
@@ -11829,6 +12779,7 @@ export interface components {
             padPickups?: components["schemas"]["PadPickup"][] | null;
             pickups?: components["schemas"]["Pickup"][] | null;
             projectiles?: components["schemas"]["Projectile"][] | null;
+            reloads?: components["schemas"]["Reload"][] | null;
             respawnCountdowns?: components["schemas"]["RespawnCountdown"][] | null;
             riftPoses?: components["schemas"]["RiftPose"][] | null;
             roster?: components["schemas"]["RosterEntry"][] | null;
@@ -11838,6 +12789,10 @@ export interface components {
             schemaVersion: number;
             scoreActions?: components["schemas"]["ScoreAction"][] | null;
             scoreTimeline?: components["schemas"]["ScoreTimeline"];
+            shieldCycles?: {
+                [key: string]: components["schemas"]["ShieldCycle"];
+            };
+            shotStats?: components["schemas"]["ShotStat"][] | null;
             shots?: components["schemas"]["Shot"][] | null;
             skullCarries?: components["schemas"]["SkullCarry"][] | null;
             stances?: components["schemas"]["Stance"][] | null;
@@ -11939,6 +12894,63 @@ export interface components {
             /** Format: float */
             z?: number;
         };
+        RolePeriodPoint: {
+            /**
+             * Format: int64
+             * @description Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            lvp_ms: number;
+            /**
+             * Format: int64
+             * @description Nombre de matchs mesurés sommés.
+             */
+            matches: number;
+            /**
+             * Format: int64
+             * @description Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            mvp_ms: number;
+            /** @description Identifiant de la période : session, semaine ISO ou mois. */
+            period_label: string;
+            /**
+             * Format: int64
+             * @description Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+             */
+            ranked_ms: number;
+            /** @description Début de la période, RFC 3339. */
+            started_at_utc: string;
+        };
+        RoleTime: {
+            /**
+             * Format: int64
+             * @description Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            lvp_ms: number;
+            /**
+             * Format: int64
+             * @description Nombre de matchs mesurés sommés.
+             */
+            matches: number;
+            /**
+             * Format: int64
+             * @description Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            mvp_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+             */
+            ranked_ms: number;
+        };
+        RolesOverTime: {
+            /**
+             * @description Largeur d'une période : session, semaine ISO ou mois.
+             * @enum {string}
+             */
+            granularity: "session" | "week" | "month";
+            /** @description Une période mesurée par élément, de la plus ancienne à la plus récente. */
+            points: components["schemas"]["RolePeriodPoint"][] | null;
+        };
         RosterEntry: {
             bid?: string;
             bot?: boolean;
@@ -11989,11 +13001,13 @@ export interface components {
         ScoreAction: {
             name: string;
             /** Format: int64 */
+            place?: number;
+            /** Format: int64 */
             points: number;
             /** Format: int64 */
             t: number;
             target?: string;
-            xuid: string;
+            xuid?: string;
         };
         ScoreActionCoverage: {
             /** Format: int64 */
@@ -12332,6 +13346,13 @@ export interface components {
             participation: components["schemas"]["SessionParticipationAxis"][] | null;
             /** Format: double */
             performance_score: number | null;
+            precision?: components["schemas"]["PrecisionBlock"];
+            role_time?: components["schemas"]["RoleTime"];
+            /**
+             * @description no_film : rien de rangé ; unmeasured : film non mesurable ; player_absent : joueur absent des mesures.
+             * @enum {string}
+             */
+            role_time_status?: "measured" | "no_film" | "unmeasured" | "player_absent";
             session_label: string;
             /** Format: double */
             skill_rating_delta?: number;
@@ -12344,7 +13365,6 @@ export interface components {
             total_matches: number;
             /** Format: int64 */
             total_perfect_kills?: number;
-            weapon_accuracy?: components["schemas"]["SynthesisWeaponAccuracyEntry"][] | null;
             weapon_tools?: components["schemas"]["SquadWeaponTools"];
             /** Format: double */
             win_rate: number;
@@ -12409,6 +13429,8 @@ export interface components {
             duration_seconds?: number;
             /** Format: double */
             enemy_mmr?: number;
+            /** Format: int64 */
+            gameplay_duration_seconds?: number;
             is_ranked: boolean;
             /** Format: double */
             kda?: number;
@@ -12425,6 +13447,7 @@ export interface components {
             /** Format: int64 */
             lobby_size?: number;
             map_name?: string;
+            map_thumb_url?: string;
             match_id: string;
             mode_ui?: string;
             /** Format: double */
@@ -12652,6 +13675,8 @@ export interface components {
             outcome_exclude_bot_matches_from_records: boolean;
             refresh_clears_caches: boolean;
             rendement_exclude_assists: boolean;
+            /** @description Dossier partagé des rejeux 2D (chemin absolu). Vide = emplacement par défaut. Rangement par titre puis par empreinte des couches du décodeur ; pris au redémarrage, rien n'est déplacé. */
+            replay_artifacts_dir: string;
             /**
              * @description Lieu de construction des rejeux 2D : local | worker | off. Vide = défaut de l'instance.
              * @enum {string}
@@ -12689,11 +13714,16 @@ export interface components {
             watcher_presence_enabled: boolean;
             watcher_subscribed_players: string[];
         };
+        ShieldCycle: {
+            breaks: number[] | null;
+            recharges: number[] | null;
+        };
         Shot: {
             /** Format: float */
             h?: number;
             /** Format: float */
             p?: number;
+            ps?: string;
             /** Format: int32 */
             slot: number;
             /** Format: int64 */
@@ -12716,22 +13746,25 @@ export interface components {
             /** Format: int64 */
             track: number;
         };
-        SkillRatingSnapshot: {
+        ShotStat: {
             /** Format: double */
-            gap_to_next?: number;
-            label: string;
+            coverage: number;
             /** Format: double */
-            mu: number;
-            next_tier_label?: string;
+            damageDealt: number;
             /** Format: double */
-            next_tier_mu?: number;
+            damageTaken: number;
             /** Format: double */
-            progress_ratio?: number;
-            /** Format: double */
-            sigma: number;
+            duplicates: number;
             /** Format: int64 */
-            sub_tier: number;
-            tier_name: string;
+            hits: number;
+            /** Format: int64 */
+            messages: number;
+            /** Format: int64 */
+            shotEvents: number;
+            /** Format: int64 */
+            shots: number;
+            sufficient: boolean;
+            xuid: string;
         };
         SkillSnapshot: {
             /** Format: double */
@@ -12750,11 +13783,6 @@ export interface components {
             /** Format: int64 */
             SubTier: number | null;
             TierCode: string | null;
-        };
-        SkillTrendPoint: {
-            date: string;
-            /** Format: double */
-            value: number;
         };
         SkullCarriesCoverage: {
             /** Format: int64 */
@@ -12829,6 +13857,59 @@ export interface components {
              */
             direction: "asc" | "desc";
             field: string;
+        };
+        SpawnForecast: {
+            deaths: components["schemas"]["SpawnForecastDeath"][] | null;
+            message?: string;
+            points: components["schemas"]["SpawnForecastCandidate"][] | null;
+            /** @enum {string} */
+            reason?: "no_model" | "map_unknown" | "not_enough_matches" | "no_zone" | "no_respawn";
+            /** @enum {string} */
+            status: "ready" | "unavailable";
+            zones: components["schemas"]["SpawnForecastZone"][] | null;
+        };
+        SpawnForecastCandidate: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: int64 */
+            zone_index: number;
+        };
+        SpawnForecastDeath: {
+            actual: components["schemas"]["SpawnForecastPoint"];
+            /** Format: int64 */
+            actual_zone?: number;
+            death: components["schemas"]["SpawnForecastPoint"];
+            /** Format: int64 */
+            death_frame: number;
+            /** Format: int64 */
+            respawn_frame: number;
+            samples: components["schemas"]["SpawnForecastSample"][] | null;
+            xuid: string;
+        };
+        SpawnForecastPoint: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
+        SpawnForecastSample: {
+            /** Format: int64 */
+            frame: number;
+            points_p: number[] | null;
+            zones: components["schemas"]["SpawnForecastZoneChance"][] | null;
+        };
+        SpawnForecastZone: {
+            name: string;
+            /** Format: int64 */
+            volume_index: number;
+        };
+        SpawnForecastZoneChance: {
+            /** Format: double */
+            p: number;
+            /** Format: int64 */
+            zone: number;
         };
         Squad: {
             /** Format: date-time */
@@ -13086,6 +14167,7 @@ export interface components {
             matches_measured: number;
             /** Format: int64 */
             matches_total: number;
+            objective_kills?: components["schemas"]["SquadFormesObjectiveKills"][] | null;
             squad?: components["schemas"]["SessionUsageSquadPlayer"][] | null;
             unavailable_reason?: string;
         };
@@ -13112,6 +14194,24 @@ export interface components {
             optional?: boolean;
             role: string;
         };
+        SquadFormesObjectiveKills: {
+            /** Format: int64 */
+            kills: number;
+            matches: components["schemas"]["SquadFormesObjectiveKillsMatch"][] | null;
+            /** Format: int64 */
+            measured_matches: number;
+            /** Format: double */
+            per_match?: number;
+            totals: components["schemas"]["ObjectiveAggregate"];
+            xuid: string;
+        };
+        SquadFormesObjectiveKillsMatch: {
+            /** Format: int64 */
+            kills: number;
+            match_id: string;
+            mode_label?: string;
+            start_time?: string;
+        };
         SquadFormesObjectivePlayer: {
             /** Format: int64 */
             team_id?: number;
@@ -13137,64 +14237,54 @@ export interface components {
             first_deaths: components["schemas"]["ImpactEventSummary"];
             last_kills: components["schemas"]["ImpactEventSummary"];
         };
-        SquadImpactBadgeCount: {
-            badge_key: string;
-            /** Format: int64 */
-            count: number;
-        };
-        SquadImpactCell: {
-            badge_keys: string[] | null;
-            match_id: string;
-            player: string;
-        };
-        SquadImpactEvening: {
-            /** Format: int64 */
-            matches: number;
-            players: components["schemas"]["SquadImpactEveningPlayer"][] | null;
-            session_label: string;
-            start_time: string;
-            /** Format: int64 */
-            wins: number;
-        };
-        SquadImpactEveningPlayer: {
-            player: string;
-            /** Format: double */
-            points: number;
-            roles: components["schemas"]["SquadImpactRoleCount"][] | null;
-        };
-        SquadImpactHistory: {
-            evenings: components["schemas"]["SquadImpactEvening"][] | null;
+        SquadImpactSessions: {
             players: string[] | null;
-            scale: components["schemas"]["SquadImpactRoleWeight"][] | null;
+            role_order: string[] | null;
+            scale: components["schemas"]["SquadImpactSessionsRoleWeight"][] | null;
+            sessions: components["schemas"]["SquadImpactSessionsSession"][] | null;
+            totals: components["schemas"]["SquadImpactSessionsTotal"][] | null;
         };
-        SquadImpactMatchHeader: {
+        SquadImpactSessionsMatch: {
             match_id: string;
             /** Format: int64 */
             outcome: number;
         };
-        SquadImpactMatrix: {
-            badge_ord: string[] | null;
-            cells: components["schemas"]["SquadImpactCell"][] | null;
-            matches: components["schemas"]["SquadImpactMatchHeader"][] | null;
-            players: components["schemas"]["SquadImpactPlayerSummary"][] | null;
+        SquadImpactSessionsPerMatch: {
+            match_id: string;
+            roles: string[] | null;
         };
-        SquadImpactPlayerSummary: {
-            counts: components["schemas"]["SquadImpactBadgeCount"][] | null;
+        SquadImpactSessionsPlayer: {
+            counts: components["schemas"]["SquadImpactSessionsRoleCount"][] | null;
+            /** Format: int64 */
+            matches_played: number;
+            per_match: components["schemas"]["SquadImpactSessionsPerMatch"][] | null;
             player: string;
             /** Format: double */
-            score: number;
+            points: number;
         };
-        SquadImpactRoleCount: {
+        SquadImpactSessionsRoleCount: {
             /** Format: int64 */
             count: number;
+            role: string;
+        };
+        SquadImpactSessionsRoleWeight: {
             /** Format: double */
             points: number;
             role: string;
         };
-        SquadImpactRoleWeight: {
+        SquadImpactSessionsSession: {
+            matches: components["schemas"]["SquadImpactSessionsMatch"][] | null;
+            players: components["schemas"]["SquadImpactSessionsPlayer"][] | null;
+            session_label: string;
+            start_time: string;
+        };
+        SquadImpactSessionsTotal: {
+            counts: components["schemas"]["SquadImpactSessionsRoleCount"][] | null;
+            /** Format: int64 */
+            matches_played: number;
+            player: string;
             /** Format: double */
             points: number;
-            role: string;
         };
         SquadIntensityMatchRow: {
             label: string;
@@ -13266,8 +14356,10 @@ export interface components {
             /** Format: int64 */
             gameplay_duration_seconds?: number;
             has_replay?: boolean;
+            has_replay_3d?: boolean;
             /** Format: int64 */
             kills: number;
+            map_thumb_url?: string;
             map_ui: string;
             match_id: string;
             mode_ui?: string;
@@ -13309,6 +14401,30 @@ export interface components {
             /** Format: double */
             team_mmr_avg?: number;
         };
+        SquadMemberRoleTime: {
+            gamertag: string;
+            /**
+             * Format: int64
+             * @description Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            lvp_ms: number;
+            /**
+             * Format: int64
+             * @description Nombre de matchs mesurés sommés.
+             */
+            matches: number;
+            /**
+             * Format: int64
+             * @description Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+             */
+            mvp_ms: number;
+            /**
+             * Format: int64
+             * @description Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+             */
+            ranked_ms: number;
+            xuid: string;
+        };
         SquadObjectiveEvening: {
             /** Format: double */
             defend?: number;
@@ -13339,6 +14455,24 @@ export interface components {
             min_objective_matches: number;
             previous: components["schemas"]["SquadObjectiveEvening"][] | null;
         };
+        SquadOrientation: {
+            axis: string;
+            dimensions: components["schemas"]["SquadOrientationDimension"][] | null;
+            strongest: string;
+        };
+        SquadOrientationDimension: {
+            key: string;
+            label: string;
+            members: components["schemas"]["SquadOrientationMember"][] | null;
+            /** Format: double */
+            value: number | null;
+        };
+        SquadOrientationMember: {
+            gamertag?: string;
+            /** Format: double */
+            value: number | null;
+            xuid: string;
+        };
         SquadPageResponse: {
             selected_teammate?: components["schemas"]["SelectedTeammateData"];
             solo_stats: components["schemas"]["SquadBreakdownStats"];
@@ -13359,15 +14493,15 @@ export interface components {
         };
         SquadPerMinuteEntry: {
             /** Format: double */
-            assists_per_minute: number;
+            assists_per_minute?: number;
             /** Format: double */
             damage_dealt_per_minute?: number;
             /** Format: double */
             damage_taken_per_minute?: number;
             /** Format: double */
-            deaths_per_minute: number;
+            deaths_per_minute?: number;
             /** Format: double */
-            kills_per_minute: number;
+            kills_per_minute?: number;
             /** Format: int64 */
             match_count: number;
             player: string;
@@ -13381,8 +14515,6 @@ export interface components {
             score: number | null;
         };
         SquadPerformanceSeriesPoint: {
-            /** Format: double */
-            accuracy?: number;
             /** Format: int64 */
             assists: number;
             /** Format: double */
@@ -13444,6 +14576,15 @@ export interface components {
             gamertag: string;
             pace_observed: number[] | null;
             xuid: string;
+        };
+        SquadPrecision: {
+            players: components["schemas"]["SquadPrecisionPlayer"][] | null;
+        };
+        SquadPrecisionPlayer: {
+            block: components["schemas"]["PrecisionBlock"];
+            gamertag: string;
+            /** Format: int64 */
+            match_count: number;
         };
         SquadRecord: {
             /** Format: double */
@@ -13525,21 +14666,6 @@ export interface components {
             /** Format: double */
             win_rate?: number;
         };
-        SquadWeaponAccuracy: {
-            bars: components["schemas"]["SquadWeaponAccuracyBar"][] | null;
-            players: string[] | null;
-        };
-        SquadWeaponAccuracyBar: {
-            accuracy_by_player: {
-                [key: string]: number;
-            };
-            role: string;
-            shots_fired_by_player: {
-                [key: string]: number;
-            };
-            /** Format: int64 */
-            total_shots_squad: number;
-        };
         SquadWeaponToolLine: {
             class: string;
             kills_by_player: {
@@ -13564,11 +14690,20 @@ export interface components {
             /** Format: int64 */
             t1: number;
         };
+        StanceControlCoverage: {
+            /** Format: int64 */
+            noPlayer: number;
+            /** Format: int64 */
+            noTrack: number;
+            /** Format: int64 */
+            withHole: number;
+        };
         StanceCoverage: {
             absent?: boolean;
             byKind?: {
                 [key: string]: number;
             };
+            control?: components["schemas"]["StanceControlCoverage"];
             /** Format: int64 */
             desyncs: number;
             /** Format: int64 */
@@ -13603,8 +14738,9 @@ export interface components {
             tracksTotal: number;
         };
         StartCampaignRequest: {
+            /** @description Key of a profile dimension: shooting, survival, duels, teamplay, objective or resources. */
             axis: string;
-            axis_kind: string;
+            /** @description Matches the cap is measured on: all (default), ranked or social. */
             playlist_group?: string;
         };
         StatsPageResponse: {
@@ -13642,25 +14778,6 @@ export interface components {
         };
         StreaksResponse: {
             items: components["schemas"]["StreakDTO"][] | null;
-        };
-        StyleSignature: {
-            /** Format: int64 */
-            first_death_count: number;
-            /** Format: int64 */
-            first_kill_count: number;
-            /** Format: double */
-            fkfd_ratio: number;
-            style_key?: string;
-        };
-        SuggestedChallenge: {
-            arc_id?: string;
-            description?: string;
-            /** Format: int64 */
-            historical_streak: number;
-            is_arc_step: boolean;
-            label?: string;
-            target_tier: string;
-            template_id: string;
         };
         Surface: {
             poly?: (number[] | null)[] | null;
@@ -13840,13 +14957,19 @@ export interface components {
             delta?: components["schemas"]["SynthesisOpeningDelta"];
             /** Format: int64 */
             measured_kills: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             median_m: number;
         };
         SynthesisOpeningDelta: {
             /** Format: double */
             closing_share_pct: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             median_m: number;
             /** Format: int64 */
             n: number;
@@ -13907,12 +15030,12 @@ export interface components {
             highlights_preview: components["schemas"]["SynthesisHighlightsPreview"];
             objective_stats?: components["schemas"]["ObjectiveAggregate"];
             overview: components["schemas"]["SynthesisOverview"];
+            precision?: components["schemas"]["PrecisionBlock"];
             scope: components["schemas"]["SynthesisScope"];
             solo_kpis: components["schemas"]["SynthesisKPIs"];
             squad_kpis: components["schemas"]["SynthesisKPIs"];
             top_weapon_kills?: components["schemas"]["SynthesisWeaponKillEntry"][] | null;
             top_weeks: components["schemas"]["TopWeekEntry"][] | null;
-            weapon_accuracy?: components["schemas"]["SynthesisWeaponAccuracyEntry"][] | null;
             weapon_records?: components["schemas"]["SynthesisWeaponRecords"];
             /** @enum {string} */
             weapon_records_gap?: "pending" | "missing";
@@ -13926,15 +15049,6 @@ export interface components {
             /** Format: int64 */
             match_count: number;
             period: string;
-        };
-        SynthesisWeaponAccuracyEntry: {
-            /** Format: double */
-            accuracy: number;
-            label: string;
-            /** Format: int64 */
-            shots_fired: number;
-            /** Format: int64 */
-            shots_landed: number;
         };
         SynthesisWeaponKillEntry: {
             class?: string;
@@ -13950,9 +15064,15 @@ export interface components {
             measured_deaths: number;
             /** Format: int64 */
             measured_kills: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             median_deaths_m: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             median_kills_m: number;
             opening?: components["schemas"]["SynthesisOpening"];
             /** Format: int64 */
@@ -13971,15 +15091,15 @@ export interface components {
         };
         T0FilmCoverage: {
             /** Format: int64 */
-            burst: number;
+            burst?: number;
             detected: boolean;
             /** Format: int64 */
             marginMs: number;
             /** Format: int64 */
-            moving: number;
+            moving?: number;
             reason?: string;
             /** Format: int64 */
-            tracks: number;
+            tracks?: number;
         };
         TableStatus: {
             exists: boolean;
@@ -13996,9 +15116,15 @@ export interface components {
             equipe_a_terre: number;
             /** Format: int64 */
             examinees: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             mediane_plus_proche_m?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             mediane_tueur_m?: number;
             rose: number[] | null;
             /** Format: int64 */
@@ -14049,9 +15175,15 @@ export interface components {
         };
         TacticalCoequipier: {
             dans_le_rayon: boolean;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             distance_mort_m?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             distance_tueur_m?: number;
             gamertag?: string;
             point?: components["schemas"]["TacticalPoint"];
@@ -14086,7 +15218,10 @@ export interface components {
         };
         TacticalEquipeALaMort: {
             coequipiers: components["schemas"]["TacticalCoequipier"][] | null;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Portée du radar en vrais mètres (18 en arène, 24 en Grande bataille), pas en unités du jeu.
+             */
             rayon_m?: number;
             statut?: string;
         };
@@ -14114,7 +15249,10 @@ export interface components {
             map_name: string;
             /** Format: int64 */
             matchs: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             pas_m?: number;
             sous_plancher: boolean;
             /** Format: int64 */
@@ -14131,10 +15269,30 @@ export interface components {
             /** Format: int64 */
             plancher_matchs: number;
         };
-        TacticalPlacement: {
+        TacticalPartDeZone: {
+            nom: string;
             /** Format: double */
+            part: number;
+            /** Format: int64 */
+            reapparitions: number;
+            /** Format: int64 */
+            volume_index: number;
+        };
+        TacticalPlacement: {
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             distance_m?: number;
             seul: boolean;
+        };
+        TacticalPlancherReapparitions: {
+            /** Format: int64 */
+            joueurs_pour_tenir: number;
+            /** Format: int64 */
+            matchs: number;
+            /** Format: int64 */
+            reapparitions: number;
         };
         TacticalPoint: {
             /** Format: double */
@@ -14160,12 +15318,16 @@ export interface components {
             matchs_victoire: number;
             /** Format: int64 */
             morts_equipe_a_terre?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             pas_m: number;
             /** Format: int64 */
             points_ignores: number;
             question: string;
             qui: string;
+            /** @description Portée du radar en vrais mètres (18 en arène, 24 en Grande bataille), pas en unités du jeu. */
             rayons_radar_m?: number[] | null;
             voisines?: components["schemas"]["TacticalRaster"][] | null;
             zones?: components["schemas"]["CalloutZone"][] | null;
@@ -14184,13 +15346,43 @@ export interface components {
             /** @description Apparitions : depart (defaut, premiere vie) | toutes (avec reapparitions et debuts de manche ; « routes » ne compte que les vies de la grappe). */
             vies?: string;
         };
+        TacticalReapparitionsAdverses: {
+            etat: string;
+            plancher: components["schemas"]["TacticalPlancherReapparitions"];
+            raison?: string;
+            reference: components["schemas"]["TacticalRepartitionZones"];
+            tenue: components["schemas"]["TacticalRepartitionZones"];
+            zone: components["schemas"]["TacticalZoneChoisie"];
+        };
+        TacticalReapparitionsAdversesBody: {
+            /** @description XUIDs de la composition choisie (0 a 3). Restreint aux matchs ou TOUS y etaient dans mon equipe. */
+            coequipiers?: string[] | null;
+            /** @description Perimetre : les match_id retenus par la barre de filtres (resolus via /filters/match-ids). Liste vide ou absente = aucun match. */
+            match_ids?: string[] | null;
+            /**
+             * Format: int64
+             * @description Indice de la zone nommee choisie dans le catalogue de la carte (zones[].volume_index de la lecture de placement).
+             */
+            volume_index: number;
+        };
+        TacticalRepartitionZones: {
+            /** Format: int64 */
+            matchs: number;
+            /** Format: int64 */
+            reapparitions: number;
+            suffisante: boolean;
+            zones: components["schemas"]["TacticalPartDeZone"][] | null;
+        };
         TacticalSequence: {
             acteurs: components["schemas"]["TacticalSequenceActeur"][] | null;
             etapes: components["schemas"]["TacticalSequenceEtape"][] | null;
             mort: components["schemas"]["TacticalPoint"];
             /** Format: int64 */
             pas_ms: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Portée du radar en vrais mètres (18 en arène, 24 en Grande bataille), pas en unités du jeu.
+             */
             rayon_m: number;
             /** Format: int64 */
             traine_ms: number;
@@ -14232,6 +15424,9 @@ export interface components {
             x: number;
             /** Format: double */
             y: number;
+        };
+        TacticalZoneChoisie: {
+            nom: string;
         };
         TacticalZoneNom: {
             nom: string;
@@ -14336,7 +15531,6 @@ export interface components {
             /** Format: int64 */
             friends_count: number;
             header?: components["schemas"]["SquadHeader"];
-            impact_matrix?: components["schemas"]["SquadImpactMatrix"];
             intensity_profile?: components["schemas"]["SquadIntensityProfile"];
             latest_composition_session?: string;
             lead_share_series?: components["schemas"]["SquadLeadSharePoint"][] | null;
@@ -14354,18 +15548,19 @@ export interface components {
             performance_series?: {
                 [key: string]: components["schemas"]["SquadPerformanceSeriesPoint"][] | null;
             };
+            precision?: components["schemas"]["SquadPrecision"];
             range_profiles?: components["schemas"]["MatchRangeBlock"];
+            role_time_by_member?: components["schemas"]["SquadMemberRoleTime"][] | null;
             session_labels: components["schemas"]["SessionLabelsList"];
             session_timeline?: components["schemas"]["SquadSessionPoint"][] | null;
             squad_emprise?: components["schemas"]["SquadEmpriseBlock"];
-            squad_impact_history?: components["schemas"]["SquadImpactHistory"];
+            squad_impact_sessions?: components["schemas"]["SquadImpactSessions"];
             squad_objective_history?: components["schemas"]["SquadObjectiveHistory"];
             synergy_radar?: components["schemas"]["SquadSynergyRadarSeries"][] | null;
             teammates: components["schemas"]["TeammateRow"][] | null;
             timeseries?: components["schemas"]["SquadTimeseriesPoint"][] | null;
             /** Format: int64 */
             total_matches: number;
-            weapon_accuracy?: components["schemas"]["SquadWeaponAccuracy"];
             weapon_tools?: components["schemas"]["SquadWeaponTools"];
         };
         /** @description Corps de POST /pages/teammates (handler RawBody : le schéma est documenté ici, cf. domain.TeammatesQueryRequest). */
@@ -14526,10 +15721,6 @@ export interface components {
             kills: number;
             /** Format: double */
             kills_expected?: number;
-            /** Format: int64 */
-            lead_changes?: number;
-            /** Format: double */
-            lead_share?: number;
             map_label?: string;
             map_name?: string;
             match_id: string;
@@ -14579,16 +15770,18 @@ export interface components {
             lives_near_teammate?: components["schemas"]["TimeseriesLivesNearTeammate"];
             map_breakdown: components["schemas"]["MapBreakdownRow"][] | null;
             match_rows: components["schemas"]["TimeseriesMatchRow"][] | null;
+            objective_kills_over_time?: components["schemas"]["ObjectiveKillsSeries"];
             objective_stats?: components["schemas"]["ObjectiveAggregate"];
             outcomes_over_time: components["schemas"]["OutcomesPeriodPoint"][] | null;
             player_emblem_url?: string;
+            precision_series?: components["schemas"]["PrecisionSeries"];
             range_profiles?: components["schemas"]["MatchRangeBlock"];
+            roles_over_time?: components["schemas"]["RolesOverTime"];
             solo_session_perf?: components["schemas"]["SoloSessionPerfBlock"];
             summary_tab: components["schemas"]["TimeseriesSummaryTab"];
             top_weapons: components["schemas"]["TimeseriesWeaponKill"][] | null;
             /** Format: int64 */
             total_matches: number;
-            weapon_accuracy?: components["schemas"]["SynthesisWeaponAccuracyEntry"][] | null;
             weapon_range?: components["schemas"]["SynthesisWeaponRange"];
         };
         TimeseriesSummaryTab: Record<string, never>;
@@ -14621,11 +15814,20 @@ export interface components {
             /** Format: int64 */
             warn_count: number;
         };
+        TitleHistoryLimitOutputBody: {
+            gamertag: string;
+            limit: components["schemas"]["HistoryLimit"];
+            title_slug: string;
+        };
         TitleHistoryStatus: {
             /** @description Des films du titre restent à analyser (source des frags, rejeux) : tant que c'est vrai, l'historique n'est pas affiché comme complet. */
             films_pending: boolean;
             /** @description Dernière passe de synchronisation connue du joueur sur ce titre, conservée d'un redémarrage du serveur à l'autre ; absente si aucune n'est enregistrée. */
             last_pass?: components["schemas"]["HistoryPass"];
+            /** @description Profondeur d'historique choisie par le joueur sur ce titre ; « all » sans choix. */
+            limit: components["schemas"]["HistoryLimit"];
+            /** @description Libellé de la limite, dans la langue de la requête (« Tout l'historique », « Depuis le … », « Les N derniers matchs »). */
+            limit_label: string;
             /**
              * Format: int64
              * @description Matchs du joueur enregistrés dans la base partagée du titre.
@@ -14738,6 +15940,7 @@ export interface components {
         };
         Track: {
             bot?: string;
+            endCause?: string;
             /** Format: int64 */
             endFrame?: number;
             endReason?: string;
@@ -14916,6 +16119,8 @@ export interface components {
             months: string[] | null;
             timezone: string;
             view: string;
+            weapon_precision?: components["schemas"]["TrendsWeaponPrecision"];
+            weapon_zones?: components["schemas"]["TrendsWeaponZones"];
             win_loss: components["schemas"]["TrendsWinLossBlock"][] | null;
         };
         TrendsPoint: {
@@ -14931,6 +16136,53 @@ export interface components {
             match: components["schemas"]["TrendsPoint"][] | null;
             month: components["schemas"]["TrendsPoint"][] | null;
             week: components["schemas"]["TrendsPoint"][] | null;
+        };
+        TrendsWeaponCells: {
+            horizons: components["schemas"]["TrendsWeaponHorizonCell"][] | null;
+            months: components["schemas"]["TrendsWeaponMonthCell"][] | null;
+        };
+        TrendsWeaponHorizonCell: {
+            /** Format: int64 */
+            days: number;
+            /** Format: double */
+            hits: number;
+            /** Format: int64 */
+            matches: number;
+            /** Format: double */
+            prev_value?: number;
+            /** Format: int64 */
+            shots: number;
+            /** Format: double */
+            value?: number;
+            /** Format: double */
+            z?: number;
+        };
+        TrendsWeaponMonthCell: {
+            /** Format: double */
+            hits: number;
+            /** Format: int64 */
+            matches: number;
+            /** Format: int64 */
+            shots: number;
+            /** Format: double */
+            value?: number;
+            /** Format: double */
+            z?: number;
+        };
+        TrendsWeaponPrecision: {
+            rows: components["schemas"]["TrendsWeaponRow"][] | null;
+        };
+        TrendsWeaponRow: {
+            accuracy: components["schemas"]["TrendsWeaponCells"];
+            heads?: components["schemas"]["TrendsWeaponCells"];
+            label: string;
+            weapon_id?: string;
+        };
+        TrendsWeaponZones: {
+            rows: components["schemas"]["TrendsZoneRow"][] | null;
+            selected_weapon_id: string;
+            state: string;
+            weapons: components["schemas"]["TrendsZonesWeapon"][] | null;
         };
         TrendsWinLossBlock: {
             /** Format: int64 */
@@ -14956,6 +16208,14 @@ export interface components {
             z_loss: number;
             /** Format: double */
             z_win: number;
+        };
+        TrendsZoneRow: {
+            cells: components["schemas"]["TrendsWeaponCells"];
+            zone: string;
+        };
+        TrendsZonesWeapon: {
+            label: string;
+            weapon_id: string;
         };
         UnreadCount: {
             /** Format: int64 */
@@ -15335,6 +16595,7 @@ export interface components {
         WatcherAuthStatusResponse: {
             error_code?: string;
             gamertag?: string;
+            message?: string;
             status: string;
             xuid?: string;
         };
@@ -15391,10 +16652,16 @@ export interface components {
             label?: string;
             /** Format: int64 */
             measured: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             median_m: number;
             record: components["schemas"]["WeaponRecordFrag"];
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             record_m: number;
             weapon_key: string;
         };
@@ -15448,17 +16715,32 @@ export interface components {
             below_pct: number;
             /** Format: double */
             level_pct: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             max_m: number;
             /** Format: int64 */
             measured: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             median: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             min_m: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             p10: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l'écran la convertit.
+             */
             p90: number;
         };
         WeaponRecordFrag: {
@@ -16765,6 +18047,39 @@ export interface operations {
             };
         };
     };
+    getAdminMonitoringCoachTracking: {
+        parameters: {
+            query?: {
+                title?: string;
+                /** @description Period: 30d, 90d (default) or 12m */
+                period?: "30d" | "90d" | "12m";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachTracking"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getAdminMonitoringConvergence: {
         parameters: {
             query?: {
@@ -17257,6 +18572,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminPerfStats"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAdminMonitoringReplaySchema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReplaySchema"];
                 };
             };
             /** @description Error */
@@ -17825,6 +19169,58 @@ export interface operations {
             };
         };
     };
+    getMapHeroAsset: {
+        parameters: {
+            query: {
+                /** @description Version de la carte (UUID). */
+                v: string;
+            };
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version absente ou mal formée */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte ou version inconnue, ou aucune grande image publiée */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMapAsset: {
         parameters: {
             query?: never;
@@ -17839,6 +19235,48 @@ export interface operations {
         responses: {
             /** @description Binary image */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMapThumbAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image inchangée (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carte inconnue ou aucune image disponible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Source distante indisponible */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18887,47 +20325,6 @@ export interface operations {
             };
         };
     };
-    getActivityCalendar: {
-        parameters: {
-            query?: {
-                /** @description Fenêtre en jours (clampé 7..180, défaut 90) */
-                days?: string;
-            };
-            header?: never;
-            path: {
-                player_slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ActivityCalendar */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityCalendar"];
-                };
-            };
-            /** @description Joueur inconnu */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
     listPrestigeArcs: {
         parameters: {
             query?: {
@@ -19119,6 +20516,109 @@ export interface operations {
             };
         };
     };
+    getAscensionJourney: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated event kinds: objectif, arc, record, jalon, serie, palier, defi, niveau, cap. All kinds when absent. */
+                kinds?: string;
+                /** @description Maximum number of events (default 50, at most 200). */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                player_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AscensionJourney"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getPlayerAscensionProfile: {
+        parameters: {
+            query?: {
+                /** @description Analysis window; season starts at the current season start */
+                window?: "30d" | "90d" | "season" | "12m";
+                /** @description Match scope: every part of the profile except the next tiers is computed on the matches of this scope only */
+                scope?: "all" | "ranked" | "social";
+            };
+            header?: never;
+            path: {
+                player_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AscensionProfile"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAscensionProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AscensionProgress"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     startCampaign: {
         parameters: {
             query?: never;
@@ -19145,96 +20645,6 @@ export interface operations {
             };
             /** @description Axe invalide */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Une campagne est déjà active */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    getCampaignByID: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                player_slug: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Campagne */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImprovementCampaign"];
-                };
-            };
-            /** @description Campagne inconnue */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    abandonCampaign: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                player_slug: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Campagne abandonnée */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Campagne inconnue */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Campagne déjà terminée */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19371,68 +20781,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    getActiveCampaign: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                player_slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Campagne ou null */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImprovementCampaign"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    listEndedCampaigns: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                player_slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Liste des campagnes closes */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CampaignHistoryResponse"];
-                };
             };
             /** @description Error */
             default: {
@@ -19928,6 +21276,7 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["DbBusy"];
             /** @description Error */
             default: {
                 headers: {
@@ -20084,6 +21433,38 @@ export interface operations {
             };
         };
     };
+    getMatchHighlights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchHighlightsPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getMatchNeighbors: {
         parameters: {
             query?: never;
@@ -20182,7 +21563,10 @@ export interface operations {
     };
     getMatchReplay: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Body encoding: absent = normal form; columns = same document, lists of objects grouped into columns (root field $enc) */
+                encoding?: "columns";
+            };
             header?: never;
             path: {
                 player_slug: string;
@@ -20252,9 +21636,12 @@ export interface operations {
                 /**
                  * @description Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
                  *     des composantes du maillage de navigation, mêmes dimensions et même calage que le
-                 *     fond, à superposer). Toute autre valeur est refusée.
+                 *     fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
+                 *     dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+                 *     l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+                 *     bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis). Toute autre valeur est refusée.
                  */
-                variante?: "plan";
+                variante?: "plan" | "relief" | "vue3d";
             };
             header?: never;
             path: {
@@ -20265,7 +21652,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Image du fond de carte (PNG ou WebP), ou son image plan avec `variante=plan` */
+            /** @description Image du fond de carte (PNG ou WebP), ou son image plan ou son relief avec `variante` */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -20279,7 +21666,44 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Aucun fond de carte figé pour la carte de ce match (ou, avec `variante=plan`, aucun plan) */
+            /** @description Aucun fond de carte figé pour la carte de ce match (ou, avec `variante`, aucun plan, relief ou image Vue 3D) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMatchReplayBackgroundReliefData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Données du relief (JSON), avec ETag */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Données inchangées (`If-None-Match`) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Aucun fond de carte figé pour la carte de ce match, pas de relief, ou relief périmé */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -20340,6 +21764,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatchReplayContext"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getMatchReplaySpawnForecast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpawnForecast"];
                 };
             };
             /** @description Error */
@@ -21602,6 +23058,42 @@ export interface operations {
             };
         };
     };
+    queryHighlights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HighlightsScopeQuery"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightsScopeResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getHomePage: {
         parameters: {
             query?: never;
@@ -22773,46 +24265,6 @@ export interface operations {
             };
         };
     };
-    getPlayerProfile: {
-        parameters: {
-            query?: {
-                window_days?: string;
-            };
-            header?: never;
-            path: {
-                player_slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PlayerProfile */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlayerProfile"];
-                };
-            };
-            /** @description Joueur inconnu */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
     listProgressionRecords: {
         parameters: {
             query?: {
@@ -22865,39 +24317,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    evaluateSquadChallenge: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
             };
             /** @description Error */
             default: {
@@ -23239,9 +24658,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SquadOrientation"];
                 };
             };
             /** @description Error */
@@ -23417,9 +24834,13 @@ export interface operations {
                 /**
                  * @description Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
                  *     des composantes du maillage de navigation, mêmes dimensions et même calage que le
-                 *     fond, à superposer). Toute autre valeur est refusée.
+                 *     fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
+                 *     dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+                 *     l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+                 *     bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis ; revalidée
+                 *     à chaque lecture). Toute autre valeur est refusée.
                  */
-                variante?: "plan";
+                variante?: "plan" | "relief" | "vue3d";
             };
             header?: never;
             path: {
@@ -23430,7 +24851,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Image du fond de carte (PNG ou WebP), ou son image plan avec `variante=plan` */
+            /** @description Image du fond de carte (PNG ou WebP), ou son image plan, son relief ou son image Vue 3D avec `variante` */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -23444,7 +24865,44 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Aucun fond de carte figé pour cette carte (ou, avec `variante=plan`, aucun plan) */
+            /** @description Aucun fond de carte figé pour cette carte (ou, avec `variante`, aucun plan, relief ou image Vue 3D) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTacticalMapBackgroundReliefData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Données du relief (JSON), avec ETag */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Données inchangées (`If-None-Match`) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Aucun fond de carte figé pour cette carte, pas de relief, ou relief périmé */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -23512,6 +24970,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TacticalRaster"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getTacticalReapparitionsAdverses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TacticalReapparitionsAdversesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TacticalReapparitionsAdverses"];
                 };
             };
             /** @description Error */
@@ -23686,6 +25180,42 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    setTitleHistoryLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoryLimit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleHistoryLimitOutputBody"];
+                };
+            };
             /** @description Error */
             default: {
                 headers: {
@@ -24155,6 +25685,7 @@ export interface operations {
             content: {
                 "application/json": {
                     gamertag: string;
+                    history_limit?: components["schemas"]["HistoryLimit"];
                     /** @description Nb de matchs à synchroniser à l'onboarding (0 = défaut) */
                     initial_max_matches?: number;
                     /** @description xbox | azure_manual */

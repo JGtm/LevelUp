@@ -111,7 +111,7 @@ describe('SquadEmprisePage — structure', () => {
     const control = screen.getByTestId('emprise-control')
     const fil = screen.getByTestId('emprise-fil')
     expect(control.parentElement).toBe(fil.parentElement)
-    expect(control.parentElement?.className).toContain('lg:grid-cols-2')
+    expect(control.parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     expect(control.compareDocumentPosition(fil) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -197,7 +197,7 @@ describe('Répartition des prises dans l’escouade', () => {
 
   it('fiches JGtm, Joueur90001, Joueur90002, sans fiche du reste de l’équipe ; JGtm : 3 bonus · 9 armes spéciales', () => {
     mount()
-    for (const id of [XUID.jgtm, XUID.choco, XUID.madina]) {
+    for (const id of [XUID.jgtm, XUID.joueur_901, XUID.joueur_075]) {
       expect(screen.getByTestId(`emprise-sheet-${id}`)).toBeInTheDocument()
     }
     expect(screen.queryByTestId('emprise-sheet-rest')).toBeNull()
@@ -207,19 +207,19 @@ describe('Répartition des prises dans l’escouade', () => {
     const jgtm = screen.getByTestId(`emprise-sheet-${XUID.jgtm}`)
     expect(jgtm.textContent).toContain('Ressource dominante')
     expect(jgtm.textContent).toContain('Armes spéciales')
-    expect(screen.getByTestId(`emprise-sheet-${XUID.madina}`).textContent).toContain('Bonus')
+    expect(screen.getByTestId(`emprise-sheet-${XUID.joueur_075}`).textContent).toContain('Bonus')
   })
 
   it('une pastille par prise, pastille vide = bonus perdu ; un zéro reste une ligne atténuée', () => {
     mount()
-    const madinaCamo = screen.getByTestId(`emprise-sheet-line-${XUID.madina}-powerup_camo`)
-    expect(madinaCamo.querySelectorAll('[data-dot="taken"]')).toHaveLength(3)
-    expect(madinaCamo.querySelectorAll('[data-dot="lost"]')).toHaveLength(1)
+    const joueur075Camo = screen.getByTestId(`emprise-sheet-line-${XUID.joueur_075}-powerup_camo`)
+    expect(joueur075Camo.querySelectorAll('[data-dot="taken"]')).toHaveLength(3)
+    expect(joueur075Camo.querySelectorAll('[data-dot="lost"]')).toHaveLength(1)
     const jgtmSurb = screen.getByTestId(`emprise-sheet-line-${XUID.jgtm}-powerup_overshield`)
     expect(jgtmSurb.querySelectorAll('[data-dot="taken"]')).toHaveLength(2)
     const jgtmCamo = screen.getByTestId(`emprise-sheet-line-${XUID.jgtm}-powerup_camo`)
     expect(jgtmCamo.getAttribute('data-zero')).toBeNull()
-    const zero = screen.getByTestId(`emprise-sheet-${XUID.madina}`).querySelector('[data-zero="true"]')
+    const zero = screen.getByTestId(`emprise-sheet-${XUID.joueur_075}`).querySelector('[data-zero="true"]')
     expect(zero).not.toBeNull()
     expect(zero!.querySelectorAll('[data-dot]')).toHaveLength(0)
   })
@@ -233,7 +233,7 @@ describe('Répartition des prises dans l’escouade', () => {
     const ref = order(XUID.jgtm)
     // Neuf objets pris par l'équipe, moins les deux que seul le reste de l'équipe a pris.
     expect(ref).toHaveLength(7)
-    for (const id of [XUID.choco, XUID.madina]) expect(order(id)).toEqual(ref)
+    for (const id of [XUID.joueur_901, XUID.joueur_075]) expect(order(id)).toEqual(ref)
   })
 })
 
@@ -322,7 +322,7 @@ describe('Rendement des ressources', () => {
     const production = screen.getByTestId('emprise-production')
     const rendement = screen.getByTestId('emprise-yield')
     expect(production.parentElement).toBe(rendement.parentElement)
-    expect(production.parentElement?.className).toContain('lg:grid-cols-2')
+    expect(production.parentElement?.className).toContain('@grille-lg/page:grid-cols-2')
     expect(production.compareDocumentPosition(rendement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -401,7 +401,7 @@ describe('Halo 5, sans film (D10)', () => {
     expect(screen.queryByTestId('emprise-production-exposure-power_weapon')).toBeNull()
     expect(within(armes).getAllByRole('img')).toHaveLength(1)
     expect(screen.queryByTestId('emprise-yield')).toBeNull()
-    expect(card.parentElement?.className).toContain('lg:[&>*:only-child]:col-span-2')
+    expect(card.parentElement?.className).toContain('@grille-lg/page:[&>*:only-child]:col-span-2')
     expect(within(card).getByTestId('objectif-legend').textContent).not.toContain('Barre fine')
   })
 
@@ -449,7 +449,7 @@ describe('Groupé ou isolé (lot V4 du plan Emprise vies)', () => {
     // Pleine largeur : les deux cartes s'empilent, aucune grille à deux colonnes.
     expect(vie.parentElement).toBe(quarts.parentElement)
     expect(vie.parentElement?.className).not.toContain('grid-cols-2')
-    expect(within(vie).getByText('Distance au coéquipier le plus proche et frags, par vie')).toBeInTheDocument()
+    expect(within(vie).getByText('Distance au coéquipier, par vie')).toBeInTheDocument()
     expect(within(quarts).getByText('Part des vies par placement')).toBeInTheDocument()
     for (const card of [vie, quarts]) expect(within(card).getByTestId('echarts-mock')).toBeInTheDocument()
   })
@@ -459,7 +459,7 @@ describe('Groupé ou isolé (lot V4 du plan Emprise vies)', () => {
     mount({ pageData: withPlacement() })
     const section = screen.getByTestId('emprise-section-placement')
     expect(within(section).getByText('Grouped or isolated')).toBeInTheDocument()
-    expect(within(section).getByText('Distance to the nearest teammate and kills, per life')).toBeInTheDocument()
+    expect(within(section).getByText('Distance to teammate, per life')).toBeInTheDocument()
     expect(within(section).getByText('Share of lives by placement')).toBeInTheDocument()
   })
 

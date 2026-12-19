@@ -112,11 +112,15 @@ func statborgDuFilm(ctx context.Context, matchID string, film *decfilm.Film) rep
 	}
 }
 
-// assemblerFilmStats assemble les entrees des calques A PARTIR DE LA SECTION STATBORG, sans
-// toucher au film. Cf. `filmfacts_stats.go`.
-func assemblerFilmStats(ctx context.Context, matchID string, sb replay.FilmStatborg,
-	facts port.MatchFacts, deaths filmDeaths,
+// assemblerFilmStats assemble les entrees des calques A PARTIR DE LA SECTION STATBORG, des
+// scripts de mode et du fil des morts de `src`, sans toucher au film : les deux branches de la
+// cuisson (le film et les faits relus) rendent les memes entrees. Les scripts de mode du film
+// fondent le verdict du drapeau ([replay.EntreeDuDrapeauAvecScripts]) : sans eux, un film de
+// grande bataille a rafales periodiques reste sans pont d identite.
+func assemblerFilmStats(ctx context.Context, matchID string, src entreesDeCuisson,
+	facts port.MatchFacts,
 ) filmStats {
+	sb, deaths := src.statborg, src.deaths
 	if len(sb.Records) == 0 && len(sb.ChunkStartMS) == 0 {
 		return filmStats{} // section vide : rien n a ete lu (cf. statborgDuFilm)
 	}
@@ -153,7 +157,7 @@ func assemblerFilmStats(ctx context.Context, matchID string, sb replay.FilmStatb
 		objectives:        objectifs,
 		objectivesUnnamed: nonNommes,
 		objectivesRefused: refuses,
-		flag:              replay.EntreeDuDrapeau(recs, sb.BurstMS, pont),
+		flag:              replay.EntreeDuDrapeauAvecScripts(recs, sb.BurstMS, src.scripts, pont),
 		vip:               replay.EntreeDeLaCouronne(recs, gardes.VIP),
 		skull:             replay.EntreeDuCrane(recs, gardes.Crane, pont),
 		bomb:              replay.EntreeDeLaBombe(sb.ChunkStartMS, gardes.Bombe),
@@ -231,7 +235,7 @@ func chunksDuManifeste(film *decfilm.Film) []decfilm.ChunkMeta {
 func identifiedEvents(ctx context.Context, matchID string, deaths filmDeaths,
 	recs []decfilm.StatRecord, facts port.MatchFacts,
 	pont *replay.PontParManche) ([]decfilm.IdentifiedEvent, int, int) {
-	named := decfilm.NamedEventsFrom(recs, decfilm.ObjectiveTypeOf(facts.GameVariantName), pont.Consultations())
+	named := decfilm.NamedEventsFrom(recs, objectiveFamilyOfVariant(facts.GameVariantName), pont.Consultations())
 	if len(named) == 0 {
 		return nil, 0, 0
 	}
@@ -258,6 +262,23 @@ func identifiedEvents(ctx context.Context, matchID string, deaths filmDeaths,
 		"nonNommees", nonNommes, "siegeNonProuve", actionsSurSiegeNonProuve(named, id),
 		"lignes", len(facts.Players))
 	return out, nonNommes, 0
+}
+
+// objectiveFamilyOfVariant rend la famille d'objectif dont le film nomme les actions.
+//
+// Le VIP n'est PAS la famille d'une variante pour le décodeur (`decfilm.ObjectiveTypeOf` rend
+// "" pour un mode VIP) : sa table nommée (`vip_selected`, `vip_kills`, `vip_assists`,
+// `vip_kills_as_vip`) ne se lit que si l'appelant la demande, sur la garde de variante des
+// calques de porteur. `decfilm.ObjectiveTypeOf` reste seul juge du reste (le badge de
+// retournement de `sync/comeback.go` ne s'applique donc pas aux matchs VIP).
+func objectiveFamilyOfVariant(variant string) string {
+	if family := decfilm.ObjectiveTypeOf(variant); family != "" {
+		return family
+	}
+	if replay.GardesDeLaVariante(variant).VIP {
+		return decfilm.ObjectiveTypeVip
+	}
+	return ""
 }
 
 // siegesAuCoupDEnvoi compte les SIEGES qu'un match ouvre, et non les lignes de sa feuille.

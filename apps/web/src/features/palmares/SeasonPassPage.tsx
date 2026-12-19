@@ -18,6 +18,8 @@ import { BattlePassRewardLightbox, type RewardLightboxData } from './BattlePassR
 import { getPalmaresText } from './i18n'
 import { PassContentSummary, type ContentLabels } from './PassContentSummary'
 import { useSeasonPassPage } from './queries'
+import { ImageDeFondCadree } from '@/components/ui/ImageDeFondCadree'
+import { TAILLE_BANDEAU_DE_PASS } from '@/components/ui/imageDeFondGeometrie'
 import { SeasonPassBadge } from './SeasonPassBadge'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility/semantic-tokens'
 import { isArmorItemType, rarityLabel, rarityStyle, type RarityTier } from './rarity'
@@ -86,9 +88,9 @@ function OverlayContentRows({
     <div className="flex flex-wrap items-baseline gap-x-3 text-xs">
       {chips.map(({ key, value, label }) => (
         <span key={key}>
-          <span className="font-semibold text-foreground tabular-nums">{value}</span>
+          <span className="font-semibold text-on-scrim tabular-nums">{value}</span>
           {' '}
-          <span className="text-muted-foreground">{label}</span>
+          <span className="text-on-scrim/75">{label}</span>
         </span>
       ))}
     </div>
@@ -102,9 +104,9 @@ function OverlayContentRows({
           {rarities.map(({ tier, count, r }) => (
             <span key={tier} className="flex items-center gap-1">
               <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${rarityStyle(tier)?.segment ?? 'bg-muted-foreground/60'}`} />
-              <span className="text-muted-foreground">{rarityLabel(tier, palmaresLocale)}</span>
+              <span className="text-on-scrim/75">{rarityLabel(tier, palmaresLocale)}</span>
               {' '}
-              <span className="font-semibold text-foreground tabular-nums">{val(count, r)}</span>
+              <span className="font-semibold text-on-scrim tabular-nums">{val(count, r)}</span>
             </span>
           ))}
         </div>
@@ -269,10 +271,10 @@ function LootCard({ label, agg, intlLocale, contentLabels, accent, className = '
   )
 }
 
-function ProgressBar({ value }: { value?: number | null }) {
+function ProgressBar({ value, onImage = false }: { value?: number | null; onImage?: boolean }) {
   const width = value == null ? 0 : Math.max(0, Math.min(100, value))
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+    <div className={`h-1.5 w-full overflow-hidden rounded-full ${onImage ? 'bg-on-scrim/20' : 'bg-muted'}`}>
       <div className="h-full rounded-full transition-[width]" style={{ width: `${width}%`, backgroundColor: width >= 100 ? tokenCssVar('success') : tokenCssVar('info') }} />
     </div>
   )
@@ -290,6 +292,7 @@ function SeasonPassCard({ pass, intlLocale, statusLabel, labels, contentLabels, 
   onSelect: (pass: SeasonPassTrackSummary) => void
 }) {
   const background = pass.background_image_url ?? pass.image_url ?? null
+  const ink = background ? 'text-on-scrim' : 'text-foreground' // sur image : voile sombre, texte clair dans les deux thèmes
   const rankValue = pass.max_rank
     ? `${pass.current_rank} / ${pass.max_rank}`
     : pass.current_rank.toLocaleString(intlLocale)
@@ -306,17 +309,13 @@ function SeasonPassCard({ pass, intlLocale, statusLabel, labels, contentLabels, 
     >
       {background && (
         <>
-          <div
-            className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
-            style={{ backgroundImage: `url(${background})` }}
-            aria-hidden="true"
-          />
+          <ImageDeFondCadree src={background} className="transition-transform duration-500 group-hover:scale-105" />
           <div className="absolute inset-0 bg-gradient-to-t from-scrim/80 via-scrim/40 to-scrim/50" aria-hidden="true" />
         </>
       )}
       <div className="relative flex h-full flex-col gap-4 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h3 className="text-lg font-semibold text-foreground">{pass.name}</h3>
+          <h3 className={`text-lg font-semibold ${ink}`}>{pass.name}</h3>
           <div className="flex flex-wrap gap-2">
             {isSelected && <SeasonPassBadge role="active" label={labels.nowShowing} />}
             {pass.is_active && pass.status !== 'active' && <SeasonPassBadge role="active" label={labels.active} />}
@@ -330,21 +329,20 @@ function SeasonPassCard({ pass, intlLocale, statusLabel, labels, contentLabels, 
             content={pass.content}
             remaining={pass.remaining_content ?? null}
             labels={contentLabels}
-            locale={intlLocale}
-            compact
+            locale={intlLocale} compact onImage={background !== null}
           />
         )}
 
         <div className="mt-auto space-y-3">
           <div className="flex items-baseline justify-between">
-            <p className="text-xl font-semibold text-foreground">{rankValue}</p>
-            <p className="text-xl font-semibold text-foreground">
+            <p className={`text-xl font-semibold ${ink}`}>{rankValue}</p>
+            <p className={`text-xl font-semibold ${ink}`}>
               {pass.completion_percent == null
                 ? '—'
                 : `${pass.completion_percent.toLocaleString(intlLocale, { maximumFractionDigits: 0 })} %`}
             </p>
           </div>
-          <ProgressBar value={pass.completion_percent} />
+          <ProgressBar value={pass.completion_percent} onImage={background !== null} />
         </div>
       </div>
     </button>
@@ -426,10 +424,11 @@ function PassShowcase({
       {/* Hero : image du pass avec infos en overlay */}
       {pass.background_image_url ? (
         <div className="relative overflow-hidden rounded-2xl">
-          <img
+          <ImageDeFondCadree
             src={pass.background_image_url}
             alt={pass.name}
-            className="aspect-[986/248] w-full object-cover"
+            proportions={TAILLE_BANDEAU_DE_PASS.largeur / TAILLE_BANDEAU_DE_PASS.hauteur}
+            tailleOrigine={TAILLE_BANDEAU_DE_PASS}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-scrim/60 via-scrim/5 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
@@ -641,7 +640,7 @@ export function SeasonPassPage() {
       {otherPasses.length > 0 && (
         <section className="space-y-3">
           <header><h3 className="text-base font-semibold text-foreground">{text.seasonPass.otherPassesTitle}</h3></header>
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-4 @grille-xl/page:grid-cols-2">
             {otherPasses.map((pass) => (
               <SeasonPassCard
                 key={pass.reward_track_path}

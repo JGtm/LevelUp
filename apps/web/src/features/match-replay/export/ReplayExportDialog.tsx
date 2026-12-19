@@ -44,10 +44,12 @@
  * # PENDANT LE CALCUL, LE PANNEAU NE SE FERME PAS TOUT SEUL
  *
  * Il devient une progression et un bouton « Annuler ». Et si l'utilisateur le referme quand
- * même par le bouton, c'est CELUI-CI qui porte alors la progression (cf. `ReplayTransport`) :
+ * même par le bouton, c'est CELUI-CI qui porte alors la progression (cf. `ReplayCaptureButtons`) :
  * aucun état de la page ne doit perdre à la fois le retour et le moyen d'annuler.
  */
 import { useState } from 'react'
+
+import { ProgressBar } from '@/components/ui/progress-bar'
 
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { persistExportFormat, readExportFormat } from '../settings/replayPreferences'
@@ -71,7 +73,8 @@ export function ReplayExportDialog({ exporter, locale, onClose }: Props) {
   const t = REPLAY_TEXT[locale]
   const domain = exporter.defaultBounds()
   const [bounds, setBounds] = useState<ExportBounds>(domain)
-  const [withSound, setWithSound] = useState(true)
+  // LE SON SUIT LE SON DE LA PAGE à l'ouverture du dialogue : coupé à l'écran, le clip part muet sauf choix contraire.
+  const [withSound, setWithSound] = useState(exporter.soundOn)
   const [format, setFormat] = useState<ExportFormatId>(readExportFormat)
   const [framing, setFraming] = useState<ExportFraming>(DEFAULT_EXPORT_FRAMING)
   const chooseFormat = (id: ExportFormatId) => {
@@ -314,19 +317,14 @@ function ExportProgress({ exporter, locale }: { exporter: ReplayExport; locale: 
   const eta = etaLabel(etaMs)
   return (
     <div className="mt-3">
-      <div
-        role="progressbar"
-        aria-valuenow={preparing ? undefined : Math.round(pct)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={t.exportDialogTitle}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          className={`h-full rounded-full bg-primary ${preparing ? 'animate-pulse' : 'transition-[width]'}`}
-          style={{ width: preparing ? '100%' : `${pct}%` }}
-        />
-      </div>
+      <ProgressBar
+        label={t.exportDialogTitle}
+        value={preparing ? null : Math.round(pct)}
+        fillPercent={pct}
+        className="h-1.5 w-full rounded-full"
+        fillClassName="h-full rounded-full transition-[width]"
+        indeterminateClassName="h-full w-full rounded-full animate-pulse"
+      />
       <p className="mt-2 text-[11.5px] text-muted-foreground">
         {preparing ? (
           t.exportPreparing

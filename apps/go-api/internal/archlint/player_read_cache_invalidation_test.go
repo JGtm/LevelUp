@@ -97,29 +97,42 @@ func callsFunc(body *ast.BlockStmt, name string) bool {
 // joueur (flushReadCaches) AVANT la source du kill (runKillSource), la première étape qui
 // télécharge des films pendant des minutes. Sans cet ordre, une page lue pendant les films
 // sert un « Solo » ou un match sans LUSR jusqu'au TTL, ce que le réordonnancement du post-sync
-// doit éviter.
+// doit éviter. Les étapes film vivent dans runPostSyncLateSteps (engine_postsync_scoring.go) :
+// le vidage précède son appel, et la source du kill y est la première étape.
 func TestFlushReadCachesPrecedesKillSource(t *testing.T) {
 	_, thisFile, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("runtime.Caller a échoué")
 	}
-	path := filepath.Join(filepath.Dir(filepath.Dir(thisFile)), "sync", "engine_postsync.go")
-	file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-	if err != nil {
-		t.Fatalf("engine_postsync.go : %v", err)
+	syncDir := filepath.Join(filepath.Dir(filepath.Dir(thisFile)), "sync")
+	pipeline := parsedFuncBody(t, filepath.Join(syncDir, "engine_postsync.go"), "runPostSyncPipeline")
+	flush, late := firstCallPos(pipeline, "flushReadCaches"), firstCallPos(pipeline, "runPostSyncLateSteps")
+	if flush == token.NoPos || late == token.NoPos {
+		t.Fatalf("appels introuvables dans runPostSyncPipeline : flushReadCaches=%v runPostSyncLateSteps=%v",
+			flush != token.NoPos, late != token.NoPos)
 	}
-	body := funcBody(file, "runPostSyncPipeline")
-	if body == nil {
-		t.Fatal("runPostSyncPipeline introuvable (renommée ? mettre ce ratchet à jour)")
-	}
-	flush, kill := firstCallPos(body, "flushReadCaches"), firstCallPos(body, "runKillSource")
-	if flush == token.NoPos || kill == token.NoPos {
-		t.Fatalf("appels introuvables dans runPostSyncPipeline : flushReadCaches=%v runKillSource=%v", flush != token.NoPos, kill != token.NoPos)
-	}
-	if flush > kill {
-		t.Error("runPostSyncPipeline appelle runKillSource AVANT flushReadCaches : les pages lues pendant " +
+	if flush > late {
+		t.Error("runPostSyncPipeline lance les étapes film AVANT flushReadCaches : les pages lues pendant " +
 			"la lecture des films serviraient des lignes périmées")
 	}
+	lateSteps := parsedFuncBody(t, filepath.Join(syncDir, "engine_postsync_scoring.go"), "runPostSyncLateSteps")
+	if firstCallPos(lateSteps, "runKillSource") == token.NoPos {
+		t.Error("runKillSource introuvable dans runPostSyncLateSteps : la source du kill doit y rester, après le vidage")
+	}
+}
+
+// parsedFuncBody rend le corps de la fonction `name` du fichier `path` (échec du test si absente).
+func parsedFuncBody(t *testing.T, path, name string) *ast.BlockStmt {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+	if err != nil {
+		t.Fatalf("%s : %v", filepath.Base(path), err)
+	}
+	body := funcBody(file, name)
+	if body == nil {
+		t.Fatalf("%s introuvable dans %s (renommée ? mettre ce ratchet à jour)", name, filepath.Base(path))
+	}
+	return body
 }
 
 // firstCallPos rend la position du premier appel (direct ou qualifié) à `name`, NoPos sinon.

@@ -1,15 +1,13 @@
 package mappings
 
-// loader_replay_labels_vehicles.go — LES FAMILLES DE CHASSIS DE VEHICULE QUI ONT BESOIN D ETRE
-// DITES, ajoutees le 2026-09-16 (lot 1.9.9 du plan decodeur).
+// loader_replay_labels_vehicles.go — LES FAMILLES DE CHASSIS DE VEHICULE ET LEUR NOM.
 //
-// POURQUOI CETTE TABLE EST PARTIELLE, ET DOIT LE RESTER. Le nom d une famille de vehicule est un
-// NOM PROPRE du jeu (Warthog, Banshee, Mongoose) : il ne se traduit pas, et la CLE de la table
-// des sprites EST deja ce nom (cf. `replay.VehicleLabel`, dont l absence de `en`/`fr` est une
-// decision et pas un oubli). Dix-huit familles sur dix-neuf n ont donc AUCUNE entree ici, et
-// c est le regime normal.
+// UN VEHICULE DE LA PARTIE (`kind` absent, `sprite = true`) : la cle de famille est un identifiant
+// (`banshee`, `warthog_gauss`), pas un nom a afficher. Son libelle porte le nom du jeu dans chaque
+// langue, la plupart en anglais, quelques-uns traduits (Apparition, Pelican) ; sans entree, le
+// client retombe sur la cle.
 //
-// CE QUI FAIT EXCEPTION : une famille qui n est PAS un vehicule. La TOURELLE AUTOMATIQUE BANNIE
+// UNE FAMILLE QUI N EST PAS UN VEHICULE porte en plus sa nature. La TOURELLE AUTOMATIQUE BANNIE
 // (`tourelle_auto_bannie`, chassis `0x038df01a`) est un ELEMENT DE CARTE — decision utilisateur
 // du 2026-09-14, « ce sont des elements de la map » : un objet qui interdit la sortie de la zone
 // de jeu, immobile, que personne ne conduit. Son nom n est pas un nom propre repris du jeu mais
@@ -81,7 +79,7 @@ type VehicleFamily struct {
 	// `ReplayLabel` : quand aucun nom officiel n existe dans une langue, le fichier y met le
 	// EN — jamais de traduction inventee).
 	Label i18n.Text
-	// Kind est la NATURE publiee, dans `vehicleFamilyKinds`.
+	// Kind est la NATURE publiee, dans `vehicleFamilyKinds` ; vide pour un vehicule de la partie.
 	Kind string
 	// Sprite dit qu un asset est servi pour cette famille sous
 	// `static/vehicles-assets/{slug}/replay/{family}.png`.
@@ -89,7 +87,7 @@ type VehicleFamily struct {
 }
 
 // VehicleFamilies retourne les familles declarees par le titre, keyees par famille (copie).
-// nil-safe. Vide = le titre n en qualifie aucune, ce qui est le regime normal.
+// nil-safe. Vide = le titre n en declare aucune : le client affiche alors la cle de famille.
 func (s *ReplayLabelSet) VehicleFamilies() map[string]VehicleFamily {
 	if s == nil || len(s.vehicleFamilies) == 0 {
 		return nil
@@ -124,7 +122,13 @@ func parseVehicleFamilies(path string, entries []vehicleFamilyEntry) (map[string
 			return nil, fmt.Errorf("%s: [[vehicle_families]] %q — `label` : %w", path, fam, err)
 		}
 		kind := strings.TrimSpace(e.Kind)
-		if !vehicleFamilyKinds[kind] {
+		if kind == "" && !e.Sprite {
+			// Un vehicule de la partie se dessine par son sprite : le service en compose l URL
+			// sans nature declaree, `sprite = false` mentirait.
+			return nil, fmt.Errorf("%s: [[vehicle_families]] %q — sans `kind`, `sprite` doit valoir true",
+				path, fam)
+		}
+		if kind != "" && !vehicleFamilyKinds[kind] {
 			return nil, fmt.Errorf("%s: [[vehicle_families]] %q — `kind` %q hors de la liste fermee %v",
 				path, fam, e.Kind, vehicleFamilyKindsTriees())
 		}

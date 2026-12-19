@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"levelup/go-api/internal/analysis/digest"
+	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/domain/title"
 	"levelup/go-api/internal/filmrun"
 	"levelup/go-api/internal/replaybuild"
@@ -84,8 +85,8 @@ func (c *collecteur) etape(step string, v any) {
 
 // enfantEquivalence cuit UN film et ecrit ses digests. Rend un code du protocole filmrun.
 func enfantEquivalence(ctx context.Context, o options) int {
-	pr := title.NewPathResolver(o.repoRoot)
-	cacheRoot := pr.CacheRootDir() // le verrou machine de décodage vit sous le cache applicatif
+	pr := title.NewPathResolverRoots(config.RootsAt(o.repoRoot)) // archive des films : réglage `film_archive_dir` du parc
+	cacheRoot := pr.CacheRootDir()                               // le verrou machine de décodage vit sous le cache applicatif
 	filmrun.LowerOwnPriority(outilNom)
 	lock, err := filmrun.AcquireSoloWait(ctx, cacheRoot, outilNom, o.film, attenteVerrouMax)
 	if err != nil {

@@ -25,7 +25,12 @@ func (r *ServiceRegistry) replayServiceFor(pdb *duckdb.PlayerDB) port.ReplayServ
 	if a := r.assetURLFor(pdb.TitleSlug); a != nil {
 		icons = a
 	}
-	return replayServiceFrom(r.cfg, pdb.TitleSlug, maps, service.WithReplayKillSourceIcons(icons))
+	// Le nom anglais d'une médaille du film se résout par la lecture qui nomme les médailles du fil de la page du
+	// match, qui ne touche que la base de métadonnées ; textes et rareté sont ceux des autres pages.
+	medalNames := duckdb.NewMatchViewRepo(pdb, pdb.XUID)
+	return replayServiceFrom(r.cfg, pdb.TitleSlug, maps, service.WithReplayKillSourceIcons(icons),
+		service.WithReplayCapabilities(r.capabilitiesForPDB(pdb)),
+		service.WithReplayMedals(medalNames, duckdb.NewMedalDefinitionsRepo(pdb)))
 }
 
 // replayServiceFrom : la construction elle-même, sans base, pour qu'un test l'exerce telle
@@ -40,6 +45,11 @@ func replayServiceFrom(cfg *config.AppConfig, titleSlug string, maps port.Replay
 	opts ...service.ReplayOption) port.ReplayService {
 	root := cfg.RepoRoot
 	labels := NewReplayLabelSource(root)
+	// L'image « Vue 3D » des cartes (rendue par la scène 3D du poste) ne se range, et son image locale ne se sert, que
+	// sous la capacité du bureau : l'hébergé n'a ni la scène ni le dossier. L'image publiée avec le fond se sert partout.
+	if cfg.Capabilities.UseGameInstall {
+		opts = append(opts, service.WithReplayMapVue3D())
+	}
 	if cfg.DemoMode {
 		return service.NewDemoReplayService(titleSlug, root, cfg.DemoLayout(), maps, labels, opts...)
 	}

@@ -12,7 +12,6 @@ import { useBackgroundStyle } from './useBackgroundStyle'
 import { usePersistedFlag } from './usePersistedFlag'
 
 const SHOW_PLACEMENTS_KEY = 'replay-show-placements'
-const SHOW_UNNAMED_PLACEMENTS_KEY = 'replay-show-unnamed-placements'
 const SHOW_DROPPED_PLACEMENTS_KEY = 'replay-show-dropped-placements'
 const SHOW_WEAPON_PADS_KEY = 'replay-show-weapon-pads'
 const SHOW_GROUND_WEAPONS_KEY = 'replay-show-ground-weapons'
@@ -24,25 +23,14 @@ const SHOW_VIP_CROWN_KEY = 'replay-show-vip-crown'
 const SHOW_SKULL_CARRIER_KEY = 'replay-show-skull-carrier'
 const SHOW_BOMB_CARRIER_KEY = 'replay-show-bomb-carrier'
 const SHOW_VEHICLES_KEY = 'replay-show-vehicles'
-export const SHOW_WALL_PLAN_KEY = 'replay-show-wall-plan'
 
 /**
- * LES DEUX BASCULES DES POSES D'ÉQUIPEMENT, et leurs défauts OPPOSÉS eux aussi (décision
- * utilisateur du 18/08) :
- *
- *  - les POSES sont ALLUMÉES : le mur et le capteur sont des objets du terrain qui changent
- *    la lecture d'un échange, au même titre qu'une zone de capture ;
- *  - les OBJETS NON IDENTIFIÉS sont ÉTEINTS, et ce n'est pas de la pudeur : sur un film de
- *    Big Team Battle, AUCUNE pose n'est nommée aujourd'hui (le seuil de nommage du 18/08
- *    laisse la palette « famille A » sans nom) — les allumer y poserait des centaines de
- *    points neutres. La bascule sert exactement à cela : voir ce que la mesure a trouvé sans
- *    savoir le nommer, quand on le demande.
- *
- * Ni l'une ni l'autre n'est un demi-livrable (CLAUDE.md n°11) : les deux rendus sont livrés
- * et complets, l'interrupteur est un RÉGLAGE D'AFFICHAGE offert au lecteur.
+ * LES POSES D'ÉQUIPEMENT SONT ALLUMÉES (décision utilisateur du 18/08) : le mur et le capteur sont des objets du terrain
+ * qui changent la lecture d'un échange, au même titre qu'une zone de capture. Les objets dont la nature n'est pas
+ * établie ne se dessinent pas : aucun réglage ne les montre. Le rendu est livré et complet, l'interrupteur est un RÉGLAGE
+ * D'AFFICHAGE offert au lecteur (CLAUDE.md n°11).
  */
 const SHOW_PLACEMENTS_DEFAULT = true
-const SHOW_UNNAMED_PLACEMENTS_DEFAULT = false
 
 /**
  * LES OBJETS DE PUISSANCE LÂCHÉS SONT ALLUMÉS PAR DÉFAUT (décision utilisateur du 2026-08-18 :
@@ -127,21 +115,11 @@ const SHOW_VEHICLES_DEFAULT = true
  */
 const SHOW_MODE_OBJECTIVES_DEFAULT = true
 
-/**
- * LE PLAN DES MURS EST ALLUMÉ PAR DÉFAUT : c'est le dessin exact des murs de la carte, en
- * vecteurs, que l'image du fond ne donne qu'en pixels. L'interrupteur est un réglage d'affichage
- * (CLAUDE.md n°11), offert quand le fond retenu porte un plan.
- */
-export const SHOW_WALL_PLAN_DEFAULT = true
-
 /** Les interrupteurs de calques du terrain : un état et sa bascule par calque. */
 export interface ReplayTerrainFlags {
   /** Calque des POSES d'équipement (mur, capteur). Allumé par défaut. */
   showPlacements: boolean
   togglePlacements: () => void
-  /** Poses dont la nature n'est pas établie (famille `other`). ÉTEINT par défaut. */
-  showUnnamedPlacements: boolean
-  toggleUnnamedPlacements: () => void
   /**
    * Objets de PUISSANCE lâchés à la mort (power-ups, équipements déployables). ALLUMÉ par
    * défaut, et effectif dans TOUS les modes (cf. SHOW_DROPPED_PLACEMENTS_DEFAULT).
@@ -202,13 +180,11 @@ export interface ReplayTerrainFlags {
   /** Calque des VÉHICULES (schéma 39). Allumé par défaut (cf. SHOW_VEHICLES_DEFAULT). */
   showVehicles: boolean
   toggleVehicles: () => void
-  /** Le PLAN DES MURS sur le fond de carte. Allumé par défaut (cf. SHOW_WALL_PLAN_DEFAULT). */
-  showWallPlan: boolean
-  toggleWallPlan: () => void
   /**
-   * Le STYLE DU FOND : `rendu` (défaut) ou `plan` (vue plan à hauteurs). Global, partagé avec la
-   * Tactique et « Occupation du terrain » (cf. `useMapViewPreferences`). Sans image plan sur le
-   * fond retenu, le rendu est servi quoi qu'il en soit.
+   * Le STYLE DU FOND VOULU : `plan` (défaut, vue plan à hauteurs), `rendu` ou `relief` (hauteurs teintées).
+   * Global, partagé avec la Tactique et « Occupation du terrain » (cf. `useMapViewPreferences`). C'est un
+   * VOULOIR : sans image plan sur le fond retenu, ou sans relief lisible, le plan puis le rendu sont servis
+   * (`resolveBackgroundVariant`) ; le fond RETENU après ces replis est celui de `useReplayRelief`.
    */
   backgroundStyle: MapBackgroundVariant
   setBackgroundStyle: (style: MapBackgroundVariant) => void
@@ -218,10 +194,6 @@ export function useReplayTerrainFlags(): ReplayTerrainFlags {
   const [showPlacements, togglePlacements] = usePersistedFlag(
     SHOW_PLACEMENTS_KEY,
     SHOW_PLACEMENTS_DEFAULT,
-  )
-  const [showUnnamedPlacements, toggleUnnamedPlacements] = usePersistedFlag(
-    SHOW_UNNAMED_PLACEMENTS_KEY,
-    SHOW_UNNAMED_PLACEMENTS_DEFAULT,
   )
   const [showDroppedPlacements, toggleDroppedPlacements] = usePersistedFlag(
     SHOW_DROPPED_PLACEMENTS_KEY,
@@ -264,14 +236,11 @@ export function useReplayTerrainFlags(): ReplayTerrainFlags {
     SHOW_BOMB_CARRIER_DEFAULT,
   )
   const [showVehicles, toggleVehicles] = usePersistedFlag(SHOW_VEHICLES_KEY, SHOW_VEHICLES_DEFAULT)
-  const [showWallPlan, toggleWallPlan] = usePersistedFlag(SHOW_WALL_PLAN_KEY, SHOW_WALL_PLAN_DEFAULT)
   const [backgroundStyle, setBackgroundStyle] = useBackgroundStyle()
 
   return {
     showPlacements,
     togglePlacements,
-    showUnnamedPlacements,
-    toggleUnnamedPlacements,
     showDroppedPlacements,
     toggleDroppedPlacements,
     showWeaponPads,
@@ -294,8 +263,6 @@ export function useReplayTerrainFlags(): ReplayTerrainFlags {
     toggleBombCarrier,
     showVehicles,
     toggleVehicles,
-    showWallPlan,
-    toggleWallPlan,
     backgroundStyle,
     setBackgroundStyle,
   }

@@ -24,6 +24,7 @@ var ordrePostSyncAttendu = []string{
 	"aggregates",
 	"kill_source",
 	"replay_artifacts",
+	"scoring_replay",
 	"citations",
 	"media_scan",
 	"achievements",
@@ -45,7 +46,7 @@ func TestRunPostSyncPipeline_StepOrder(t *testing.T) {
 	playerDB, sharedDB := newInMemoryDBs(t)
 	e := &SyncEngine{gamertag: "TestPlayer", xuid: "1234567890123456"}
 
-	r := e.runPostSyncPipeline(context.Background(), playerDB, NewPinnedSharedAccess(sharedDB), &mockHaloClient{}, nil)
+	r := e.runPostSyncPipeline(context.Background(), playerDB, nil, NewPinnedSharedAccess(sharedDB), &mockHaloClient{}, nil)
 
 	got := etapesDuResultat(r)
 	if !slices.Equal(got, ordrePostSyncAttendu) {

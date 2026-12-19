@@ -880,6 +880,43 @@ paths:
       summary: Dashboard monitoring — file durable de construction des rejeux (en attente / en cours / faits / échoués, avec l'ouvrier qui traite) et état des ouvriers (dernier battement, en ligne, travail fait) (auth admin requis)
       tags:
         - admin
+  /admin/monitoring/coach-tracking:
+    get:
+      operationId: getAdminMonitoringCoachTracking
+      parameters:
+        - explode: false
+          in: query
+          name: title
+          schema:
+            type: string
+        - description: 'Period: 30d, 90d (default) or 12m'
+          explode: false
+          in: query
+          name: period
+          schema:
+            default: 90d
+            description: 'Period: 30d, 90d (default) or 12m'
+            enum:
+              - 30d
+              - 90d
+              - 12m
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachTracking'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: 'Monitoring dashboard - coach proposal tracking over 30 days, 90 days or 12 months: funnel, breakdown by profile measure and reachability filter (admin auth required)'
+      tags:
+        - admin
   /admin/monitoring/convergence:
     get:
       operationId: getAdminMonitoringConvergence
@@ -1342,6 +1379,25 @@ paths:
       summary: 'Dashboard monitoring — agrégats de performance depuis le boot : latences API Halo par appel + buckets d''erreurs, phases d''écriture persist par DB, étapes post-sync, fenêtre d''indisponibilité des lectures shared (expvar pur, zéro I/O) (auth admin requis)'
       tags:
         - admin
+  /admin/monitoring/replay-schema:
+    get:
+      operationId: getAdminMonitoringReplaySchema
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReplaySchema'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: 'Monitoring dashboard: stored replays counted by schema version (current, on an older schema, unreadable), per title (admin auth required)'
+      tags:
+        - admin
   /admin/monitoring/resources:
     get:
       operationId: getAdminMonitoringResources
@@ -1797,6 +1853,40 @@ paths:
       summary: Sert une image de badge de défi
       tags:
         - assets
+  /assets/maps/{title_id}/{map_id}/hero:
+    get:
+      operationId: getMapHeroAsset
+      parameters:
+        - in: path
+          name: title_id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: map_id
+          required: true
+          schema:
+            type: string
+        - description: Version de la carte (UUID).
+          in: query
+          name: v
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Image JPEG
+        "304":
+          description: Image inchangée (If-None-Match)
+        "400":
+          description: Version absente ou mal formée
+        "404":
+          description: Carte ou version inconnue, ou aucune grande image publiée
+        "502":
+          description: Source distante indisponible
+      summary: Sert la grande image de présentation d'une carte (JPEG mis en cache par le serveur)
+      tags:
+        - assets
   /assets/maps/{title_id}/{map_id}/image:
     get:
       operationId: getMapAsset
@@ -1815,6 +1905,32 @@ paths:
         "200":
           description: Binary image
       summary: Sert l'image d'une carte
+      tags:
+        - assets
+  /assets/maps/{title_id}/{map_id}/thumb:
+    get:
+      operationId: getMapThumbAsset
+      parameters:
+        - in: path
+          name: title_id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: map_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Image JPEG
+        "304":
+          description: Image inchangée (If-None-Match)
+        "404":
+          description: Carte inconnue ou aucune image disponible
+        "502":
+          description: Source distante indisponible
+      summary: Sert la vignette d'une carte pour les tableaux (JPEG mis en cache par le serveur)
       tags:
         - assets
   /assets/medals/{title_id}/{medal_id}/image:
@@ -2664,40 +2780,6 @@ paths:
       summary: Liste des joueurs disponibles
       tags:
         - bootstrap
-  /players/{player_slug}/activity-calendar:
-    get:
-      operationId: getActivityCalendar
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-        - description: Fenêtre en jours (clampé 7..180, défaut 90)
-          explode: false
-          in: query
-          name: days
-          schema:
-            description: Fenêtre en jours (clampé 7..180, défaut 90)
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ActivityCalendar'
-          description: ActivityCalendar
-        "404":
-          description: Joueur inconnu
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: 'Calendrier d''activité : nombre de matchs par jour UTC sur la fenêtre (jours vides omis)'
-      tags:
-        - progression
   /players/{player_slug}/arcs:
     get:
       operationId: listPrestigeArcs
@@ -2858,6 +2940,123 @@ paths:
       summary: Adopte un arc Prestige prédéfini
       tags:
         - prestige
+  /players/{player_slug}/ascension/journey:
+    get:
+      operationId: getAscensionJourney
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - description: 'Comma-separated event kinds: objectif, arc, record, jalon, serie, palier, defi, niveau, cap. All kinds when absent.'
+          explode: false
+          in: query
+          name: kinds
+          schema:
+            description: 'Comma-separated event kinds: objectif, arc, record, jalon, serie, palier, defi, niveau, cap. All kinds when absent.'
+            type: string
+        - description: Maximum number of events (default 50, at most 200).
+          explode: false
+          in: query
+          name: limit
+          schema:
+            description: Maximum number of events (default 50, at most 200).
+            format: int64
+            maximum: 200
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AscensionJourney'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: 'Player journey: event log, 12-month rating, records, calendar, streaks, milestones, Prestige'
+      tags:
+        - progression
+  /players/{player_slug}/ascension/profile:
+    get:
+      operationId: getPlayerAscensionProfile
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - description: Analysis window; season starts at the current season start
+          explode: false
+          in: query
+          name: window
+          schema:
+            default: 90d
+            description: Analysis window; season starts at the current season start
+            enum:
+              - 30d
+              - 90d
+              - season
+              - 12m
+            type: string
+        - description: 'Match scope: every part of the profile except the next tiers is computed on the matches of this scope only'
+          explode: false
+          in: query
+          name: scope
+          schema:
+            default: all
+            description: 'Match scope: every part of the profile except the next tiers is computed on the matches of this scope only'
+            enum:
+              - all
+              - ranked
+              - social
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AscensionProfile'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: 'Dimension profile: position among the human players of the same matches, strengths and weaknesses, next tier'
+      tags:
+        - progression
+  /players/{player_slug}/ascension/progress:
+    get:
+      operationId: getAscensionProgress
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AscensionProgress'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: 'Player progress: current focus, running objectives, coach suggestions, current arc'
+      tags:
+        - progression
   /players/{player_slug}/campaigns:
     post:
       operationId: startCampaign
@@ -2882,77 +3081,13 @@ paths:
           description: Campagne créée
         "400":
           description: Axe invalide
-        "409":
-          description: Une campagne est déjà active
         default:
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: Error
-      summary: Démarrer une campagne d'amélioration sur un axe (snapshot des 100 derniers matchs)
-      tags:
-        - progression
-  /players/{player_slug}/campaigns/{id}:
-    get:
-      operationId: getCampaignByID
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ImprovementCampaign'
-          description: Campagne
-        "404":
-          description: Campagne inconnue
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Détail d'une campagne + défis liés
-      tags:
-        - progression
-  /players/{player_slug}/campaigns/{id}/abandon:
-    post:
-      operationId: abandonCampaign
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: Campagne abandonnée
-        "404":
-          description: Campagne inconnue
-        "409":
-          description: Campagne déjà terminée
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Abandonner une campagne (status=abandoned, sans pénalité)
+      summary: Démarrer une campagne d'amélioration (cap) sur une dimension du profil (snapshot des 100 derniers matchs)
       tags:
         - progression
   /players/{player_slug}/campaigns/{id}/close:
@@ -3043,56 +3178,6 @@ paths:
                 $ref: '#/components/schemas/ApiError'
           description: Error
       summary: Reprendre une campagne en pause
-      tags:
-        - progression
-  /players/{player_slug}/campaigns/active:
-    get:
-      operationId: getActiveCampaign
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ImprovementCampaign'
-          description: Campagne ou null
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Campagne active du joueur (null si aucune)
-      tags:
-        - progression
-  /players/{player_slug}/campaigns/history:
-    get:
-      operationId: listEndedCampaigns
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CampaignHistoryResponse'
-          description: Liste des campagnes closes
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Campagnes closes du joueur (historique, les plus récentes d'abord)
       tags:
         - progression
   /players/{player_slug}/coach/proposals:
@@ -3516,6 +3601,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         "500":
           $ref: '#/components/responses/InternalError'
+        "503":
+          $ref: '#/components/responses/DbBusy'
         default:
           content:
             application/json:
@@ -3671,6 +3758,36 @@ paths:
       summary: Toggle le statut favori d'un match
       tags:
         - match-view
+  /players/{player_slug}/matches/{match_id}/highlights:
+    get:
+      operationId: getMatchHighlights
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: match_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchHighlightsPage'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Highlights of a match, the player and their friends
+      tags:
+        - match-view
   /players/{player_slug}/matches/{match_id}/neighbors:
     get:
       operationId: getMatchNeighbors
@@ -3771,6 +3888,7 @@ paths:
         - match-view
   /players/{player_slug}/matches/{match_id}/replay:
     get:
+      description: 'With the `encoding=columns` parameter the body is the SAME document in its column form: its root carries `$enc`, and every list of at least 16 objects (or numeric tuples) is replaced by an object that carries `$c` (row count), `k` (field keys) and `c` (one column per field); the client undoes it before any use. Without the parameter the body is the document described by the response schema.'
       operationId: getMatchReplay
       parameters:
         - in: path
@@ -3782,6 +3900,15 @@ paths:
           name: match_id
           required: true
           schema:
+            type: string
+        - description: 'Body encoding: absent = normal form; columns = same document, lists of objects grouped into columns (root field $enc)'
+          explode: false
+          in: query
+          name: encoding
+          schema:
+            description: 'Body encoding: absent = normal form; columns = same document, lists of objects grouped into columns (root field $enc)'
+            enum:
+              - columns
             type: string
       responses:
         "200":
@@ -3859,22 +3986,61 @@ paths:
         - description: |
             Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
             des composantes du maillage de navigation, mêmes dimensions et même calage que le
-            fond, à superposer). Toute autre valeur est refusée.
+            fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
+            dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+            l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+            bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis). Toute autre valeur est refusée.
           in: query
           name: variante
           required: false
           schema:
             enum:
               - plan
+              - relief
+              - vue3d
             type: string
       responses:
         "200":
-          description: Image du fond de carte (PNG ou WebP), ou son image plan avec `variante=plan`
+          description: Image du fond de carte (PNG ou WebP), ou son image plan ou son relief avec `variante`
         "400":
           description: Valeur de `variante` inconnue
         "404":
-          description: Aucun fond de carte figé pour la carte de ce match (ou, avec `variante=plan`, aucun plan)
+          description: Aucun fond de carte figé pour la carte de ce match (ou, avec `variante`, aucun plan, relief ou image Vue 3D)
       summary: Sert l'image du fond de carte du rejeu 2D
+      tags:
+        - match-view
+  /players/{player_slug}/matches/{match_id}/replay/background.relief.json:
+    get:
+      description: |
+        Données du relief de la carte du match, cuites hors ligne par `cmd/mapfond-build` : bornes de
+        hauteur, étages détectés, traits. Rangées en JSON compressé sur disque, elles sont servies en
+        clair (la compression de transport est celle du serveur). Un fichier de version de schéma
+        inconnue ou au calage différent de celui du fond est tenu pour absent. Elles vont avec l'image du relief
+        (`background.png?variante=relief`), dans le même cadre et au même calage.
+      operationId: getMatchReplayBackgroundReliefData
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: match_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Données du relief (JSON), avec ETag
+        "304":
+          description: Données inchangées (`If-None-Match`)
+        "404":
+          description: Aucun fond de carte figé pour la carte de ce match, pas de relief, ou relief périmé
+      summary: Sert les données du relief du fond de carte du rejeu 2D
       tags:
         - match-view
   /players/{player_slug}/matches/{match_id}/replay/callouts:
@@ -3939,6 +4105,36 @@ paths:
                 $ref: '#/components/schemas/ApiError'
           description: Error
       summary: Contexte de match de la page de rejeu
+      tags:
+        - match-view
+  /players/{player_slug}/matches/{match_id}/replay/reapparitions:
+    get:
+      operationId: getMatchReplaySpawnForecast
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: match_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpawnForecast'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Respawn forecast of each death in the 2D replay of a match
       tags:
         - match-view
   /players/{player_slug}/media:
@@ -5137,6 +5333,39 @@ paths:
       summary: Profil d'encounter avec un joueur cible
       tags:
         - explorer
+  /players/{player_slug}/pages/highlights/query:
+    post:
+      operationId: queryHighlights
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HighlightsScopeQuery'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HighlightsScopeResponse'
+          description: OK
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Highlights of the matches in a scope (paginated list)
+      tags:
+        - highlights
   /players/{player_slug}/pages/home:
     get:
       operationId: getHomePage
@@ -6316,38 +6545,6 @@ paths:
       summary: État Prestige du joueur courant
       tags:
         - prestige
-  /players/{player_slug}/profile:
-    get:
-      operationId: getPlayerProfile
-      parameters:
-        - in: path
-          name: player_slug
-          required: true
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: window_days
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlayerProfile'
-          description: PlayerProfile
-        "404":
-          description: Joueur inconnu
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Profil joueur complet (radar 6 axes, style FK/FD, tier LUSR + 8 composantes, leviers, suggestions)
-      tags:
-        - progression
   /players/{player_slug}/records:
     get:
       operationId: listProgressionRecords
@@ -6404,32 +6601,6 @@ paths:
                 $ref: '#/components/schemas/ApiError'
           description: Error
       summary: Abandonne un défi d'escouade
-      tags:
-        - prestige
-  /players/{player_slug}/squad-challenges/{id}/evaluate:
-    post:
-      operationId: evaluateSquadChallenge
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                additionalProperties: {}
-                type: object
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-          description: Error
-      summary: Évalue un défi d'escouade
       tags:
         - prestige
   /players/{player_slug}/squad-challenges/{id}/join:
@@ -6695,8 +6866,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties: {}
-                type: object
+                $ref: '#/components/schemas/SquadOrientation'
           description: OK
         default:
           content:
@@ -6861,22 +7031,61 @@ paths:
         - description: |
             Image servie : absent, l'image du fond ; `plan`, l'image plan de la même carte (plan
             des composantes du maillage de navigation, mêmes dimensions et même calage que le
-            fond, à superposer). Toute autre valeur est refusée.
+            fond, à superposer) ; `relief`, l'image du relief (hauteurs et drapeaux, mêmes
+            dimensions et même calage), qui va avec ses données `background.relief.json` ; `vue3d`,
+            l'image « Vue 3D » (la carte vue de dessus par la scène 3D, même calage ; publiée avec le fond ou, au
+            bureau, produite sur le poste ; absente quand aucune n'existe ou que le fond a changé depuis ; revalidée
+            à chaque lecture). Toute autre valeur est refusée.
           in: query
           name: variante
           required: false
           schema:
             enum:
               - plan
+              - relief
+              - vue3d
             type: string
       responses:
         "200":
-          description: Image du fond de carte (PNG ou WebP), ou son image plan avec `variante=plan`
+          description: Image du fond de carte (PNG ou WebP), ou son image plan, son relief ou son image Vue 3D avec `variante`
         "400":
           description: Valeur de `variante` inconnue
         "404":
-          description: Aucun fond de carte figé pour cette carte (ou, avec `variante=plan`, aucun plan)
+          description: Aucun fond de carte figé pour cette carte (ou, avec `variante`, aucun plan, relief ou image Vue 3D)
       summary: Sert l'image du fond d'une carte de l'onglet Tactique
+      tags:
+        - tactical
+  /players/{player_slug}/tactical/{map_id}/background.relief.json:
+    get:
+      description: |
+        Données du relief d'une carte (JSON servi en clair), résolues par la même cascade que le fond mais
+        adressées par `map_id`. Elles vont avec l'image du relief
+        (`background.png?variante=relief`). Comme le fond, cette route n'est PAS restreinte à la
+        boucle locale : c'est une donnée de référence versionnée.
+      operationId: getTacticalMapBackgroundReliefData
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: map_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+          description: Données du relief (JSON), avec ETag
+        "304":
+          description: Données inchangées (`If-None-Match`)
+        "404":
+          description: Aucun fond de carte figé pour cette carte, pas de relief, ou relief périmé
+      summary: Sert les données du relief du fond d'une carte de l'onglet Tactique
       tags:
         - tactical
   /players/{player_slug}/tactical/{map_id}/cellule:
@@ -6949,6 +7158,42 @@ paths:
                 $ref: '#/components/schemas/ApiError'
           description: Error
       summary: Lecture de placement d'une carte (ou je meurs, ou je tue, ou je gagne, ou je passe mon temps)
+      tags:
+        - tactical
+  /players/{player_slug}/tactical/{map_id}/reapparitions-adverses:
+    post:
+      operationId: getTacticalReapparitionsAdverses
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: map_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TacticalReapparitionsAdversesBody'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TacticalReapparitionsAdverses'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Ou les adversaires reapparaissent quand l'equipe tient la zone choisie, avec la repartition sans condition en reference
       tags:
         - tactical
   /players/{player_slug}/tactical/{map_id}/sequence:
@@ -7114,6 +7359,42 @@ paths:
                 $ref: '#/components/schemas/ApiError'
           description: Error
       summary: Purger les données d'un titre pour un joueur
+      tags:
+        - setup
+  /profiles/{player_slug}/titles/{slug}/history-limit:
+    patch:
+      operationId: setTitleHistoryLimit
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoryLimit'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TitleHistoryLimitOutputBody'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Set the history depth followed for a title
       tags:
         - setup
   /profiles/{player_slug}/titles/{slug}/sync:
@@ -7454,6 +7735,9 @@ paths:
         Onboarding multi-titre : appeler une fois par titre choisi, avec son
         title_slug et son initial_max_matches. title_slug du body prime sur le
         titre du contexte (header X-LevelUp-Title).
+        history_limit (facultatif) : profondeur d'historique du couple, validée comme
+        PATCH /profiles/{slug}/titles/{title}/history-limit (400 history_limit_invalid, rien
+        n'est créé) et rangée avec le profil, avant la première synchronisation.
       operationId: postSetupPlayers
       requestBody:
         content:
@@ -7462,6 +7746,8 @@ paths:
               properties:
                 gamertag:
                   type: string
+                history_limit:
+                  $ref: '#/components/schemas/HistoryLimit'
                 initial_max_matches:
                   description: Nb de matchs à synchroniser à l'onboarding (0 = défaut)
                   type: integer
@@ -8400,24 +8686,6 @@ components:
         - earned_gamerscore
         - completion_pct
       type: object
-    ActivityCalendar:
-      additionalProperties: false
-      properties:
-        days:
-          items:
-            $ref: '#/components/schemas/ActivityDay'
-          type:
-            - array
-            - "null"
-        since:
-          type: string
-        until:
-          type: string
-      required:
-        - since
-        - until
-        - days
-      type: object
     ActivityDay:
       additionalProperties: false
       properties:
@@ -9058,6 +9326,49 @@ components:
         - blocked_window
         - api_by_player
       type: object
+    AdminReplaySchema:
+      additionalProperties: false
+      properties:
+        current_schema:
+          format: int64
+          type: integer
+        generated_at:
+          type: string
+        titles:
+          items:
+            $ref: '#/components/schemas/AdminReplaySchemaTitle'
+          type:
+            - array
+            - "null"
+      required:
+        - generated_at
+        - current_schema
+        - titles
+      type: object
+    AdminReplaySchemaTitle:
+      additionalProperties: false
+      properties:
+        behind:
+          format: int64
+          type: integer
+        current:
+          format: int64
+          type: integer
+        title_slug:
+          type: string
+        total:
+          format: int64
+          type: integer
+        unreadable:
+          format: int64
+          type: integer
+      required:
+        - title_slug
+        - total
+        - current
+        - behind
+        - unreadable
+      type: object
     AdminResourcesResponse:
       additionalProperties: false
       properties:
@@ -9496,6 +9807,926 @@ components:
         - title
         - is_preset
         - created_at
+      type: object
+    AscensionArc:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        steps:
+          items:
+            $ref: '#/components/schemas/AscensionArcStep'
+          type:
+            - array
+            - "null"
+      required:
+        - id
+        - label
+        - steps
+      type: object
+    AscensionArcStep:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        position:
+          format: int64
+          type: integer
+        progress:
+          format: double
+          type: number
+        status:
+          enum:
+            - done
+            - current
+            - upcoming
+            - missed
+          type: string
+      required:
+        - label
+        - position
+        - status
+        - progress
+      type: object
+    AscensionComponentGain:
+      additionalProperties: false
+      properties:
+        gain:
+          format: double
+          type: number
+        key:
+          type: string
+        label:
+          type: string
+        matches:
+          format: int64
+          type: integer
+      required:
+        - key
+        - label
+        - gain
+      type: object
+    AscensionContext:
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+        matches:
+          format: int64
+          type: integer
+        win_rate_gap:
+          format: double
+          type: number
+      required:
+        - kind
+        - key
+        - label
+        - matches
+        - win_rate_gap
+      type: object
+    AscensionDimension:
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        measures:
+          items:
+            $ref: '#/components/schemas/AscensionMeasure'
+          type:
+            - array
+            - "null"
+        position:
+          format: double
+          type: number
+        previous_position:
+          format: double
+          type: number
+      required:
+        - key
+        - label
+        - measures
+      type: object
+    AscensionDimensionHistory:
+      additionalProperties: false
+      properties:
+        dimension:
+          $ref: '#/components/schemas/AscensionLabeled'
+        points:
+          description: 'N equal slices, N <= 6 (30d, 90d) or 12 (season, 12m) and N x 20 <= matches in scope, 2 at least; under 40 matches: empty. A slice under 20 matches has no point.'
+          items:
+            $ref: '#/components/schemas/AscensionHistoryPoint'
+          type:
+            - array
+            - "null"
+      required:
+        - dimension
+        - points
+      type: object
+    AscensionFocus:
+      additionalProperties: false
+      properties:
+        axis:
+          $ref: '#/components/schemas/AscensionLabeled'
+        current:
+          format: double
+          type: number
+        id:
+          type: string
+        series:
+          items:
+            format: double
+            type: number
+          type:
+            - array
+            - "null"
+        start:
+          format: double
+          type: number
+        started_at:
+          format: date-time
+          type: string
+        status:
+          enum:
+            - active
+            - paused
+          type: string
+        target:
+          $ref: '#/components/schemas/AscensionFocusTarget'
+      required:
+        - id
+        - status
+        - axis
+        - started_at
+        - series
+      type: object
+    AscensionFocusTarget:
+      additionalProperties: false
+      properties:
+        direction:
+          enum:
+            - at_least
+            - at_most
+          type: string
+        label:
+          type: string
+        target:
+          format: double
+          type: number
+        value:
+          format: double
+          type: number
+      required:
+        - label
+        - value
+        - target
+        - direction
+      type: object
+    AscensionHighlight:
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+        label:
+          type: string
+        measure_key:
+          type: string
+        reference:
+          format: double
+          type: number
+        value:
+          format: double
+          type: number
+      required:
+        - measure_key
+        - label
+        - value
+        - kind
+      type: object
+    AscensionHistoryPoint:
+      additionalProperties: false
+      properties:
+        from:
+          format: date-time
+          type: string
+        matches:
+          format: int64
+          type: integer
+        to:
+          format: date-time
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - from
+        - to
+        - value
+        - matches
+      type: object
+    AscensionJourney:
+      additionalProperties: false
+      properties:
+        calendar:
+          items:
+            $ref: '#/components/schemas/ActivityDay'
+          type:
+            - array
+            - "null"
+        events:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyEvent'
+          type:
+            - array
+            - "null"
+        game_challenges:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyGameWeek'
+          type:
+            - array
+            - "null"
+        next_milestones:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyMilestone'
+          type:
+            - array
+            - "null"
+        prestige:
+          $ref: '#/components/schemas/AscensionJourneyPrestige'
+        rating_marks:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyEvent'
+          type:
+            - array
+            - "null"
+        rating_year:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyPoint'
+          type:
+            - array
+            - "null"
+        records:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyRecord'
+          type:
+            - array
+            - "null"
+        streaks:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyStreak'
+          type:
+            - array
+            - "null"
+      required:
+        - rating_year
+        - events
+        - rating_marks
+        - records
+        - calendar
+        - streaks
+        - next_milestones
+        - game_challenges
+      type: object
+    AscensionJourneyEvent:
+      additionalProperties: false
+      properties:
+        date:
+          format: date-time
+          type: string
+        detail:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+      required:
+        - id
+        - kind
+        - date
+        - label
+      type: object
+    AscensionJourneyFriend:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        points:
+          format: int64
+          type: integer
+      required:
+        - gamertag
+        - points
+      type: object
+    AscensionJourneyGameWeek:
+      additionalProperties: false
+      properties:
+        completed:
+          format: int64
+          type: integer
+        week:
+          type: string
+        xp:
+          format: int64
+          type: integer
+      required:
+        - week
+        - completed
+        - xp
+      type: object
+    AscensionJourneyLevel:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        threshold:
+          format: int64
+          type: integer
+      required:
+        - label
+        - threshold
+      type: object
+    AscensionJourneyMilestone:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        threshold:
+          format: double
+          type: number
+        value:
+          format: double
+          type: number
+      required:
+        - label
+        - value
+        - threshold
+      type: object
+    AscensionJourneyPoint:
+      additionalProperties: false
+      properties:
+        date:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - date
+        - value
+      type: object
+    AscensionJourneyPrestige:
+      additionalProperties: false
+      properties:
+        bonus:
+          format: double
+          type: number
+        friends:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyFriend'
+          type:
+            - array
+            - "null"
+        level:
+          format: int64
+          type: integer
+        level_name:
+          type: string
+        levels:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyLevel'
+          type:
+            - array
+            - "null"
+        next_threshold:
+          format: int64
+          type: integer
+        points:
+          format: int64
+          type: integer
+        weekly:
+          items:
+            $ref: '#/components/schemas/AscensionJourneyWeek'
+          type:
+            - array
+            - "null"
+      required:
+        - level
+        - level_name
+        - points
+        - bonus
+        - weekly
+        - friends
+        - levels
+      type: object
+    AscensionJourneyRecord:
+      additionalProperties: false
+      properties:
+        career_best:
+          format: double
+          type: number
+        label:
+          type: string
+        metric:
+          type: string
+        recent_best:
+          format: double
+          type: number
+      required:
+        - metric
+        - label
+      type: object
+    AscensionJourneyStreak:
+      additionalProperties: false
+      properties:
+        broken_at:
+          type: string
+        from:
+          type: string
+        status:
+          type: string
+        to:
+          type: string
+      required:
+        - from
+        - to
+        - status
+      type: object
+    AscensionJourneyWeek:
+      additionalProperties: false
+      properties:
+        arcs:
+          format: int64
+          type: integer
+        objectives:
+          format: int64
+          type: integer
+        other_sources:
+          format: int64
+          type: integer
+        streak_bonus:
+          format: int64
+          type: integer
+        week:
+          type: string
+      required:
+        - week
+        - objectives
+        - arcs
+        - streak_bonus
+      type: object
+    AscensionLabeled:
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+      required:
+        - key
+        - label
+      type: object
+    AscensionLever:
+      additionalProperties: false
+      properties:
+        gain:
+          format: double
+          type: number
+        key:
+          type: string
+        label:
+          type: string
+        matches:
+          format: int64
+          type: integer
+        sub_levers:
+          items:
+            $ref: '#/components/schemas/AscensionSubLever'
+          type:
+            - array
+            - "null"
+      required:
+        - key
+        - label
+        - gain
+        - sub_levers
+      type: object
+    AscensionMeasure:
+      additionalProperties: false
+      properties:
+        higher_is_better:
+          type: boolean
+        key:
+          type: string
+        label:
+          type: string
+        matches:
+          format: int64
+          type: integer
+        position:
+          format: double
+          type: number
+        reference:
+          format: double
+          type: number
+        source:
+          type: string
+        unit:
+          description: Unit of value and reference; game_units is a distance in game units (1 unit = 3.048 m), to convert to meters for display.
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - key
+        - label
+        - value
+        - unit
+        - higher_is_better
+        - matches
+        - source
+      type: object
+    AscensionNextTier:
+      additionalProperties: false
+      properties:
+        components:
+          items:
+            $ref: '#/components/schemas/AscensionComponentGain'
+          type:
+            - array
+            - "null"
+        current:
+          $ref: '#/components/schemas/AscensionTierRef'
+        gap:
+          format: double
+          type: number
+        next:
+          $ref: '#/components/schemas/AscensionTierRef'
+        scale:
+          type: string
+      required:
+        - scale
+        - current
+        - next
+        - gap
+        - components
+      type: object
+    AscensionObjective:
+      additionalProperties: false
+      properties:
+        direction:
+          enum:
+            - at_least
+            - at_most
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          type: string
+        label:
+          type: string
+        pace:
+          $ref: '#/components/schemas/AscensionPace'
+        points:
+          format: int64
+          type: integer
+        source:
+          type: string
+        target:
+          format: double
+          type: number
+        tier:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - id
+        - label
+        - source
+        - tier
+        - points
+        - value
+        - target
+        - direction
+        - pace
+      type: object
+    AscensionPace:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        state:
+          enum:
+            - reached
+            - not_started
+            - on_track
+            - behind
+            - open
+          type: string
+      required:
+        - state
+        - label
+      type: object
+    AscensionProfile:
+      additionalProperties: false
+      properties:
+        contexts:
+          items:
+            $ref: '#/components/schemas/AscensionContext'
+          type:
+            - array
+            - "null"
+        dimension_history:
+          items:
+            $ref: '#/components/schemas/AscensionDimensionHistory'
+          type:
+            - array
+            - "null"
+        dimensions:
+          items:
+            $ref: '#/components/schemas/AscensionDimension'
+          type:
+            - array
+            - "null"
+        enough_data:
+          type: boolean
+        levers:
+          items:
+            $ref: '#/components/schemas/AscensionLever'
+          type:
+            - array
+            - "null"
+        next_tier:
+          $ref: '#/components/schemas/AscensionNextTier'
+        next_tier_ranked:
+          $ref: '#/components/schemas/AscensionRankedTier'
+        scope:
+          enum:
+            - all
+            - ranked
+            - social
+          type: string
+        scope_matches:
+          $ref: '#/components/schemas/AscensionScopeCounts'
+        session_curve:
+          items:
+            $ref: '#/components/schemas/AscensionSessionPoint'
+          type:
+            - array
+            - "null"
+        strengths:
+          items:
+            $ref: '#/components/schemas/AscensionHighlight'
+          type:
+            - array
+            - "null"
+        to_improve:
+          items:
+            $ref: '#/components/schemas/AscensionHighlight'
+          type:
+            - array
+            - "null"
+        type:
+          $ref: '#/components/schemas/AscensionLabeled'
+        weapon_ranges:
+          items:
+            $ref: '#/components/schemas/AscensionWeaponRange'
+          type:
+            - array
+            - "null"
+        window:
+          $ref: '#/components/schemas/AscensionWindow'
+      required:
+        - scope
+        - scope_matches
+        - window
+        - enough_data
+        - dimensions
+        - strengths
+        - to_improve
+        - levers
+        - contexts
+        - session_curve
+        - dimension_history
+        - weapon_ranges
+      type: object
+    AscensionProgress:
+      additionalProperties: false
+      properties:
+        arc:
+          $ref: '#/components/schemas/AscensionArc'
+        focus:
+          $ref: '#/components/schemas/AscensionFocus'
+        objectives:
+          items:
+            $ref: '#/components/schemas/AscensionObjective'
+          type:
+            - array
+            - "null"
+        proposals:
+          items:
+            $ref: '#/components/schemas/AscensionProposal'
+          type:
+            - array
+            - "null"
+      required:
+        - objectives
+        - proposals
+      type: object
+    AscensionProposal:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        measure:
+          $ref: '#/components/schemas/AscensionLabeled'
+        points:
+          format: int64
+          type: integer
+        reach:
+          $ref: '#/components/schemas/AscensionReach'
+        tier:
+          type: string
+        why:
+          type: string
+      required:
+        - id
+        - label
+        - why
+        - tier
+        - points
+      type: object
+    AscensionRankedTier:
+      additionalProperties: false
+      properties:
+        current:
+          $ref: '#/components/schemas/AscensionTierRef'
+        gap:
+          format: double
+          type: number
+        next:
+          $ref: '#/components/schemas/AscensionTierRef'
+        playlist_label:
+          type: string
+      required:
+        - playlist_label
+        - current
+        - next
+        - gap
+      type: object
+    AscensionReach:
+      additionalProperties: false
+      properties:
+        hits:
+          format: int64
+          type: integer
+        of:
+          format: int64
+          type: integer
+      required:
+        - hits
+        - of
+      type: object
+    AscensionScopeCounts:
+      additionalProperties: false
+      properties:
+        all:
+          format: int64
+          type: integer
+        ranked:
+          format: int64
+          type: integer
+        social:
+          format: int64
+          type: integer
+      required:
+        - all
+        - ranked
+        - social
+      type: object
+    AscensionSessionPoint:
+      additionalProperties: false
+      properties:
+        fda:
+          format: double
+          type: number
+        rank:
+          format: int64
+          type: integer
+      required:
+        - rank
+        - fda
+      type: object
+    AscensionSubLever:
+      additionalProperties: false
+      properties:
+        dimension:
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+        position:
+          format: double
+          type: number
+        reference:
+          format: double
+          type: number
+        to_improve_kind:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - key
+        - label
+        - dimension
+        - value
+        - position
+      type: object
+    AscensionTierRef:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - label
+        - value
+      type: object
+    AscensionWeapon:
+      additionalProperties: false
+      properties:
+        image:
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+      required:
+        - key
+        - label
+      type: object
+    AscensionWeaponRange:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        median:
+          format: double
+          type: number
+        p25:
+          format: double
+          type: number
+        p75:
+          format: double
+          type: number
+        weapon:
+          $ref: '#/components/schemas/AscensionWeapon'
+      required:
+        - weapon
+        - kills
+        - median
+        - p25
+        - p75
+      type: object
+    AscensionWindow:
+      additionalProperties: false
+      properties:
+        film_matches:
+          format: int64
+          type: integer
+        from:
+          format: date-time
+          type: string
+        matches:
+          format: int64
+          type: integer
+        to:
+          format: date-time
+          type: string
+        widened:
+          type: boolean
+      required:
+        - from
+        - to
+        - matches
+        - film_matches
+        - widened
       type: object
     AssetMeta:
       additionalProperties: false
@@ -10145,8 +11376,6 @@ components:
     BootstrapResponse:
       additionalProperties: false
       properties:
-        active_sync_job_id:
-          type: string
         app_info:
           $ref: '#/components/schemas/AppInfo'
           description: Version de l'application et racine des données, pour la fenêtre À propos (chrome de bureau seulement).
@@ -10877,59 +12106,6 @@ components:
         - z_bottom
         - z_top
       type: object
-    CampaignHistoryItem:
-      additionalProperties: false
-      properties:
-        axis:
-          type: string
-        axis_kind:
-          type: string
-        delta:
-          format: double
-          type: number
-        ended_at:
-          format: date-time
-          type: string
-        final_value:
-          format: double
-          type: number
-        id:
-          type: string
-        playlist_group:
-          type: string
-        snapshot_value:
-          format: double
-          type: number
-        started_at:
-          format: date-time
-          type: string
-        status:
-          type: string
-      required:
-        - id
-        - axis
-        - axis_kind
-        - playlist_group
-        - status
-        - started_at
-        - snapshot_value
-      type: object
-    CampaignHistoryResponse:
-      additionalProperties: false
-      properties:
-        campaigns:
-          items:
-            $ref: '#/components/schemas/CampaignHistoryItem'
-          type:
-            - array
-            - "null"
-        count:
-          format: int64
-          type: integer
-      required:
-        - campaigns
-        - count
-      type: object
     CapabilityGap:
       additionalProperties: false
       properties:
@@ -10953,6 +12129,9 @@ components:
     CapabilityMap:
       additionalProperties: false
       properties:
+        can_ask_game_install:
+          description: 'La question « Où est installé Halo Infinite ? » a un sens : bureau et titre courant capable de fabriquer un rejeu 3D. Branche sa carte d''accueil.'
+          type: boolean
         can_backup_to_folder:
           description: Sauvegarde périodique des données en Parquet vers un dossier choisi, et restauration.
           type: boolean
@@ -10964,6 +12143,9 @@ components:
           type: boolean
         can_export_for_desktop:
           description: L'instance livre au joueur connecté ses données pour l'application de bureau.
+          type: boolean
+        can_generate_replays:
+          description: Génération à la demande du rejeu d'un match qui n'en a pas (bureau et poste de développement, titre qui sait fabriquer un rejeu).
           type: boolean
         can_import_from_site:
           description: Import des données d'un joueur depuis une instance hébergée (jeton d'export à usage unique).
@@ -10997,6 +12179,9 @@ components:
           type: boolean
         can_regenerate_replays:
           description: Régénération des rejeux en retard sur la version de l'application, sur demande (file de fond, un film à la fois).
+          type: boolean
+        can_render_clips:
+          description: 'Rendu de clips des temps forts : bureau, rejeu 3D actif et titre avec temps forts. Branche la section « Clips » de Médias et « Créer le clip ».'
           type: boolean
         can_report_diagnostic:
           description: Rapport de diagnostic (archive de journaux et d'état, sans secret) à joindre à un signalement.
@@ -11039,6 +12224,9 @@ components:
         can_use_discord:
           description: Relais d'alertes Discord.
           type: boolean
+        can_use_game_install:
+          description: Recherche et lecture de l'installation locale de Halo Infinite (réglage « Rejeu 3D »), au bureau seulement.
+          type: boolean
         can_use_groups:
           description: Groupes (accès mutuel entre comptes).
           type: boolean
@@ -11054,6 +12242,9 @@ components:
           description: Sauvegarde restic des bases.
           type: boolean
         can_view_media:
+          type: boolean
+        can_view_replay_3d:
+          description: 'Rejeu 3D offert : bureau, réglage « Rejeu 3D » actif avec un jeu désigné, titre capable de le fabriquer. Branche le commutateur 2D / 3D.'
           type: boolean
         can_watch_game_process:
           description: 'Détection du jeu en cours (mode jeu : cuisson et tâches lourdes suspendues pendant la partie, synchronisation à sa fermeture).'
@@ -11101,10 +12292,15 @@ components:
         - can_report_diagnostic
         - can_limit_memory
         - can_regenerate_replays
+        - can_generate_replays
         - can_keep_media_sources
         - can_reveal_files_in_explorer
         - can_trash_media_sources
         - can_pick_folder
+        - can_use_game_install
+        - can_ask_game_install
+        - can_render_clips
+        - can_view_replay_3d
         - deployment
       type: object
     CareerCSRRank:
@@ -12269,6 +13465,21 @@ components:
         - key
         - datapoints
       type: object
+    Chatter:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        player:
+          type: string
+        sound:
+          type: string
+        t:
+          format: int64
+          type: integer
+      required:
+        - t
+      type: object
     CitationCategoryGroup:
       additionalProperties: false
       properties:
@@ -12449,6 +13660,125 @@ components:
         - countdowns
         - startDeduced
         - endDeduced
+      type: object
+    CoachFunnel:
+      additionalProperties: false
+      properties:
+        accepted:
+          format: int64
+          type: integer
+        expired:
+          format: int64
+          type: integer
+        ignored:
+          format: int64
+          type: integer
+        obsoleted:
+          format: int64
+          type: integer
+        pending:
+          format: int64
+          type: integer
+        proposed:
+          format: int64
+          type: integer
+        succeeded:
+          format: int64
+          type: integer
+        superseded:
+          format: int64
+          type: integer
+      required:
+        - proposed
+        - accepted
+        - ignored
+        - expired
+        - superseded
+        - obsoleted
+        - pending
+        - succeeded
+      type: object
+    CoachMeasureStat:
+      additionalProperties: false
+      properties:
+        accepted:
+          format: int64
+          type: integer
+        ignored:
+          format: int64
+          type: integer
+        key:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+        proposed:
+          format: int64
+          type: integer
+        succeeded:
+          format: int64
+          type: integer
+      required:
+        - key
+        - kind
+        - label
+        - proposed
+        - accepted
+        - ignored
+        - succeeded
+      type: object
+    CoachReachFilter:
+      additionalProperties: false
+      properties:
+        candidates:
+          format: int64
+          type: integer
+        kept:
+          format: int64
+          type: integer
+        too_easy:
+          format: int64
+          type: integer
+        too_hard:
+          format: int64
+          type: integer
+      required:
+        - candidates
+        - kept
+        - too_easy
+        - too_hard
+      type: object
+    CoachTracking:
+      additionalProperties: false
+      properties:
+        by_measure:
+          items:
+            $ref: '#/components/schemas/CoachMeasureStat'
+          type:
+            - array
+            - "null"
+        funnel:
+          $ref: '#/components/schemas/CoachFunnel'
+        period:
+          type: string
+        players_scanned:
+          format: int64
+          type: integer
+        reach_filter:
+          $ref: '#/components/schemas/CoachReachFilter'
+        since:
+          type: string
+        title_slug:
+          type: string
+      required:
+        - title_slug
+        - period
+        - since
+        - players_scanned
+        - funnel
+        - by_measure
+        - reach_filter
       type: object
     CombatProfileBlock:
       additionalProperties: false
@@ -13227,6 +14557,8 @@ components:
           $ref: '#/components/schemas/DeathsPathsCoverage'
         decoder:
           $ref: '#/components/schemas/DecoderCoverage'
+        eliminations:
+          $ref: '#/components/schemas/EliminationCoverage'
         equipment:
           $ref: '#/components/schemas/EquipmentCoverage'
         equipmentChanges:
@@ -13242,6 +14574,8 @@ components:
           type: integer
         flagCarries:
           $ref: '#/components/schemas/FlagCarriesCoverage'
+        gestures:
+          $ref: '#/components/schemas/GestureCoverage'
         grapple:
           $ref: '#/components/schemas/GrappleCoverage'
         grenadeReads:
@@ -13252,6 +14586,8 @@ components:
           $ref: '#/components/schemas/GroundWeaponItemsCoverage'
         groundWeapons:
           $ref: '#/components/schemas/GroundWeaponCoverage'
+        hits:
+          $ref: '#/components/schemas/HitCoverage'
         inventory:
           $ref: '#/components/schemas/InventoryCoverage'
         keyframes:
@@ -13274,6 +14610,8 @@ components:
           $ref: '#/components/schemas/EquipmentPlacementCoverage'
         projectiles:
           $ref: '#/components/schemas/ProjectileCoverage'
+        reloads:
+          $ref: '#/components/schemas/ReloadCoverage'
         score:
           $ref: '#/components/schemas/ScoreCoverage'
         scoreActions:
@@ -13537,6 +14875,34 @@ components:
         - max_rw_window_ms
         - watchdog_fired
         - holders
+      type: object
+    Damage:
+      additionalProperties: false
+      properties:
+        attacker:
+          type: string
+        body:
+          format: double
+          type: number
+        effect:
+          type: string
+        measured:
+          type: boolean
+        shield:
+          format: double
+          type: number
+        t:
+          format: int64
+          type: integer
+        victim:
+          type: string
+        w:
+          type: string
+      required:
+        - t
+        - effect
+        - shield
+        - body
       type: object
     DataBackupAttempt:
       additionalProperties: false
@@ -13836,6 +15202,32 @@ components:
         - borne
         - symetrique
         - n_cellules
+      type: object
+    Elimination:
+      additionalProperties: false
+      properties:
+        headshot:
+          type: boolean
+        perfect:
+          type: boolean
+        place:
+          format: int64
+          type: integer
+        t:
+          format: int64
+          type: integer
+        victim:
+          type: string
+        victimPlace:
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - t
+      type: object
+    EliminationCoverage:
+      additionalProperties: false
       type: object
     EmpriseEquipment:
       additionalProperties: false
@@ -14198,28 +15590,6 @@ components:
         - player_activity
         - expected_basis
         - intensity_bin
-      type: object
-    EngagementSnapshot:
-      additionalProperties: false
-      properties:
-        matches_per_day_avg:
-          format: double
-          type: number
-        max_gap_days:
-          format: int64
-          type: integer
-        regularity_coach:
-          type: string
-        score:
-          format: double
-          type: number
-        tier:
-          type: string
-      required:
-        - score
-        - tier
-        - matches_per_day_avg
-        - max_gap_days
       type: object
     EngagementTimeseriesRequest:
       additionalProperties: false
@@ -15079,6 +16449,7 @@ components:
             - ""
             - with
             - without
+            - with_3d
           type: string
         skill_tiers:
           items:
@@ -15148,10 +16519,17 @@ components:
         experience_type_label:
           default: Non classé
           type: string
+        final_role:
+          enum:
+            - mvp
+            - lvp
+          type: string
         had_bot_teammate:
           description: Un coéquipier était un bot. Exposé sur les best_matches de la carrière (les LOSS avec bot sont exclus côté backend).
           type: boolean
         has_replay:
+          type: boolean
+        has_replay_3d:
           type: boolean
         is_overtime:
           type: boolean
@@ -15163,6 +16541,14 @@ components:
         kills:
           format: int64
           type: integer
+        lobby_rank:
+          format: int64
+          type: integer
+        lobby_size:
+          format: int64
+          type: integer
+        map_thumb_url:
+          type: string
         map_ui:
           type:
             - string
@@ -16128,6 +17514,12 @@ components:
         gaugeSpans:
           format: int64
           type: integer
+        gaugeWalkReads:
+          format: int64
+          type: integer
+        gaugeWalkSpans:
+          format: int64
+          type: integer
         homeByObject:
           format: int64
           type: integer
@@ -16170,6 +17562,9 @@ components:
           format: int64
           type: integer
         ownFlagRefused:
+          format: int64
+          type: integer
+        seatsBeyondBand:
           format: int64
           type: integer
         spawns:
@@ -16224,12 +17619,15 @@ components:
         - dropsWithheld
         - ownFlagRefused
         - unresolved
+        - seatsBeyondBand
         - gaugeScanned
         - gaugeSlots
         - gaugeReads
         - gaugePaired
         - gaugeSpans
         - gaugePoints
+        - gaugeWalkReads
+        - gaugeWalkSpans
       type: object
     FlagCarry:
       additionalProperties: false
@@ -16251,6 +17649,7 @@ components:
       additionalProperties: false
       properties:
         radiusM:
+          description: Rayon de la zone en unités du jeu (1 unité = 3,048 m), pas en mètres.
           format: float
           type: number
         resetSeconds:
@@ -16261,7 +17660,6 @@ components:
           type: number
       required:
         - radiusM
-        - resetSeconds
         - soloSeconds
       type: object
     FlagSpan:
@@ -16511,6 +17909,39 @@ components:
       required:
         - t
         - v
+      type: object
+    Gesture:
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+        place:
+          format: int64
+          type: integer
+        t:
+          format: int64
+          type: integer
+      required:
+        - t
+        - place
+        - kind
+      type: object
+    GestureCoverage:
+      additionalProperties: false
+      properties:
+        gated:
+          format: int64
+          type: integer
+        stoppedFrames:
+          format: int64
+          type: integer
+        withoutPlayer:
+          format: int64
+          type: integer
+      required:
+        - gated
+        - stoppedFrames
+        - withoutPlayer
       type: object
     GrappleCoverage:
       additionalProperties: false
@@ -16986,6 +18417,46 @@ components:
         - value
         - count
       type: object
+    HighlightInstant:
+      additionalProperties: false
+      properties:
+        alive_opponent:
+          format: int64
+          type: integer
+        alive_own:
+          format: int64
+          type: integer
+        assists:
+          format: int64
+          type: integer
+        deaths:
+          format: int64
+          type: integer
+        dominance:
+          enum:
+            - own
+            - opponent
+            - tie
+          type: string
+        fda:
+          format: double
+          type: number
+        kills:
+          format: int64
+          type: integer
+        score_opponent:
+          format: int64
+          type: integer
+        score_own:
+          format: int64
+          type: integer
+        streak:
+          format: int64
+          type: integer
+        time_left_s:
+          format: int64
+          type: integer
+      type: object
     HighlightModeCount:
       additionalProperties: false
       properties:
@@ -17000,6 +18471,55 @@ components:
         - value
         - label
         - count
+      type: object
+    HighlightMoment:
+      additionalProperties: false
+      properties:
+        end_replay_ms:
+          format: int64
+          type: integer
+        gamertag:
+          type: string
+        id:
+          type: string
+        instant:
+          $ref: '#/components/schemas/HighlightInstant'
+        kind:
+          enum:
+            - clutch
+            - series
+            - gesture
+            - long_shot
+            - objective
+            - end_of_time
+            - tight_finish
+            - precision
+          type: string
+        kind_label:
+          type: string
+        rank:
+          format: int64
+          type: integer
+        score:
+          format: double
+          type: number
+        start_match_ms:
+          format: int64
+          type: integer
+        start_replay_ms:
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - id
+        - rank
+        - kind
+        - kind_label
+        - score
+        - xuid
+        - start_replay_ms
+        - end_replay_ms
       type: object
     HighlightPlaylistCount:
       additionalProperties: false
@@ -17027,6 +18547,121 @@ components:
       required:
         - value
         - count
+      type: object
+    HighlightsScopeQuery:
+      description: |
+        Corps de POST highlights/query, lu en brut comme celui de l'Explorer : `filters` est l'objet de
+        filtres de l'Explorer, sans libellé de session obligatoire. Tout le corps est facultatif.
+      properties:
+        filters:
+          $ref: '#/components/schemas/FilterContextInput'
+        pagination:
+          $ref: '#/components/schemas/PaginationRequest'
+        picked_solo_session_labels:
+          items:
+            type: string
+          nullable: true
+          type: array
+        picked_squad_session_labels:
+          items:
+            type: string
+          nullable: true
+          type: array
+        sort_dir:
+          enum:
+            - asc
+            - desc
+          type: string
+        sort_field:
+          type: string
+        teammate_xuids:
+          items:
+            type: string
+          nullable: true
+          type: array
+      type: object
+    HighlightsScopeResponse:
+      additionalProperties: false
+      properties:
+        available_sort_fields:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        summary:
+          $ref: '#/components/schemas/HighlightsScopeSummary'
+        table:
+          $ref: '#/components/schemas/HighlightsScopeTable'
+      required:
+        - summary
+        - table
+        - available_sort_fields
+      type: object
+    HighlightsScopeRow:
+      additionalProperties: false
+      properties:
+        match:
+          $ref: '#/components/schemas/ExplorerMatchesRow'
+        moment:
+          $ref: '#/components/schemas/HighlightMoment'
+      required:
+        - match
+        - moment
+      type: object
+    HighlightsScopeSummary:
+      additionalProperties: false
+      properties:
+        matches_awaiting_highlights:
+          format: int64
+          type: integer
+        matches_with_moments:
+          format: int64
+          type: integer
+        total_moments:
+          format: int64
+          type: integer
+        truncated:
+          type: boolean
+      required:
+        - total_moments
+        - matches_with_moments
+        - matches_awaiting_highlights
+      type: object
+    HighlightsScopeTable:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/HighlightsScopeRow'
+          type:
+            - array
+            - "null"
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+      required:
+        - items
+        - pagination
+      type: object
+    HistoryLimit:
+      additionalProperties: false
+      properties:
+        kind:
+          description: 'all : tout l''historique ; since : depuis une date ; last : les N derniers matchs.'
+          enum:
+            - all
+            - since
+            - last
+          type: string
+        matches:
+          description: Nombre de matchs les plus récents, pour kind=last.
+          format: int64
+          type: integer
+        since:
+          description: Date de début (AAAA-MM-JJ, UTC), pour kind=since.
+          type: string
+      required:
+        - kind
       type: object
     HistoryPass:
       additionalProperties: false
@@ -17076,6 +18711,118 @@ components:
       required:
         - auto_sync_enabled
         - titles
+      type: object
+    Hit:
+      additionalProperties: false
+      properties:
+        effect:
+          type: string
+        shooter:
+          type: string
+        t:
+          format: int64
+          type: integer
+        victim:
+          type: string
+        w:
+          type: string
+      required:
+        - t
+        - shooter
+        - victim
+        - effect
+      type: object
+    HitCoverage:
+      additionalProperties: false
+      properties:
+        afterEnd:
+          format: int64
+          type: integer
+        beforeOrigin:
+          format: int64
+          type: integer
+        damages:
+          format: int64
+          type: integer
+        damagesMeasured:
+          format: int64
+          type: integer
+        damagesOffUnit:
+          format: int64
+          type: integer
+        estimated:
+          type: boolean
+        frames:
+          format: int64
+          type: integer
+        hits:
+          format: int64
+          type: integer
+        maxDuplicates:
+          format: double
+          type: number
+        maxStoppedShare:
+          format: double
+          type: number
+        messages:
+          format: int64
+          type: integer
+        minCoverage:
+          format: double
+          type: number
+        noShooter:
+          format: int64
+          type: integer
+        noVictim:
+          format: int64
+          type: integer
+        players:
+          format: int64
+          type: integer
+        published:
+          format: int64
+          type: integer
+        selfDamages:
+          format: int64
+          type: integer
+        selfHits:
+          format: int64
+          type: integer
+        stoppedFrames:
+          format: int64
+          type: integer
+        sufficient:
+          format: int64
+          type: integer
+        vitalsUnread:
+          format: int64
+          type: integer
+        weaponMessages:
+          format: int64
+          type: integer
+      required:
+        - estimated
+        - minCoverage
+        - maxDuplicates
+        - frames
+        - stoppedFrames
+        - vitalsUnread
+        - maxStoppedShare
+        - messages
+        - weaponMessages
+        - hits
+        - published
+        - noShooter
+        - noVictim
+        - beforeOrigin
+        - afterEnd
+        - sufficient
+        - damages
+        - damagesMeasured
+        - damagesOffUnit
+        - selfHits
+        - selfDamages
+        - players
       type: object
     HomeCareerRankSummary:
       additionalProperties: false
@@ -17432,8 +19179,6 @@ components:
           type: boolean
         axis:
           type: string
-        axis_kind:
-          type: string
         current_value_lowess:
           format: double
           type: number
@@ -17448,12 +19193,6 @@ components:
         last_evaluated_at:
           format: date-time
           type: string
-        linked_challenge_ids:
-          items:
-            type: string
-          type:
-            - array
-            - "null"
         mann_whitney_p:
           format: double
           type: number
@@ -17484,7 +19223,6 @@ components:
         - user_id
         - title_slug
         - axis
-        - axis_kind
         - started_at
         - status
         - playlist_group
@@ -17908,22 +19646,6 @@ components:
         - withoutImpulse
         - withoutAuthor
       type: object
-    LOWESSTrend:
-      additionalProperties: false
-      properties:
-        Metric:
-          type: string
-        Slope:
-          format: double
-          type: number
-        Window:
-          format: int64
-          type: integer
-      required:
-        - Metric
-        - Slope
-        - Window
-      type: object
     LUSRCheckpointDTO:
       additionalProperties: false
       properties:
@@ -17959,34 +19681,6 @@ components:
         - playlist_group
         - playlist_name
         - recorded_at
-      type: object
-    LUSRComponentBreakdown:
-      additionalProperties: false
-      properties:
-        current_avg:
-          format: double
-          type: number
-        name:
-          type: string
-        personal_top_20:
-          format: double
-          type: number
-        target_for_tier:
-          format: double
-          type: number
-        trend:
-          format: double
-          type: number
-        weight:
-          format: double
-          type: number
-      required:
-        - name
-        - weight
-        - current_avg
-        - personal_top_20
-        - target_for_tier
-        - trend
       type: object
     LUSRGapItem:
       additionalProperties: false
@@ -18081,29 +19775,6 @@ components:
         - rating_value
         - rating_deviation
         - playlist_group
-      type: object
-    LUSRState:
-      additionalProperties: false
-      properties:
-        LastMatchAt:
-          format: date-time
-          type:
-            - string
-            - "null"
-        MatchesCount:
-          format: int64
-          type: integer
-        Mu:
-          format: double
-          type: number
-        Sigma:
-          format: double
-          type: number
-      required:
-        - Mu
-        - Sigma
-        - MatchesCount
-        - LastMatchAt
       type: object
     LUSRSummary:
       additionalProperties: false
@@ -18732,18 +20403,28 @@ components:
             - "null"
         module:
           type: string
-        plan:
-          $ref: '#/components/schemas/MapBackgroundPlan'
         planImage:
+          type: string
+        reliefData:
+          type: string
+        reliefImage:
           type: string
         schemaVersion:
           format: int64
           type: integer
         source:
           type: string
+        spawns:
+          items:
+            $ref: '#/components/schemas/MapBackgroundSpawn'
+          type:
+            - array
+            - "null"
         stats:
           $ref: '#/components/schemas/MapBackgroundStats'
         style:
+          type: string
+        vue3dImage:
           type: string
       required:
         - schemaVersion
@@ -18783,35 +20464,26 @@ components:
         - heightPx
         - convention
       type: object
-    MapBackgroundPlan:
+    MapBackgroundSpawn:
       additionalProperties: false
       properties:
-        edges:
-          items:
-            items:
-              format: double
-              type: number
-            maxItems: 4
-            minItems: 4
-            type:
-              - array
-              - "null"
-          type:
-            - array
-            - "null"
-        faces:
-          format: int64
-          type: integer
-        source:
-          type: string
-        vertices:
-          format: int64
-          type: integer
+        h:
+          format: double
+          type: number
+        x:
+          format: double
+          type: number
+        "y":
+          format: double
+          type: number
+        z:
+          format: double
+          type: number
       required:
-        - source
-        - vertices
-        - faces
-        - edges
+        - x
+        - "y"
+        - z
+        - h
       type: object
     MapBackgroundStats:
       additionalProperties: false
@@ -19102,6 +20774,11 @@ components:
           type: string
         liked:
           type: boolean
+        origin:
+          description: 'Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l''utilisateur.'
+          enum:
+            - replay_3d_clip
+          type: string
         owner_gamertag:
           type: string
         thumbnail_url:
@@ -19230,12 +20907,8 @@ components:
           type:
             - array
             - "null"
-        nemesis_duels:
-          items:
-            $ref: '#/components/schemas/MatchNemesisRow'
-          type:
-            - array
-            - "null"
+        precision:
+          $ref: '#/components/schemas/PrecisionBlock'
         tug_of_war:
           items:
             $ref: '#/components/schemas/MatchTugOfWarBin'
@@ -19249,7 +20922,6 @@ components:
         - tug_of_war
         - impact_badges
         - kd_timeline
-        - nemesis_duels
       type: object
     MatchDelay:
       additionalProperties: false
@@ -19557,6 +21229,8 @@ components:
           type: string
         mapId:
           type: string
+        pairName:
+          type: string
         players:
           items:
             $ref: '#/components/schemas/MatchPlayerFact'
@@ -19643,23 +21317,14 @@ components:
         killer_damage_pct:
           format: int64
           type: integer
-        medal_description:
-          type: string
-        medal_image_url:
-          type: string
-        medal_label:
-          type: string
-        medal_name:
-          type: string
-        medal_name_id:
-          format: int64
-          type: integer
         victim_gamertag:
           type: string
         victim_team_id:
           format: int64
           type: integer
         victim_xuid:
+          type: string
+        weapon_class:
           type: string
         weapon_image_tinted:
           type: boolean
@@ -19671,6 +21336,24 @@ components:
           type: string
       required:
         - event_type
+      type: object
+    MatchHighlightsPage:
+      additionalProperties: false
+      properties:
+        clock_known:
+          type: boolean
+        match_id:
+          type: string
+        moments:
+          items:
+            $ref: '#/components/schemas/HighlightMoment'
+          type:
+            - array
+            - "null"
+      required:
+        - match_id
+        - clock_known
+        - moments
       type: object
     MatchHistoryExportRequest:
       properties:
@@ -19786,6 +21469,11 @@ components:
             type: string
           nullable: true
           type: array
+        picked_squad_session_labels:
+          items:
+            type: string
+          nullable: true
+          type: array
         playlists:
           items:
             type: string
@@ -19802,6 +21490,7 @@ components:
             - ""
             - with
             - without
+            - with_3d
           type: string
         skill_tiers:
           items:
@@ -19923,7 +21612,14 @@ components:
             - "null"
         experience_type_label:
           type: string
+        final_role:
+          enum:
+            - mvp
+            - lvp
+          type: string
         has_replay:
+          type: boolean
+        has_replay_3d:
           type: boolean
         is_excluded:
           type: boolean
@@ -19937,6 +21633,14 @@ components:
         kills:
           format: int64
           type: integer
+        lobby_rank:
+          format: int64
+          type: integer
+        lobby_size:
+          format: int64
+          type: integer
+        map_thumb_url:
+          type: string
         map_ui:
           type:
             - string
@@ -20113,17 +21817,20 @@ components:
       additionalProperties: false
       properties:
         avg_distance_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         label:
           type: string
         max_distance_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         measured_kills:
           format: int64
           type: integer
         min_distance_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         weapon_key:
@@ -20296,25 +22003,6 @@ components:
         - next_match_id
         - current_index
         - total_matches
-      type: object
-    MatchNemesisRow:
-      additionalProperties: false
-      properties:
-        gamertag:
-          type: string
-        i_killed:
-          format: int64
-          type: integer
-        killed_me:
-          format: int64
-          type: integer
-        xuid:
-          type: string
-      required:
-        - xuid
-        - gamertag
-        - killed_me
-        - i_killed
       type: object
     MatchParticipant:
       additionalProperties: false
@@ -20629,12 +22317,14 @@ components:
         gamertag:
           type: string
         lobby_delta_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         measured:
           format: int64
           type: integer
         median_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         xuid:
@@ -20652,6 +22342,7 @@ components:
           format: int64
           type: integer
         lobby_median_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         map_name:
@@ -20703,6 +22394,89 @@ components:
         - media
         - source_unavailable
       type: object
+    MatchRolePlayer:
+      additionalProperties: false
+      properties:
+        joined_ms:
+          description: 'Entrée dans le classement, en millisecondes depuis le coup d''envoi (0 : dès la première tranche).'
+          format: int64
+          type: integer
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes.
+          format: int64
+          type: integer
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes.
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - joined_ms
+      type: object
+    MatchRoleSlice:
+      additionalProperties: false
+      properties:
+        end_ms:
+          description: Fin de la tranche, en millisecondes depuis le coup d'envoi.
+          format: int64
+          type: integer
+        lvp_xuid:
+          description: Joueur LVP de la tranche ; absent quand personne ne tient le rôle.
+          type: string
+        mvp_xuid:
+          description: Joueur MVP de la tranche ; absent quand personne ne tient le rôle.
+          type: string
+        start_ms:
+          description: Début de la tranche, en millisecondes depuis le coup d'envoi.
+          format: int64
+          type: integer
+      required:
+        - start_ms
+        - end_ms
+      type: object
+    MatchRoleTimeline:
+      additionalProperties: false
+      properties:
+        estimated:
+          description: Vrai quand des dégâts ou une précision estimés ont servi avant la dernière tranche.
+          type: boolean
+        players:
+          description: Temps passé dans chaque rôle, par joueur classé.
+          items:
+            $ref: '#/components/schemas/MatchRolePlayer'
+          type:
+            - array
+            - "null"
+        slice_ms:
+          description: Largeur d'une tranche, en millisecondes ; absent hors mesure.
+          format: int64
+          type: integer
+        slices:
+          description: Tranches de la partie jouée, dans l'ordre ; la dernière porte le badge de fin de match.
+          items:
+            $ref: '#/components/schemas/MatchRoleSlice'
+          type:
+            - array
+            - "null"
+        status:
+          description: 'measured : tranches et temps servis ; no_film : aucune mesure rangée pour ce match ; unmeasured : le film ne permet pas la mesure.'
+          enum:
+            - measured
+            - no_film
+            - unmeasured
+          type: string
+      required:
+        - status
+      type: object
     MatchRosterRow:
       additionalProperties: false
       properties:
@@ -20746,6 +22520,9 @@ components:
         betrayalPenaltyS:
           format: int64
           type: integer
+        flagReturnS:
+          format: double
+          type: number
         friendlyFire:
           type: boolean
         minRespawnS:
@@ -21222,12 +22999,8 @@ components:
           type:
             - array
             - "null"
-        nemesis:
-          items:
-            $ref: '#/components/schemas/MatchNemesisRow'
-          type:
-            - array
-            - "null"
+        role_timeline:
+          $ref: '#/components/schemas/MatchRoleTimeline'
         roster:
           items:
             $ref: '#/components/schemas/MatchRosterRow'
@@ -21243,7 +23016,6 @@ components:
       required:
         - roster
         - scoreboard
-        - nemesis
         - encounters
       type: object
     MatchTugOfWarBin:
@@ -21303,7 +23075,12 @@ components:
           $ref: '#/components/schemas/MatchViewDominanceBadge'
         dominance_flag:
           type: boolean
+        gameplay_duration_seconds:
+          format: int64
+          type: integer
         had_bot_teammate:
+          type: boolean
+        has_replay_3d:
           type: boolean
         is_excluded:
           type: boolean
@@ -21319,6 +23096,8 @@ components:
         lead_share:
           format: double
           type: number
+        map_hero_url:
+          type: string
         map_id:
           type: string
         map_image_url:
@@ -21354,11 +23133,12 @@ components:
           type: string
         performance_display:
           type: string
-        playable_duration_seconds:
-          format: int64
-          type: integer
         playlist_label:
           type: string
+        radar_range_m:
+          description: Portée du radar du mode joué, en mètres ; absente si elle n'est pas connue.
+          format: double
+          type: number
         replay_available:
           type: boolean
         score_kind:
@@ -21548,6 +23328,14 @@ components:
         - afterEnd
         - unknownName
       type: object
+    MedalDescription:
+      additionalProperties: false
+      properties:
+        en:
+          type: string
+        fr:
+          type: string
+      type: object
     MedalDigestEntry:
       additionalProperties: false
       properties:
@@ -21631,6 +23419,46 @@ components:
         - medal_id
         - total_count
         - match_count
+      type: object
+    MedalLabel:
+      additionalProperties: false
+      properties:
+        description:
+          $ref: '#/components/schemas/MedalDescription'
+        difficulty:
+          type: string
+        en:
+          type: string
+        fr:
+          type: string
+        img:
+          type: string
+        sprite:
+          $ref: '#/components/schemas/MedalSprite'
+      type: object
+    MedalSprite:
+      additionalProperties: false
+      properties:
+        height:
+          format: int64
+          type: integer
+        left:
+          format: int64
+          type: integer
+        sheet:
+          type: string
+        top:
+          format: int64
+          type: integer
+        width:
+          format: int64
+          type: integer
+      required:
+        - sheet
+        - left
+        - top
+        - width
+        - height
       type: object
     MedalSummaryItem:
       additionalProperties: false
@@ -21870,6 +23698,11 @@ components:
           format: date-time
           type: string
         mode_name:
+          type: string
+        origin:
+          description: 'Origine du média : replay_3d_clip pour un clip généré depuis le rejeu 3D ; absent pour un fichier déposé par l''utilisateur.'
+          enum:
+            - replay_3d_clip
           type: string
         owner_gamertag:
           type: string
@@ -22870,6 +24703,12 @@ components:
         flag_carrier_seconds:
           format: double
           type: number
+        flag_carriers_killed:
+          format: int64
+          type: integer
+        flag_returners_killed:
+          format: int64
+          type: integer
         flag_returns:
           format: int64
           type: integer
@@ -22879,10 +24718,22 @@ components:
         skull_carrier_seconds:
           format: double
           type: number
+        skull_carriers_killed:
+          format: int64
+          type: integer
         skull_grabs:
           format: int64
           type: integer
+        vip_assists:
+          format: int64
+          type: integer
         zone_captures:
+          format: int64
+          type: integer
+        zone_defensive_kills:
+          format: int64
+          type: integer
+        zone_offensive_kills:
           format: int64
           type: integer
         zone_seconds:
@@ -22942,6 +24793,51 @@ components:
       required:
         - xuid
         - role
+      type: object
+    ObjectiveKillsPeriodPoint:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        matches:
+          format: int64
+          type: integer
+        measured_matches:
+          format: int64
+          type: integer
+        per_match:
+          format: double
+          type: number
+        start_date:
+          description: Premier jour de la période (AAAA-MM-JJ).
+          type: string
+      required:
+        - start_date
+        - matches
+        - measured_matches
+        - kills
+      type: object
+    ObjectiveKillsSeries:
+      additionalProperties: false
+      properties:
+        granularity:
+          description: 'Largeur d''une période : jour, semaine ISO ou mois.'
+          enum:
+            - day
+            - week
+            - month
+          type: string
+        points:
+          description: Une période par élément, du plus ancien au plus récent.
+          items:
+            $ref: '#/components/schemas/ObjectiveKillsPeriodPoint'
+          type:
+            - array
+            - "null"
+      required:
+        - granularity
+        - points
       type: object
     ObjectiveMarkerDTO:
       additionalProperties: false
@@ -23083,6 +24979,9 @@ components:
     ObjectiveZoneDTO:
       additionalProperties: false
       properties:
+        downZ:
+          format: float
+          type: number
         family:
           type: string
         fwdX:
@@ -23105,6 +25004,12 @@ components:
         team:
           format: int64
           type: integer
+        typeId:
+          format: int32
+          type: integer
+        upZ:
+          format: float
+          type: number
         x:
           format: float
           type: number
@@ -23123,6 +25028,9 @@ components:
         - family
         - fwdX
         - fwdY
+        - upZ
+        - downZ
+        - typeId
       type: object
     OrphanDirRef:
       additionalProperties: false
@@ -23312,21 +25220,6 @@ components:
           maximum: 500
           minimum: 1
           type: integer
-      type: object
-    ParticipationAxisValue:
-      additionalProperties: false
-      properties:
-        axis:
-          type: string
-        raw:
-          format: double
-          type: number
-        value:
-          format: double
-          type: number
-      required:
-        - axis
-        - value
       type: object
     ParticipationProfile:
       additionalProperties: false
@@ -24030,89 +25923,6 @@ components:
         - state_since
         - state_duration
       type: object
-    PlayerProfile:
-      additionalProperties: false
-      properties:
-        dominant_role:
-          type: string
-        engagement_snap:
-          $ref: '#/components/schemas/EngagementSnapshot'
-        has_enough_data:
-          type: boolean
-        improvement_areas:
-          items:
-            $ref: '#/components/schemas/RadarAxisInsight'
-          type:
-            - array
-            - "null"
-        leverages:
-          items:
-            $ref: '#/components/schemas/ProgressionLeverage'
-          type:
-            - array
-            - "null"
-        lusr:
-          $ref: '#/components/schemas/LUSRState'
-        lusr_components:
-          items:
-            $ref: '#/components/schemas/LUSRComponentBreakdown'
-          type:
-            - array
-            - "null"
-        matches_analyzed:
-          format: int64
-          type: integer
-        mu_trend:
-          $ref: '#/components/schemas/LOWESSTrend'
-        radar_axes:
-          items:
-            $ref: '#/components/schemas/ParticipationAxisValue'
-          type:
-            - array
-            - "null"
-        secondary_role:
-          type: string
-        skill_rating:
-          $ref: '#/components/schemas/SkillRatingSnapshot'
-        skill_trend:
-          items:
-            $ref: '#/components/schemas/SkillTrendPoint'
-          type:
-            - array
-            - "null"
-        strengths:
-          items:
-            $ref: '#/components/schemas/RadarAxisInsight'
-          type:
-            - array
-            - "null"
-        style_signature:
-          $ref: '#/components/schemas/StyleSignature'
-        suggested_challenges:
-          items:
-            $ref: '#/components/schemas/SuggestedChallenge'
-          type:
-            - array
-            - "null"
-        title_slug:
-          type: string
-        updated_at:
-          format: date-time
-          type: string
-        user_id:
-          type: string
-      required:
-        - user_id
-        - title_slug
-        - updated_at
-        - has_enough_data
-        - matches_analyzed
-        - style_signature
-        - engagement_snap
-        - lusr
-        - skill_rating
-        - mu_trend
-      type: object
     PlayerScore:
       additionalProperties: false
       properties:
@@ -24447,6 +26257,203 @@ components:
         - duration_ms
         - items
       type: object
+    PrecisionBlock:
+      additionalProperties: false
+      properties:
+        detail:
+          type: string
+        incomplete_matches:
+          items:
+            $ref: '#/components/schemas/PrecisionMatchRef'
+          type:
+            - array
+            - "null"
+        match_count:
+          format: int64
+          type: integer
+        total:
+          $ref: '#/components/schemas/PrecisionLine'
+        weapons:
+          items:
+            $ref: '#/components/schemas/PrecisionLine'
+          type:
+            - array
+            - "null"
+        zones_capable:
+          type: boolean
+      required:
+        - total
+        - weapons
+        - zones_capable
+        - detail
+        - match_count
+      type: object
+    PrecisionHead:
+      additionalProperties: false
+      properties:
+        head_hits:
+          format: int64
+          type: integer
+        share:
+          format: double
+          type: number
+        state:
+          type: string
+      required:
+        - state
+      type: object
+    PrecisionLine:
+      additionalProperties: false
+      properties:
+        accuracy:
+          format: double
+          type: number
+        approximate:
+          type: boolean
+        head:
+          $ref: '#/components/schemas/PrecisionHead'
+        hits:
+          format: double
+          type: number
+        label:
+          type: string
+        shots:
+          format: int64
+          type: integer
+        weapon_class:
+          type: string
+        weapon_id:
+          type: string
+        weapon_role:
+          type: string
+        zones:
+          $ref: '#/components/schemas/PrecisionZones'
+      required:
+        - label
+        - shots
+        - hits
+        - accuracy
+        - head
+        - zones
+      type: object
+    PrecisionMatchRef:
+      additionalProperties: false
+      properties:
+        map_label:
+          type: string
+      required:
+        - map_label
+      type: object
+    PrecisionSeries:
+      additionalProperties: false
+      properties:
+        points:
+          items:
+            $ref: '#/components/schemas/PrecisionSeriesPoint'
+          type:
+            - array
+            - "null"
+        roles:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        selected_role:
+          type: string
+        selected_weapon_id:
+          type: string
+        weapons:
+          items:
+            $ref: '#/components/schemas/PrecisionSeriesWeapon'
+          type:
+            - array
+            - "null"
+      required:
+        - weapons
+        - roles
+        - selected_weapon_id
+        - selected_role
+        - points
+      type: object
+    PrecisionSeriesPoint:
+      additionalProperties: false
+      properties:
+        base_hits:
+          format: double
+          type: number
+        head_hits:
+          format: int64
+          type: integer
+        hits:
+          format: double
+          type: number
+        map_label:
+          type: string
+        match_id:
+          type: string
+        shots:
+          format: int64
+          type: integer
+        start_time:
+          format: date-time
+          type: string
+      required:
+        - match_id
+        - start_time
+        - map_label
+        - shots
+        - hits
+      type: object
+    PrecisionSeriesWeapon:
+      additionalProperties: false
+      properties:
+        head_state:
+          type: string
+        label:
+          type: string
+        weapon_id:
+          type: string
+      required:
+        - weapon_id
+        - label
+        - head_state
+      type: object
+    PrecisionZones:
+      additionalProperties: false
+      properties:
+        chest:
+          format: double
+          type: number
+        head:
+          format: double
+          type: number
+        hits:
+          format: double
+          type: number
+        left_arm:
+          format: double
+          type: number
+        left_leg:
+          format: double
+          type: number
+        none:
+          format: double
+          type: number
+        pelvis:
+          format: double
+          type: number
+        right_arm:
+          format: double
+          type: number
+        right_leg:
+          format: double
+          type: number
+        state:
+          type: string
+      required:
+        - state
+      type: object
     Preference:
       additionalProperties: false
       properties:
@@ -24609,28 +26616,6 @@ components:
         - milestone_earned_count
         - milestone_catalog_count
       type: object
-    ProgressionLeverage:
-      additionalProperties: false
-      properties:
-        coaching_message:
-          type: string
-        component:
-          type: string
-        leverage_value:
-          format: double
-          type: number
-        narrative_axes:
-          items:
-            type: string
-          type:
-            - array
-            - "null"
-      required:
-        - component
-        - leverage_value
-        - narrative_axes
-        - coaching_message
-      type: object
     Projectile:
       additionalProperties: false
       properties:
@@ -24712,6 +26697,8 @@ components:
           type: string
         radar_axis:
           type: string
+        reach:
+          $ref: '#/components/schemas/Reach'
         reason_key:
           type: string
         reason_params:
@@ -24763,20 +26750,6 @@ components:
       required:
         - status
       type: object
-    RadarAxisInsight:
-      additionalProperties: false
-      properties:
-        axis:
-          type: string
-        message:
-          type: string
-        value:
-          format: double
-          type: number
-      required:
-        - axis
-        - value
-      type: object
     RangeReferenceBlock:
       additionalProperties: false
       properties:
@@ -24787,6 +26760,7 @@ components:
           format: int64
           type: integer
         period_median_delta_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         profiles:
@@ -24796,9 +26770,11 @@ components:
             - array
             - "null"
         role_high_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         role_low_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
       required:
@@ -24821,6 +26797,19 @@ components:
         - kind
         - value
         - count
+      type: object
+    Reach:
+      additionalProperties: false
+      properties:
+        hits:
+          format: int64
+          type: integer
+        of:
+          format: int64
+          type: integer
+      required:
+        - hits
+        - of
       type: object
     RecomputeReport:
       additionalProperties: false
@@ -25066,6 +27055,29 @@ components:
         - hour
         - count
       type: object
+    RelationHeatmapDayMomentCell:
+      additionalProperties: false
+      properties:
+        count:
+          format: int64
+          type: integer
+        day_of_week:
+          format: int64
+          type: integer
+        gamertag:
+          type: string
+        moment:
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - gamertag
+        - day_of_week
+        - moment
+        - count
+      type: object
     RelationHeatmapDowCell:
       additionalProperties: false
       properties:
@@ -25264,6 +27276,12 @@ components:
           type:
             - array
             - "null"
+        heatmap_day_moment:
+          items:
+            $ref: '#/components/schemas/RelationHeatmapDayMomentCell'
+          type:
+            - array
+            - "null"
         heatmap_dow:
           items:
             $ref: '#/components/schemas/RelationHeatmapDowCell'
@@ -25282,6 +27300,7 @@ components:
       required:
         - heatmap
         - heatmap_dow
+        - heatmap_day_moment
         - rivalries
         - top_relations
       type: object
@@ -25354,6 +27373,32 @@ components:
         - overview
         - relations
       type: object
+    Reload:
+      additionalProperties: false
+      properties:
+        place:
+          format: int64
+          type: integer
+        t:
+          format: int64
+          type: integer
+      required:
+        - t
+        - place
+      type: object
+    ReloadCoverage:
+      additionalProperties: false
+      properties:
+        stoppedFrames:
+          format: int64
+          type: integer
+        withoutPlayer:
+          format: int64
+          type: integer
+      required:
+        - stoppedFrames
+        - withoutPlayer
+      type: object
     ReplayBuildEnqueueResponse:
       additionalProperties: false
       properties:
@@ -25424,11 +27469,38 @@ components:
           type:
             - array
             - "null"
+        chatter:
+          items:
+            $ref: '#/components/schemas/Chatter'
+          type:
+            - array
+            - "null"
         coverage:
           $ref: '#/components/schemas/Coverage'
+        damage:
+          items:
+            $ref: '#/components/schemas/Damage'
+          type:
+            - array
+            - "null"
+        deadReads:
+          additionalProperties:
+            items:
+              format: int64
+              type: integer
+            type:
+              - array
+              - "null"
+          type: object
         durationMs:
           format: int64
           type: integer
+        eliminations:
+          items:
+            $ref: '#/components/schemas/Elimination'
+          type:
+            - array
+            - "null"
         equipmentChanges:
           items:
             $ref: '#/components/schemas/EquipmentChange'
@@ -25469,6 +27541,12 @@ components:
             - "null"
         geometryBounds:
           $ref: '#/components/schemas/Bounds'
+        gestures:
+          items:
+            $ref: '#/components/schemas/Gesture'
+          type:
+            - array
+            - "null"
         grappleLines:
           items:
             $ref: '#/components/schemas/GrappleLine'
@@ -25496,6 +27574,12 @@ components:
         groundWeapons:
           items:
             $ref: '#/components/schemas/GroundWeapon'
+          type:
+            - array
+            - "null"
+        hits:
+          items:
+            $ref: '#/components/schemas/Hit'
           type:
             - array
             - "null"
@@ -25533,6 +27617,10 @@ components:
           $ref: '#/components/schemas/MapWeaponPads'
         matchId:
           type: string
+        medalLabels:
+          additionalProperties:
+            $ref: '#/components/schemas/MedalLabel'
+          type: object
         medals:
           items:
             $ref: '#/components/schemas/Medal'
@@ -25578,6 +27666,12 @@ components:
           type:
             - array
             - "null"
+        reloads:
+          items:
+            $ref: '#/components/schemas/Reload'
+          type:
+            - array
+            - "null"
         respawnCountdowns:
           items:
             $ref: '#/components/schemas/RespawnCountdown'
@@ -25615,6 +27709,16 @@ components:
             - "null"
         scoreTimeline:
           $ref: '#/components/schemas/ScoreTimeline'
+        shieldCycles:
+          additionalProperties:
+            $ref: '#/components/schemas/ShieldCycle'
+          type: object
+        shotStats:
+          items:
+            $ref: '#/components/schemas/ShotStat'
+          type:
+            - array
+            - "null"
         shots:
           items:
             $ref: '#/components/schemas/Shot'
@@ -25885,6 +27989,85 @@ components:
         - t
         - slot
       type: object
+    RolePeriodPoint:
+      additionalProperties: false
+      properties:
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        matches:
+          description: Nombre de matchs mesurés sommés.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        period_label:
+          description: 'Identifiant de la période : session, semaine ISO ou mois.'
+          type: string
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        started_at_utc:
+          description: Début de la période, RFC 3339.
+          type: string
+      required:
+        - period_label
+        - started_at_utc
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - matches
+      type: object
+    RoleTime:
+      additionalProperties: false
+      properties:
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        matches:
+          description: Nombre de matchs mesurés sommés.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+      required:
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - matches
+      type: object
+    RolesOverTime:
+      additionalProperties: false
+      properties:
+        granularity:
+          description: 'Largeur d''une période : session, semaine ISO ou mois.'
+          enum:
+            - session
+            - week
+            - month
+          type: string
+        points:
+          description: Une période mesurée par élément, de la plus ancienne à la plus récente.
+          items:
+            $ref: '#/components/schemas/RolePeriodPoint'
+          type:
+            - array
+            - "null"
+      required:
+        - granularity
+        - points
+      type: object
     RosterEntry:
       additionalProperties: false
       properties:
@@ -25997,6 +28180,9 @@ components:
       properties:
         name:
           type: string
+        place:
+          format: int64
+          type: integer
         points:
           format: int64
           type: integer
@@ -26009,7 +28195,6 @@ components:
           type: string
       required:
         - t
-        - xuid
         - name
         - points
       type: object
@@ -26786,6 +28971,18 @@ components:
           type:
             - number
             - "null"
+        precision:
+          $ref: '#/components/schemas/PrecisionBlock'
+        role_time:
+          $ref: '#/components/schemas/RoleTime'
+        role_time_status:
+          description: 'no_film : rien de rangé ; unmeasured : film non mesurable ; player_absent : joueur absent des mesures.'
+          enum:
+            - measured
+            - no_film
+            - unmeasured
+            - player_absent
+          type: string
         session_label:
           type: string
         skill_rating_delta:
@@ -26812,12 +29009,6 @@ components:
         total_perfect_kills:
           format: int64
           type: integer
-        weapon_accuracy:
-          items:
-            $ref: '#/components/schemas/SynthesisWeaponAccuracyEntry'
-          type:
-            - array
-            - "null"
         weapon_tools:
           $ref: '#/components/schemas/SquadWeaponTools'
         win_rate:
@@ -26977,6 +29168,9 @@ components:
         enemy_mmr:
           format: double
           type: number
+        gameplay_duration_seconds:
+          format: int64
+          type: integer
         is_ranked:
           type: boolean
         kda:
@@ -27001,6 +29195,8 @@ components:
           format: int64
           type: integer
         map_name:
+          type: string
+        map_thumb_url:
           type: string
         match_id:
           type: string
@@ -27565,6 +29761,9 @@ components:
           type: boolean
         rendement_exclude_assists:
           type: boolean
+        replay_artifacts_dir:
+          description: Dossier partagé des rejeux 2D (chemin absolu). Vide = emplacement par défaut. Rangement par titre puis par empreinte des couches du décodeur ; pris au redémarrage, rien n'est déplacé.
+          type: string
         replay_build_location:
           description: 'Lieu de construction des rejeux 2D : local | worker | off. Vide = défaut de l''instance.'
           enum:
@@ -27636,6 +29835,7 @@ components:
       required:
         - archive_films
         - film_archive_dir
+        - replay_artifacts_dir
         - game_process_watch
         - native_notifications
         - close_to_tray
@@ -27691,6 +29891,27 @@ components:
         - replay_sound_variation_percent
         - replay_sound_distance_percent
       type: object
+    ShieldCycle:
+      additionalProperties: false
+      properties:
+        breaks:
+          items:
+            format: int64
+            type: integer
+          type:
+            - array
+            - "null"
+        recharges:
+          items:
+            format: int64
+            type: integer
+          type:
+            - array
+            - "null"
+      required:
+        - breaks
+        - recharges
+      type: object
     Shot:
       additionalProperties: false
       properties:
@@ -27700,6 +29921,8 @@ components:
         p:
           format: float
           type: number
+        ps:
+          type: string
         slot:
           format: int32
           minimum: 0
@@ -27746,39 +29969,48 @@ components:
         - record
         - none
       type: object
-    SkillRatingSnapshot:
+    ShotStat:
       additionalProperties: false
       properties:
-        gap_to_next:
+        coverage:
           format: double
           type: number
-        label:
-          type: string
-        mu:
+        damageDealt:
           format: double
           type: number
-        next_tier_label:
-          type: string
-        next_tier_mu:
+        damageTaken:
           format: double
           type: number
-        progress_ratio:
+        duplicates:
           format: double
           type: number
-        sigma:
-          format: double
-          type: number
-        sub_tier:
+        hits:
           format: int64
           type: integer
-        tier_name:
+        messages:
+          format: int64
+          type: integer
+        shotEvents:
+          format: int64
+          type: integer
+        shots:
+          format: int64
+          type: integer
+        sufficient:
+          type: boolean
+        xuid:
           type: string
       required:
-        - tier_name
-        - sub_tier
-        - label
-        - mu
-        - sigma
+        - xuid
+        - shots
+        - shotEvents
+        - messages
+        - hits
+        - damageDealt
+        - damageTaken
+        - coverage
+        - duplicates
+        - sufficient
       type: object
     SkillSnapshot:
       additionalProperties: false
@@ -27838,18 +30070,6 @@ components:
         - MeasurementRemaining
         - KillsExpected
         - DeathsExpected
-      type: object
-    SkillTrendPoint:
-      additionalProperties: false
-      properties:
-        date:
-          type: string
-        value:
-          format: double
-          type: number
-      required:
-        - date
-        - value
       type: object
     SkullCarriesCoverage:
       additionalProperties: false
@@ -28037,6 +30257,159 @@ components:
           type: string
       required:
         - field
+      type: object
+    SpawnForecast:
+      additionalProperties: false
+      properties:
+        deaths:
+          items:
+            $ref: '#/components/schemas/SpawnForecastDeath'
+          type:
+            - array
+            - "null"
+        message:
+          type: string
+        points:
+          items:
+            $ref: '#/components/schemas/SpawnForecastCandidate'
+          type:
+            - array
+            - "null"
+        reason:
+          enum:
+            - no_model
+            - map_unknown
+            - not_enough_matches
+            - no_zone
+            - no_respawn
+          type: string
+        status:
+          enum:
+            - ready
+            - unavailable
+          type: string
+        zones:
+          items:
+            $ref: '#/components/schemas/SpawnForecastZone'
+          type:
+            - array
+            - "null"
+      required:
+        - status
+        - zones
+        - points
+        - deaths
+      type: object
+    SpawnForecastCandidate:
+      additionalProperties: false
+      properties:
+        x:
+          format: double
+          type: number
+        "y":
+          format: double
+          type: number
+        zone_index:
+          format: int64
+          type: integer
+      required:
+        - x
+        - "y"
+        - zone_index
+      type: object
+    SpawnForecastDeath:
+      additionalProperties: false
+      properties:
+        actual:
+          $ref: '#/components/schemas/SpawnForecastPoint'
+        actual_zone:
+          format: int64
+          type: integer
+        death:
+          $ref: '#/components/schemas/SpawnForecastPoint'
+        death_frame:
+          format: int64
+          type: integer
+        respawn_frame:
+          format: int64
+          type: integer
+        samples:
+          items:
+            $ref: '#/components/schemas/SpawnForecastSample'
+          type:
+            - array
+            - "null"
+        xuid:
+          type: string
+      required:
+        - xuid
+        - death_frame
+        - respawn_frame
+        - death
+        - actual
+        - samples
+      type: object
+    SpawnForecastPoint:
+      additionalProperties: false
+      properties:
+        x:
+          format: double
+          type: number
+        "y":
+          format: double
+          type: number
+      required:
+        - x
+        - "y"
+      type: object
+    SpawnForecastSample:
+      additionalProperties: false
+      properties:
+        frame:
+          format: int64
+          type: integer
+        points_p:
+          items:
+            format: double
+            type: number
+          type:
+            - array
+            - "null"
+        zones:
+          items:
+            $ref: '#/components/schemas/SpawnForecastZoneChance'
+          type:
+            - array
+            - "null"
+      required:
+        - frame
+        - zones
+        - points_p
+      type: object
+    SpawnForecastZone:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        volume_index:
+          format: int64
+          type: integer
+      required:
+        - volume_index
+        - name
+      type: object
+    SpawnForecastZoneChance:
+      additionalProperties: false
+      properties:
+        p:
+          format: double
+          type: number
+        zone:
+          format: int64
+          type: integer
+      required:
+        - zone
+        - p
       type: object
     Squad:
       additionalProperties: false
@@ -28762,6 +31135,12 @@ components:
         matches_total:
           format: int64
           type: integer
+        objective_kills:
+          items:
+            $ref: '#/components/schemas/SquadFormesObjectiveKills'
+          type:
+            - array
+            - "null"
         squad:
           items:
             $ref: '#/components/schemas/SessionUsageSquadPlayer'
@@ -28834,6 +31213,51 @@ components:
         - key
         - role
       type: object
+    SquadFormesObjectiveKills:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        matches:
+          items:
+            $ref: '#/components/schemas/SquadFormesObjectiveKillsMatch'
+          type:
+            - array
+            - "null"
+        measured_matches:
+          format: int64
+          type: integer
+        per_match:
+          format: double
+          type: number
+        totals:
+          $ref: '#/components/schemas/ObjectiveAggregate'
+        xuid:
+          type: string
+      required:
+        - xuid
+        - totals
+        - measured_matches
+        - kills
+        - matches
+      type: object
+    SquadFormesObjectiveKillsMatch:
+      additionalProperties: false
+      properties:
+        kills:
+          format: int64
+          type: integer
+        match_id:
+          type: string
+        mode_label:
+          type: string
+        start_time:
+          type: string
+      required:
+        - match_id
+        - kills
+      type: object
     SquadFormesObjectivePlayer:
       additionalProperties: false
       properties:
@@ -28892,91 +31316,16 @@ components:
         - first_deaths
         - available
       type: object
-    SquadImpactBadgeCount:
+    SquadImpactSessions:
       additionalProperties: false
       properties:
-        badge_key:
-          type: string
-        count:
-          format: int64
-          type: integer
-      required:
-        - badge_key
-        - count
-      type: object
-    SquadImpactCell:
-      additionalProperties: false
-      properties:
-        badge_keys:
+        players:
           items:
             type: string
           type:
             - array
             - "null"
-        match_id:
-          type: string
-        player:
-          type: string
-      required:
-        - player
-        - match_id
-        - badge_keys
-      type: object
-    SquadImpactEvening:
-      additionalProperties: false
-      properties:
-        matches:
-          format: int64
-          type: integer
-        players:
-          items:
-            $ref: '#/components/schemas/SquadImpactEveningPlayer'
-          type:
-            - array
-            - "null"
-        session_label:
-          type: string
-        start_time:
-          type: string
-        wins:
-          format: int64
-          type: integer
-      required:
-        - session_label
-        - start_time
-        - matches
-        - wins
-        - players
-      type: object
-    SquadImpactEveningPlayer:
-      additionalProperties: false
-      properties:
-        player:
-          type: string
-        points:
-          format: double
-          type: number
-        roles:
-          items:
-            $ref: '#/components/schemas/SquadImpactRoleCount'
-          type:
-            - array
-            - "null"
-      required:
-        - player
-        - roles
-        - points
-      type: object
-    SquadImpactHistory:
-      additionalProperties: false
-      properties:
-        evenings:
-          items:
-            $ref: '#/components/schemas/SquadImpactEvening'
-          type:
-            - array
-            - "null"
-        players:
+        role_order:
           items:
             type: string
           type:
@@ -28984,16 +31333,30 @@ components:
             - "null"
         scale:
           items:
-            $ref: '#/components/schemas/SquadImpactRoleWeight'
+            $ref: '#/components/schemas/SquadImpactSessionsRoleWeight'
+          type:
+            - array
+            - "null"
+        sessions:
+          items:
+            $ref: '#/components/schemas/SquadImpactSessionsSession'
+          type:
+            - array
+            - "null"
+        totals:
+          items:
+            $ref: '#/components/schemas/SquadImpactSessionsTotal'
           type:
             - array
             - "null"
       required:
         - players
         - scale
-        - evenings
+        - role_order
+        - sessions
+        - totals
       type: object
-    SquadImpactMatchHeader:
+    SquadImpactSessionsMatch:
       additionalProperties: false
       properties:
         match_id:
@@ -29005,75 +31368,64 @@ components:
         - match_id
         - outcome
       type: object
-    SquadImpactMatrix:
+    SquadImpactSessionsPerMatch:
       additionalProperties: false
       properties:
-        badge_ord:
+        match_id:
+          type: string
+        roles:
           items:
             type: string
           type:
             - array
             - "null"
-        cells:
-          items:
-            $ref: '#/components/schemas/SquadImpactCell'
-          type:
-            - array
-            - "null"
-        matches:
-          items:
-            $ref: '#/components/schemas/SquadImpactMatchHeader'
-          type:
-            - array
-            - "null"
-        players:
-          items:
-            $ref: '#/components/schemas/SquadImpactPlayerSummary'
-          type:
-            - array
-            - "null"
       required:
-        - matches
-        - players
-        - cells
-        - badge_ord
+        - match_id
+        - roles
       type: object
-    SquadImpactPlayerSummary:
+    SquadImpactSessionsPlayer:
       additionalProperties: false
       properties:
         counts:
           items:
-            $ref: '#/components/schemas/SquadImpactBadgeCount'
+            $ref: '#/components/schemas/SquadImpactSessionsRoleCount'
+          type:
+            - array
+            - "null"
+        matches_played:
+          format: int64
+          type: integer
+        per_match:
+          items:
+            $ref: '#/components/schemas/SquadImpactSessionsPerMatch'
           type:
             - array
             - "null"
         player:
           type: string
-        score:
+        points:
           format: double
           type: number
       required:
         - player
+        - matches_played
+        - points
         - counts
-        - score
+        - per_match
       type: object
-    SquadImpactRoleCount:
+    SquadImpactSessionsRoleCount:
       additionalProperties: false
       properties:
         count:
           format: int64
           type: integer
-        points:
-          format: double
-          type: number
         role:
           type: string
       required:
         - role
         - count
-        - points
       type: object
-    SquadImpactRoleWeight:
+    SquadImpactSessionsRoleWeight:
       additionalProperties: false
       properties:
         points:
@@ -29084,6 +31436,54 @@ components:
       required:
         - role
         - points
+      type: object
+    SquadImpactSessionsSession:
+      additionalProperties: false
+      properties:
+        matches:
+          items:
+            $ref: '#/components/schemas/SquadImpactSessionsMatch'
+          type:
+            - array
+            - "null"
+        players:
+          items:
+            $ref: '#/components/schemas/SquadImpactSessionsPlayer'
+          type:
+            - array
+            - "null"
+        session_label:
+          type: string
+        start_time:
+          type: string
+      required:
+        - session_label
+        - start_time
+        - matches
+        - players
+      type: object
+    SquadImpactSessionsTotal:
+      additionalProperties: false
+      properties:
+        counts:
+          items:
+            $ref: '#/components/schemas/SquadImpactSessionsRoleCount'
+          type:
+            - array
+            - "null"
+        matches_played:
+          format: int64
+          type: integer
+        player:
+          type: string
+        points:
+          format: double
+          type: number
+      required:
+        - player
+        - matches_played
+        - points
+        - counts
       type: object
     SquadIntensityMatchRow:
       additionalProperties: false
@@ -29273,9 +31673,13 @@ components:
           type: integer
         has_replay:
           type: boolean
+        has_replay_3d:
+          type: boolean
         kills:
           format: int64
           type: integer
+        map_thumb_url:
+          type: string
         map_ui:
           type: string
         match_id:
@@ -29356,6 +31760,37 @@ components:
         - start_time
         - outcome
       type: object
+    SquadMemberRoleTime:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        lvp_ms:
+          description: Temps passé LVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        matches:
+          description: Nombre de matchs mesurés sommés.
+          format: int64
+          type: integer
+        mvp_ms:
+          description: Temps passé MVP, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        ranked_ms:
+          description: Temps passé dans le classement, en millisecondes, sommé sur les matchs mesurés.
+          format: int64
+          type: integer
+        xuid:
+          type: string
+      required:
+        - xuid
+        - gamertag
+        - mvp_ms
+        - lvp_ms
+        - ranked_ms
+        - matches
+      type: object
     SquadObjectiveEvening:
       additionalProperties: false
       properties:
@@ -29429,6 +31864,64 @@ components:
         - evenings_with_objective
         - evenings_below_minimum
         - min_objective_matches
+      type: object
+    SquadOrientation:
+      additionalProperties: false
+      properties:
+        axis:
+          type: string
+        dimensions:
+          items:
+            $ref: '#/components/schemas/SquadOrientationDimension'
+          type:
+            - array
+            - "null"
+        strongest:
+          type: string
+      required:
+        - axis
+        - strongest
+        - dimensions
+      type: object
+    SquadOrientationDimension:
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        members:
+          items:
+            $ref: '#/components/schemas/SquadOrientationMember'
+          type:
+            - array
+            - "null"
+        value:
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - key
+        - label
+        - value
+        - members
+      type: object
+    SquadOrientationMember:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        value:
+          format: double
+          type:
+            - number
+            - "null"
+        xuid:
+          type: string
+      required:
+        - xuid
+        - value
       type: object
     SquadPageResponse:
       additionalProperties: false
@@ -29516,9 +32009,6 @@ components:
           type: string
       required:
         - player
-        - kills_per_minute
-        - deaths_per_minute
-        - assists_per_minute
         - match_count
       type: object
     SquadPerformanceScore:
@@ -29542,9 +32032,6 @@ components:
     SquadPerformanceSeriesPoint:
       additionalProperties: false
       properties:
-        accuracy:
-          format: double
-          type: number
         assists:
           format: int64
           type: integer
@@ -29658,6 +32145,33 @@ components:
         - xuid
         - gamertag
         - pace_observed
+      type: object
+    SquadPrecision:
+      additionalProperties: false
+      properties:
+        players:
+          items:
+            $ref: '#/components/schemas/SquadPrecisionPlayer'
+          type:
+            - array
+            - "null"
+      required:
+        - players
+      type: object
+    SquadPrecisionPlayer:
+      additionalProperties: false
+      properties:
+        block:
+          $ref: '#/components/schemas/PrecisionBlock'
+        gamertag:
+          type: string
+        match_count:
+          format: int64
+          type: integer
+      required:
+        - gamertag
+        - match_count
+        - block
       type: object
     SquadRecord:
       additionalProperties: false
@@ -29847,49 +32361,6 @@ components:
         - squad_perf
         - match_count
       type: object
-    SquadWeaponAccuracy:
-      additionalProperties: false
-      properties:
-        bars:
-          items:
-            $ref: '#/components/schemas/SquadWeaponAccuracyBar'
-          type:
-            - array
-            - "null"
-        players:
-          items:
-            type: string
-          type:
-            - array
-            - "null"
-      required:
-        - players
-        - bars
-      type: object
-    SquadWeaponAccuracyBar:
-      additionalProperties: false
-      properties:
-        accuracy_by_player:
-          additionalProperties:
-            format: double
-            type: number
-          type: object
-        role:
-          type: string
-        shots_fired_by_player:
-          additionalProperties:
-            format: int64
-            type: integer
-          type: object
-        total_shots_squad:
-          format: int64
-          type: integer
-      required:
-        - role
-        - accuracy_by_player
-        - shots_fired_by_player
-        - total_shots_squad
-      type: object
     SquadWeaponToolLine:
       additionalProperties: false
       properties:
@@ -29955,6 +32426,23 @@ components:
         - t0
         - t1
       type: object
+    StanceControlCoverage:
+      additionalProperties: false
+      properties:
+        noPlayer:
+          format: int64
+          type: integer
+        noTrack:
+          format: int64
+          type: integer
+        withHole:
+          format: int64
+          type: integer
+      required:
+        - withHole
+        - noTrack
+        - noPlayer
+      type: object
     StanceCoverage:
       additionalProperties: false
       properties:
@@ -29965,6 +32453,8 @@ components:
             format: int64
             type: integer
           type: object
+        control:
+          $ref: '#/components/schemas/StanceControlCoverage'
         desyncs:
           format: int64
           type: integer
@@ -30035,14 +32525,13 @@ components:
       additionalProperties: false
       properties:
         axis:
-          type: string
-        axis_kind:
+          description: 'Key of a profile dimension: shooting, survival, duels, teamplay, objective or resources.'
           type: string
         playlist_group:
+          description: 'Matches the cap is measured on: all (default), ranked or social.'
           type: string
       required:
         - axis
-        - axis_kind
       type: object
     StatsPageResponse:
       additionalProperties: false
@@ -30124,49 +32613,6 @@ components:
             - "null"
       required:
         - items
-      type: object
-    StyleSignature:
-      additionalProperties: false
-      properties:
-        first_death_count:
-          format: int64
-          type: integer
-        first_kill_count:
-          format: int64
-          type: integer
-        fkfd_ratio:
-          format: double
-          type: number
-        style_key:
-          type: string
-      required:
-        - first_kill_count
-        - first_death_count
-        - fkfd_ratio
-      type: object
-    SuggestedChallenge:
-      additionalProperties: false
-      properties:
-        arc_id:
-          type: string
-        description:
-          type: string
-        historical_streak:
-          format: int64
-          type: integer
-        is_arc_step:
-          type: boolean
-        label:
-          type: string
-        target_tier:
-          type: string
-        template_id:
-          type: string
-      required:
-        - template_id
-        - target_tier
-        - historical_streak
-        - is_arc_step
       type: object
     Surface:
       additionalProperties: false
@@ -30573,6 +33019,7 @@ components:
           format: int64
           type: integer
         median_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
       required:
@@ -30586,6 +33033,7 @@ components:
           format: double
           type: number
         median_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         "n":
@@ -30709,6 +33157,8 @@ components:
           $ref: '#/components/schemas/ObjectiveAggregate'
         overview:
           $ref: '#/components/schemas/SynthesisOverview'
+        precision:
+          $ref: '#/components/schemas/PrecisionBlock'
         scope:
           $ref: '#/components/schemas/SynthesisScope'
         solo_kpis:
@@ -30724,12 +33174,6 @@ components:
         top_weeks:
           items:
             $ref: '#/components/schemas/TopWeekEntry'
-          type:
-            - array
-            - "null"
-        weapon_accuracy:
-          items:
-            $ref: '#/components/schemas/SynthesisWeaponAccuracyEntry'
           type:
             - array
             - "null"
@@ -30783,26 +33227,6 @@ components:
         - description
         - computed_at
       type: object
-    SynthesisWeaponAccuracyEntry:
-      additionalProperties: false
-      properties:
-        accuracy:
-          format: double
-          type: number
-        label:
-          type: string
-        shots_fired:
-          format: int64
-          type: integer
-        shots_landed:
-          format: int64
-          type: integer
-      required:
-        - label
-        - shots_fired
-        - shots_landed
-        - accuracy
-      type: object
     SynthesisWeaponKillEntry:
       additionalProperties: false
       properties:
@@ -30841,9 +33265,11 @@ components:
           format: int64
           type: integer
         median_deaths_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         median_kills_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         opening:
@@ -30916,9 +33342,6 @@ components:
           type: integer
       required:
         - detected
-        - tracks
-        - moving
-        - burst
         - marginMs
       type: object
     TableStatus:
@@ -30952,9 +33375,11 @@ components:
           format: int64
           type: integer
         mediane_plus_proche_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         mediane_tueur_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         rose:
@@ -31061,9 +33486,11 @@ components:
         dans_le_rayon:
           type: boolean
         distance_mort_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         distance_tueur_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         gamertag:
@@ -31145,6 +33572,7 @@ components:
             - array
             - "null"
         rayon_m:
+          description: Portée du radar en vrais mètres (18 en arène, 24 en Grande bataille), pas en unités du jeu.
           format: double
           type: number
         statut:
@@ -31206,6 +33634,7 @@ components:
           format: int64
           type: integer
         pas_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         sous_plancher:
@@ -31257,16 +33686,54 @@ components:
         - cartes
         - plancher_matchs
       type: object
+    TacticalPartDeZone:
+      additionalProperties: false
+      properties:
+        nom:
+          type: string
+        part:
+          format: double
+          type: number
+        reapparitions:
+          format: int64
+          type: integer
+        volume_index:
+          format: int64
+          type: integer
+      required:
+        - volume_index
+        - nom
+        - reapparitions
+        - part
+      type: object
     TacticalPlacement:
       additionalProperties: false
       properties:
         distance_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         seul:
           type: boolean
       required:
         - seul
+      type: object
+    TacticalPlancherReapparitions:
+      additionalProperties: false
+      properties:
+        joueurs_pour_tenir:
+          format: int64
+          type: integer
+        matchs:
+          format: int64
+          type: integer
+        reapparitions:
+          format: int64
+          type: integer
+      required:
+        - matchs
+        - reapparitions
+        - joueurs_pour_tenir
       type: object
     TacticalPoint:
       additionalProperties: false
@@ -31321,6 +33788,7 @@ components:
           format: int64
           type: integer
         pas_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         points_ignores:
@@ -31331,6 +33799,7 @@ components:
         qui:
           type: string
         rayons_radar_m:
+          description: Portée du radar en vrais mètres (18 en arène, 24 en Grande bataille), pas en unités du jeu.
           items:
             format: double
             type: number
@@ -31393,6 +33862,75 @@ components:
           description: 'Apparitions : depart (defaut, premiere vie) | toutes (avec reapparitions et debuts de manche ; « routes » ne compte que les vies de la grappe).'
           type: string
       type: object
+    TacticalReapparitionsAdverses:
+      additionalProperties: false
+      properties:
+        etat:
+          type: string
+        plancher:
+          $ref: '#/components/schemas/TacticalPlancherReapparitions'
+        raison:
+          type: string
+        reference:
+          $ref: '#/components/schemas/TacticalRepartitionZones'
+        tenue:
+          $ref: '#/components/schemas/TacticalRepartitionZones'
+        zone:
+          $ref: '#/components/schemas/TacticalZoneChoisie'
+      required:
+        - etat
+        - zone
+        - plancher
+        - reference
+        - tenue
+      type: object
+    TacticalReapparitionsAdversesBody:
+      additionalProperties: false
+      properties:
+        coequipiers:
+          description: XUIDs de la composition choisie (0 a 3). Restreint aux matchs ou TOUS y etaient dans mon equipe.
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        match_ids:
+          description: 'Perimetre : les match_id retenus par la barre de filtres (resolus via /filters/match-ids). Liste vide ou absente = aucun match.'
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        volume_index:
+          description: Indice de la zone nommee choisie dans le catalogue de la carte (zones[].volume_index de la lecture de placement).
+          format: int64
+          type: integer
+      required:
+        - volume_index
+      type: object
+    TacticalRepartitionZones:
+      additionalProperties: false
+      properties:
+        matchs:
+          format: int64
+          type: integer
+        reapparitions:
+          format: int64
+          type: integer
+        suffisante:
+          type: boolean
+        zones:
+          items:
+            $ref: '#/components/schemas/TacticalPartDeZone'
+          type:
+            - array
+            - "null"
+      required:
+        - matchs
+        - reapparitions
+        - suffisante
+        - zones
+      type: object
     TacticalSequence:
       additionalProperties: false
       properties:
@@ -31414,6 +33952,7 @@ components:
           format: int64
           type: integer
         rayon_m:
+          description: Portée du radar en vrais mètres (18 en arène, 24 en Grande bataille), pas en unités du jeu.
           format: double
           type: number
         traine_ms:
@@ -31512,6 +34051,14 @@ components:
         - offset_ms
         - x
         - "y"
+      type: object
+    TacticalZoneChoisie:
+      additionalProperties: false
+      properties:
+        nom:
+          type: string
+      required:
+        - nom
       type: object
     TacticalZoneNom:
       additionalProperties: false
@@ -31768,8 +34315,6 @@ components:
           type: integer
         header:
           $ref: '#/components/schemas/SquadHeader'
-        impact_matrix:
-          $ref: '#/components/schemas/SquadImpactMatrix'
         intensity_profile:
           $ref: '#/components/schemas/SquadIntensityProfile'
         latest_composition_session:
@@ -31832,8 +34377,16 @@ components:
               - array
               - "null"
           type: object
+        precision:
+          $ref: '#/components/schemas/SquadPrecision'
         range_profiles:
           $ref: '#/components/schemas/MatchRangeBlock'
+        role_time_by_member:
+          items:
+            $ref: '#/components/schemas/SquadMemberRoleTime'
+          type:
+            - array
+            - "null"
         session_labels:
           $ref: '#/components/schemas/SessionLabelsList'
         session_timeline:
@@ -31844,8 +34397,8 @@ components:
             - "null"
         squad_emprise:
           $ref: '#/components/schemas/SquadEmpriseBlock'
-        squad_impact_history:
-          $ref: '#/components/schemas/SquadImpactHistory'
+        squad_impact_sessions:
+          $ref: '#/components/schemas/SquadImpactSessions'
         squad_objective_history:
           $ref: '#/components/schemas/SquadObjectiveHistory'
         synergy_radar:
@@ -31869,8 +34422,6 @@ components:
         total_matches:
           format: int64
           type: integer
-        weapon_accuracy:
-          $ref: '#/components/schemas/SquadWeaponAccuracy'
         weapon_tools:
           $ref: '#/components/schemas/SquadWeaponTools'
       required:
@@ -32297,12 +34848,6 @@ components:
         kills_expected:
           format: double
           type: number
-        lead_changes:
-          format: int64
-          type: integer
-        lead_share:
-          format: double
-          type: number
         map_label:
           type: string
         map_name:
@@ -32444,6 +34989,8 @@ components:
           type:
             - array
             - "null"
+        objective_kills_over_time:
+          $ref: '#/components/schemas/ObjectiveKillsSeries'
         objective_stats:
           $ref: '#/components/schemas/ObjectiveAggregate'
         outcomes_over_time:
@@ -32454,8 +35001,12 @@ components:
             - "null"
         player_emblem_url:
           type: string
+        precision_series:
+          $ref: '#/components/schemas/PrecisionSeries'
         range_profiles:
           $ref: '#/components/schemas/MatchRangeBlock'
+        roles_over_time:
+          $ref: '#/components/schemas/RolesOverTime'
         solo_session_perf:
           $ref: '#/components/schemas/SoloSessionPerfBlock'
         summary_tab:
@@ -32469,12 +35020,6 @@ components:
         total_matches:
           format: int64
           type: integer
-        weapon_accuracy:
-          items:
-            $ref: '#/components/schemas/SynthesisWeaponAccuracyEntry'
-          type:
-            - array
-            - "null"
         weapon_range:
           $ref: '#/components/schemas/SynthesisWeaponRange'
       required:
@@ -32579,6 +35124,20 @@ components:
         - warn_count
         - critical_count
       type: object
+    TitleHistoryLimitOutputBody:
+      additionalProperties: false
+      properties:
+        gamertag:
+          type: string
+        limit:
+          $ref: '#/components/schemas/HistoryLimit'
+        title_slug:
+          type: string
+      required:
+        - gamertag
+        - title_slug
+        - limit
+      type: object
     TitleHistoryStatus:
       additionalProperties: false
       properties:
@@ -32588,6 +35147,12 @@ components:
         last_pass:
           $ref: '#/components/schemas/HistoryPass'
           description: Dernière passe de synchronisation connue du joueur sur ce titre, conservée d'un redémarrage du serveur à l'autre ; absente si aucune n'est enregistrée.
+        limit:
+          $ref: '#/components/schemas/HistoryLimit'
+          description: Profondeur d'historique choisie par le joueur sur ce titre ; « all » sans choix.
+        limit_label:
+          description: Libellé de la limite, dans la langue de la requête (« Tout l'historique », « Depuis le … », « Les N derniers matchs »).
+          type: string
         match_count:
           description: Matchs du joueur enregistrés dans la base partagée du titre.
           format: int64
@@ -32618,6 +35183,8 @@ components:
         - state
         - state_label
         - match_count
+        - limit
+        - limit_label
         - films_pending
       type: object
     TitlePurgeOutputBody:
@@ -32844,6 +35411,8 @@ components:
       additionalProperties: false
       properties:
         bot:
+          type: string
+        endCause:
           type: string
         endFrame:
           format: int64
@@ -33275,6 +35844,10 @@ components:
           type: string
         view:
           type: string
+        weapon_precision:
+          $ref: '#/components/schemas/TrendsWeaponPrecision'
+        weapon_zones:
+          $ref: '#/components/schemas/TrendsWeaponZones'
         win_loss:
           items:
             $ref: '#/components/schemas/TrendsWinLossBlock'
@@ -33346,6 +35919,130 @@ components:
         - week
         - month
       type: object
+    TrendsWeaponCells:
+      additionalProperties: false
+      properties:
+        horizons:
+          items:
+            $ref: '#/components/schemas/TrendsWeaponHorizonCell'
+          type:
+            - array
+            - "null"
+        months:
+          items:
+            $ref: '#/components/schemas/TrendsWeaponMonthCell'
+          type:
+            - array
+            - "null"
+      required:
+        - months
+        - horizons
+      type: object
+    TrendsWeaponHorizonCell:
+      additionalProperties: false
+      properties:
+        days:
+          format: int64
+          type: integer
+        hits:
+          format: double
+          type: number
+        matches:
+          format: int64
+          type: integer
+        prev_value:
+          format: double
+          type: number
+        shots:
+          format: int64
+          type: integer
+        value:
+          format: double
+          type: number
+        z:
+          format: double
+          type: number
+      required:
+        - days
+        - matches
+        - shots
+        - hits
+      type: object
+    TrendsWeaponMonthCell:
+      additionalProperties: false
+      properties:
+        hits:
+          format: double
+          type: number
+        matches:
+          format: int64
+          type: integer
+        shots:
+          format: int64
+          type: integer
+        value:
+          format: double
+          type: number
+        z:
+          format: double
+          type: number
+      required:
+        - matches
+        - shots
+        - hits
+      type: object
+    TrendsWeaponPrecision:
+      additionalProperties: false
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/TrendsWeaponRow'
+          type:
+            - array
+            - "null"
+      required:
+        - rows
+      type: object
+    TrendsWeaponRow:
+      additionalProperties: false
+      properties:
+        accuracy:
+          $ref: '#/components/schemas/TrendsWeaponCells'
+        heads:
+          $ref: '#/components/schemas/TrendsWeaponCells'
+        label:
+          type: string
+        weapon_id:
+          type: string
+      required:
+        - label
+        - accuracy
+      type: object
+    TrendsWeaponZones:
+      additionalProperties: false
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/TrendsZoneRow'
+          type:
+            - array
+            - "null"
+        selected_weapon_id:
+          type: string
+        state:
+          type: string
+        weapons:
+          items:
+            $ref: '#/components/schemas/TrendsZonesWeapon'
+          type:
+            - array
+            - "null"
+      required:
+        - weapons
+        - selected_weapon_id
+        - state
+        - rows
+      type: object
     TrendsWinLossBlock:
       additionalProperties: false
       properties:
@@ -33404,6 +36101,28 @@ components:
         - z_win
         - z_loss
         - r
+      type: object
+    TrendsZoneRow:
+      additionalProperties: false
+      properties:
+        cells:
+          $ref: '#/components/schemas/TrendsWeaponCells'
+        zone:
+          type: string
+      required:
+        - zone
+        - cells
+      type: object
+    TrendsZonesWeapon:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        weapon_id:
+          type: string
+      required:
+        - weapon_id
+        - label
       type: object
     UnreadCount:
       additionalProperties: false
@@ -34220,6 +36939,8 @@ components:
           type: string
         gamertag:
           type: string
+        message:
+          type: string
         status:
           type: string
         xuid:
@@ -34359,11 +37080,13 @@ components:
           format: int64
           type: integer
         median_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         record:
           $ref: '#/components/schemas/WeaponRecordFrag'
         record_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         weapon_key:
@@ -34496,21 +37219,26 @@ components:
           format: double
           type: number
         max_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         measured:
           format: int64
           type: integer
         median:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         min_m:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         p10:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
         p90:
+          description: 'Distance en unités du jeu (1 unité = 3,048 m), pas en mètres : l''écran la convertit.'
           format: double
           type: number
       required:

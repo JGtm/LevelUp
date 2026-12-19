@@ -19,7 +19,10 @@ import (
 	"fmt"
 	"log/slog"
 
+	"levelup/go-api/internal/ctxkeys"
+	"levelup/go-api/internal/observability"
 	syncpkg "levelup/go-api/internal/sync"
+	"levelup/go-api/internal/sync/playerhold"
 )
 
 // SyncEngineFactory construit un *sync.SyncEngine configuré pour un joueur
@@ -41,10 +44,20 @@ type SyncEngineFactory func(ctx context.Context, p PlayerProfile) (*syncpkg.Sync
 // 2026-05-25 (cf. sync_v2_wiring.go), mais côté shared, jamais corrigé jusqu'ici.
 type SharedDBAcquirer func(ctx context.Context) (db *sql.DB, release func(), err error)
 
+// PostSyncPlayerOpener ouvre la base du joueur pour le post-sync en lecture-écriture et prend sa tenue
+// (playerhold.Acquire : tour de travail long puis verrou d'écriture). La base reste ouverte
+// pour tout le pipeline ; le pipeline rend et reprend le verrou entre ses étapes. closeAll ferme la base
+// puis libère la tenue. En erreur, rien n'est ouvert ni tenu.
+type PostSyncPlayerOpener func(ctx context.Context, gamertag string) (db *sql.DB, hold *playerhold.Hold, closeAll func(), err error)
+
+// counterPostSyncOpenRefused : post-syncs V2 sautés faute d'avoir pu ouvrir la base du joueur ou prendre sa
+// tenue. Le joueur passe en échec pour ce cycle, rien n'est écrit dans sa base.
+const counterPostSyncOpenRefused = "sync_v2_postsync_player_open_refused_total"
+
 // postSyncRunnerV2 implémente PostSyncRunner via le wrapper V1.
 type postSyncRunnerV2 struct {
 	engineFactory  SyncEngineFactory
-	openPlayerDB   PlayerDBOpener
+	openPlayerDB   PostSyncPlayerOpener
 	acquireSharedW SharedDBAcquirer // RW writer pour les heals (cf. SharedDBAcquirer)
 	clientFactory  HaloClientFactory
 	// readSharedRO (optionnel, étape 1 contention) : lecteur RO du shared
@@ -64,7 +77,7 @@ func (r *postSyncRunnerV2) WithSharedReader(read SharedDBAcquirer) *postSyncRunn
 //
 // Paramètres :
 //   - engineFactory  : construit un SyncEngine V1 configuré pour un joueur.
-//   - openPlayerDB   : ouvre stats.duckdb du joueur en read-write (heals écrivent dedans).
+//   - openPlayerDB   : ouvre stats.duckdb du joueur en read-write et prend sa tenue (PostSyncPlayerOpener).
 //   - acquireSharedW : acquiert le shared en READ-WRITE (writer provider + release).
 //     Les heals post-sync écrivent dans shared ; un handle RO ferait échouer toutes
 //     leurs écritures (RC-A). Le release est appelé en fin de post-sync.
@@ -73,7 +86,7 @@ func (r *postSyncRunnerV2) WithSharedReader(read SharedDBAcquirer) *postSyncRunn
 // insertedIDs est passé per-call par l'orchestrator (cf. cycle.go Phase 6).
 func NewPostSyncRunner(
 	engineFactory SyncEngineFactory,
-	openPlayerDB PlayerDBOpener,
+	openPlayerDB PostSyncPlayerOpener,
 	acquireSharedW SharedDBAcquirer,
 	clientFactory HaloClientFactory,
 ) *postSyncRunnerV2 {
@@ -98,11 +111,16 @@ func (r *postSyncRunnerV2) RunPostSync(ctx context.Context, p PlayerProfile, ins
 		return PlayerPostSyncResult{}, fmt.Errorf("engineFactory %s: %w", p.Gamertag, err)
 	}
 
-	playerDB, releasePlayer, err := r.openPlayerDB(ctx, p.Gamertag)
+	// Échec net : sans base ouverte ni tenue, aucune étape ne tourne (rien n'est écrit hors verrou),
+	// le refus est journalisé, compté, et le joueur passe en échec pour ce cycle.
+	playerDB, hold, closePlayer, err := r.openPlayerDB(ctx, p.Gamertag)
 	if err != nil {
+		observability.IncCounterT(ctxkeys.TitleSlug(ctx), counterPostSyncOpenRefused)
+		slog.ErrorContext(ctx, "sync.v2: base joueur ou verrou indisponible — post-sync sauté, rien n'est écrit",
+			"event", "sync.v2.postsync.player_open_refused", "player", p.PlayerSlug, "err", err)
 		return PlayerPostSyncResult{}, fmt.Errorf("open player DB %s: %w", p.Gamertag, err)
 	}
-	defer releasePlayer()
+	defer closePlayer()
 
 	var client syncpkg.HaloClient
 	if r.clientFactory != nil {
@@ -124,7 +142,7 @@ func (r *postSyncRunnerV2) RunPostSync(ctx context.Context, p PlayerProfile, ins
 		func(c context.Context) (*sql.DB, func(), error) { return r.acquireSharedW(c) },
 		readFnOrNil(r.readSharedRO),
 		"sync_v2_postsync")
-	v1Res := engine.RunPostSyncForV2Shared(ctx, playerDB, shared, client, insertedIDs)
+	v1Res := engine.RunPostSyncForV2Shared(ctx, playerDB, hold, shared, client, insertedIDs)
 	return mapV1PostSyncResult(p.PlayerSlug, v1Res), nil
 }
 

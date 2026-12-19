@@ -50,7 +50,7 @@ func okOverviewRunner(t *testing.T, wantTitle string) MonitoringOverviewRunner {
 // TestAdminMonitoring_Overview_OKAndTitleDefault : 200 + titre par défaut
 // quand ?title= absent.
 func TestAdminMonitoring_Overview_OKAndTitleDefault(t *testing.T) {
-	h := NewAdminMonitoringHandler(okOverviewRunner(t, "halo_infinite"), nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{Overview: okOverviewRunner(t, "halo_infinite")})
 	req := httptest.NewRequest(http.MethodGet, "/admin/monitoring/overview", nil)
 	rec := serveAdminMonitoring(h, req)
 
@@ -68,9 +68,9 @@ func TestAdminMonitoring_Overview_OKAndTitleDefault(t *testing.T) {
 
 // TestAdminMonitoring_Overview_RunnerError : erreur runner → 500 enveloppé.
 func TestAdminMonitoring_Overview_RunnerError(t *testing.T) {
-	h := NewAdminMonitoringHandler(func(context.Context, string) (domain.AdminMonitoringOverview, error) {
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{Overview: func(context.Context, string) (domain.AdminMonitoringOverview, error) {
 		return domain.AdminMonitoringOverview{}, errors.New("boom")
-	}, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	}})
 	req := httptest.NewRequest(http.MethodGet, "/admin/monitoring/overview?title=halo_infinite", nil)
 	rec := serveAdminMonitoring(h, req)
 
@@ -82,7 +82,7 @@ func TestAdminMonitoring_Overview_RunnerError(t *testing.T) {
 // TestAdminMonitoring_Scheduler_UnavailableWhenNil : scheduler non câblé →
 // 200 avec available=false et history=[] (jamais de 500/panic).
 func TestAdminMonitoring_Scheduler_UnavailableWhenNil(t *testing.T) {
-	h := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{})
 	req := httptest.NewRequest(http.MethodGet, "/admin/monitoring/scheduler", nil)
 	rec := serveAdminMonitoring(h, req)
 
@@ -106,7 +106,7 @@ func TestAdminMonitoring_Scheduler_UnavailableWhenNil(t *testing.T) {
 
 // TestAdminMonitoring_Convergence_OK : 200 + payload du runner.
 func TestAdminMonitoring_Convergence_OK(t *testing.T) {
-	h := NewAdminMonitoringHandler(nil, func(_ context.Context, titleSlug string) (domain.AdminConvergenceReport, error) {
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{Convergence: func(_ context.Context, titleSlug string) (domain.AdminConvergenceReport, error) {
 		return domain.AdminConvergenceReport{
 			TitleSlug: titleSlug,
 			Horizon:   50,
@@ -114,7 +114,7 @@ func TestAdminMonitoring_Convergence_OK(t *testing.T) {
 				{Gamertag: "JGtm", MissingEvents: 3},
 			},
 		}, nil
-	}, nil, nil, nil, nil, nil, nil, nil, nil)
+	}})
 	req := httptest.NewRequest(http.MethodGet, "/admin/monitoring/convergence", nil)
 	rec := serveAdminMonitoring(h, req)
 
@@ -136,7 +136,7 @@ func TestAdminMonitoring_Jobs_ListAndClamp(t *testing.T) {
 	store := jobs.NewStore(filepath.Join(t.TempDir(), "jobs.json"))
 	store.Create(domain.JobTypeBackfill, "p1")
 
-	h := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, nil, nil, nil, nil, store)
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{Jobs: store})
 	req := httptest.NewRequest(http.MethodGet, "/admin/monitoring/jobs?limit=9999", nil)
 	rec := serveAdminMonitoring(h, req)
 
@@ -152,7 +152,7 @@ func TestAdminMonitoring_Jobs_ListAndClamp(t *testing.T) {
 	}
 
 	// Store nil : dégradation sans panic.
-	hNil := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	hNil := NewAdminMonitoringHandler(AdminMonitoringDeps{})
 	recNil := serveAdminMonitoring(hNil, httptest.NewRequest(http.MethodGet, "/admin/monitoring/jobs", nil))
 	if recNil.Code != http.StatusOK {
 		t.Fatalf("status store nil = %d (attendu 200)", recNil.Code)
@@ -174,7 +174,7 @@ func TestAdminMonitoring_Detections_ListWithFilters(t *testing.T) {
 			},
 		}, nil
 	}
-	h := NewAdminMonitoringHandler(nil, nil, nil, runner, nil, nil, nil, nil, nil, nil)
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{Detections: runner})
 
 	rec := serveAdminMonitoring(h,
 		httptest.NewRequest(http.MethodGet, "/admin/monitoring/detections?status=open&level=WARN&limit=25", nil))
@@ -190,7 +190,7 @@ func TestAdminMonitoring_Detections_ListWithFilters(t *testing.T) {
 	}
 
 	// Runner nil → dégradation en liste vide.
-	hNil := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	hNil := NewAdminMonitoringHandler(AdminMonitoringDeps{})
 	recNil := serveAdminMonitoring(hNil, httptest.NewRequest(http.MethodGet, "/admin/monitoring/detections", nil))
 	if recNil.Code != http.StatusOK {
 		t.Fatalf("runner nil : status = %d (attendu 200)", recNil.Code)
@@ -209,7 +209,7 @@ func TestAdminMonitoring_Detections_Patch(t *testing.T) {
 		gotFp, gotStatus, gotNote = fingerprint, status, note
 		return nil
 	}
-	h := NewAdminMonitoringHandler(nil, nil, nil, nil, setter, nil, nil, nil, nil, nil)
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{SetDetection: setter})
 
 	body := bytes.NewReader([]byte(`{"status":"acked","note":"vu"}`))
 	req := httptest.NewRequest(http.MethodPatch, "/admin/monitoring/detections/abc123", body)
@@ -231,7 +231,7 @@ func TestAdminMonitoring_Detections_Patch(t *testing.T) {
 	}
 
 	// Setter nil → 503.
-	hNil := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	hNil := NewAdminMonitoringHandler(AdminMonitoringDeps{})
 	nilReq := httptest.NewRequest(http.MethodPatch, "/admin/monitoring/detections/abc123",
 		bytes.NewReader([]byte(`{"status":"acked"}`)))
 	nilReq.Header.Set("Content-Type", "application/json")
@@ -256,7 +256,7 @@ func TestAdminMonitoring_Freshness_OK(t *testing.T) {
 			},
 		}, nil
 	}
-	h := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, runner, nil, nil, nil, nil)
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{Freshness: runner})
 
 	rec := serveAdminMonitoring(h, httptest.NewRequest(http.MethodGet, "/admin/monitoring/freshness", nil))
 	if rec.Code != http.StatusOK {
@@ -276,7 +276,7 @@ func TestAdminMonitoring_Freshness_OK(t *testing.T) {
 	}
 
 	// Runner nil → réponse vide sans panic.
-	hNil := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	hNil := NewAdminMonitoringHandler(AdminMonitoringDeps{})
 	recNil := serveAdminMonitoring(hNil, httptest.NewRequest(http.MethodGet, "/admin/monitoring/freshness", nil))
 	if recNil.Code != http.StatusOK {
 		t.Fatalf("runner nil : status = %d (attendu 200)", recNil.Code)
@@ -299,7 +299,7 @@ func TestAdminMonitoring_Crons_OK(t *testing.T) {
 			},
 		}, nil
 	}
-	h := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, nil, nil, runner, nil, nil)
+	h := NewAdminMonitoringHandler(AdminMonitoringDeps{Crons: runner})
 
 	rec := serveAdminMonitoring(h, httptest.NewRequest(http.MethodGet, "/admin/monitoring/crons", nil))
 	if rec.Code != http.StatusOK {
@@ -313,7 +313,7 @@ func TestAdminMonitoring_Crons_OK(t *testing.T) {
 		t.Fatalf("statuts non propagés : %+v", got)
 	}
 
-	hNil := NewAdminMonitoringHandler(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	hNil := NewAdminMonitoringHandler(AdminMonitoringDeps{})
 	recNil := serveAdminMonitoring(hNil, httptest.NewRequest(http.MethodGet, "/admin/monitoring/crons", nil))
 	if recNil.Code != http.StatusOK {
 		t.Fatalf("runner nil : status = %d (attendu 200)", recNil.Code)

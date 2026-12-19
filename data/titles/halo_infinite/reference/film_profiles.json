@@ -5,8 +5,8 @@
   "derived": {
     "catalogue": "map_quant_bounds.json",
     "schemaVersion": 1,
-    "maps": 101,
-    "mapsSha256": "461690dc137e5e28ec871a5db8f1b1285d8f2466100cf4c33ef6a965af394b50",
+    "maps": 115,
+    "mapsSha256": "90314eb3b10c2c83a3c912e02a7b6c0839aa6c2cadae48f874a80b497ec33568",
     "tool": "CGO_ENABLED=1 go run ./cmd/mapquant-build"
   },
   "entries": [
@@ -19,7 +19,7 @@
       "date": "2026-09-15"
     },
     {
-      "key": "format=20,21,24,25",
+      "key": "format=20,21,23,24,25",
       "field": "MPP",
       "value": "declare par le film : taille d etat de creation n1 (lignes suivantes)",
       "provenance": "relue",
@@ -27,7 +27,7 @@
       "date": "2026-10-05"
     },
     {
-      "key": "format=20,21,24,25",
+      "key": "format=20,21,23,24,25",
       "field": "MPP si n1 = taille courante",
       "value": "lead=9 index=5",
       "provenance": "relue",
@@ -35,7 +35,7 @@
       "date": "2026-10-05"
     },
     {
-      "key": "format=20,21,24,25",
+      "key": "format=20,21,23,24,25",
       "field": "MPP si n1 = taille courante - 4",
       "value": "lead=8 index=3",
       "provenance": "mesuree",
@@ -89,6 +89,14 @@
       "provenance": "mesuree",
       "proof": "transposition -4 320 bits, valeur unique sur les 10 films du cache ; coupe verifiee sur `0a247154`",
       "date": "2026-09-13"
+    },
+    {
+      "key": "build=HI_1_5_1",
+      "field": "Slots.PersoBytes",
+      "value": "1868",
+      "provenance": "mesuree",
+      "proof": "unique film `58e6f72a` du cache : de 800 a 2 600 octets, 1 868 est la seule largeur dont la marche ferme la table a 32 slots en visitant les 24 enregistrements du balayage ; le meme balayage rend 2 052 seul sur `a521164d` et 1 312 seul sur `60ae07c4`",
+      "date": "2026-11-29"
     },
     {
       "key": "build=HI_1_4_1",
@@ -267,6 +275,14 @@
       "date": "2026-09-17"
     },
     {
+      "key": "build=HI_1_5_1",
+      "field": "Grenade.Amorce",
+      "value": "amorce=23 bits 0x20600 ; identifiant a +23 ; index auteur a +99",
+      "provenance": "mesuree",
+      "proof": "`58e6f72a`, unique film de ce build au cache (24 joueurs a la table) : 161 lancers sous l amorce 0xA60600 ; index a +99 avec 22 valeurs distinctes / maximum 22 et 5 lancers sans siege ; le voisin +100 rend 16 distinctes / maximum 31 et 26 sans siege, signature d une lecture decalee",
+      "date": "2026-11-29"
+    },
+    {
       "key": "build=HI_1_4_1",
       "field": "Grenade.Amorce",
       "value": "amorce=23 bits 0x20600 ; identifiant a +23 ; index auteur a +99",
@@ -313,6 +329,78 @@
       "provenance": "mesuree",
       "proof": "56 paquets a charge mesuree fermes au bit 56 sur 56 (38 films) ; fin de vue A egale au debut de vue B du decodeur tiers sur 5 paquets sur 5 d un film. Le build HI_1_10_0 (562 paquets sur 760) et HI_1_9_0 (9 sur 18) n y sont pas : la fin de vue A lue y contredit le debut de vue B donne par la signature du slot 123 dans 47 cas testables sur 47, et aucune largeur constante ne le retrouve",
       "date": "2026-11-12"
+    },
+    {
+      "key": "build=HI_1_11_0",
+      "field": "VueA.InterruptionDuMoteur",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "20 messages de genre 13 lus sur 47 films de ce build (carte du catalogue), les 20 dans une trame fermee au bit. Ouvert la ou la fermeture au bit est prouvee : sur HI_1_10_0 (280 messages) et HI_1_9_0 (26) la lecture arrete la vue A au message suivant dans 23 % des cas, contre 2,5 % en general, et sur HI_1_12_0 (aucun message) et HI_1_13_0 (un seul, non lu) rien ne l etablit",
+      "date": "2026-11-24"
+    },
+    {
+      "key": "build=HI_1_11_0",
+      "field": "VueA.BasculeDeControle",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "48 messages de genre 27 sur 47 films, les 48 dans une trame fermee au bit",
+      "date": "2026-11-24"
+    },
+    {
+      "key": "build=HI_1_13_0",
+      "field": "VueA.BasculeDeControle",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "28 messages de genre 27 sur 813 films, les 28 dans une trame fermee au bit. HI_1_12_0 (deux messages) : abstention, moins de cinq",
+      "date": "2026-11-24"
+    },
+    {
+      "key": "build=HI_1_11_0",
+      "field": "VueA.ActivationDeCapacite",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "15 messages de genre 93 lus (charge inhibee) sur 47 films, les 15 dans une trame fermee au bit",
+      "date": "2026-11-24"
+    },
+    {
+      "key": "build=HI_1_12_0",
+      "field": "VueA.ActivationDeCapacite",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "14 messages de genre 93 lus (charge inhibee) sur 97 films, les 14 dans une trame fermee au bit",
+      "date": "2026-11-24"
+    },
+    {
+      "key": "build=HI_1_13_0",
+      "field": "VueA.ActivationDeCapacite",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "52 messages de genre 93 lus (charge inhibee) sur 813 films, les 52 dans une trame fermee au bit",
+      "date": "2026-11-24"
+    },
+    {
+      "key": "build=HI_1_11_0",
+      "field": "VueA.TeleportationDuTranslocateur",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "charge fermee, 37 trames des 57 films du build s arretent, sur 12 films, les 45 autres n en arretent aucune ; charge ouverte, les 37 se ferment au bit et aucune trame de ces 12 films ne reste arretee : au moins 37 messages de genre 117, tous dans une trame fermee. La trame non fermee de la mesure precedente (36 sur 37) ne se reproduit pas. Deux Grandes batailles Slayer passent a la lecture complete, somme des actions egale au score de l API pour 26 joueurs sur 26 et 24 sur 24",
+      "date": "2026-11-29"
+    },
+    {
+      "key": "build=HI_1_12_0",
+      "field": "VueA.TeleportationDuTranslocateur",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "54 messages de genre 117 sur 97 films, les 54 dans une trame fermee au bit",
+      "date": "2026-11-24"
+    },
+    {
+      "key": "build=HI_1_13_0",
+      "field": "VueA.TeleportationDuTranslocateur",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "160 messages de genre 117 sur 813 films, les 160 dans une trame fermee au bit",
+      "date": "2026-11-24"
     },
     {
       "key": "build=HI_1_13_0",
@@ -449,6 +537,19 @@
       ],
       "proof": "lecture directe de chunk_00 de la mini-bobine commise minifilm_60ae07c4 : 0x33c7e724716d8cc5, 49 blocs, 1031 slots. Meme valeur au corpus gate du 2026-09-16 (WARN empreinte=3731204960007589061, temoin 60ae07c4). `presumee` : un seul film lu sur les 10 de ce build au cache (lot H)",
       "date": "2026-09-16"
+    },
+    {
+      "key": "build=HI_1_5_1",
+      "fingerprint": "0x8d6dec5f4fc182c1",
+      "blocks": 49,
+      "namedSlots": 1034,
+      "status": "connue",
+      "provenance": "mesuree",
+      "witnesses": [
+        "58e6f72a"
+      ],
+      "proof": "lecture directe de chunk_00 du film complet 58e6f72a du cache (ParseRegistryChunk + RegistryFingerprint) : 0x8d6dec5f4fc182c1, 49 blocs, 1034 slots — le SEUL registre du corpus a 1 034 slots nommes, et la meme valeur dans coverage.decoder.registry de son rejeu. `connue` : le cache ne porte qu UN film de ce build et il est lu",
+      "date": "2026-11-29"
     },
     {
       "key": "build=HI_1_4_1",

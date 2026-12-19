@@ -14,6 +14,7 @@ import (
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service"
+	"levelup/go-api/internal/service/highlights"
 )
 
 // haloInfiniteModeTaxonomy est la taxonomie de classification des modes injectée dans
@@ -90,6 +91,9 @@ func (r *ServiceRegistry) Media(ctx context.Context, slug string) (port.MediaSer
 	opts := []service.MediaOption{
 		service.WithMediaTxOpener(duckdb.NewMediaTxOpener(repo, mediaWriterAcquirerFor(pdb))),
 		service.WithMediaFileRemover(r.mediaFileRemover()),
+	}
+	if reader := r.NewHighlights().Reader(pdb.TitleSlug); reader != nil {
+		opts = append(opts, service.WithMediaMomentWindows(highlights.NewMomentWindows(reader)))
 	}
 	var caps config.DeploymentCapabilities
 	if r.cfg != nil {

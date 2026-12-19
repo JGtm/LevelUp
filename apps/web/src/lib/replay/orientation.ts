@@ -14,7 +14,10 @@
  * `(dx, dy)` devient `(dy, -dx)`. Les caps (degrés, 0° = +X, 90° = +Y) PERDENT donc 90° par quart
  * de tour (`shiftHeadingDeg`). C'est ICI, et dans `orientAbout`, que le sens est défini : le
  * dessin du fond (`mapBackgroundDraw`) et la table des cellules de chaleur (`cellAfterTurns`) n'en
- * sont que la traduction.
+ * sont que la traduction. Les deux seules façons d'appliquer cette rotation à un dessin sont ICI :
+ * `rotateCanvasAbout` (toile) et `cssRotation` (image posée en CSS) ; la rotation du fond de la
+ * lecture, du plan de l'onglet Tactique et du plan d'« Occupation du terrain » passe par elles
+ * (`orientation.guard.test.ts` interdit de la réécrire ailleurs).
  *
  * Pas de React, pas de canvas : géométrie pure, testée dans `orientation.test.ts`.
  */
@@ -114,6 +117,30 @@ export function turnsOf(orient: ViewOrientation | undefined): QuarterTurns {
 }
 
 /**
+ * rotateCanvasAbout fait tourner le repère de la toile de `turns` quarts de tour HORAIRES autour de
+ * (cx, cy), en pixels. L'axe Y de la toile descend : un angle positif tourne dans le sens horaire vu
+ * à l'écran. L'appelant encadre l'appel de `save()` / `restore()`.
+ */
+export function rotateCanvasAbout(
+  ctx: Pick<CanvasRenderingContext2D, 'translate' | 'rotate'>,
+  turns: QuarterTurns,
+  cx: number,
+  cy: number,
+): void {
+  ctx.translate(cx, cy)
+  ctx.rotate((turns * Math.PI) / 2)
+}
+
+/**
+ * cssRotation est la même rotation pour une image posée en CSS : `turns` quarts de tour horaires
+ * autour du centre de l'élément. À n'appeler que pour un nombre de quarts de tour non nul (à 0, ne
+ * pas poser de `transform`).
+ */
+export function cssRotation(turns: QuarterTurns): string {
+  return `rotate(${turns * 90}deg)`
+}
+
+/**
  * shiftHeadingDeg applique à un cap monde (degrés, 0° = +X, 90° = +Y) la rotation de la carte :
  * la carte tourne dans le sens horaire, le cap perd donc 90° par quart de tour (un cap qui
  * désigne le nord désigne l'est à un quart de tour).
@@ -167,4 +194,50 @@ function cellAfterTurns(col: number, row: number, nx: number, ny: number, turns:
     default:
       return [col, row]
   }
+}
+
+/**
+ * Le gain de surface à partir duquel un plan droit se tourne (au moins +25 %).
+ */
+export const SEUIL_TOURNER_AUTO = 0.25
+
+/**
+ * Le gain sous lequel un plan déjà tourné revient droit (+20 %). Entre les deux seuils, le
+ * plan garde sa position : c'est l'hystérésis qui évite le va-et-vient au redimensionnement.
+ */
+export const SEUIL_REVENIR_AUTO = 0.2
+
+/** Une taille en pixels : largeur et hauteur. */
+export interface Dimensions {
+  largeur: number
+  hauteur: number
+}
+
+/** Une taille exploitable : les deux côtés finis et strictement positifs. */
+function tailleValide(d: Dimensions): boolean {
+  return Number.isFinite(d.largeur) && Number.isFinite(d.hauteur) && d.largeur > 0 && d.hauteur > 0
+}
+
+/**
+ * surfaceAjustee rend la surface qu'occupe un plan une fois mis à l'échelle pour tenir ENTIÈREMENT
+ * dans la boîte, en gardant ses proportions : l'échelle est le plus petit des deux rapports.
+ */
+function surfaceAjustee(carte: Dimensions, boite: Dimensions): number {
+  const echelle = Math.min(boite.largeur / carte.largeur, boite.hauteur / carte.hauteur)
+  return carte.largeur * carte.hauteur * echelle * echelle
+}
+
+/**
+ * autoTurns rend le nombre de quarts de tour (0 ou 1) de la règle Auto. Il compare la
+ * surface du plan posé droit à celle du plan posé tourné d'un quart de tour, chacun ajusté à la
+ * boîte. Droit, il tourne quand le gain atteint `SEUIL_TOURNER_AUTO` ; tourné, il ne revient droit
+ * que sous `SEUIL_REVENIR_AUTO`. Une carte ou une boîte de taille nulle rend 0.
+ */
+export function autoTurns(carte: Dimensions, boite: Dimensions, dejaTourne: boolean): QuarterTurns {
+  if (!tailleValide(carte) || !tailleValide(boite)) return 0
+  const droit = surfaceAjustee(carte, boite)
+  const tourne = surfaceAjustee({ largeur: carte.hauteur, hauteur: carte.largeur }, boite)
+  const gain = tourne / droit - 1
+  if (dejaTourne) return gain < SEUIL_REVENIR_AUTO ? 0 : 1
+  return gain >= SEUIL_TOURNER_AUTO ? 1 : 0
 }

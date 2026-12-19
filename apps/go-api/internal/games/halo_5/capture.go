@@ -16,6 +16,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games/canonical"
@@ -98,6 +99,10 @@ type CaptureOptions struct {
 	// TopLimit : nombre d'entrées de tête de liste dont CaptureStats.TopIDs retient l'identifiant (<=0 :
 	// aucune). Toutes les entrées comptent, écartées comprises : c'est la liste de l'API qui est mesurée.
 	TopLimit int
+	// HistoryLimit : la profondeur d'historique choisie par le joueur. La première entrée de la liste qu'elle
+	// exclut (position, début du match) termine la collecte comme une page vide : fin de l'historique vue.
+	// Zéro = tout l'historique.
+	HistoryLimit domain.HistoryLimit
 }
 
 // CaptureStats résume une passe de collecte (alimente le domain.SyncResult downstream + logs).
@@ -273,6 +278,11 @@ func capturePage(
 	}
 	for i := range summaries {
 		s := summaries[i]
+		if opts.HistoryLimit.Excludes(start+i, startTimeText(s.StartedAtUTC)) {
+			// La liste va du plus récent au plus ancien : tout ce qui suit est hors de la limite.
+			stats.HistoryEnd = true
+			return batches, false, nil
+		}
 		if _, dup := seen[s.MatchID]; dup {
 			return batches, false, nil // pagination non avançante -> stop défensif
 		}
@@ -314,6 +324,15 @@ func capturePage(
 	// Une page partielle ne dit rien : l'API peut en rendre une avant la fin de la liste. La fin n'est vue
 	// que sur une page vide (ci-dessus), un appel de plus que sur une page incomplète.
 	return batches, true, nil
+}
+
+// startTimeText écrit le début d'un match en RFC 3339 pour la limite d'historique ; vide quand il est inconnu
+// (le mapper rend la date zéro d'une fin inconnue) : une date inconnue n'exclut jamais.
+func startTimeText(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
 }
 
 // noteListEntry retient l'identifiant d'une entrée de tête de liste : la tête (position 0) et, tant que
@@ -367,7 +386,8 @@ func isKnownOrFalse(f func(string) bool) func(string) bool {
 // captureMatchTimeline fetch + mappe la timeline d'un match. Indisponibilité
 // (404/410, token expiré, decode) -> timeline vide + EventsFailed++ : le match est
 // TOUT DE MÊME collecté (registry seul) — on ne perd jamais le match pour un events
-// KO, et un futur passage le re-tentera (match_registry idempotent).
+// KO. Aucun passage automatique ne le reprend ensuite : le delta et le rattrapage sautent les
+// matchs connus, le match reste donc sans timeline.
 func captureMatchTimeline(ctx context.Context, src h5Source, matchID string, stats *CaptureStats) []canonical.MatchEvent {
 	resp, err := src.GetMatchEvents(ctx, matchID)
 	if err != nil {
@@ -395,8 +415,8 @@ func FetchCanonicalEvents(ctx context.Context, src CaptureSource, matchID string
 // commendations natives (AXE B) depuis ce MÊME carnage (pas de 2e fetch).
 // Indisponibilité (404/410, token expiré, decode) -> (nil, nil) + CarnageFailed++ :
 // le match est TOUT DE MÊME collecté (sans participants ni commendations) — squad/
-// rencontres dégradent pour ce match seul, et un futur passage le re-tentera
-// (match_registry idempotent).
+// rencontres dégradent pour ce match seul. Aucun passage automatique ne le reprend ensuite :
+// le delta et le rattrapage sautent les matchs connus, le match reste donc sans participants.
 func captureParticipants(ctx context.Context, src CaptureSource, matchID, mode string, resolveXUID func(string) string, stats *CaptureStats) ([]domain.MatchParticipantRow, []persist.CommendationInsert, *int, *int) {
 	carnage, err := src.GetMatchCarnage(ctx, matchID, mode)
 	if err != nil {

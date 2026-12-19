@@ -71,7 +71,7 @@ function CoverageBody({ data, tA }: { data: AdminWeaponCoverage; tA: TAdmin }) {
   return (
     <>
       <CoverageBar data={data} />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 @grille-sm/page:grid-cols-4">
         <Stat label={tA('admin.overview.weapon_coverage_distinct')} value={data.distinct_weapons} />
         <Stat
           label={tA('admin.overview.weapon_coverage_registry')}

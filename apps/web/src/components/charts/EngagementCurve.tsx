@@ -19,15 +19,13 @@
 import { useCallback, useMemo } from 'react'
 import type { EChartsCoreOption } from 'echarts/core'
 
-import { resolveToken } from '@/lib/accessibility'
 import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest } from '@/lib/i18n/generated/common'
 import type { Locale } from '@/lib/i18n/locale'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { ChartCard, type ChartSeries } from './ChartCard'
-import { CHART_BG, escapeHtml, getAxisBase, getEChartsThemeColors, getLegendBase, getTooltipBase } from './_utils'
-import { tipNumber } from './tipNumber'
+import { buildEngagementOption } from './engagementOption'
 
 export interface EngagementCurvePoint {
   /** Timestamp en ms (Match View) ou index match (Session) */
@@ -57,6 +55,12 @@ export interface EngagementCurveProps {
   xFormatter?: (x: number) => string
   /** Mode de granularite : 'intra' (smooth) ou 'session' (lineaire avec markers). */
   granularity?: 'intra' | 'session'
+  /**
+   * Fin du match en ms (mode 'intra') : l'axe devient l'axe du temps PARTAGÉ de l'onglet Chronologie, de 0 à
+   * cette fin, sur la grille des autres graphiques empilés (`matchTimeAxis`). Absent : axe par catégories, qui
+   * s'arrête au dernier échantillon.
+   */
+  timeAxisEndMs?: number
   /** Etat externe (loading/error/empty). Cf ChartCard. */
   state?: 'loading' | 'error' | 'empty' | 'ready'
   /** Hauteur en px. Default 280 (chart-tall). */
@@ -122,6 +126,7 @@ export function EngagementCurve(props: EngagementCurveProps) {
     points,
     xFormatter,
     granularity = 'intra',
+    timeAxisEndMs,
     state = 'ready',
     height = 280,
     hideAttendu = false,
@@ -138,9 +143,9 @@ export function EngagementCurve(props: EngagementCurveProps) {
   const buildOption = useCallback(
     (series: ChartSeries<EngagementCurvePoint>[]): EChartsCoreOption => {
       const pts = series[0]?.datapoints ?? points
-      return buildEngagementOption(pts, granularity, xFormatter, hideAttendu, seriesLabels)
+      return buildEngagementOption(pts, granularity, xFormatter, { hideAttendu, labels: seriesLabels, locale, timeAxisEndMs })
     },
-    [points, granularity, xFormatter, hideAttendu, seriesLabels],
+    [points, granularity, xFormatter, hideAttendu, seriesLabels, locale, timeAxisEndMs],
   )
 
   // Series typee pour ChartCard. On la laisse vide quand state='empty'/'error'
@@ -169,144 +174,4 @@ export function EngagementCurve(props: EngagementCurveProps) {
       buildOption={buildOption}
     />
   )
-}
-
-// ---------------------------------------------------------------------------
-// Builders ECharts
-// ---------------------------------------------------------------------------
-
-function buildEngagementOption(
-  points: EngagementCurvePoint[],
-  granularity: 'intra' | 'session',
-  // `| undefined` plutot que `?` : un parametre REQUIS (`labels`) ne peut pas suivre un
-  // parametre optionnel — alors qu'il peut suivre un parametre a valeur par defaut.
-  xFormatter: ((x: number) => string) | undefined,
-  hideAttendu = false,
-  // Libelles TOUJOURS fournis par l'appelant (seul appelant : le composant ci-dessus, qui
-  // les resout dans la locale du shell). Pas de defaut ici : ce serait un litteral FR.
-  labels: EngagementSeriesLabels,
-): EChartsCoreOption {
-  if (points.length === 0) {
-    return {} as EChartsCoreOption
-  }
-
-  // Auto-zoom Y : couvre toutes les traces avec padding ±1.
-  const allY = points.flatMap((p) => [p.paceTeam, p.paceAttendu, p.paceJoueur])
-  const yMin = Math.floor(Math.min(...allY) - 1)
-  const yMax = Math.ceil(Math.max(...allY) + 1)
-
-  const xData = points.map((p) => (xFormatter ? xFormatter(p.x) : String(p.x)))
-  const teamColor = resolveToken('chart-series-1') // gris fonce / atone
-  const expectedColor = resolveToken('chart-series-2') // gris medium pointille
-  const playerColor = resolveToken('info') // saturated blue
-
-  // Smooth=true en intra (echantillonnage 10s), false en session (matchs discrets).
-  const smooth = granularity === 'intra'
-  const tc = getEChartsThemeColors()
-  const axis = getAxisBase(tc)
-
-  return {
-    backgroundColor: CHART_BG,
-    grid: { left: 50, right: 24, top: 18, bottom: 56 },
-    tooltip: {
-      ...getTooltipBase(tc),
-      trigger: 'axis',
-      // Pace = événements/min, rate continu → arrondi au centième pour la
-      // lisibilité (demande UX 2026-05-07 — éviter les 0.6234567).
-      // Pattern standard du codebase : formatter qui reçoit le tableau de
-      // params axis-trigger (cf. BarStackedChart, OutcomeSequenceTape).
-      formatter: (params: unknown) => {
-        if (!Array.isArray(params) || params.length === 0) return ''
-        const items = params as Array<{
-          axisValueLabel?: string
-          seriesName?: string
-          marker?: string
-          value?: number | null
-          dataIndex?: number
-        }>
-        const head = escapeHtml(items[0]?.axisValueLabel ?? '')
-        const lines = items.map((p) => {
-          const v = typeof p.value === 'number' && Number.isFinite(p.value) ? tipNumber(p.value, 2) : '—'
-          return `${p.marker ?? ''} ${escapeHtml(p.seriesName ?? '')}: <b>${v}</b>`
-        })
-        // Ligne « Lobby » (l'ancre de l'attendu) : non dessinée (D4 : 3 courbes
-        // max) mais exposée dans le tooltip. Récupérée par dataIndex sur les
-        // points d'origine (paceLobby n'est pas une série ECharts).
-        const idx = items[0]?.dataIndex
-        const lobby = typeof idx === 'number' ? points[idx]?.paceLobby : undefined
-        if (typeof lobby === 'number' && Number.isFinite(lobby)) {
-          lines.push(`${escapeHtml(labels.lobby)}: <b>${tipNumber(lobby, 2)}</b>`)
-        }
-        return [head, ...lines].join('<br/>')
-      },
-    },
-    // Légende en BAS (comme tous les autres graphes) + pastille élargie
-    // (itemWidth 30) pour distinguer trait plein (Joueur/Équipe) vs pointillé
-    // (Attendu). getLegendBase fournit déjà bottom: 0.
-    legend: { ...getLegendBase(tc), itemWidth: 30 },
-    xAxis: {
-      ...axis,
-      type: 'category',
-      data: xData,
-      axisLabel: { ...axis.axisLabel, interval: computeXInterval(xData.length) },
-    },
-    yAxis: {
-      ...axis,
-      type: 'value',
-      min: yMin,
-      max: yMax,
-      name: `events / min (auto-zoom ${yMin}..${yMax})`,
-      nameLocation: 'middle',
-      nameGap: 36,
-      nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
-    },
-    series: [
-      // Equipe reelle (joueur INCLUS) — fine effacee
-      {
-        name: labels.team,
-        type: 'line',
-        data: points.map((p) => p.paceTeam),
-        smooth,
-        symbol: granularity === 'session' ? 'circle' : 'none',
-        symbolSize: 5,
-        lineStyle: { color: teamColor, width: 1.5 },
-        itemStyle: { color: teamColor },
-        z: 1,
-      },
-      // Joueur attendu — pointille fin (masque au cold-start : coef=1.0 => superposition avec Equipe reelle)
-      ...(!hideAttendu
-        ? [
-            {
-              name: labels.expected,
-              type: 'line' as const,
-              data: points.map((p) => p.paceAttendu),
-              smooth,
-              symbol: granularity === 'session' ? 'circle' : 'none',
-              symbolSize: 5,
-              lineStyle: { color: expectedColor, width: 1.5, type: 'dashed' as const },
-              itemStyle: { color: expectedColor },
-              z: 2,
-            },
-          ]
-        : []),
-      // Joueur reel — epais sature (hierarchie visuelle marquee §8.6)
-      {
-        name: labels.player,
-        type: 'line',
-        data: points.map((p) => p.paceJoueur),
-        smooth,
-        symbol: granularity === 'session' ? 'circle' : 'none',
-        symbolSize: granularity === 'session' ? 8 : 0,
-        lineStyle: { color: playerColor, width: 4 },
-        itemStyle: { color: playerColor },
-        z: 5,
-      },
-    ],
-  }
-}
-
-function computeXInterval(n: number): number {
-  if (n <= 12) return 0
-  if (n <= 30) return 1
-  return Math.ceil(n / 15) - 1
 }

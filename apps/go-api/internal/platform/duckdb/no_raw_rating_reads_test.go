@@ -19,6 +19,8 @@ import (
 // graphe veut TOUS les checkpoints » rendait le graphe d'évolution non réparable par
 // un replay append-only (résidu h5_arena du 2026-06-26 encore tracé après la
 // réparation d'août). L'allowlist est décroissante : 5 → 4 entrées.
+// 2026-11-17 (suites de l'audit, S.2) : `queries_career_encounters.go` RETIRÉ, sa seule lecture brute
+// (Q24LUSRHistory) n'ayant aucun appelant de production et ayant été supprimée : 4 → 3 entrées.
 // 2026-09-26 (lot A, décision DA.10 du plan perf « lectures par périmètre ») : 4 → 5, une
 // entrée pour le SEUL site de « locating read » de l'ADR 0036 (AnnuaireKillFeedLocaliserSQL).
 // 2026-11-10 (plan architecture, 1.6) : `queries_squad.go` RETIRÉ, sa seule lecture brute (la probabilité
@@ -30,10 +32,6 @@ var rawAppendOnlyReadAllowlist = map[string]string{
 	"internal/platform/duckdb/queries_home_citations.go": "2026-07-02 (revu 2026-11-12) : Q26g, lecture brute de " +
 		"match_skill_rank, filtre H5 placeholder CSR=0 appliqué AVANT le choix de ligne (la vue a déjà tranché CSR>LUSR) + " +
 		"tie-break written_at/id déterministe (la requête porte le commentaire « allowlist B8 »).",
-	"internal/platform/duckdb/queries_career_encounters.go": "2026-07-02 (revu 2026-11-12) : Q24LUSRHistory " +
-		"(pipeline LUSR, échelle mu), raw VOLONTAIRE — _latest (CSR>LUSR) injecterait des valeurs CSR (échelle ~1500) sur " +
-		"les matchs ranked à double ligne = rupture d'échelle. DÉCISION B7 (2026-07-10) : statu quo, ne pas migrer. " +
-		"Non revérifié : la requête n'a ni filtre rating_type ni tie-break written_at (voir les découvertes du plan architecture).",
 	"internal/platform/duckdb/career_repo_csr_seasons.go": "2026-07-02 (revu 2026-11-12) : qDistinctMatchCSRSeasons, " +
 		"SELECT DISTINCT season_id sur match_csrs : stale-safe (season_id invariant entre versions).",
 }
@@ -107,7 +105,9 @@ func TestNoRawAppendOnlyReads(t *testing.T) {
 	// `match_kill_heads` / `match_kill_pairs` / `match_assist_pairs` AJOUTÉES LE 2026-10-21 (ADR
 	// 0039) : résumés par match du journal, vues `_latest` décidées par la tête ; enrôlées à leur
 	// création, avant tout lecteur.
-	rawRe := regexp.MustCompile(`(?i)\b(?:FROM|JOIN)\s+(match_skill_rank|match_csrs|player_csr_snapshots|pve_match_stats|match_lives|match_death_context|match_death_mates|match_life_placement|match_kill_events|kill_positions|match_bomb_stats|match_flag_grabs_net|match_pad_pickups_by_tier|match_vehicle_takes|match_lead_share|match_kill_heads|match_kill_pairs|match_assist_pairs)(_latest(?:_by_type)?)?\b`)
+	// `match_weapon_accuracy` AJOUTÉE LE 2026-12-07 (précision par arme lue du film) : append-only,
+	// vue `_latest` PAR PASSE ; enrôlée à sa création, avant tout lecteur.
+	rawRe := regexp.MustCompile(`(?i)\b(?:FROM|JOIN)\s+(match_skill_rank|match_csrs|player_csr_snapshots|pve_match_stats|match_lives|match_death_context|match_death_mates|match_life_placement|match_kill_events|kill_positions|match_bomb_stats|match_flag_grabs_net|match_pad_pickups_by_tier|match_vehicle_takes|match_lead_share|match_role_timeline|match_kill_heads|match_kill_pairs|match_assist_pairs|match_weapon_accuracy)(_latest(?:_by_type)?)?\b`)
 
 	var offenders []string
 	for _, dir := range scanDirs {

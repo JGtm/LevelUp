@@ -13,7 +13,8 @@
  * resolveTitleSlug côté backend : header > session > défaut.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, API_BASE_URL, setApiTitleSlug, TITLE_MISMATCH_CODE } from './client'
+import { api, API_BASE_URL, fetchOrNetworkFailure, NetworkFailure, setApiTitleSlug, TITLE_MISMATCH_CODE } from './client'
+import { classifyApiError } from './dbBusy'
 
 describe('api client — header X-LevelUp-Title', () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>
@@ -317,5 +318,142 @@ describe('api client — getText et getStatic', () => {
   it('getStatic rejette un fichier absent par une ApiError', async () => {
     fetchSpy.mockResolvedValue(new Response('<html></html>', { status: 404 }))
     await expect(api.getStatic('/titles/halo_5/spartan/absent.json')).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('api client — putBlob (corps binaire)', () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    setApiTitleSlug('halo_infinite')
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }))
+  })
+
+  afterEach(() => {
+    fetchSpy.mockRestore()
+    setApiTitleSlug(null)
+  })
+
+  it('envoie le blob tel quel, avec son type MIME en Content-Type et les en-têtes de titre et de langue', async () => {
+    const image = new Blob(['octets'], { type: 'image/webp' })
+    await expect(api.putBlob('/players/jg/matches/m/replay/background.vue3d?width_px=1', image)).resolves.toBeUndefined()
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(`${API_BASE_URL}/players/jg/matches/m/replay/background.vue3d?width_px=1`)
+    expect(init.method).toBe('PUT')
+    expect(init.body).toBe(image)
+    const headers = new Headers(init.headers)
+    expect(headers.get('Content-Type')).toBe('image/webp')
+    expect(headers.get('X-LevelUp-Title')).toBe('halo_infinite')
+    expect(headers.has('X-LevelUp-Locale')).toBe(true)
+  })
+
+  it('un refus lève une ApiError avec son code', async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ code: 'map_vue3d_stale_calibration', message: 'x' }), { status: 409 }),
+    )
+    await expect(api.putBlob('/x', new Blob(['a'], { type: 'image/png' }))).rejects.toMatchObject({
+      status: 409,
+      code: 'map_vue3d_stale_calibration',
+    })
+  })
+})
+
+describe('api client — putBlob (type passé par l’appelant)', () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    setApiTitleSlug(null)
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    )
+  })
+
+  afterEach(() => {
+    fetchSpy.mockRestore()
+  })
+
+  it('envoie le fichier tel quel, avec le type donné, sous le préfixe de l’API, cookies inclus', async () => {
+    const blob = new Blob(['mp4'])
+    await api.putBlob('/desktop/clips/render/j1/video?claim=c', blob, 'video/mp4')
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(`${API_BASE_URL}/desktop/clips/render/j1/video?claim=c`)
+    expect(init.method).toBe('PUT')
+    expect(init.body).toBe(blob)
+    expect(init.credentials).toBe('include')
+    expect(new Headers(init.headers).get('content-type')).toBe('video/mp4')
+  })
+
+  it('rejette une erreur HTTP par une ApiError', async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ code: 'clip_claim_lost', message: 'prise perdue' }), { status: 409 }),
+    )
+    await expect(api.putBlob('/x', new Blob(['a']), 'video/mp4')).rejects.toMatchObject({ code: 'clip_claim_lost', status: 409 })
+  })
+})
+
+/**
+ * Le serveur refuse une période en « AAAA-MM-JJ » (400) : le client est l'unique point où la
+ * période du magasin des filtres (préréglage, saisie à la main, saison) devient une date complète.
+ */
+describe('api client — période envoyée au serveur', () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    setApiTitleSlug('halo_infinite')
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }))
+  })
+
+  afterEach(() => {
+    fetchSpy.mockRestore()
+    setApiTitleSlug(null)
+  })
+
+  it('post convertit period.start_date / end_date en dates complètes', async () => {
+    await api.post('/players/jgtm/filters/resolve', {
+      filter_mode: 'period',
+      period: { start_date: '2026-09-03', end_date: '2026-12-02' },
+    })
+    const init = fetchSpy.mock.calls[0][1] as RequestInit
+    expect(JSON.parse(String(init.body)).period).toEqual({
+      start_date: '2026-09-03T00:00:00Z',
+      end_date: '2026-12-02T00:00:00Z',
+    })
+  })
+})
+
+describe('api client — échec réseau de fetch', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('un rejet TypeError de fetch devient une NetworkFailure, classée passagère', async () => {
+    const origine = new TypeError('Failed to fetch')
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(origine)
+    const err = await api.get('/x').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetworkFailure)
+    expect(err).toBeInstanceOf(TypeError)
+    expect((err as Error).cause).toBe(origine)
+    expect(classifyApiError(err)).toBe('transient')
+  })
+
+  it('le fetch hors client (fichier statique, tiers) marque aussi l\'échec réseau et laisse passer l\'annulation', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    const err = await fetchOrNetworkFailure('https://exemple.test/a.json').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetworkFailure)
+    expect(classifyApiError(err)).toBe('transient')
+    const abort = new DOMException('aborted', 'AbortError')
+    spy.mockRejectedValue(abort)
+    expect(await fetchOrNetworkFailure('/x', { signal: new AbortController().signal }).catch((e: unknown) => e)).toBe(abort)
+  })
+
+  it('l\'envoi de formulaire marque lui aussi l\'échec réseau', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Load failed'))
+    const err = await api.postForm('/x', new FormData()).catch((e: unknown) => e)
+    expect(classifyApiError(err)).toBe('transient')
+  })
+
+  it('l\'annulation et le délai passent tels quels', async () => {
+    const abort = new DOMException('aborted', 'AbortError')
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(abort)
+    expect(await api.get('/x').catch((e: unknown) => e)).toBe(abort)
+    expect(classifyApiError(abort)).toBe('permanent')
   })
 })

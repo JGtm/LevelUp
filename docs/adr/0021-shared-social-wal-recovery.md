@@ -3,12 +3,12 @@
 > **Note de renumérotation** : une collision de numéro 0021 a existé avec `template-synthesis`. Résolue : le template-synthesis a été renuméroté **0028** (`0028-template-synthesis.md`). Ce document conserve le numéro **0021** ; toutes les références code « ADR 0021 » relatives au WAL recovery / SocialPersister / shared_social désignent ce document.
 
 **Status** : Accepted — 2026-05-27
-**Stakeholders** : pool DuckDB (Guillaume), runtime API Go
+**Stakeholders** : pool DuckDB (JGtm), runtime API Go
 **Related** : ADR 0016 (no-ATTACH cross-DB), ADR 0019 (Collect→Persist), ADR 0022 (SocialPersister)
 
 ## Contexte
 
-Le 27/05/2026 à 13:38, l'utilisateur signale que la page Media est vide pour tous les comptes (Chocoboflor, Madina97294, JGtm, XxDaemonGamerxX). Les logs montrent en boucle :
+Le 27/05/2026 à 13:38, l'utilisateur signale que la page Media est vide pour tous les comptes (joueur_165, joueur_117, JGtm, joueur_291). Les logs montrent en boucle :
 
 ```
 [WARN]  pool: ouverture SharedSocial échouée (dégradation: socialDB=nil)
@@ -111,5 +111,5 @@ Le delete perd définitivement la preuve forensique. La quarantaine garde un fic
 - [x] **Forensique** : dump hex du `.wal.orphan-20260527-135758` effectué (Phase 3.3) + comparaison avec 4 WAL témoins via `cmd/wal_forensic_compare` (Gap 2). Conclusion : opération coupable = UPDATE/INSERT bulk sur le schema legacy, PAS un ATTACH.
 - [ ] **Schéma divergence `media_files.id INT → VARCHAR`** (Gap 5) : **déféré par décision 2026-05-27 (Option A)** — laissé en TODO documenté dans [.ai/V7/audit_shared_social_writes_2026-05-27.md](../../.ai/V7/audit_shared_social_writes_2026-05-27.md). Aucune feature ne casse en l'état, le décalage est cosmétique. À traiter dans un sprint « media schema cleanup » séparé.
 - [x] **CI** : `.github/workflows/shared-social-gate.yml` câblé + coverage ratchet via `scripts/check_coverage_ratchet.sh` (Gap 4) avec baseline versionnée dans `scripts/coverage_baseline.txt`.
-- [x] **Issue upstream DuckDB #7659** (Gap 6) : comment posté 2026-05-27 sur [#19712](https://github.com/duckdb/duckdb/issues/19712#issuecomment-4555562539) (issue OPEN avec label `needs reproducible example` — nous fournissons exactement ça). Brouillon de référence dans [.ai/duckdb_7659_upstream_report.md](../../.ai/duckdb_7659_upstream_report.md).
+- [x] **Issue upstream DuckDB #7659** (Gap 6) : comment posté 2026-05-27 sur [#19712](https://github.com/duckdb/duckdb/issues/19712#issuecomment-4555562539) (issue OPEN avec label `needs reproducible example` — nous fournissons exactement ça). Brouillon de référence dans [.ai/refs/duckdb_7659_upstream_report.md](../../.ai/refs/duckdb_7659_upstream_report.md).
 - [x] **Hook local** (Gap 3.5) : le gate tourne au **pre-push** via lefthook — `lefthook.yml`, commande `shared-social-gate` (glob calqué sur le filtre `paths` du workflow) → `scripts/git-hooks/lefthook/shared-social-gate.sh` → `make go-api-test-shared-social-gate`. Installation : `make install-git-hooks` (= `lefthook install`), une fois après chaque clone. **Correctif 2026-07-26** : le hook `pre-commit` d'origine (`scripts/git-hooks/pre-commit`, copié dans `.git/hooks/`) ne s'exécutait plus depuis le passage à lefthook — le shim lefthook l'avait renommé en `pre-commit.old` — et la cible `install-git-hooks` écrasait ce shim. Le script et le `.pre-commit-config.yaml` mort ont été supprimés ; lefthook est le seul système de hooks.

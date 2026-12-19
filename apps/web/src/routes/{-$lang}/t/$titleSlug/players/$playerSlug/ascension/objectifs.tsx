@@ -1,12 +1,17 @@
 /**
- * Route /players/$playerSlug/ascension/objectifs — onglet "Objectifs".
- *
- * Couche Prestige (objectifs + arcs), extraite de l'index lors de la
- * restructuration 4 onglets (2026-07, DEC-3).
+ * Route /players/$playerSlug/ascension/objectifs — ancienne adresse de l'onglet « Objectifs »,
+ * fusionné dans « Progresser ». Les paramètres de recherche sont conservés ; l'historique
+ * n'empile pas l'ancienne adresse.
  */
-import { createFileRoute } from '@tanstack/react-router'
-import { AscensionObjectivesTab } from '@/features/ascension/AscensionObjectivesTab'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/objectifs')({
-  component: AscensionObjectivesTab,
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: '/{-$lang}/t/$titleSlug/players/$playerSlug/ascension/progresser',
+      params,
+      search: true,
+      replace: true,
+    })
+  },
 })

@@ -15,8 +15,9 @@
 // maxCatchUpAttempts, HistoryState.Failures) est neutre : sauté, sans compter comme nouveau, ni dans
 // le budget. Ensuite la lecture saute les connus, garde les inconnus dans l'ordre de l'API jusqu'au budget
 // du joueur (HistoryState.Budget, au plus `historystate.PassBudget()`, N compris), et s'arrête sur une
-// page VIDE (fin vue : une page partielle ne dit rien, l'API peut en rendre une avant la fin), sur le
-// budget, ou sur `historystate.MaxDepth` (avertissement).
+// page VIDE (fin vue : une page partielle ne dit rien, l'API peut en rendre une avant la fin), sur la
+// première entrée que la limite d'historique du joueur exclut (PlayerProfile.HistoryLimit : fin vue de la
+// même façon), sur le budget, ou sur `historystate.MaxDepth` (avertissement).
 //
 // Le delta du dessus (listDelta) se lit AVANT le rattrapage et se garde même si le rattrapage échoue : une
 // erreur de lecture du rattrapage n'arrête que lui (rien n'est rangé pour lui à cette passe, le joueur reste en
@@ -30,6 +31,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"levelup/go-api/internal/domain"
 	syncpkg "levelup/go-api/internal/sync"
 	"levelup/go-api/internal/sync/historyretry"
 	"levelup/go-api/internal/sync/historystate"
@@ -44,6 +46,7 @@ type catchUpScan struct {
 	known    map[string]bool
 	skip     map[string]bool // matchs que la découverte ne demande plus (introuvables, abandonnés) : ni retentés, ni comptés, ni « connus »
 	budget   int
+	limit    domain.HistoryLimit // profondeur d'historique choisie : la première entrée qu'elle exclut est la fin de la passe
 
 	unknown []string
 	seen    map[string]bool
@@ -169,7 +172,7 @@ func (p *matchListProviderV2) listCatchUp(
 	gamertag := prof.Gamertag
 	sc := &catchUpScan{
 		p: p, client: client, histArg: fmt.Sprintf("xuid(%s)", prof.XUID), gamertag: gamertag, known: known,
-		skip: hist.skipped(), budget: hist.catchUpBudget(), seen: map[string]bool{},
+		skip: hist.skipped(), budget: hist.catchUpBudget(), limit: prof.HistoryLimit, seen: map[string]bool{},
 		lastReadPos: -1, lastUnknownPos: -1,
 	}
 	at := resumeAt{}
@@ -235,6 +238,12 @@ func (sc *catchUpScan) scanFrom(ctx context.Context, start int, guard string) er
 			return nil
 		}
 		for i, e := range entries {
+			if sc.limit.Excludes(first+i, e.StartTime) {
+				// La liste va du plus récent au plus ancien : tout ce qui suit est hors de la limite. C'est la fin
+				// de l'historique pour ce joueur, comme une page vide.
+				sc.endSeen = true
+				return nil
+			}
 			sc.noteRead(first+i, e.MatchID)
 			if sc.known[e.MatchID] || sc.seen[e.MatchID] || sc.skip[e.MatchID] {
 				continue

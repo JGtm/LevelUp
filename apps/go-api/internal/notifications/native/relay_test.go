@@ -160,3 +160,38 @@ func TestForPlayer_SansFiltreRienNEstRelaye(t *testing.T) {
 	}
 	r.ForPlayer("2533274001").Forward(context.Background(), nil)
 }
+
+// TestAnnounce_ClipRenduDansLaLangueDuJoueur : la fin du rendu d'un clip n'est pas une notification de la cloche ;
+// elle passe par le même relais, donc par le même réglage `native_notifications`, et sort composée dans la langue du
+// joueur.
+func TestAnnounce_ClipRenduDansLaLangueDuJoueur(t *testing.T) {
+	ctx := context.Background()
+	r := &Relay{}
+	c := &collect{}
+	r.Install(c.sink, fakeStore{cfg: settingsWith(true, "en")})
+	r.Announce(ctx, KindClip)
+	if len(c.got) != 1 {
+		t.Fatalf("%d notices, attendu 1", len(c.got))
+	}
+	wantTitle, wantBody := Compose(i18n.Parse("en"), KindClip)
+	if n := c.got[0]; n.Kind != KindClip || n.Title != wantTitle || n.Body != wantBody || n.Title == "" || n.Body == "" {
+		t.Errorf("notice = %+v", n)
+	}
+	frT, _ := Compose(i18n.Parse("fr"), KindClip)
+	if frT == wantTitle {
+		t.Errorf("le texte doit suivre la langue : %q", frT)
+	}
+
+	// Réglage coupé, réglages illisibles, relais non branché : rien, sans panique.
+	c.got = nil
+	r.Install(c.sink, fakeStore{cfg: settingsWith(false, "fr")})
+	r.Announce(ctx, KindClip)
+	r.Install(c.sink, fakeStore{err: errors.New("illisible")})
+	r.Announce(ctx, KindClip)
+	(&Relay{}).Announce(ctx, KindClip)
+	var nilRelay *Relay
+	nilRelay.Announce(ctx, KindClip)
+	if len(c.got) != 0 {
+		t.Fatalf("rien ne devait sortir : %v", c.got)
+	}
+}

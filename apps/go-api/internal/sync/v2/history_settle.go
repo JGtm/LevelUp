@@ -104,7 +104,7 @@ func (o *CycleOrchestratorImpl) settlePlayerHistory(
 	if complete {
 		slog.InfoContext(ctx, "sync.v2: fin de l'historique vue — rangement",
 			"event", "sync.v2.history.complete", "player", p.PlayerSlug, "abandoned", countAbandoned(failures))
-		if !historystate.MarkComplete(wctx, db, p.Gamertag) {
+		if !historystate.MarkComplete(wctx, db, p.Gamertag, p.HistoryLimit) {
 			return false
 		}
 		observability.IncCounterT(title, counterHistoryComplete)

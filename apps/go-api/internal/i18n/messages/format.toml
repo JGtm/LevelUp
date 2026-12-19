@@ -5,6 +5,11 @@
 fr = "{day} {mon} {year}, {hour}:{minute}"
 en = "{day} {mon} {year}, {hour}:{minute}"
 
+# Jour d'une limite d'historique : « 1 mars 2026 ».
+[format.date_day]
+fr = "{day} {mon} {year}"
+en = "{day} {mon} {year}"
+
 [format.month_short.1]
 fr = "janv."
 en = "Jan"

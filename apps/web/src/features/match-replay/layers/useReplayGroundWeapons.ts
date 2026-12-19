@@ -56,6 +56,7 @@ import { groundWeaponAmmoAt, groundWeaponAmmoLine } from '../model/groundWeaponA
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { XY } from '../../../lib/replay/replayLogic'
 import { padIconRefFor, padNameFor, weaponRoleOf, isSpecialWeaponRole } from './useReplayWeaponPads'
+import { canvasSizeFactor } from '../export/exportLayoutStore'
 
 /** Ce qui est survolé : l'arme, où poser l'infobulle, et les DEUX lignes déjà composées. */
 export interface GroundWeaponHover {
@@ -294,13 +295,13 @@ export function useReplayGroundWeapons({
       const kx = rect.width > 0 ? view.width / rect.width : 1
       const ky = rect.height > 0 ? view.height / rect.height : 1
       const at = { x: (event.clientX - rect.left) * kx, y: (event.clientY - rect.top) * ky }
-      const found = groundWeaponAt(drawn, view, frameRef.current, window.devicePixelRatio || 1, at)
+      const found = groundWeaponAt(drawn, view, frameRef.current, canvasSizeFactor(), at)
       setHover((prev) => {
         if (!found) return prev === null ? prev : null
         const next: GroundWeaponHover = {
           item: found,
           at,
-          weaponName: padNameFor(found.w, labels, t, locale),
+          weaponName: padNameFor(found.w, labels, t, locale, doc.abilityLabels),
           originLine: groundWeaponOriginLine(found, nameOfSlot, t),
           pickupLine: groundWeaponPickupLine(found, nameOfSlot, t),
           ammoLine: groundWeaponAmmoFragment(doc, found, t),

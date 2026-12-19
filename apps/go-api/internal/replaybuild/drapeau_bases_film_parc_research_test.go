@@ -158,7 +158,7 @@ func l1Reconstruire(t *testing.T, b *Builder, modules map[string]string, chemin,
 	ctx := context.Background()
 	src := entreesDesFaits(f)
 	src.entete = entete
-	stats := assemblerFilmStats(ctx, matchID, src.statborg, facts, src.deaths)
+	stats := assemblerFilmStats(ctx, matchID, src, facts)
 	cat := b.collecterEntreesCatalogue(ctx, matchID, []string{cle}, facts, &stats, src)
 	opts := b.buildReplayOptions(ctx, entry, facts, cat, &stats)
 	if !frais {

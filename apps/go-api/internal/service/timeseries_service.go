@@ -24,7 +24,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -33,17 +32,20 @@ import (
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/analysis/narrative"
 	"levelup/go-api/internal/analysis/timeline"
+	"levelup/go-api/internal/analysis/weaponprecision"
 	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/canonical"
 	"levelup/go-api/internal/games/mappings"
 	"levelup/go-api/internal/i18n"
+	"levelup/go-api/internal/legacymatch"
 	"levelup/go-api/internal/observability"
 	"levelup/go-api/internal/observability/timing"
 	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/fragdist"
 	"levelup/go-api/internal/service/mapgroups"
+	"levelup/go-api/internal/service/weaponprecisionload"
 )
 
 // Cles metriques canoniques utilisees dans MetricXKey/MetricYKey.
@@ -52,6 +54,9 @@ const (
 	tsMetricKeyAccuracy = "accuracy"
 	tsLabelUnknown      = "Unknown"
 )
+
+// timeseriesCaller nomme la page dans les journaux de ses chargements.
+const timeseriesCaller = "timeseries"
 
 // TimeseriesService construit la reponse timeseries au format FastAPI.
 type TimeseriesService struct {
@@ -78,10 +83,9 @@ type TimeseriesService struct {
 	// weaponKillsRepo (chart .04 Top weapons) : optionnel, degradation gracieuse.
 	// Si nil, TopWeapons reste vide.
 	weaponKillsRepo port.WeaponKillsRepository
-	// weaponAccuracyRepo (« Précision par arme » onglet Résumé) : loader
-	// weapon_accuracy agrégé (Halo 5 natif, MIROIR de weaponKillsRepo). Optionnel —
-	// nil / capability absente (Infinite) → WeaponAccuracy best-effort nil (le front
-	// retombe sur « Outils de destruction »).
+	// weaponAccuracyRepo (carte « Précision » de l'onglet Résumé) : loader de la précision par match
+	// et par arme (Halo 5 natif, Halo Infinite lu du film). Optionnel — nil / titre sans source →
+	// PrecisionSeries best-effort nil.
 	weaponAccuracyRepo port.WeaponAccuracyRepository
 	// highlightEventsRepo (chart .11 Premier evenement) : optionnel, degradation
 	// gracieuse. Si nil ou xuid vide, FirstEvents reste nil.
@@ -92,6 +96,8 @@ type TimeseriesService struct {
 	highlightEventsRepo highlightEventsLoader
 	playerXUID          string
 	leadShareRepo       port.LeadShareRepository // Mainmise (timeseries_service_lead_share.go) ; nil = non mesurée
+	// roleTimelineRepo : rôles MVP et LVP dans le temps (timeseries_service_role_time.go) ; nil = non mesurés.
+	roleTimelineRepo port.RoleTimelineRepository
 	// expectedAssistsModels / expectedAssistsCoefs (optionnels) : résolution des
 	// assists attendus du joueur suivi (chaîne personnel → populationnel) pour
 	// l'écart au FDA attendu. nil → AssistsExpected nil (l'attendu dégrade en K/D pur).
@@ -165,10 +171,8 @@ func (s *TimeseriesService) WithWeaponKillsRepo(repo port.WeaponKillsRepository)
 	return s
 }
 
-// WithWeaponAccuracyRepo injecte le repo weapon_accuracy alimentant le graphe
-// « Précision par arme » de l'onglet Résumé (Halo 5 natif, MIROIR de
-// WithWeaponKillsRepo). Optionnel — nil / capability absente (Infinite) →
-// WeaponAccuracy best-effort nil.
+// WithWeaponAccuracyRepo injecte le loader alimentant la série de précision de l'onglet Résumé.
+// Optionnel — nil / titre sans source → PrecisionSeries best-effort nil.
 func (s *TimeseriesService) WithWeaponAccuracyRepo(repo port.WeaponAccuracyRepository) *TimeseriesService {
 	s.weaponAccuracyRepo = repo
 	return s
@@ -303,16 +307,9 @@ func (s *TimeseriesService) GetPage(
 	}
 	stop()
 	s.attachLeadShare(ctx, &resp, matches, historicalSolo, mapgroups.Load(ctx, s.mapGroups))
+	s.attachRolesOverTime(ctx, &resp, historicalSolo)
 
-	// KPI objectifs (cumul CTF/Zones/Oddball sur le scope) : best-effort, gated (repo
-	// nil hors capability match.objective.stats). Bloc omis si aucun match à objectif.
-	if s.objectiveStatsRepo != nil && s.playerXUID != "" && len(matches) > 0 {
-		objIDs := make([]string, 0, len(matches))
-		for _, m := range matches {
-			objIDs = append(objIDs, m.MatchID)
-		}
-		resp.ObjectiveStats = s.loadObjectiveStats(ctx, objIDs)
-	}
+	s.attachObjectiveStats(ctx, &resp, matches)
 
 	// Top weapons (chart .04) + répartition hiérarchique des frags (sunburst v2) :
 	// UNE seule charge weapon_kills (ResolveRoles=true → Role ET Class en une passe).
@@ -346,15 +343,9 @@ func (s *TimeseriesService) GetPage(
 	// Synthesis/Match view — aucune duplication). Construite même sans weaponRows.
 	resp.FragDistribution = s.buildTimeseriesFragDistribution(ctx, weaponRows, resp.KillTypes)
 
-	// Précision par arme (Halo 5 natif) : MÊME builder partagé que Synthesis/Sessions
-	// (buildWeaponAccuracy → nil si aucune arme valide → champ omis). Best-effort,
-	// découplé du gate frags ; repo nil / capability absente (Infinite) → nil (le front
-	// retombe sur « Outils de destruction »). Miroir du bloc Sessions
-	// (attachSessionFragDistribution).
-	resp.WeaponAccuracy = buildWeaponAccuracy(
-		s.loadTimeseriesWeaponAccuracy(ctx, matchIDsFromStatsRows(matches)),
-		synthesisWeaponChartTopN,
-	)
+	// Précision par match : best-effort, découplée du gate frags ; dépôt nil ou titre sans source → nil.
+	resp.PrecisionSeries = s.loadPrecisionSeries(ctx, matches,
+		weaponprecision.SeriesChoice{WeaponID: req.PrecisionWeapon, Role: req.PrecisionRole})
 
 	// First events (chart .11) + Intensity : RÉUTILISE les events déjà chargés et les
 	// participants lus UNE fois (`equipes`, partagés avec la coordination). Correction T0 ici,
@@ -399,19 +390,6 @@ func (s *TimeseriesService) GetPage(
 // depuis les compteurs kill-type agrégés (kt, via buildTimeseriesKillTypes) ; classes
 // gun shoulder/sidearm/heavy + rôles depuis le registre (weaponRows). Nil si aucun
 // frag. hasMechanics capability-gated (titleHasNativeKillMechanics, jamais slug==).
-// loadObjectiveStats agrège (SUM) les stats objectifs du joueur suivi sur le scope.
-// Best-effort : nil si erreur SQL ou aucun match à objectif (bloc omis de la réponse).
-func (s *TimeseriesService) loadObjectiveStats(ctx context.Context, matchIDs []string) *domain.ObjectiveAggregate {
-	defer timing.FromContext(ctx).Section("objective_stats")()
-	byXUID, err := s.objectiveStatsRepo.LoadAggregatedByXUID(ctx, matchIDs, []string{s.playerXUID})
-	if err != nil {
-		slog.WarnContext(ctx, "timeseries: objective stats query failed (best-effort)",
-			"player_xuid", s.playerXUID, "match_count", len(matchIDs), "err", err)
-		return nil
-	}
-	return byXUID[s.playerXUID]
-}
-
 func (s *TimeseriesService) buildTimeseriesFragDistribution(
 	ctx context.Context,
 	weaponRows []port.WeaponKillRow,
@@ -430,34 +408,29 @@ func (s *TimeseriesService) buildTimeseriesFragDistribution(
 		Total:         kt.TotalKills,
 	}
 	fd := fragdist.Build(i18n.FromContext(ctx), weaponRows, counts, titleHasNativeKillMechanics(s.titleSlug))
-	logFragDistribution(ctx, "timeseries", s.titleSlug, s.gamertag, fd)
+	logFragDistribution(ctx, timeseriesCaller, s.titleSlug, s.gamertag, fd)
 	return &fd
 }
 
-// loadTimeseriesWeaponAccuracy charge la précision agrégée par arme du scope filtré
-// (MIROIR de loadSessionWeaponAccuracy). Best-effort : nil si repo absent / gamertag
-// vide / scope vide, ou erreur (loggée, jamais avalée — capability absente = Debug,
-// titre sans table weapon_accuracy comme Infinite ; anomalie SQL/conn = Warn, parité
-// loadWeaponAccuracy Synthesis / Sessions).
-func (s *TimeseriesService) loadTimeseriesWeaponAccuracy(
-	ctx context.Context, matchIDs []string,
-) []port.WeaponAccuracyRow {
+// loadPrecisionSeries calcule la série de précision du joueur sur le scope filtré : la liste des armes
+// (« Toutes armes » d'abord), les rôles et les points de l'arme ou du rôle choisi. Best-effort : nil si le dépôt manque, le
+// gamertag ou le scope est vide, ou le titre n'a aucune source de précision par arme.
+func (s *TimeseriesService) loadPrecisionSeries(
+	ctx context.Context, matches []legacymatch.StatsMatchRow, choice weaponprecision.SeriesChoice,
+) *domain.PrecisionSeries {
 	defer timing.FromContext(ctx).Section("weapon_accuracy")()
-	if s.weaponAccuracyRepo == nil || s.gamertag == "" || len(matchIDs) == 0 {
+	if s.weaponAccuracyRepo == nil || s.gamertag == "" || len(matches) == 0 {
 		return nil
 	}
-	filters := port.WeaponAccuracyFilters{MatchIDs: matchIDs, Gamertag: s.gamertag}
-	rows, err := s.weaponAccuracyRepo.LoadWeaponAccuracyAggregated(ctx, s.titleSlug, filters)
-	if err != nil {
-		if errors.Is(err, games.ErrCapabilityNotSupported) {
-			slog.DebugContext(ctx, "timeseries: weapon accuracy capability absente",
-				"title", s.titleSlug, "gamertag", s.gamertag)
-		} else {
-			slog.WarnContext(ctx, "timeseries: weapon accuracy query failed (best-effort, fallback nil)",
-				"title", s.titleSlug, "gamertag", s.gamertag,
-				"match_count", len(matchIDs), "err", err)
-		}
+	scope := weaponprecisionload.ScopeFromStats(ctx, matches)
+	d := weaponprecisionload.Load(ctx, s.weaponAccuracyRepo, weaponprecisionload.Scope{
+		Slug:   s.titleSlug,
+		Filter: port.WeaponAccuracyFilters{MatchIDs: weaponprecisionload.MatchIDs(scope), Gamertag: s.gamertag},
+		Caller: timeseriesCaller,
+	})
+	if d == nil {
 		return nil
 	}
-	return rows
+	series := d.Series(ctx, "", scope, choice)
+	return &series
 }

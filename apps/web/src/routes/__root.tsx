@@ -19,6 +19,7 @@ import {
 import { fetchBootstrap, useBootstrap } from '@/lib/query/bootstrap'
 import { resolvePageTitle } from '@/lib/pageTitle'
 import { useAppShellStore } from '@/stores/appShellStore'
+import { useSetupFlowStore } from '@/stores/setupFlowStore'
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
 import { deploymentCapabilityOf } from '@/lib/capabilities/deploymentCapabilities'
 import { AppShell } from '@/components/shell/AppShell'
@@ -41,6 +42,8 @@ export function RootLayout() {
   const isBootstrapped = useAppShellStore((s) => s.isBootstrapped)
   const setupRequired = useAppShellStore((s) => s.setupRequired)
   const canUseAccounts = useDeploymentCapability('can_use_accounts')
+  const canEditSettings = useDeploymentCapability('can_edit_settings')
+  const personalisationPending = useSetupFlowStore((s) => s.personalisationPending)
   const currentUsername = useAppShellStore((s) => s.currentUsername)
   const firstLaunch = useAppShellStore((s) => s.firstLaunch)
   const isAdmin = useAppShellStore((s) => s.isAdmin)
@@ -205,6 +208,7 @@ export function RootLayout() {
     const setupPath = setupRedirectPath(
       {
         canUseAccounts: deploymentCapabilityOf(data.capabilities, 'can_use_accounts'),
+        canEditSettings: deploymentCapabilityOf(data.capabilities, 'can_edit_settings'),
         currentUsername: data.current_username ?? null,
         isAdmin: data.is_admin ?? false,
         availablePlayerCount: data.available_players?.length ?? 0,
@@ -287,8 +291,13 @@ export function RootLayout() {
   if (!isBootstrapped || setupRequired) {
     return <Outlet />
   }
+  // Profil créé, écran « Personnalisation » encore ouvert : l'assistant reste seul à l'écran, sans le shell.
+  if (pathname === SETUP_PATH && personalisationPending) {
+    return <Outlet />
+  }
   const ownProfileMissing = needsOwnProfile({
     canUseAccounts,
+    canEditSettings,
     currentUsername,
     isAdmin,
     availablePlayerCount: availablePlayers.length,

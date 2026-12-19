@@ -39,9 +39,6 @@
  * - le DÉLAI (`VIEWPORT_SETTLE_MS`) : un glissement de bord de fenêtre ne cuit qu'une fois, à la
  *   fin du geste, au lieu d'une fois par image.
  *
- * Le plafond dur (`CANVAS_HEIGHT_CEILING`) est le troisième garde-fou, celui de la mémoire : il
- * borne la surface des quatre calques quelle que soit la taille de l'écran.
- *
  * # POURQUOI DEUX SOURCES D'ÉVÉNEMENTS
  *
  * Le `ResizeObserver` seul ne suffit pas. Rétrécir une fenêtre EN HAUTEUR ne change pas la
@@ -50,11 +47,11 @@
  */
 import { useEffect, useState, type RefObject } from 'react'
 
-import {
-  CANVAS_HEIGHT_CEILING,
-  CANVAS_HEIGHT_DEFAULT,
-  CANVAS_HEIGHT_MIN,
-} from './useReplayView'
+import { observeSize } from '@/lib/layout/observeSize'
+
+import { FOLD_ATTR, FOLD_MS, FOLD_OPEN_ATTR } from './useFoldPresence'
+import { useReducedMotion } from './useReducedMotion'
+import { CANVAS_HEIGHT_DEFAULT, CANVAS_HEIGHT_MIN } from './useReplayView'
 
 /** Le blanc laissé sous la carte : sans lui, elle touche le bas de la fenêtre. */
 export const VIEWPORT_BOTTOM_MARGIN = 16
@@ -66,20 +63,42 @@ export const VIEWPORT_SETTLE_MS = 120
 export interface ReplayViewport {
   /** Largeur du conteneur en px CSS ; 0 tant qu'il n'est pas mesuré. */
   width: number
-  /** Hauteur que l'écran laisse au terrain, entre le plancher et le plafond dur. */
+  /** Hauteur que l'écran laisse au terrain, au moins le plancher ; aucun plafond. */
   freeHeight: number
+  /**
+   * Vrai pendant que le terrain rejoint sa nouvelle hauteur après le repli ou le dépliage d'une zone (`FOLD_ATTR`) :
+   * l'écran peut animer la hauteur de la boîte de la toile (jamais la scène : elle est dessinée une fois, à la hauteur finale).
+   * Toujours faux quand le mouvement réduit est demandé.
+   */
+  refitting: boolean
 }
 
 /**
- * fitCanvasHeight — de l'espace libre à la hauteur offerte : quantifier, puis borner.
+ * fitCanvasHeight — de l'espace libre à la hauteur offerte : quantifier, puis relever au plancher.
  *
  * PURE ET EXPORTÉE, parce que c'est ICI qu'est la décision et que c'est elle qu'on teste. Sous
  * le plancher on ne rétrécit plus : une carte de 200 px ne se lit pas, mieux vaut laisser la
- * page défiler — le défilement montre alors quelque chose, ce qui est son rôle.
+ * page défiler — le défilement montre alors quelque chose, ce qui est son rôle. Au-dessus, aucun
+ * plafond : la carte prend ce que la fenêtre laisse.
  */
 export function fitCanvasHeight(free: number): number {
   const stepped = Math.floor(free / VIEWPORT_HEIGHT_STEP) * VIEWPORT_HEIGHT_STEP
-  return Math.min(Math.max(stepped, CANVAS_HEIGHT_MIN), CANVAS_HEIGHT_CEILING)
+  return Math.max(stepped, CANVAS_HEIGHT_MIN)
+}
+
+/**
+ * Ce que les zones repliables du conteneur ajoutent ou retirent au chrome pour qu'il soit compté à l'ÉTAT FINAL : pour
+ * chacune, sa hauteur cible (celle de son contenu si elle s'ouvre, zéro si elle se replie) moins sa hauteur du moment.
+ * Hors transition l'écart est nul ; pendant, la mesure reste celle que le terrain aura une fois la zone arrivée.
+ */
+export function foldChromeShift(el: HTMLElement): number {
+  let shift = 0
+  for (const fold of el.querySelectorAll<HTMLElement>(`[${FOLD_ATTR}]`)) {
+    const inner = fold.firstElementChild as HTMLElement | null
+    const target = fold.getAttribute(FOLD_OPEN_ATTR) === 'true' && inner ? inner.scrollHeight : 0
+    shift += target - fold.offsetHeight
+  }
+  return shift
 }
 
 /**
@@ -125,8 +144,11 @@ function freeSpaceFor(el: HTMLElement, chrome: number, origin: HTMLElement | nul
 
 /**
  * @param ref  le conteneur mesuré : il porte le terrain ET tout ce qui l'accompagne.
- * @param canvasRef  la toile elle-même — ou, pour le plan de l'onglet Tactique, son cadre : tout
- *   élément dont la hauteur est celle qu'on règle. Elle sert à ISOLER le chrome par soustraction, et c'est
+ * @param canvasRef  la boîte du terrain : l'élément dont la hauteur est celle qu'on règle, qui occupe sa place dans le
+ *   flux du conteneur — la boîte de la toile du rejeu (la toile en 2D, la scène en 3D), ou le cadre du plan de l'onglet
+ *   Tactique. JAMAIS un élément sorti du flux (la mini-carte de la vue 3D) : sa hauteur n'est pas celle que le
+ *   conteneur compte, le chrome serait surestimé de l'écart, et chaque ajustement de la boîte déplacerait la mesure
+ *   suivante. Elle sert à ISOLER le chrome par soustraction, et c'est
  *   pour cela qu'on la lit dans le DOM plutôt que de suivre la hauteur qu'on vient de servir :
  *   le DOM dit ce qui est réellement peint, une valeur recopiée ne dirait que ce qu'on croit
  *   avoir demandé — et à la première divergence, la mesure suivante croirait que le chrome a
@@ -139,10 +161,12 @@ export function useReplayViewport(
   canvasRef: RefObject<HTMLElement | null>,
   origin?: (el: HTMLElement) => HTMLElement | null,
 ): ReplayViewport {
-  const [viewport, setViewport] = useState<ReplayViewport>({
+  const animated = !useReducedMotion()
+  const [viewport, setViewport] = useState<Pick<ReplayViewport, 'width' | 'freeHeight'>>({
     width: 0,
     freeHeight: CANVAS_HEIGHT_DEFAULT,
   })
+  const [refitting, setRefitting] = useState(false)
 
   useEffect(() => {
     const el = ref.current
@@ -152,7 +176,7 @@ export function useReplayViewport(
     function measure() {
       if (!el) return
       const painted = canvasRef.current?.getBoundingClientRect().height ?? 0
-      const chrome = Math.max(el.offsetHeight - painted, 0)
+      const chrome = Math.max(el.offsetHeight - painted + foldChromeShift(el), 0)
       const next = {
         width: Math.max(Math.floor(el.getBoundingClientRect().width), 0),
         freeHeight: fitCanvasHeight(freeSpaceFor(el, chrome, origin?.(el) ?? null)),
@@ -170,17 +194,32 @@ export function useReplayViewport(
       timer = window.setTimeout(measure, VIEWPORT_SETTLE_MS)
     }
 
+    // UNE ZONE QUI SE REPLIE OU S'OUVRE REMESURE TOUT DE SUITE, sans le délai : son état cible est connu dès le changement,
+    // et la mesure le compte déjà (`foldChromeShift`). Le terrain reçoit sa hauteur finale une fois, la boîte l'y rejoint
+    // en `FOLD_MS` ; les mesures que la transition réveille ensuite retombent sur la même valeur et ne changent rien.
+    let refitTimer = 0
+    function refit() {
+      measure()
+      if (!animated) return
+      setRefitting(true)
+      window.clearTimeout(refitTimer)
+      refitTimer = window.setTimeout(() => setRefitting(false), FOLD_MS + VIEWPORT_SETTLE_MS)
+    }
+
     measure()
-    // L'observateur est optionnel (jsdom ne le fournit pas) : sans lui, `resize` et la mesure initiale restent.
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(settle)
-    ro?.observe(el)
+    // Sans observateur (jsdom), `resize` et la mesure initiale restent.
+    const stopObserving = observeSize(el, settle)
+    const folds = typeof MutationObserver === 'undefined' ? null : new MutationObserver(refit)
+    folds?.observe(el, { attributes: true, subtree: true, attributeFilter: [FOLD_OPEN_ATTR] })
     window.addEventListener('resize', settle)
     return () => {
       window.clearTimeout(timer)
-      ro?.disconnect()
+      window.clearTimeout(refitTimer)
+      stopObserving()
+      folds?.disconnect()
       window.removeEventListener('resize', settle)
     }
-  }, [ref, canvasRef, origin])
+  }, [ref, canvasRef, origin, animated])
 
-  return viewport
+  return { ...viewport, refitting }
 }

@@ -178,11 +178,24 @@ var replaySchemas = []struct {
 	{"MedalCoverage", replaydoc.MedalCoverage{}},
 	{"ScoreAction", replaydoc.ScoreAction{}},
 	{"ScoreActionCoverage", replaydoc.ScoreActionCoverage{}},
+	{"Reload", replaydoc.Reload{}},
+	{"ReloadCoverage", replaydoc.ReloadCoverage{}},
+	{"Elimination", replaydoc.Elimination{}},
+	{"EliminationCoverage", replaydoc.EliminationCoverage{}},
+	{"StanceControlCoverage", replaydoc.StanceControlCoverage{}},
 	{"ClockSample", replaydoc.ClockSample{}},
 	{"RespawnCountdown", replaydoc.RespawnCountdown{}},
 	{"MatchRules", replaydoc.MatchRules{}},
 	{"ClocksCoverage", replaydoc.ClocksCoverage{}},
+	// AJOUTES A LA MONTEE DU DECODEUR (schema 125) : touches, degats et bilan de tirs.
+	{"Hit", replaydoc.Hit{}},
+	{"Damage", replaydoc.Damage{}},
+	{"ShotStat", replaydoc.ShotStat{}},
+	{"HitCoverage", replaydoc.HitCoverage{}},
 	{"LifeEndCoverage", replaydoc.LifeEndCoverage{}},
+	// AJOUTE A LA RESOLUTION DES MEDAILLES A LA REQUETE (`MedalLabel` et `MedalDescription` portent un libelle par
+	// langue : leurs proprietes sont celles des langues, hors de ce tableau comme `Label` et `VehicleLabel`).
+	{"MedalSprite", replaydoc.MedalSprite{}},
 }
 
 // wantReplayDocumentFields : le nombre de champs que l artefact publie. Ecrit ici pour que le
@@ -763,9 +776,43 @@ var replaySchemas = []struct {
 //	                      `coverage.score.statsWithheld` et `scoreTimeline.players[].stats` naissent au
 //	                      meme commit SANS faire monter ce compte (types imbriques).
 //
-// Les vingt-neuf fois, ce test a ATTRAPE l ecart : une branche publiait le champ avant que le
+//	75 (2026-11-16) : `hits`, `damage` et `shotStats` (schema 125, touches, degats en points et bilan de tirs
+//	                      par joueur) : trois champs de tete, montee du decodeur de film. `coverage.hits`
+//	                      (HitCoverage) nait au meme commit SANS faire monter ce compte (type imbrique).
+//
+//	76 (2026-11-17) : `medalLabels` : le libelle par langue, la description, l image et la rarete de chaque
+//	                      medaille de `medals`, RESOLUS A LA REQUETE depuis le referentiel du titre (champ du
+//	                      document SERVI seul, sans montee de schema ni champ cote artefact).
+//
+//	77 (2026-11-22) : `shieldCycles` : les instants des bris et des recharges completes de bouclier de chaque
+//	                      joueur mesure (`ShieldCycle`), CALCULES A LA REQUETE depuis les pistes du document
+//	                      stocke par `analysis/shieldcycle` (champ du document SERVI seul, sans montee de schema).
+//
+//	78 et 79 (2026-11-22) : `reloads` (les rechargements d arme, un par trame et par joueur) et `eliminations` (une
+//	                      ligne par elimination, avec la marque de tir a la tete et de frag parfait lue sur les
+//	                      compteurs du jeu) : deux champs de tete, montee du decodeur de film (schema 126).
+//	                      `coverage.{reloads,eliminations}`, `coverage.stances.control` (le genre `moveCommand` de
+//	                      `stances[]`) et quatre compteurs de `coverage.scoreActions` naissent au meme commit SANS
+//	                      faire monter ce compte (types imbriques). `medalLabels`, resolu a la requete jusque-la
+//	                      servi seul, devient un champ jumeau : le decodeur le declare.
+//
+//	80 (2026-11-24) : `gestures` (le coup de melee et le lancer amorce de chaque joueur, une ligne par geste, publies
+//	                      sur les films a pleine cadence des commandes) : un champ de tete, montee du decodeur de
+//	                      film (schema 127). `coverage.gestures` (GestureCoverage) nait au meme commit SANS faire
+//	                      monter ce compte (type imbrique).
+//
+//	81 (2026-11-25) : `chatter` (les repliques des Spartans : instant, joueur, identifiant du son et nom court),
+//	                      deja publie par le decodeur de film (schema 127) et desormais servi : la page du rejeu
+//	                      affiche les repliques parlees. Un champ de tete.
+//
+//	82 (2026-11-29) : `deadReads` : les images ou le film lit la mort de chaque joueur (`vitals[].dead`), CALCULEES A LA
+//	                      REQUETE par `service/replay_dead_reads.go` depuis le canal des santes du document stocke, qui
+//	                      n est pas servi (champ du document SERVI seul, sans montee de schema) : la preuve de mort du
+//	                      fil du rejeu.
+//
+// Les trente et une fois, ce test a ATTRAPE l ecart : une branche publiait le champ avant que le
 // chiffre ne le dise. Contrat regenere (`make openapi-gen`), jamais ecrit a la main.
-const wantReplayDocumentFields = 72
+const wantReplayDocumentFields = 82
 
 // TestReplayContractDescribesEveryPublishedField : AUCUN CHAMP PUBLIE SANS DESCRIPTION, ET
 // AUCUNE DESCRIPTION SANS CHAMP.

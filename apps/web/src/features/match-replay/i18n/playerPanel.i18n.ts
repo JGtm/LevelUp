@@ -1,143 +1,141 @@
 /**
- * playerPanel.i18n.ts — LES TEXTES DU PANNEAU DE JOUEUR (lot 4 du plan « maquettes du rejeu ») :
- * le contrat (`PlayerPanelText`) et ses deux langues. Un clic sur une fiche ouvre un panneau à la
- * place du fil ; « Retour au fil » le referme.
+ * playerPanel.i18n.ts — LES TEXTES DU PANNEAU DE JOUEUR (lot 4 du plan « maquettes du rejeu »)
+ * et ceux des actions des tuiles : le contrat (`PlayerPanelText`) et ses deux langues. Un clic sur une fiche ouvre
+ * la fiche du joueur : une fenêtre au Cinéma, la colonne entière au Standard. Suivre et l'œil
+ * (Masquer / Afficher) sont sur les tuiles et les lignes ; « Seul » est dans la fiche.
  *
  * UN SOUS-DICTIONNAIRE À PART : `fr.ts` et `en.ts` sont au plafond de taille du dépôt, et ces textes
  * forment un tout (le panneau). Ils sont servis par `ReplayText.playerPanel`, donc par
  * `REPLAY_TEXT[locale].playerPanel` : la parité FR/EN reste tenue par le typage (`satisfies
  * PlayerPanelText` dans chaque langue, `satisfies ReplayText` au-dessus).
- *
- * LES TITRES DISENT « SUR LE MATCH » : précision, dégâts, détail du score et armes sont des TOTAUX
- * DE FIN DE MATCH lus sur la feuille — le film ne publie pas la précision en cours de partie. Les
- * compteurs frags / morts / assistances de la tête, eux, sont ceux de l'instant, comme la fiche.
  */
-import type { PanelRowKey, PanelSectionId, PlayerPanelAction } from '../model/playerPanelLogic'
+
+/** Les actions d'une tuile ou d'une ligne : Suivre, l'œil, et « Tout afficher » en tête de la colonne. */
+interface PlayerTileText {
+  /** Le titre de l'infobulle de chaque geste ; il sert aussi d'intitulé de la liste « Caméra : suivre » du menu de caméra. */
+  follow: string
+  unfollow: string
+  hide: string
+  show: string
+  /** Le nom accessible de chaque bouton, avec le nom du joueur. */
+  followLabelFmt: (name: string) => string
+  unfollowLabelFmt: (name: string) => string
+  hideLabelFmt: (name: string) => string
+  showLabelFmt: (name: string) => string
+  /** La phrase de l'infobulle, sous son titre. */
+  followHintFmt: (name: string) => string
+  unfollowHint: string
+  hideHintFmt: (name: string) => string
+  showHintFmt: (name: string) => string
+  /** La mention écrite sur la tuile ou la ligne d'un joueur masqué. */
+  hiddenMention: string
+  /** « Tout afficher », en tête de la colonne et de la rangée des équipes quand un joueur est masqué. */
+  showAll: string
+}
+
+/** « Seul » de la fiche : son libellé et son infobulle, au repos et actif. */
+interface PlayerSoloText {
+  label: string
+  labelActive: string
+  hint: string
+  hintActive: string
+}
 
 export interface PlayerPanelText {
-  /** « Retour au fil » : referme le panneau et rend sa place au fil, filtre et défilement compris. */
-  back: string
+  /** La croix de la fiche en fenêtre (Cinéma) : son nom accessible et son infobulle. */
+  close: string
   /** Le nom accessible du panneau d'un joueur. */
   labelFmt: (name: string) => string
   /** Le nom accessible d'une fiche devenue bouton : ce que le clic ouvre. */
   cardOpenFmt: (name: string) => string
+  /** Les actions des tuiles et des lignes. */
+  tile: PlayerTileText
+  /** « Seul », dans la fiche. */
+  solo: PlayerSoloText
   /**
-   * Ce qui date les compteurs de la tête : l'horloge du match (compteurs de l'INSTANT, comme la
-   * fiche), ou « totaux du match » quand le film ne les publie pas pour ce joueur et que la fiche
-   * retombe sur la feuille.
+   * « Point de vue », dans la fiche : la commande qui lit le match depuis ce joueur. La barre de caméra ne propose que
+   * « Suivre » ; le point de vue se prend d'ici (ou depuis la frise). Chaque infobulle est UNE phrase : `hint` dit ce que la
+   * commande fait, `hintCurrent` dit pourquoi elle est grisée sur le joueur déjà lu.
    */
-  atFmt: (clock: string) => string
-  totals: string
-  /** Les trois actions sur la carte, et leur infobulle (Suivre dit que la main l'arrête). */
-  action: Record<PlayerPanelAction, string>
-  actionHint: Record<PlayerPanelAction, string>
-  /** Les titres des listes : toujours « sur le match ». */
-  section: Record<PanelSectionId, string>
-  /** Le libellé de chaque ligne ; les lignes d'objectif suivent les clés de la feuille. */
-  row: Record<PanelRowKey, string>
-  /** Joueur sans ligne de feuille : le panneau le dit au lieu d'afficher des zéros. */
-  noSheet: string
-  noSheetHint: string
-  /** Une arme de la feuille hors référentiel : son numéro, jamais le nom d'une autre. */
-  weaponFmt: (weaponId: number) => string
+  viewpoint: { label: string; hint: string; hintCurrent: string }
+  /** Le sélecteur de joueurs de la rangée d'identité : les deux flèches et le nom de la liste des deux équipes. */
+  picker: { previous: string; next: string; list: string }
+  /** La fiche du cadre Standard : le retour à la colonne des équipes (et du fil), le titre de l'extrait du fil et son lien. */
+  backToTeams: string
+  extractTitle: string
+  fullFeed: string
 }
 
 export const FR_PLAYER_PANEL = {
-  back: 'Retour au fil',
+  close: 'Fermer',
   labelFmt: (name) => `Fiche de ${name}`,
   cardOpenFmt: (name) => `Ouvrir la fiche de ${name}`,
-  atFmt: (clock) => `à ${clock}`,
-  totals: 'totaux du match',
-  action: { follow: 'Suivre', solo: 'Seul', hide: 'Masquer' },
-  actionHint: {
-    follow: "Cadre la carte sur ce joueur, image par image ; un zoom ou un déplacement à la main l'arrête",
-    solo: "N'affiche que ce joueur sur la carte",
-    hide: 'Retire ce joueur de la carte',
+  tile: {
+    follow: 'Caméra : suivre',
+    unfollow: 'Ne plus suivre',
+    hide: 'Masquer',
+    show: 'Afficher',
+    followLabelFmt: (name) => `Suivre ${name} (caméra)`,
+    unfollowLabelFmt: (name) => `Ne plus suivre ${name} (caméra)`,
+    hideLabelFmt: (name) => `Masquer ${name}`,
+    showLabelFmt: (name) => `Afficher ${name}`,
+    followHintFmt: (name) => `La caméra cadre la carte sur ${name}.`,
+    unfollowHint: 'La carte revient en vue entière.',
+    hideHintFmt: (name) => `Retire ${name} de la carte : pion, traînée, nom.`,
+    showHintFmt: (name) => `${name} réapparaît sur la carte.`,
+    hiddenMention: 'masqué',
+    showAll: 'Tout afficher',
   },
-  section: {
-    precision: 'Précision sur le match',
-    damage: 'Dégâts sur le match',
-    score: 'Détail du score sur le match',
-    objective: 'Objectif sur le match',
-    weapons: 'Éliminations par arme sur le match',
+  solo: {
+    label: 'Seul',
+    labelActive: 'Tout réafficher',
+    hint: "Masque tous les autres joueurs. L'œil d'une tuile en réaffiche un.",
+    hintActive: 'Réaffiche tous les joueurs.',
   },
-  row: {
-    precision: 'Précision',
-    shotsHit: 'Touches',
-    shotsFired: 'Tirs',
-    damageDealt: 'Infligés',
-    damageTaken: 'Subis',
-    score: 'Score',
-    headshotKills: 'Éliminations à la tête',
-    powerWeaponKills: 'Éliminations aux armes de puissance',
-    meleeKills: 'Éliminations au corps à corps',
-    grenadeKills: 'Éliminations à la grenade',
-    flag_captures: 'Captures de drapeau',
-    flag_returns: 'Retours de drapeau',
-    flag_grabs: 'Drapeaux saisis',
-    flag_carriers_killed: 'Porteurs de drapeau éliminés',
-    flag_capture_assists: 'Assistances de capture',
-    zone_captures: 'Captures de zone',
-    zone_offensive_kills: 'Éliminations en attaque de zone',
-    zone_defensive_kills: 'Éliminations en défense de zone',
-    bomb_grabs: 'Bombes saisies',
-    bomb_arms: 'Bombes armées',
-    bomb_detonations: 'Bombes explosées',
-    bomb_carriers_killed: 'Porteurs de bombe éliminés',
-    skull_grabs: 'Crânes saisis',
-    skull_carriers_killed: 'Porteurs de crâne éliminés',
+  viewpoint: {
+    label: 'Point de vue',
+    hint: 'Lit le match depuis ce joueur : son camp devient l’allié.',
+    hintCurrent: 'Le match est déjà lu depuis ce joueur.',
   },
-  noSheet: 'Pas de statistiques de match pour ce joueur',
-  noSheetHint: "La feuille de score du match n'a pas de ligne pour lui : rien n'est affiché plutôt qu'un zéro.",
-  weaponFmt: (weaponId) => `Arme n° ${weaponId}`,
+  picker: { previous: 'Joueur précédent', next: 'Joueur suivant', list: 'Joueurs' },
+  backToTeams: 'Équipes',
+  extractTitle: 'Éliminations',
+  fullFeed: 'Fil complet',
 } satisfies PlayerPanelText
 
 export const EN_PLAYER_PANEL = {
-  back: 'Back to the feed',
+  close: 'Close',
   labelFmt: (name) => `${name}'s card`,
   cardOpenFmt: (name) => `Open ${name}'s card`,
-  atFmt: (clock) => `at ${clock}`,
-  totals: 'match totals',
-  action: { follow: 'Follow', solo: 'Solo', hide: 'Hide' },
-  actionHint: {
-    follow: 'Frames the map on this player, frame by frame; zooming or panning by hand stops it',
-    solo: 'Shows only this player on the map',
-    hide: 'Removes this player from the map',
+  tile: {
+    follow: 'Camera: follow',
+    unfollow: 'Stop following',
+    hide: 'Hide',
+    show: 'Show',
+    followLabelFmt: (name) => `Follow ${name} (camera)`,
+    unfollowLabelFmt: (name) => `Stop following ${name} (camera)`,
+    hideLabelFmt: (name) => `Hide ${name}`,
+    showLabelFmt: (name) => `Show ${name}`,
+    followHintFmt: (name) => `The camera frames the map on ${name}.`,
+    unfollowHint: 'The map goes back to the full view.',
+    hideHintFmt: (name) => `Removes ${name} from the map: marker, trail, name.`,
+    showHintFmt: (name) => `${name} reappears on the map.`,
+    hiddenMention: 'hidden',
+    showAll: 'Show all',
   },
-  section: {
-    precision: 'Accuracy over the match',
-    damage: 'Damage over the match',
-    score: 'Score breakdown over the match',
-    objective: 'Objective over the match',
-    weapons: 'Kills by weapon over the match',
+  solo: {
+    label: 'Solo',
+    labelActive: 'Show all',
+    hint: "Hides every other player. A tile's eye shows one again.",
+    hintActive: 'Shows every player again.',
   },
-  row: {
-    precision: 'Accuracy',
-    shotsHit: 'Shots hit',
-    shotsFired: 'Shots fired',
-    damageDealt: 'Dealt',
-    damageTaken: 'Taken',
-    score: 'Score',
-    headshotKills: 'Headshot kills',
-    powerWeaponKills: 'Power weapon kills',
-    meleeKills: 'Melee kills',
-    grenadeKills: 'Grenade kills',
-    flag_captures: 'Flag captures',
-    flag_returns: 'Flag returns',
-    flag_grabs: 'Flag grabs',
-    flag_carriers_killed: 'Flag carriers killed',
-    flag_capture_assists: 'Capture assists',
-    zone_captures: 'Zone captures',
-    zone_offensive_kills: 'Zone offensive kills',
-    zone_defensive_kills: 'Zone defensive kills',
-    bomb_grabs: 'Bomb grabs',
-    bomb_arms: 'Bombs armed',
-    bomb_detonations: 'Bomb detonations',
-    bomb_carriers_killed: 'Bomb carriers killed',
-    skull_grabs: 'Skull grabs',
-    skull_carriers_killed: 'Skull carriers killed',
+  viewpoint: {
+    label: 'Point of view',
+    hint: 'Reads the match from this player: their team becomes the ally.',
+    hintCurrent: 'The match is already read from this player.',
   },
-  noSheet: 'No match statistics for this player',
-  noSheetHint: 'The match scoreboard has no row for them: nothing is shown rather than a zero.',
-  weaponFmt: (weaponId) => `Weapon #${weaponId}`,
+  picker: { previous: 'Previous player', next: 'Next player', list: 'Players' },
+  backToTeams: 'Teams',
+  extractTitle: 'Kills',
+  fullFeed: 'Full feed',
 } satisfies PlayerPanelText
