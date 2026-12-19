@@ -115,10 +115,11 @@ test.describe('Escouade — graphes rendus pour des coéquipiers existants', () 
     await expect(page.getByText('Impact des coéquipiers')).toBeVisible({
       timeout: 10_000,
     })
-    // Une row par coéquipier de la composition — visible via le gamertag.
+    // Une row par coéquipier de la composition. Le gamertag figure aussi en en-tête de colonne :
+    // seul l'en-tête de ligne compte.
     for (const teammate of TEAMMATES) {
       await expect(
-        page.locator('table').getByText(teammate, { exact: true }),
+        page.getByRole('rowheader').getByText(teammate, { exact: true }),
       ).toBeVisible()
     }
   })
