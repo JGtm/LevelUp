@@ -159,18 +159,31 @@ const (
 	BuildPriorityInsere = 100
 )
 
-// MaxBuildArtifactBytes borne le corps du dépôt d'artefact
-// (POST /internal/build-queue/artifact).
+// BuildArtifactContentEncoding : l'en-tête Content-Encoding d'un artefact envoyé compressé. Un dépôt sans cet
+// en-tête porte le JSON brut (ouvrier d'une version antérieure) et reste accepté.
+const BuildArtifactContentEncoding = "gzip"
+
+// MaxBuildArtifactBytes borne les octets REÇUS au dépôt d'artefact
+// (POST /internal/build-queue/artifact) : compressés quand l'ouvrier compresse, bruts sinon.
+// La taille décompressée a sa propre borne, [MaxBuildArtifactJSONBytes].
 //
 // POURQUOI UN PLAFOND, ET POURQUOI CELUI-CI. Le VPS web a un disque SOUS TENSION
 // (plafond de cache 5 Go, zéro swap, incidents de gel documentés) : un corps non
-// borné est une porte ouverte dessus, quel que soit le jeton présenté. Un artefact
-// pèse de 3 à 4 Mo pour un match courant et jusqu'à 11,4 Mo pour le plus gros film
-// du banc du décodeur v1.6.0 (+45 % depuis la v1.5.0, mesure du décodeur en gzip) :
-// 16 Mio laisse moins de la moitié de marge au plus gros connu tout en restant
-// FINI — assez large pour qu'un match hors norme passe, assez court pour qu'un
-// ouvrier fou ne remplisse rien. Un film plus gros que ce banc se refuse en 413.
+// borné est une porte ouverte dessus, quel que soit le jeton présenté. Le plus gros
+// artefact connu pèse 11,3 Mio en gzip : 16 Mio le laisse passer avec une marge, tout
+// en restant FINI. Au-delà, le dépôt se refuse en 413 et l'ouvrier rend le travail en
+// échec définitif ([BuildJobErrorCodeArtifactTooLarge]).
+//
+// nginx doit laisser passer cette taille (packaging/nginx/levelup.conf,
+// location /api/v1/internal/).
 const MaxBuildArtifactBytes = 16 << 20
+
+// MaxBuildArtifactJSONBytes borne la taille DÉCOMPRESSÉE d'un artefact déposé : c'est elle
+// qui décide de la mémoire prise par le dépôt (le document est validé puis relu en entier),
+// et quelques Mio de gzip peuvent en rendre mille fois plus. Le plus gros artefact connu
+// fait 63 Mio de JSON, et son dépôt occupe de 360 à 460 Mio pendant quelques secondes : la
+// borne garde une marge sur lui sans laisser un seul dépôt prendre la mémoire du VPS web.
+const MaxBuildArtifactJSONBytes = 80 << 20
 
 // ErrBuildArtifactInvalid : l'artefact déposé n'est pas celui qu'on attendait
 // (illisible, mauvaise version de schéma, mauvais match, sans trajectoire). RIEN
@@ -191,6 +204,11 @@ var ErrBuildArtifactInvalid = errors.New("build queue: artefact refusé")
 // décodage jamais fautif) plutôt que de rouvrir des journaux pour distinguer ce cas d'une
 // vraie erreur de décodage.
 const BuildJobErrorCodeMemoryExceeded = "memory_exceeded"
+
+// BuildJobErrorCodeArtifactTooLarge : ErrorCode d'un job dont le serveur a refusé l'artefact
+// pour sa taille (HTTP 413). L'échec est DÉFINITIF : reconstruire rendrait le même fichier.
+// La mise en file automatique ne reprend donc pas ce match ; l'action admin, elle, le peut.
+const BuildJobErrorCodeArtifactTooLarge = "artifact_too_large"
 
 // BuildArtifactReceipt : accusé de dépôt d'un artefact. Rendu à l'ouvrier pour
 // qu'il sache ce que le web a effectivement rangé — c'est sur cette réponse, et

@@ -22,7 +22,7 @@ package replaybuild
 // # POURQUOI LA TAILLE, ET PAS UN HACHAGE DU CONTENU
 //
 // Le predicat doit coder « les derives collent-ils au CONTENU d'aujourd'hui ». Un hachage
-// exigerait de relire l'artefact ENTIER (~2 Mo) pour chaque candidat de chaque cycle — le cout
+// exigerait de relire l'artefact ENTIER (~2 Mio sur disque) pour chaque candidat de chaque cycle — le cout
 // meme que le predicat `os.Stat` d'origine refusait, et sa justification ecrite tient toujours.
 // La taille stockee vient du `os.Stat` qu on fait de toute facon. Un artefact re-cuit dont la sortie
 // ferait EXACTEMENT la meme taille sans etre le meme document est possible en theorie ; ses

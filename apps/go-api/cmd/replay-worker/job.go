@@ -102,6 +102,9 @@ type worker struct {
 // l'envoi échoue, l'ouvrier ne marque RIEN — le job reste `running`, son bail
 // expire, et il repart en file. Un compte rendu de succès sans artefact serait un
 // mensonge que le serveur refuserait de toute façon.
+//
+// SEULE EXCEPTION, LE REFUS POUR TAILLE (errArtifactTooLarge) : recommencer rendrait le même
+// fichier, le job est donc rendu en échec, avec son motif.
 func (w *worker) processJob(ctx context.Context, job *domain.BuildQueueJob) {
 	slog.InfoContext(ctx, "replay-worker: job pris",
 		"job_id", job.JobID, "match_id", job.MatchID, "attempt", job.Attempt)
@@ -126,6 +129,12 @@ func (w *worker) processJob(ctx context.Context, job *domain.BuildQueueJob) {
 	stopBeat()
 	w.cleanupFilm(ctx, job)
 
+	w.reportResult(ctx, job, result, err)
+}
+
+// reportResult rend au serveur le résultat d'un job, sauf quand l'artefact n'a pas pu être transmis
+// (errArtifactNotDelivered) : le bail tranchera.
+func (w *worker) reportResult(ctx context.Context, job *domain.BuildQueueJob, result string, err error) {
 	if errors.Is(err, errArtifactNotDelivered) {
 		// Rien à rendre : le serveur n'a pas le fichier, le bail tranchera.
 		slog.ErrorContext(ctx, "replay-worker: artefact non transmis — job laissé au bail",
@@ -138,7 +147,7 @@ func (w *worker) processJob(ctx context.Context, job *domain.BuildQueueJob) {
 	if err != nil {
 		w.jobsFailed++
 		req.Succeeded = false
-		req.ErrorCode = genericBuildFailedErrorCode
+		req.ErrorCode = failureErrorCode(err)
 		req.ErrorMessage = err.Error()
 		slog.WarnContext(ctx, "replay-worker: job échoué",
 			"job_id", job.JobID, "match_id", job.MatchID, "err", err)
@@ -231,11 +240,6 @@ func formatMemGuardBytes(n uint64) string {
 	return fmt.Sprintf("%.0f MiB", float64(n)/(1024*1024))
 }
 
-// errArtifactNotDelivered : l'artefact a été construit mais n'est pas arrivé chez
-// le web. Distinct d'un échec de travail : il ne se rend PAS au serveur (rien à
-// annoncer), il laisse le bail expirer.
-var errArtifactNotDelivered = errors.New("artefact non transmis")
-
 // buildAndSend construit l'artefact PUIS le pousse au web. Rend le résumé JSON du
 // travail (ce que l'admin verra dans la colonne résultat) — l'accusé du serveur y
 // figure, parce que c'est lui, et pas la construction locale, qui prouve la
@@ -326,13 +330,9 @@ func (w *worker) buildAndSend(ctx context.Context, job *domain.BuildQueueJob) (s
 	// rangé par le serveur est bien celui-ci — cf. build_queue_worker_binary_integration_test.go,
 	// assertArtefactLivreEtComplet.
 	empreinte := sha256.Sum256(built.Blob)
-	// Contexte frais : un Ctrl-C pendant le décodage ne doit pas jeter un artefact
-	// qui a coûté 50 s de CPU alors qu'il ne reste qu'à l'envoyer.
-	sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), artifactUploadTimeout)
-	defer cancel()
-	receipt, err := w.client.sendArtifact(sctx, job.JobID, w.identity.workerID, built.Blob)
+	receipt, err := w.deliverArtifact(ctx, job, built.Blob)
 	if err != nil {
-		return "", fmt.Errorf("%w : %v", errArtifactNotDelivered, err)
+		return "", err
 	}
 	slog.InfoContext(ctx, "replay-worker: artefact transmis",
 		"job_id", job.JobID, "match_id", p.MatchID, "bytes", receipt.Bytes,

@@ -1554,7 +1554,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Protocole ouvrier — dépose l'artefact de rejeu construit pour un job pris (corps = l'artefact, taille bornée). Jeton d'ouvrier requis. */
+        /** Protocole ouvrier — dépose l'artefact de rejeu construit pour un job pris (corps = l'artefact, en gzip ou brut, taille bornée). Jeton d'ouvrier requis. */
         post: operations["postBuildQueueArtifact"];
         delete?: never;
         options?: never;
@@ -20073,7 +20073,10 @@ export interface operations {
                 job_id?: string;
                 worker_id?: string;
             };
-            header?: never;
+            header?: {
+                /** @description gzip = corps en gzip ; absent = JSON brut. */
+                "Content-Encoding"?: string;
+            };
             path?: never;
             cookie?: never;
         };

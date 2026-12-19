@@ -103,7 +103,8 @@ that differs from the repository is reported as a warning with the reinstall com
 
 **What the versioned nginx configuration shows.** `packaging/nginx/levelup.conf` proxies
 `location /api/v1/internal/` to `http://127.0.0.1:8000`, with `client_max_body_size 20m`
-(the Go side caps an artifact at 16 MiB) and `proxy_read_timeout 3600s`, and without
+(the worker sends the artifact gzip-compressed; the Go side caps it at 16 MiB received and
+80 MiB decompressed) and `proxy_read_timeout 3600s`, and without
 `limit_req`. Neither `levelup.conf` nor `demo.conf` contains any `deny`/`allow` directive.
 On paper, nothing blocks `/api/v1/internal` from the internet, and the worker protocol
 goes through.
@@ -264,6 +265,11 @@ for several states, and `1` for `linked` as well as for `disabled`).
    shows `PLAFOND MEMOIRE DEPASSE`. The report is sent to the server **before** the process
    exits with code 3 (`job.go:135-153`), so the job is already `failed` with an explicit
    reason; systemd restarts the worker 30 seconds later and it moves on.
+4. **Artifact too large** — when the server (or nginx) answers `413` to the upload, the queue
+   row shows `failed` with `error_code=artifact_too_large` and the sent and decompressed sizes.
+   The failure is final: the automatic catch-up does not queue that match again. Only the admin
+   action "build the replay" can, typically after the caps were raised
+   (`MaxBuildArtifactBytes`, `MaxBuildArtifactJSONBytes` in `internal/domain/build_queue.go`).
 
 ---
 

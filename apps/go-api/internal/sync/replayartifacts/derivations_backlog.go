@@ -87,8 +87,8 @@ func rattraperDerivations(ctx context.Context, d Deps) {
 }
 
 // lotDeDerivations : le nombre d'artefacts qu'un appel de [Deriver] lit et projette ENSEMBLE. Deriver
-// désérialise tous les documents de son lot avant d'écrire (un document range pese ~2 Mo, bien plus
-// une fois lu) : le plafond du cycle ([maxPerCycle]) ne doit pas devenir la taille d'un seul lot.
+// désérialise tous les documents de son lot avant d'écrire (un document pese ~10 Mio de JSON, jusqu'a
+// 63 pour les plus gros, et davantage une fois lu) : le plafond du cycle ([maxPerCycle]) ne doit pas devenir la taille d'un seul lot.
 const lotDeDerivations = 5
 
 // deriverParLots dérive des artefacts rangés par lots de [lotDeDerivations], et s'arrête ENTRE deux

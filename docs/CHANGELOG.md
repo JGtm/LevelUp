@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **2D replays of the longest matches** — the remote worker now sends the replay gzip-compressed: replays over 16 MiB of JSON were refused (HTTP 413) and the match stayed without a replay. The server caps both the bytes received (16 MiB) and the decompressed size (80 MiB), processes one upload at a time, and still accepts an uncompressed upload from an older worker. A replay refused for its size ends the job with its reason (`artifact_too_large`), without automatic retry.
+
 ## [8.3.1] - 2026-12-19
 
 > First published version of the 8.3 series: no 8.3.0 was released.

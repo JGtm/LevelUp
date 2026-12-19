@@ -27,7 +27,7 @@ package replayartifacts
 //
 // Avant, chaque derivation ouvrait l'artefact pour son compte : `lireT0FilmArtefact`,
 // `projeterResumeUsage` et `projeterStatsBombe` faisaient TROIS `os.ReadFile` + deux
-// deserialisations d'un document de ~2 Mo par match. Ce fichier lit et deserialise UNE fois,
+// deserialisations d'un document de ~10 Mio par match. Ce fichier lit et deserialise UNE fois,
 // puis passe le document aux projections. Meme doctrine que `replaybuild.ArtifactDigest`
 // (item 5.3 de PLAN_CUISSON_PERF), pour la meme raison.
 //

@@ -92,7 +92,7 @@ func attachMatchFacts(ctx context.Context, sharedDB *sql.DB, work []buildWork) {
 // peut confondre).
 // UNE SEULE LECTURE DU FICHIER, ET C'EST L'ITEM 5.3 DE PLAN_CUISSON_PERF : les deux questions
 // (« à jour ? », « avec des compteurs ? ») ouvraient chacune l'artefact — deux `os.ReadFile` et
-// deux désérialisations d'un document de ~2 Mo, pour chaque match de chaque cycle, sur les DEUX
+// deux désérialisations d'un document de ~10 Mio, pour chaque match de chaque cycle, sur les DEUX
 // chemins post-sync. Le digest répond aux deux d'une seule lecture.
 func etatArtefact(path string, facts port.MatchFacts) (aJour, complet bool) {
 	d, ok := replaybuild.ArtifactDigest(path)

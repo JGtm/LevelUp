@@ -8,6 +8,9 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+### Corrigé
+- **Rejeux 2D des matchs les plus longs** — l'ouvrier distant envoie désormais le rejeu compressé en gzip : au-delà de 16 Mio de JSON, il était refusé (HTTP 413) et le match restait sans rejeu. Le serveur borne les octets reçus (16 Mio) et la taille décompressée (80 Mio), traite un dépôt à la fois, et accepte encore l'envoi non compressé d'un ouvrier plus ancien. Un rejeu refusé pour sa taille met le travail en échec avec son motif (`artifact_too_large`), sans relance automatique.
+
 ## [8.3.1] - 2026-12-19
 
 > Première version publiée de la série 8.3 : aucune 8.3.0 n'est sortie.
