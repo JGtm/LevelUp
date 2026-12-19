@@ -8,11 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [8.3.0] - Unreleased
+## [8.3.1] - 2026-12-19
+
+> First published version of the 8.3 series: no 8.3.0 was released.
 
 > The film decoder moves to v1.6.1 (`SchemaVersion` 127, replays generated two to three times faster, about 45 % heavier), after v1.5.0 (`SchemaVersion` 126): reloads, the time spent moving, headshot and perfect marks, eight more objective kills, kickoff read on the game clock and truer scores are read and the web side types them (earlier in the release, v1.4.1, `SchemaVersion` 125: hits, damage in points, the flag return gauge and the seats of the film's table); on screen, the replay page is rebuilt around three layouts (Standard, Cinema, Full frame) with a richer player card, Tactics gains the "Opposing respawns" reading and the plan view in the map thumbnails, the "Plan" background becomes the default, and the named zones are cut to the plan.
 
 ### Added
+- **Ascension rebuilt (ADR 0053)** — tabs Profile, Progress, Journey and Tactics; a profile in six dimensions, each measure ranked in percent among the human players of the same matches, computed at read time; levers taken from the weights of the LUSR; `progression/profile` and `GET .../profile` are removed.
+- **Measurable coach and squad objectives (ADR 0053)** — a suggestion is emitted only if its target was reached 3 to 12 times over the last 20 units; a squad objective is won when every enrolled member reached it, credited once per member; the streak bonus is a separate `streak` event.
+- **Notifications** — at most three per sync, the rest filed under one line; the automatic sync (V2) now emits the after-match notifications.
+- **Accuracy block and body zones** — accuracy, headshot share and body zones per weapon, stored with the per-weapon accuracy, caught up at startup by revision (`levelup backfill-weapon-accuracy`); zones need a replay at schema 156 or later.
+- **Replay in 3D (ADR 0051) and highlights with clips (ADR 0052)** — in the Windows app; the "Satellite" map images are published with the map backgrounds.
+- **`levelup import-matches`** — imports matches into the shared database by identifier.
+- **Film decoder v1.12.2 (`SchemaVersion` 157)** — replays of an earlier schema stay readable, without the newer layers.
+- **Windows installer builds** — `make desktop-installer-quick` and `make desktop-refresh` to test without a full installer; the shell is compiled once for both installers.
 - **Replay: the Spartans' spoken lines** — a text bubble on the player who speaks (2.6 s, fading in and out), a voice icon, the lines in the feed (a "Voice lines" filter), and the voice itself when the replay sound is on (a "Voice of the lines" setting, in the Sound section). Only spoken lines are shown (the cries are not), grouped in five families (enemy spotted, shields, squadmate down, praise, others) and filterable by frequency (all, without the most frequent, rare only); text and voice follow the interface language (French in French, English elsewhere). The settings sit in the Players, Feed and Sound sections of the View panel, the presets cover them, and the bubbles can be pinned to quick access. 519 lines with a French voice (7.6 MB); the English voices are to be received, until then the English lines show without a voice and without a voice icon. Command: `chatter-build` (`docs/COMMANDS.md`). Replays generated before the builds that name the lines have none.
 - **Replay: reloads and movement in the player card** — the "Gestures" section gains two lines, "Movement, total time" and "Reloads", shown only when the film has read them; "estimate" (movement time) or "minimum" (reload count) is said when the film did not show everything.
 - **Replay: headshot and perfect marks in the feed** — an elimination line carries a headshot icon and a perfect-kill icon, read from the game's own counters (paired in the order of time).

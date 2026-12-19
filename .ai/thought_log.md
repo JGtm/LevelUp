@@ -1,3 +1,9 @@
+## [2026-12-19] Publication de la 8.3.1 : préparation - En cours
+
+- **Décision technique** : `release/v8.3.0` fusionnée dans `release/v8.3.1`, numéro publié 8.3.1 (aucune 8.3.0 n'est sortie, les textes couvrent toute la série 8.3). README, notes de version et journal des modifications (en et fr) complétés : Ascension, coach, objectifs d'escouade, plafond de notifications, précision par arme et zones du corps, fond Satellite y manquaient. Sections Ascension du README remises au découpage réel des onglets.
+- **Résultats observés** : version concordante (tag, Cargo.toml, tauri.conf.json). Serveur de production injoignable le 2026-12-19 (site, SSH, ping).
+- **Conclusion / prochaine étape** : gate local et CI de la demande de fusion, puis `main` et le tag une fois le serveur revenu et les rejeux copiés (`.ai/gestes_prod_8_3_0.md`, schéma attendu 157).
+
 ## [2026-12-15] Synthèse : précision par rôle dépliable, comme la page Sessions - Complété
 
 - **Décision technique** : demande de l'utilisateur du 2026-12-15 (« la même logique que la page Sessions, et la silhouette doit bien être centrée »). Les puces de filtre de la Synthèse sont supprimées ; le bloc lit `precisionRoleRows` avec un seul bloc. Le lien avec la carte « Zones touchées » (`precisionZoneLink.logic.ts`) descend dans les lignes dépliables : un rôle ou une arme se choisit, replier un rôle le choisit, choisir dans la liste une arme repliée déplie son rôle. La figure et ses textes sont centrés dans la hauteur de la carte ; la liste « Arme » prend la largeur de son contenu. Code devenu sans lecteur supprimé (`filter`, `allWeaponsLabel`, `precisionRolesPresent`, option `wrap` de `Segmented`).

@@ -8,11 +8,21 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
-## [8.3.0] - Non publiée
+## [8.3.1] - 2026-12-19
+
+> Première version publiée de la série 8.3 : aucune 8.3.0 n'est sortie.
 
 > Le décodeur de film passe à la v1.6.1 (`SchemaVersion` 127, rejeux générés deux à trois fois plus vite, environ 45 % plus lourds), après la v1.5.0 (`SchemaVersion` 126) : rechargements, temps passé à se déplacer, marques tête et parfait, huit éliminations d'objectif de plus, coup d'envoi lu à l'horloge du jeu et scores plus justes sont lus ; le web les type (plus tôt dans la version, v1.4.1, `SchemaVersion` 125 : touches, dégâts en points, jauge de retour du drapeau et sièges de la table du film) ; à l'écran, la page du rejeu est refaite autour de trois cadres (Standard, Cinéma, Plein cadre) avec une fiche de joueur plus riche, Tactique gagne la lecture « Réapparitions adverses » et la vue plan dans les vignettes des cartes, le fond « Plan » devient le défaut, et les zones nommées sont rognées au plan.
 
 ### Ajouté
+- **Ascension refaite (ADR 0053)** — onglets Profil, Progresser, Parcours et Tactique ; un profil en six dimensions, chaque mesure classée en pourcentage parmi les joueurs humains des mêmes matchs, calculé à la lecture ; leviers tirés des poids de la LUSR ; `progression/profile` et `GET .../profile` sont supprimés.
+- **Coach mesurable et objectifs d'escouade (ADR 0053)** — une suggestion n'est émise que si sa cible a été atteinte 3 à 12 fois sur les 20 dernières unités ; un objectif d'escouade est réussi quand tous les inscrits l'ont atteint, crédité une fois par membre ; le bonus de série est un événement `streak` séparé.
+- **Notifications** — trois au plus par synchronisation, le reste rangé sous une ligne ; la synchronisation automatique (V2) émet désormais les notifications d'après-match.
+- **Bloc Précision et zones du corps** — précision, part des têtes et zones touchées par arme, rangées avec la précision par arme, rattrapées au démarrage par révision (`levelup backfill-weapon-accuracy`) ; les zones demandent un rejeu au schéma 156 ou plus récent.
+- **Rejeu 3D (ADR 0051) et temps forts avec clips (ADR 0052)** — dans l'application Windows ; les images « Satellite » des cartes sont publiées avec les fonds.
+- **`levelup import-matches`** — importe des matchs dans la base partagée par leur identifiant.
+- **Décodeur de film v1.12.2 (`SchemaVersion` 157)** — les rejeux d'un schéma antérieur restent lisibles, sans les calques récents.
+- **Construction de l'installeur Windows** — `make desktop-installer-quick` et `make desktop-refresh` pour essayer sans installeur complet ; la coquille se compile une fois pour les deux installeurs.
 - **Rejeu : les répliques des Spartans** — une bulle de texte sur le joueur qui parle (2,6 s, en fondu), une icône de voix, les répliques dans le fil (un filtre « Répliques ») et la voix elle-même quand le son du rejeu est activé (un réglage « Voix des répliques », dans la rubrique Son). Seules les répliques parlées s'affichent (pas les cris), rangées en cinq familles (ennemi repéré, boucliers, équipier tombé, félicitations, autres) et filtrables par fréquence (toutes, sans les plus fréquentes, rares seulement) ; texte et voix suivent la langue de l'interface (français en français, anglais ailleurs). Les réglages sont dans les rubriques Joueurs, Fil et Son du panneau Vue, les préréglages les couvrent, et les bulles s'épinglent à l'accès rapide. 519 répliques avec une voix française (7,6 Mo) ; les voix anglaises sont à recevoir, d'ici là les répliques anglaises s'affichent sans voix et sans icône de voix. Commande : `chatter-build` (`docs/FR/COMMANDS.md`). Les rejeux générés avant les builds qui nomment les répliques n'en ont pas.
 - **Rejeu : rechargements et déplacement dans la fiche du joueur** — la section « Gestes » gagne deux lignes, « Déplacement, temps cumulé » et « Rechargements », affichées seulement quand le film les a lues ; la mention « estimation » (temps de déplacement) ou « minimum » (nombre de rechargements) apparaît quand le film n'a pas tout montré.
 - **Rejeu : tir à la tête et frag parfait dans le fil** — une ligne d'élimination porte une icône de tir à la tête et une icône de frag parfait, tirées des compteurs du jeu (appariées dans l'ordre du temps).

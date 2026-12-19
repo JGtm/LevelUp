@@ -14,9 +14,9 @@
 
 ## Dernières nouveautés
 
-**v8.3 — Le rejeu en 3D, les temps forts et leurs clips, et une nouvelle page de rejeu**
+**v8.3 — Le rejeu en 3D, les temps forts et leurs clips, une nouvelle page de rejeu et une Ascension refaite**
 
-L'application Windows montre les matchs en 3D et transforme leurs temps forts en clips, le rejeu est refait autour de trois manières de regarder, et la page du match change d'allure.
+L'application Windows montre les matchs en 3D et transforme leurs temps forts en clips, le rejeu est refait autour de trois manières de regarder, Ascension te montre quoi travailler, et la précision se lit arme par arme.
 
 - **Le rejeu en 3D** — dans l'application Windows, un match se regarde aussi en 3D, avec la carte, les armures et les armes du jeu installé : vue à la première ou à la troisième personne, libre ou de dessus.
 - **Les temps forts et leurs clips** — les moments marquants de chaque match, pour toi et tes amis, dans un onglet de Médias et sur la page du match ; dans l'application Windows, un clic les transforme en clips vidéo avec le son et l'affichage du jeu.
@@ -25,13 +25,16 @@ L'application Windows montre les matchs en 3D et transforme leurs temps forts en
 - **Générer un rejeu absent** — dans l'application Windows, un match sans rejeu propose un bouton « Générer le rejeu » ; la page affiche la place dans la file et l'avancement.
 - **Où les joueurs réapparaissent** — pendant qu'un joueur mort attend, la carte teinte les zones où il a le plus de chances de revenir ; la Tactique montre où l'adversaire réapparaît quand ton équipe tient une zone.
 - **Les Spartans parlent** — leurs répliques s'affichent en bulles sur la carte et dans le fil, avec la voix quand le son du rejeu est activé (voix françaises pour l'instant).
-- **Un fond Relief, un étage à la fois** — un troisième fond de carte montre le terrain vu de dessus, et un choix d'étage estompe les autres, dans le rejeu, la Tactique et « Occupation du terrain ».
+- **Ascension, refaite** — ton profil te situe parmi les joueurs de tes propres matchs dans six dimensions (tir, survie, duels, jeu d'équipe, objectif, ressources) et désigne ce qui ferait le plus monter ta note ; l'onglet Parcours raconte tes douze derniers mois.
+- **Un coach aux cibles atteignables, et des objectifs d'escouade** — une suggestion n'est faite que si tu as déjà atteint sa cible dans une partie de tes matchs récents ; un objectif d'escouade est réussi quand tous les inscrits l'atteignent, et chacun est récompensé une fois.
+- **La précision par arme, et où vont tes tirs** — un même bloc Précision sur la page du match, Sessions, Escouade, Séries temporelles, Synthèse et Tendances, avec les armes rangées par rôle et, sur Halo Infinite, les zones du corps touchées (tête, torse, bassin, bras, jambes).
+- **Des fonds Satellite et Relief, un étage à la fois** — deux fonds de carte de plus montrent le terrain vu de dessus, et un choix d'étage estompe les autres, dans le rejeu, la Tactique et « Occupation du terrain ».
 - **Tes propres vues** — le panneau « Vue » est refait en cinq sections ; enregistre tes réglages comme une vue et associe-la à un type de partie.
 - **Un nouvel en-tête de match** — la grande image de la carte derrière l'en-tête, une barre d'une ligne au défilement et des onglets qui restent visibles.
 - **Des pages qui occupent l'écran** — sur un grand écran, le rejeu, la Tactique et les tableaux prennent la place dont ils ont besoin au lieu d'une largeur fixe, sur le site comme dans l'application.
 - **Un premier lancement qui t'installe** — ta langue dès le premier écran, la profondeur de l'historique (et, dans l'application Windows, le dossier des films) avant la première synchronisation, puis thème et couleurs pendant que tes matchs arrivent.
 
-**Aussi** : des rejeux générés deux à trois fois plus vite, les plus lourds environ quatre fois plus légers à charger, des distances en vrais mètres (environ trois fois plus grandes qu'avant), un seul coup d'envoi par match sur toutes les pages, et Échap ou un clic dehors ferme les écrans et les menus de la même façon partout.
+**Aussi** : des rejeux générés deux à trois fois plus vite, les plus lourds environ quatre fois plus légers à charger, des distances en vrais mètres (environ trois fois plus grandes qu'avant), un seul coup d'envoi par match sur toutes les pages, trois notifications au plus par synchronisation, et Échap ou un clic dehors ferme les écrans et les menus de la même façon partout.
 
 **À savoir** : l'application Windows (depuis la v8.1) demande Windows 10 ou 11 (64 bits). L'installeur n'est pas signé par un certificat payant : Windows affiche un avertissement à l'installation (« Informations complémentaires », puis « Exécuter quand même ») ; la page de téléchargement t'explique tout.
 
@@ -100,11 +103,11 @@ Tous les détails dans le [journal des modifications](CHANGELOG.md).
 - **Frise d'impact** — repères narratifs (Meilleur tueur, Héros silencieux, Faux frère…) par match
 - **Panneaux d'objectifs** — les statistiques d'objectif de l'escouade, par mode et par rôle
 
-### Ascension — profil, objectifs, entraînement, réalisations, tactique
-- **Profil** — vos axes de combat, séries, frise des records, alertes de comportement, leviers à tirer, contexte des motifs et campagnes d'amélioration
+### Ascension — profil, progresser, parcours, tactique
+- **Profil** — votre position parmi les joueurs de vos propres matchs dans six dimensions (tir, survie, duels, jeu d'équipe, objectif, ressources), sur 30 jours, 90 jours, la saison ou 12 mois, avec vos points forts, ce qu'il faut travailler d'abord et l'écart au palier suivant
 - **Objectifs** — créez des défis individuels ou d'escouade (collectifs ou compétitifs) sur n'importe quelle métrique Halo, avec des fenêtres configurables, des paliers (Normal / Heroic / Legendary / Mythic) et des arcs narratifs ; gagnez des Prestige Points (PP) à la complétion
-- **Entraînement** — des propositions construites sur vos propres motifs mesurés, pas sur une liste générique
-- **Réalisations** — la grille des jalons par titre
+- **Coach** — des propositions construites sur vos propres mesures, avec des cibles déjà atteintes dans une partie de vos matchs récents
+- **Parcours** — votre note sur 12 mois, le prestige, les records, les séries, les objectifs terminés et les prochains jalons dans un seul journal
 - **Tactique** — un écran unique en cockpit : les cartes que vous jouez avec leur bilan, une recherche et un plancher d'échantillon ; le plan de la carte qui répond à sept lectures (morts, frags, solde frags − morts, victoires − défaites, temps de présence, trajets après réapparition, morts seul, cette dernière avec un rayon lu par match dans le référentiel des variantes), ses réglages en pilules et une échelle verticale ; et la zone sélectionnée, nommée d'après les appellations du jeu, dont les mini-tuiles (ce qui s'est passé, arme, seul ou près, résultat et score) ouvrent le rejeu à l'instant exact. L'« Occupation du terrain » de la fiche du match ouvre l'onglet sur la carte du match
 
 ### Communauté

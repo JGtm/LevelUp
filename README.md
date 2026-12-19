@@ -14,9 +14,9 @@
 
 ## What's new
 
-**v8.3 — The replay in 3D, highlights and their clips, and a new replay page**
+**v8.3 — The replay in 3D, highlights and their clips, a new replay page and a rebuilt Ascension**
 
-The Windows app plays matches in 3D and turns their highlights into clips, the replay is rebuilt around three ways of watching, and the match page gets a new look.
+The Windows app plays matches in 3D and turns their highlights into clips, the replay is rebuilt around three ways of watching, Ascension shows you what to work on, and accuracy is read weapon by weapon.
 
 - **The replay in 3D** — in the Windows app, a match can also be watched in 3D, with the map, armour and weapons of the installed game: first- or third-person, free or top-down camera.
 - **Highlights and their clips** — each match's standout moments, for you and your friends, in a Media tab and on the match page; in the Windows app, one click turns them into video clips with the game's sound and display.
@@ -25,13 +25,16 @@ The Windows app plays matches in 3D and turns their highlights into clips, the r
 - **Generate a missing replay** — in the Windows app, a match without a replay offers a "Generate replay" button; the page shows the place in the queue and the progress.
 - **Where players respawn** — while a dead player waits, the map tints the zones where they are most likely to come back; Tactics shows where the opposition respawns while your team holds a zone.
 - **The Spartans speak** — their spoken lines appear as bubbles on the map and in the feed, with the voice when the replay sound is on (French voices for now).
-- **A Relief background, one floor at a time** — a third map background shows the terrain from above, and a floor picker fades the other floors, in the replay, Tactics and Terrain occupation.
+- **Ascension, rebuilt** — your profile ranks you against the players of your own matches in six dimensions (shooting, survival, duels, teamplay, objective, resources) and names what would raise your rating the most; the Journey tab tells your last twelve months.
+- **A coach with reachable targets, and squad objectives** — a suggestion is only made if you have already hit its target in some of your recent matches; a squad objective is won when every enrolled member reaches it, and pays each of them once.
+- **Accuracy by weapon, and where your shots land** — one Accuracy block on the match, Sessions, Squad, Time series, Summary and Trends pages, with weapons grouped by role and, on Halo Infinite, the body zones hit (head, torso, pelvis, arms, legs).
+- **Satellite and Relief backgrounds, one floor at a time** — two more map backgrounds show the terrain from above, and a floor picker fades the other floors, in the replay, Tactics and Terrain occupation.
 - **Your own views** — the "View" panel is rebuilt in five sections; save your settings as a view and tie it to a type of game.
 - **A new match header** — the map's large picture behind the header, a one-line bar when you scroll, and tabs that stay in view.
 - **Pages that use your screen** — on a wide screen, the replay, Tactics and the tables take the room they need instead of a fixed width, on the site and in the app.
 - **A first launch that sets you up** — your language from the first screen, the history depth (and, in the Windows app, the film folder) before the first sync, then theme and colours while your matches arrive.
 
-**Also**: replays generated two to three times faster, the heaviest ones about four times lighter to load, distances in real meters (about three times larger than before), one kickoff per match on every page, and Escape or a click outside closes screens and menus the same way everywhere.
+**Also**: replays generated two to three times faster, the heaviest ones about four times lighter to load, distances in real meters (about three times larger than before), one kickoff per match on every page, at most three notifications per sync, and Escape or a click outside closes screens and menus the same way everywhere.
 
 **Good to know**: the Windows app (since v8.1) needs Windows 10 or 11 (64-bit). The installer isn't signed with a paid certificate, so Windows shows a warning when you install ("More info", then "Run anyway"); the download page explains it.
 
@@ -100,11 +103,11 @@ Full details in the [changelog](docs/CHANGELOG.md).
 - **Impact timeline** — narrative badges (Top Killer, Silent Hero, False Brother…) per match
 - **Objective panels** — the squad's objective statistics, per mode and per role
 
-### Ascension — profile, objectives, coaching, achievements, tactics
-- **Profile** — your combat axes, streaks, records timeline, behavior alerts, levers to pull, pattern context and improvement campaigns
+### Ascension — profile, progress, journey, tactics
+- **Profile** — your position among the players of your own matches in six dimensions (shooting, survival, duels, teamplay, objective, resources), over 30 days, 90 days, the season or 12 months, with your strengths, what to work on first and the gap to the next tier
 - **Objectives** — create individual or squad challenges (collective or competitive) on any Halo metric with configurable windows, tiers (Normal / Heroic / Legendary / Mythic), and narrative arcs; earn Prestige Points (PP) on completion
-- **Coaching** — proposals built from your own measured patterns, not from a generic checklist
-- **Achievements** — milestone grid per title
+- **Coaching** — proposals built from your own measures, with targets you have already reached in some of your recent matches
+- **Journey** — your rating over 12 months, prestige, records, streaks, finished objectives and next milestones in one journal
 - **Tactics** — one cockpit screen: the maps you play with their record, a search and a sample floor; the map plan answering seven readings (deaths, kills, kills − deaths, wins − losses, time on map, routes after respawn, deaths alone, the latter with a radius read per match from the variant reference), its settings in pills and a vertical scale; and the selected zone, named from the in-game callouts, whose mini-tiles (what happened, weapon, alone or near, result and score) open the replay at the exact instant. The match view's "Ground occupancy" opens the tab on the match's map
 
 ### Community
