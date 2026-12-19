@@ -1,3 +1,10 @@
+## [2026-12-19] Ouvrier de rejeu : envoi compressé des gros rejeux - Complété
+
+- **Décision technique** : l'ouvrier envoie le rejeu en gzip (`Content-Encoding: gzip`) ; le serveur borne les octets reçus (16 Mio, inchangé) et la taille décompressée (80 Mio, neuf), comptée par une première passe qui ne garde rien, et traite un dépôt à la fois. Un corps sans `Content-Encoding` reste accepté (ouvrier plus ancien). Un 413, du serveur ou d'nginx, rend le travail en échec `artifact_too_large` ; la mise en file automatique ne reprend pas un match dont le dernier travail porte ce code (le rattrapage le reproposait à chaque cycle, faute d'artefact), l'action admin le peut.
+- **Résultats observés** : sur 1 463 rejeux au schéma 157, JSON médian 9,6 Mio (max 62,8), gzip médian 1,7 Mio (max 11,3), rapport de 4,9 à 6,4. Dépôt du plus gros rejeu mesuré sur le poste : pic de 360 Mio au premier dépôt, 420 à 460 Mio quand un rejeu est déjà en place (500 avant le passage de `sizeHintFactor` de 5 à 7 : le tampon de lecture grandissait sur presque tous les rejeux). Tests : rejeu de plus de 16 Mio accepté en gzip et relu à l'octet près, contenu au-delà de 80 Mio refusé, envoi non compressé accepté, 413 sans relance.
+- **Découvertes non traitées** : (1) un film arrêté pour sa mémoire (`memory_exceeded`) est, lui, remis en file à chaque cycle tant qu'il est dans l'horizon du rattrapage ; (2) le rattrapage des dérivés lit cinq documents à la fois (`lotDeDerivations`), un choix fait pour des documents de 2 Mo.
+- **Conclusion / prochaine étape** : le serveur web se déploie avant l'ouvrier (ordre du workflow de déploiement), ce que cet envoi exige. Après la publication, vérifier sur un gros match que le rejeu arrive.
+
 ## [2026-12-19] Registre : mesure de mémoire du rejeu 2D et plafond de hauteur par cadre, clos - Complété
 
 - **Décision technique principale** : les deux reports de la refonte du rejeu (0.2 et G.1) sont retirés du registre, accord du user le 2026-12-19. Ils préparaient le relèvement du plafond de 720 px (`CANVAS_HEIGHT_CEILING`), supprimé depuis par D-23 du plan de largeur des pages (2026-12-02).

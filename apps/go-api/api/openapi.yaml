@@ -2589,6 +2589,12 @@ paths:
           name: worker_id
           schema:
             type: string
+        - description: gzip = corps en gzip ; absent = JSON brut.
+          in: header
+          name: Content-Encoding
+          schema:
+            description: gzip = corps en gzip ; absent = JSON brut.
+            type: string
       responses:
         "200":
           content:
@@ -2602,7 +2608,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: Error
-      summary: Protocole ouvrier — dépose l'artefact de rejeu construit pour un job pris (corps = l'artefact, taille bornée). Jeton d'ouvrier requis.
+      summary: Protocole ouvrier — dépose l'artefact de rejeu construit pour un job pris (corps = l'artefact, en gzip ou brut, taille bornée). Jeton d'ouvrier requis.
       tags:
         - build-queue
   /internal/build-queue/claim:

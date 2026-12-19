@@ -45,7 +45,7 @@ func ArtifactUpToDate(path string) bool {
 //
 // EXPORTÉ AU LOT 5 DE PLAN_CUISSON_PERF (item 5.3) : les appelants qui posent DEUX questions
 // sur le même artefact (« à jour ? » puis « avec des compteurs ? ») le lisaient DEUX FOIS,
-// c'est-à-dire deux `os.ReadFile` et deux désérialisations d'un document de ~2 Mo par match et
+// c'est-à-dire deux `os.ReadFile` et deux désérialisations d'un document de ~10 Mio par match et
 // par cycle. Ils lisent désormais une fois et interrogent le résultat.
 type Digest struct {
 	MatchID       string
@@ -63,7 +63,7 @@ type Digest struct {
 	//
 	// C EST LA CINQUIEME CLE que `digestFromBytes` deserialise, et elle ne coute presque rien :
 	// le parseur n ouvre toujours pas le reste du document, ce qui garde la lecture bon marche sur
-	// ~1,2 Mio (item 5.3 de PLAN_CUISSON_PERF).
+	// ~10 Mio de JSON (item 5.3 de PLAN_CUISSON_PERF).
 	Layers map[string]string
 	// T0Read : le document a été lu et son coup d'envoi (`t0FilmMs`) est établi : T0FilmMs le porte, nil quand le
 	// document n'en publie pas. Faux : rien n'est établi (octets non décodés), le fichier d'en-tête n'en porte pas.

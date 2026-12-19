@@ -20,14 +20,15 @@ import (
 
 	"levelup/go-api/internal/api/handlers"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/replayartifact"
 )
 
 // httpTimeout borne chaque appel de protocole. Généreux : le serveur prend un
 // lease DuckDB pour servir une prise.
 const httpTimeout = 30 * time.Second
 
-// artifactUploadTimeout borne l'envoi de l'artefact (~2 Mo), le seul appel du
-// protocole qui transporte du volume.
+// artifactUploadTimeout borne l'envoi de l'artefact (2 Mio compressés en général, 11 pour les
+// plus gros), le seul appel du protocole qui transporte du volume.
 const artifactUploadTimeout = 2 * time.Minute
 
 // protocolClient parle au serveur web. Sans état : l'état vit côté web.
@@ -76,25 +77,30 @@ func (c *protocolClient) complete(ctx context.Context, req handlers.BuildQueueCo
 	return c.post(ctx, "/build-queue/complete", req, nil)
 }
 
-// sendArtifact POUSSE l'artefact construit vers le web. Le corps EST l'artefact
-// (pas d'enveloppe : ré-encoder 2 Mo de JSON dans une chaîne JSON coûterait le
-// double des deux côtés) ; l'identité du job voyage en paramètres d'URL.
+// sendArtifact POUSSE l'artefact construit vers le web, compressé en gzip : le JSON brut des gros
+// matchs dépasse le plafond du serveur (domain.MaxBuildArtifactBytes). Le corps EST l'artefact
+// (pas d'enveloppe : le ré-encoder dans une chaîne JSON coûterait le double des deux côtés) ;
+// l'identité du job voyage en paramètres d'URL.
 //
 // C'est le seul appel du protocole qui transporte du volume, et le seul dont
 // l'échec doit empêcher le compte rendu : sans artefact chez le web, le travail
 // n'a pas eu lieu.
 func (c *protocolClient) sendArtifact(ctx context.Context, jobID, workerID string, blob []byte) (domain.BuildArtifactReceipt, error) {
 	var out domain.BuildArtifactReceipt
+	packed, err := replayartifact.Pack(blob)
+	if err != nil {
+		return out, fmt.Errorf("compression de l'artefact : %w", err)
+	}
 	path := "/build-queue/artifact?job_id=" + url.QueryEscape(jobID) + "&worker_id=" + url.QueryEscape(workerID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(blob))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(packed))
 	if err != nil {
 		return out, fmt.Errorf("requête d'artefact : %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Encoding", domain.BuildArtifactContentEncoding)
 	req.Header.Set("Authorization", "Bearer "+c.token)
-	// Un artefact pèse ~2 Mo : le délai du protocole (30 s) suffit sur un lien
-	// correct, mais l'envoi mérite sa propre marge — un ouvrier derrière une
-	// liaison lente ne doit pas perdre 50 s de décodage pour 2 s de transfert.
+	// L'envoi a sa propre marge, plus large que le délai du protocole (30 s) : un ouvrier
+	// derrière une liaison lente ne doit pas perdre un décodage entier pour un transfert.
 	client := &http.Client{Timeout: artifactUploadTimeout}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -104,6 +110,10 @@ func (c *protocolClient) sendArtifact(ctx context.Context, jobID, workerID strin
 	payload, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return out, fmt.Errorf("lecture de la réponse d'artefact : %w", err)
+	}
+	if resp.StatusCode == http.StatusRequestEntityTooLarge {
+		return out, fmt.Errorf("%w : HTTP 413, %d octets envoyés, %d décompressés",
+			errArtifactTooLarge, len(packed), len(blob))
 	}
 	if resp.StatusCode != http.StatusOK {
 		return out, fmt.Errorf("envoi de l'artefact : HTTP %d — %s", resp.StatusCode, strings.TrimSpace(string(payload)))

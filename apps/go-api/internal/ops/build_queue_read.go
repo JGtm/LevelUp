@@ -93,6 +93,29 @@ func (j scannedJob) DecodePayload(ctx context.Context) *domain.BuildQueuePayload
 	return &p
 }
 
+// LastBuildJobErrorCode rend le code d'échec du DERNIER job d'un match, ou "" si ce job n'a pas échoué ou
+// si le match n'en a jamais eu. Seul le dernier compte : une relance réussie efface l'échec d'avant.
+func (s *MonitoringStore) LastBuildJobErrorCode(ctx context.Context, jobType, titleSlug, matchID string) (string, error) {
+	if s == nil || s.db == nil {
+		return "", fmt.Errorf("build queue: store non ouvert")
+	}
+	row := s.db.QueryRow(ctx, `SELECT `+buildJobColumns+`
+		FROM build_jobs_latest
+		WHERE job_type = ? AND COALESCE(title_slug, '') = ? AND match_id = ?
+		ORDER BY written_at DESC LIMIT 1`, jobType, titleSlug, matchID)
+	job, err := scanBuildJob(row.Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("build queue: lecture du dernier job de %s: %w", matchID, err)
+	}
+	if job.Status != domain.JobStatusFailed {
+		return "", nil
+	}
+	return job.ErrorCode, nil
+}
+
 // ClaimedBuildJob rend le job SI et SEULEMENT SI il est en cours et détenu par
 // cet ouvrier ; sinon ErrBuildJobNotClaimed. C'est le contrôle que doit passer
 // tout dépôt d'artefact AVANT qu'un octet ne touche le disque : sans lui,

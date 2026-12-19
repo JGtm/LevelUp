@@ -68,9 +68,10 @@ const CounterHighlightsUnreadable = "replay_highlights_unreadable_total"
 // gzipLevel : le niveau de compression de l'écriture. gzip de la bibliothèque standard, sans dépendance.
 const gzipLevel = 6
 
-// sizeHintFactor : rapport décompressé / compressé supposé pour dimensionner le tampon de décompression
-// (mesuré à environ 5 sur les artefacts ; une indication, jamais une garantie).
-const sizeHintFactor = 5
+// sizeHintFactor : rapport décompressé / compressé supposé pour dimensionner le tampon de décompression. Au-dessus du
+// plus grand rapport des artefacts (de 4,9 à 6,4) : en dessous, le tampon grandit et tient jusqu'au triple du document
+// pendant sa dernière copie. Une indication, jamais une garantie.
+const sizeHintFactor = 7
 
 // File : le fichier qui porte l'artefact d'un match, tel que la porte l'a résolu.
 type File struct {

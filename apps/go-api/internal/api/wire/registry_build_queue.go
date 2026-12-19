@@ -131,11 +131,28 @@ func (r *ServiceRegistry) ReplayPlacement(ctx context.Context) replaybuild.Place
 	return p
 }
 
+// errReplayTooLarge : le dernier rejeu construit pour ce match a été refusé pour sa taille.
+var errReplayTooLarge = errors.New("rejeu refusé pour sa taille, pas de relance automatique")
+
 // EnqueueReplayBuildJob est la forme attendue par le fil de l'eau post-sync
 // (replayartifacts.EnqueueFunc) : le job et l'idempotence ne l'intéressent pas,
 // seulement le fait que la mise en file ait abouti, à la priorité que la sélection a posée.
-// Adaptateur, pas duplication.
+//
+// UN REJEU REFUSÉ POUR SA TAILLE NE SE RELANCE PAS ICI : le match n'a pas d'artefact, donc le rattrapage le
+// reproposerait à chaque cycle, et l'ouvrier le reconstruirait pour le même refus. L'action admin
+// ([ServiceRegistry.EnqueueReplayBuild]) garde le droit de le relancer.
 func (r *ServiceRegistry) EnqueueReplayBuildJob(ctx context.Context, titleSlug, matchID string, priority int) error {
+	if r.monitoringStore != nil {
+		code, err := r.monitoringStore.LastBuildJobErrorCode(ctx, string(domain.JobTypeReplayBuild), titleSlug, matchID)
+		if err != nil {
+			// Une lecture ratée ne prive pas un match de son rejeu : au pire, une construction de trop.
+			monitoringLog.WarnContext(ctx, "build queue: dernier job du match illisible — mise en file maintenue",
+				"match_id", matchID, "title", titleSlug, "err", err)
+		}
+		if code == domain.BuildJobErrorCodeArtifactTooLarge {
+			return fmt.Errorf("%w (match %s)", errReplayTooLarge, matchID)
+		}
+	}
 	_, _, err := r.enqueueReplayBuild(ctx, titleSlug, matchID, priority)
 	return err
 }
