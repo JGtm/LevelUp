@@ -23,8 +23,6 @@ export interface PrecisionText {
   /** Groupe des armes sans rôle servi (Sessions). */
   otherRoles: string
   /** Filtre de rôle (Synthèse) : « Tous » et le nom du groupe de puces. */
-  filterAll: string
-  filterLabel: string
   /** Nom de la rangée « classes » de la légende. */
   classesLegend: string
   /** Nom de chaque zone (légende, infobulle de segment) ; `none` est « Sans zone ». */

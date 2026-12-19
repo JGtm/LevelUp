@@ -1,6 +1,6 @@
 /**
  * Test de page — le bloc « Précision » de la Synthèse (plan de l'affichage de la précision, 4.4 ; C16, C20, C22) :
- * vingt armes au plus avec le tri, la période en contexte, Halo 5 sans tête, porte de capacité du titre.
+ * toutes les armes sous leur rôle avec le tri, la période en contexte, Halo 5 sans tête, porte de capacité du titre.
  */
 import { fireEvent, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
@@ -81,15 +81,16 @@ describe('Synthèse — bloc « Précision »', () => {
     servir(block(Array.from({ length: 25 }, (_, k) => weapon(k + 1))))
     renderWithProviders(<SynthesisPage />)
     const card = await screen.findByTestId('synthesis-precision')
+    expect(rowIds(card)).toEqual(['total', 'role:__other'])
+    fireEvent.click(within(card).getByTestId('precision-toggle-role:__other'))
     const ids = rowIds(card)
-    expect(ids[0]).toBe('total')
-    expect(ids).toHaveLength(26)
-    expect(ids[1]).toBe('w1')
+    expect(ids).toHaveLength(27)
+    expect(ids[2]).toBe('w1')
     expect(ids).toContain('w25')
 
     fireEvent.click(within(card).getByRole('button', { name: /Décroissant, passer en croissant/ }))
     const asc = rowIds(screen.getByTestId('synthesis-precision'))
-    expect(asc[1]).toBe('w25')
+    expect(asc[2]).toBe('w25')
     expect(asc.at(-1)).toBe('w1')
   })
 
