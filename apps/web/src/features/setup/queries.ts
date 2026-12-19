@@ -26,6 +26,16 @@ export function useStartDeviceFlow() {
   })
 }
 
+export function useDeviceFlowStart() {
+  return useQuery({
+    queryKey: queryKeys.deviceFlowStart,
+    queryFn: () => api.post<DeviceFlowStartResponse>('/auth/device-flow/start', {}),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+}
+
 /**
  * Réponse de GET /auth/xbox/login (profil desktop, capacité `can_login_via_browser`) : la route est
  * montée à la main, hors du contrat OpenAPI, donc son type vit ici.

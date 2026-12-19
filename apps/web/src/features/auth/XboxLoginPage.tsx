@@ -15,14 +15,14 @@ import { Card, CardContent } from '@/components/ui/card'
 import { AppFooter } from '@/components/shell/AppFooter'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { useStartDeviceFlow, useDeviceFlowStatus, isDeviceFlowSucceeded } from '@/features/setup/queries'
+import { useDeviceFlowStart, useDeviceFlowStatus, isDeviceFlowSucceeded } from '@/features/setup/queries'
 import { useLogin } from '@/features/auth/queries'
 import { storePasswordCredential } from '@/features/auth/credentials'
 import { deviceFlowFailureKey, isTooManyLoginAttempts } from '@/features/auth/loginError'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { bootstrapQueryOptions } from '@/lib/query/bootstrap'
 import { queryKeys } from '@/lib/query/keys'
-import { API_BASE_URL, apiErrorCode, type ApiError } from '@/lib/api/client'
+import { API_BASE_URL, apiErrorCode, apiErrorMessage, type ApiError } from '@/lib/api/client'
 import type { BootstrapResponse } from '@/lib/api/types'
 import { postLoginDestination } from '@/features/auth/postLoginDestination'
 import { verificationLinkLabel } from '@/lib/formatters'
@@ -164,48 +164,35 @@ interface XboxFlowPanelProps {
 function XboxFlowPanel({ onAuthorized }: XboxFlowPanelProps) {
   const locale = useAppShellStore((s) => s.locale)
   const t = (key: CommonManifestKey) => formatMessage(commonManifest, key, locale)
-  const [attemptId, setAttemptId] = useState<string | null>(null)
-  const [userCode, setUserCode] = useState<string | null>(null)
-  const [verificationUri, setVerificationUri] = useState<string | null>(null)
-  const [expiresAt, setExpiresAt] = useState<number | null>(null)
+  const [attemptIdState, setAttemptIdState] = useState<string | null>(null)
+  const [userCodeState, setUserCodeState] = useState<string | null>(null)
+  const [verificationUriState, setVerificationUriState] = useState<string | null>(null)
+  const [expiresAtState, setExpiresAtState] = useState<number | null>(null)
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null)
-  const [startError, setStartError] = useState<string | null>(null)
+  const [manualStartError, setManualStartError] = useState<string | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const recoveryCountRef = useRef(0)
   // Un seul démarrage au montage : en StrictMode (dev) l'effet de montage s'exécute
   // deux fois avant que `isPending` ne reflète le premier appel, ce qui ouvrait deux
   // tentatives côté serveur (deux codes, dont un sondé pour rien jusqu'à expiration).
-  const mountStartedRef = useRef(false)
 
-  const startFlow = useStartDeviceFlow()
+  const queryClient = useQueryClient()
+  const startFlow = useDeviceFlowStart()
+  const startedFlow = startFlow.data
+  const attemptId = startedFlow?.attempt_id ?? attemptIdState
+  const userCode = startedFlow?.user_code ?? userCodeState
+  const verificationUri = startedFlow?.verification_uri ?? verificationUriState
+  const expiresAt = expiresAtState
   const { data: status, error } = useDeviceFlowStatus(attemptId ?? '', !!attemptId)
-
-  // Démarrer le flow au montage.
-  useEffect(() => {
-    if (mountStartedRef.current) return
-    mountStartedRef.current = true
-    if (!attemptId && !startFlow.isPending && !startError) {
-      startFlow.mutate(undefined, {
-        onSuccess: (data) => {
-          setAttemptId(data.attempt_id)
-          setUserCode(data.user_code)
-          setVerificationUri(data.verification_uri)
-          setExpiresAt(data.expires_in ? Date.now() + data.expires_in * 1000 : null)
-        },
-        onError: (err) => {
-          const apiErr = err as unknown as ApiError
-          if (isDemoRefusal(apiErr)) {
-            setStartError(t('common.xbox_login.err_demo'))
-          } else if (isTooManyLoginAttempts(apiErr)) {
-            setStartError(t('common.xbox_login.err_busy'))
-          } else {
-            setStartError(apiErr.message ?? t('common.xbox_login.err_start'))
-          }
-        },
-      })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const startError = manualStartError ?? (
+    startFlow.error
+      ? isDemoRefusal(startFlow.error)
+        ? t('common.xbox_login.err_demo')
+        : isTooManyLoginAttempts(startFlow.error)
+          ? t('common.xbox_login.err_busy')
+          : apiErrorMessage(startFlow.error) ?? t('common.xbox_login.err_start')
+      : null
+  )
 
   // Countdown.
   useEffect(() => {
@@ -235,50 +222,30 @@ function XboxFlowPanel({ onAuthorized }: XboxFlowPanelProps) {
     if (!attemptId || apiErrorCode(error) !== 'attempt_not_found') return
     if (isDeviceFlowSucceeded(status?.status)) return
     if (recoveryCountRef.current >= MAX_AUTO_RECOVERY) {
-      setStartError(t('common.xbox_login.err_interrupted'))
+      setManualStartError(t('common.xbox_login.err_interrupted'))
       return
     }
     recoveryCountRef.current += 1
-    setAttemptId(null)
-    setUserCode(null)
-    setVerificationUri(null)
-    setExpiresAt(null)
+    setAttemptIdState(null)
+    setUserCodeState(null)
+    setVerificationUriState(null)
+    setExpiresAtState(null)
     setSecondsLeft(null)
-    startFlow.mutate(undefined, {
-      onSuccess: (data) => {
-        setAttemptId(data.attempt_id)
-        setUserCode(data.user_code)
-        setVerificationUri(data.verification_uri)
-        setExpiresAt(data.expires_in ? Date.now() + data.expires_in * 1000 : null)
-      },
-      onError: (err) => {
-        const apiErr = err as unknown as ApiError
-        setStartError(isTooManyLoginAttempts(apiErr) ? t('common.xbox_login.err_busy') : apiErr.message ?? t('common.xbox_login.err_restart'))
-      },
-    })
+    queryClient.removeQueries({ queryKey: queryKeys.deviceFlowStart, exact: true })
+    void startFlow.refetch()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error, attemptId])
 
   function handleRetry() {
     recoveryCountRef.current = 0
-    setAttemptId(null)
-    setUserCode(null)
-    setVerificationUri(null)
-    setExpiresAt(null)
+    setAttemptIdState(null)
+    setUserCodeState(null)
+    setVerificationUriState(null)
+    setExpiresAtState(null)
     setSecondsLeft(null)
-    setStartError(null)
-    startFlow.mutate(undefined, {
-      onSuccess: (data) => {
-        setAttemptId(data.attempt_id)
-        setUserCode(data.user_code)
-        setVerificationUri(data.verification_uri)
-        setExpiresAt(data.expires_in ? Date.now() + data.expires_in * 1000 : null)
-      },
-      onError: (err) => {
-        const apiErr = err as unknown as ApiError
-        setStartError(isTooManyLoginAttempts(apiErr) ? t('common.xbox_login.err_busy') : apiErr.message ?? t('common.xbox_login.err_restart'))
-      },
-    })
+    setManualStartError(null)
+    queryClient.removeQueries({ queryKey: queryKeys.deviceFlowStart, exact: true })
+    void startFlow.refetch()
   }
 
   // États d'erreur / chargement.

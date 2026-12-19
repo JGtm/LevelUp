@@ -46,6 +46,7 @@ export const queryKeys = {
 
   // Setup & auth (Slice 1)
   // setupStatus supprimé (sprint 29) : GET /setup/status n'existe ni en FastAPI ni en Go
+  deviceFlowStart: ['device-flow-start'] as const,
   deviceFlow: (attemptId: string) => ['device-flow', attemptId] as const,
   job: (jobId: string) => ['job', jobId] as const,
   settings: ['settings'] as const,

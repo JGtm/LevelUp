@@ -217,6 +217,47 @@ describe('XboxLoginPage', () => {
     expect(startCount).toBe(1)
   })
 
+  it('ne réutilise pas une tentative après avoir quitté puis rouvert la page', async () => {
+    let startCount = 0
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    server.use(
+      http.post('/api/v1/auth/device-flow/start', () => {
+        startCount += 1
+        return HttpResponse.json({
+          attempt_id: `attempt-${startCount}`,
+          user_code: `CODE-${startCount}`,
+          verification_uri: 'https://microsoft.com/link',
+          expires_in: 900,
+          poll_interval_sec: 5,
+        })
+      }),
+      http.get('/api/v1/auth/device-flow/:attemptId', ({ params }) =>
+        HttpResponse.json({ attempt_id: params.attemptId, status: 'pending', gamertag: null, xuid: null, error: null }),
+      ),
+    )
+
+    const mountLoginPage = () => render(
+      <QueryClientProvider client={queryClient}>
+        <XboxLoginPage />
+      </QueryClientProvider>,
+    )
+
+    const firstVisit = mountLoginPage()
+    expect(await screen.findByText('CODE-1')).toBeInTheDocument()
+    firstVisit.unmount()
+    await waitFor(() => {
+      expect(queryClient.getQueryData(queryKeys.deviceFlowStart)).toBeUndefined()
+    })
+
+    const secondVisit = mountLoginPage()
+    expect(await screen.findByText('CODE-2')).toBeInTheDocument()
+    expect(startCount).toBe(2)
+    secondVisit.unmount()
+    queryClient.clear()
+  })
+
   it('relance automatiquement le flow sur attempt_not_found (récupération gracieuse)', async () => {
     // 1er start → attempt-1 (que le polling déclarera introuvable) ;
     // 2e start (relance auto) → attempt-2 avec un nouveau code.
