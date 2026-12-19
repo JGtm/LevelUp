@@ -1,3 +1,9 @@
+## [2026-12-19] Registre : mesure de mémoire du rejeu 2D et plafond de hauteur par cadre, clos - Complété
+
+- **Décision technique principale** : les deux reports de la refonte du rejeu (0.2 et G.1) sont retirés du registre, accord du user le 2026-12-19. Ils préparaient le relèvement du plafond de 720 px (`CANVAS_HEIGHT_CEILING`), supprimé depuis par D-23 du plan de largeur des pages (2026-12-02).
+- **Résultats observés** : la constante n'existe plus dans `apps/web/src` ; la mesure de mémoire n'a jamais été faite. Branche locale `ui/m1` (outil de mesure, dernier commit `eac9627e47`) supprimée.
+- **Conclusion / prochaine étape** : aucune ; une lenteur constatée sur grand écran demanderait une nouvelle mesure.
+
 ## [2026-12-19] Publication de la 8.3.1 : préparation - En cours
 
 - **Décision technique** : `release/v8.3.0` fusionnée dans `release/v8.3.1`, numéro publié 8.3.1 (aucune 8.3.0 n'est sortie, les textes couvrent toute la série 8.3). README, notes de version et journal des modifications (en et fr) complétés : Ascension, coach, objectifs d'escouade, plafond de notifications, précision par arme et zones du corps, fond Satellite y manquaient. Sections Ascension du README remises au découpage réel des onglets.
