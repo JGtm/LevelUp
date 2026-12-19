@@ -5,6 +5,12 @@
 - **Découvertes non traitées** : (1) un film arrêté pour sa mémoire (`memory_exceeded`) est, lui, remis en file à chaque cycle tant qu'il est dans l'horizon du rattrapage ; (2) le rattrapage des dérivés lit cinq documents à la fois (`lotDeDerivations`), un choix fait pour des documents de 2 Mo.
 - **Conclusion / prochaine étape** : le serveur web se déploie avant l'ouvrier (ordre du workflow de déploiement), ce que cet envoi exige. Après la publication, vérifier sur un gros match que le rejeu arrive.
 
+## [2026-12-19] Dépendances web : failles de vite, cross-spawn, minimatch et semver corrigées - Complété
+
+- **Décision technique principale** : `vite` 8.3.5 -> 8.4.4, `cross-spawn` 7.0.6 -> 7.1.2, `minimatch` 11.0.8 -> 11.0.19 (cinq alertes GitHub, dont deux critiques), plus `semver` (faille moyenne vue par `npm audit`). Le plancher de `vite` et celui des `overrides` de `minimatch` montent dans `package.json` ; le reste ne change que dans le fichier de verrouillage. Ce sont des outils de développement et de construction.
+- **Résultats observés** : `npm audit` à 0 faille ; types, lint, build de production, code mort et suite vitest complète verts en local.
+- **Conclusion / prochaine étape** : l'alerte `glib` (coquille Windows, `Cargo.lock`) reste ouverte, à traiter à part.
+
 ## [2026-12-19] Registre : mesure de mémoire du rejeu 2D et plafond de hauteur par cadre, clos - Complété
 
 - **Décision technique principale** : les deux reports de la refonte du rejeu (0.2 et G.1) sont retirés du registre, accord du user le 2026-12-19. Ils préparaient le relèvement du plafond de 720 px (`CANVAS_HEIGHT_CEILING`), supprimé depuis par D-23 du plan de largeur des pages (2026-12-02).
