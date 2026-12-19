@@ -2,6 +2,7 @@
 
 - **Décision technique** : `release/v8.3.0` fusionnée dans `release/v8.3.1`, numéro publié 8.3.1 (aucune 8.3.0 n'est sortie, les textes couvrent toute la série 8.3). README, notes de version et journal des modifications (en et fr) complétés : Ascension, coach, objectifs d'escouade, plafond de notifications, précision par arme et zones du corps, fond Satellite y manquaient. Sections Ascension du README remises au découpage réel des onglets.
 - **Résultats observés** : version concordante (tag, Cargo.toml, tauri.conf.json). Serveur de production injoignable le 2026-12-19 (site, SSH, ping).
+- **Contrôles** : lint Go, types et lint web verts. `replay-equiv` : 20 différents, attribués au décodeur v1.12.x (références figées à la v1.11.1 ; écarts limités à `damages`, mêmes comptes, et à `artifact`), accepté et inscrit au backlog. Test navigateur « Impact des coéquipiers » corrigé (sélecteur ambigu, pas un défaut de l'écran).
 - **Conclusion / prochaine étape** : gate local et CI de la demande de fusion, puis `main` et le tag une fois le serveur revenu et les rejeux copiés (`.ai/gestes_prod_8_3_0.md`, schéma attendu 157).
 
 ## [2026-12-15] Synthèse : précision par rôle dépliable, comme la page Sessions - Complété

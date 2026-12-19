@@ -129,7 +129,9 @@ Rien à coder tant que la vérification à l'écran n'est pas faite ou que la re
 
 ---
 
-## 3. Décodeur de film (1)
+## 3. Décodeur de film (2)
+
+- **Références d'équivalence du rejeu périmées depuis la v1.12.0** : elles datent de la v1.11.1 ; `make replay-equiv` rend 20 films différents, sur les seules étapes `damages` (mêmes comptes, zone du corps ajoutée) et `artifact` (schémas 155 à 157). À refiger dans la prochaine version du décodeur, avant son tag, puis repasser à 20 identiques (constaté le 2026-12-19, publication de la 8.3.1).
 
 Chaque entrée demande une recherche ou une version de la brique `halo-infinite-film-decoder` (la v1.8.0 est publiée et montée), puis, le cas échéant, une montée dans LevelUp. Les restes `[!]` du plan du 29 novembre, dont la reprise dépend d'une condition, sont au registre des reports (`.ai/REGISTRE_REPORTS.md`). Depuis le 2026-12-09 (décision du user), les cinq entrées de cette section sont versées dans la prochaine version du décodeur, celle du plan `.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md`, avec les verdicts de l'étape 0 du plan du 8 décembre (`.ai/annexes_backlog_1208/etape0.md`, sections 0.3 à 0.5) : une seule publication, une seule régénération du parc.
 
