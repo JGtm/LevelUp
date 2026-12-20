@@ -130,7 +130,7 @@ func (r *SquadRepo) loadWithFriendsMatchIDs(ctx context.Context) ([]string, erro
 	return ids, rows.Err()
 }
 
-// LookupXUIDByGamertag résout un gamertag (ILIKE, case-insensitive) vers son
+// LookupXUIDByGamertag résout un gamertag (comparaison exacte sans casse ; `_` et `%` ne sont pas des jokers) vers son
 // XUID via shared.xuid_aliases. Sert de fallback pour les coéquipiers sélectionnés
 // qui sortent du top 50 LoadTopTeammates (saisie libre dans la combobox).
 //
@@ -152,7 +152,7 @@ func (r *SquadRepo) LookupXUIDByGamertag(ctx context.Context, gamertag string) (
 	const q = `
 SELECT xuid
 FROM xuid_aliases
-WHERE gamertag ILIKE ?
+WHERE LOWER(gamertag) = LOWER(?)
 ORDER BY last_seen DESC NULLS LAST
 LIMIT 1`
 

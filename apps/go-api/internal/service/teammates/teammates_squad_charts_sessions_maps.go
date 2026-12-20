@@ -12,7 +12,6 @@ import (
 	"levelup/go-api/internal/analysis"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/observability/timing"
-	"levelup/go-api/internal/port"
 )
 
 // buildCompositionSessionLabels dérive les sessions où la composition EXACTE a
@@ -334,9 +333,7 @@ func (s *TeammatesService) buildSquadMapHeatmap(
 			}
 			continue
 		}
-		mateRows, err := s.squadLoader.LoadFor(
-			ctx, s.titleSlug, gt, port.PlayerMatchFilters{},
-		)
+		mateRows, sansBase, err := s.chargerMembre(ctx, gt)
 		if err != nil {
 			// Ligne de cartes vide pour ce coéquipier : l'UI doit signaler que la
 			// page est partielle plutôt que d'afficher des cellules muettes.
@@ -345,6 +342,11 @@ func (s *TeammatesService) buildSquadMapHeatmap(
 				cells = append(cells, domain.SquadMapHeatmapCell{Player: gt, MapUI: mapUI})
 			}
 			continue
+		}
+		// Lignes lues dans la base partagée seule : les matchs se comptent, la note reste vide ; la
+		// cause (non suivi, sans base) reste signalée.
+		if sansBase != nil {
+			issues.addMember(ctx, gt, sansBase)
 		}
 		mateAgg := make(map[string]*cellAgg)
 		for _, r := range s.sansJeu.lignesJouees(mateRows) {

@@ -126,6 +126,27 @@ func (a *SquadV2LoaderAdapter) LoadFor(
 	return rows, nil
 }
 
+// LoadSharedFor charge les matchs d'un joueur SANS base personnelle (coéquipier non suivi) depuis
+// la seule base partagée, par son xuid. Le porteur du lecteur partagé est la base du joueur par
+// défaut (resolveAnyPlayerDB, comme LoadMedals) ; les lignes portent l'identité du joueur demandé.
+// Les champs personnels (note de performance, session, rang) restent vides. Sans joueur par défaut
+// câblé : games.ErrCapabilityNotSupported.
+func (a *SquadV2LoaderAdapter) LoadSharedFor(
+	ctx context.Context,
+	titleSlug, xuid, gamertag string,
+	filters port.PlayerMatchFilters,
+) ([]canonical.PlayerMatchRow, error) {
+	pdb, err := a.resolveAnyPlayerDB(ctx, titleSlug)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := NewPlayerMatchesRepo(pdb).LoadSharedOnly(ctx, xuid, gamertag, filters)
+	if err != nil {
+		return nil, fmt.Errorf("SquadV2LoaderAdapter.LoadSharedFor: load %s: %w", gamertag, err)
+	}
+	return rows, nil
+}
+
 // LoadHighlightEvents charge les events filmes (chunks S5+S6).
 //
 // Resolution PlayerDB : on prend n'importe quel joueur du squad — la table

@@ -456,7 +456,7 @@ func (s *TeammatesService) buildSquadPerformanceSeries(
 		if s.squadLoader == nil {
 			return nil
 		}
-		rows, err := s.squadLoader.LoadFor(ctx, s.titleSlug, gt, port.PlayerMatchFilters{})
+		rows, _, err := s.chargerMembre(ctx, gt)
 		if err != nil {
 			slog.WarnContext(ctx, "teammates_perf_series_load_failed", "gamertag", gt, "err", err)
 			return nil
