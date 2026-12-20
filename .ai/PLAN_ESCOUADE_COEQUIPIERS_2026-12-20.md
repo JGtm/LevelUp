@@ -209,16 +209,19 @@ Gate E3 : `npx vitest run src/features/squad --maxWorkers=2` ; `npm run typechec
       des jetons : ne jamais perdre une rotation). Le critère est tenu par les tests d'intégration sur une vraie base
       DuckDB (`read_budget_rafales_integration_test.go`) et par une vérification à l'écran de l'utilisateur après
       mise à jour de l'application de bureau (E4.5).
-- [ ] E5.4 Plafond total d'attente par requête (10 s), pour qu'une page ne pende pas N rafales : au-delà, les
+- [x] E5.4 Plafond total d'attente par requête (10 s), pour qu'une page ne pende pas N rafales : au-delà, les
       lectures expirent et la page dit « mise à jour » (E1). Tests du cumul et du plafond.
-- [ ] E5.5 Tests de rafales robustes à la charge : 10 passes sur 10 pendant une autre suite en parallèle (un échec
+- [x] E5.5 Tests de rafales robustes à la charge : 10 passes sur 10 pendant une autre suite en parallèle (un échec
       isolé constaté sur un premier essai).
 
 Cause nommée par E5.0 (vérifiée par le test rouge `TestBudgetRequete_SuiteDeLecturesPendantRafalesEnchainees`) : la
 borne du budget de 3 s se posait à la première attente de la requête et n'était jamais effacée ; la lecture suivante,
 derrière la rafale suivante, n'avait que le reste du budget. Correctif E5.1 (`a503ae94ff`) : une lecture admise efface
-la borne (`readbudget.Budget.Admitted`). D-7 précisée : le budget borne une attente continue ; le plafond d'E5.4 borne
-la requête entière.
+la borne (`readbudget.Budget.Admitted`, remplacé par `WaitBegin` / `WaitEnd` en `6858c5cd53`). D-7 précisée : le
+budget borne une attente continue ; le plafond d'E5.4 (`readbudget.TotalWaitCap`, 10 s, attentes parallèles comptées
+une fois, aucun plafond pour un travail détaché) borne la requête entière. Tests de rafales à l'échelle 1/4 (rafale
+500 ms, budget 750 ms) : 10 passes sur 10 pendant la suite `archlint` en parallèle. L'échec isolé du premier essai (à
+l'ancienne échelle 1/10) ne s'est plus reproduit. Fusionné sur la branche du chantier (`694986d649`).
 
 Gate E5 : `go test -tags=integration -p 1` des paquets touchés ; journal de l'essai E5.3 sans expiration.
 
