@@ -1,3 +1,41 @@
+## [2026-12-20] Publication de la 8.3.2 : préparation - En cours
+
+- **Décision** : publication dans `main` demandée par l'utilisateur le 20/12, groupée avec les recalculs restants de production (citations, durées écrêtées, scores d'engagement) dans une même coupure, après le déploiement.
+- **Contenu** : envoi compressé des rejeux par l'ouvrier (PR 248) et failles des outils web (PR 247). Numéro passé à 8.3.2 dans la coquille, notes de version et journaux des modifications fr et en ; le README garde son texte « v8.3 » (correctif).
+- **Résultats** : `check-version.sh 8.3.2` vert ; gate local et CI en cours.
+- **Suite** : fusion, déploiement, tag `v8.3.2`, contrôle de l'ouvrier, recalculs.
+
+## [2026-12-20] Backlog : suites de l'envoi compressé de l'ouvrier - Complété
+
+- **Décision technique principale** : à la demande de l'utilisateur, les deux découvertes de la PR #248 (reprise sans fin après `memory_exceeded`, lots de cinq rejeux dans les passes dérivées) et le contrôle à faire après la publication de la 8.3.2 entrent au backlog. Aucun code modifié.
+- **Résultats observés** : trois entrées neuves, deux en section 1 et une en section 2 ; code cité relu. Les deux découvertes restent à mesurer avant tout correctif.
+- **Conclusion / prochaine étape** : contrôle de l'ouvrier après le déploiement de la 8.3.2.
+
+## [2026-12-19] Publication de la 8.3.1 : déployée, taguée, maintenance faite - Complété
+
+- **Décision technique principale** : squash de la PR 241 sur `main` (`df4ec2654f`), déploiement, puis tag `v8.3.1` sur ce commit. Rejeux du poste copiés en production (jamais une base), passes dérivées rejouées serveur arrêté, l'une après l'autre (un seul écrivain).
+- **Résultats observés** : CI de `main` verte ; migrations passées, 18 456 matchs Halo Infinite avant et après ; 1 463 rejeux au schéma 157 en service, 10 rejeux de la démo au même schéma ; sept passes sans échec ; coupure du site de 19:42 à 21:43 UTC (2 h, dont environ 18 min par passe qui relit les 4 152 rejeux). Page de version et installeur en ligne, `latest.json` à 8.3.1. Au premier démarrage, deux erreurs d'indexation des médias sur une base occupée, non revues au démarrage suivant.
+- **Conclusion / prochaine étape** : recalculs restants en production (citations, durées écrêtées, scores d'engagement) consignés dans `.ai/gestes_prod_8_3_0.md`, sur accord de l'utilisateur ; purge horaire des films laissée en place. Travail suivant sur `release/v8.3.2`.
+
+## [2026-12-19] Ouvrier de rejeu : envoi compressé des gros rejeux - Complété
+
+- **Décision technique** : l'ouvrier envoie le rejeu en gzip (`Content-Encoding: gzip`) ; le serveur borne les octets reçus (16 Mio, inchangé) et la taille décompressée (80 Mio, neuf), comptée par une première passe qui ne garde rien, et traite un dépôt à la fois. Un corps sans `Content-Encoding` reste accepté (ouvrier plus ancien). Un 413, du serveur ou d'nginx, rend le travail en échec `artifact_too_large` ; la mise en file automatique ne reprend pas un match dont le dernier travail porte ce code (le rattrapage le reproposait à chaque cycle, faute d'artefact), l'action admin le peut.
+- **Résultats observés** : sur 1 463 rejeux au schéma 157, JSON médian 9,6 Mio (max 62,8), gzip médian 1,7 Mio (max 11,3), rapport de 4,9 à 6,4. Dépôt du plus gros rejeu mesuré sur le poste : pic de 360 Mio au premier dépôt, 420 à 460 Mio quand un rejeu est déjà en place (500 avant le passage de `sizeHintFactor` de 5 à 7 : le tampon de lecture grandissait sur presque tous les rejeux). Tests : rejeu de plus de 16 Mio accepté en gzip et relu à l'octet près, contenu au-delà de 80 Mio refusé, envoi non compressé accepté, 413 sans relance.
+- **Découvertes non traitées** : (1) un film arrêté pour sa mémoire (`memory_exceeded`) est, lui, remis en file à chaque cycle tant qu'il est dans l'horizon du rattrapage ; (2) le rattrapage des dérivés lit cinq documents à la fois (`lotDeDerivations`), un choix fait pour des documents de 2 Mo.
+- **Conclusion / prochaine étape** : le serveur web se déploie avant l'ouvrier (ordre du workflow de déploiement), ce que cet envoi exige. Après la publication, vérifier sur un gros match que le rejeu arrive.
+
+## [2026-12-19] Dépendances web : failles de vite, cross-spawn, minimatch et semver corrigées - Complété
+
+- **Décision technique principale** : `vite` 8.3.5 -> 8.4.4, `cross-spawn` 7.0.6 -> 7.1.2, `minimatch` 11.0.8 -> 11.0.19 (cinq alertes GitHub, dont deux critiques), plus `semver` (faille moyenne vue par `npm audit`). Le plancher de `vite` et celui des `overrides` de `minimatch` montent dans `package.json` ; le reste ne change que dans le fichier de verrouillage. Ce sont des outils de développement et de construction.
+- **Résultats observés** : `npm audit` à 0 faille ; types, lint, build de production, code mort et suite vitest complète verts en local.
+- **Conclusion / prochaine étape** : l'alerte `glib` (coquille Windows, `Cargo.lock`) reste ouverte, à traiter à part.
+
+## [2026-12-19] Registre : mesure de mémoire du rejeu 2D et plafond de hauteur par cadre, clos - Complété
+
+- **Décision technique principale** : les deux reports de la refonte du rejeu (0.2 et G.1) sont retirés du registre, accord du user le 2026-12-19. Ils préparaient le relèvement du plafond de 720 px (`CANVAS_HEIGHT_CEILING`), supprimé depuis par D-23 du plan de largeur des pages (2026-12-02).
+- **Résultats observés** : la constante n'existe plus dans `apps/web/src` ; la mesure de mémoire n'a jamais été faite. Branche locale `ui/m1` (outil de mesure, dernier commit `eac9627e47`) supprimée.
+- **Conclusion / prochaine étape** : aucune ; une lenteur constatée sur grand écran demanderait une nouvelle mesure.
+
 ## [2026-12-19] Publication de la 8.3.1 : préparation - En cours
 
 - **Décision technique** : `release/v8.3.0` fusionnée dans `release/v8.3.1`, numéro publié 8.3.1 (aucune 8.3.0 n'est sortie, les textes couvrent toute la série 8.3). README, notes de version et journal des modifications (en et fr) complétés : Ascension, coach, objectifs d'escouade, plafond de notifications, précision par arme et zones du corps, fond Satellite y manquaient. Sections Ascension du README remises au découpage réel des onglets.

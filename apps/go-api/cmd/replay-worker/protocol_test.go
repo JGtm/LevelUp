@@ -20,6 +20,7 @@ import (
 
 	"levelup/go-api/internal/api/handlers"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/replayartifact"
 )
 
 func TestProtocolClaim_RendLeJob(t *testing.T) {
@@ -109,6 +110,7 @@ func TestProtocolHeartbeat_PosteLeCorpsExact(t *testing.T) {
 func TestProtocolSendArtifact_Succes_CorpsEstLArtefact(t *testing.T) {
 	blob := []byte(`{"schemaVersion":1,"matchId":"m-1"}`)
 	var gotBody []byte
+	var gotEncoding string
 	var gotJobID, gotWorkerID string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/build-queue/artifact" {
@@ -119,6 +121,7 @@ func TestProtocolSendArtifact_Succes_CorpsEstLArtefact(t *testing.T) {
 		}
 		gotJobID = r.URL.Query().Get("job_id")
 		gotWorkerID = r.URL.Query().Get("worker_id")
+		gotEncoding = r.Header.Get("Content-Encoding")
 		gotBody, _ = io.ReadAll(r.Body)
 		_ = json.NewEncoder(w).Encode(domain.BuildArtifactReceipt{
 			JobID: "job-1", MatchID: "m-1", Bytes: len(blob), SchemaVersion: 1,
@@ -134,8 +137,15 @@ func TestProtocolSendArtifact_Succes_CorpsEstLArtefact(t *testing.T) {
 	if receipt.Bytes != len(blob) || receipt.SchemaVersion != 1 {
 		t.Fatalf("accusé = %+v", receipt)
 	}
-	if !bytes.Equal(gotBody, blob) {
-		t.Fatal("le corps reçu par le serveur n'est pas l'artefact brut envoyé")
+	if gotEncoding != "gzip" {
+		t.Fatalf("Content-Encoding = %q, attendu gzip", gotEncoding)
+	}
+	doc, err := replayartifact.Unpack(gotBody, 1<<20)
+	if err != nil {
+		t.Fatalf("corps reçu non décompressable: %v", err)
+	}
+	if !bytes.Equal(doc, blob) {
+		t.Fatal("le corps reçu par le serveur, décompressé, n'est pas l'artefact envoyé")
 	}
 	if gotJobID != "job-1" || gotWorkerID != "w-1" {
 		t.Fatalf("identité en query = (job=%q, worker=%q)", gotJobID, gotWorkerID)

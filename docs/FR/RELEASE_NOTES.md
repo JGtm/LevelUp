@@ -1,5 +1,10 @@
 ## Dernières nouveautés
 
+**v8.3.2 — Les rejeux 2D des matchs les plus longs arrivent**
+
+- **Plus de rejeu manquant sur les longs matchs** — sur le site hébergé, le rejeu 2D des matchs les plus longs était trop lourd pour être reçu, et le match restait sans rejeu. Il arrive maintenant compressé. Les matchs déjà refusés devraient retrouver leur rejeu au fil des prochaines synchronisations, tant que leur film est disponible.
+- **Mises à jour de sécurité** — les outils qui construisent les pages web passent à des versions sans faille connue. Rien ne change à l'écran.
+
 **v8.3.1 — Le rejeu en 3D, les temps forts et leurs clips, une nouvelle page de rejeu et une Ascension refaite**
 
 Première version publiée de la série 8.3 : aucune 8.3.0 n'est sortie.

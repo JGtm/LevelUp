@@ -66,12 +66,15 @@ type BuildWorkerHandler struct {
 	// route de dépôt répond 503 : sans elle, l'ouvrier construirait sans jamais
 	// livrer, et le protocole ne servirait à rien.
 	storeArtifact BuildQueueArtifactStorer
+	// artifactSlot : une place, tenue par le dépôt en cours de traitement (cf. handleArtifact).
+	artifactSlot chan struct{}
 }
 
 // NewBuildWorkerHandler construit le handler. token vide → les routes du
 // protocole répondent 503 (protocole non ouvert).
 func NewBuildWorkerHandler(token string, claim BuildQueueClaimer, complete BuildQueueCompleter, beat BuildQueueBeater) *BuildWorkerHandler {
-	return &BuildWorkerHandler{token: strings.TrimSpace(token), claim: claim, complete: complete, beat: beat}
+	return &BuildWorkerHandler{token: strings.TrimSpace(token), claim: claim, complete: complete, beat: beat,
+		artifactSlot: make(chan struct{}, 1)}
 }
 
 // WithArtifactStore branche le dépôt d'artefact (route /artifact). Chaînable.

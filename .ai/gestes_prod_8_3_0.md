@@ -4,6 +4,15 @@ Liste des gestes à faire en production au déploiement de la 8.3.0. Chaque chan
 une section ne touche pas aux autres. Rien de ce qui est écrit ici n'est exécuté tant que l'utilisateur n'a pas donné
 son accord pour le déploiement. Modèles de forme : `.ai/V8.3/annexes_v8_1_2/gestes_prod_8_2_0.md` et `gestes_prod_8_2_1.md`.
 
+**Exécuté le 2026-12-19, publié sous le numéro 8.3.1** : contrôles avant et sauvegarde (D1), bascule des 1 463 rejeux au schéma 157 (D2),
+passes dérivées `backfill-usage-summary`, `backfill-pad-tiers --force`, `backfill-vehicle-takes --force`,
+`backfill-flag-grabs-net --force`, `tactical-rasters --backfill`, `backfill-weapon-accuracy --force` et
+`backfill-role-timeline` (0 échec, 2 h serveur arrêté), contrôles après (D7). Le rattrapage du coup d'envoi et le recalcul des
+notes partent seuls au démarrage.
+
+**Reste, sur accord de l'utilisateur** : C1 étapes 1 à 3 (citations, durées écrêtées, scores d'engagement) ; validité des mesures
+de l'Ascension sur une copie ; retrait de la purge horaire des films (A3) une fois l'archive constatée stable.
+
 Règles de la 8.2.x, toujours valables (reprises de `gestes_prod_8_2_0.md`) :
 
 - Jamais de copie d'une base locale vers la production. Seuls les rejeux se copient. Les données dérivées se

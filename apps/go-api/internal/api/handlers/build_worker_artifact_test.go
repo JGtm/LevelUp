@@ -45,7 +45,7 @@ const artifactQuery = "?job_id=job_test&worker_id=ouvrier-1"
 
 // TestArtifact_PorteFermee : même porte que le reste du protocole — sans jeton
 // configuré 503, avec un mauvais jeton 401, et dans les deux cas AVANT que le
-// corps (2 Mo) ne soit seulement lu.
+// corps ne soit seulement lu.
 func TestArtifact_PorteFermee(t *testing.T) {
 	body := `{"schemaVersion":5,"matchId":"m"}`
 	rec := serveBuildWorker(artifactHandler("", nil), artifactReq(artifactQuery, "peu importe", body))
