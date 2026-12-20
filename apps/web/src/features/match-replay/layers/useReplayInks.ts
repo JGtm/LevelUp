@@ -131,7 +131,6 @@ const RIFT_CORE_TOKEN: SemanticToken = 'bonus'
 const SHROUD_GLOW_TOKEN: SemanticToken = 'info'
 const SHROUD_CORE_DARKEN = -0.6
 
-
 /**
  * LES ENCRES DES NATURES DE SOCLE. Deux tokens déjà en service dans le rejeu, aucun nouveau — la
  * palette d'accessibilité de l'utilisateur (et ses variantes daltonisme) continue de valoir sans
@@ -153,7 +152,7 @@ const PAD_FAMILY_TOKENS: Readonly<Record<PadFamily, SemanticToken>> = {
 }
 
 /** Les encres de mise en page du sol reconstruit : son aplat et l'arête de ses marches. */
-export interface ReplayFloorInk {
+interface ReplayFloorInk {
   fill: string
   edge: string
 }

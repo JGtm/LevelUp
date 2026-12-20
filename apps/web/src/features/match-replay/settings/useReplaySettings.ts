@@ -68,10 +68,10 @@ export const SPEED_MULTIPLIERS: readonly number[] = [0.5, 1, 1.5, 2, 4]
 const SPEED_DEFAULT = 1
 
 /** Les deux lectures de la carte de chaleur, dans l'ordre où le tiroir les propose. */
-export const HEATMAP_MODES: readonly HeatmapMode[] = ['presence', 'kills']
+const HEATMAP_MODES: readonly HeatmapMode[] = ['presence', 'kills']
 
 /** Les deux portées de temps, dans l'ordre où le tiroir les propose (V2, 2026-08-18). */
-export const HEATMAP_SPANS: readonly HeatmapSpan[] = ['match', 'live']
+const HEATMAP_SPANS: readonly HeatmapSpan[] = ['match', 'live']
 
 /**
  * La carte de chaleur est ÉTEINTE par défaut. Ce n'est pas un demi-livrable : c'est un
@@ -107,10 +107,9 @@ const HEATMAP_SPAN_DEFAULT: HeatmapSpan = 'match'
 const SHOW_SHOT_FX_DEFAULT = true
 const SHOW_KILL_FX_DEFAULT = true
 
-
 /** Les deux lectures de couleur des points, dans l'ordre où le tiroir les propose. */
 export type MarkerColorsMode = 'team' | 'player'
-export const MARKER_COLORS_MODES: readonly MarkerColorsMode[] = ['team', 'player']
+const MARKER_COLORS_MODES: readonly MarkerColorsMode[] = ['team', 'player']
 
 /**
  * LA COULEUR DES POINTS DIT L'ÉQUIPE PAR DÉFAUT (doctrine D1 du 2026-08-16 : la couleur dit
@@ -182,7 +181,6 @@ export interface ReplaySettings extends ReplayTerrainFlags, ReplayLivesFlags, Ch
   speed: number
   setSpeed: (speed: number) => void
 }
-
 
 export function useReplaySettings(): ReplaySettings {
   // LA REPRISE DES PRÉFÉRENCES D'AVANT passe AVANT toute lecture : les interrupteurs ci-dessous lisent leur clé au montage.

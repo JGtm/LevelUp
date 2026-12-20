@@ -40,7 +40,7 @@ import { commonManifest } from '@/lib/i18n/generated/common'
 import type { Locale } from '@/lib/i18n/locale'
 
 /** Libellés des 10 tranches de phase (0-10 %, …, 90-100 %) — data de l'axe X + tooltip. */
-export const INTENSITY_PHASE_LABELS = [
+const INTENSITY_PHASE_LABELS = [
   '0-10%', '10-20%', '20-30%', '30-40%', '40-50%',
   '50-60%', '60-70%', '70-80%', '80-90%', '90-100%',
 ]
@@ -78,7 +78,7 @@ export function intensityAxisLabels(locale: Locale): IntensityAxisLabels {
 }
 
 /** Repère « activité uniforme » : 1/PHASE_COUNT des frags par phase. */
-export const UNIFORM_SHARE = 1 / PHASE_COUNT
+const UNIFORM_SHARE = 1 / PHASE_COUNT
 
 /** Opacité de l'aplat d'enveloppe (même teinte que la médiane du joueur). */
 const ENVELOPE_OPACITY = 0.16
@@ -98,7 +98,7 @@ export interface IntensityPanelInput {
  * `.lobby`), miroir de `domain.SquadIntensityKeyTeam` / `Lobby` côté Go. Elles ne
  * sont jamais des panneaux joueur.
  */
-export const INTENSITY_OVERLAY_KEYS = ['team', 'lobby'] as const
+const INTENSITY_OVERLAY_KEYS = ['team', 'lobby'] as const
 export type IntensityOverlayKey = (typeof INTENSITY_OVERLAY_KEYS)[number]
 
 export function isIntensityOverlayKey(key: string): key is IntensityOverlayKey {

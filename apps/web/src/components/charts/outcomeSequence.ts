@@ -80,7 +80,7 @@ export function startOf(runs: Run[], i: number): number {
 
 /** Densité (px/match) au-dessous ou égale à laquelle les encoches voisines
  *  fusionnent : sous ~2 px/match, deux cœurs de 1,8 px se toucheraient. */
-export const NOTCH_MERGE_MAX_PER_MATCH_PX = 2
+const NOTCH_MERGE_MAX_PER_MATCH_PX = 2
 
 /**
  * notchCoreWidth — largeur (px) du cœur coloré d'une encoche : la moitié de la

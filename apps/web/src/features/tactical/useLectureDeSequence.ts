@@ -21,13 +21,13 @@ import type { TacticalSequence } from '@/lib/api/types'
 import { avancer, bornesDeLecture, etapeALInstant, etapeDeLaMort } from './sequenceLecture.logic'
 
 /** Une horloge à abonnés : la valeur courante de la tête de lecture et de quoi s'y abonner. */
-export interface HorlogeDeLecture {
+interface HorlogeDeLecture {
   lire: () => number
   abonner: (rappel: () => void) => () => void
 }
 
 /** `lecture` avance, `pause` est arrêtée (mi-course ou sur une étape), `fin` a atteint la dernière étape. */
-export type EtatDeLecture = 'lecture' | 'pause' | 'fin'
+type EtatDeLecture = 'lecture' | 'pause' | 'fin'
 
 export interface LectureDeSequence {
   horloge: HorlogeDeLecture

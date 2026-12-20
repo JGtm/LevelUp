@@ -26,10 +26,10 @@ import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
 export const KNOCKBACK_SOUND_STEM = 'repulsor_kill'
 
 /** Fenêtre d'un même souffle, par auteur : un usage, un son. */
-export const KNOCKBACK_SAME_BLAST_MS = 300
+const KNOCKBACK_SAME_BLAST_MS = 300
 
 /** Écart sous lequel un kill au répulseur programmé couvre déjà la poussée. Une image et demie. */
-export const KNOCKBACK_KILL_DEDUP_MS = 150
+const KNOCKBACK_KILL_DEDUP_MS = 150
 
 /** Un kill au répulseur déjà programmé sur la piste : son instant et son tueur. */
 export interface RepulsorKillSound {

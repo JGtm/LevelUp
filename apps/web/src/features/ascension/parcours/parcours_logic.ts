@@ -46,7 +46,7 @@ const KIND_LABEL_KEYS = {
   cap: 'ascension_parcours.journal.kind_cap',
 } as const satisfies Record<EventKind, AscensionParcoursManifestKey>
 
-export function isEventKind(value: string): value is EventKind {
+function isEventKind(value: string): value is EventKind {
   return (EVENT_KINDS as readonly string[]).includes(value)
 }
 
@@ -206,7 +206,7 @@ export function prestigeRatio(p: AscensionJourneyPrestige): number | null {
   return Math.min(1, Math.max(0, p.points / p.next_threshold))
 }
 
-export type PrestigeSourceKey = 'objectives' | 'arcs' | 'streak_bonus' | 'other_sources'
+type PrestigeSourceKey = 'objectives' | 'arcs' | 'streak_bonus' | 'other_sources'
 
 const SOURCE_ORDER: { key: PrestigeSourceKey; token: SemanticToken; label: AscensionParcoursManifestKey }[] = [
   { key: 'objectives', token: 'chart-series-1', label: 'ascension_parcours.prestige.legend_objectives' },
@@ -348,7 +348,7 @@ export function buildMilestoneRows(milestones: readonly AscensionJourneyMileston
 // ─── Calendrier et séries ────────────────────────────────────────────────────
 
 /** Jours du calendrier : treize semaines. */
-export const CALENDAR_DAYS = 91
+const CALENDAR_DAYS = 91
 
 /** Fenêtre du calendrier : treize semaines qui finissent le jour donné (jour UTC `AAAA-MM-JJ`). */
 export function calendarWindow(now: Date): { since: string; until: string } {

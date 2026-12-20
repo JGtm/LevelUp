@@ -34,13 +34,7 @@ import {
 // coupe du fichier.
 /* eslint-disable react-refresh/only-export-components */
 export { buildHeatmap2DOption } from './heatmap2DOption'
-export type {
-  HeatmapCellPoint,
-  HeatmapPaletteMode,
-  HeatmapAxisTuning,
-  HeatmapGridOverride,
-  HeatmapPiece,
-} from './heatmap2DOption'
+export type { HeatmapCellPoint } from './heatmap2DOption'
 /* eslint-enable react-refresh/only-export-components */
 
 export interface Heatmap2DChartProps {

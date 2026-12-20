@@ -29,7 +29,7 @@ import { currentLifeOf, nearestReading } from '../../../lib/replay/slotReadings'
  * Une valeur inconnue d'un artefact futur est ramenée à 'unknown' : afficher « mort » sur une
  * étiquette qu'on ne comprend pas serait pire que de dire « indisponible ».
  */
-export type InventoryEmptyKind = 'dead' | 'unknown'
+type InventoryEmptyKind = 'dead' | 'unknown'
 
 /**
  * InventoryEmptyState — l'état vide qui couvre l'image courante, et l'âge de CETTE lecture.

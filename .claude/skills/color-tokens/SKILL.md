@@ -20,7 +20,6 @@ Import : `@/lib/accessibility` (barrel `apps/web/src/lib/accessibility/index.ts`
 | Contexte | Helper | Retour |
 |---|---|---|
 | JSX (className / style) | `tokenCssVar(token)` | `var(--ac-<token>)` |
-| Hook React | `useColor(token)` | la même chaîne `var(--ac-<token>)`, sans état : la cascade CSS suit la palette |
 | ECharts / canvas / SVG (hex résolu) | `resolveToken(token)` | hex lu sur `:root` |
 | Série de N couleurs (cycle sur une liste de jetons) | `getSeriesColors(n, tokens[])` | `string[]` d'hex |
 | Hex qui doit suivre un changement de palette | `useColorPaletteVersion()` + `resolveToken` | re-rendu au changement |
@@ -46,7 +45,6 @@ const colors = getSeriesColors(5, ['chart-series-1', 'chart-series-2', 'chart-se
 apps/web/src/lib/accessibility/
   semantic-tokens.ts     — liste de tous les tokens disponibles (type SemanticToken, ALL_TOKENS)
   resolveToken.ts        — resolveToken()
-  useColor.ts            — useColor(), useScaleColor()
   useColorPaletteVersion.ts — version de palette, pour les hex réactifs
   plotlyColorscale.ts    — getSeriesColors() (nom historique, sert ECharts)
   applyPalette.ts        — applyPalette()

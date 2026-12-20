@@ -6,7 +6,7 @@ import type { CareerLusrCheckpoint } from '@/lib/api/types'
 import { careerManifest } from '@/lib/i18n/generated/career'
 import type { ManifestLocale } from '@/lib/i18n/format'
 
-export type LusrSeriesMeta = {
+type LusrSeriesMeta = {
   label: string
   groupKey: string
   ratingType: string
@@ -26,7 +26,7 @@ export type CanonicalGroup = keyof typeof GROUP_LABEL_KEYS
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export function isCanonicalGroup(g: string): g is CanonicalGroup {
+function isCanonicalGroup(g: string): g is CanonicalGroup {
   return g in GROUP_LABEL_KEYS
 }
 
@@ -37,7 +37,7 @@ export function normalizeGroup(raw: string | null | undefined): CanonicalGroup {
   return isCanonicalGroup(g) ? g : 'arena'
 }
 
-export function lusrGroupLabel(group: CanonicalGroup, locale: ManifestLocale): string {
+function lusrGroupLabel(group: CanonicalGroup, locale: ManifestLocale): string {
   return careerManifest[GROUP_LABEL_KEYS[group]][locale]
 }
 

@@ -105,7 +105,7 @@ function MagazineBar({ pct }: { pct: number }) {
 }
 
 /** Une arme : son nom et sa mention (« en main » / « en réserve »), sa vignette et ses munitions, la barre de charge. */
-export function WeaponCase({ w, ctx }: { w: NowWeapon; ctx: CasesCtx }) {
+function WeaponCase({ w, ctx }: { w: NowWeapon; ctx: CasesCtx }) {
   const { t, read } = ctx
   const A = C.arme
   const ammo = ammoParts(w)
@@ -177,7 +177,7 @@ function ObjectTop({ icon, label, children }: { icon: { url: string; tinted: boo
 }
 
 /** Un type de grenade : sa vignette, son stock (`×n`) et son nom ; le type prêt est désigné, un type rangé s'estompe. */
-export function GrenadeCase({ g, ctx }: { g: NowGrenade; ctx: CasesCtx }) {
+function GrenadeCase({ g, ctx }: { g: NowGrenade; ctx: CasesCtx }) {
   const { doc, t, read } = ctx
   const O = C.objet
   const title = read.grenadeBox ? grenadeBoxHint(t, read.grenadeBox, read.grenades, doc) : undefined
@@ -212,7 +212,7 @@ function Pips({ n }: { n: number }) {
 }
 
 /** L'équipement porté : sa vignette, ses charges en pastilles, son nom ; un équipement sans charge est estompé. */
-export function EquipmentCase({ a, ctx }: { a: NowAbility; ctx: CasesCtx }) {
+function EquipmentCase({ a, ctx }: { a: NowAbility; ctx: CasesCtx }) {
   const { doc, t } = ctx
   const O = C.objet
   const count = a.charges?.kind === 'count' ? a.charges.charges : null

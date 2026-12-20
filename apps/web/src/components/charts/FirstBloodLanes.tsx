@@ -94,7 +94,7 @@ const GAP_BAR_OPACITY = 0.5
  */
 const MIN_MATCHES_FOR_CLOUD = 3
 
-export type { FirstBloodMatch, FirstBloodLaneSeries } from './firstBloodLanesModel'
+export type { FirstBloodLaneSeries } from './firstBloodLanesModel'
 
 /** Libellés localisés consommés par le builder (le builder reste sans locale). */
 export interface FirstBloodLanesLabels {
@@ -259,8 +259,7 @@ interface GapBar {
 /**
  * Pure builder — exporté pour tester l'option ECharts sans monter le React tree.
  */
-// eslint-disable-next-line react-refresh/only-export-components
-export function buildFirstBloodLanesOption(
+function buildFirstBloodLanesOption(
   lanes: FirstBloodLane[],
   opts: BuildOpts,
 ): EChartsCoreOption {

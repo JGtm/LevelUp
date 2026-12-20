@@ -23,11 +23,11 @@ import { drawTitleRun, titleRunWidth, type LabelTitle } from './antagonistMarks'
 import { fontOf, inkBaselineY, inkOf, inkStartX, type FontSpec } from './textInk'
 
 /** Corps de la police, en pixels d'ÉCRAN (comme tout ce qui s'adresse à l'œil ici). */
-export const NAME_FONT_PX = 9
+const NAME_FONT_PX = 9
 /** Graisse : semi-gras — un nom de 9 px en graisse normale se dissout sous son contour. */
-export const NAME_WEIGHT = 600
+const NAME_WEIGHT = 600
 /** Épaisseur du contour de lisibilité, en pixels d'écran. */
-export const NAME_STROKE_PX = 2.6
+const NAME_STROKE_PX = 2.6
 /** Un nom plus long que cela s'abrège quand la place manque. */
 const NAME_PLAIN_MAX = 9
 const SHORT_HEAD = 4
@@ -52,7 +52,7 @@ export interface NameDraw {
   titles?: readonly LabelTitle[]
 }
 
-export function nameFont(k: number): FontSpec {
+function nameFont(k: number): FontSpec {
   return fontOf(NAME_WEIGHT, NAME_FONT_PX * k)
 }
 

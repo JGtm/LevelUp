@@ -224,7 +224,7 @@ export type HeatmapSpan = 'match' | 'live'
 
 /** Géométrie de lissage (unités du jeu) : cellule visée (quart de σ), rayon d'un ENGAGEMENT, troncature
  *  du noyau (σ, 13,5 % perdus), cellules mini par σ (grandit sur BTB), plafond (200k=800ko). */
-export const HEAT_CELL_WU = 0.5
+const HEAT_CELL_WU = 0.5
 export const HEAT_SIGMA_WU = 2
 const KERNEL_SIGMAS = 2
 const SIGMA_MIN_CELLS = 4

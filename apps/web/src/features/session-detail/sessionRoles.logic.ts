@@ -10,7 +10,7 @@ import { ROLE_KEYS, ROLE_TOKENS, roleShares, type RoleKey, type RoleLabels } fro
 import type { SemanticToken } from '@/lib/accessibility/semantic-tokens'
 import { formatPercent } from '@/lib/formatters/percent'
 
-export interface SessionRoleSlice {
+interface SessionRoleSlice {
   role: RoleKey
   name: string
   /** Secondes passées dans ce rôle. */

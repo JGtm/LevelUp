@@ -65,3 +65,9 @@ export function desktopCapabilities(): Partial<CapabilityMap> {
     deployment: 'desktop',
   }
 }
+
+/**
+ * Témoin de `tools/knip-ratchet.mjs` : un export que rien n'utilise, exprès. Le contrôle du code mort échoue si knip ne
+ * le signale pas (knip 6.28 à 6.34 ne signalait plus rien dans ce projet, et le contrôle restait vert).
+ */
+export const KNIP_CANARY_UNUSED = true

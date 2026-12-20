@@ -47,7 +47,7 @@ const MAX_LOAD_WAITS = 4
 export type ClipScene = Pick<Replay3DExportSource, 'beginExport' | 'exportFrame' | 'exportPendingLoads' | 'endExport'>
 
 /** Le son d'un clip : la piste du rejeu (lue au lancement), son volume, le nom de la piste du fichier. */
-export interface ClipSoundRequest {
+interface ClipSoundRequest {
   track: () => ClipSoundTrack | undefined
   volume: number
   name: string
@@ -84,7 +84,7 @@ export interface ClipRenderDeps {
   now: () => number
 }
 
-export type ClipAudioState = 'none' | 'empty' | 'refused' | 'mixed'
+type ClipAudioState = 'none' | 'empty' | 'refused' | 'mixed'
 
 export interface ClipRenderMetrics {
   frames: number

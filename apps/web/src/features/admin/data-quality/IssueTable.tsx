@@ -50,7 +50,7 @@ function issueSortColumns(columns: IssueColumn[]): Record<IssueSortKey, SortColu
 }
 
 /** Pagination serveur optionnelle (kinds à liste longue, ex. xuids orphelins). */
-export interface IssuePagination {
+interface IssuePagination {
   pageIndex: number
   pageSize: number
   /** Total avant fenêtrage (renvoyé par l'API) — pilote le nombre de pages. */

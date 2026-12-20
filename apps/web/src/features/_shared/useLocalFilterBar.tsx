@@ -76,7 +76,7 @@ export interface LocalFilterBarState {
 }
 
 /** L'état committed vu de l'extérieur : sa valeur et le seul moyen de la changer. */
-export interface LocalFilterBarCommitted {
+interface LocalFilterBarCommitted {
   value: LocalFilterBarState
   onCommit: (next: LocalFilterBarState) => void
 }
@@ -112,14 +112,14 @@ interface UseLocalFilterBarOptions {
 }
 
 /** Ce que le hook met à disposition des contrôles supplémentaires. */
-export interface LocalFilterBarExtrasContext {
+interface LocalFilterBarExtrasContext {
   /** Sessions disponibles sous le contexte en cours de réglage. */
   sessionOptions: SessionOption[]
 }
 
 /** L'état par défaut : aucun filtre. Une seule définition, partagée par
  *  l'initialisation et par « Réinitialiser ». */
-export const LOCAL_FILTER_BAR_DEFAUT: LocalFilterBarState = {
+const LOCAL_FILTER_BAR_DEFAUT: LocalFilterBarState = {
   period: DEFAULT_PERIOD,
   experience: 'all',
   playlists: [],

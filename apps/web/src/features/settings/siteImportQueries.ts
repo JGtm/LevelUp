@@ -33,7 +33,7 @@ export interface SiteImportRequest {
 }
 
 /** Période de relecture de la progression tant que l'import tourne. */
-export const SITE_IMPORT_POLL_MS = 2_000
+const SITE_IMPORT_POLL_MS = 2_000
 
 /** Vrai tant que l'import travaille (téléchargement ou écriture). */
 export function isImportRunning(phase: SiteImportPhase | undefined): boolean {

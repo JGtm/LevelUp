@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Go 1.27.5** — `go.mod`, the build image and the linter (golangci-lint 2.16.0) move together.
 - **Web and Go libraries** — React 19.3.1, TanStack, mediabunny 1.66.8, huma 2.41.0, `golang.org/x/*`; DuckDB stays at 1.5.6.
 - **Web tests** — vitest 5.1.2 and jsdom 30.1.3: a file sent by a test now carries its real content (it used to be the text "undefined").
+- **Dead web code removed** — about forty declarations and eleven files without a reader; knip 6.57 replaces versions that reported nothing, and a deliberately unused export now proves the check works.
 
 ### Security
 - **Windows shell** — tauri 2.13.1, which brings `glib` 0.22.11 (GHSA-wrw7-89jp-8q8g; Linux-only code, never compiled in the Windows application).

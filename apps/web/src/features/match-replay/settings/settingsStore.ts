@@ -20,7 +20,7 @@ export const VIEW_ACTIVE_KEY = 'replay-view-preset'
 export const VIEWS_KEY = 'replay-views'
 export const VIEW_DEFAULT_KEY = 'replay-view-default'
 export const PINS_KEY = 'replay-pins'
-export const VIEW_TAB_KEY = 'replay-view-tab'
+const VIEW_TAB_KEY = 'replay-view-tab'
 
 function readJson(key: string): unknown {
   const raw = readStoredRaw(key)

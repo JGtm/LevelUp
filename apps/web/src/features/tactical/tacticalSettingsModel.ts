@@ -18,7 +18,7 @@ import type { TacticalRelief } from './useTacticalRelief'
 import { VIES_VALEURS } from './vies.logic'
 
 /** La zone tenue de la lecture « Réapparitions adverses » : les zones proposées, celles que la coupe retire, le choix. */
-export interface ZoneTenue {
+interface ZoneTenue {
   zones: readonly ZoneProposee[]
   horsCoupe: ReadonlySet<number>
   choisie: number | null

@@ -17,14 +17,20 @@ import {
   readStoredChoice,
   readStoredFlag,
   readStoredNumber,
-  readStoredRaw,
   removePreference,
   subscribePreference,
 } from '@/lib/replay/preferenceStore'
 
 // Le patron de stockage (lecture sous try, abonnés par clé) vit dans `lib/replay/preferenceStore`, partagé avec les
 // autres vues 2D ; ce module reste l'unique porte des préférences du rejeu et le réexporte.
-export { persistPreference, readStoredChoice, readStoredFlag, readStoredNumber, readStoredRaw, removePreference, subscribePreference }
+export {
+  persistPreference,
+  readStoredChoice,
+  readStoredFlag,
+  readStoredNumber,
+  removePreference,
+  subscribePreference,
+}
 
 /**
  * LE FORMAT DE L'EXPORT VIDÉO (plan « formats vidéo standard », décision D4, 2026-09-16) :
@@ -85,7 +91,7 @@ export const SCENE3D_SCORE_BAR_DEFAULT = true
  * contre les quatre positions : absente, hors liste ou écrite par une autre version -> aucun choix.
  * Les valeurs écrites sont celles d'avant l'Auto, lues telles quelles.
  */
-export const ORIENTATION_KEY_PREFIX = 'replay-orientation.'
+const ORIENTATION_KEY_PREFIX = 'replay-orientation.'
 
 /** Les valeurs écrites : le nombre de quarts de tour, en chaîne (`readStoredChoice` compare des chaînes). */
 const ORIENTATION_VALUES: readonly string[] = QUARTER_TURNS.map(String)
@@ -136,7 +142,7 @@ export function persistBackgroundStyle(style: MapBackgroundVariant): void {
  * écrite par une autre version -> `2d`. Le choix `3d` ne s'applique que si la vue 3D est offerte (`useReplayDimension`).
  */
 export const REPLAY_DIMENSION_KEY = 'replay-dimension'
-export const REPLAY_DIMENSIONS = ['2d', '3d'] as const
+const REPLAY_DIMENSIONS = ['2d', '3d'] as const
 export type ReplayDimension = (typeof REPLAY_DIMENSIONS)[number]
 
 /** La dimension retenue, ou la 2D. */

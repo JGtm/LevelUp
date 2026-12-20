@@ -71,7 +71,7 @@ import { lastIndexAtOrBefore } from '@/lib/indexSearch'
  * chemins qui exige désormais chacun de ces niveaux, et ce sont ces types-là qui prouvent
  * au compilateur qu'ils sont comblés.
  */
-export type ReplayScoreRoundReady = Omit<ReplayScoreRound, 'points'> & {
+type ReplayScoreRoundReady = Omit<ReplayScoreRound, 'points'> & {
   points: ReplayScoreTick[]
 }
 export type ReplayScoreSeriesReady = Omit<ReplayScoreSeries, 'rounds' | 'total'> & {
@@ -91,7 +91,7 @@ export type ReplayPlayerScoreReady = Omit<
   kills: ReplayScoreSeriesReady
   score: ReplayScoreSeriesReady
 }
-export type ReplayTeamHoldReady = Omit<ReplayTeamHold, 'ticks'> & {
+type ReplayTeamHoldReady = Omit<ReplayTeamHold, 'ticks'> & {
   ticks: ReplayScoreTick[]
 }
 export type ReplayScoreTimelineReady = Omit<

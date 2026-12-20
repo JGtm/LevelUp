@@ -51,8 +51,6 @@ import { drawVehicleDestructionFx } from './vehiclesDestructionPaint'
 import type { VehicleStyle, VehicleTime } from './vehiclesPaintTypes'
 import { traceDiamond } from './weaponPadsLayer'
 
-export type { PlacementView as VehicleView } from './placementShapes'
-
 /** Les types du calque vivent dans `vehiclesPaintTypes.ts` ; ils restent importables d'ici. */
 export type { VehicleSpriteSize, VehicleStyle, VehicleTime } from './vehiclesPaintTypes'
 

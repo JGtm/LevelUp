@@ -18,7 +18,7 @@
  */
 import { Card, CardContent } from '@/components/ui/card'
 
-export type StatCardVariant = 'default' | 'kpi' | 'metric'
+type StatCardVariant = 'default' | 'kpi' | 'metric'
 
 interface StatCardProps {
   label: string

@@ -29,7 +29,6 @@ import {
   ordonnerProfils,
   seriesPortee,
   type PointPortee,
-  type RoleDePortee,
   type SeriePortee,
   type SeuilsRoles,
 } from '@/features/squad/squadRangeRoles.logic'
@@ -37,7 +36,7 @@ import type { MatchRangeBlock, MatchRangeProfile, RangeReferenceBlock } from '@/
 import { gameUnitsToMeters } from '@/lib/formatters/distance'
 
 export { FENETRE_ROLE, PLANCHER_MESURE, TAILLE_POINT_MIN }
-export type { PointPortee, RoleDePortee, SeriePortee, SeuilsRoles }
+export type { PointPortee, SeuilsRoles }
 
 /** Le nuage prêt à peindre : ses points, ses bandes, et la fenêtre de la session. */
 export interface NuagePortee {

@@ -34,9 +34,9 @@ import type { ReplayWindowBounds } from './replayWindow'
 import { playerName, type ReplayPlayer } from '../../../lib/replay/rosterLogic'
 
 /** REPLI FILM : première vie qui commence au-delà = un arrivant (flottement du départ). */
-export const PRESENCE_ARRIVE_MS = 10_000
+const PRESENCE_ARRIVE_MS = 10_000
 /** REPLI FILM : dernière vie qui s'achève plus tôt que ça avant la fin = a quitté la partie (infobulle : départ ou élimination définitive). */
-export const PRESENCE_DEPART_MS = 20_000
+const PRESENCE_DEPART_MS = 20_000
 
 /**
  * Ce que le rejeu lit de l'en-tête de la vue match : l'origine ABSOLUE de l'axe du match

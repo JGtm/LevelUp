@@ -46,7 +46,7 @@ interface Props {
 }
 
 /** feedNameInk — l'encre d'un nom du fil : `success` s'il est marqué, sa couleur sinon. */
-export function feedNameInk(
+function feedNameInk(
   kind: PlayerMarkKind | undefined,
   color: string | undefined,
 ): string | undefined {

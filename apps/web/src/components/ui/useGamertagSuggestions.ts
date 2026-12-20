@@ -25,14 +25,14 @@ const REMOTE_LIMIT = 12
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
-export interface ConfiguredItem {
+interface ConfiguredItem {
   gamertag: string
   xuid: string
   score: number
   isConfigured: true
 }
 
-export interface FrequentItem {
+interface FrequentItem {
   gamertag: string
   xuid: string | null | undefined
   score: number
@@ -40,7 +40,7 @@ export interface FrequentItem {
   isConfigured: false
 }
 
-export interface RemoteItem {
+interface RemoteItem {
   gamertag: string
   xuid: string | null | undefined
   exact_match: boolean

@@ -56,7 +56,7 @@ export interface AnchoredPosition {
 }
 
 /** Le côté du déclencheur sur lequel le panneau s'aligne : son bord droit (défaut) ou son bord gauche. */
-export type AnchorAlign = 'end' | 'start'
+type AnchorAlign = 'end' | 'start'
 
 /** Ce que `anchoredPosition` lit en plus du déclencheur : le côté d'alignement et le bas de l'élément borne. */
 export interface AnchorOptions {

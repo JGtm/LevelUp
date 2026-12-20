@@ -417,4 +417,4 @@ function buildTotalsSeries(totals: readonly number[] | undefined, color: string)
 }
 
 /** Nom reserve de la serie des totaux — jamais une sous-cle de donnees. */
-export const TOTALS_SERIES_NAME = '__totals__'
+const TOTALS_SERIES_NAME = '__totals__'

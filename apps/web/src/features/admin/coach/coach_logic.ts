@@ -9,7 +9,7 @@ import type { SortColumn } from '@/lib/table/useColumnSort'
 
 export const COACH_PERIODS = ['30d', '90d', '12m'] as const
 export type CoachPeriod = (typeof COACH_PERIODS)[number]
-export const DEFAULT_COACH_PERIOD: CoachPeriod = '90d'
+const DEFAULT_COACH_PERIOD: CoachPeriod = '90d'
 
 export const COACH_PERIOD_LABEL_KEY: Record<CoachPeriod, AdminManifestKey> = {
   '30d': 'admin.coach.period.30d',

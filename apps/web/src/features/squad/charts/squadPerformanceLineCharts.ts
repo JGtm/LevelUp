@@ -51,7 +51,7 @@ const PERF_ZONES: Array<{ yMin: number; yMax: number; token: SemanticToken }> = 
   { yMin: 80, yMax: 100, token: 'perf-tier-1' },
 ]
 
-export type PerformanceMetricKey =
+type PerformanceMetricKey =
   | 'kda'
   | 'assists'
   | 'avg_life_seconds'

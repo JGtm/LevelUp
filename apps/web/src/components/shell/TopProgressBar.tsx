@@ -56,7 +56,7 @@ export interface TopProgressBarProps {
   placement?: string
 }
 
-export const TOP_PROGRESS_BAR_SITE_PLACEMENT = 'fixed left-0 right-0 top-12'
+const TOP_PROGRESS_BAR_SITE_PLACEMENT = 'fixed left-0 right-0 top-12'
 
 export function TopProgressBar({ placement = TOP_PROGRESS_BAR_SITE_PLACEMENT }: TopProgressBarProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })

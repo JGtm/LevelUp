@@ -61,7 +61,7 @@ export interface RangeRolesRibbonOpts {
 /** Pas de hauteur d'une ligne de joueur (px) : la hauteur de la carte en découle. */
 export const HAUTEUR_LIGNE = 36
 /** Marges du graphe hors lignes : titre de l'axe, étiquettes des matchs, légende. */
-export const HAUTEUR_MARGES = 130
+const HAUTEUR_MARGES = 130
 
 /** Hauteur de la carte pour `n` joueurs. */
 export function hauteurRuban(n: number): number {

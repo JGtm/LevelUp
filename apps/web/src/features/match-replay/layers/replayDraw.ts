@@ -78,18 +78,6 @@ export function drawGeometryLayer(
 // gagné le cône de visée, le bouclier, les anneaux d'étage, l'apparition et la mort, et il
 // aurait fait de ce fichier un god file.
 
-/**
- * Couleurs héritées du sol reconstruit, SUPPRIMÉ le 2026-09-03 (décision utilisateur : ce repli
- * ne devait plus pouvoir tourner par inadvertance et cuire un calque de ~45 000 cellules).
- * Seul `edge` survit — il sert d'encre fine aux ZONES NOMMÉES. `fill` reste porté par
- * `useReplayInks` : c'est la même paire de tokens, et la séparer pour un seul champ coûterait
- * plus de câblage qu'elle n'en économiserait.
- */
-export interface FloorStyle {
-  fill: string
-  edge: string
-}
-
 /** Fenêtre d'affichage d'un événement ponctuel, en frames. */
 export interface EventWindow {
   frame: number

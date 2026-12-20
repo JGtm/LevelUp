@@ -218,7 +218,7 @@ export interface MarkerStyle {
  * passe désormais ce point de vue — ce calque ne lit toujours que la marque, pas le tableau de
  * score.
  */
-export type MarkerShape = 'circle' | 'diamond' | 'ring'
+type MarkerShape = 'circle' | 'diamond' | 'ring'
 
 /** shapeOfMark : ami = losange, celui qu'on regarde = disque cerclé, tout le monde = disque. */
 function shapeOfMark(mark: PlayerMarkKind | undefined): MarkerShape {

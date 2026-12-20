@@ -36,7 +36,7 @@ export interface SimulationShape {
 export const MEDIUM_DENSITY: SimulationShape = { frames: 600, area: { w: 420, h: 260 }, pawns: 24, bubbles: 3 }
 export const HIGH_DENSITY: SimulationShape = { frames: 900, area: { w: 170, h: 110 }, pawns: 24, bubbles: 3 }
 
-export const CANVAS = { width: 900, height: 560 }
+const CANVAS = { width: 900, height: 560 }
 
 const SPEED = 1
 const BUBBLE_LIFE = 160
@@ -76,7 +76,7 @@ export interface SimulationReport {
  * d'un dixième de seconde. Une place qui se referme de force juste après un retour reste possible (deux pions qui se croisent à
  * deux pixels par image) ; la règle la rend rare et jamais d'une image.
  */
-export const FLICKER_DRAWS = 5
+const FLICKER_DRAWS = 5
 
 function bubbleText(i: number): string {
   return ['Ennemi en vue !', 'Je m’en occupe.', 'Ils reculent, poussez !', 'On les tient !'][i % 4]

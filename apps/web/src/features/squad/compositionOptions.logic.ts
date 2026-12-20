@@ -41,7 +41,7 @@ export interface JoueurIdentifie {
 }
 
 /** Un coéquipier des matchs avec amis (`top_teammates` de `GET /pages/squad`). */
-export interface CoequipierAvecAmis {
+interface CoequipierAvecAmis {
   gamertag: string
   xuid: string
   games_together: number

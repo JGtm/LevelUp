@@ -7,7 +7,7 @@
 import { API_BASE_URL } from './client'
 
 /** Le segment sous lequel le serveur monte la scène, sous la base de l'API (`handlers.Scene3DMountPath`). */
-export const SCENE3D_MOUNT_PATH = '/scene3d'
+const SCENE3D_MOUNT_PATH = '/scene3d'
 
 /** La base de lecture de la scène : la base de l'API, puis `/scene3d`. */
 export function scene3dServerBase(): string {

@@ -57,7 +57,7 @@ export interface SinceView {
 }
 
 /** Une ligne d'arme du tableau des éliminations ; `name: null` = arme sans nom connu. */
-export interface KillsWeaponView {
+interface KillsWeaponView {
   name: string | null
   atInstant: number
   share: number | null
@@ -65,7 +65,7 @@ export interface KillsWeaponView {
 }
 
 /** Une classe d'arme du tableau des éliminations, et ses armes. */
-export interface KillsClassView {
+interface KillsClassView {
   classKey: FragClassKey
   atInstant: number
   share: number | null
@@ -80,7 +80,7 @@ export interface KillsView {
 }
 
 /** Une ligne d'arme des tirs : `key` est la clé de la première famille du groupe, stable et indépendante du libellé. */
-export interface ShotsWeaponView {
+interface ShotsWeaponView {
   key: string
   name: string
   fired: number

@@ -88,7 +88,7 @@ export function directionDominante(rose: readonly number[]): { n: number; secteu
 }
 
 /** Le total des tueurs rangés dans la rose. */
-export function totalDeLaRose(rose: readonly number[]): number {
+function totalDeLaRose(rose: readonly number[]): number {
   return rose.reduce((s, n) => s + n, 0)
 }
 
@@ -173,7 +173,7 @@ export function resumeDeLEquipe(t: TacticalText, c: TacticalContribution, locale
 // ─── Les scènes du plan ───────────────────────────────────────────────────────────────────────
 
 /** Le rôle d'une marque : fixe sa forme et son jeton de couleur. */
-export type RoleDeMarque = 'mort' | 'tueur' | 'coequipier' | 'nuage'
+type RoleDeMarque = 'mort' | 'tueur' | 'coequipier' | 'nuage'
 
 export interface MarqueDeScene {
   role: RoleDeMarque

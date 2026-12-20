@@ -71,7 +71,7 @@ function useMatchNeighborsAPI(
  * `source` indique d'où vient le résultat (utile pour debug + UI : on
  * affiche le `filtersLabel` uniquement si `source !== 'global'`).
  */
-export type ResolvedNeighborsSource = 'router-state' | 'session-storage' | 'api'
+type ResolvedNeighborsSource = 'router-state' | 'session-storage' | 'api'
 
 export interface ResolvedNeighbors {
   data: MatchNeighbors | undefined

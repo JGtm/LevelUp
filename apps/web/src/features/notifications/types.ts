@@ -88,14 +88,9 @@ export const ALL_CATEGORIES: NotificationCategory[] = [
   'sync_digest',
 ]
 
-export type NotificationSeverity = 'info' | 'success' | 'warn' | 'error'
+type NotificationSeverity = 'info' | 'success' | 'warn' | 'error'
 
 export type NotificationDelivery = 'both' | 'inapp' | 'toast' | 'off'
-
-export interface NotificationActor {
-  xuid: string
-  name: string
-}
 
 export type Notification = Omit<components['schemas']['Notification'], 'category' | 'severity' | 'params' | 'target_search'> & {
   category: NotificationCategory

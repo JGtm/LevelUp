@@ -28,8 +28,3 @@ export interface FrameSpan {
 export function covers(span: FrameSpan, frame: number): boolean {
   return frame >= span.t0 && frame <= span.t1
 }
-
-/** spansAt — les intervalles d'une liste qui couvrent l'image, dans l'ordre de la liste. */
-export function spansAt<T extends FrameSpan>(spans: readonly T[], frame: number): T[] {
-  return spans.filter((s) => covers(s, frame))
-}

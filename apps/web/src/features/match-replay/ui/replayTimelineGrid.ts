@@ -39,10 +39,10 @@
  * tronqué à 76 px ne se reconnaît pas. La liste ouverte, elle, montre les noms entiers — c'est
  * le navigateur qui la dimensionne, pas cette constante.
  */
-export const LABEL_COLUMN = '100px'
+const LABEL_COLUMN = '100px'
 
 /** L'écart entre les libellés et les pistes (l'équivalent exact de `gap-x-3`). */
-export const COLUMN_GAP = '0.75rem'
+const COLUMN_GAP = '0.75rem'
 
 /** Les colonnes, telles que les DEUX grilles de la frise les posent. */
 export const TIMELINE_GRID_COLUMNS = {

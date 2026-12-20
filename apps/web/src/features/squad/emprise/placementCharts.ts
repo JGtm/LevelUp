@@ -46,7 +46,7 @@ import { buildHeatCellsSeries } from './placementHeatmapChart'
 import type { PlacementText } from './placementStrings'
 
 /** Les quatre quarts, dans l'ordre des segments de la barre et des textes. */
-export const QUADRANT_ORDER: readonly SquadEmprisePlacementQuadrant[] = [
+const QUADRANT_ORDER: readonly SquadEmprisePlacementQuadrant[] = [
   'in_range_productive',
   'isolated_productive',
   'in_range_costly',
@@ -67,26 +67,26 @@ export const QUADRANT_TOKENS: Record<SquadEmprisePlacementQuadrant, SemanticToke
  * (`LABEL_BAND`, pour que la grille reste sur les demi-unités) est ajoutée de chaque côté : le nom
  * des quarts s'y écrit, hors des cases.
  */
-export const Y_MIN = -0.5
-export const Y_MAX = KILLS_CAP + 0.5
-export const LABEL_BAND = 1
-export const AXIS_Y_MIN = Y_MIN - LABEL_BAND
-export const AXIS_Y_MAX = Y_MAX + LABEL_BAND
+const Y_MIN = -0.5
+const Y_MAX = KILLS_CAP + 0.5
+const LABEL_BAND = 1
+const AXIS_Y_MIN = Y_MIN - LABEL_BAND
+const AXIS_Y_MAX = Y_MAX + LABEL_BAND
 const Y_TICKS: readonly number[] = Array.from({ length: KILLS_CAP + 1 }, (_, i) => i)
 const yTickLabel = (v: number) => (v >= KILLS_CAP ? `${KILLS_CAP}+` : String(v))
 /** Marge, dans l'axe, que garde un gros point écarté (en bas comme en haut). */
-export const MEDIAN_EDGE_MARGIN = 0.25
+const MEDIAN_EDGE_MARGIN = 0.25
 /**
  * Deux gros points de joueur se recouvrent sous 0,06 portée d'écart en X et une demi-frag en Y
  * (diamètre de 18 à 38 px) : leurs positions sont parfois voisines, le dernier tracé cachait les
  * autres. Un tel groupe est écarté verticalement, pas de 0,55 frag, centré sur sa valeur ;
  * l'infobulle garde les vraies.
  */
-export const MEDIAN_OVERLAP_X = 0.06
-export const MEDIAN_OVERLAP_Y = 0.5
+const MEDIAN_OVERLAP_X = 0.06
+const MEDIAN_OVERLAP_Y = 0.5
 export const MEDIAN_SPREAD = 0.55
 /** Une valeur s'écrit dans son segment à partir de 8 %. */
-export const SEGMENT_LABEL_MIN_PCT = 8
+const SEGMENT_LABEL_MIN_PCT = 8
 
 const MEDIAN_SIZE_BASE = 18
 const MEDIAN_SIZE_CAP_LIVES = 200

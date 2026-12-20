@@ -18,7 +18,7 @@ import type { Locale } from '@/lib/i18n/locale'
 import { SESSION_PRECISION_TEXT } from './sessionPrecisionText'
 
 /** Au plus ce nombre de cartes nommées dans la note des films incomplets ; au-delà, un compte de matchs. */
-export const MAX_INCOMPLETE_MAP_NAMES = 3
+const MAX_INCOMPLETE_MAP_NAMES = 3
 
 /** Contexte d'en-tête : « session du 10 décembre » ; vide si la session n'a pas de date lisible. */
 export function sessionPrecisionContext(startTime: string | null | undefined, locale: Locale): string {

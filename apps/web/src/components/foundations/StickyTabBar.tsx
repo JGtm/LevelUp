@@ -43,7 +43,7 @@ export function StickyTabRow({ top = 0, bleed = false, className, children }: St
   )
 }
 
-export interface StickyTab<K extends string> {
+interface StickyTab<K extends string> {
   id: K
   label: ReactNode
 }

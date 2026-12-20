@@ -48,7 +48,7 @@ const TIMING_MS = {
 } as const
 
 /** Les durées de la fin de vol d'une grenade, en frames : halo court, nappe Dynamo longue. */
-export interface GrenadeRestWindow {
+interface GrenadeRestWindow {
   holdHalo: number
   holdDynamo: number
 }

@@ -10,7 +10,7 @@ import { EmptyStateNotice } from '@/components/ui/empty-state'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import { historyGeometry } from './historyLinesGeometry'
 
-export interface HistoryLinePoint {
+interface HistoryLinePoint {
   key: string
   /** Place sur l'axe de temps, de 0 à 1. */
   x: number

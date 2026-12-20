@@ -9,7 +9,7 @@
  * et boxShadowForDifficulty() sur les fallbacks texte (border-radius rectangulaire).
  */
 
-export type MedalDifficulty = 'Normal' | 'Heroic' | 'Legendary' | 'Mythic'
+type MedalDifficulty = 'Normal' | 'Heroic' | 'Legendary' | 'Mythic'
 
 // Couleurs RGBA alignées sur les teintes officielles Halo Infinite.
 const DIFFICULTY_GLOW_COLOR: Record<MedalDifficulty, string> = {

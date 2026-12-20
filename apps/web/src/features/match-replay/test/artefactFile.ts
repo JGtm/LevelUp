@@ -17,7 +17,7 @@ const EXT_BRUTE = '.json'
 const NOM_ARTEFACT = /^([0-9a-f]{8})\.json(\.gz)?$/
 
 /** Le texte JSON d'un fichier d'artefact, décompressé si ses octets sont du gzip. */
-export function lireArtefactTexte(chemin: string): string {
+function lireArtefactTexte(chemin: string): string {
   const octets = readFileSync(chemin)
   const gzip = octets.length >= 2 && octets[0] === 0x1f && octets[1] === 0x8b
   return (gzip ? gunzipSync(octets) : octets).toString('utf8')

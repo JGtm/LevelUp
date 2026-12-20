@@ -36,7 +36,7 @@ import { ReplayPlayerPanelBody, type ReplayPlayerPanelBodyProps } from './Replay
 import { PRESS_GUARDS } from './replayPressGuards'
 
 /** Ce que la fiche de la colonne ajoute au corps commun : le pied. */
-export interface ReplayPlayerPanelColumn {
+interface ReplayPlayerPanelColumn {
   /** Le pied fixé en bas, hors de la zone qui défile ; il reçoit la sortie du panneau (la même que « Équipes »). */
   footer: (close: () => void) => ReactNode
 }

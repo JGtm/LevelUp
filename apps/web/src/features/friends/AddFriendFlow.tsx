@@ -70,8 +70,7 @@ const TEXTS: Record<Locale, Texts> = {
  * ajouter `gamertag`. Le recompute `is_with_friends` côté backend est déclenché
  * automatiquement (§4). Invalide les queries Squad pour rafraîchir le dropdown.
  */
-// eslint-disable-next-line react-refresh/only-export-components
-export function useAddFriend(playerSlug: string, locale: Locale = DEFAULT_LOCALE) {
+function useAddFriend(playerSlug: string, locale: Locale = DEFAULT_LOCALE) {
   const t = TEXTS[locale]
   const { data: friends } = usePlayerFriends(playerSlug)
   const update = useUpdatePlayerFriends(playerSlug)

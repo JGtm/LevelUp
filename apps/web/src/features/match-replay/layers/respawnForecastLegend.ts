@@ -54,7 +54,7 @@ const MAX_WIDTH_SHARE = 0.45
 const MAX_HEIGHT_SHARE = 0.6
 
 /** Les lignes de texte de la légende : ce qu'elle dit de la mort racontée. */
-export function legendWho(m: ForecastMoment, p: Pick<ForecastPaint, 'zones' | 'wording' | 'nameOf'>): string {
+function legendWho(m: ForecastMoment, p: Pick<ForecastPaint, 'zones' | 'wording' | 'nameOf'>): string {
   if (m.phase === 'countdown') {
     return p.wording.legendCountdown(p.nameOf(m.death.xuid), Math.ceil(m.remainingMs / 1000))
   }

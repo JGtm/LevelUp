@@ -69,7 +69,7 @@ export interface Scene {
   feed: ReplayFeedEntry[]
 }
 
-export function documentDe(film: string): ReplayDocumentReady {
+function documentDe(film: string): ReplayDocumentReady {
   const entry = goFixtureEntries().find((e) => e.film === film)
   if (!entry) throw new Error(`témoins : film ${film} absent du manifeste des fixtures`)
   return testReplayDoc(loadGoFixture(entry).doc)

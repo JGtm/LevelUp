@@ -47,7 +47,7 @@ export function viewpointValueOf(p: ReplayPlayer): string {
 }
 
 /** Une entrée du menu : un joueur qu'on peut (ou non) regarder. */
-export interface ViewpointOption {
+interface ViewpointOption {
   /** Le xuid à passer au point de vue — celui de la BASE dès que la jointure a abouti. */
   value: string
   /**

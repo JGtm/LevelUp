@@ -115,7 +115,7 @@ export interface ReplayTimelineOptions {
 }
 
 /** La part de `ReplayPlayback` dont la frise et le clavier ont besoin. */
-export interface ReplayPlaybackForTimeline {
+interface ReplayPlaybackForTimeline {
   sliderRef: RefObject<HTMLInputElement | null>
   startFrame: number
   endFrame: number
@@ -383,4 +383,3 @@ export function reduceFeed(
   }
   return { kills, deaths, medals, frags }
 }
-

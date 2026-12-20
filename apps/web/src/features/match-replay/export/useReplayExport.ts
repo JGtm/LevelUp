@@ -57,8 +57,6 @@ import type { MatchScoreboardRow } from '@/lib/api/types'
 import type { FilmAllegiance } from '@/lib/replay/filmAllegiance'
 import type { ReplayScoreDocument } from '@/lib/replay/scoreTimeline'
 
-
-
 import { readInk } from '../layers/canvasInk'
 import { yieldToEvents } from './eventLoopYield'
 import {
@@ -160,7 +158,7 @@ export interface ReplayExportOptions {
 }
 
 /** Ce que l'appelant choisit au moment de lancer. Le son est INCLUS par défaut (décision D6). */
-export interface ExportRunOptions {
+interface ExportRunOptions {
   sound?: boolean
   /** Le format du fichier ; absent -> le défaut du catalogue (1080p, décision D2). */
   format?: ExportFormatId
@@ -181,7 +179,7 @@ export interface ExportRunOptions {
  * `done` manquait aussi : le dialogue redevenait le formulaire et le fichier tombait dans les
  * telechargements sans qu'un mot ne le dise.
  */
-export type ExportPhase = 'idle' | 'prepare' | 'encode' | 'done' | 'failed'
+type ExportPhase = 'idle' | 'prepare' | 'encode' | 'done' | 'failed'
 
 export interface ReplayExportState {
   phase: ExportPhase

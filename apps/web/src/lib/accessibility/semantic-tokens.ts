@@ -16,7 +16,7 @@ export type SemanticToken =
   | 'outcome-dnf'
 
   // ── Perf / qualité — 5 tiers ordinaux (1=meilleur, 5=pire) ────────────────
-  // Réutilisés par perfScale, accuracyScale, kdScale, progressScale
+  // Réutilisés par perfScale, accuracyScale, kdScale
   | 'perf-tier-1'
   | 'perf-tier-2'
   | 'perf-tier-3'

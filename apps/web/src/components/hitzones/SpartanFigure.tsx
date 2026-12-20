@@ -36,7 +36,7 @@ import { useZonePaint } from './useZonePaint'
 /** Décalage entre deux zones à l'apparition, en millisecondes. */
 const STAGGER_MS = 45
 
-export type FigureAnimation = 'enter' | 'swap'
+type FigureAnimation = 'enter' | 'swap'
 
 export interface SpartanFigureProps {
   /** Les cinq zones lues, ou `null` quand elles sont inconnues. */

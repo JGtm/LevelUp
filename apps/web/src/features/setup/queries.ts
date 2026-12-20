@@ -14,7 +14,6 @@ import type {
   DeviceFlowStatusResponse,
   CreatePlayerProfileRequest,
   CreatePlayerProfileResponse,
-  SmokeTestStartRequest,
   AsyncJobStatus,
   InitialSyncStartRequest,
   SessionContextResponse,
@@ -81,13 +80,6 @@ export function useCreatePlayer() {
   return useMutation({
     mutationFn: (req: CreatePlayerProfileRequest) =>
       api.post<CreatePlayerProfileResponse>('/setup/players', req),
-  })
-}
-
-export function useStartSmokeTest() {
-  return useMutation({
-    mutationFn: (req: SmokeTestStartRequest) =>
-      api.post<AsyncJobStatus>('/setup/smoke-test', req),
   })
 }
 

@@ -20,7 +20,7 @@
     "test:e2e:report": "playwright show-report",
     "generate-types": "openapi-typescript ../../apps/go-api/api/openapi.yaml -o src/lib/api/generated.ts",
     "analyze": "ANALYZE=true vite build",
-    "knip": "knip"
+    "knip": "^6.57.0"
   },
   "dependencies": {
     "@jgtm/infinite-theater-3d-scene": "https://github.com/JGtm/installation-08/releases/download/v0.2.10-levelup.5/infinite-theater-3d-scene-0.0.0-integration.acb62008.tgz",
@@ -62,7 +62,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "jsdom": "^30.1.3",
-    "knip": "^6.33.0",
+    "knip": "^6.57.0",
     "msw": "^2.15.0",
     "openapi-typescript": "^7.13.0",
     "opus-decoder": "^0.7.12",

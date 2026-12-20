@@ -105,7 +105,7 @@ export function soundOccupiesVoice(sound: { conclusion?: boolean; announcer?: bo
  * (voix et fanfare) part au moment où la lecture s'arrête d'elle-même, et la pause qui suit ne
  * doit pas la couper.
  */
-export function soundSurvivesPause(sound: { conclusion?: boolean }): boolean {
+function soundSurvivesPause(sound: { conclusion?: boolean }): boolean {
   return sound.conclusion === true
 }
 

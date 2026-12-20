@@ -13,7 +13,7 @@ import { useLayoutEffect, useState } from 'react'
 import { observeSize } from './observeSize'
 
 /** La largeur de la boîte de `el`, marges intérieures et bordures comprises, en pixels entiers. */
-export function boxWidthOf(el: HTMLElement): number {
+function boxWidthOf(el: HTMLElement): number {
   return Math.floor(el.getBoundingClientRect().width)
 }
 

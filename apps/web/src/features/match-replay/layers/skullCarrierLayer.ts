@@ -34,7 +34,7 @@ import { carriedGlyphAlpha } from './carriedGlyphPulse'
 import { covers } from '../model/replaySpans'
 
 /** Style du calque : les encres sont RÉSOLUES par l'appelant (règle color-tokens). */
-export interface SkullCarrierStyle {
+interface SkullCarrierStyle {
   /** Encre du disque du crâne (token du thème déjà résolu par l'appelant). */
   ink: string
   /** Encre du FOND : le liseré du crâne, comme celui du drapeau (`skullGlyph.ts`). */
@@ -64,10 +64,6 @@ export interface SkullCarrierInput {
 
 /** Décalage vertical au-dessus du point du joueur (le marqueur occupe le point lui-même). */
 const SKULL_OFFSET_Y = 12
-
-
-/** Rayon de SURVOL potentiel, en pixels : exporté pour un futur survol, non consommé ici. */
-export const SKULL_CARRIER_HIT_RADIUS = 10
 
 /**
  * skullCarrierActiveAt rend les portages qui COUVRENT l'image demandée. UN SEUL crâne : au plus un,

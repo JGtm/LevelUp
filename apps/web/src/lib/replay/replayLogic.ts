@@ -22,7 +22,7 @@ export interface XY {
 const FALLBACK_FPS = 60
 
 /** Nombre de bandes d'altitude proposées comme « étages ». */
-export const FLOOR_BANDS = 3
+const FLOOR_BANDS = 3
 
 /**
  * LES LACUNES DE RÉPLICATION (`Point.g`, lot 1.9.13 côté Go ; lues ici depuis le 2026-09-23,

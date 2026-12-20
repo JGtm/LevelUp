@@ -40,7 +40,7 @@ export type HighlightKey =
  * Direction par colonne : `true` = la PLUS PETITE valeur est la meilleure
  * (Morts, Dégâts/frag) ; `false` = la plus grande (défaut).
  */
-export const HL_INVERTED: Record<HighlightKey, boolean> = {
+const HL_INVERTED: Record<HighlightKey, boolean> = {
   csr: false,
   fda: false,
   kills: false,

@@ -75,7 +75,7 @@ export function buildYieldRows(block: SquadEmpriseBlock): YieldRow[] {
 }
 
 /** L'axe du rendement : −50 % à +50 % (maquette, `RMAX`). */
-export const YIELD_AXIS_MAX_PCT = 50
+const YIELD_AXIS_MAX_PCT = 50
 
 /**
  * La géométrie d'une barre de rendement, en pourcentage de la piste : le zéro au milieu, l'écart

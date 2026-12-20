@@ -12,13 +12,13 @@
  *  - applyActiveTitle : UNIQUE fonction effectful (extraite de switchTitle, D-6).
  *  - initTitleFromLocation : câblage synchrone au boot (D-9).
  */
-export { parseRouteSegments, withLangSegment, type RouteSegments } from './parseRouteSegments'
+export { parseRouteSegments, withLangSegment } from './parseRouteSegments'
 export { resolveTitleGate, type TitleGate } from './resolveTitleGate'
-export { buildLegacyRedirect, type LegacyRedirect } from './buildLegacyRedirect'
-export { applyActiveTitle } from './applyActiveTitle'
+export { buildLegacyRedirect } from './buildLegacyRedirect'
+
 export { initTitleFromLocation } from './initTitleFromLocation'
 export { useTitleSlug } from './useTitleSlug'
 export { useLangParam } from './useLangParam'
 export { useTitleConvergence } from './useTitleConvergence'
 export { playerRelativePath, routeTemplateSuffix, playerScopedHref } from './playerScopedPath'
-export { KNOWN_LOCALES, isKnownLocale, type Locale } from '@/lib/i18n/locale'
+export { isKnownLocale } from '@/lib/i18n/locale'

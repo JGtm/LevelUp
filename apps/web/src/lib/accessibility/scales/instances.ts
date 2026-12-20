@@ -58,12 +58,6 @@ export const lifespanScale = makeOrdinalScale({
   thresholds: [45, 25],
 })
 
-/** Progression gauge / barres de progression (0–100 %). Seuils : 75 / 50 / 25. */
-export const progressScale = makeOrdinalScale({
-  tiers: ['perf-tier-1', 'perf-tier-2', 'perf-tier-4', 'perf-tier-5'],
-  thresholds: [75, 50, 25],
-})
-
 // ── Divergentes ────────────────────────────────────────────────────────────────
 
 /**
@@ -77,10 +71,7 @@ export const mmrDeltaScale = makeDivergentScale({
   neutralBand: [-10, 10],
 })
 
-/**
- * Delta CSR / LUSR / skill — strict zéro.
- * Aussi utilisé par DeltaCard en mode générique.
- */
+/** Delta CSR / LUSR / skill — strict zéro. */
 export const skillDeltaScale = makeDivergentScale({
   positive: 'divergent-pos',
   neutral: 'divergent-neutral',

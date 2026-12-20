@@ -205,7 +205,7 @@ export function padIconRefFor(weapon: string, labels: PadLabels, titleSlug: stri
  * l'arsenal de départ. Mesuré : 17,4 % des objets publiés, mais 65,3 % des reprises
  * OBSERVÉES — une arme reprise est presque deux fois sur trois une arme qui compte.
  */
-export const SPECIAL_WEAPON_ROLES: ReadonlySet<string> = new Set(['sniper', 'power', 'special'])
+const SPECIAL_WEAPON_ROLES: ReadonlySet<string> = new Set(['sniper', 'power', 'special'])
 
 /**
  * isSpecialWeaponRole — le prédicat du filtre, et SA GARDE contre les rôles ABSENTS.

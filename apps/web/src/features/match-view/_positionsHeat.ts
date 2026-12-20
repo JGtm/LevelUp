@@ -44,7 +44,7 @@ export type { MapFrame }
  * elle-même le rayon d'engagement, ce que le lissage faisait là-bas : même échelle de lecture,
  * sans inventer une présence entre deux mesures.
  */
-export const POSITIONS_CELL_WU = HEAT_SIGMA_WU
+const POSITIONS_CELL_WU = HEAT_SIGMA_WU
 
 /** Plafond de cellules : au-delà, le pas grandit (mémoire et temps de tracé bornés). */
 const MAX_CELLS = 200_000
@@ -54,7 +54,7 @@ const Q_LOW = 0.5
 const Q_HIGH = 0.95
 
 /** `team = -1` → camp non attribué par le film (regroupement spatial best-effort). */
-export const TEAM_UNKNOWN = -1
+const TEAM_UNKNOWN = -1
 
 /**
  * mapFrame traduit le calage du fond en cadre monde exploitable.

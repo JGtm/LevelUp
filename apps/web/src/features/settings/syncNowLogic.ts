@@ -119,7 +119,7 @@ export function startFailureText(t: SyncNowText, err: unknown): string {
 const DATE_TIME = { dateStyle: 'medium', timeStyle: 'short' } as const
 
 /** Date et heure d'un instant, dans la langue de l'interface. */
-export function formatInstant(iso: string | undefined, locale: Locale): string {
+function formatInstant(iso: string | undefined, locale: Locale): string {
   return formatDate(iso, intlLocale(locale), DATE_TIME)
 }
 

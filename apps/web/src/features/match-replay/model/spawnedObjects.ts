@@ -67,7 +67,7 @@ export const SPAWNED_OBJECT_FAMILIES = [
   'repair_field',
 ] as const
 
-export type SpawnedObjectFamily = (typeof SPAWNED_OBJECT_FAMILIES)[number]
+type SpawnedObjectFamily = (typeof SPAWNED_OBJECT_FAMILIES)[number]
 
 /**
  * LES FAMILLES QUI ONT LEUR PROPRE CANAL ET QUE CETTE SOURCE NE REPREND JAMAIS : le mur (poses

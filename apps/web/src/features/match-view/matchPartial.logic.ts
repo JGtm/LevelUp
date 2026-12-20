@@ -23,7 +23,7 @@ import {
  * chargeur a échoué ; la source est dans le journal serveur). Ensemble FERMÉ, pas un test de
  * suffixe.
  */
-export const UNAVAILABLE_REASONS: readonly string[] = [
+const UNAVAILABLE_REASONS: readonly string[] = [
   'scoreboard_unavailable',
   'events_unavailable',
   'player_stats_unavailable',
@@ -31,7 +31,7 @@ export const UNAVAILABLE_REASONS: readonly string[] = [
   'section_unavailable',
 ]
 
-export function isUnavailableReason(code: string): boolean {
+function isUnavailableReason(code: string): boolean {
   return UNAVAILABLE_REASONS.includes(code)
 }
 

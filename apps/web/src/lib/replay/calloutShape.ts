@@ -1,7 +1,7 @@
 import type { XY } from './replayLogic'
 
 /** Un contour fermé a au moins trois sommets : en dessous, ce n'est pas une surface. */
-export const MIN_RING_VERTICES = 3
+const MIN_RING_VERTICES = 3
 
 /** Un anneau de sommets est-il un contour exploitable ? */
 export function isRing(points: readonly unknown[]): boolean {

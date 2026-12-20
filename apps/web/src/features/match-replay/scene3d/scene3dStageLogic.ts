@@ -150,10 +150,10 @@ export function percentOf(progress: number): number {
 export type SceneQuality = Replay3DQuality
 
 /** La marque du segment HD : rien, l'attente, l'avancement, ou l'échec (triangle si un geste reste, croix sinon). */
-export type HighMark = 'none' | 'queued' | 'preparing' | 'building' | 'warning' | 'failed'
+type HighMark = 'none' | 'queued' | 'preparing' | 'building' | 'warning' | 'failed'
 
 /** Ce que fait un clic sur HD : demander la HD, l'annuler, l'afficher, ou ouvrir le détail d'un échec. */
-export type HighClick = 'prepare' | 'cancel' | 'show' | 'detail'
+type HighClick = 'prepare' | 'cancel' | 'show' | 'detail'
 
 export interface QualitySegment {
   /** La position cochée du segment : la qualité réellement affichée. */

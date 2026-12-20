@@ -55,7 +55,7 @@ export function DivergingTrack({
   )
 }
 
-export interface DivergingBarData {
+interface DivergingBarData {
   key: string
   label: string
   value: number

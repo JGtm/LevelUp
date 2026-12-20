@@ -12,7 +12,7 @@ import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import { clampPct } from './barPct'
 
 /** Un repère secondaire sur la piste (un membre d'escouade) : position 0..100 et phrase lue au survol. */
-export interface PositionMarker {
+interface PositionMarker {
   key: string
   position: number
   tooltip: string
@@ -52,7 +52,6 @@ interface PositionRowsProps {
 
 const DEFAULT_TICKS = [0, 25, 50, 75, 100] as const
 const GRID = 'grid grid-cols-[minmax(7rem,12rem)_1fr_3rem] items-center gap-x-3'
-
 
 interface PositionTrackProps {
   row: PositionRowData

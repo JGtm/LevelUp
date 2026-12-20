@@ -94,7 +94,7 @@ export function buildObjectiveBalance(block: SquadFormesBlock): BalanceFamily[] 
 // ---------------------------------------------------------------------------
 
 /** Un rôle sur un match : notre camp, le lobby, notre part (null = rôle non joué) et le cumul. */
-export interface FilRole {
+interface FilRole {
   us: number
   lobby: number
   share: number | null
@@ -187,11 +187,11 @@ export function buildSessionFil(block: SquadFormesBlock, history: SquadMatchHist
 // ---------------------------------------------------------------------------
 
 /** Une fiche : un joueur de l'escouade, ou le reste du camp (`xuid` null). */
-export interface SheetOwner {
+interface SheetOwner {
   xuid: string | null
 }
 
-export interface SheetLine {
+interface SheetLine {
   key: string
   duration: boolean
   /** Une valeur par fiche, dans l'ordre des fiches. */

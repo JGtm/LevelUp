@@ -60,7 +60,7 @@ export const WRITING_COTES = {
 } as const
 
 /** Un pion dessiné : de quoi construire sa zone interdite. `edge` = bord extérieur de tout ce qu'il dessine. */
-export interface LayoutPawn extends XY {
+interface LayoutPawn extends XY {
   edge: number
   /** Le slot du joueur : son nom ne compte pas son propre pion comme un voisin. */
   slot?: number | null
@@ -129,12 +129,12 @@ export interface Leader {
   y2: number
 }
 
-export interface Bracket extends XY {
+interface Bracket extends XY {
   id: string
   half: number
 }
 
-export interface PlatePlaced extends Placed {
+interface PlatePlaced extends Placed {
   leader: Leader | null
 }
 
@@ -150,7 +150,7 @@ export interface BubbleTail {
   tipY: number
 }
 
-export interface BubblePlaced extends Placed {
+interface BubblePlaced extends Placed {
   tail: BubbleTail
   leader: Leader | null
 }
@@ -159,7 +159,7 @@ export interface NamePlaced extends Placed {
   variant: number
 }
 
-export interface LabelPlaced extends Placed {
+interface LabelPlaced extends Placed {
   leader: Leader | null
 }
 

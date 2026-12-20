@@ -97,7 +97,7 @@ export interface ScoreBannerSide {
 }
 
 /** La manche en cours, quand le mode en a plusieurs — sinon le bandeau n'en parle pas. */
-export interface ScoreBannerRound {
+interface ScoreBannerRound {
   /** Rang d'affichage à partir de 1 (« Manche 2 »). */
   index: number
   /** Nombre de manches publiées. */

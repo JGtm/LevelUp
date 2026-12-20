@@ -50,7 +50,7 @@ export type { PlacementView as GroundWeaponView } from './placementShapes'
  * comparer deux objets côte à côte. Assez grande, cependant, pour qu'une silhouette d'arme reste
  * reconnaissable — en deçà de 6 px, toutes les armes se ressemblent.
  */
-export const GROUND_ICON_H_PX = 6.5
+const GROUND_ICON_H_PX = 6.5
 
 /**
  * Une vignette d'arme est large : au-delà de ce rapport, la largeur est bornée.
@@ -59,7 +59,7 @@ export const GROUND_ICON_H_PX = 6.5
  * le survol — la zone atteignable doit couvrir la vignette la plus large qu'on puisse poser,
  * jamais une estimation qui divergerait du tracé.
  */
-export const GROUND_ICON_MAX_ASPECT = 3.2
+const GROUND_ICON_MAX_ASPECT = 3.2
 
 /**
  * Épaisseur du LISERÉ, en pixels d'écran, et le nombre de directions où on repose la

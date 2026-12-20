@@ -10,7 +10,7 @@
 export type ClipJobState = 'queued' | 'paused' | 'running' | 'ready' | 'failed' | 'cancelled'
 
 /** Ce qui retient la file : la partie en cours d'abord, puis les rejeux, la synchronisation, la préparation 3D, la place. */
-export type ClipPauseReason = 'game' | 'replay_regen' | 'sync' | 'preparation_3d' | 'scene_3d_starting' | 'low_disk'
+type ClipPauseReason = 'game' | 'replay_regen' | 'sync' | 'preparation_3d' | 'scene_3d_starting' | 'low_disk'
 
 /** Un clip de la file. */
 export interface ClipJobView {
@@ -49,7 +49,7 @@ export interface ClipJobView {
 }
 
 /** Ce qui retient la file en ce moment ; `reason` vide quand rien ne la retient. */
-export interface ClipQueueBlock {
+interface ClipQueueBlock {
   reason: ClipPauseReason | ''
   message: string
 }
@@ -67,14 +67,8 @@ export interface ClipQueueState {
   free_bytes: number
 }
 
-/** Un moment demandé. */
-export interface ClipRequestItem {
-  match_id: string
-  moment_id: string
-}
-
 /** Le sort d'un moment demandé : `error` est absent quand il est accepté. */
-export interface ClipRequestResult {
+interface ClipRequestResult {
   match_id: string
   moment_id: string
   /** Faux pour un doublon (déjà en file, en cours ou déjà rendu). */

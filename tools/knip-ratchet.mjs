@@ -42,11 +42,8 @@ const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'apps', '
 // files=29, types=86 (2026-06-26) : abaissement au compte courant (relations-hub) pour
 //   verrouiller les gains de code mort déjà réalisés (était files=31, types=88). Le
 //   ratchet signalait « à abaisser » → on fige la ligne. exports inchangé (90, encore au cap).
-// files=0, exports=0, types=0 (2026-08-02) : knip ne trouve PLUS RIEN sur les trois axes —
-//   mesuré cache purgé avant ET après la suppression de src/lib/feature-flags.ts (mort depuis
-//   le 2026-04-21, zéro import). Le compte réel était déjà à zéro : les plafonds 29/90/86
-//   dataient d'un état révolu et laissaient rentrer 115 findings sans rien dire. On fige au
-//   compte réel — toute réapparition de code mort échoue désormais.
+// files=0, exports=0, types=0 (2026-12-20) : compte réel après nettoyage, mesuré par un knip qui voit le témoin
+//   KNIP_CANARY_UNUSED. Toute réapparition de code mort échoue.
 const THRESHOLDS = { files: 0, exports: 0, types: 0 }
 
 function knipJson() {
@@ -70,6 +67,23 @@ try {
   data = JSON.parse(knipJson())
 } catch (err) {
   console.error('knip-ratchet : sortie knip non-JSON —', err.message)
+  process.exit(1)
+}
+
+// Témoin : un export mort posé exprès dans src/test/capabilities.ts. S'il manque, knip est aveugle et un compte à zéro ne
+// prouve rien (vécu de knip 6.28 à 6.34). Il ne compte pas dans les totaux.
+const CANARY = 'KNIP_CANARY_UNUSED'
+let canarySeen = false
+for (const issue of data.issues ?? []) {
+  const kept = (issue.exports ?? []).filter((e) => e.name !== CANARY)
+  if (kept.length !== (issue.exports ?? []).length) canarySeen = true
+  issue.exports = kept
+}
+if (!canarySeen) {
+  console.error(
+    `knip-ratchet : knip ne signale pas l'export mort témoin ${CANARY} (apps/web/src/test/capabilities.ts).\n` +
+      'Il est aveugle dans cette version ou cette configuration : son compte ne prouve rien.',
+  )
   process.exit(1)
 }
 

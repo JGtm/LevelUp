@@ -10,8 +10,6 @@
 import type { TimeseriesMatchRow } from '@/lib/api/types'
 import { truncateMap } from '@/lib/charts/matchLabels'
 
-export { truncateMap }
-
 /** Construit les étiquettes X au format `#N\nMap` (ou `#N` si pas de carte). */
 export function buildMatchCategories(rows: TimeseriesMatchRow[]): string[] {
   return rows.map((r, i) => {

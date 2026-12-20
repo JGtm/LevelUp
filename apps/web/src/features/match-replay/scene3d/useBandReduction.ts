@@ -21,7 +21,7 @@ export interface BandReduction {
 }
 
 /** isReducible : seule la génération (préparation des données comprise) se réduit. */
-export function isReducible(view: StageView): boolean {
+function isReducible(view: StageView): boolean {
   return view.kind === 'band' && view.band.kind === 'building'
 }
 

@@ -9,7 +9,6 @@ import { useQuery } from '@tanstack/react-query'
 
 import { api } from '@/lib/api/client'
 import type {
-  EngagementProfileAPI,
   EngagementScoreResultAPI,
   EngagementTimeseriesRequest,
   EngagementTimeseriesResponse,
@@ -33,18 +32,6 @@ export function useMatchEngagement(playerSlug: string, matchId: string) {
     staleTime: 10 * 60 * 1000,
     // 503 (engagement_unavailable) ou 422 (pve_not_supported) sont des etats
     // attendus — on ne retry pas ces cas pour eviter le bruit reseau.
-    retry: false,
-  })
-}
-
-export function useEngagementProfile(playerSlug: string) {
-  const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
-  return useQuery({
-    queryKey: queryKeys.engagementProfile(playerSlug, titleSlug),
-    queryFn: () =>
-      api.get<EngagementProfileAPI[]>(`/players/${playerSlug}/engagement_profile`),
-    enabled: !!playerSlug,
-    staleTime: 30 * 60 * 1000,
     retry: false,
   })
 }

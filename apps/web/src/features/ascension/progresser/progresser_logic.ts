@@ -137,7 +137,7 @@ export interface ObjectiveRow {
  * valeur est sous la cible. Une valeur nulle veut dire « pas encore mesuré » : aucun avancement, dans les deux
  * sens (même règle que le serveur).
  */
-export function objectiveRatio(direction: AscensionObjective['direction'], value: number, target: number): number {
+function objectiveRatio(direction: AscensionObjective['direction'], value: number, target: number): number {
   if (target <= 0 || value <= 0) return 0
   const part = direction === 'at_most' ? target / value : value / target
   return Math.min(1, Math.max(0, part))

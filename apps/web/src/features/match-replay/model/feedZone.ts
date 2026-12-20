@@ -64,13 +64,13 @@ import type { ReplayFeedEntry } from './killFeedLogic'
 import { altitudeOfPlayerAt, deathWindowFrames, posOfPlayerAt } from './livesPosition'
 
 /** Marge de tranche, en unités du jeu : un joueur debout sur une dalle a les pieds sous son plancher déclaré. */
-export const ZONE_SLICE_MARGIN_WU = 0.25
+const ZONE_SLICE_MARGIN_WU = 0.25
 
 /** Distance au bord, en unités du jeu, en deçà de laquelle une zone voisine nomme un point hors de toute forme (borne stricte). */
-export const ZONE_NEAR_RADIUS_WU = 2
+const ZONE_NEAR_RADIUS_WU = 2
 
 /** La règle qui a nommé un point (les mêmes mots que le Go). */
-export type ZoneRule = 'polygone' | 'empilee' | 'proche'
+type ZoneRule = 'polygone' | 'empilee' | 'proche'
 
 /** La zone qui nomme un point, la règle qui l'a retenue et sa distance au bord (0 si le point est dedans). */
 export interface NamedZone {

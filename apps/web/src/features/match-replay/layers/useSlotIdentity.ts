@@ -156,7 +156,7 @@ export function distinctColorResolver(
  * variante de FRONTIÈRE du mode « distinctes », pour que le mode couleur d'un objet lâché ou d'un
  * effet de mort suive celui des marqueurs. À ne PAS employer pour les marqueurs/vies.
  */
-export function distinctColorResolverOrLast(
+function distinctColorResolverOrLast(
   ownership: SlotOwnership,
   players: readonly ReplayPlayer[],
   colors: readonly string[],

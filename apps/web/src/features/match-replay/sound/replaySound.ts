@@ -190,24 +190,19 @@ import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
 import { vehicleDestructionSound } from './vehicleDestructionSound'
 import { vehicleShotSoundStem } from '../model/vehicleWeaponRegistry'
 
-export { pickVariantStem, SOUND_VARIANTS, stemsOf, type ReplaySoundEvent } from './replaySoundVariants'
-export { OBJECTIVE_SOUND_STEMS, objectiveSoundStem, type ObjectiveSide } from './objectiveSound'
-export { ZONE_SOUND_STEMS, zoneSoundEvents } from './zoneSound'
-export { SKULL_SOUND_STEMS, skullSoundEvents } from './skullSound'
-export { PAD_SPAWN_SOUND_STEM, EQUIPMENT_PAD_SPAWN_SOUND_STEM, padSpawnSoundEvents } from './padSpawnSound'
-export { WEAPON_CHANGE_SOUND_STEMS, weaponChangeSoundEvents } from './weaponChangeSound'
-export { EQUIPMENT_PICKUP_SOUND_STEM, equipmentChangeSoundEvents } from './equipmentChangeSound'
-export { ABILITY_IMPULSE_SOUND_STEMS, abilityImpulseSoundEvents } from './abilityImpulseSound'
-export { KNOCKBACK_SOUND_STEM, knockbackSoundEvents } from './knockbackSound'
-export { TRANSLOCATION_SOUND_STEM, translocationSoundEvents } from './translocationSound'
-export { RIFT_POSE_SOUND_STEM, RIFT_POSE_HIT_OFFSET_MS, riftPoseSoundEvents } from './riftPoseSound'
-export {
-  CARRIED_END_SOUND_STEMS,
-  CARRIED_USE_SOUND_STEMS,
-  carriedEndSoundEvents,
-  carriedUseSoundEvents,
-} from './carriedUseSound'
-export { ROUND_OVER_SOUND_STEMS, roundOverSoundEvents } from './roundOverSound'
+export { SOUND_VARIANTS, type ReplaySoundEvent } from './replaySoundVariants'
+export { OBJECTIVE_SOUND_STEMS, type ObjectiveSide } from './objectiveSound'
+export { ZONE_SOUND_STEMS } from './zoneSound'
+export { SKULL_SOUND_STEMS } from './skullSound'
+export { PAD_SPAWN_SOUND_STEM, EQUIPMENT_PAD_SPAWN_SOUND_STEM } from './padSpawnSound'
+export { WEAPON_CHANGE_SOUND_STEMS } from './weaponChangeSound'
+export { EQUIPMENT_PICKUP_SOUND_STEM } from './equipmentChangeSound'
+export { ABILITY_IMPULSE_SOUND_STEMS } from './abilityImpulseSound'
+
+export { TRANSLOCATION_SOUND_STEM } from './translocationSound'
+export { RIFT_POSE_SOUND_STEM } from './riftPoseSound'
+export { CARRIED_END_SOUND_STEMS, CARRIED_USE_SOUND_STEMS } from './carriedUseSound'
+export { ROUND_OVER_SOUND_STEMS } from './roundOverSound'
 
 /**
  * Catégorie d'un son, pour le filtre du tiroir de réglages (phase 2, décision utilisateur

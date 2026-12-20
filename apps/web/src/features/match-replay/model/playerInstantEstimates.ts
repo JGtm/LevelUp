@@ -57,17 +57,14 @@ import { identityKeys } from './playerInstantStats'
 // ---------------------------------------------------------------------------------------
 
 /** Pourquoi le rang est absent : le score d'au moins un joueur du lobby n'est pas établi (le sien compris). */
-export type RankAbsence = 'lobby-incomplet'
+type RankAbsence = 'lobby-incomplet'
 
 /**
  * Pourquoi les tirs sont absents :
  *  - `non-publie` : le document ne publie aucun bilan de tirs pour ce joueur (un bot, un film sans dégâts lus) ;
  *  - `lecture-insuffisante` : le bilan existe et le document juge la lecture des tirs insuffisante pour ce joueur.
  */
-export type ShotsAbsence = 'non-publie' | 'lecture-insuffisante'
-
-/** L'ensemble fermé des causes d'absence. */
-export type EstimateAbsence = ScoreAbsence | RankAbsence | ShotsAbsence
+type ShotsAbsence = 'non-publie' | 'lecture-insuffisante'
 
 /** La place d'un joueur dans le lobby : `place` (1 = meilleur score, rang de compétition) sur `of` joueurs. */
 export interface PlayerRank {
@@ -76,7 +73,7 @@ export interface PlayerRank {
 }
 
 /** Les tirs et les dégâts d'une arme, jusqu'à l'image. `weapon` est la clé d'arme du document ; `null` = arme non résolue. */
-export interface WeaponEstimate {
+interface WeaponEstimate {
   weapon: string | null
   /** Tirs écrits par le film avec cette arme. */
   fired: number

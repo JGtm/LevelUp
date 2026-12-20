@@ -15,8 +15,6 @@ export type ApiError = Omit<components['schemas']['ApiError'], 'status'> & {
   status: number
 }
 
-export type FieldError = components['schemas']['FieldError']
-
 /**
  * Extrait un message lisible d'une erreur catchée par TanStack Query ou un
  * onError. `ApiError` est un objet plain (pas `instanceof Error`), donc le

@@ -14,7 +14,7 @@
 import { escapeHtml } from './_utils'
 
 /** Un paramètre de série tel que l'ECharts à déclenchement par axe le fournit. */
-export interface AxisTipParam {
+interface AxisTipParam {
   seriesName?: string
   seriesIndex?: number
   dataIndex?: number

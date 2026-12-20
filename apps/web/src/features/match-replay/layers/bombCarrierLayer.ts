@@ -35,7 +35,7 @@ import { carriedGlyphPlaceAt } from '../model/carriedGlyphPlace'
 import { covers } from '../model/replaySpans'
 
 /** Style du calque : les encres sont RÉSOLUES par l'appelant (règle color-tokens). */
-export interface BombCarrierStyle {
+interface BombCarrierStyle {
   /** Encre de la bombe (token du thème déjà résolu par l'appelant). */
   ink: string
   /** Encre du FOND : le liseré, comme celui du crâne et du drapeau. */

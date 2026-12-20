@@ -35,7 +35,7 @@ const SCENE_STATE_ATTRIBUTE = 'data-it3d-scene-load'
  * Ce que la scène compose elle-même dans chaque image du clip : son radar et son affichage (bouclier, arme, munitions,
  * chrono, score, fil des éliminations). Un clip ressemble au jeu ; LevelUp, lui, n'ajoute aucun calque.
  */
-export const CLIP_SCENE_OVERLAYS = { minimap: true, hud: true } as const
+const CLIP_SCENE_OVERLAYS = { minimap: true, hud: true } as const
 
 /** Le délai de l'attente de la scène : le chargement d'une carte lourde à froid peut prendre plusieurs minutes. */
 const SCENE_TIMEOUT_MS = 180_000

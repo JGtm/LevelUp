@@ -1,7 +1,7 @@
 import { Card, CardContent } from './card'
 import { Button } from './button'
 
-export interface PageUnavailableAction {
+interface PageUnavailableAction {
   label: string
   onClick: () => void
   variant?: 'default' | 'outline'
