@@ -54,7 +54,7 @@ import { durationFrameMs, frameToMs, type XY } from '../../../lib/replay/replayL
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 
 /** Le camp d'un drapeau VU DU JOUEUR REGARDÉ — `unknown` quand le film ne le situe pas. */
-export type FlagSide = 'ally' | 'enemy' | 'unknown'
+type FlagSide = 'ally' | 'enemy' | 'unknown'
 
 /** Ce qui est survolé : le drapeau, son état LU À CET INSTANT, et de quoi l'écrire. */
 export interface FlagHover {

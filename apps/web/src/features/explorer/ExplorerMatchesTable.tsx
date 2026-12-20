@@ -48,7 +48,7 @@ import { shouldShowPagination } from './ExplorerMatchesTable.logic'
 import { MatchesTableBody, MatchesTableFooter, MatchesTableHead } from './ExplorerMatchesTable.sections'
 import type { ExplorerMatchesTableProps } from './ExplorerMatchesTable.types'
 
-export type { ExplorerServerList, TeamBanner } from './ExplorerMatchesTable.types'
+export type { ExplorerServerList } from './ExplorerMatchesTable.types'
 
 export function ExplorerMatchesTable(props: ExplorerMatchesTableProps) {
   const { rows, teamBanner, alwaysShowPagination, rowClassName, footerLeadingSlot, server } = props

@@ -27,7 +27,7 @@ export const EPISODE_FAMILIES = [EQUIP_FAMILY_CAMO, EQUIP_FAMILY_OVERSHIELD] as 
 export type EquipmentEpisodeFamily = (typeof EPISODE_FAMILIES)[number]
 
 /** Où se résout le propriétaire d'un geste : le slot du porteur et l'image du geste. */
-export interface GestureAt {
+interface GestureAt {
   slot: number
   t: number
 }

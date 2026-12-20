@@ -1,3 +1,11 @@
+## [2026-12-20] Code mort du web : `knip` aveugle depuis la 6.28, nettoyage et témoin - Complété
+
+- **Constat** : les 339 exports et 282 types signalés par `knip` 6.57 sont réels. Les versions 6.28 à 6.34 ne signalaient plus rien dans ce projet : le plafond « 0 / 0 / 0 » ne prouvait rien.
+- **Décision technique principale** : un export mort est posé exprès (`KNIP_CANARY_UNUSED`, `src/test/capabilities.ts`) et `tools/knip-ratchet.mjs` échoue si `knip` ne le voit pas. `knip` passe en 6.57.0. Les types des fichiers engendrés (`lib/i18n/generated/`) ne comptent pas.
+- **Nettoyage** : la plupart des signalements étaient des mots `export` de trop ; une quarantaine de déclarations et 11 fichiers n'avaient aucun lecteur (reste du gabarit de Vite, `DeltaCard`, `StarButton`, `CareerSummaryCard`, `RankProgressGauge`, `useColor`, préchargement de pages), supprimés avec leurs tests. `DATA_CAPABILITIES` reste exportée : un test Go la lit par son nom.
+- **Résultats observés** : plafonds tenus à 0 par un outil qui voit ; types, lint, suite vitest complète et gardes Go qui lisent le front verts.
+- **Conclusion / prochaine étape** : aucune ; une version de `knip` qui redeviendrait aveugle ferait échouer le contrôle.
+
 ## [2026-12-20] Go 1.27.5, `glib` 0.22.11, vitest 5 et jsdom 30.1.3 - Complété
 
 - **Décision technique principale** : chaque montée part d'un test rouge. Go : `go.mod`, l'image du Dockerfile et golangci-lint (2.16.0) montent ensemble, tenus par `TestDockerfileGoImageMatchesGoMod`. `glib` : tauri 2.13.1 l'apporte, `tests/lockfile_glib.rs` refuse une version vulnérable dans `Cargo.lock` (Rust 1.92 au minimum). jsdom : la cause des 8 échecs était vitest 4, qui lit un champ interne de jsdom renommé ; vitest passe en 5.1.2.

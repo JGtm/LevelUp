@@ -38,17 +38,14 @@ import type { ReplayDocumentReady, ReplayStep, ReplayXY } from './replayReadyTyp
  */
 export type {
   ReplayBombCarry,
-  ReplayBombStatsReady,
   ReplayDocumentReady,
   ReplayFireBurstReady,
   ReplayFlagCarryReady,
-  ReplayGrenadeReadReady,
   ReplayInventoryReady,
   ReplayObjectiveObjectReady,
   ReplayProjectileReady,
   ReplayRosterEntryReady,
   ReplaySkullCarry,
-  ReplaySurfaceReady,
   ReplayTrackReady,
   ReplayVehicleRideReady,
   ReplayVehicleTrackReady,

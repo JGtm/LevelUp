@@ -34,7 +34,7 @@ import { useClipSelectionStore, type PickedMoment } from './clipSelectionStore'
 import type { ClipJobView, ClipQueueState, ClipRequestOutcome } from './types'
 
 /** Période de relecture de la file tant qu'un clip travaille ou attend, en ms. */
-export const CLIP_QUEUE_POLL_MS = 3_000
+const CLIP_QUEUE_POLL_MS = 3_000
 
 /** Ce que l'instance offre pour les clips. */
 export interface ClipsAvailability {

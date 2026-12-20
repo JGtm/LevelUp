@@ -37,7 +37,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
  * dix mille. Le pas est donc en temps de MATCH et non en temps réel — à 4× la carte se
  * remplit quatre fois plus vite à l'écran, ce qui est exactement ce qu'on veut voir.
  */
-export const HEAT_LIVE_STEP_MS = 2_000
+const HEAT_LIVE_STEP_MS = 2_000
 
 /** Cadence de SURVEILLANCE de l'image courante, en ms réelles. Ne cuit rien : lit une ref. */
 const HEAT_LIVE_POLL_MS = 250

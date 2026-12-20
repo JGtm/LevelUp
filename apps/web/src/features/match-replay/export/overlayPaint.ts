@@ -62,7 +62,7 @@ export interface OverlayStatusStyle {
 }
 
 /** Le score final, dans l'ordre du bandeau : allié à gauche, adverse à droite. */
-export interface OverlayScore {
+interface OverlayScore {
   ally: number
   enemy: number
 }

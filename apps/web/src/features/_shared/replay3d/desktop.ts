@@ -19,7 +19,7 @@ import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 /** Une carte construite que « Libérer l'espace » peut retirer. */
-export interface Replay3DMapEntry {
+interface Replay3DMapEntry {
   map_key: string
 }
 
@@ -139,18 +139,18 @@ export interface Replay3DPurgeResult {
 }
 
 /** Période de relecture de l'état pendant que la file travaille, en ms. */
-export const REPLAY_3D_DESKTOP_POLL_MS = 3_000
+const REPLAY_3D_DESKTOP_POLL_MS = 3_000
 
 /** Période de relecture de l'état quand la file est au repos et que le lecteur demande une relecture lente, en ms. */
 export const REPLAY_3D_DESKTOP_IDLE_POLL_MS = 15_000
 
 /** La file travaille : une demande est en file ou en cours, ou les bibliothèques se construisent. */
-export function desktopWorking(state: Replay3DDesktopState | undefined): boolean {
+function desktopWorking(state: Replay3DDesktopState | undefined): boolean {
   return !!state && (state.queue_length > 0 || state.libraries.state === 'building')
 }
 
 /** Période de relecture de l'état : rapide tant que la file travaille, `idlePollMs` au repos (aucune relecture sans lui). */
-export function desktopPollInterval(state: Replay3DDesktopState | undefined, idlePollMs?: number): number | false {
+function desktopPollInterval(state: Replay3DDesktopState | undefined, idlePollMs?: number): number | false {
   if (desktopWorking(state)) return REPLAY_3D_DESKTOP_POLL_MS
   return idlePollMs ?? false
 }

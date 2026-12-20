@@ -28,7 +28,7 @@ import { resourceInk } from './resourceColors'
  * Une ressource sans barre épaisse (Vue match) : le constat à sa place (« aucun frag pendant
  * l'effet d'un bonus », « aucun bonus actif »), et la barre fine de l'exposition quand elle existe.
  */
-export interface ProductionPending {
+interface ProductionPending {
   resource: string
   text: string
   exposure?: ProductionRow['exposure']

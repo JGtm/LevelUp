@@ -30,16 +30,16 @@ export const SERVER_STARTUP_POLL_MS = 1000
 export const SERVER_STARTUP_MAX_WAIT_MS = 120_000
 
 /** Code d'erreur de la réponse 503 d'un serveur en cours d'initialisation. */
-export const SERVER_STARTING_CODE = 'server_starting'
+const SERVER_STARTING_CODE = 'server_starting'
 
 /** Code d'erreur de la réponse 503 d'un démarrage qui a échoué (non réessayable). */
-export const SERVER_START_FAILED_CODE = 'server_start_failed'
+const SERVER_START_FAILED_CODE = 'server_start_failed'
 
 /**
  * Code d'erreur du 401 de l'application desktop : la requête ne porte pas le cookie posé par
  * l'entrée de la coquille (ADR 0045 D-3), par exemple après son expiration. Rejouer n'y change rien.
  */
-export const DESKTOP_UNAUTHORIZED_CODE = 'desktop_unauthorized'
+const DESKTOP_UNAUTHORIZED_CODE = 'desktop_unauthorized'
 
 /** Statut du 401 de l'entrée de la coquille. */
 const DESKTOP_UNAUTHORIZED_STATUS = 401

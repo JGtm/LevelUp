@@ -11,7 +11,7 @@ import type { PresetId } from '../settings/viewPresets'
 import type { RubricId, SubGroupId } from '../settings/settingsTable'
 
 /** Une phrase par cause de réglage grisé, plus la phrase d'une mère à allumer d'abord. */
-export type ReasonsText = Record<Exclude<ReasonCode, 'parent'>, string> & { parentFmt: (parent: string) => string }
+type ReasonsText = Record<Exclude<ReasonCode, 'parent'>, string> & { parentFmt: (parent: string) => string }
 
 export interface SettingsText {
   /** Le bouton qui ouvre le panneau (icône seule), son point « différent de la vue », et le titre du panneau. */

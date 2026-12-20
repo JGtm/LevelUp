@@ -165,7 +165,7 @@ export function ListRow({
 }
 
 /** L'état d'un maître : tout allumé, une partie, rien. */
-export type MasterState = 'all' | 'some' | 'none'
+type MasterState = 'all' | 'some' | 'none'
 
 /** L'interrupteur maître d'une rubrique, avec son compte « N sur M » déjà écrit. */
 export interface RubricMaster {

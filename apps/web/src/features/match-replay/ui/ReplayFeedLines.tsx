@@ -52,7 +52,7 @@ export type InkOf = (xuid: string) => string
  * Ce qui rend une ligne de frag CLIQUABLE : si elle est la ligne choisie, et le geste du clic. Absent
  * = ligne en lecture seule (pas de magasin de lecture, ou pas de document où viser une image).
  */
-export interface FeedLineFocus {
+interface FeedLineFocus {
   selected: boolean
   onSelect: () => void
 }

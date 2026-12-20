@@ -102,7 +102,7 @@ export function scaleOf(view: CanvasView): number {
  * qu'on le recuise : au-delà, la bande non peinte au bord d'attaque deviendrait gênante. Un
  * glisser n'a pas de marge (le geste est bref) ; Suivre dure, il en a une.
  */
-export const FOLLOW_COOK_MARGIN = 0.1
+const FOLLOW_COOK_MARGIN = 0.1
 
 /**
  * cookIsReusable dit si un calque cuit pour `cooked` se recopie encore tel quel, décalé, pour

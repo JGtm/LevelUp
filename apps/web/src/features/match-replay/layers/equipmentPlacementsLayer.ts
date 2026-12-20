@@ -77,7 +77,7 @@ import {
  * et se réexporte ici : le survol et les tests la lisent par ce module, la découpe interne n'a
  * pas à remonter jusqu'à eux.
  */
-export { isPlacementActive, placementEndFrame, placementShows } from '../model/placementWindow'
+export { isPlacementActive, placementEndFrame } from '../model/placementWindow'
 
 /**
  * Le cadrage est réexporté ici : il est un ARGUMENT de ce calque (`drawEquipmentPlacementsLayer`,
@@ -195,7 +195,7 @@ export const PLACEMENT_RENDER: Readonly<Record<string, PlacementRender | null>> 
 export const PLACEMENT_ORIGIN_DEPLOYED = 'deployed'
 
 /** Origine non établie : aucun poseur mesuré, ou artefact antérieur au schéma 10. */
-export const PLACEMENT_ORIGIN_UNKNOWN = 'unknown'
+const PLACEMENT_ORIGIN_UNKNOWN = 'unknown'
 
 /**
  * placementOrigin — l'origine d'une pose, telle qu'on a le droit de la lire.

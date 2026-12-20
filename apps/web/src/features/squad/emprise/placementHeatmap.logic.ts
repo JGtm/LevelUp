@@ -20,7 +20,7 @@ export const X_BINS = Math.round(X_MAX / X_STEP)
 export const KILLS_CAP = 5
 export const Y_ROWS = KILLS_CAP + 1
 /** Une valeur s'écrit dans sa case à partir de 1,5 % des vies de l'escouade. */
-export const CELL_LABEL_MIN_SHARE = 0.015
+const CELL_LABEL_MIN_SHARE = 0.015
 /** Intensité plancher d'une case non vide (racine carrée de la part, ramenée entre ce plancher et 1). */
 export const CELL_INTENSITY_MIN = 0.14
 

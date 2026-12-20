@@ -35,7 +35,7 @@ import { covers } from '../model/replaySpans'
 import { CROWN_BOTTOM, CROWN_BOX, traceCrown } from './crownGlyph'
 
 /** Style du calque : les encres sont RÉSOLUES par l'appelant (règle color-tokens). */
-export interface VipCrownStyle {
+interface VipCrownStyle {
   /** Encre de la couronne d'un VIP : la couleur de son camp vu du joueur regardé, ou le neutre. */
   inkOf: (xuid: string) => string
   /** Encre du FOND, pour le liseré (celle du drapeau et du crâne). */
@@ -64,7 +64,7 @@ export interface VipCrownInput {
 }
 
 /** Côté du glyphe, en pixels canvas : la largeur du crâne porté (r=7 + liseré). */
-export const CROWN_SIZE_PX = 18
+const CROWN_SIZE_PX = 18
 /**
  * Hauteur du bas de la couronne au-dessus du point du joueur : le bas du crâne porté (centre à
  * 12, rayon 7), pour que les objets portés tiennent la même place au-dessus du marqueur.
@@ -126,7 +126,7 @@ interface CrownGlyphPaint {
  * drawCrownGlyph trace la couronne AU-DESSUS du point servi : le liseré à l'encre du fond d'abord
  * (trait centré, dont le remplissage recouvre la moitié intérieure), puis la forme à l'encre du camp.
  */
-export function drawCrownGlyph(
+function drawCrownGlyph(
   ctx: CanvasRenderingContext2D,
   at: XY,
   paint: CrownGlyphPaint,

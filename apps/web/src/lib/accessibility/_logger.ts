@@ -2,7 +2,7 @@
  * _logger.ts — Logger namespacé pour le module accessibilité.
  *
  * Principe : logger uniquement les transitions d'état (changements de palette,
- * erreurs de résolution). Jamais dans les hot paths (useColor, resolveToken).
+ * erreurs de résolution). Jamais dans les hot paths (resolveToken).
  *
  * Déduplication : chaque clé d'erreur n'est logguée qu'une fois par session
  * pour éviter de polluer la console lors de renders répétés.

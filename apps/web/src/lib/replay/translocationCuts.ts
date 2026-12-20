@@ -34,7 +34,7 @@ import type { ReplayCutPoint } from './replayReadyTypes'
  * saut très court (0,48 unité au plus petit) peut apparier deux couples voisins : la coupure tombe
  * alors entre deux échantillons presque confondus, et ne déplace rien.
  */
-export const CUT_TOLERANCE_WU = 2
+const CUT_TOLERANCE_WU = 2
 
 type Translocation = NonNullable<ReplayDocument['translocations']>[number]
 

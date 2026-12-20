@@ -24,7 +24,7 @@ import { useState } from 'react'
 /** Classe à poser sur la cellule `<td>` qui héberge le composant. */
 export const MAP_CELL_HOST_CLASS = 'relative'
 
-export type MapNameCellDensity = 'full' | 'dense'
+type MapNameCellDensity = 'full' | 'dense'
 
 interface MapNameCellProps {
   /** Libellé affiché (déjà tronqué par l'appelant si la colonne l'exige). */

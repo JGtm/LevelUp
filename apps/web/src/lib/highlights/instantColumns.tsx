@@ -34,7 +34,7 @@ export const INSTANT_COLUMN_IDS = [
   'instant_fda',
   'instant_streak',
 ] as const
-export type InstantColumnId = (typeof INSTANT_COLUMN_IDS)[number]
+type InstantColumnId = (typeof INSTANT_COLUMN_IDS)[number]
 
 /** Une colonne « à l'instant », prête pour l'un ou l'autre des tableaux. */
 export interface InstantColumn {

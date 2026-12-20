@@ -31,7 +31,7 @@ import {
 } from './relief'
 
 /** Où en est la lecture du relief. */
-export type ReliefRenderStatus = 'idle' | 'loading' | 'ready' | 'failed'
+type ReliefRenderStatus = 'idle' | 'loading' | 'ready' | 'failed'
 
 /** Ce que le hook rend. */
 export interface ReliefRender {

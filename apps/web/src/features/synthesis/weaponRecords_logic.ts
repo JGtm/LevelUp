@@ -22,11 +22,11 @@ export const RULER_PADDING_X = 16
 /** Hauteur d'un rang de libellé : deux lignes de texte (nom + record) à 11 px. */
 export const RULER_LABEL_ROW_PX = 26
 /** Marge haute au-dessus du premier rang. */
-export const RULER_TOP_PX = 8
+const RULER_TOP_PX = 8
 /** Écart entre la ligne de base du rang le plus bas et l'axe : le record (« 1,3 m », second
  *  texte du libellé, 11 px sous la ligne de base) doit rester au-dessus des losanges
  *  (6 px au-dessus de l'axe) — constaté trop serré à 14 px sur données réelles. */
-export const RULER_AXIS_GAP_PX = 24
+const RULER_AXIS_GAP_PX = 24
 /** Hauteur réservée sous l'axe pour les graduations. */
 export const RULER_AXIS_LABEL_PX = 28
 /** Écart minimal entre deux libellés d'un même rang. */
@@ -34,9 +34,9 @@ export const RULER_LABEL_MIN_GAP_PX = 14
 /** Largeur estimée d'un caractère à 11 px — une estimation suffit à étager, le texte SVG
  *  réel n'est pas mesurable avant le rendu et une erreur d'un ou deux pixels ne fait pas se
  *  chevaucher deux libellés séparés de 14 px. */
-export const RULER_CHAR_PX = 6.8
+const RULER_CHAR_PX = 6.8
 /** Arrondi de la borne haute de l'axe, en mètres (la dizaine). */
-export const RULER_TICK_STEP_M = 10
+const RULER_TICK_STEP_M = 10
 /** Les pas de graduation possibles, en mètres : le plus fin qui garde au plus 12 repères est retenu. */
 const RULER_TICK_STEPS_M = [10, 25, 50, 100, 250, 500] as const
 const RULER_MAX_TICKS = 12
@@ -85,12 +85,12 @@ export function rulerMaxMeters(rows: readonly { record_m: number }[]): number {
 }
 
 /** Écart entre le bas de la zone des graduations et la ligne de base du premier rang bas. */
-export const RULER_BOTTOM_OFFSET_PX = 10
+const RULER_BOTTOM_OFFSET_PX = 10
 /** Marge basse sous le dernier rang bas. */
-export const RULER_BOTTOM_PAD_PX = 6
+const RULER_BOTTOM_PAD_PX = 6
 
 /** Le côté de l'axe où un libellé est posé. */
-export type RulerSide = 'top' | 'bottom'
+type RulerSide = 'top' | 'bottom'
 
 /** Premier rang d'un côté où une boîte tient sans toucher la précédente (écart `minGap`). */
 function firstFreeRank(ends: number[], x0: number, minGap: number): number {
@@ -122,7 +122,7 @@ export function staggerLabels(
  * rang le plus bas ; à égalité, du côté qui porte le moins de libellés, puis en haut. Deux
  * files indépendantes : un libellé du haut ne contraint jamais un libellé du bas.
  */
-export function staggerLabelsTwoSided(
+function staggerLabelsTwoSided(
   boxes: readonly { x0: number; x1: number }[],
   minGap: number = RULER_LABEL_MIN_GAP_PX,
 ): { side: RulerSide; rank: number }[] {

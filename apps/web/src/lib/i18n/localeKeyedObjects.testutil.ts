@@ -52,7 +52,7 @@ function walk(dir: string): string[] {
 }
 
 /** Fichiers de `features/`, `components/`, `lib/` : hors tests, hors support de test, hors générés. */
-export function listScannedFiles(): string[] {
+function listScannedFiles(): string[] {
   return SCANNED_ROOTS.flatMap((root) => walk(join(SRC_ROOT, root)))
 }
 

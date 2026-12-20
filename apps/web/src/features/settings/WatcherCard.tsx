@@ -42,7 +42,7 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
   )
 }
 
-export function WatcherTokenStatus({ t, onStartAuth }: { t: SettingsText; onStartAuth: () => void }) {
+function WatcherTokenStatus({ t, onStartAuth }: { t: SettingsText; onStartAuth: () => void }) {
   const { data, isLoading } = useWatcherStatus()
   const locale = useAppShellStore((s) => s.locale)
 
@@ -315,7 +315,7 @@ export function WatcherCard({ enabled, onToggle, t }: WatcherCardProps) {
   )
 }
 
-export function WatcherSectionBody({ enabled, t }: { enabled: boolean; t: SettingsText }) {
+function WatcherSectionBody({ enabled, t }: { enabled: boolean; t: SettingsText }) {
   const startAuth = useStartWatcherAuth()
   const [currentAttempt, setCurrentAttempt] = useState<{
     id: string

@@ -50,7 +50,7 @@ export const VISOR =
   'M147.2,32.4 L149.6,32.4 L151.2,34 L168.4,34 L170.4,32.4 L178.4,33.2 L178,35.9 L178.8,36.3 L178.8,37.5 L176,40.7 L174,45.9 L172.8,46.7 L166.4,50.3 L165.2,50.3 L163.2,47.9 L156.8,47.9 L154.4,50.7 L149.2,48.3 L145.6,45.5 L143.6,40.3 L141.6,38.3 L142,33.2 Z'
 
 /** Côté d'un libellé à filet : `L` à gauche de l'écran, `R` à droite. */
-export type LabelSide = 'L' | 'R'
+type LabelSide = 'L' | 'R'
 
 /** Libellé à filet : `a` = point d'ancrage sur la zone, `s` = côté, `y` = hauteur du texte. */
 export interface LeaderLabel {

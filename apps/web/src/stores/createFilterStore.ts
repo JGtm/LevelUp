@@ -77,7 +77,7 @@ function isValidFilterMode(mode: unknown): mode is 'period' | 'sessions' {
 // Types du store
 // ---------------------------------------------------------------------------
 
-export interface FilterStoreState {
+interface FilterStoreState {
   /** Contexte courant envoyé au backend via POST /filters/resolve */
   filterContext: FilterContextInput
 

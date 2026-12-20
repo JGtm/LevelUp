@@ -54,13 +54,13 @@ export interface LinesCurve {
 }
 
 /** La courbe de l'axe de droite : le MMR adverse (traitement fixe). */
-export interface LinesRightCurve {
+interface LinesRightCurve {
   name: string
   points: readonly TrendsPoint[]
 }
 
 /** Libellés déjà traduits dont l'infobulle a besoin. */
-export interface LinesLabels {
+interface LinesLabels {
   /** Une ligne d'infobulle : nom de la courbe, valeur formatée, nombre de matchs du point. */
   tooltipLine: (name: string, value: string, matches: number) => string
   /** En-tête d'un point du pas « semaine » : la date de début de semaine, déjà formatée. */

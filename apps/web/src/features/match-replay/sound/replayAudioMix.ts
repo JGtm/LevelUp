@@ -53,9 +53,9 @@ import { staticAssetURL } from '@/lib/staticAssets'
 import { fetchOrNetworkFailure } from '@/lib/api/client'
 
 /** Fréquence d'échantillonnage du mixage. 48 kHz : la cadence native des assets livrés. */
-export const MIX_SAMPLE_RATE = 48_000
+const MIX_SAMPLE_RATE = 48_000
 /** Deux canaux : les sources sont mono, le conteneur et les lecteurs attendent de la stéréo. */
-export const MIX_CHANNELS = 2
+const MIX_CHANNELS = 2
 
 /**
  * L'extension des sons livrés : Opus en conteneur Ogg (encodés par `cmd/sounds-encode`). Les URL
@@ -285,7 +285,7 @@ export type MixBuffers = ReadonlyMap<string, AudioBuffer | null>
  * c'est la politique du lecteur (`replayAudio.ts`), et un export ne doit pas échouer en entier
  * parce qu'un fichier manque. Le silence est propre, et il est dit une fois dans la console.
  */
-export async function decodeMixSources(
+async function decodeMixSources(
   stems: Iterable<string>,
   urlOf: (stem: string) => string | undefined,
   ctx: BaseAudioContext,
@@ -317,7 +317,7 @@ export async function decodeMixSources(
  * linéaire jusqu'à zéro, et `playbackRate` quand la variation en demande un. La seule
  * différence est l'instant — absolu ici, « maintenant » là-bas.
  */
-export function scheduleMix(
+function scheduleMix(
   ctx: BaseAudioContext,
   destination: AudioNode,
   sounds: readonly MixedSound[],
@@ -351,7 +351,7 @@ export function scheduleMix(
  * une fanfare de fin de partie qui dure onze secondes et qui commence, par définition, à la
  * dernière image.
  */
-export async function renderAudioMix(
+async function renderAudioMix(
   sounds: readonly MixedSound[],
   buffers: MixBuffers,
   /** Duree TOTALE a rendre, queue comprise — l'appelant la calcule une fois pour toutes. */

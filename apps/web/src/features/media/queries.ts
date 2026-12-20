@@ -418,16 +418,3 @@ export function useUpdateMediaAudioConfig(playerSlug: string) {
     },
   })
 }
-
-// Effet de bord : invalide le cache médias quand la version change.
-export function useInvalidateOnFeedVersion(playerSlug: string) {
-  const queryClient = useQueryClient()
-  const { data: version } = useFeedVersion(playerSlug)
-  // Non réactif ici, à utiliser avec useEffect dans un composant parent.
-  return (lastVersion: number | undefined) => {
-    if (version !== undefined && lastVersion !== undefined && version !== lastVersion) {
-      queryClient.invalidateQueries({ queryKey: queryKeys.mediaBase(playerSlug) })
-    }
-    return version
-  }
-}

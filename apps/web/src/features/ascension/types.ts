@@ -13,7 +13,7 @@ export type StreakType =
   | 'weekly_play'
   | 'weekly_kda_threshold'
 
-export type StreakStatus = 'active' | 'paused' | 'broken'
+type StreakStatus = 'active' | 'paused' | 'broken'
 
 export interface Streak {
   id: string
@@ -56,8 +56,6 @@ export type AscensionSessionPoint = components['schemas']['AscensionSessionPoint
 export type AscensionScopeCounts = components['schemas']['AscensionScopeCounts']
 
 export type AscensionDimensionHistory = components['schemas']['AscensionDimensionHistory']
-
-export type AscensionHistoryPoint = components['schemas']['AscensionHistoryPoint']
 
 export type AscensionWeaponRange = components['schemas']['AscensionWeaponRange']
 

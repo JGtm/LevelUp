@@ -59,7 +59,6 @@
                     "text-amber",
                     "semantic-tokens",
                     "applyPalette",
-                    "useColor",
                     "rarity"
                 ],
                 "intentPatterns": [

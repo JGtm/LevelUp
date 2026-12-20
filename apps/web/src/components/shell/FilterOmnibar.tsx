@@ -46,20 +46,10 @@ import type { Locale } from '@/lib/i18n/locale'
 
 export { FiltresPill, type FiltresPillProps } from './_filter_pills/FiltresPill'
 export { PeriodePill } from './_filter_pills/PeriodePill'
-export { SessionPill } from './_filter_pills/SessionPill'
+
 export { SaisonPill } from './_filter_pills/SaisonPill'
-export { CheckboxGroup } from './_filter_pills/CheckboxGroup'
-export {
-  DEFAULT_CASCADE,
-  DEFAULT_PERIOD,
-  DEFAULT_SESSIONS,
-  PERIOD_PRESETS,
-  computePendingHash,
-  detectActivePreset,
-  isoDate,
-  presetPeriod,
-} from './_filter_pills/_hooks'
-export type { PresetId } from './_filter_pills/_hooks'
+
+export { DEFAULT_CASCADE, DEFAULT_PERIOD, DEFAULT_SESSIONS, computePendingHash } from './_filter_pills/_hooks'
 
 /* eslint-enable react-refresh/only-export-components */
 
@@ -249,7 +239,6 @@ export function FilterOmnibar({ matchContext, filterStore = useSoloFilterStore, 
       setIsBrowsing(false)
     }
   }
-
 
   function setPendingPeriod(p: PeriodInput) {
     const isPeriodSet = !!(p?.start_date || p?.end_date)

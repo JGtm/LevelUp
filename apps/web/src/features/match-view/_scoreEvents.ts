@@ -39,7 +39,7 @@ import type { MatchClock } from '@/lib/replay/matchClock'
 import { teamSeriesFor, type ReplayScoreTimelineReady } from '@/lib/replay/scoreTimeline'
 
 /** Une MARQUE : l'instant où un camp a pris des points, et le compteur juste après. */
-export interface ScoreEvent {
+interface ScoreEvent {
   /** Instant de la marque, en millisecondes depuis le COUP D'ENVOI. */
   ms: number
   /** Points pris à cet instant (l'écart avec le palier précédent). */

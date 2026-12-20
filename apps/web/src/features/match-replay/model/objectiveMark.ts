@@ -72,7 +72,7 @@ const CARRIED_STATES = new Set(['carried', 'carried_open'])
  * l'endroit où l'œil regarde déjà. Déclarée en millisecondes, jamais en images : la cadence du
  * film peut changer au build sans que la lecture change (même règle que `useReplayTiming`).
  */
-export const ZONE_MARK_HOLD_MS = 2_500
+const ZONE_MARK_HOLD_MS = 2_500
 
 /**
  * Les ÉVÉNEMENTS INSTANTANÉS attribués à un joueur, par genre de marque (cf.

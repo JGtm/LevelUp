@@ -14,7 +14,7 @@ import type { Locale } from '@/lib/i18n/locale'
 import { PRECISION_SERIES_TEXT } from './precisionSeries.text'
 
 /** `chart` : une courbe ; `unused` : l'arme n'a aucun tir sur la période ; `none` : pas de série servie. */
-export type PrecisionSeriesViewKind = 'chart' | 'unused' | 'none'
+type PrecisionSeriesViewKind = 'chart' | 'unused' | 'none'
 
 export interface PrecisionSeriesView {
   kind: PrecisionSeriesViewKind

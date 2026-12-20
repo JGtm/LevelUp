@@ -39,7 +39,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { abilityAt, LOADOUT_SRC_BIRTH } from '../../../lib/replay/slotReadings'
 
 /** Durée de l'animation d'échange — celle de la feuille de style, calée sur la rémanence des lancers. */
-export const SWAP_ANIM_MS = 340
+const SWAP_ANIM_MS = 340
 
 type ReplayText = (typeof REPLAY_TEXT)[ReplayLocale]
 

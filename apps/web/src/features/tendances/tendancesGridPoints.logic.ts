@@ -31,7 +31,7 @@ export interface CellView {
   prevValue?: number
 }
 
-export function monthView(cell: TrendsWeaponMonthCell | undefined): CellView {
+function monthView(cell: TrendsWeaponMonthCell | undefined): CellView {
   return {
     value: cell?.value,
     z: cell?.z,
@@ -41,7 +41,7 @@ export function monthView(cell: TrendsWeaponMonthCell | undefined): CellView {
   }
 }
 
-export function horizonView(cell: TrendsWeaponHorizonCell | undefined): CellView {
+function horizonView(cell: TrendsWeaponHorizonCell | undefined): CellView {
   return { ...monthView(cell), prevValue: cell?.prev_value }
 }
 

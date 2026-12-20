@@ -56,7 +56,7 @@ export interface SquadPlayerEngagementView {
   colorHex?: string
 }
 
-export interface SquadEngagementSeriesLabels {
+interface SquadEngagementSeriesLabels {
   lobby: string
   /** Attendu de l'escouade (coef squad × lobby). */
   expected: string

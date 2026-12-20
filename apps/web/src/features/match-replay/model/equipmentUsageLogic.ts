@@ -138,7 +138,7 @@ export interface EquipmentUsageTally {
  * de feuille `side` qui ne fait que le nommer — cf. `replayCamps.ts` ; l'encre allié / adverse
  * est l'allégeance du film, `filmAllegiance.ts`).
  */
-export interface EquipmentUsageRow extends EquipmentUsageTally, ReplayCamp {
+interface EquipmentUsageRow extends EquipmentUsageTally, ReplayCamp {
   xuid: string
   /** Nom d'affichage (`displayPlayerName`), jamais un xuid brut. */
   name: string
@@ -155,7 +155,7 @@ export interface EquipmentUsageTeam extends ReplayCamp {
  * employée n'a pas de colonne : une colonne de zéros occupe la largeur d'une mesure sans en
  * être une.
  */
-export interface EquipmentUsageColumns {
+interface EquipmentUsageColumns {
   grapple: boolean
   episodes: EquipmentEpisodeFamily[]
   deployed: string[]

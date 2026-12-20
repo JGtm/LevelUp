@@ -175,7 +175,7 @@ const settingsFixture = {
 }
 
 /** État vivant de l'intégration au poste (GET /settings/desktop) : le jeu ne tourne pas. */
-export const desktopStatusFixture = {
+const desktopStatusFixture = {
   game_running: false,
 }
 
@@ -186,7 +186,7 @@ export const dataStatusFixture = {
 }
 
 /** Import depuis le site au repos (GET /import/site). */
-export const siteImportIdleFixture = { phase: 'idle', matches: 0 }
+const siteImportIdleFixture = { phase: 'idle', matches: 0 }
 
 /** Archive des films : vide, emplacement par défaut (GET /settings/film-archive). */
 export const filmArchiveFixture = {
@@ -210,11 +210,6 @@ export const replay3dFixture = {
   dossier_defaut: '/donnees/cache/replay3d',
   jeu_trouve: false,
   scene_compilee: true,
-}
-
-const emptyKPIs = {
-  match_count: 0, wins: 0, kd_ratio: null, win_rate: 0.0,
-  accuracy: null, kills_per_game: null, assists_per_game: null,
 }
 
 const teammatesFixture = {
@@ -490,6 +485,3 @@ export const handlers = [
     }),
   ),
 ]
-
-// Ré-export de emptyKPIs pour usage éventuel dans les tests unitaires
-export { emptyKPIs }

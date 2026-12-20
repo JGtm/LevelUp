@@ -7,10 +7,10 @@
  */
 import type { SquadImpactSessions } from '@/lib/api/types'
 
-export const FIXTURE_PLAYERS = ['JGtm', 'joueur_117', 'joueur_165'] as const
+const FIXTURE_PLAYERS = ['JGtm', 'joueur_117', 'joueur_165'] as const
 
 /** L'ordre des colonnes de rôles (`squadimpact.RoleOrder`). */
-export const FIXTURE_ROLE_ORDER = [
+const FIXTURE_ROLE_ORDER = [
   'first_blood',
   'clutch_finisher',
   'last_casualty',
@@ -25,7 +25,7 @@ export const FIXTURE_ROLE_ORDER = [
 ]
 
 /** Le barème servi, dans l'ordre d'empilement. */
-export const FIXTURE_SCALE = [
+const FIXTURE_SCALE = [
   { role: 'clutch_finisher', points: 2 },
   { role: 'first_blood', points: 2 },
   { role: 'silent_hero', points: 1.5 },

@@ -8,6 +8,8 @@ const config: KnipConfig = {
     'src/lib/api/generated.ts',   // généré par openapi-typescript
     'src/lib/api/types.ts',        // types OpenAPI partiellement consommés — bruit acceptable
   ],
+  // Fichiers engendrés par scripts/build_i18n_manifests.mjs : même forme pour tous, une clé typée inutilisée y est normale.
+  ignoreIssues: { 'src/lib/i18n/generated/**': ['types'] },
   ignoreDependencies: [
     'tailwindcss',                 // via le plugin Vite @tailwindcss/vite, pas d'import JS
     '@tailwindcss/typography',     // via @plugin dans src/styles/globals.css, pas d'import JS

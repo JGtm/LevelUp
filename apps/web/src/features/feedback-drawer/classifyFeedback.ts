@@ -11,7 +11,7 @@
 import type { ConsoleEntry } from '@/lib/global-capture/buffers'
 
 export type FeedbackType = 'bug' | 'enhancement' | 'question'
-export type FeedbackSeverity = 'low' | 'medium' | 'high' | 'critical'
+type FeedbackSeverity = 'low' | 'medium' | 'high' | 'critical'
 export type FeedbackArea =
   | 'synthesis'
   | 'explorer'

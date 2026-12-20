@@ -115,7 +115,7 @@ export const LAYER_ORDER = [
 export type ReplayLayerId = (typeof LAYER_ORDER)[number]
 
 /** Les interrupteurs du tiroir qui masquent un calque ENTIER, quoi qu'il ait à peindre. */
-export interface SceneToggles {
+interface SceneToggles {
   /** « Zones nommées » — le vocabulaire du terrain. */
   zones: boolean
   /** « Effets de tirs » — l'éclair de bouche ET le « ! » du tireur : un seul geste éteint. */
@@ -145,7 +145,7 @@ export interface SceneToggles {
  * pas une optimisation, c'est ce qui distingue « éteint » de « vide » quand on lit la liste
  * des calques peints.
  */
-export interface SceneMatter {
+interface SceneMatter {
   /** Le fond de carte calé existe et son emprise se projette. */
   background: boolean
   /** Le repli Forge : la carte n'a pas de sol figé mais le document porte des props. */

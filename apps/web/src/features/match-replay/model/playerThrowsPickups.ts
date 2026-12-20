@@ -39,13 +39,13 @@ export const PICKUPS_SCHEMA = 30
 export const GRENADE_PICKUP_KIND_SCHEMA = 31
 
 /** Lancers d'un type de grenade : `rank` est l'index de `doc.grenadeLabels` (l'identifiant du document). */
-export interface GrenadeThrowCount {
+interface GrenadeThrowCount {
   rank: number
   count: number
 }
 
 /** Ramassages d'une arme : `key` est la clé de `doc.weaponLabels` (`weaponLabelKeyOf`). */
-export interface WeaponPickupCount {
+interface WeaponPickupCount {
   key: string
   count: number
 }
@@ -54,7 +54,7 @@ export interface WeaponPickupCount {
  * Ramassages d'une grenade : `family` est le slug d'objet que le document publie (`grenade_frag`...), et
  * `null` quand aucun catalogue du titre ne le nomme (le document ne le publie alors pas).
  */
-export interface GrenadePickupCount {
+interface GrenadePickupCount {
   family: string | null
   count: number
 }
@@ -79,7 +79,7 @@ export interface PlayerThrowsPickups {
 }
 
 /** Le document, réduit aux champs lus ici. */
-export type ThrowsPickupsDoc = Pick<ReplayDocumentReady, 'roster' | 'grenades' | 'pickups' | 'schemaVersion'>
+type ThrowsPickupsDoc = Pick<ReplayDocumentReady, 'roster' | 'grenades' | 'pickups' | 'schemaVersion'>
 
 export interface PlayerThrowsPickupsInput {
   doc: ThrowsPickupsDoc

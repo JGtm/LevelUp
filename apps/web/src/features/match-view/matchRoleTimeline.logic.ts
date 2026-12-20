@@ -20,7 +20,7 @@ import { orderedScoreboardRows } from './MatchScoreboard.logic'
 const MS_PER_SECOND = 1000
 
 /** Nombre de repères de phase : Début, Milieu, Fin. */
-export const ROLE_PHASE_COUNT = 3
+const ROLE_PHASE_COUNT = 3
 
 /**
  * Hauteur plancher du corps de la carte, en pixels : celle d'une grille de huit joueurs (repères de phase +
@@ -31,7 +31,7 @@ export const ROLE_TIMELINE_MIN_HEIGHT_PX = 232
 /** 0 = début, 1 = milieu, 2 = fin. */
 export type RolePhase = 0 | 1 | 2
 
-export interface RoleGridCellModel {
+interface RoleGridCellModel {
   /** `<xuid>:<index de tranche>`. */
   key: string
   /** Rôle tenu à la fin de la tranche ; `null` avant l'arrivée du joueur au classement. */

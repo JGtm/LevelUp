@@ -16,7 +16,7 @@
 import { clampLowWins } from '@/lib/clamp'
 
 /** Rectangle en pixels (même repère que ses voisins : fenêtre pour `placeTooltip`). */
-export interface Box {
+interface Box {
   left: number
   top: number
   width: number

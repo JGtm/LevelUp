@@ -37,7 +37,7 @@ export const LECTURE_REAPPARITIONS = 'reapparitions_adverses' as const
 export type LectureDuPlan = TacticalQuestion | typeof LECTURE_REAPPARITIONS
 
 /** Les raisons d'un état vide, en codes stables du serveur (`TacticalRaison*`). */
-export type RaisonVide =
+type RaisonVide =
   | 'aucun_match_mesure'
   | 'equipe_inconnue'
   | 'zone_sans_forme'
@@ -58,7 +58,7 @@ function raisonConnue(code: string | undefined): RaisonVide {
 }
 
 /** Part minimale (0..1) pour qu'une zone porte son nom et sa part sur le plan. */
-export const SEUIL_ETIQUETTE = 0.06
+const SEUIL_ETIQUETTE = 0.06
 
 /** Teinte d'une zone, en opacité de remplissage : `base + etendue x (part / maximum)`. */
 const TEINTE_TENUE = { base: 0.07, etendue: 0.6 } as const
@@ -78,10 +78,10 @@ export interface LigneDeZone {
   ecart: number | null
 }
 
-export type EtatDeLaLecture = 'sans_zone' | 'servie' | 'vide'
+type EtatDeLaLecture = 'sans_zone' | 'servie' | 'vide'
 
 /** Les effectifs d'une répartition. */
-export interface EffectifsDeRepartition {
+interface EffectifsDeRepartition {
   matchs: number
   reapparitions: number
   suffisante: boolean

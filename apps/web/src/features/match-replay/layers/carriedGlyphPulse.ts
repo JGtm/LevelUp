@@ -21,7 +21,7 @@
  */
 
 /** Opacité pleine : un fait daté ferme le port (mort du porteur, ou passation). */
-export const CARRIED_ALPHA_SOLID = 0.95
+const CARRIED_ALPHA_SOLID = 0.95
 
 /** Bornes de la pulsation d'un glyphe « ouvert » (`closed` faux), et sa période en millisecondes. */
 export const CARRIED_PULSE_MIN = 0.42

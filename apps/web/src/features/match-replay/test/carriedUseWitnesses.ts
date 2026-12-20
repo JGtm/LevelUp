@@ -54,7 +54,7 @@ export const POSES_DU_MUR_565 = [
 ]
 
 /** Les objets portés de `1f8e8849` qui ont au moins une utilisation. */
-export const PORTES_1F8E8849 = [
+const PORTES_1F8E8849 = [
   { slot: 549, r: 12, t0: 1534, t1: 1635, energy: [{ t: 1534, e: 0.2501, n: 1 }, { t: 1623, e: 0.0001, n: 0 }], uses: [1622], tracked: [{ t0: 1623, t1: 1636 }] },
   { slot: 556, r: 12, t0: 2270, t1: 2460, energy: [{ t: 2270, e: 0.2501, n: 1 }, { t: 2448, e: 0.0001, n: 0 }], uses: [2447], tracked: [{ t0: 2448, t1: 2457 }] },
 ]

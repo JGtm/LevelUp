@@ -53,16 +53,6 @@ export const EMPTY_MOMENTS: HighlightMoment[] = []
 export const EMPTY_FEED: ReplayFeedEntry[] = []
 
 /**
- * Cadence de publication de l'image courante vers React, en millisecondes.
- *
- * POURQUOI PAS À CHAQUE IMAGE. Le canvas se redessine à la cadence de l'écran ; les fiches
- * joueur, elles, sont du DOM. Les re-rendre 60 fois par seconde coûterait tout le budget
- * d'animation pour un contenu qui change à peine. 150 ms reste bien en deçà de ce que l'œil
- * perçoit comme un retard sur un compteur, et divise le travail de React par dix.
- */
-export const FRAME_PUBLISH_MS = 150
-
-/**
  * LE SAUT DES DEUX BOUTONS qui encadrent la lecture, en secondes — et celui des flèches ←/→
  * (cf. `useReplayShortcuts`). Dix secondes est la convention des lecteurs vidéo, et le libellé
  * des boutons PORTE la durée (`skipBackFmt`/`skipForwardFmt`) : la changer ici change les deux

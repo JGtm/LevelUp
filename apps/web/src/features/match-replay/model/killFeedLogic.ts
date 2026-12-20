@@ -67,7 +67,7 @@ import { matchKickoffMs } from '@/lib/replay/matchClock'
 import { replayClock, type ReplayClock } from './replayClock'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 
-export type { MedalEvent, MedalSpriteCut } from './medalEvent'
+export type { MedalEvent } from './medalEvent'
 
 /**
  * Un kill placé sur l'axe de temps du rejeu.
@@ -155,7 +155,7 @@ export function toReplayKills(kills: KillEvent[], t0Ms: number): ReplayKill[] {
  * que la couverture killer_victim_pairs est partielle, un kill non attribué peut être
  * celui de cette mort — on ne double jamais une mort qui a peut-être déjà sa ligne.
  */
-export const NEUTRAL_DEATH_VETO_MS = 4_000
+const NEUTRAL_DEATH_VETO_MS = 4_000
 
 /** Une mort SANS ligne de kill (suicide, chute, sortie), lue dans les pistes du film. */
 export interface ReplayDeath {
@@ -309,7 +309,7 @@ function neutralDeath(e: LifeEnd): ReplayDeath {
  * réapparition). Chaque entrée ne sert qu'UNE fois. Rien ne se pose sans appariement : une
  * ligne sans type garde son repère neutre, JAMAIS l'icône d'une autre mort.
  */
-export function attachDeathKinds(
+function attachDeathKinds(
   deaths: ReplayDeath[],
   doc: ReplayDocumentReady,
   offsetMs: number | null,

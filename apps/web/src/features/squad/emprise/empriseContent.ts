@@ -32,7 +32,7 @@ export function gridHasFilmRows(grid: Pick<MatchGrid, 'sections'> & { columns: r
 }
 
 /** Les fiches ont-elles au moins une ligne ? */
-export function sheetsHaveLines(sheets: PickupSheets | null): boolean {
+function sheetsHaveLines(sheets: PickupSheets | null): boolean {
   return sheets != null && sheets.sections.some((s) => s.lines.length > 0)
 }
 
@@ -46,7 +46,7 @@ export interface EmpriseSections {
 }
 
 /** Le bloc « Groupés ou isolés » a-t-il au moins une vie mesurée à tracer ? (Sans portée de radar ou sans film : absent.) */
-export function placementHasLives(placement: SquadEmprisePlacement | null | undefined): boolean {
+function placementHasLives(placement: SquadEmprisePlacement | null | undefined): boolean {
   return placement != null && (placement.players ?? []).some((p) => p.lives_measured > 0)
 }
 

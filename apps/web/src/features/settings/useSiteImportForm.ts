@@ -20,7 +20,7 @@ import type { SiteImportText } from './siteImportText'
 const AMBIGUOUS_PLAYER_CODE = 'import_player_ambiguous'
 
 /** Le texte d'un échec (code fixe du serveur) ; un code inconnu donne le texte générique. */
-export function importErrorText(t: SiteImportText, code: string | undefined): string {
+function importErrorText(t: SiteImportText, code: string | undefined): string {
   return (code !== undefined ? t.errors[code] : undefined) ?? t.unknownError
 }
 

@@ -110,7 +110,7 @@ import { shiftHeadingDeg, type QuarterTurns } from '@/lib/replay/orientation'
  *     l'artefact cité, un Falcon), ce qui ESCAMOTAIT le pion des joueurs passés à côté. Un faux
  *     embarquement efface un joueur bien réel de la carte ; le refus doit donc porter d'abord ici.
  */
-export const FAMILLES_NON_JOUABLES: ReadonlySet<string> = new Set([
+const FAMILLES_NON_JOUABLES: ReadonlySet<string> = new Set([
   'pelican',
   'phantom',
   'skiff',
@@ -315,7 +315,7 @@ export function vehiclePaintColor(
  * un seul endroit à changer si le Go choisit un autre mot. Toute AUTRE valeur — `"unknown"`
  * aujourd'hui, systématiquement — est lue comme « fin non affirmée » : rien ne se dessine.
  */
-export const VEHICLE_END_DESTROYED = 'destroyed'
+const VEHICLE_END_DESTROYED = 'destroyed'
 
 /**
  * vehicleDestructionFrame — l'index de frame de la destruction, ou `null` quand elle n'est PAS
@@ -745,4 +745,3 @@ export function buildEmbarkedPredicate(
     return list.some((r) => covers(r, frame))
   }
 }
-

@@ -32,7 +32,7 @@ import type { ReplayFeedEntry } from './killFeedLogic'
 import { identityKeys } from './playerInstantStats'
 
 /** Une arme du joueur : sa clé du registre (VIDE pour les éliminations classées sans arme nommée), son compte à l'instant, son compte au match, sa part à l'instant. */
-export interface KillBreakdownWeapon {
+interface KillBreakdownWeapon {
   weaponKey: string
   atInstant: number
   atMatch: number
@@ -41,7 +41,7 @@ export interface KillBreakdownWeapon {
 }
 
 /** Une classe d'arme : ses comptes, sa part, et ses armes (même ordre que la liste des classes). */
-export interface KillBreakdownClass {
+interface KillBreakdownClass {
   classKey: FragClassKey
   atInstant: number
   atMatch: number
@@ -51,7 +51,7 @@ export interface KillBreakdownClass {
 }
 
 /** Les éliminations sans classe établie. `null` dans `KillBreakdown` quand il n'y en a aucune au match. */
-export interface KillBreakdownUnclassified {
+interface KillBreakdownUnclassified {
   atInstant: number
   atMatch: number
   share: number | null

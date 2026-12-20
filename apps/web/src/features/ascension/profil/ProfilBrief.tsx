@@ -158,7 +158,7 @@ interface WindowPickerProps {
 }
 
 /** Le sélecteur de période, aussi posé sur les états de chargement, d'erreur et de profil en construction. */
-export function WindowPicker({ value, onChange }: WindowPickerProps) {
+function WindowPicker({ value, onChange }: WindowPickerProps) {
   const { t } = useProfilI18n()
   const options: SegmentedOption<WindowKey>[] = WINDOW_KEYS.map((k) => ({ value: k, label: t(WINDOW_LABEL_KEY[k]) }))
   return <Segmented options={options} value={value} onChange={onChange} ariaLabel={t('ascension_profil.window.label')} />

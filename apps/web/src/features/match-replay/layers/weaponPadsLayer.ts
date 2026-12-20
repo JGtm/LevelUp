@@ -58,7 +58,6 @@ import type { XY } from '../../../lib/replay/replayLogic'
 import { padRespawnAt, padStateAt, type PadState } from '../model/weaponPadTime'
 
 /** Le cadrage est celui des poses : les deux calques projettent la même scène. */
-export type { PlacementView as PadView } from './placementShapes'
 
 /**
  * Rayon du LOSANGE du socle, en pixels d'ÉCRAN, par taille (avant compensation d'aire).

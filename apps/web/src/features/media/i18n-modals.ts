@@ -31,7 +31,7 @@ export interface MatchPickerText {
   teamLabel: (n: string | number) => string
 }
 
-export interface CoverFlowText {
+interface CoverFlowText {
   reassociateButton: string
   reassociateTitle: string
   associateButton: string

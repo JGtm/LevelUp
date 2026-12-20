@@ -94,7 +94,7 @@ export function antagonistStackedSeries(
 }
 
 /** Point de la série "frags différentiel cumulé" pour un joueur. */
-export interface FragDiffPoint extends ChartPoint2D {
+interface FragDiffPoint extends ChartPoint2D {
   x: number
   y: number
 }

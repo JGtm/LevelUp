@@ -102,7 +102,7 @@ export const WALL_DURATION_MS = 12_480
  * éraflure. Le rayon monde effectif est donc relevé jusqu'à ce que l'arc atteigne ce plancher —
  * la pose reste à sa place exacte, seule sa TAILLE cesse de suivre l'échelle sous ce seuil.
  */
-export const WALL_MIN_RADIUS_PX = 6
+const WALL_MIN_RADIUS_PX = 6
 
 /**
  * DÉPLACEMENT MINIMAL, en unités du jeu (coordonnées monde), pour qu'un segment de trajectoire dise une DIRECTION.
@@ -115,10 +115,10 @@ export const WALL_MIN_RADIUS_PX = 6
  * de déplacement maximal avant la pose : le seuil est exactement au bord, et le relever les
  * perdrait tous.
  */
-export const WALL_TRAJECTORY_MIN_WU = 0.5
+const WALL_TRAJECTORY_MIN_WU = 0.5
 
 /** D'où vient le cap retenu pour l'arc — l'ordre de la chaîne est celui de cette union. */
-export type WallHeadingSource = 'placement' | 'trajectory' | 'aim'
+type WallHeadingSource = 'placement' | 'trajectory' | 'aim'
 
 /** Le cap retenu, et SA PROVENANCE : c'est elle qui décide du trait (franc ou pointillé). */
 export interface WallHeading {

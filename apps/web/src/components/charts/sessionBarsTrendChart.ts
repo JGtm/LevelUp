@@ -43,7 +43,7 @@ import {
 import { tipNumberAuto } from './tipNumber'
 
 /** Le repère de comparaison d'une série : sa valeur en POURCENTS et son libellé. */
-export interface SessionBarsUsual {
+interface SessionBarsUsual {
   valuePct: number
   label: string
   /** Couleur du trait et de son étiquette (défaut : le gris des axes). */
@@ -51,14 +51,14 @@ export interface SessionBarsUsual {
 }
 
 /** La moyenne glissante d'une série, déjà calculée par l'appelant. */
-export interface SessionBarsTrend {
+interface SessionBarsTrend {
   valuesPct: (number | null)[]
   label: string
   color: string
 }
 
 /** La valeur lue d'une soirée, en deux textes déjà localisés : « 37 % » et « 51/137 ». */
-export interface SessionBarsAbsolute {
+interface SessionBarsAbsolute {
   main: string
   detail: string
 }
@@ -83,7 +83,7 @@ export interface SessionBarsSeriesSpec {
  * partagent enfin une unité. Une série SANS `usual` garde sa valeur brute — on ne lui
  * invente pas un repère.
  */
-export interface SessionBarsBaseline {
+interface SessionBarsBaseline {
   /** Étiquette posée sur la ligne zéro : elle nomme les repères qu'elle remplace. */
   label: string
   /** Unité de l'écart en infobulle (« pts »), servie par l'appelant (FR/EN). */

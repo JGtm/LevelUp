@@ -11,9 +11,9 @@ import { type SeasonPassBadgeRole } from './battlePassBadgeStyle'
 import { itemTypeLabel, normalizeRarity, rarityLabel, rarityStyle } from './rarity'
 import { SeasonPassBadge } from './SeasonPassBadge'
 
-export type RewardLightboxBadgeTone = 'free' | 'premium' | 'obtained' | 'current' | 'upcoming' | 'neutral'
+type RewardLightboxBadgeTone = 'free' | 'premium' | 'obtained' | 'current' | 'upcoming' | 'neutral'
 
-export interface RewardLightboxBadge {
+interface RewardLightboxBadge {
   label: string
   tone?: RewardLightboxBadgeTone
 }

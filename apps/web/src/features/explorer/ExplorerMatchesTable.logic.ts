@@ -102,7 +102,7 @@ export function widthClass(colId: string): string {
 }
 
 /** id d'une colonne TanStack (accessorKey ou id explicite type 'open'). */
-export function columnIdOf(c: ColumnDef<ExplorerMatchRow>): string | undefined {
+function columnIdOf(c: ColumnDef<ExplorerMatchRow>): string | undefined {
   return (c as { id?: string }).id ?? (c as { accessorKey?: string }).accessorKey
 }
 

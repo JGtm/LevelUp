@@ -49,7 +49,7 @@ type Placements = ReturnType<typeof useReplayPlacements>
  * lequel ils ont été cuits : le moteur les recopie, décalés quand la cuisson date d'un autre
  * cadrage (glisser, suivi).
  */
-export interface CookedLayers {
+interface CookedLayers {
   origin: RefObject<CanvasView | null>
   reliefLines: RefObject<HTMLCanvasElement | null>
   zones: RefObject<HTMLCanvasElement | null>
@@ -58,7 +58,7 @@ export interface CookedLayers {
 }
 
 /** Les bascules qui ouvrent ou ferment un calque entier. */
-export interface SceneShow {
+interface SceneShow {
   zones: boolean
   shotFx: boolean
   placements: boolean
@@ -69,7 +69,7 @@ export interface SceneShow {
 }
 
 /** Les encres que le moteur pose lui-même (celles des calques câblés par hook vivent dans leur hook). */
-export interface SceneInks {
+interface SceneInks {
   geometry: Inks['geometry']
   grenade: Inks['grenade']
   shot: Inks['shot']
@@ -84,7 +84,7 @@ export interface SceneInks {
 }
 
 /** Les poses d'équipement et les failles, tels que `useReplayPlacements` les sert. */
-export interface ScenePlacements {
+interface ScenePlacements {
   all: Placements['all']
   windowTime: Placements['windowTime']
   toggles: Placements['toggles']

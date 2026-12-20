@@ -67,7 +67,7 @@ export interface PrecisionLineRow {
 }
 
 /** Une ligne qui se déplie (bouton avec chevron) sur d'autres lignes, affichées en retrait. */
-export interface PrecisionRowGroup {
+interface PrecisionRowGroup {
   expanded: boolean
   children: readonly PrecisionRow[]
 }

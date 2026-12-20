@@ -13,21 +13,13 @@ import type { SemanticToken } from '@/lib/accessibility'
  * (dérivés des checkpoints). Le seul littéral toléré est la clé `halo_infinite`
  * (config par-titre, pas data-path).
  */
-export const LUSR_KNOWN_GROUPS_BY_TITLE: Record<string, readonly string[]> = {
+const LUSR_KNOWN_GROUPS_BY_TITLE: Record<string, readonly string[]> = {
   halo_infinite: ['arena_slayer', 'arena_objectif', 'btb', 'chaos'],
   // Halo 5 = une chaine LUSR unique (h5_arena, cf. internal/games/halo_5/lusr_chain.go).
   // Declaree ici pour la PARITE de placeholder avec HINF : la ligne "Arene" s'affiche
   // (Non classe) meme sans checkpoint, au lieu de disparaitre.
   halo_5: ['h5_arena'],
 }
-
-/**
- * Groupes connus du titre Halo Infinite — conservé pour compat (consommateurs
- * existants : graphes/séries LUSR). Pour le rendu title-aware, préférer
- * {@link knownLusrGroupsForTitle} + {@link resolveLusrGroupsForDisplay}.
- */
-export const LUSR_KNOWN_GROUPS = LUSR_KNOWN_GROUPS_BY_TITLE.halo_infinite
-export type LusrGroup = (typeof LUSR_KNOWN_GROUPS)[number]
 
 export const LUSR_GROUP_TOKENS: Record<string, SemanticToken> = {
   arena_slayer:   'compare-a',

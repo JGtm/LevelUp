@@ -10,7 +10,7 @@ import { barPlacement } from './transportBarLogic'
 export const CANVAS_MARGIN_PX = 12
 
 /** Le liseré du cadre arrondi du Cinéma (`border` : un pixel de chaque côté) ; le Standard n'a pas de cadre propre. */
-export const OVERLAY_FRAME_BORDER_PX = 1
+const OVERLAY_FRAME_BORDER_PX = 1
 
 /** La largeur de la toile pour une colonne mesurée et le cadre de la page ; 0 = pas encore mesurée. */
 export function canvasWidthOf(columnWidth: number, frame: ReplayFrame): number {

@@ -23,7 +23,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 export type Replay3DQuality = 'standard' | 'high'
 
 /** Les états d'un match à une qualité : des codes, que la page habille. */
-export type Replay3DBuildState =
+type Replay3DBuildState =
   | 'unavailable'
   /** La scène s'ouvre encore au démarrage du serveur. */
   | 'starting'
@@ -61,10 +61,10 @@ export interface Replay3DMatchState {
 }
 
 /** Période de relecture de l'état pendant l'attente, en ms. */
-export const REPLAY_3D_POLL_MS = 3_000
+const REPLAY_3D_POLL_MS = 3_000
 
 /** Une qualité attend le serveur : en file, en construction, ou la scène s'ouvre encore au démarrage. */
-export function qualityInFlight(q: Replay3DQualityState | undefined): boolean {
+function qualityInFlight(q: Replay3DQualityState | undefined): boolean {
   return q?.state === 'queued' || q?.state === 'building' || q?.state === 'starting'
 }
 

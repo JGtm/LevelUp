@@ -15,13 +15,10 @@
  *   return {
  *     tooltip: getTooltipBase(tc),
  *     legend:  getLegendBase(tc),
- *     xAxis:   getCategoricalXAxis(cats, tc),
  *     yAxis:   { ...getAxisBase(tc), type: 'value' },
  *     ...
  *   }
  */
-import type { EChartsCoreOption } from 'echarts/core'
-
 import { resolveToken, type SemanticToken } from '@/lib/accessibility'
 import { getEChartsThemeColors, type EChartsThemeColors } from '@/lib/echarts/themeColors'
 import { formatNumberFixed } from '@/lib/formatters'
@@ -233,28 +230,6 @@ export function hexToRgba(hex: string, alpha: number): string {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
   if (!m) return `rgba(0,0,0,${alpha})` // color-allow(fonction-couleur): 2026-09-06 (ronde 2, N3) — REPLI d'un helper de CONVERSION hex -> rgba : la valeur ne s'affiche que si l'entree n'est pas un hex, elle ne nomme aucune couleur de charte
   return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})` // color-allow(fonction-couleur): 2026-09-06 (ronde 2, N3) — CONVERSION d'une couleur DEJA resolue (hex du theme) en rgba pour son alpha : ce helper ne nomme aucune couleur
-}
-
-/**
- * Composant générique d'axe X catégoriel — paramètre les ticks selon le
- * nombre de catégories (rotation labels au-delà de 60 entrées).
- */
-export function getCategoricalXAxis(
-  categories: string[],
-  tc: EChartsThemeColors = getEChartsThemeColors(),
-): EChartsCoreOption['xAxis'] {
-  const n = categories.length
-  const base = getAxisBase(tc)
-  return {
-    ...base,
-    type: 'category',
-    data: categories,
-    axisLabel: {
-      ...base.axisLabel,
-      interval: tickInterval(n) - 1,
-      rotate: n > 60 ? 30 : n > 20 ? 15 : 0,
-    },
-  }
 }
 
 /**

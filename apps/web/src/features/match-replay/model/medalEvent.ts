@@ -4,7 +4,7 @@
  */
 
 /** La découpe d'une feuille de sprites : où lire la médaille, et sa taille native, en pixels de la feuille. */
-export interface MedalSpriteCut {
+interface MedalSpriteCut {
   sheet: string
   left: number
   top: number

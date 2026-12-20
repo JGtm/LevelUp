@@ -177,37 +177,11 @@ export function zoneCatalogMatches(catalog: number | null | undefined, served: n
 }
 
 /**
- * capturingTeamAt — LE CAMP QUI POUSSE LA JAUGE à la frame demandée, ou `null` quand rien ne le
- * mesure.
- *
- * LA LECTURE EST CELLE DE L'ESCALIER, exactement comme `zoneGaugeAt` : la rampe qui couvre la
- * frame vaut jusqu'à son sommet, puis `holdFrames` de plus — la même tenue que la valeur qu'elle
- * colore. Sans cette tolérance, l'arc resterait dessiné une seconde de plus en changeant de
- * couleur, ce qui se lirait comme un changement de capteur.
- *
- * `null` DANS TROIS CAS, ET AUCUN N'EST UNE ERREUR : aucune rampe ne couvre la frame (la jauge
- * est au repos), la rampe qui la couvre ne nomme personne (le film y dit le NEUTRE, ou la zone
- * n'a pas de canal pousseur élu et la rampe a avorté), ou l'artefact est antérieur au schéma 64.
- * Le rendu repeint au neutre dans les trois.
- *
- * UNE RAMPE AVORTÉE PEUT DÉSORMAIS PORTER UN CAMP, et c'est le gain du lot 5.6 côté serveur : le
- * camp n'est plus déduit de l'issue, il est LU sur le canal pousseur de la zone. Le rendu n'a
- * rien à changer pour l'afficher — il lisait déjà la clé.
- */
-export function capturingTeamAt(
-  ramps: readonly ReplayZoneGaugeRamp[],
-  frame: number,
-  holdFrames: number,
-): number | null {
-  return gaugeRampAt(ramps, frame, holdFrames)?.capturingTeam ?? null
-}
-
-/**
- * gaugeRampAt — LA RAMPE (ou le segment de colline) qui couvre la frame, lue en escalier comme
- * `capturingTeamAt` : jusqu'à sa dernière frame, puis `holdFrames` de plus. `null` quand aucune
+ * gaugeRampAt — LA RAMPE (ou le segment de colline) qui couvre la frame, lue en escalier :
+ * jusqu'à sa dernière frame, puis `holdFrames` de plus. `null` quand aucune
  * ne la couvre.
  */
-export function gaugeRampAt(
+function gaugeRampAt(
   ramps: readonly ReplayZoneGaugeRamp[],
   frame: number,
   holdFrames: number,
@@ -219,7 +193,7 @@ export function gaugeRampAt(
 }
 
 /** Style du calque VIVANT : les encres sont RÉSOLUES par l'appelant (règle color-tokens). */
-export interface ZoneStateStyle {
+interface ZoneStateStyle {
   /** Encre d'un camp ; `null` = camp inconnu (le film ne situe pas le joueur regardé) — le liseré reste neutre. */
   colorOfOwner: (team: number) => string | null
   /**

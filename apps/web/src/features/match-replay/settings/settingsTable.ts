@@ -47,7 +47,7 @@ export type SettingValue = boolean | string | number | null
 export type SettingValues = Readonly<Record<SettingId, SettingValue>>
 
 /** La forme de la commande : un interrupteur, un segmenté ou la coupe d'étage. */
-export type ControlKind = 'toggle' | 'choice' | 'floor'
+type ControlKind = 'toggle' | 'choice' | 'floor'
 
 export interface SettingDef {
   readonly id: SettingId

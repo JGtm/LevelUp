@@ -72,7 +72,7 @@ export function paintReplayFrame(
  * buildReplayScene LIE chaque calque à l'état de la toile : les bascules, la matière à peindre et
  * le peintre de chacun des calques de `LAYER_ORDER`.
  */
-export function buildReplayScene(
+function buildReplayScene(
   ctx: CanvasRenderingContext2D,
   frame: number,
   s: ReplaySceneInputs,

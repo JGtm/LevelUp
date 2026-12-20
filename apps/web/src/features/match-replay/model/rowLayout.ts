@@ -25,7 +25,7 @@ import { canPlaceCardRow, type ReplayFrame } from './replayFrame'
 export const NB_CAMPS_RANGEE = 2
 
 /** Le nombre de places par camp au-delà duquel la rangée ne se rend pas (Grande équipe exclue). */
-export const PLACES_PAR_CAMP_MAX_RANGEE = 5
+const PLACES_PAR_CAMP_MAX_RANGEE = 5
 
 /**
  * grandeEquipe rend vrai quand un match à deux camps a, dans l'un d'eux, plus de
@@ -69,7 +69,7 @@ export function rowFits({ frame, camps, placesParCamp, largeurCorps }: RowFitInp
 }
 
 /** Le nombre de places par camp au-delà duquel la rangée de Grande équipe ne se rend pas : emplacements fois fiches. */
-export const PLACES_PAR_CAMP_MAX_GRANDE_EQUIPE =
+const PLACES_PAR_CAMP_MAX_GRANDE_EQUIPE =
   COTES_RANGEE_GRANDE_EQUIPE.emplacementsParCamp * COTES_RANGEE_GRANDE_EQUIPE.fichesParEmplacement
 
 /**

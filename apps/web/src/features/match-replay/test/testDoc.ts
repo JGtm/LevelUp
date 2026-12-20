@@ -38,7 +38,7 @@ type RosterEntry = NonNullable<ReplayDocument['roster']>[number]
  * écrit ; le document ne l'omet jamais). Les tests qui veulent un siège apparié (différent de
  * l'index) le posent explicitement.
  */
-export type TestRosterEntry = Omit<RosterEntry, 'seat'> & { seat?: number }
+type TestRosterEntry = Omit<RosterEntry, 'seat'> & { seat?: number }
 
 /** Surcharges acceptées par [testReplayDoc] : le document, avec un roster de test. */
 export type TestReplayDocOverrides = Omit<Partial<ReplayDocument>, 'roster'> & {

@@ -43,7 +43,7 @@ export function getMatchCardOutcomeStyle(tone: string | null | undefined): Match
 
 /** Types narratifs reconnus par la tuile de match (type ferme : la parite FR/EN
  *  des libelles de badge est verifiee a la compilation). */
-export type NarrativeType =
+type NarrativeType =
   | 'dominant'
   | 'humiliation'
   | 'remontada'

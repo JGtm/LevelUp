@@ -8,10 +8,10 @@
  */
 import type { ReplayGenerationStatus } from './queries'
 
-export type ReplayGenerationAction = 'generate' | 'retry' | 'open'
+type ReplayGenerationAction = 'generate' | 'retry' | 'open'
 
 /** Attente affichée : en file, film en cours de téléchargement, rejeu en cours de construction. */
-export type ReplayGenerationPending = 'queued' | 'downloading' | 'building'
+type ReplayGenerationPending = 'queued' | 'downloading' | 'building'
 
 export type ReplayGenerationMessageKey =
   | 'generatable'

@@ -41,7 +41,7 @@ import type { ReplayDocumentReady, ReplayTrackReady } from '../../../lib/replay/
 export const SURVIVOR_GRACE_MS = 3_000
 
 /** La valeur de `endReason` que publie le décodeur quand le corps est supprimé en cours de commande. */
-export const END_REASON_DELETED = 'deleted'
+const END_REASON_DELETED = 'deleted'
 
 /** Ce que le document dit d'UN joueur parti. */
 export interface Departure {

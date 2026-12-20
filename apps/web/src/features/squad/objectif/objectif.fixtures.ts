@@ -26,7 +26,7 @@ const col = (key: string, role: string, extra: Partial<SquadFormesObjectiveColum
 })
 
 /** Les colonnes publiées par famille, dans l'ordre du serveur (rôle, puis narrative). */
-export const ZONE_COLUMNS: SquadFormesObjectiveColumn[] = [
+const ZONE_COLUMNS: SquadFormesObjectiveColumn[] = [
   col('zone_captures', 'take'),
   col('zone_offensive_kills', 'take'),
   col('zone_secures', 'defend'),
@@ -34,7 +34,7 @@ export const ZONE_COLUMNS: SquadFormesObjectiveColumn[] = [
   col('time_in_zones_seconds', 'hold', { duration: true }),
 ]
 
-export const FLAG_COLUMNS: SquadFormesObjectiveColumn[] = [
+const FLAG_COLUMNS: SquadFormesObjectiveColumn[] = [
   col('flag_captures', 'take'),
   col('flag_capture_assists', 'take'),
   col('flag_steals', 'take'),

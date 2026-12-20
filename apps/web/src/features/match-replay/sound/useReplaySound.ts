@@ -90,7 +90,7 @@ export const SOUND_VOLUME_DEFAULT = 0.7
 
 /** Ce que le composant reçoit : un état à afficher, des commandes, un battement. */
 /** Ce que l'export hors temps reel mixe : la piste que la page joue, telle quelle. */
-export interface ReplayExportTrack {
+interface ReplayExportTrack {
   timeline: readonly ReplaySoundEvent[]
   /** Les prises de FIN DE PARTIE : elles n'ont pas d'instant sur la piste. */
   endMatchStems: readonly string[]

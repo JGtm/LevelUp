@@ -299,7 +299,7 @@ export function repereAspect(repere: FenetreDuPlan): number {
 }
 
 /** Nombre de colonnes et de lignes du repère, au pas servi. */
-export function repereDimensions(repere: RepereTactique): { nx: number; ny: number } {
+function repereDimensions(repere: RepereTactique): { nx: number; ny: number } {
   return {
     nx: Math.max(1, Math.ceil((repere.maxX - repere.minX) / repere.pasM)),
     ny: Math.max(1, Math.ceil((repere.maxY - repere.minY) / repere.pasM)),

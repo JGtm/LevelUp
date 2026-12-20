@@ -29,7 +29,7 @@ import type { ReplayAntagonists } from '../../model/replayAntagonists'
 import type { EndMatchSoundSpec } from '../../sound/endMatchSound'
 
 /** Les paramètres de la route du rejeu, tels que la cible « fiche du match » les attend. */
-export interface ReplayRouteParams {
+interface ReplayRouteParams {
   lang?: string
   titleSlug: string
   playerSlug: string

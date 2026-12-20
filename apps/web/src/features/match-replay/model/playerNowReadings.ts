@@ -47,7 +47,7 @@ export interface NowGauge {
 }
 
 /** Où se trouve une arme : en main, rangée, ou `null` quand le sélecteur n'est pas lu (rien d'affirmé). */
-export type NowWeaponPlace = 'hand' | 'stowed' | null
+type NowWeaponPlace = 'hand' | 'stowed' | null
 
 export interface NowWeapon {
   id: string
@@ -163,7 +163,7 @@ export function nowGrenades(
  * nowAbility — l'équipement porté : son nom du catalogue et ses charges. Un rang hors table n'est
  * pas rendu (aucun nom à écrire, la fiche de la colonne le dit en infobulle seulement).
  */
-export function nowAbility(
+function nowAbility(
   doc: ReplayDocumentReady,
   locale: ReplayLocale,
   slot: number,

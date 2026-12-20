@@ -20,7 +20,7 @@
 import type { SquadPerformanceSeriesPoint } from '@/lib/api/types'
 
 /** Marge de l'échelle commune : part du plus grand écart, de chaque côté. */
-export const RANK_MARGIN_SHARE = 0.15
+const RANK_MARGIN_SHARE = 0.15
 /** Marge plancher (points de rang) : un joueur au rang plat garde un bandeau lisible. */
 export const RANK_MARGIN_MIN = 4
 

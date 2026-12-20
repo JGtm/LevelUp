@@ -12,7 +12,7 @@ import type { MedalEvent } from './medalEvent'
  * 000d5950 : 42/44 à ≤ 500 ms, et AUCUNE de plus ne se rattache avant 5 000 ms — le seuil
  * est dans un plateau, pas sur une pente.
  */
-export const MEDAL_ATTACH_MS = 500
+const MEDAL_ATTACH_MS = 500
 
 /** Ce que le rattachement lit d'un kill du fil, et la liste de médailles où il pose celles qu'il reçoit. */
 export interface MedalCarrier {

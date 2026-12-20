@@ -19,8 +19,6 @@ export const SKILL_TIER_VALUES = [
   'Onyx',
 ] as const
 
-export type SkillTierValue = typeof SKILL_TIER_VALUES[number]
-
 // ── Sentinelle « en placement » (source unique) ───────────────────────────────
 // Valeur MACHINE servie par le back (skill.TierLabelPlacement) pendant la phase de
 // placement : comme tier (« Placement ») et en tête du libellé baké

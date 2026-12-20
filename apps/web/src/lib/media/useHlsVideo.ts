@@ -29,10 +29,10 @@ export interface HlsAudioTrack {
 }
 
 /** Ce qui peut empêcher la lecture : navigateur sans MSE ni HLS natif, ou flux mort. */
-export type HlsFailure = 'unsupported' | 'fatal'
+type HlsFailure = 'unsupported' | 'fatal'
 
 /** Détail d'une erreur fatale, tel que hls.js le rapporte (pour le journal). */
-export interface HlsFailureDetail {
+interface HlsFailureDetail {
   type?: string
   details?: string
 }
@@ -58,7 +58,7 @@ export interface UseHlsVideoOptions {
 }
 
 /** Une source est HLS si son chemin (hors query string) se termine par .m3u8. */
-export function isHlsSource(path: string): boolean {
+function isHlsSource(path: string): boolean {
   return path.split('?')[0].toLowerCase().endsWith('.m3u8')
 }
 

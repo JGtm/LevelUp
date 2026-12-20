@@ -17,7 +17,7 @@ export interface HandledRequest {
 }
 
 /** Les buffers d'une frame : à transférer, pas à copier. */
-export function frameBuffers(frame: ReliefFrame): ArrayBuffer[] {
+function frameBuffers(frame: ReliefFrame): ArrayBuffer[] {
   const out: ArrayBuffer[] = []
   if (frame.image) out.push(frame.image.buffer as ArrayBuffer)
   if (frame.alpha) out.push(frame.alpha.buffer as ArrayBuffer)

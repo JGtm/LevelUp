@@ -22,7 +22,7 @@ import { useThemeVersion } from '@/lib/echarts/useThemeVersion'
 import { CHART_BG, getAxisBase, getEChartsThemeColors, getTooltipBase, outcomeColor, tickInterval } from './_utils'
 import { LazyECharts } from './LazyECharts'
 
-export interface CumulativeFragPoint {
+interface CumulativeFragPoint {
   cumulative: number
   /** "win" | "loss" | "other" — pilote la couleur du symbole. */
   outcome: string

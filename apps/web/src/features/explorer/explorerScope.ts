@@ -31,7 +31,7 @@ import {
   type MatchNavFilterSpec,
 } from '@/lib/match-nav/navContext'
 
-export type SquadScope = '' | 'solo' | 'squad'
+type SquadScope = '' | 'solo' | 'squad'
 /**
  * Présence d'un rejeu : tous / avec (rejeu 2D) / avec 3D (s'ouvre en 3D : rejeu 3D prêt) / sans. `with_3d` n'est
  * proposé qu'au bureau avec « Rejeu 3D » actif : voir [effectiveReplayScope].
