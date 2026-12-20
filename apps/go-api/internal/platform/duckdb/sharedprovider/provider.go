@@ -10,6 +10,7 @@ import (
 	"time"
 
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/platform/readbudget"
 )
 
 // defaultReadyTimeout est le délai max d'attente d'un Get pendant un swap RW.
@@ -303,6 +304,9 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 			if enAttente {
 				p.lecteurAdmisLocked()
 				enAttente = false
+				if b, ok := readbudget.From(ctx); ok {
+					b.Admitted(time.Now())
+				}
 			}
 			p.mu.Unlock()
 

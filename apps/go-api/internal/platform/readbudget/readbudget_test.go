@@ -80,3 +80,22 @@ func TestBudgetDeRequeteNeSeReArmePas(t *testing.T) {
 		t.Fatal("la borne d'une requête ne doit pas être reposée")
 	}
 }
+
+func TestAdmittedRendUnBudgetEntierSeulementAvantEcheance(t *testing.T) {
+	t0 := time.Now()
+	b, _ := From(With(context.Background(), 3*time.Second))
+
+	first := b.DeadlineFrom(t0)
+	b.Admitted(t0.Add(time.Second))
+	later := t0.Add(2 * time.Second)
+	if got := b.DeadlineFrom(later); !got.Equal(later.Add(3 * time.Second)) {
+		t.Fatalf("après une admission, la borne %v devrait partir de la nouvelle attente (%v)", got, later.Add(3*time.Second))
+	}
+
+	// Une borne échue ne se rend pas : l'admission tardive n'y change rien.
+	expiree := b.DeadlineFrom(later)
+	b.Admitted(expiree.Add(time.Millisecond))
+	if got := b.DeadlineFrom(expiree.Add(time.Second)); !got.Equal(expiree) {
+		t.Fatalf("borne échue modifiée : %v, attendu %v (première borne %v)", got, expiree, first)
+	}
+}
