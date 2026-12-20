@@ -80,10 +80,10 @@ func ProjectSharedRows(shared []domain.SquadSharedMatch) map[string][]canonical.
 // buildPlayerScoreCards construit une carte par joueur a partir de ses rows
 // sur les matchs partages.
 //
-// Score : moyenne des Enrichment.PerformanceScore non nil. Si tous nil,
-// fallback sur une approximation lineaire (50 + delta KD * 10 clampe).
+// Score : moyenne des Enrichment.PerformanceScore non nil ; nil si aucune ligne n'en porte
+// (joueur non suivi) : aucune valeur de remplacement, Label vide.
 //
-// Comparison ▲▼ : calcule apres avoir agrege tous les scores (passe ulterieur).
+// Comparison ▲▼ : calculee apres avoir agrege les scores, entre les seules cartes notees.
 //
 // gtToXUID est utilise pour renseigner PlayerScoreCard.XUID (utilise par le
 // SessionBriefing front pour le drill-down click). Si un gamertag n'a pas de
@@ -100,19 +100,25 @@ func buildPlayerScoreCards(
 
 	cards := make([]domain.PlayerScoreCard, 0, len(gts))
 	var sumScore float64
+	var scored int
 	for _, gt := range gts {
 		card := computeOneCard(gt, rowsByPlayer[gt])
 		card.XUID = gtToXUID[gt]
 		cards = append(cards, card)
-		sumScore += card.Score
+		if card.Score != nil {
+			sumScore += *card.Score
+			scored++
+		}
 	}
-	if len(cards) == 0 {
+	if scored == 0 {
 		return cards
 	}
-	avgScore := sumScore / float64(len(cards))
-	// Passe Comparison ▲▼.
+	avgScore := sumScore / float64(scored)
+	// Passe Comparison ▲▼, entre cartes notees seulement.
 	for i := range cards {
-		cards[i].Comparison = compareToAvg(cards[i].Score, avgScore)
+		if cards[i].Score != nil {
+			cards[i].Comparison = compareToAvg(*cards[i].Score, avgScore)
+		}
 	}
 	return cards
 }
@@ -163,14 +169,12 @@ func computeOneCard(gt string, rows []canonical.PlayerMatchRow) domain.PlayerSco
 	if accSamples > 0 {
 		card.Accuracy = accSum / float64(accSamples)
 	}
-	if perfSamples > 0 {
-		card.Score = perfSum / float64(perfSamples)
-	} else {
-		// Fallback : score approximatif borne 0..100 base sur K/D.
-		card.Score = math.Max(0, math.Min(100, 50+10*(card.KDRatio-1)))
+	if perfSamples == 0 {
+		return card // pas de note : ni score, ni libelle, ni comparaison
 	}
-	card.Score = math.Round(card.Score*10) / 10
-	card.Label = scoreLabel(card.Score)
+	score := math.Round(perfSum/float64(perfSamples)*10) / 10
+	card.Score = &score
+	card.Label = scoreLabel(score)
 	return card
 }
 
@@ -206,21 +210,30 @@ func compareToAvg(score, avg float64) string {
 // buildSquadScoreCard agrege les cartes individuelles en un score d'equipe.
 // Reproduit la logique compute_squad_performance_score() Python (cf.
 // analysis/squad_score.go pour la version legacy mais adaptee au DTO V2).
+//
+// La moyenne de base ne porte que sur les cartes notees ; aucune carte notee = pas de score
+// d'escouade (nil). Les bonus qui ne dependent pas de la note (taux de victoire, K/D minimal,
+// equilibre des frags) restent calcules sur tous les joueurs.
 func buildSquadScoreCard(cards []domain.PlayerScoreCard) *domain.SquadScoreCard {
 	if len(cards) == 0 {
 		return nil
 	}
-	var scores, kds, killsList []float64
+	var scores, kds, killsList []float64 // scores : cartes notees seulement
 	var winSum float64
 	var winSamples int
 	for _, c := range cards {
-		scores = append(scores, c.Score)
+		if c.Score != nil {
+			scores = append(scores, *c.Score)
+		}
 		kds = append(kds, c.KDRatio)
 		killsList = append(killsList, float64(c.Kills))
 		if c.WinRate > 0 || c.Kills > 0 { // sample si le joueur a au moins joue
 			winSum += c.WinRate
 			winSamples++
 		}
+	}
+	if len(scores) == 0 {
+		return nil
 	}
 	var sumScores float64
 	for _, s := range scores {

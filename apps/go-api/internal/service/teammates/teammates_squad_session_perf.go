@@ -5,7 +5,6 @@ import (
 	"log/slog"
 
 	"levelup/go-api/internal/domain"
-	"levelup/go-api/internal/port"
 )
 
 // squadPerfByMatch : la performance d'escouade de chaque match de `rows`, moyenne des scores
@@ -37,7 +36,7 @@ func (s *TeammatesService) squadPerfByMatch(
 			if gt == s.gamertag {
 				continue // la note du joueur principal est déjà portée par ses lignes
 			}
-			teamRows, err := s.squadLoader.LoadFor(ctx, s.titleSlug, gt, port.PlayerMatchFilters{})
+			teamRows, _, err := s.chargerMembre(ctx, gt)
 			if err != nil {
 				slog.WarnContext(ctx, "teammates_session_perf_load_failed", "gamertag", gt, "err", err)
 				continue

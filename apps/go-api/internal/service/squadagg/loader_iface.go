@@ -22,6 +22,15 @@ type SquadV2Loader interface {
 		filters port.PlayerMatchFilters,
 	) ([]canonical.PlayerMatchRow, error)
 
+	// LoadSharedFor charge les matchs d'un joueur sans base personnelle (coéquipier non suivi) depuis
+	// la seule base partagée, par son xuid ; les champs personnels (note de performance, session,
+	// rang) restent vides. À appeler après LoadFor quand celui-ci rend games.ErrCapabilityNotSupported.
+	LoadSharedFor(
+		ctx context.Context,
+		slug, xuid, gamertag string,
+		filters port.PlayerMatchFilters,
+	) ([]canonical.PlayerMatchRow, error)
+
 	// LoadHighlightEvents charge les events filmes pour les matchs partages
 	// (chunks S5+S6). Implementation prod : duckdb.HighlightEventsRepo.
 	LoadHighlightEvents(

@@ -20,7 +20,6 @@ import (
 	"levelup/go-api/internal/games/canonical"
 	"levelup/go-api/internal/legacymatch"
 	"levelup/go-api/internal/observability/timing"
-	"levelup/go-api/internal/port"
 	"levelup/go-api/internal/service/mapgroups"
 	"levelup/go-api/internal/service/squadagg"
 )
@@ -124,7 +123,7 @@ func (s *TeammatesService) loadTeammatesCanonical(
 		return out, nil
 	}
 	for _, gt := range gamertags {
-		rows, err := s.squadLoader.LoadFor(ctx, s.titleSlug, gt, port.PlayerMatchFilters{})
+		rows, _, err := s.chargerMembre(ctx, gt)
 		if err != nil {
 			if errors.Is(err, games.ErrCapabilityNotSupported) {
 				continue

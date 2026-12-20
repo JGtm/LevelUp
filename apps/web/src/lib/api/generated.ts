@@ -12126,7 +12126,7 @@ export interface components {
             kills: number;
             label: string;
             /** Format: double */
-            score: number;
+            score?: number;
             /** Format: double */
             win_rate: number;
             xuid: string;

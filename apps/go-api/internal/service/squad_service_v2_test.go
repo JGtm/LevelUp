@@ -906,3 +906,10 @@ func filtrerCascade(rows []canonical.PlayerMatchRow, exp, playlists, maps, modes
 		ExperienceTypes: exp, Playlists: playlists, Maps: maps, Modes: modes,
 	}, domain.GroupesDeCartes{})
 }
+
+// LoadSharedFor stub : le service racine de l'escouade ne lit pas de coéquipier sans base personnelle.
+func (f *fakeSquadLoader) LoadSharedFor(
+	_ context.Context, _, _, _ string, _ port.PlayerMatchFilters,
+) ([]canonical.PlayerMatchRow, error) {
+	return nil, games.ErrCapabilityNotSupported
+}

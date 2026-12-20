@@ -28,6 +28,12 @@ type fakeSquadLoader struct {
 	// modelByGT : si renseigné, LoadPlayerAssistsModel retourne ce modèle personnel
 	// pour le gamertag (tous modes). Sert les tests d'écart au FDA attendu (D8).
 	modelByGT map[string]*domain.PlayerAssistsModel
+	// sharedByXUID : lignes de la base partagée seule par xuid (LoadSharedFor).
+	sharedByXUID map[string][]canonical.PlayerMatchRow
+	// sharedCalls : gamertags lus par LoadSharedFor, dans l'ordre.
+	sharedCalls []string
+	// sharedErr : si non nil, LoadSharedFor échoue avec elle.
+	sharedErr error
 	// popCoef : si ok, LoadPopulationalAssistsCoef retourne ce fallback (tous modes).
 	popCoef *struct{ slope, intercept float64 }
 }
@@ -169,4 +175,21 @@ func rowWithStatsXUID(xuid, matchID string, ts time.Time, outcome canonical.Outc
 	row := rowWithStats(matchID, ts, outcome, kills, deaths, assists, timePlayed, accuracy, perfScore)
 	row.Self.Identity.XUID = xuid
 	return row
+}
+
+// LoadSharedFor rend les lignes de la base partagée seule du xuid (sharedByXUID) ; sans table
+// câblée, la capacité est absente comme dans un titre sans base partagée.
+func (f *fakeSquadLoader) LoadSharedFor(
+	_ context.Context, _, xuid, gamertag string, _ port.PlayerMatchFilters,
+) ([]canonical.PlayerMatchRow, error) {
+	f.mu.Lock()
+	f.sharedCalls = append(f.sharedCalls, gamertag)
+	f.mu.Unlock()
+	if f.sharedErr != nil {
+		return nil, f.sharedErr
+	}
+	if f.sharedByXUID == nil {
+		return nil, games.ErrCapabilityNotSupported
+	}
+	return f.sharedByXUID[xuid], nil
 }
