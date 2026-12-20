@@ -71,6 +71,11 @@ updates:
       # Briques publiées (ADR 0043) : leur version se monte à la main, par un lot qui rejoue les
       # témoins du décodeur (replay-equiv, gate de corpus), jamais par une PR automatique.
       - dependency-name: "github.com/JGtm/*"
+      # DuckDB 2.x : non retenu (décision du user du 2026-10-30). Le pilote le numérote en version mineure
+      # (v2.20001.0 = DuckDB 2.0.1), la règle sur les majeures ne l'arrête donc pas et le groupe entier rougit.
+      # Condition de retrait : lot dédié de passage à DuckDB 2 (correction ART confirmée, ou fin de support de la 1.5).
+      - dependency-name: "github.com/duckdb/duckdb-go/v2"
+        versions: [">= 2.20000.0"]
       # Versions majeures : jamais par PR automatique (bruit quotidien des PR rouges laissées ouvertes,
       # décision du user du 2026-11-16) ; une montée majeure est un lot décidé et fait à la main.
       - dependency-name: "*"
