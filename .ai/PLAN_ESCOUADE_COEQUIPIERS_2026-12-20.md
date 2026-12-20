@@ -137,19 +137,24 @@ Gate E0 : les quatre réponses écrites dans ce plan, sous chaque item.
 
 ### E1 — serveur : base occupée rangée à part (Sonnet, piste A)
 
-- [ ] E1.1 Témoin occupé : une requête de la page dont TOUTES les lectures partagées expirent rend aujourd'hui des
+- [x] E1.1 Témoin occupé : une requête de la page dont TOUTES les lectures partagées expirent rend aujourd'hui des
       blocs vides sans `db_busy` (test rouge avant correctif).
-- [ ] E1.2 Marqueur par requête : nouveau petit paquet sans dépendance (`internal/platform/readbusy` :
+- [x] E1.2 Marqueur par requête : nouveau petit paquet sans dépendance (`internal/platform/readbusy` :
       `With(ctx)`, `Mark(ctx)`, `Seen(ctx)`). `sharedprovider.Get` appelle `Mark` quand il rend `ErrSwapTimeout`
       (point unique de cette erreur, `sharedprovider/errors.go:16`). Le middleware `UserFacingReadBudget` pose le
       marqueur sur chaque requête.
-- [ ] E1.3 `TeammatesService.GetPage` : en fin de construction, si `readbusy.Seen(ctx)`, ajoute une seule entrée
+- [x] E1.3 `TeammatesService.GetPage` : en fin de construction, si `readbusy.Seen(ctx)`, ajoute une seule entrée
       `db_busy` (constante `DataIssueDBBusy`, `domain/teammates.go`) ; `dataIssues.add` ne range plus une expiration
       comme une panne (journal WARN au lieu d'ERROR, comme le handler).
-- [ ] E1.4 Tests : une lecture secondaire quelconque (radar, par minute) qui expire suffit à rendre `db_busy` ;
+- [x] E1.4 Tests : une lecture secondaire quelconque (radar, par minute) qui expire suffit à rendre `db_busy` ;
       une autre panne garde son code ; aucune expiration = aucune entrée.
 
 Gate E1 : `cd apps/go-api && go test ./internal/service/teammates/... ./internal/domain/...` ; `go vet` des mêmes.
+
+Résultat E1 (vérifié par le pilote) : commits `86b2f0e3ec` et `8ee644e28a`, fusionnés sur la branche du chantier.
+Gate vert (codes de sortie 0). Test rouge avant correctif : `TestGetPage_DBBusy_ExpirationDUneLectureSecondaire`.
+Lien réel fournisseur vers marqueur : `TestProvider_ExpirationDeLecture_MarqueLaRequete_integration`, rouge quand le
+marqueur est retiré (rejoué par le pilote), vert avec.
 
 ### E2 — serveur : lecture partagée d'un coéquipier non suivi (Sonnet, piste B)
 
@@ -172,8 +177,8 @@ changent.
 
 ### E-M — maquette (Sonnet, en parallèle d'E1 et E2)
 
-- [ ] E-M.1 Page HTML simple, quatre états de D-2 à D-6, textes FR exacts, publiée en artefact privé.
-- [ ] E-M.2 Chaque état ouvert et relu avant publication (vérification hors navigateur).
+- [x] E-M.1 Page HTML simple, quatre états de D-2 à D-6, textes FR exacts, publiée en artefact privé. Six états (A à F) et la liste des messages retirés : https://claude.ai/artifact/VTMLMqQ3VbpcBpoaoexVNL
+- [x] E-M.2 Chaque état ouvert et relu avant publication (vérification hors navigateur). jsdom, 20 contrôles sur 20, rejoués par le pilote (code de sortie 0).
 
 Gate E-M : accord de l'utilisateur sur la maquette, écrit dans ce plan.
 
@@ -193,12 +198,27 @@ Gate E3 : `npx vitest run src/features/squad --maxWorkers=2` ; `npm run typechec
 
 ### E5 — serveur : lectures qui attendent la fin d'une rafale (Sonnet, piste C, après E0 ; en parallèle d'E1 à E3)
 
-- [ ] E5.0 Test rouge qui reproduit la mesure d'E0.4 : un écrivain enchaîne des rafales de 2 s séparées par le tour
+- [x] E5.0 Test rouge qui reproduit la mesure d'E0.4 : un écrivain enchaîne des rafales de 2 s séparées par le tour
       des lecteurs ; une suite de lectures d'une requête au budget de 3 s en voit au moins une expirer. Le test nomme la
       cause (transition après la rafale, rafale enchaînée avant le passage du lecteur, ou autre), écrite ici.
-- [ ] E5.1 Correctif choisi par la règle de D-7 sur la mesure d'E0.4, dans `sharedprovider` ou le lecteur de la page.
-- [ ] E5.2 Test rouge avant, vert après : une lecture de la page pendant une suite de rafales d'écriture aboutit.
-- [ ] E5.3 Critère de D-7 rejoué sur une copie des données du bureau (chemins des réglages neutralisés avant).
+- [x] E5.1 Correctif choisi par la règle de D-7 sur la mesure d'E0.4, dans `sharedprovider` ou le lecteur de la page.
+- [x] E5.2 Test rouge avant, vert après : une lecture de la page pendant une suite de rafales d'écriture aboutit.
+- [~] E5.3 Critère de D-7 rejoué sur une copie des données du bureau (chemins des réglages neutralisés avant).
+      Remplacé (décision du pilote, 2026-12-20) : un serveur lancé sur une copie des données du bureau synchronise
+      avec le jeton du joueur et ferait tourner son jeton de rafraîchissement, que l'application réelle perdrait (règle
+      des jetons : ne jamais perdre une rotation). Le critère est tenu par les tests d'intégration sur une vraie base
+      DuckDB (`read_budget_rafales_integration_test.go`) et par une vérification à l'écran de l'utilisateur après
+      mise à jour de l'application de bureau (E4.5).
+- [ ] E5.4 Plafond total d'attente par requête (10 s), pour qu'une page ne pende pas N rafales : au-delà, les
+      lectures expirent et la page dit « mise à jour » (E1). Tests du cumul et du plafond.
+- [ ] E5.5 Tests de rafales robustes à la charge : 10 passes sur 10 pendant une autre suite en parallèle (un échec
+      isolé constaté sur un premier essai).
+
+Cause nommée par E5.0 (vérifiée par le test rouge `TestBudgetRequete_SuiteDeLecturesPendantRafalesEnchainees`) : la
+borne du budget de 3 s se posait à la première attente de la requête et n'était jamais effacée ; la lecture suivante,
+derrière la rafale suivante, n'avait que le reste du budget. Correctif E5.1 (`a503ae94ff`) : une lecture admise efface
+la borne (`readbudget.Budget.Admitted`). D-7 précisée : le budget borne une attente continue ; le plafond d'E5.4 borne
+la requête entière.
 
 Gate E5 : `go test -tags=integration -p 1` des paquets touchés ; journal de l'essai E5.3 sans expiration.
 
