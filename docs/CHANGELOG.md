@@ -8,8 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.2] - 2026-12-20
+
+> Fix to the replays of the longest matches on the hosted site, and security updates of the web build tools.
+
 ### Fixed
 - **2D replays of the longest matches** — the remote worker now sends the replay gzip-compressed: replays over 16 MiB of JSON were refused (HTTP 413) and the match stayed without a replay. The server caps both the bytes received (16 MiB) and the decompressed size (80 MiB), processes one upload at a time, and still accepts an uncompressed upload from an older worker. A replay refused for its size ends the job with its reason (`artifact_too_large`), without automatic retry.
+
+### Security
+- **Web build tools** — vite 8.4.4, cross-spawn 7.1.2, minimatch 11.0.19, semver 6.3.2 and 7.8.6; `npm audit` reports nothing more for `apps/web`.
 
 ## [8.3.1] - 2026-12-19
 

@@ -1,5 +1,10 @@
 ## What's new
 
+**v8.3.2 — The 2D replays of the longest matches arrive**
+
+- **No more missing replay on long matches** — on the hosted site, the 2D replay of the longest matches was too heavy to be received, and the match stayed without a replay. It now arrives compressed. The matches already refused should get their replay back over the next synchronisations, while their film is still available.
+- **Security updates** — the tools that build the web pages are updated to versions without known flaws. Nothing changes on screen.
+
 **v8.3.1 — The replay in 3D, highlights and their clips, a new replay page and a rebuilt Ascension**
 
 First published version of the 8.3 series: no 8.3.0 was released.

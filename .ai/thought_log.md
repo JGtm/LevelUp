@@ -1,3 +1,10 @@
+## [2026-12-20] Publication de la 8.3.2 : préparation - En cours
+
+- **Décision** : publication dans `main` demandée par l'utilisateur le 20/12, groupée avec les recalculs restants de production (citations, durées écrêtées, scores d'engagement) dans une même coupure, après le déploiement.
+- **Contenu** : envoi compressé des rejeux par l'ouvrier (PR 248) et failles des outils web (PR 247). Numéro passé à 8.3.2 dans la coquille, notes de version et journaux des modifications fr et en ; le README garde son texte « v8.3 » (correctif).
+- **Résultats** : `check-version.sh 8.3.2` vert ; gate local et CI en cours.
+- **Suite** : fusion, déploiement, tag `v8.3.2`, contrôle de l'ouvrier, recalculs.
+
 ## [2026-12-20] Backlog : suites de l'envoi compressé de l'ouvrier - Complété
 
 - **Décision technique principale** : à la demande de l'utilisateur, les deux découvertes de la PR #248 (reprise sans fin après `memory_exceeded`, lots de cinq rejeux dans les passes dérivées) et le contrôle à faire après la publication de la 8.3.2 entrent au backlog. Aucun code modifié.
