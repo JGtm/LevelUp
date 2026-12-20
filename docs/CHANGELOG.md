@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Track a teammate from Squad** — the page names the selected teammates that LevelUp does not track and the blocks they leave empty; an administrator (the desktop user is one) tracks them in one click, choosing how far back their history goes. Matches played together are always included, and the session stays on its own player.
+
+### Fixed
+- **"Partial data" on Squad** — a teammate who is not tracked, or whose first sync is not finished, is no longer reported as a load failure.
+- **Default player of the desktop app** — the profile of the account signed in on the computer, no longer the first one in alphabetical order.
+
 ## [8.3.3] - 2026-12-20
 
 > Maintenance release: build tools and libraries. No feature changes.

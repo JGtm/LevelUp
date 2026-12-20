@@ -95,8 +95,9 @@ func (a *SquadV2LoaderAdapter) weaponKillsRepo(pdb *PlayerDB) port.WeaponKillsRe
 // pool DuckDB et PlayerMatchesRepo.
 //
 // Si la résolution échoue parce que le profil ou la base est absent, l'erreur
-// est traduite en games.ErrCapabilityNotSupported. Les autres erreurs (DB
-// corrompue, requête en échec) remontent telles quelles.
+// est traduite en games.ErrCapabilityNotSupported, cause conservée dans la chaîne
+// (domain.ErrPlayerNotTracked distingue le joueur non suivi de la base absente).
+// Les autres erreurs (DB corrompue, requête en échec) remontent telles quelles.
 func (a *SquadV2LoaderAdapter) LoadFor(
 	ctx context.Context,
 	titleSlug string,
@@ -110,7 +111,7 @@ func (a *SquadV2LoaderAdapter) LoadFor(
 	pdb, err := a.resolve(ctx, titleSlug, gamertag)
 	if err != nil {
 		if isPlayerCapabilityError(err) {
-			return nil, fmt.Errorf("%w: title=%q gamertag=%q (%v)",
+			return nil, fmt.Errorf("%w: title=%q gamertag=%q (%w)",
 				games.ErrCapabilityNotSupported, titleSlug, gamertag, err)
 		}
 		return nil, fmt.Errorf("SquadV2LoaderAdapter.LoadFor: resolve %s/%s: %w",

@@ -39,6 +39,7 @@ import (
 	"levelup/go-api/internal/assets"
 	"levelup/go-api/internal/config"
 	"levelup/go-api/internal/ctxkeys"
+	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/halo_infinite/haloadapter"
 	"levelup/go-api/internal/games/mappings"
@@ -332,7 +333,8 @@ func makeTitlePlayerResolver(cfg *config.AppConfig) duckdb.TitlePlayerResolver {
 				return playerresolve.ResolvePlayer(ctx, cfg, players[i].PlayerSlug, titleSlug)
 			}
 		}
-		return nil, fmt.Errorf("%w: title=%q gamertag=%q", config.ErrPlayerNotFound, titleSlug, gamertag)
+		return nil, fmt.Errorf("%w (%w): title=%q gamertag=%q",
+			config.ErrPlayerNotFound, domain.ErrPlayerNotTracked, titleSlug, gamertag)
 	}
 }
 

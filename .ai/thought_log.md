@@ -1,3 +1,11 @@
+## [2026-12-20] Escouade : coéquipiers non suivis nommés, suivi en un clic - Complété
+
+- **Constat** : sur l'application de bureau, qui ne suit que son utilisateur, une session d'escouade affichait « Données partielles… Cartes de X non chargées ». Aucun chargement n'échoue : X n'a pas de profil suivi, donc aucune ligne personnelle.
+- **Décision technique principale** : deux codes neufs, `teammate_not_tracked` et `teammate_not_synced`, séparés de la vraie panne (`heatmap_teammate`, seule journalisée en erreur). Un bandeau liste les blocs concernés ; l'administrateur crée les profils après une confirmation qui demande la profondeur d'historique (à partir d'aujourd'hui par défaut), les autres lisent à qui le demander. `keep_current_player` laisse la session sur son joueur ; au bureau, le joueur par défaut est celui du compte connecté (ADR 0045, amendement du 2026-12-20).
+- **Résultats observés** : suite Go complète (260 paquets) et intégration DuckDB vertes ; vitest complet (18 855 tests), types, lint, couleurs, imports entre features et code mort verts ; le bouton « Suivre » n'a pas été essayé sur un vrai serveur.
+- **Geste sur l'app de bureau (demande du 2026-12-20)** : Chocoboflor, Madina97294 et XxDaemonGamerxX ajoutés aux profils suivis (Halo Infinite). Leurs notes copiées depuis la base de dev par les fonctions de l'import depuis le site (outil `D:/LevelUp/outils-gestes/import-amis-bureau`) : lignes identiques à la source, aucun match partagé à ajouter (la base du bureau les avait tous). Sauvegardes suffixées `.avant-import-amis-20261220`.
+- **Conclusion / prochaine étape** : essai à l'écran par l'utilisateur ; version cible : 8.3.4.
+
 ## [2026-12-20] Version 8.3.3 : montées d'outils et nettoyage du web, préparée pour `main` - Complété
 
 - **Décision technique principale** : la version porte les demandes 251 à 253 (bibliothèques, Go 1.27.5, `glib`, vitest 5, code mort du web) ; aucune fonction ne change, aucun geste de production. Le README garde son texte « v8.3 ».

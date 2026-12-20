@@ -47,7 +47,8 @@ import { SquadFilterBar } from './SquadFilterBar'
 import { SquadObjectivesBlock } from './SquadObjectivesBlock'
 import type { TeammateRow, TeammatesQueryRequest } from '@/lib/api/types'
 import { SessionBriefing } from '@/features/_shared/SessionBriefing'
-import { formatDataIssues } from './squadDataIssues'
+import { formatDataIssues, untrackedTeammates } from './squadDataIssues'
+import { SquadUntrackedNotice } from './SquadUntrackedNotice'
 import { readStoredExactComposition, writeStoredExactComposition } from './exactComposition'
 import { empriseTabHasContent } from './emprise/empriseContent'
 
@@ -359,6 +360,8 @@ export function SquadLayout() {
           </ul>
         </div>
       )}
+
+      <SquadUntrackedNotice gamertags={untrackedTeammates(data?.data_issues)} teammates={data?.teammates ?? []} />
 
       {!isPending && !errorReplacesContent && !data && (
         <div className="p-6">

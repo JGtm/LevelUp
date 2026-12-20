@@ -224,7 +224,7 @@ func (h *SetupHandler) handleCreatePlayer(ctx context.Context, in *setupCreatePl
 		return nil, onboardFailure(ctx, req.Gamertag, err)
 	}
 
-	h.closeCreatePlayer(ctx, grantHolder, res.PlayerKey)
+	h.closeCreatePlayer(ctx, grantHolder, res.PlayerKey, req.KeepCurrentPlayer)
 
 	player := domain.PlayerSummary{
 		PlayerSlug:        res.PlayerKey,

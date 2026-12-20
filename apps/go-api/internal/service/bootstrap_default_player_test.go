@@ -107,3 +107,20 @@ func TestBootstrap_DefaultPlayerWithoutEnforcementIsTheFirst(t *testing.T) {
 		t.Fatalf("current=%q default=%q, attendu alice et alice", current, listDefault)
 	}
 }
+
+// Application de bureau qui suit des coéquipiers : le joueur par défaut est celui du compte connecté
+// sur le poste, pas le premier par ordre alphabétique ; sans compte connu, l'ordre stable demeure.
+func TestBootstrap_DefaultPlayerIsTheLocalPlayer(t *testing.T) {
+	for _, tc := range []struct{ name, local, want string }{
+		{"compte du poste derrière un coéquipier", "222", "zed"},
+		{"aucun compte connu", "999", "alice"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := defaultPlayerFixture(t, "none").WithLocalPlayer(func(xuid string) bool { return xuid == tc.local })
+			current, listDefault := buildDefaults(t, svc, &domain.SessionData{})
+			if current != tc.want || listDefault != tc.want {
+				t.Fatalf("current=%q default=%q, attendu %q", current, listDefault, tc.want)
+			}
+		})
+	}
+}

@@ -7,7 +7,7 @@
  * rien dire — d'où des compteurs non reproductibles d'une requête à l'autre.
  */
 import { describe, expect, it } from 'vitest'
-import { formatDataIssues } from './squadDataIssues'
+import { formatDataIssues, untrackedTeammates } from './squadDataIssues'
 import { getSquadText } from './i18n'
 
 const fr = getSquadText('fr')
@@ -31,6 +31,12 @@ describe('formatDataIssues', () => {
     expect(hm).toContain('Joueur90002')
   })
 
+  it('coéquipier non suivi : nommé à part, jamais compté comme un chargement en échec', () => {
+    const issues = [{ code: 'teammate_not_tracked', detail: 'Joueur90001' }, { code: 'map_stats' }]
+    expect(untrackedTeammates(issues)).toEqual(['Joueur90001'])
+    expect(formatDataIssues(issues, fr)).toEqual([fr.dataIssues.mapStats])
+  })
+
   it('codes sans détail : message fixe', () => {
     expect(formatDataIssues([{ code: 'main_team_participants' }], fr)[0]).toBe(fr.dataIssues.mainTeamParticipants)
     expect(formatDataIssues([{ code: 'map_stats' }], fr)[0]).toBe(fr.dataIssues.mapStats)
@@ -48,10 +54,11 @@ describe('formatDataIssues', () => {
       { code: 'heatmap_teammate', detail: 'Joueur90001' },
       { code: 'main_team_participants' },
       { code: 'map_stats' },
+      { code: 'teammate_not_synced', detail: 'Joueur90001' },
     ]
     const frMsgs = formatDataIssues(issues, fr)
     const enMsgs = formatDataIssues(issues, en)
-    expect(enMsgs).toHaveLength(4)
+    expect(enMsgs).toHaveLength(5)
     for (let i = 0; i < enMsgs.length; i++) {
       expect(enMsgs[i].trim().length).toBeGreaterThan(0)
       expect(enMsgs[i]).not.toEqual(frMsgs[i])

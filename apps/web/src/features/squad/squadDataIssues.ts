@@ -11,14 +11,25 @@
 import type { DataIssue } from '@/lib/api/types'
 import type { SquadText } from './i18n'
 
-export function formatDataIssues(issues: DataIssue[] | undefined, t: SquadText): string[] {
+/** Coéquipier sélectionné sans profil suivi : un état à expliquer, pas un chargement en échec. */
+const NOT_TRACKED = 'teammate_not_tracked'
+
+/** Gamertags des coéquipiers non suivis, dans l'ordre du serveur (bandeau `SquadUntrackedNotice`). */
+export function untrackedTeammates(issues: DataIssue[] | null | undefined): string[] {
+  return (issues ?? []).flatMap((issue) => (issue.code === NOT_TRACKED && issue.detail ? [issue.detail] : []))
+}
+
+/** Messages des chargements dégradés, coéquipiers non suivis exclus (ils ont leur propre bandeau). */
+export function formatDataIssues(issues: DataIssue[] | null | undefined, t: SquadText): string[] {
   const td = t.dataIssues
-  return (issues ?? []).map((issue) => {
+  return (issues ?? []).filter((issue) => issue.code !== NOT_TRACKED).map((issue) => {
     switch (issue.code) {
       case 'teammate_matches':
         return td.teammateMatches(issue.detail ?? '')
       case 'heatmap_teammate':
         return td.heatmapTeammate(issue.detail ?? '')
+      case 'teammate_not_synced':
+        return td.teammateNotSynced(issue.detail ?? '')
       case 'main_team_participants':
         return td.mainTeamParticipants
       case 'map_stats':

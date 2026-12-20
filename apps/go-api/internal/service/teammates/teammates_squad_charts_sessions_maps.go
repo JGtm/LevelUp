@@ -339,8 +339,8 @@ func (s *TeammatesService) buildSquadMapHeatmap(
 		)
 		if err != nil {
 			// Ligne de cartes vide pour ce coéquipier : l'UI doit signaler que la
-			// heatmap est partielle plutôt que d'afficher des cellules muettes.
-			issues.add(ctx, domain.DataIssueHeatmapTeammate, gt, err)
+			// page est partielle plutôt que d'afficher des cellules muettes.
+			issues.addMember(ctx, gt, err)
 			for _, mapUI := range mapsTop {
 				cells = append(cells, domain.SquadMapHeatmapCell{Player: gt, MapUI: mapUI})
 			}

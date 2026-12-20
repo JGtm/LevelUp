@@ -154,6 +154,8 @@ export interface CreatePlayerProfileRequest {
   // serveur la valide et la range, et une fiche déjà limitée repasse ainsi à tout l'historique. Omise (autres
   // appelants) : le serveur laisse la limite de la fiche telle qu'elle est.
   history_limit?: HistoryLimit
+  // Profil d'un coéquipier à suivre : le joueur courant de la session ne change pas.
+  keep_current_player?: boolean
 }
 
 export type CreatePlayerProfileResponse = components['schemas']['CreatePlayerProfileResponse']

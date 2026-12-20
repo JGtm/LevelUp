@@ -11,9 +11,11 @@ package teammates
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/observability"
 )
 
@@ -37,6 +39,24 @@ func (d *dataIssues) add(ctx context.Context, code, detail string, err error) {
 		return
 	}
 	d.items = append(d.items, domain.DataIssue{Code: code, Detail: detail})
+}
+
+// addMember mémorise l'échec de lecture des lignes personnelles d'un coéquipier, sous le code de
+// sa cause : non suivi, suivi sans base encore, ou vraie panne. Les deux premiers sont des états
+// normaux de l'instance, journalisés en INFO ; la panne passe par add (ERROR).
+func (d *dataIssues) addMember(ctx context.Context, gamertag string, err error) {
+	code := domain.DataIssueTeammateNotSynced
+	switch {
+	case errors.Is(err, domain.ErrPlayerNotTracked):
+		code = domain.DataIssueTeammateNotTracked
+	case !errors.Is(err, games.ErrCapabilityNotSupported):
+		d.add(ctx, domain.DataIssueHeatmapTeammate, gamertag, err)
+		return
+	}
+	slog.InfoContext(ctx, "teammates.member_without_data", "code", code, "gamertag", gamertag, "err", err)
+	if d != nil {
+		d.items = append(d.items, domain.DataIssue{Code: code, Detail: gamertag})
+	}
 }
 
 // list retourne les dégradations collectées (nil si aucune → champ omis du JSON).

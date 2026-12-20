@@ -8,6 +8,13 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+### Ajouté
+- **Suivre un coéquipier depuis l'Escouade** — la page nomme les coéquipiers sélectionnés que LevelUp ne suit pas et les blocs qu'ils laissent vides ; un administrateur (l'utilisateur de l'application de bureau en est un) les suit en un clic, en choisissant jusqu'où remonte leur historique. Les matchs joués ensemble sont toujours repris, et la session reste sur son joueur.
+
+### Corrigé
+- **« Données partielles » sur l'Escouade** — un coéquipier non suivi, ou dont la première synchronisation n'est pas terminée, n'est plus signalé comme un chargement en échec.
+- **Joueur par défaut de l'application de bureau** — le profil du compte connecté sur le poste, plus le premier par ordre alphabétique.
+
 ## [8.3.3] - 2026-12-20
 
 > Version de maintenance : outils de construction et bibliothèques. Aucune fonction ne change.

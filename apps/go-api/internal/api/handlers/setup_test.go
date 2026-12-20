@@ -536,3 +536,32 @@ func TestSetupHandler_CreatePlayer_HistoryLimitInvalide(t *testing.T) {
 		})
 	}
 }
+
+// Suivre un coéquipier (keep_current_player) crée son profil sans changer le joueur courant de la
+// session ; sans ce champ, le joueur créé devient le joueur courant (première mise en place).
+func TestSetupHandler_CreatePlayer_KeepCurrentPlayer(t *testing.T) {
+	for _, tc := range []struct{ name, extra, want string }{
+		{"coéquipier à suivre", `,"keep_current_player":true`, "Owner"},
+		{"première mise en place", "", "Friend"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, users, sessions, _ := lockedSetupRig(t, &mockDirectory{playerKey: "Friend"})
+			cookie := guestSession(t, users, sessions, "Friend", "friend-x", "INVITE1")
+			id := sessions.UnsignCookie(cookie.Value)
+			sess := sessions.Load(context.Background(), id)
+			owner := "Owner"
+			sess.CurrentPlayerSlug = &owner
+			if err := sessions.Save(sess); err != nil {
+				t.Fatalf("save session: %v", err)
+			}
+			w := postCreatePlayer(t, r, cookie, `{"gamertag":"Friend","xuid":"friend-x"`+tc.extra+`}`)
+			if w.Code != http.StatusCreated {
+				t.Fatalf("201 attendu, reçu %d : %s", w.Code, w.Body.String())
+			}
+			got := sessions.Load(context.Background(), id)
+			if got == nil || got.CurrentPlayerSlug == nil || *got.CurrentPlayerSlug != tc.want {
+				t.Fatalf("joueur courant = %+v, attendu %q", got, tc.want)
+			}
+		})
+	}
+}

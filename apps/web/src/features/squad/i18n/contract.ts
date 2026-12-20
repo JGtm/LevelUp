@@ -50,7 +50,24 @@ export interface SquadText {
     heatmapTeammate: (detail: string) => string
     mainTeamParticipants: string
     mapStats: string
+    /** Coéquipier suivi dont la première synchronisation n'a pas encore créé la base. */
+    teammateNotSynced: (detail: string) => string
     unknown: (code: string) => string
+  }
+  /** Coéquipiers sélectionnés sans profil suivi : ce qui manque, et comment les suivre. */
+  untracked: {
+    /** `names` : liste déjà assemblée dans la langue ; `count` règle l'accord. */
+    title: (names: string, count: number) => string
+    missing: string
+    /** Marche à suivre quand l'utilisateur ne peut pas ajouter de joueur lui-même. */
+    askAdmin: string
+    follow: (names: string, count: number) => string
+    dialogTitle: (names: string) => string
+    dialogDescription: string
+    confirm: string
+    cancel: string
+    success: (names: string) => string
+    failure: (names: string) => string
   }
   session: {
     label: string

@@ -66,7 +66,7 @@ type tokenLoader interface {
 	Load(xuid string) (*auth.UserTokens, error)
 }
 
-// localPlayerFilter rend le filtre du joueur local du relais natif : un joueur est local quand le magasin
+// localPlayerFilter rend le filtre du joueur local (relais natif, joueur par défaut du bureau) : un joueur est local quand le magasin
 // de jetons porte un jeton de rafraîchissement pour son xuid, c'est-à-dire quand l'utilisateur de la machine
 // s'est connecté avec ce compte. Un profil suivi sans jeton (un ami, un adversaire) ne l'est pas.
 func localPlayerFilter(store tokenLoader) native.OwnerFilter {
@@ -74,7 +74,7 @@ func localPlayerFilter(store tokenLoader) native.OwnerFilter {
 		tokens, err := store.Load(xuid)
 		if err != nil {
 			if !errors.Is(err, auth.ErrUserTokensNotFound) {
-				slog.Warn("shell: jetons du joueur illisibles, notification native non relayée", "xuid", xuid, "err", err)
+				slog.Warn("shell: jetons du joueur illisibles, joueur tenu pour non local", "xuid", xuid, "err", err)
 			}
 			return false
 		}

@@ -1157,6 +1157,15 @@ an `alert` paints a red dot on the icon and, through `WebviewWindow::set_overlay
 button, laid again when the window is recreated. All texts come from the server, composed in the player's language;
 there is no entry to suspend the sync.
 
+## Amendment of 2026-12-20 - followed teammates
+
+Single-user (D-7) means one signed-in account, not one profile: the user may follow teammates, whose matches sync with
+the pool of the local account (ADR 0038). The Squad page names the selected teammates that have no tracked profile
+(`teammate_not_tracked`) and creates those profiles on confirmation, through `POST /setup/players` with
+`keep_current_player`, which leaves the session on its own player. The default player of `/bootstrap` is the profile whose
+account is signed in on this machine (`BootstrapService.WithLocalPlayer`, wired when `PoolGrantedToLocalUser`), not the
+first one alphabetically. Rankings between profiles stay off (`CompareAccounts`).
+
 ## References
 
 - Plan: `.ai/V8/PLAN_DESKTOP_2026-11-01.md` (sections 4, 5, 6, 7, 9.10 to 9.17, 10).

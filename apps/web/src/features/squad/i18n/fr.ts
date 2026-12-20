@@ -45,7 +45,24 @@ export const FR_TEXT = {
     mainTeamParticipants:
       'Équipes non chargées : la composition stricte n\'a pas pu être appliquée.',
     mapStats: 'Historique par carte non chargé : les références historiques manquent.',
+    teammateNotSynced: (detail) =>
+      `${detail} : première synchronisation pas encore terminée, ses chiffres arriveront ensuite.`,
     unknown: (code) => `Chargement incomplet (${code}).`,
+  },
+  untracked: {
+    title: (names, count) =>
+      count > 1 ? `${names} ne sont pas suivis dans LevelUp.` : `${names} n'est pas suivi dans LevelUp.`,
+    missing:
+      'Chiffres absents : bandeau de l\'escouade, performance par carte et par session, stats par minute, radar synergie, courbes match par match.',
+    askAdmin: 'Pour les afficher, demander l\'ajout de ces joueurs à l\'administrateur de LevelUp.',
+    follow: (names, count) => (count > 1 ? 'Suivre ces joueurs' : `Suivre ${names}`),
+    dialogTitle: (names) => `Suivre ${names} ?`,
+    dialogDescription:
+      'Les matchs déjà joués ensemble sont repris dans tous les cas. La profondeur ci-dessous ne concerne que les autres matchs : plus elle est grande, plus la synchronisation est longue. Les prochains matchs seront synchronisés automatiquement, films compris.',
+    confirm: 'Suivre',
+    cancel: 'Annuler',
+    success: (names) => `Suivi activé : ${names}. Les notes de performance arrivent après la synchronisation.`,
+    failure: (names) => `Suivi impossible : ${names}.`,
   },
   session: {
     label: 'Session',
