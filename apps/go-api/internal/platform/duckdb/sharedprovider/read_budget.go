@@ -9,7 +9,8 @@ import (
 
 // WithSwapWaitBudget attache au contexte un budget MAX d'attente d'un swap RW→RO,
 // compté PAR REQUÊTE, pour les Get() servis avec ce contexte (ou un contexte qui en dérive).
-// Il borne UNIQUEMENT le temps passé à attendre la fin d'un swap (sync tenant le writer RW) —
+// Il borne une attente CONTINUE : une lecture admise après avoir attendu rend un budget entier à la lecture
+// suivante de la requête (readbudget.Budget.Admitted). Il borne UNIQUEMENT le temps passé à attendre la fin d'un swap (sync tenant le writer RW) —
 // jamais la durée d'exécution des requêtes elles-mêmes. Le handle *sql.DB retourné continue
 // d'utiliser le contexte du caller pour ses requêtes.
 //
