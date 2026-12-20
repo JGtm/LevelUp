@@ -17,6 +17,8 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/observability"
+	"levelup/go-api/internal/platform/dbfault"
+	"levelup/go-api/internal/platform/readbusy"
 )
 
 // dataIssues accumule les dégradations d'une seule requête (usage séquentiel,
@@ -29,7 +31,16 @@ type dataIssues struct {
 // client parti n'est pas une panne, lot perf L9-go) et le mémorise pour la réponse.
 // detail identifie la ressource concernée (ex. gamertag) — jamais le message
 // d'erreur brut, qui reste côté serveur.
+//
+// Une expiration sur base occupée (dbfault.IsSharedSwapContention) n'est pas une panne : journal
+// WARN, aucune entrée ici ; elle est couverte par l'entrée unique db_busy de la réponse (marquée
+// sur la requête, lue par busy).
 func (d *dataIssues) add(ctx context.Context, code, detail string, err error) {
+	if dbfault.IsSharedSwapContention(err) {
+		readbusy.Mark(ctx)
+		slog.WarnContext(ctx, "teammates.data_issue_busy", "code", code, "detail", detail, "err", err)
+		return
+	}
 	slog.Log(ctx, observability.LevelUnlessCanceled(ctx, err, slog.LevelError), "teammates.data_issue",
 		"code", code,
 		"detail", detail,
@@ -57,6 +68,19 @@ func (d *dataIssues) addMember(ctx context.Context, gamertag string, err error) 
 	if d != nil {
 		d.items = append(d.items, domain.DataIssue{Code: code, Detail: gamertag})
 	}
+}
+
+// busy ajoute l'entrée unique db_busy quand une lecture de la requête a expiré sur base occupée.
+func (d *dataIssues) busy(ctx context.Context) {
+	if d == nil || !readbusy.Seen(ctx) {
+		return
+	}
+	for _, it := range d.items {
+		if it.Code == domain.DataIssueDBBusy {
+			return
+		}
+	}
+	d.items = append(d.items, domain.DataIssue{Code: domain.DataIssueDBBusy})
 }
 
 // list retourne les dégradations collectées (nil si aucune → champ omis du JSON).

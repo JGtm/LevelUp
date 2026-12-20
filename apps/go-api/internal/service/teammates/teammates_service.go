@@ -460,7 +460,7 @@ func (s *TeammatesService) GetPage(
 	if err := ctx.Err(); err != nil {
 		return requeteAnnulee(err)
 	}
-
+	issues.busy(ctx) // une expiration de lecture, d'où qu'elle vienne, se dit une fois (db_busy)
 	return domain.TeammatesPageResponse{
 		Options:             options,
 		Teammates:           teammates,

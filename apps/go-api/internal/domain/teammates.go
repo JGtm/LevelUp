@@ -640,4 +640,9 @@ const (
 	// DataIssueMapStats : historique par carte de l'escouade non chargé → les
 	// références historiques du tableau des cartes manquent.
 	DataIssueMapStats = "map_stats"
+	// DataIssueDBBusy : au moins une lecture de la base partagée a expiré parce qu'une mise à jour
+	// la tenait. Une seule entrée, sans détail : les blocs concernés sont amputés ou vides le temps
+	// de la mise à jour, et un nouvel essai donne la page complète. Aucune autre entrée ne range
+	// une expiration.
+	DataIssueDBBusy = "db_busy"
 )

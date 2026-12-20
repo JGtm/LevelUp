@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"time"
+
+	"levelup/go-api/internal/platform/readbusy"
 )
 
 // reader_turn.go — le tour des lecteurs : avant de fermer la porte, un écrivain laisse passer les
@@ -137,8 +139,7 @@ func (p *providerImpl) laisserFenetreDeLecture(ctx context.Context) error {
 func attendreRetourLecture(ctx context.Context, ready <-chan struct{}, deadline time.Time) error {
 	remaining := time.Until(deadline)
 	if remaining <= 0 {
-		getTimeoutTotal.Add(1)
-		return ErrSwapTimeout
+		return expirerLecture(ctx)
 	}
 	timer := time.NewTimer(remaining)
 	defer timer.Stop()
@@ -148,7 +149,14 @@ func attendreRetourLecture(ctx context.Context, ready <-chan struct{}, deadline 
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-timer.C:
-		getTimeoutTotal.Add(1)
-		return ErrSwapTimeout
+		return expirerLecture(ctx)
 	}
+}
+
+// expirerLecture est l'unique point qui rend ErrSwapTimeout : il compte l'expiration et la signale à
+// la requête en cours (readbusy), qui dira « application occupée » sans lister chaque lecture perdue.
+func expirerLecture(ctx context.Context) error {
+	getTimeoutTotal.Add(1)
+	readbusy.Mark(ctx)
+	return ErrSwapTimeout
 }

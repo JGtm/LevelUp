@@ -2,6 +2,7 @@ package teammates
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -9,6 +10,8 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/canonical"
+	"levelup/go-api/internal/platform/duckdb/sharedprovider"
+	"levelup/go-api/internal/platform/readbusy"
 	"levelup/go-api/internal/port"
 )
 
@@ -48,7 +51,7 @@ func (f *fakeSquadLoader) LoadPopulationalAssistsCoef(
 }
 
 func (f *fakeSquadLoader) LoadFor(
-	_ context.Context,
+	ctx context.Context,
 	_, gamertag string,
 	_ port.PlayerMatchFilters,
 ) ([]canonical.PlayerMatchRow, error) {
@@ -59,6 +62,10 @@ func (f *fakeSquadLoader) LoadFor(
 		time.Sleep(f.delayPerGT)
 	}
 	if err, ok := f.errByGT[gamertag]; ok {
+		// Comme le fournisseur de la base partagée : l'expiration est signalée à la requête.
+		if errors.Is(err, sharedprovider.ErrSwapTimeout) {
+			readbusy.Mark(ctx)
+		}
 		return nil, err
 	}
 	return f.rowsByGT[gamertag], nil
