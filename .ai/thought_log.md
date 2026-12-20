@@ -1,3 +1,10 @@
+## [2026-12-20] Escouade : plan de reprise, coéquipiers visibles et messages pour l'utilisateur - En cours
+
+- **Constat** : le bandeau « Données partielles » de la page Escouade liste des chargements en échec. Le 2026-12-20, il est revenu sur le bureau : le recalcul des notes des amis ajoutés a fait expirer deux lectures secondaires (base occupée), rangées comme des pannes. Un coéquipier non suivi disparaît en silence de six blocs, alors que la base partagée porte ses chiffres.
+- **Décision technique principale** : trois règles validées par l'utilisateur (donnée absente = état du bloc ; application occupée = « mise à jour » et nouvel essai seul ; vraie panne = une phrase). Demande de fusion 257 fermée pour tout reprendre ; son commit sert de base. Plan : `.ai/PLAN_ESCOUADE_COEQUIPIERS_2026-12-20.md`.
+- **Résultats observés** : aucun code écrit ; constats relus dans le code et les journaux du bureau.
+- **Conclusion / prochaine étape** : validation du plan par l'utilisateur, puis E0 (faisabilité de la lecture partagée d'un non-suivi).
+
 ## [2026-12-20] Escouade : coéquipiers non suivis nommés, suivi en un clic - Complété
 
 - **Constat** : sur l'application de bureau, qui ne suit que son utilisateur, une session d'escouade affichait « Données partielles… Cartes de X non chargées ». Aucun chargement n'échoue : X n'a pas de profil suivi, donc aucune ligne personnelle.
