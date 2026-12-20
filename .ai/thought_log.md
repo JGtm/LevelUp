@@ -1,9 +1,10 @@
-## [2026-12-20] Publication de la 8.3.2 : préparation - En cours
+## [2026-12-20] Publication de la 8.3.2 : déployée, taguée, recalculs de production faits - Complété
 
-- **Décision** : publication dans `main` demandée par l'utilisateur le 20/12, groupée avec les recalculs restants de production (citations, durées écrêtées, scores d'engagement) dans une même coupure, après le déploiement.
-- **Contenu** : envoi compressé des rejeux par l'ouvrier (PR 248) et failles des outils web (PR 247). Numéro passé à 8.3.2 dans la coquille, notes de version et journaux des modifications fr et en ; le README garde son texte « v8.3 » (correctif).
-- **Résultats** : `check-version.sh 8.3.2` vert ; gate local et CI en cours.
-- **Suite** : fusion, déploiement, tag `v8.3.2`, contrôle de l'ouvrier, recalculs.
+- **Décision technique principale** : squash de la PR 249 sur `main` (`6c22d28db3`), déploiement (serveur puis ouvrier), tag `v8.3.2` sur ce commit, puis recalculs restants de la 8.3 serveur arrêté, bases copiées avant.
+- **Contenu** : envoi compressé des rejeux par l'ouvrier (PR 248), failles des outils web (PR 247). Le README garde son texte « v8.3 » (correctif).
+- **Contrôles** : CI verte ; un plantage du moteur d'exécution de Go sur la machine Windows de GitHub (brique `halo-api`), passé à la relance sans changement. Gate local : lint, types, baseline verts ; `cmd/server` dépasse le délai de 300 s du gate (et 570 s joué seul), ses 216 tests passent joués en lots. `replay-equiv` : mêmes 20 écarts connus que pour la 8.3.1 (références figées à la v1.11.1).
+- **Résultats observés** : l'envoi compressé est prouvé en production sur le seul match qui était refusé en 413 (143 refus en deux jours) : 29 251 920 octets de JSON, 5 017 947 reçus, rejeu rangé au schéma 157. Recalculs : 12 minutes de coupure, 0 échec (détail : `.ai/gestes_prod_8_3_0.md`).
+- **Conclusion / prochaine étape** : travail suivant sur `release/v8.3.3`. `cmd/server` rejoint les paquets lourds de `scripts/check_test_baseline.sh` : le gate local rougissait sans test en échec.
 
 ## [2026-12-20] Backlog : suites de l'envoi compressé de l'ouvrier - Complété
 
