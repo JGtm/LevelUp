@@ -149,19 +149,9 @@ func (a *SquadV2LoaderAdapter) LoadSharedFor(
 
 // LoadHighlightEvents charge les events filmes (chunks S5+S6).
 //
-// Resolution PlayerDB : on prend n'importe quel joueur du squad — la table
-// shared.highlight_events est partagee entre tous les profils du titre.
-// Ici on n'a pas le squad disponible — on demande la resolution via un
-// gamertag par defaut (le main player du squad). Le caller peut le passer
-// explicitement via filters... mais filters n'a pas de Gamertag.
-//
-// Pragmatique : pour Phase 1 pilote, on suppose qu'au moins un joueur existe
-// et on resout via le main_gt qui est passe en parametre du service. Comme
-// on n'a pas accès à ce contexte ici, on délègue : si le resolve échoue,
-// retourne ErrCapabilityNotSupported.
-//
-// TODO Phase 2 : refactor le resolver pour pouvoir charger une DB shared
-// independamment d'un gamertag specifique.
+// La table highlight_events est partagee entre tous les profils du titre : la lecture passe par
+// resolveAnyPlayerDB (base du joueur par defaut du wiring, simple porteur du lecteur partage).
+// Sans joueur par defaut cable : games.ErrCapabilityNotSupported.
 func (a *SquadV2LoaderAdapter) LoadHighlightEvents(
 	ctx context.Context,
 	titleSlug string,

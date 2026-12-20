@@ -25985,7 +25985,6 @@ components:
       required:
         - xuid
         - gamertag
-        - score
         - label
         - comparison
         - kd_ratio

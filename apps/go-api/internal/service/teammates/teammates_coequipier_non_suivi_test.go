@@ -158,6 +158,15 @@ func TestCoequipierNonSuivi_ApparaitDansLesSixBlocs(t *testing.T) {
 	if b.header == nil || b.header.KPIsByXUID["xuid-f2"] == nil {
 		t.Fatalf("briefing sans KPI pour friend2 : %+v", b.header)
 	}
+	// Sans note : carte sans score, et score d'escouade inchangé (75 avec ou sans lui).
+	if b.header.SquadScore == nil || b.header.SquadScore.Score != 75 {
+		t.Errorf("score d'escouade attendu 75, got %+v", b.header.SquadScore)
+	}
+	for _, c := range b.header.PlayerCards {
+		if c.XUID == "xuid-f2" && (c.Score != nil || c.Label != "" || c.Comparison != "") {
+			t.Errorf("carte de friend2 sans note attendue, got %+v", c)
+		}
+	}
 	// Radar : axes calculés depuis ses lignes partagées.
 	if axe := axeRadar(b.radar, "friend2", "combat"); axe != 16.8 {
 		t.Errorf("radar friend2 combat = %v, attendu 16.8", axe)
