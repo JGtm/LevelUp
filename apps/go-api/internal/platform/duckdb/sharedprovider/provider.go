@@ -272,7 +272,13 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 	// enAttente : ce Get figure au compte des lectures en attente (reader_turn.go). Il en sort sous
 	// p.mu dès qu'il est admis, ou par le defer sur toute autre sortie.
 	enAttente := false
+	// budgetOuvert : budget de la requête dont ce Get a ouvert une attente (readbudget.WaitBegin) ; refermé à
+	// l'admission, sinon par le defer (expiration, annulation, fermeture).
+	var budgetOuvert *readbudget.Budget
 	defer func() {
+		if budgetOuvert != nil {
+			budgetOuvert.WaitEnd(time.Now(), false)
+		}
 		if !waitStart.IsZero() {
 			readerStallNsTotal.Add(time.Since(waitStart).Nanoseconds())
 		}
@@ -304,8 +310,9 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 			if enAttente {
 				p.lecteurAdmisLocked()
 				enAttente = false
-				if b, ok := readbudget.From(ctx); ok {
-					b.Admitted(time.Now())
+				if budgetOuvert != nil {
+					budgetOuvert.WaitEnd(time.Now(), true)
+					budgetOuvert = nil
 				}
 			}
 			p.mu.Unlock()
@@ -318,6 +325,10 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 		// state ∈ {Draining, RW, Reopening} → attendre.
 		if waitStart.IsZero() {
 			waitStart = time.Now()
+			if b, ok := readbudget.From(ctx); ok {
+				b.WaitBegin(waitStart)
+				budgetOuvert = b
+			}
 			deadline = swapDeadline(ctx, waitStart, p.readyTimeout)
 			readerDelayedTotal.Add(1)
 			p.lecteurEntreEnAttenteLocked()

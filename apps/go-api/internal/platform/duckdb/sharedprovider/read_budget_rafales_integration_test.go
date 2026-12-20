@@ -13,13 +13,16 @@ import (
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
 )
 
-// Les durées reproduisent à l'échelle 1/10 la mesure du bureau (rafales de 2 s enchaînées, budget de 3 s,
-// fenêtre de lecture de 150 ms) : le rapport rafale / budget et rafale / fenêtre est gardé.
+// Les durées reproduisent à l'échelle 1/4 la mesure du bureau (rafales de 2 s enchaînées, budget de 3 s,
+// fenêtre de lecture de 150 ms, plafond total de 10 s) : le rapport rafale / budget est gardé, et l'échelle
+// est assez large pour qu'un retard d'ordonnancement de quelques dizaines de ms (machine chargée) ne change
+// aucun verdict.
 const (
-	rafaleEchelle    = 200 * time.Millisecond
-	budgetEchelle    = 300 * time.Millisecond
-	fenetreEchelle   = 15 * time.Millisecond
-	pauseEntreLectes = 30 * time.Millisecond // une page traite sa lecture avant d'émettre la suivante
+	rafaleEchelle    = 500 * time.Millisecond
+	budgetEchelle    = 750 * time.Millisecond
+	fenetreEchelle   = 40 * time.Millisecond
+	pauseEntreLectes = 75 * time.Millisecond // une page traite sa lecture avant d'émettre la suivante
+	plafondEchelle   = 4 * time.Second       // au-dessus de 4 attentes d'une rafale
 )
 
 // enchainerRafales fait tenir l'écrivain par rafales de `duree`, sans pause autre que le tour des lecteurs,
@@ -71,16 +74,61 @@ func TestBudgetRequete_SuiteDeLecturesPendantRafalesEnchainees(t *testing.T) {
 	defer arret()
 
 	attendreDebutDePrise(p, 1, prises)
-	requete := sharedprovider.WithSwapWaitBudget(context.Background(), budgetEchelle)
-	for i := 1; i <= 4; i++ {
-		debut := time.Now()
+	for n := 1; n <= 2; n++ {
+		requete := sharedprovider.WithSwapWaitBudgetCapForTest(context.Background(), budgetEchelle, plafondEchelle)
+		for i := 1; i <= 4; i++ {
+			debut := time.Now()
+			_, release, err := p.Get(requete)
+			if err != nil {
+				t.Fatalf("requête %d, lecture %d : %v après %v d'attente (rafale %v, budget %v) ; expirée alors qu'une rafale seule est plus courte que le budget",
+					n, i, err, time.Since(debut).Round(time.Millisecond), rafaleEchelle, budgetEchelle)
+			}
+			release()
+			time.Sleep(pauseEntreLectes)
+		}
+	}
+}
+
+// TestBudgetRequete_PlafondTotalCoupeUneSuiteDeLectures : tant que l'attente cumulée de la requête reste
+// sous le plafond total, chaque lecture attend la fin de sa rafale et passe ; dès que le cumul l'atteint,
+// la lecture suivante expire (au reste du plafond, pas à la fin de la rafale) et les suivantes aussitôt.
+// Chaque lecture part au début d'une rafale : son attente est d'environ une rafale entière.
+func TestBudgetRequete_PlafondTotalCoupeUneSuiteDeLectures(t *testing.T) {
+	p := nouveauProviderTour(t)
+	sharedprovider.SetReaderTurnForTest(p, 500*time.Millisecond, fenetreEchelle)
+	stop, arret := context.WithCancel(context.Background())
+	prises, attendreFin := enchainerRafales(stop, t, p, rafaleEchelle)
+	defer attendreFin()
+	defer arret()
+
+	plafond := 2*rafaleEchelle + rafaleEchelle/2 // 2,5 rafales : deux lectures passent, la troisième ne finit pas
+	requete := sharedprovider.WithSwapWaitBudgetCapForTest(context.Background(), budgetEchelle, plafond)
+	var passees int
+	var echec error
+	for i := 0; i < 6 && echec == nil; i++ {
+		attendreDebutDePrise(p, prises.Load(), prises)
 		_, release, err := p.Get(requete)
 		if err != nil {
-			t.Fatalf("lecture %d de la requête : %v après %v d'attente (rafale %v, budget %v) ; expirée alors qu'une rafale seule est plus courte que le budget",
-				i, err, time.Since(debut).Round(time.Millisecond), rafaleEchelle, budgetEchelle)
+			echec = err
+			break
 		}
 		release()
-		time.Sleep(pauseEntreLectes)
+		passees++
+	}
+	if !errors.Is(echec, sharedprovider.ErrSwapTimeout) {
+		t.Fatalf("aucune expiration après %d lectures, erreur %v : le plafond total n'a pas coupé la suite", passees, echec)
+	}
+	if passees < 2 || passees > 3 {
+		t.Fatalf("%d lectures passées avant l'expiration, attendu 2 ou 3 (plafond %v, rafale %v)", passees, plafond, rafaleEchelle)
+	}
+	// Plafond atteint : la lecture suivante échoue sans attendre.
+	attendreDebutDePrise(p, prises.Load(), prises)
+	debut := time.Now()
+	if _, _, err := p.Get(requete); !errors.Is(err, sharedprovider.ErrSwapTimeout) {
+		t.Fatalf("lecture après le plafond = %v, attendu ErrSwapTimeout", err)
+	}
+	if attente := time.Since(debut); attente > rafaleEchelle/2 {
+		t.Fatalf("lecture après le plafond : %v d'attente, attendu un échec immédiat", attente)
 	}
 }
 
@@ -133,8 +181,8 @@ func TestRafalesEnchainees_EcrivainProgresseSousLecturesContinues(t *testing.T) 
 	if expirees > 0 {
 		t.Fatalf("%d lectures expirées sur %d", expirees, lectures)
 	}
-	// Une prise dure 50 ms : 2 s de lectures continues laissent au moins quelques prises.
-	if got := prises.Load(); got < 5 {
+	// Une prise dure rafale/4 (125 ms) : 2 s de lectures continues laissent au moins quelques prises.
+	if got := prises.Load(); got < 4 {
 		t.Fatalf("écrivain affamé : %d prises en 2 s de lectures continues", got)
 	}
 }
