@@ -335,7 +335,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vitest-blob-${{ matrix.shard }}
-          path: apps/web/.vitest-reports/
+          path: apps/web/.vitest/blob/
           # Le dossier commence par un point : upload-artifact@v4 exclut les fichiers cachés par
           # défaut et ne trouverait rien à envoyer.
           include-hidden-files: true
@@ -371,7 +371,7 @@ jobs:
         with:
           pattern: vitest-blob-*
           merge-multiple: true
-          path: apps/web/.vitest-reports
+          path: apps/web/.vitest/blob
 
       # Un lot absent (job tué avant l'upload) fausserait la couverture et le verdict. Vitest nomme
       # chaque blob `blob-<lot>-<total>.json` : le total écrit par les lots dit combien de blobs
@@ -379,8 +379,8 @@ jobs:
       - name: Contrôler que tous les lots sont présents
         run: |
           shopt -s nullglob
-          ls -la .vitest-reports
-          blobs=(.vitest-reports/blob-*-*.json)
+          ls -la .vitest/blob
+          blobs=(.vitest/blob/blob-*-*.json)
           if [ "${#blobs[@]}" -eq 0 ]; then
             echo "::error::aucun rapport blob Vitest"
             exit 1
