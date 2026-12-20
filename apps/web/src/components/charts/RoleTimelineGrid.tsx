@@ -19,7 +19,7 @@ const ROW_HEIGHT_PX = 26
 /** Colonnes : nom du joueur, cases, totaux. */
 const ROW_COLUMNS = 'minmax(5rem, 7.5rem) minmax(0, 1fr) minmax(7rem, 9.5rem)'
 
-export interface RoleTimelineGridCell {
+interface RoleTimelineGridCell {
   key: string
   /** Rôle tenu à la fin de la tranche ; `null` = le joueur n'est pas encore au classement. */
   role: RoleKey | null

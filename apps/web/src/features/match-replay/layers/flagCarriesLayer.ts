@@ -160,7 +160,7 @@ export function homeAnchorOf(carry: ReplayFlagCarryReady): XY | null {
 }
 
 /** Style du calque : l'encre d'équipe est RÉSOLUE par l'appelant (règle color-tokens). */
-export interface FlagCarriesStyle {
+interface FlagCarriesStyle {
   /** Encre du drapeau de cette équipe ; l'appelant sert le neutre du thème s'il ne sait pas. */
   colorOfTeam: (team: number) => string
   /**
@@ -210,7 +210,7 @@ const FLAG_OFFSET_Y = 2
 // `string` et non `FlagState`, comme `flagBlinkAlpha` juste à côté : l'état publié par le
 // document est une chaîne libre, et un état inconnu doit se comporter comme un LIEU (pas de
 // décalage) plutôt que faire échouer le typage sur une donnée qu'on ne maîtrise pas.
-export function glyphIsOffset(state: string): boolean {
+function glyphIsOffset(state: string): boolean {
   return state === 'carried'
 }
 const FLAG_STROKE_WIDTH = 1.6
@@ -280,7 +280,7 @@ export interface FlagCarriesInput {
  * flagGlyphShown dit si le glyphe vivant d'un drapeau se dessine (et se survole) : faux seulement quand il est
  * porté par un joueur que Seul ou Masquer écarte. Le drapeau d'un porteur qu'aucun xuid ne nomme reste.
  */
-export function flagGlyphShown(layer: Pick<FlagCarriesInput, 'shownCarrier'>, now: FlagNow): boolean {
+function flagGlyphShown(layer: Pick<FlagCarriesInput, 'shownCarrier'>, now: FlagNow): boolean {
   const porte = now.state === 'carried' || now.state === 'carried_open'
   return !(porte && now.xuid !== null && layer.shownCarrier && !layer.shownCarrier(now.xuid))
 }
@@ -404,7 +404,7 @@ export function drawFlagCarries(
 }
 
 /** Ce que le tracé d'un glyphe a besoin de savoir (règle des 5 paramètres). */
-export interface FlagGlyphPaint {
+interface FlagGlyphPaint {
   ink: string
   /** Encre du FOND : celle du liseré posé sous la silhouette (cf. FLAG_OUTLINE_PAD). */
   outline: string
@@ -514,7 +514,7 @@ function strokeWingOutlineOutside(
  * Le point servi est le pied de la hampe, décalé pour se poser à côté du marqueur qu'il
  * qualifie plutôt que dessus. Tracé au canvas, sans image : cf. l'en-tête du fichier.
  */
-export function drawFlagGlyph(
+function drawFlagGlyph(
   ctx: CanvasRenderingContext2D,
   at: XY,
   paint: FlagGlyphPaint,

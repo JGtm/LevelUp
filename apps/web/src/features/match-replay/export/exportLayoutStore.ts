@@ -116,7 +116,7 @@ export function canvasSizeFactor(): number {
  * elle s'applique au premier retour a la boucle d'evenements (un rendu synchrone de React) ;
  * sans toile montee, elle ne s'appliquera jamais, et l'export doit le dire plutot qu'attendre.
  */
-export const EXPORT_LAYOUT_TIMEOUT_MS = 5000
+const EXPORT_LAYOUT_TIMEOUT_MS = 5000
 
 /**
  * waitForExportLayout — rend la main quand la toile est REELLEMENT au format : mise en page

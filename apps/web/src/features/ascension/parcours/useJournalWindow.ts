@@ -9,9 +9,9 @@ import { useState } from 'react'
 import { filterForTarget, initialFilter, type JournalFilter, type TargetEvent } from './parcours_logic'
 
 /** Lignes servies par défaut, puis ajoutées à chaque « Afficher plus ». */
-export const JOURNAL_PAGE = 50
+const JOURNAL_PAGE = 50
 /** Plafond du serveur ; aussi la fenêtre quand l'adresse désigne une ligne précise. */
-export const JOURNAL_LIMIT_MAX = 200
+const JOURNAL_LIMIT_MAX = 200
 
 export interface JournalWindow {
   filter: JournalFilter

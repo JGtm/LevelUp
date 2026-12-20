@@ -15,7 +15,7 @@ import type { components } from '@/lib/api/generated'
 import type { SquadOrientation } from '@/lib/api/types'
 // ──────────────────────── Enums ────────────────────────
 
-export type ChallengeStatus =
+type ChallengeStatus =
   | 'draft'
   | 'active'
   | 'completed'
@@ -31,8 +31,7 @@ export type EvalType = 'threshold' | 'cumulative'
 
 export type WindowType = 'session' | 'rolling_days' | 'last_n_matches' | 'deadline' | 'matches_internal'
 
-export type ChallengeMode = 'libre' | 'pilote'
-
+type ChallengeMode = 'libre' | 'pilote'
 
 export type SquadMode = 'collective' | 'competitive'
 
@@ -101,14 +100,6 @@ export interface CreateArcBody {
   description?: string
 }
 
-export interface PrestigeLevel {
-  index: number
-  name: string
-  threshold_pp: number
-  next_threshold_pp: number
-  progress_ratio: number
-}
-
 export type UserPrestige = components['schemas']['UserPrestige']
 
 export type Template = Omit<components['schemas']['Template'], 'window_type' | 'cadence' | 'eval_type'> & {
@@ -124,7 +115,7 @@ export type SquadChallenge = Omit<components['schemas']['SquadChallenge'], 'mode
 }
 
 /** Participation d'un membre à un défi d'escouade (réponse enrichie). */
-export interface SquadChallengeParticipant {
+interface SquadChallengeParticipant {
   squad_challenge_id: string
   user_id: string
   chosen_tier?: Tier

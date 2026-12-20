@@ -11,7 +11,6 @@ import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
 import type {
-  Notification,
   NotificationListFilter,
   NotificationListResult,
   NotificationPreference,
@@ -78,10 +77,4 @@ function buildQueryString(f: NotificationListFilter): string {
   if (f.before_id && f.before_id > 0) params.set('before_id', String(f.before_id))
   const qs = params.toString()
   return qs ? `?${qs}` : ''
-}
-
-/** Helper exposé pour le toastBridge — extrait l'ID max d'une liste. */
-export function maxIdOf(items: Notification[] | undefined): number | null {
-  if (!items || items.length === 0) return null
-  return items.reduce((m, n) => (n.id > m ? n.id : m), 0) || null
 }

@@ -81,7 +81,7 @@ export const KEPT_FAMILIES: readonly string[] = [
 ]
 
 /** Vrai pour les deux familles dont le côté « utilisé » vient des ÉPISODES, pas des poses. */
-export function isEpisodeMeasuredFamily(family: string): boolean {
+function isEpisodeMeasuredFamily(family: string): boolean {
   return family === EQUIP_FAMILY_CAMO || family === EQUIP_FAMILY_OVERSHIELD
 }
 

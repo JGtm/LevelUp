@@ -26,7 +26,7 @@ import { CORE_RADIUS, OUTLINE_PAD } from '@/lib/replay/screenSizes'
 import { FLOOR_RING_WIDTH, floorRingRadius } from './floorRings'
 
 /** Accroissement du rayon du noyau par étage au-dessus du sol (pixels d'écran). */
-export const CORE_PER_FLOOR = 0.7
+const CORE_PER_FLOOR = 0.7
 
 /** Épaisseur de la bande sombre, contre le noyau (pixels d'écran) : celle du liseré historique. */
 export const MARKER_BAND_PX = OUTLINE_PAD

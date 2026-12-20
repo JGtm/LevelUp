@@ -28,7 +28,7 @@ export const DIM_OPACITY = 0.22
  * elles sont regroupées, dans LEUR classe, en une seule tranche « Autres (N armes) » qui
  * porte leur somme et les nomme au survol. L'anneau reste donc une partition exacte de 100 %.
  */
-export const OUTER_RING_MIN_SHARE = 0.05
+const OUTER_RING_MIN_SHARE = 0.05
 
 function polar(r: number, angleDeg: number): [number, number] {
   const t = ((angleDeg - 90) * Math.PI) / 180
@@ -76,7 +76,7 @@ export interface SunArc {
   tipSub: string
 }
 
-export interface SunCallout {
+interface SunCallout {
   key: string
   points: string
   color: string
@@ -87,7 +87,7 @@ export interface SunCallout {
   anchor: 'start' | 'end'
 }
 
-export interface SunLegendRow {
+interface SunLegendRow {
   classKey: string
   color: string
   label: string
@@ -107,7 +107,6 @@ interface RoleArcSeed {
   mid: number
   classKey: string
 }
-
 
 /** Une tranche de l'anneau externe : un rôle seul, ou le regroupement « Autres ». */
 interface TrancheExterne {

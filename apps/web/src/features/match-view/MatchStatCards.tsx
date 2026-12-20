@@ -1,26 +1,19 @@
 /**
  * MatchStatCards — composants KPI pour le Match View.
  *
- * C3 : StatExpectedCard     — réel vs attendu (K/D/A)
- * C4 : MatchRankBadge       — delta rang CSR/LUSR après match
  * C6 : MatchVsStatCard      — extrait dans MatchVsStatCard.tsx (règle 500 lignes)
  * C7 : MatchSummaryCardsSection — grille 4 cartes onglet Résumé
  *
- * NATIVE_COMPONENTS items C3, C4, C7 (C6 : voir MatchVsStatCard.tsx).
+ * NATIVE_COMPONENTS item C7 (C6 : voir MatchVsStatCard.tsx).
  */
-import type { MatchViewRank, MatchExpectedStats, MatchSummaryKpis } from '@/lib/api/types'
-import { skillDeltaScale } from '@/lib/accessibility/scales'
-import { tokenCssVar } from '@/lib/accessibility'
-import { formatRankDelta, formatDurationMShort } from '@/lib/formatters'
-import { localizeTierLabel } from '@/lib/skillTiers'
+import type { MatchExpectedStats, MatchSummaryKpis } from '@/lib/api/types'
+import { formatDurationMShort } from '@/lib/formatters'
 import {
   formatOffensiveConversion,
   formatDefensiveResistance,
   combatYieldToken,
 } from '@/lib/formatters/combatYield'
-import { useFieldMappings } from '@/lib/i18n/fieldMappings'
 import { formatMessage } from '@/lib/i18n/format'
-import { commonManifest } from '@/lib/i18n/generated/common'
 import { matchViewManifest, type MatchViewManifestKey } from '@/lib/i18n/generated/match_view'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useProvidesDamageTaken, useProvidesTeamMmr } from '@/lib/damage/effectiveHp'
@@ -34,151 +27,6 @@ function avgLifeTitle(mmss?: string | null): string | undefined {
   const [m, s] = mmss.split(':').map(Number)
   const short = formatDurationMShort(m * 60 + s)
   return short === '-' ? undefined : short
-}
-
-// ---------------------------------------------------------------------------
-// C3 — StatExpectedCard (réel vs attendu)
-// ---------------------------------------------------------------------------
-
-interface StatExpectedCardProps {
-  label: string
-  actual: number | null
-  expected: number | null
-  lowerIsBetter?: boolean
-  /** Si false, card grisée */
-  hasData: boolean
-}
-
-export function StatExpectedCard({ label, actual, expected, lowerIsBetter = false, hasData }: StatExpectedCardProps) {
-  const delta = actual != null && expected != null ? actual - expected : null
-  const isFavorable =
-    delta == null ? null : lowerIsBetter ? delta < 0 : delta > 0
-  const locale = useAppShellStore((s) => s.locale)
-  const t = (key: MatchViewManifestKey) => formatMessage(matchViewManifest, key, locale)
-
-  return (
-    <div
-      className={`rounded-lg border px-4 py-3 text-center ${
-        hasData ? 'border-border bg-card' : 'border-border/40 bg-card/50 opacity-50'
-      }`}
-    >
-      <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{label}</p>
-      <p className="text-2xl font-bold text-foreground">{actual ?? '—'}</p>
-      {hasData && expected != null ? (
-        <p className="text-xs text-muted-foreground mt-0.5">
-          {t('match_view.cards.expected_prefix')} {expected.toFixed(1)}{' '}
-          {delta != null && (
-            <span
-              className="font-semibold"
-              style={{
-                color: isFavorable
-                  ? tokenCssVar('divergent-pos')
-                  : isFavorable === false
-                    ? tokenCssVar('divergent-neg')
-                    : undefined,
-              }}
-            >
-              ({delta > 0 ? '+' : ''}{delta.toFixed(1)})
-            </span>
-          )}
-        </p>
-      ) : (
-        <p className="text-xs text-muted-foreground mt-0.5">{t('match_view.cards.no_csr_data')}</p>
-      )}
-    </div>
-  )
-}
-
-interface ExpectedCardsSectionProps {
-  kpis: { kills: number | null; deaths: number | null; assists: number | null }
-  expectedStats: MatchExpectedStats
-}
-
-export function ExpectedCardsSection({ kpis, expectedStats }: ExpectedCardsSectionProps) {
-  const { expected_kills, expected_deaths, expected_assists } = expectedStats
-  // hasExpected dérivé de la présence d'au moins une stat attendue. Le champ
-  // has_expected_data a été retiré du contrat (Phase 3a-B) : la dérivation est
-  // strictement équivalente (= ExpectedKills!=nil || ... côté Go).
-  const hasExpected = expected_kills != null || expected_deaths != null || expected_assists != null
-  const { data: fieldMappings } = useFieldMappings()
-  const labelOf = (key: string): string =>
-    fieldMappings?.fields[key]?.label ?? key
-  return (
-    <div className="grid grid-cols-3 gap-3">
-      <StatExpectedCard
-        label={labelOf('kills')}
-        actual={kpis.kills}
-        expected={expected_kills ?? null}
-        lowerIsBetter={false}
-        hasData={hasExpected}
-      />
-      <StatExpectedCard
-        label={labelOf('deaths')}
-        actual={kpis.deaths}
-        expected={expected_deaths ?? null}
-        lowerIsBetter={true}
-        hasData={hasExpected}
-      />
-      <StatExpectedCard
-        label={labelOf('assists')}
-        actual={kpis.assists}
-        expected={expected_assists ?? null}
-        lowerIsBetter={false}
-        hasData={hasExpected}
-      />
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// C4 — MatchRankBadge (delta rang CSR/LUSR)
-// ---------------------------------------------------------------------------
-
-interface MatchRankBadgeProps {
-  rank: MatchViewRank
-  hadBotTeammate?: boolean
-}
-
-export function MatchRankBadge({ rank, hadBotTeammate = false }: MatchRankBadgeProps) {
-  const locale = useAppShellStore((s) => s.locale)
-  const t = (key: MatchViewManifestKey) => formatMessage(matchViewManifest, key, locale)
-  if (rank.rating_type === 'none' || !rank.tier_label) return null
-
-  const delta = rank.delta_value
-  const deltaToken = delta != null ? skillDeltaScale(delta) : null
-  const deltaColor = deltaToken === 'divergent-neutral' || deltaToken === null
-    ? 'text-muted-foreground'
-    : undefined
-  const deltaStyle = deltaToken && deltaToken !== 'divergent-neutral'
-    ? { color: tokenCssVar(deltaToken) }
-    : undefined
-
-  return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
-      <div className="flex-1">
-        <p className="text-xs text-muted-foreground uppercase tracking-wide">{rank.rating_type}</p>
-        <div className="flex items-baseline gap-2 mt-0.5">
-          <span className="text-lg font-bold text-foreground">{localizeTierLabel(rank.tier_label, locale)}</span>
-          {rank.numeric_value != null && (
-            <span className="text-sm text-muted-foreground">{rank.numeric_value.toFixed(0)} {formatMessage(commonManifest, 'common.units.points_short', locale)}</span>
-          )}
-        </div>
-      </div>
-      {delta != null && (
-        <span
-          className={`text-xl font-semibold ${deltaColor ?? ''}`}
-          style={deltaStyle}
-        >
-          {formatRankDelta(delta, rank.rating_type)}
-        </span>
-      )}
-      {hadBotTeammate && (
-        <span className="ml-2 rounded bg-warning/20 px-2 py-0.5 text-2xs text-warning" title={t('match_view.cards.bot_teammate_title')}>
-          🤖 bot
-        </span>
-      )}
-    </div>
-  )
 }
 
 // ---------------------------------------------------------------------------

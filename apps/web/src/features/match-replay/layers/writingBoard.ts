@@ -37,7 +37,7 @@ import type { PixelRect } from '@/lib/replay/roundedRect'
 import { createPlacementMemory, resetPlacementMemory, type Box, type PlacementMemory } from '../model/writingsPlacement'
 
 /** Un pion dessiné cette image : sa zone interdite aux écrits. `edge` = bord extérieur de tout ce qu'il dessine. */
-export interface PawnMark {
+interface PawnMark {
   slot: number | null
   x: number
   y: number
@@ -62,7 +62,7 @@ export interface BubbleSource {
 }
 
 /** Le tueur ou la victime du frag mis en valeur : sa position à l'écran, sa couleur et son nom. */
-export interface FocusActorSource {
+interface FocusActorSource {
   id: string
   role: 'killer' | 'victim'
   slot: number | null
@@ -78,7 +78,7 @@ export interface FocusSource {
   weaponSlot: boolean
 }
 
-export interface PlacedName {
+interface PlacedName {
   draw: NameDraw
   text: string
   rect: PixelRect

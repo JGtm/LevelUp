@@ -11,13 +11,6 @@
 // NB : les clés de requête (ex-challengeKeys/arcKeys/prestigeKeys/profileKeys) sont
 // centralisées dans `@/lib/query/keys` (queryKeys.challenge/arc/prestige) —
 // L5, CLAUDE.md n°13. Ce barrel ne rebroadcaste plus que les hooks.
-export {
-  useChallenges,
-  useCreateChallenge,
-  useAbandonChallenge,
-} from './hooks/useChallenges'
-export { useArcs } from './hooks/useArcs'
-export {
-  useMyPrestige,
-  useSuggestedTemplates,
-} from './hooks/usePrestige'
+export { useCreateChallenge, useAbandonChallenge } from './hooks/useChallenges'
+
+export { useSuggestedTemplates } from './hooks/usePrestige'

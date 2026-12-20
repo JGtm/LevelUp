@@ -8,6 +8,19 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.3] - 2026-12-20
+
+> Version de maintenance : outils de construction et bibliothèques. Aucune fonction ne change.
+
+### Modifié
+- **Go 1.27.5** — `go.mod`, l'image de construction et le contrôleur de style (golangci-lint 2.16.0) montent ensemble.
+- **Bibliothèques web et Go** — React 19.3.1, TanStack, mediabunny 1.66.8, huma 2.41.0, `golang.org/x/*` ; DuckDB reste en 1.5.6.
+- **Tests web** — vitest 5.1.2 et jsdom 30.1.3 : un fichier envoyé par un test porte maintenant son vrai contenu (c'était le texte « undefined »).
+- **Code mort du web supprimé** — une quarantaine de déclarations et onze fichiers sans lecteur ; knip 6.57 remplace des versions qui ne signalaient plus rien, et un export inutilisé posé exprès prouve que le contrôle fonctionne.
+
+### Sécurité
+- **Coquille Windows** — tauri 2.13.1, qui apporte `glib` 0.22.11 (GHSA-wrw7-89jp-8q8g ; code propre à Linux, jamais compilé dans l'application Windows).
+
 ## [8.3.2] - 2026-12-20
 
 > Correctif des rejeux des matchs les plus longs sur le site hébergé, et mises à jour de sécurité des outils de construction du web.

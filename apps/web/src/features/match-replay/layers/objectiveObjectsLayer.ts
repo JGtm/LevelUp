@@ -34,7 +34,7 @@ import { type CanvasView, projectTo } from '../model/replayView'
 import type { ReplayObjectiveObjectReady } from '../../../lib/replay/replayNormalize'
 
 /** Le rayon de SURVOL : plus généreux que le tracé, comme pour le drapeau. */
-export const OBJECTIVE_OBJECT_HIT_RADIUS = 11
+const OBJECTIVE_OBJECT_HIT_RADIUS = 11
 
 /**
  * ALPHA_AT_REST — le glyphe d'un crâne IMMOBILE (vie réduite à un point, ou dernier point d'une

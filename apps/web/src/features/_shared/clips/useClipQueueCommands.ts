@@ -16,7 +16,7 @@ import type { ClipQueueState } from './types'
 export type ClipQueueCommand = { kind: 'cancel'; jobId: string } | { kind: 'warn'; warnBytes: number }
 
 /** La route et le corps de POST d'un geste. */
-export function clipCommandRequestOf(cmd: ClipQueueCommand): { path: string; body: unknown } {
+function clipCommandRequestOf(cmd: ClipQueueCommand): { path: string; body: unknown } {
   switch (cmd.kind) {
     case 'cancel':
       return { path: '/desktop/clips/cancel', body: { job_id: cmd.jobId } }

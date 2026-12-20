@@ -8,7 +8,7 @@
 import { useCallback, useState } from 'react'
 import type { NormalizedMediaItem } from '@/lib/api/types'
 
-export interface MediaPickerState {
+interface MediaPickerState {
   filePath: string
   hasCurrentMatch: boolean
 }

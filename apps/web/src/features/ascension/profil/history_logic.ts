@@ -11,7 +11,7 @@ import { formatMeasureValue, formatPosition } from './profil_logic'
 
 // ─── Évolution des dimensions ────────────────────────────────────────────────
 
-export interface HistoryPointView {
+interface HistoryPointView {
   key: string
   /** Place de la tranche sur la période servie, de 0 à 1 (milieu de la tranche). */
   x: number

@@ -20,7 +20,7 @@ import {
 } from './assistFlowOption'
 import { useElementWidth } from './useElementWidth'
 
-export interface AssistFlowHeaders {
+interface AssistFlowHeaders {
   assistant: string
   finisher: string
 }

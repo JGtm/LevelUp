@@ -21,7 +21,7 @@ import type { PlayerPresence, PresenceSnapshot } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 /** Intervalle de rafraîchissement (ms). Cohérent avec le poll de présence du watcher. */
-export const PRESENCE_REFETCH_MS = 30_000
+const PRESENCE_REFETCH_MS = 30_000
 
 export interface PresenceState {
   /** Joueurs suivis dont l'état est connu, indexés par player_slug. */

@@ -6,7 +6,7 @@ import { api } from './api/client'
 import type { components } from '@/lib/api/generated'
 // ─── Campagne V1 §4.5 ──────────────────────────────────────────────────────
 
-export type CampaignStatus = 'active' | 'paused' | 'completed' | 'abandoned'
+type CampaignStatus = 'active' | 'paused' | 'completed' | 'abandoned'
 export type ImprovementCampaign = Omit<components['schemas']['ImprovementCampaign'], 'status'> & {
   status: CampaignStatus
 }

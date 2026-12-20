@@ -29,7 +29,7 @@ export interface Verdict {
 }
 
 // Seuils explicites (commentés = justifiés).
-export const DIAG_THRESHOLDS = {
+const DIAG_THRESHOLDS = {
   /** Cycle en retard si plus vieux que 2× l'intervalle configuré. */
   staleCycleFactor: 2,
   /** Fenêtre d'indispo « notable » : >= 20 % de la durée du cycle ET >= 5 s. */

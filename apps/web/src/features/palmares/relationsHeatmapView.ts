@@ -21,7 +21,7 @@ const DAYS_PER_WEEK = 7
 const COLUMNS_PER_DAY_GROUP = MOMENTS_PER_DAY + 1
 
 /** Un groupe de colonnes sous un même en-tête : un jour (`label`) ou un séparateur (`''`). */
-export interface DayMomentGroup {
+interface DayMomentGroup {
   label: string
   span: number
 }

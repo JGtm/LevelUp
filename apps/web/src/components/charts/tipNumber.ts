@@ -11,7 +11,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 const MINUS = '−'
 
 /** Décimales au plus d'un nombre affiché sans précision demandée (`tipNumberAuto`). */
-export const TIP_AUTO_MAX_DECIMALS = 2
+const TIP_AUTO_MAX_DECIMALS = 2
 
 const formats = new Map<string, Intl.NumberFormat>()
 

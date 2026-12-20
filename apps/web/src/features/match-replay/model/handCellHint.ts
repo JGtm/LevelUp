@@ -34,12 +34,12 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 const CHARGE_FX = new Set(['plasma', 'melee', 'light'])
 
 /** L'arme `id` est-elle à charge ? (identifiant de famille → effet de tir → famille de charge) */
-export function isChargeWeapon(doc: ReplayDocumentReady, id: string | undefined): boolean {
+function isChargeWeapon(doc: ReplayDocumentReady, id: string | undefined): boolean {
   return CHARGE_FX.has(familyOf(id ? doc.weaponLabels?.[id]?.fx : undefined))
 }
 
 /** Ce que la main a à dire : ses munitions, ou la lacune du sélecteur — ou rien (D ≥ 2). */
-export type HandAmmo = AmmoHint | { kind: 'unread' }
+type HandAmmo = AmmoHint | { kind: 'unread' }
 
 /** Le pour-cent RESTANT d'une charge : le film compte le CONSOMMÉ. */
 function chargeLeftPct(consumed: number): number {
@@ -51,7 +51,7 @@ function chargeLeftPct(consumed: number): number {
  * sans compteurs lus, ou quand le sélecteur désigne un emplacement hors de la rangée (D ≥ 2) ;
  * `unread` quand le sélecteur n'a pas été lu sur une lecture pleine.
  */
-export function ammoOfHand(
+function ammoOfHand(
   doc: ReplayDocumentReady,
   equipped: EquippedReading,
   read: InventoryReading | null,

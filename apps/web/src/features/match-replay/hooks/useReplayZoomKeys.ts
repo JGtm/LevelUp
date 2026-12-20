@@ -21,7 +21,7 @@ import type { ReplayZoom } from './useReplayZoom'
 import { useAbonnementALElement } from './useAbonnementALElement'
 
 /** Le plan est-il visé : pointeur dessus, ou focus à l'intérieur ? */
-export function planIsTargeted(frame: Element, hovered: boolean, active: Element | null): boolean {
+function planIsTargeted(frame: Element, hovered: boolean, active: Element | null): boolean {
   return hovered || (active != null && frame.contains(active))
 }
 

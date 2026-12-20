@@ -202,7 +202,7 @@ export function moyenneGlissante(
 
 /** Diamètres (px) des points du nuage — les deux bouts de l'échelle de `measured`. */
 export const TAILLE_POINT_MIN = 7
-export const TAILLE_POINT_MAX = 18
+const TAILLE_POINT_MAX = 18
 
 /**
  * taillePoint projette les frags mesurés d'un point sur la plage RÉELLE de la période

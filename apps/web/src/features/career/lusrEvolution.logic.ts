@@ -11,7 +11,7 @@
 import type { CareerLusrCheckpoint } from '@/lib/api/types'
 import { isPlacementTierLabel } from '@/lib/skillTiers'
 
-export const RATING_SCALES = ['lusr', 'csr'] as const
+const RATING_SCALES = ['lusr', 'csr'] as const
 export type RatingScale = typeof RATING_SCALES[number]
 
 /** Échelle d'un checkpoint : csr si déclaré CSR, lusr sinon (défaut historique).

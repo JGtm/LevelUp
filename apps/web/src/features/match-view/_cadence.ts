@@ -27,7 +27,7 @@ export const CADENCE_PHASE_SECONDS_DEFAULT = 30
 export const CADENCE_MA_WINDOW = 3
 
 /** Le pic : la phase la plus meurtrière du match, camps confondus. */
-export interface CadencePeak {
+interface CadencePeak {
   /** Rang de la phase (index d'abscisse). */
   index: number
   /** Frags des deux camps cumulés sur cette phase. */

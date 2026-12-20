@@ -3,7 +3,7 @@
  *
  * Extraction exacte des hex utilisés avant la migration accessibilité.
  * Sources : perf-color.ts, outcome-color.ts, match-card-presentation.ts,
- *           match-card.tsx, delta-card.tsx, HomePage.tsx, timeseries-heatmap.tsx.
+ *           match-card.tsx, HomePage.tsx, timeseries-heatmap.tsx.
  *
  * ⚠️  Ce fichier est la SEULE exception à la règle "zéro magic hex" —
  *     c'est sa raison d'être. Ne jamais importer ce fichier depuis un composant.
@@ -26,7 +26,7 @@ export const defaultPalette: Palette = {
   'outcome-draw': '#3B82F6', // blue-500
   'outcome-dnf':  '#8B5CF6', // violet-500
 
-  // ── Divergent (source : match-card.tsx, delta-card.tsx) ────────────────────
+  // ── Divergent (source : match-card.tsx) ────────────────────────────────────
   'divergent-pos':     '#22C55E', // green-500
   // Bleu (blue-400) — décision produit 2026-08-27 : retour au bleu historique pour
   // la Résistance défensive, jugé plus lisible que le gris #8A9099 essayé le
@@ -128,7 +128,6 @@ export const defaultPalette: Palette = {
   // ── Badges encounter (source : narrative/encounter.go ColorToken) ──────────
   // (set sombre distinct AA-blanc, palette-invariant — cf. _encounterColors.ts)
   ...ENCOUNTER_BADGE_COLORS,
-
 
   // ── Classes de frags — famille dédiée (2026-08-29) ─────────────────────────
   // Valeurs = EXACTEMENT celles que résolvaient les anciens tokens empruntés

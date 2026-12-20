@@ -49,7 +49,7 @@ function clampIndex(i: number): number {
  * pour avancer franchement, assez peu pour garder un repère commun entre avant et après — un pas
  * d'une fenêtre entière ferait perdre le fil de ce qu'on regardait.
  */
-export const PAN_STEP_RATIO = 0.25
+const PAN_STEP_RATIO = 0.25
 
 export interface ReplayZoom {
   level: ZoomLevel

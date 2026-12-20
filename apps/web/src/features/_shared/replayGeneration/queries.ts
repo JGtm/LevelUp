@@ -45,7 +45,7 @@ export type ReplayGenerationReason =
   | 'no_token'
 
 /** Étape d'une demande en cours : le film se télécharge, puis le rejeu se construit. */
-export type ReplayGenerationPhase = 'downloading' | 'building'
+type ReplayGenerationPhase = 'downloading' | 'building'
 
 export interface ReplayGenerationStatus {
   state: ReplayGenerationState

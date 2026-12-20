@@ -44,7 +44,7 @@ export const FRAG_CLASS_ORDER = [
 export type FragClassKey = (typeof FRAG_CLASS_ORDER)[number]
 
 /** Classe résidu (teinte neutre de la gamme, jamais une couleur de combat). */
-export const FRAG_CLASS_UNATTRIBUTED: FragClassKey = 'unattributed'
+const FRAG_CLASS_UNATTRIBUTED: FragClassKey = 'unattributed'
 
 /**
  * La classe qui range un frag d'après la valeur servie (`MatchHighlightEvent.weapon_class`), ou `undefined`

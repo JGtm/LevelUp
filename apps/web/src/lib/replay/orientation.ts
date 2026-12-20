@@ -199,13 +199,13 @@ function cellAfterTurns(col: number, row: number, nx: number, ny: number, turns:
 /**
  * Le gain de surface à partir duquel un plan droit se tourne (au moins +25 %).
  */
-export const SEUIL_TOURNER_AUTO = 0.25
+const SEUIL_TOURNER_AUTO = 0.25
 
 /**
  * Le gain sous lequel un plan déjà tourné revient droit (+20 %). Entre les deux seuils, le
  * plan garde sa position : c'est l'hystérésis qui évite le va-et-vient au redimensionnement.
  */
-export const SEUIL_REVENIR_AUTO = 0.2
+const SEUIL_REVENIR_AUTO = 0.2
 
 /** Une taille en pixels : largeur et hauteur. */
 export interface Dimensions {

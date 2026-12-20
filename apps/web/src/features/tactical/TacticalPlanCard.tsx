@@ -78,7 +78,7 @@ import type { TacticalVies } from './vies.logic'
 import { sceneDeLaVue, type VueDeMort } from './vueDeMort'
 
 /** Les calques de la vue que le panneau allume et éteint (les zones nommées ont leur propre champ). */
-export type CalqueDeLaVue = 'chaleur' | 'tueurs' | 'coequipiers'
+type CalqueDeLaVue = 'chaleur' | 'tueurs' | 'coequipiers'
 
 /** Les réglages du plan que la vue tient (état local, jamais dans l'URL) et que le panneau lit et écrit. */
 export interface ReglagesDuPlan {

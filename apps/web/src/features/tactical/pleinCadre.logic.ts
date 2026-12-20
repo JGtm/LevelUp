@@ -21,7 +21,7 @@ export const HAUTEUR_POIGNEE_PX = 44
 /** Le retrait du bouton de repli sous le haut du cadre, en px : il se tient à la hauteur du bandeau du plan. */
 export const RETRAIT_POIGNEE_PX = 8
 /** La marge du cadre contre les bords de la fenêtre (`p-3`), en px. */
-export const MARGE_CADRE_PX = 12
+const MARGE_CADRE_PX = 12
 
 /** Une boîte, en px, dans le repère de la fenêtre. */
 export interface Boite {
@@ -32,7 +32,7 @@ export interface Boite {
 }
 
 /** Ce qui se pose SUR le plan et ne doit jamais toucher le bouton de repli : leurs boîtes, dans le repère de la fenêtre. */
-export interface SurimpressionsDuPlan {
+interface SurimpressionsDuPlan {
   /** La légende de la chaleur, au bord droit de la zone du plan. */
   legende: Boite
   /** Le pavé de zoom, dans l'angle bas droit du cadre du fond. */

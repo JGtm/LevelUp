@@ -19,7 +19,7 @@ import type { ReplaySound } from '../sound/useReplaySound'
 import { makeFrameControl } from './frameControlStub'
 
 /** Un son présent et coupé : les commandes de son s'affichent telles qu'un match les montre. */
-export function makeSound(over: Partial<ReplaySound> = {}): ReplaySound {
+function makeSound(over: Partial<ReplaySound> = {}): ReplaySound {
   return {
     available: true,
     on: false,

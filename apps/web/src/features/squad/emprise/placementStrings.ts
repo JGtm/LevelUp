@@ -9,7 +9,7 @@ import type { SquadEmprisePlacementQuadrant } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
 
 /** Un quart de la carte : son titre (capitales) et son sous-titre. */
-export interface QuadrantText {
+interface QuadrantText {
   title: string
   sub: string
 }

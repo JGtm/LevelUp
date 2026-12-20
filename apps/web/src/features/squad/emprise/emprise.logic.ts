@@ -131,7 +131,7 @@ function matchResource(m: SquadEmpriseMatch, resource: string) {
 // ---------------------------------------------------------------------------
 
 /** La part d'un match sur une ressource, et le cumul de la soirée jusqu'à lui. */
-export interface FilPoint {
+interface FilPoint {
   us: number
   them: number
   share: number
@@ -191,7 +191,7 @@ export function buildResourceFil(block: SquadEmpriseBlock, index: EmpriseMatchIn
 // ---------------------------------------------------------------------------
 
 /** Une fiche : un joueur de l'escouade, ou le reste du camp (`xuid` null). */
-export interface PickupOwner {
+interface PickupOwner {
   xuid: string | null
   gamertag: string
 }
@@ -207,7 +207,7 @@ export interface PickupLine {
   camp: number
 }
 
-export interface PickupSection {
+interface PickupSection {
   resource: string
   lines: PickupLine[]
   /** Par fiche : ses prises de la ressource. */

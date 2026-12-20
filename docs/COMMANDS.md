@@ -1798,7 +1798,7 @@ Full list: `go run ./cmd/levelup help`.
 
 The Windows application lives in `apps/desktop` (ADR 0045). It is a window around the same Go server,
 launched as a child process with `-mode desktop -arret-sur-stdin`; Rust is allowed there and nowhere
-else, with no business logic (D-18). Prerequisites: `cargo` and `rustc` (stable, 1.88 or later), Node 24,
+else, with no business logic (D-18). Prerequisites: `cargo` and `rustc` (stable, 1.92 or later), Node 24,
 Go with CGO (gcc from msys64) for the real server.
 
 ```bash

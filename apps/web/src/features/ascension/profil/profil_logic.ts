@@ -37,7 +37,7 @@ export function resolveWindow(raw: unknown): WindowKey {
 export const GAP_SATURATION = 0.5
 
 /** Un point fort ou à travailler sur sa position (`level`) ou sur son écart avec la période précédente. */
-export type HighlightKind = 'level' | 'trend'
+type HighlightKind = 'level' | 'trend'
 
 export interface GapBar {
   /** `better` : meilleur que les autres joueurs, compte tenu du sens de la mesure. */
@@ -123,7 +123,7 @@ export function resolveSelectedDimension(
   return dimensions.find((d) => d.key === key) ?? dimensions[0]
 }
 
-export function findMeasure(dimensions: AscensionDimension[], measureKey: string): AscensionMeasure | undefined {
+function findMeasure(dimensions: AscensionDimension[], measureKey: string): AscensionMeasure | undefined {
   for (const d of dimensions) {
     const found = (d.measures ?? []).find((m) => m.key === measureKey)
     if (found) return found
@@ -179,7 +179,7 @@ export function buildDetailRows(dimension: AscensionDimension, intlTag: string):
 
 // ─── Points forts, à travailler, cartes de preuve ────────────────────────────
 
-export type HighlightSide = 'strength' | 'improve'
+type HighlightSide = 'strength' | 'improve'
 
 export interface HighlightFact {
   key: string
@@ -272,10 +272,10 @@ export function buildBriefFacts(
 // ─── Leviers de la note ──────────────────────────────────────────────────────
 
 /** Nombre de leviers montrés dans « À travailler » : le levier principal et le deuxième. */
-export const LEVERS_SHOWN = 2
+const LEVERS_SHOWN = 2
 
 /** Un sous-levier : une mesure du profil qui sert le levier, au format des faits du « profil en bref ». */
-export interface SubLeverFact {
+interface SubLeverFact {
   key: string
   label: string
   /** La valeur du joueur, mise en forme. */
@@ -286,7 +286,7 @@ export interface SubLeverFact {
   kind: HighlightKind | null
 }
 
-export interface LeverFact {
+interface LeverFact {
   key: string
   label: string
   /** Gain de note attendu, en points par match. */
@@ -345,7 +345,7 @@ export function withoutLeverSubs(facts: HighlightFact[], levers: LeverModel | nu
 
 // ─── Palier suivant ──────────────────────────────────────────────────────────
 
-export interface TierGainRow {
+interface TierGainRow {
   key: string
   label: string
   gain: number
@@ -361,7 +361,7 @@ export interface TierModel {
 }
 
 /** Sous ce gain (en points de note), l affichage à une décimale écrit « +0,0 » : le gain n informe pas. */
-export const MIN_DISPLAYED_GAIN = 0.05
+const MIN_DISPLAYED_GAIN = 0.05
 
 export function buildTierModel(tier: AscensionNextTier): TierModel {
   const gains = (tier.components ?? [])

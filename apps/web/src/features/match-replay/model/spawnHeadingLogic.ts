@@ -28,7 +28,7 @@ export const SPAWN_ATTACH_RADIUS_M = 2
 export const SPAWN_AIM_WINDOW_MS = 2000
 
 /** La source du cap : l'axe d'un point, le cap lu, ou aucune (anneau seul). */
-export type SpawnHeadingSource = 'point' | 'aim' | 'ring'
+type SpawnHeadingSource = 'point' | 'aim' | 'ring'
 
 export interface SpawnHeading {
   /** Cap en degrés (même sens que `Point.h`), `null` pour l'anneau seul. */

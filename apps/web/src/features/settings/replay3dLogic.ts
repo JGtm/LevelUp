@@ -11,7 +11,7 @@ import type { Replay3DText } from './replay3dText'
 const BYTES_PER_GIB = 2 ** 30
 
 /** Plafond le plus bas que le serveur accepte, en Go. */
-export const MIN_CACHE_CAP_GIB = 1
+const MIN_CACHE_CAP_GIB = 1
 
 /** La question « Où est installé Halo Infinite ? » est due tant que l'utilisateur n'y a pas répondu. */
 export function isQuestionPending(status: Pick<Replay3DStatus, 'etat'> | undefined): boolean {

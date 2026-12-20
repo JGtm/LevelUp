@@ -123,7 +123,7 @@ export function buildMatchSheets(block: MatchEmpriseBlock | null | undefined, na
 // ---------------------------------------------------------------------------
 
 /** Les constats d'une ligne sans barre épaisse (liste fermée) ; les textes sont dans `MatchOwnText`. */
-export type ProductionReason = 'powerupNoEffect' | 'powerupNoKills' | 'powerZero'
+type ProductionReason = 'powerupNoEffect' | 'powerupNoKills' | 'powerZero'
 
 export interface MatchProductionPending {
   resource: string
@@ -174,7 +174,7 @@ export function buildMatchProduction(block: MatchEmpriseBlock | null | undefined
   return { rows, pending, noPickupNote }
 }
 
-export type YieldPendingReason =
+type YieldPendingReason =
   | { kind: 'noEffect'; team: boolean; teamEffectMs: number; teamKills: number }
   | { kind: 'noPickup'; team: boolean; us: number; them: number }
 

@@ -62,7 +62,7 @@ export interface ScoreCurveSeries {
 }
 
 /** Un retournement, daté en millisecondes depuis le coup d'envoi. */
-export interface ScoreCurveLead {
+interface ScoreCurveLead {
   ms: number
   teamId: number
 }

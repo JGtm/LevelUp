@@ -19,10 +19,6 @@ export const BACKUP_KEEP_MIN = 1
 export const BACKUP_KEEP_MAX = 60
 export const DEFAULT_BACKUP_KEEP = 7
 
-/** Plafond mémoire de chaque base, en Mo : 0 = valeur par défaut du serveur, sinon cette plage. */
-export const MEMORY_LIMIT_MIN_MB = 1024
-export const MEMORY_LIMIT_MAX_MB = 32768
-
 /** Cadence de relecture de l'état des données, en ms : rapide pendant une sauvegarde, lente sinon. */
 export const DATA_STATUS_FAST_MS = 5_000
 export const DATA_STATUS_SLOW_MS = 30_000

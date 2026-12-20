@@ -9,7 +9,7 @@ export type ScopeKey = (typeof SCOPE_KEYS)[number]
 export const DEFAULT_SCOPE: ScopeKey = 'all'
 
 /** Sous ce nombre de matchs, le profil du périmètre est « en construction » (seuil du serveur). */
-export const SCOPE_MIN_MATCHES = 30
+const SCOPE_MIN_MATCHES = 30
 
 /** Le périmètre porté par l'adresse ; absent ou inconnu, tous les matchs. */
 export function resolveScope(raw: unknown): ScopeKey {

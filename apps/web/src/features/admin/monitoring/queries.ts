@@ -84,9 +84,6 @@ export function useMonitoringDetections() {
   })
 }
 
-/** Un weapon_id non résolu + son volume de kills (id en string : > 2^53). */
-export type AdminWeaponCoverageItem = components['schemas']['AdminWeaponCoverageItem']
-
 /** Couverture de la résolution d'arme d'un titre (diagnostic registre/labels). */
 export type AdminWeaponCoverage = components['schemas']['AdminWeaponCoverage']
 
@@ -213,7 +210,7 @@ export function useMonitoringCrons() {
 // Go = domain.AdminLUSRGaps). start_time en RFC3339, match_id/xuid en string.
 
 /** Un match éligible sans note LUSR (trou d'intérieur). */
-export interface AdminLusrGapItem {
+interface AdminLusrGapItem {
   match_id: string
   group: string
   playlist: string

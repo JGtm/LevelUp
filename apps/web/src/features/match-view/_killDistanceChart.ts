@@ -43,7 +43,7 @@ import type { MatchKillDistanceWeapon } from '@/lib/api/types'
 const GAMERTAG_MAX = 14
 
 /** Frags minimum d'un joueur avec une arme pour que sa ligne s'affiche sous elle. */
-export const KILL_DISTANCE_MIN_KILLS = 2
+const KILL_DISTANCE_MIN_KILLS = 2
 
 /** Un joueur du match, tel que la section le projette : identité, encre, armes mesurées. */
 export interface KillDistancePlayerInput {

@@ -22,7 +22,7 @@ import { momentClockMs } from '@/lib/highlights/highlightsLogic'
 import type { SortColumn } from '@/lib/table/useColumnSort'
 
 /** Les colonnes de base, dans l'ordre du tableau. */
-export const HIGHLIGHT_BASE_COLUMNS = ['replay', 'moment', 'kind', 'player', 'clip'] as const
+const HIGHLIGHT_BASE_COLUMNS = ['replay', 'moment', 'kind', 'player', 'clip'] as const
 export type HighlightColumnId = (typeof HIGHLIGHT_BASE_COLUMNS)[number]
 
 /** Les colonnes qui se trient : toutes sauf « Rejeu ». */

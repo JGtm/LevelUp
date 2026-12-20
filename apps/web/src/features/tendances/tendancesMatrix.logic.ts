@@ -43,7 +43,7 @@ const LEFT_MIN_PX = 120
 const LEFT_MAX_PX = 260
 
 /** Ce que l'infobulle d'une case sait d'elle ; `count` est lu par le wrapper pour l'étiquette. */
-export interface MatrixCellDetail extends Record<string, unknown> {
+interface MatrixCellDetail extends Record<string, unknown> {
   /** Valeur formatée, écrite dans la case. */
   count: string
   kind: 'month' | 'horizon'

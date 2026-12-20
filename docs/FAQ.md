@@ -8,7 +8,7 @@ French version: [FR/FAQ.md](FR/FAQ.md)
 
 ### What do I need installed?
 
-- **Go 1.26+** (the DuckDB driver requires CGO — a C toolchain such as MinGW on Windows is needed for the full test suite)
+- **Go 1.27+** (the DuckDB driver requires CGO — a C toolchain such as MinGW on Windows is needed for the full test suite)
 - **Node.js + npm** (frontend)
 - **GNU Make** and **Git**
 - **Air** for Go hot reload: `go install github.com/air-verse/air@latest`

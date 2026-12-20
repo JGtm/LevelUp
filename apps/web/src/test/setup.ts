@@ -7,9 +7,12 @@
  * n'est fourni via --localstorage-file. On injecte un mock in-memory complet
  * AVANT que jsdom ou Zustand n'accèdent au storage.
  */
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom/vitest'
 import { setupServer } from 'msw/node'
 import { handlers } from './handlers'
+import { installNodeFileBodies } from './nodeFileBodies'
+
+installNodeFileBodies()
 
 // ─── Mock Storage (Node.js v22+ compat) ──────────────────────────────────────
 

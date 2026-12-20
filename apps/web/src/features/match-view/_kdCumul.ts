@@ -37,10 +37,10 @@ export interface KdCumulPoint {
 }
 
 /** Le camp d'une courbe, du point de vue du joueur de la page. */
-export type KdCumulTeam = 'ally' | 'enemy'
+type KdCumulTeam = 'ally' | 'enemy'
 
 /** Ce qu'un fait marquant vaut pour la lecture : un bon coup, ou un mauvais. */
-export type KdCumulTone = 'good' | 'bad'
+type KdCumulTone = 'good' | 'bad'
 
 /**
  * Une pastille de fait marquant, PLACÉE : ancrée sur la courbe de son équipe à `yAt`, et

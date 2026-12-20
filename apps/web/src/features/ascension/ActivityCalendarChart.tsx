@@ -23,7 +23,7 @@ import type { ActivityDay } from './types'
 
 const DAY_MS = 86_400_000
 /** Nombre de semaines affichées (colonnes). */
-export const CALENDAR_WEEKS = 13
+const CALENDAR_WEEKS = 13
 /** Teintes de la rampe, du plus faible au plus fort (mélange entre les deux jetons de fréquence). */
 const LEVEL_PERCENTS = [25, 50, 75, 100] as const
 
@@ -46,7 +46,7 @@ function mondayIndex(date: Date): number {
   return (date.getUTCDay() + 6) % 7
 }
 
-export interface CalendarCell {
+interface CalendarCell {
   week: number
   weekday: number
   count: number

@@ -30,7 +30,7 @@ import {
   type GridCellSlot,
 } from './tendancesGridPoints.logic'
 
-export type WeaponMetric = 'accuracy' | 'heads'
+type WeaponMetric = 'accuracy' | 'heads'
 
 /** Matchs avec l'arme qu'il faut pour qu'un mois ait une valeur (règle `minMatchesMonth`, D-16). */
 export const MIN_WEAPON_MONTH_MATCHES = 5

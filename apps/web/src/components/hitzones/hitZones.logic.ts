@@ -13,7 +13,7 @@ import { HIT_ZONES_TEXT } from './hitZones.text'
 import { HIT_ZONE_GROUPS, ZONE_GROUP_MEMBERS, type HitZoneGroup } from './spartanShape'
 
 /** Valeur affichée quand la zone est inconnue. */
-export const NO_VALUE = '—'
+const NO_VALUE = '—'
 
 export interface HitZoneRow {
   key: HitZoneGroup

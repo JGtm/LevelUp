@@ -36,7 +36,7 @@ export interface ClipSearch {
   clipKind?: string
 }
 
-export type ClipRules = 'moment' | 'exact'
+type ClipRules = 'moment' | 'exact'
 
 /** La demande lue de l'adresse. */
 export interface ClipRequest {

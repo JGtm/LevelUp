@@ -112,7 +112,7 @@ function dominanceNotchShapes(
 // pure (`matchIndexAtX`) vit dans `outcomeSequence.ts` — importée directement là
 // par les tests, jamais ré-exportée ici (react-refresh : pas d'export de valeur
 // non-composant depuis un fichier de composant).
-export type { OutcomeValue, OutcomePoint, Run, DominanceValue } from './outcomeSequence'
+export type { OutcomeValue, OutcomePoint } from './outcomeSequence'
 
 export interface OutcomeSequenceLabels {
   win: string
@@ -189,7 +189,6 @@ export function OutcomeSequenceTape({
     },
     [onMatchClick, runs],
   )
-
 
   const option = useMemo((): EChartsCoreOption => {
     if (xMax === 0) return {}

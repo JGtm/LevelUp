@@ -9,7 +9,7 @@
 import type { Query } from '@tanstack/react-query'
 
 /** Clé du drapeau dans `meta` ; une constante, jamais un littéral à la main. */
-export const META_SANS_BARRE = 'sansBarre'
+const META_SANS_BARRE = 'sansBarre'
 
 /** `meta` à poser sur une requête qui ne doit pas allumer la barre de chargement. */
 export const SANS_BARRE_META = { [META_SANS_BARRE]: true } as const

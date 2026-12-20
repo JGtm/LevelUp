@@ -44,7 +44,7 @@ export const DEFAULT_MAX_SEC = 300
 
 // ── Entrées ───────────────────────────────────────────────────────────────────
 
-export interface FirstBloodMatch {
+interface FirstBloodMatch {
   matchId: string
   /** Secondes depuis le début du match, `null` si le joueur n'a pas frag. */
   firstKillSec: number | null
@@ -67,7 +67,7 @@ export interface FirstBloodLaneSeries {
 
 // ── Sorties ───────────────────────────────────────────────────────────────────
 
-export interface FirstBloodEventPoint {
+interface FirstBloodEventPoint {
   matchId: string
   sec: number
   /** Reprises de FirstBloodMatch — alimentent le tooltip du nuage (DEC-4). */

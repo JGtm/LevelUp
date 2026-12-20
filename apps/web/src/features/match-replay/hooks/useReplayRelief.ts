@@ -63,7 +63,7 @@ export interface ReplayReliefOptions {
  * La commande d'étage et la coupe retenue (`null` = « Tout »). Les trois gestes de choix (« Tout », pastille,
  * curseur) sont MANUELS : chacun coupe le suivi du joueur ouvert.
  */
-export interface ReplayFloorState {
+interface ReplayFloorState {
   state: FloorState
   cut: number | null
   selectAll: () => void

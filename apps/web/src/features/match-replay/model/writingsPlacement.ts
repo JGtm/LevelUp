@@ -71,7 +71,7 @@ export const RETURN_DRAWS = 30
  * La marge qu'une place meilleure doit avoir pour qu'on y revienne (pixels d'écran) : un pion qui avance d'un à deux pixels par
  * image referme une place qui n'a qu'un pixel de jeu en quelques images, et l'écrit reviendrait pour repartir aussitôt.
  */
-export const RETURN_MARGIN_PX = 8
+const RETURN_MARGIN_PX = 8
 
 /** Un nom qui s'est dégradé de force attend `RETURN_DRAWS` de plus par dégradation récente, au plus `MAX_PENALTY` fois ; il se calme après `CALM_DRAWS` sans dégradation. */
 export const MAX_PENALTY = 2
@@ -81,7 +81,7 @@ export const CALM_DRAWS = 4 * RETURN_DRAWS
 const STALE_TICKS = 12
 
 /** La place retenue la dernière fois pour un écrit : sa direction et son cran, et la meilleure place qui attend son retour. */
-export interface PlacementSpot {
+interface PlacementSpot {
   d: Dir
   ring: number
   /** La dernière image où cette mémoire a servi. */

@@ -10,7 +10,7 @@
  * de l'issue (qui sera publié sur un repo public).
  */
 
-export type ConsoleLevel = 'error' | 'warn'
+type ConsoleLevel = 'error' | 'warn'
 
 export interface ConsoleEntry {
   level: ConsoleLevel

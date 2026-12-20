@@ -21,7 +21,7 @@ import { axesByKeys, commonAxisKeys } from './radarAxes'
 import { tipNumber } from './tipNumber'
 
 /** 1 axe radar : libellé + valeur 0..100 + raw debug. */
-export interface RadarAxis {
+interface RadarAxis {
   axis: string
   value: number
   raw: number

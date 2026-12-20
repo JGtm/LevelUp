@@ -46,7 +46,7 @@ const HOVER_MIN_RADIUS_PX = 9
  * MÈTRES (capteur, champ de réparation, mur) suivent l'échelle de la carte — leur zone
  * sensible est celle qu'on voit.
  */
-export function hoverRadiusPx(kind: PlacementKind, view: PlacementView): number {
+function hoverRadiusPx(kind: PlacementKind, view: PlacementView): number {
   const scale = viewScale(view)
   if (kind === 'sensor') return SENSOR_RADIUS_WU * scale
   if (kind === 'field') return REPAIR_FIELD_RADIUS_WU * scale

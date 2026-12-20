@@ -21,7 +21,7 @@
  * (décision D2 du plan). En dessous, la table reste en mode CSR seul : mieux vaut
  * un tableau court et vrai que 11 colonnes de tirets.
  */
-export const ENRICHED_COLUMNS_MIN_RATIO = 0.25
+const ENRICHED_COLUMNS_MIN_RATIO = 0.25
 
 /** Ligne du classement, réduite à ce dont la décision d'affichage a besoin. */
 export interface EnrichableEntry {

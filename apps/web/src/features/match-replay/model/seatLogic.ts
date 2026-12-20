@@ -67,14 +67,14 @@ import { rosterEntryKey, type ReplayPlayer } from '../../../lib/replay/rosterLog
 import { trackWindow } from '../../../lib/replay/replayLogic'
 
 /** Un intervalle de présence, en images : certain jusqu'à `to`, affiché jusqu'à `toMax`. */
-export interface PresenceSpan {
+interface PresenceSpan {
   from: number
   to: number
   toMax: number
 }
 
 /** Un occupant d'une place : le joueur, et les intervalles pendant lesquels il la tient. */
-export interface SeatOccupant {
+interface SeatOccupant {
   player: ReplayPlayer
   /** Ses intervalles de présence, dans l'ordre du temps. */
   presence: PresenceSpan[]
@@ -103,7 +103,7 @@ export interface ReplaySeat {
 }
 
 /** Ce qu'une place montre à une image (cf. l'en-tête). */
-export type SeatStateKind = 'present' | 'pasEncoreApparu' | 'vide'
+type SeatStateKind = 'present' | 'pasEncoreApparu' | 'vide'
 
 /** L'état d'une place à une image : son occupant (nul quand elle est vide) et ce qu'il y fait. */
 export interface SeatReading {

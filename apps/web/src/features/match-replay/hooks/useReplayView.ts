@@ -62,7 +62,7 @@ import { useExportLayout } from '../export/exportLayoutStore'
  */
 export const CANVAS_HEIGHT_MIN = 360
 export const CANVAS_HEIGHT_DEFAULT = 480
-export const CANVAS_PAD = 24
+const CANVAS_PAD = 24
 /**
  * LA TAILLE DE DESSIN DE LA MINI-CARTE de la vue 3D, en px : le côté du carré de repère dans lequel sa toile est dessinée
  * (comme le radar du jeu, un carré, et non la forme du conteneur). L'écran la réduit au côté affiché ; ce n'est ni une

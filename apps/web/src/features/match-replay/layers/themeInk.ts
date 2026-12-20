@@ -28,7 +28,7 @@
 import { exportLayoutRequested, isExportActive } from '../export/exportLayoutStore'
 
 /** Le thème dans lequel l'export se peint, quel que soit celui de la page. */
-export const EXPORT_THEME = 'dark'
+const EXPORT_THEME = 'dark'
 
 interface ThemeTable {
   root: Map<string, string>

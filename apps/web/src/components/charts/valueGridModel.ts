@@ -64,7 +64,7 @@ export interface ValueGridRow {
 }
 
 /** Une colonne demandée : sa clé, son nom, et la façon dont elle se lit. */
-export interface ValueGridColumnInput {
+interface ValueGridColumnInput {
   key: string
   label: string
   /**
@@ -124,7 +124,7 @@ export interface ValueGridSegment {
 }
 
 /** Une cellule projetée : sa valeur, son texte, sa longueur relative, son encre. */
-export interface ValueGridCell {
+interface ValueGridCell {
   value: number | null
   text: string
   /** Part de la borne de colonne, dans [0, 1]. Une valeur non mesurée vaut 0. */
@@ -136,7 +136,7 @@ export interface ValueGridCell {
 }
 
 /** Une colonne projetée : son en-tête, son total, et ses trois graduations. */
-export interface ValueGridColumn {
+interface ValueGridColumn {
   key: string
   label: string
   /** Total de colonne déjà formaté, ou `null` quand la colonne n'en porte pas. */

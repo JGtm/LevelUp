@@ -21,7 +21,7 @@ const REVEAL_TINT_FACTOR = 0.5
 const OUTLINE_WIDTH_PX = 3
 
 /** Une toile de travail, avec son contexte, à la densité de la scène. */
-export interface ForecastScratch {
+interface ForecastScratch {
   canvas: CanvasImageSource
   ctx: CanvasRenderingContext2D
 }

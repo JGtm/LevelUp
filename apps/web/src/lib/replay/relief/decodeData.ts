@@ -35,7 +35,7 @@ import type {
 } from './types'
 
 /** La version de schéma que ce module sait lire. */
-export const RELIEF_SCHEMA_VERSION = 1
+const RELIEF_SCHEMA_VERSION = 1
 
 /** Les codes de dégradation connus (liste fermée côté serveur). */
 const KNOWN_DEGRADATIONS: readonly ReliefDegradation[] = ['sans-maillage', 'hauteurs-ecretees', 'pile-tronquee']

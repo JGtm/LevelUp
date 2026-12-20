@@ -15,17 +15,6 @@
 import type { AdminManifestKey } from '@/lib/i18n/generated/admin'
 import type { AdminStatus } from '../statusDisplay'
 
-/** Verdicts du DTO — enum FERMÉ (5 valeurs, cf. haloclient.Verdict). */
-export type AppearanceVerdict =
-  | 'ok'
-  | 'upstream_missing'
-  | 'transient'
-  | 'auth_required'
-  | 'not_supported'
-
-/** Composants diagnostiqués (clés stables domain.AppearanceComponent*). */
-export type AppearanceComponentKey = 'banner' | 'emblem' | 'backdrop' | 'service_tag'
-
 /** Nature de l'action à mener (pilote le CTA côté composant). */
 export type AppearanceActionKind = 'none' | 'wait' | 'reauth'
 

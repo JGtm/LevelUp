@@ -29,7 +29,7 @@ export const LABEL_WIDTH = 152
  * Gouttière entre colonnes (alignée sur ValueGrid). Les rails partent de zéro
  * (`minmax(0, 1fr)`) : aucune largeur mini de colonne, aucun défilement horizontal.
  */
-export const COLUMN_GAP = 14
+const COLUMN_GAP = 14
 
 /** Les mêmes largeurs en COLONNE DIVISÉE (drawer de comparaison, `dense`). */
 const DENSE_LABEL_WIDTH = 104

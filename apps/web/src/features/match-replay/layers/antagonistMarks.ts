@@ -67,7 +67,7 @@ export function titleInnerWidthPx(role: AntagonistRole): number {
 }
 
 /** Une icône prête à poser : la toile (corps et contour) et sa taille en pixels d'écran. */
-export interface TitleIcon {
+interface TitleIcon {
   image: CanvasImageSource
   wPx: number
   hPx: number

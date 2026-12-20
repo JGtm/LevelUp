@@ -48,7 +48,7 @@ import {
  * SAUTE pas des sons, il réconcilie un état (couper ce qui ne doit plus sonner, reprendre la
  * boucle de ce qui doit).
  */
-export const ENGINE_RESYNC_JUMP_MS = 1_000
+const ENGINE_RESYNC_JUMP_MS = 1_000
 
 /** Ce que le lecteur moteur demande à son hôte : le contexte, le bus moteur, les tampons. */
 export interface EngineAudioPort {

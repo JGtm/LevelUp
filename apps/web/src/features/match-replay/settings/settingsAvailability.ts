@@ -22,7 +22,7 @@ import {
 } from './settingsTable'
 
 /** L'état de la coupe d'étage tel que le relief le publie : rien, carte sans maillage, ou commande prête. */
-export type FloorAvailability = 'none' | 'noMesh' | 'ready'
+type FloorAvailability = 'none' | 'noMesh' | 'ready'
 
 /** Tout ce que le match, le cadre et le fond proposent. */
 export interface SettingsContext {

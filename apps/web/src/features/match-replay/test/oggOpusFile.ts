@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs'
 import { OpusDecoder } from 'opus-decoder'
 
 /** Cadence de décodage d'Opus : fixe, quelle que soit la cadence du fichier d'origine. */
-export const OPUS_DECODE_RATE = 48_000
+const OPUS_DECODE_RATE = 48_000
 
 /** Ce que disent les en-têtes d'un Ogg Opus. */
 export interface OpusInfo {

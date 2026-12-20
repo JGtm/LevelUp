@@ -79,7 +79,7 @@ export function usageLeaves(groups: UsageColumnGroup[]): UsageLeaf[] {
  * Ce que l'appelant doit fournir pour habiller un camp DU FILM : son nom (`campLabel`) et son
  * encre allié / adverse. Une ligne de joueur EST un camp au sens de ce type (elle porte le sien).
  */
-export interface UsageTeamVisual {
+interface UsageTeamVisual {
   teamLabel: (camp: ReplayCamp) => string
   teamAccent: (camp: ReplayCamp) => string
 }

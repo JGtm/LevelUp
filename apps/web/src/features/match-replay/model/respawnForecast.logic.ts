@@ -31,13 +31,13 @@ export type ForecastDraw = (typeof FORECAST_DRAWS)[number]
 export const DEFAULT_FORECAST_DRAW: ForecastDraw = 'both'
 
 /** Combien de zones portent une étiquette pendant le compte à rebours. */
-export const FORECAST_TOP_ZONES = 3
+const FORECAST_TOP_ZONES = 3
 /** Durée d'affichage du point réel après la réapparition, puis tout s'efface. */
 export const REVEAL_HOLD_MS = 3000
 /** Part de cette durée où le dessin s'éteint en fondu. */
 export const REVEAL_FADE_MS = 600
 
-export interface ForecastZoneChance {
+interface ForecastZoneChance {
   /** `volume_index` d'une zone nommée du document (`/replay/callouts`). */
   zone: number
   /** Probabilité entre 0 et 1. */
@@ -69,7 +69,7 @@ export interface ForecastDeath {
   samples: readonly ForecastSample[]
 }
 
-export interface ForecastZoneName {
+interface ForecastZoneName {
   volumeIndex: number
   name: string
 }
@@ -83,7 +83,7 @@ export interface SpawnForecastReady {
   deaths: readonly ForecastDeath[]
 }
 
-export type ForecastPhase = 'countdown' | 'reveal'
+type ForecastPhase = 'countdown' | 'reveal'
 
 /** Une mort, vue à l'image affichée. */
 export interface ForecastMoment {

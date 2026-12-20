@@ -52,7 +52,7 @@ export function objectiveValue(row: MatchScoreboardRow, col: ObjectiveColSpec): 
 }
 
 /** Ce que l'appelant fournit pour habiller un camp. */
-export interface ObjectiveTeamVisual {
+interface ObjectiveTeamVisual {
   teamLabel: (side: string) => string
   teamColor: (side: string) => string
 }

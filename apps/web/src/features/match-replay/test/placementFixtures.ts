@@ -89,7 +89,7 @@ export function pose(over: Partial<ReplayEquipmentPlacement> = {}): ReplayEquipm
  * La SCÈNE du calque. Par défaut aucune vie : la révélation n'a alors personne à marquer, et
  * chaque test qui la vise fournit ses propres vies et ses propres camps.
  */
-export function scene(
+function scene(
   placements: ReplayEquipmentPlacement[],
   over: Partial<PlacementScene> = {},
 ): PlacementScene {

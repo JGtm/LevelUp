@@ -21,7 +21,7 @@ interface ExplorerPrefsState {
  * migrateExplorerPrefs — migration du state persisté (exportée pour test).
  * v1 initiale : aucun renommage/changement de sémantique à ce jour.
  */
-export function migrateExplorerPrefs(persisted: unknown): ExplorerPrefsState {
+function migrateExplorerPrefs(persisted: unknown): ExplorerPrefsState {
   const state = { ...((persisted as Record<string, unknown>) ?? {}) }
   return state as unknown as ExplorerPrefsState
 }

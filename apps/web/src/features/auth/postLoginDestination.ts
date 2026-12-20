@@ -15,11 +15,11 @@
  */
 import type { BootstrapResponse } from '@/lib/api/types'
 
-export const ONBOARDING_PATH = '/onboarding/openspartan'
-export const DASHBOARD_PATH = '/'
+const ONBOARDING_PATH = '/onboarding/openspartan'
+const DASHBOARD_PATH = '/'
 
 /** true si le joueur a déjà un profil prêt (données existantes) → dashboard direct. */
-export function isEstablishedPlayer(boot: BootstrapResponse | null | undefined): boolean {
+function isEstablishedPlayer(boot: BootstrapResponse | null | undefined): boolean {
   if (!boot) return false
   return boot.setup_state === 'ready' && !!boot.current_player
 }

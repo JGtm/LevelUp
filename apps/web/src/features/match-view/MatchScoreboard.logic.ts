@@ -91,11 +91,6 @@ export function cellStyle(state: CellState, intensityPct: number = 28): React.CS
   }
 }
 
-export function formatRank(rank: number | null): string {
-  if (rank == null) return '—'
-  return String(rank)
-}
-
 // ---------------------------------------------------------------------------
 // Section « Objectifs » (V72-03 ; Stockpile + Extraction : V721-02) — logique pure :
 // détection du mode à objectif,

@@ -24,7 +24,7 @@ import { trackWindow } from '../../../lib/replay/replayLogic'
 import { currentLifeOf, loadoutAt } from '../../../lib/replay/slotReadings'
 
 /** Une arme de la rangée : son identifiant de famille, et si elle est EN MAIN. */
-export interface EquippedWeapon {
+interface EquippedWeapon {
   id: string
   inHand: boolean
 }

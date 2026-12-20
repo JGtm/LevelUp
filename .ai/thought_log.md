@@ -1,9 +1,39 @@
-## [2026-12-20] Publication de la 8.3.2 : préparation - En cours
+## [2026-12-20] Version 8.3.3 : montées d'outils et nettoyage du web, préparée pour `main` - Complété
 
-- **Décision** : publication dans `main` demandée par l'utilisateur le 20/12, groupée avec les recalculs restants de production (citations, durées écrêtées, scores d'engagement) dans une même coupure, après le déploiement.
-- **Contenu** : envoi compressé des rejeux par l'ouvrier (PR 248) et failles des outils web (PR 247). Numéro passé à 8.3.2 dans la coquille, notes de version et journaux des modifications fr et en ; le README garde son texte « v8.3 » (correctif).
-- **Résultats** : `check-version.sh 8.3.2` vert ; gate local et CI en cours.
-- **Suite** : fusion, déploiement, tag `v8.3.2`, contrôle de l'ouvrier, recalculs.
+- **Décision technique principale** : la version porte les demandes 251 à 253 (bibliothèques, Go 1.27.5, `glib`, vitest 5, code mort du web) ; aucune fonction ne change, aucun geste de production. Le README garde son texte « v8.3 ».
+- **Poste** : golangci-lint 2.16.0 installé, compilé avec Go 1.27.5.
+- **Conclusion / prochaine étape** : squash dans `main`, déploiement automatique, puis étiquette `v8.3.3` sur ce commit, sur accord de l'utilisateur.
+
+## [2026-12-20] Code mort du web : `knip` aveugle depuis la 6.28, nettoyage et témoin - Complété
+
+- **Constat** : les 339 exports et 282 types signalés par `knip` 6.57 sont réels. Les versions 6.28 à 6.34 ne signalaient plus rien dans ce projet : le plafond « 0 / 0 / 0 » ne prouvait rien.
+- **Décision technique principale** : un export mort est posé exprès (`KNIP_CANARY_UNUSED`, `src/test/capabilities.ts`) et `tools/knip-ratchet.mjs` échoue si `knip` ne le voit pas. `knip` passe en 6.57.0. Les types des fichiers engendrés (`lib/i18n/generated/`) ne comptent pas.
+- **Nettoyage** : la plupart des signalements étaient des mots `export` de trop ; une quarantaine de déclarations et 11 fichiers n'avaient aucun lecteur (reste du gabarit de Vite, `DeltaCard`, `StarButton`, `CareerSummaryCard`, `RankProgressGauge`, `useColor`, préchargement de pages), supprimés avec leurs tests. `DATA_CAPABILITIES` reste exportée : un test Go la lit par son nom.
+- **Résultats observés** : plafonds tenus à 0 par un outil qui voit ; types, lint, suite vitest complète et gardes Go qui lisent le front verts.
+- **Conclusion / prochaine étape** : aucune ; une version de `knip` qui redeviendrait aveugle ferait échouer le contrôle.
+
+## [2026-12-20] Go 1.27.5, `glib` 0.22.11, vitest 5 et jsdom 30.1.3 - Complété
+
+- **Décision technique principale** : chaque montée part d'un test rouge. Go : `go.mod`, l'image du Dockerfile et golangci-lint (2.16.0) montent ensemble, tenus par `TestDockerfileGoImageMatchesGoMod`. `glib` : tauri 2.13.1 l'apporte, `tests/lockfile_glib.rs` refuse une version vulnérable dans `Cargo.lock` (Rust 1.92 au minimum). jsdom : la cause des 8 échecs était vitest 4, qui lit un champ interne de jsdom renommé ; vitest passe en 5.1.2.
+- **Découverte** : les tests d'envoi de fichier passaient en transmettant le texte « undefined ». `fileUploadBody.test.ts` contrôle le contenu ; vitest 5 perd encore les fichiers d'un `FormData` (anomalie #11587 ouverte), corrigé par `src/test/nodeFileBodies.ts`, à retirer quand elle sera fermée.
+- **Écarté** : jsdom 31 réécrit le CSS lu par les tests (`minmax(0, 1fr)` devient `minmax(0px, 1fr)`, 42 comparaisons figées) et la 31.3.0 n'est pas lue par vitest 5.1.2.
+- **Résultats observés** : suite Go complète (260 paquets) sur 1.27.5, 0 alerte golangci-lint ; vitest 18 850 tests ; `cargo test`, clippy et `cargo audit` verts (avertissements 16 -> 8) ; `npm audit` à 0.
+- **Conclusion / prochaine étape** : l'alerte `glib` se ferme quand le correctif arrive sur `main`. Le poste doit installer golangci-lint 2.16.0 avant le prochain `make gate-push` (la 2.12.2 est compilée en Go 1.26).
+
+## [2026-12-20] Dépendances : tri des quatre demandes Dependabot - Complété
+
+- **Décision technique principale** : les montées utiles sont reprises à la main sur `chore/deps-v8.3.3`, les demandes automatiques ne sont pas fusionnées. Go : neuf bibliothèques (`huma` 2.41.0, `kin-openapi` 0.154.0, `golang.org/x/*`, `modernc.org/sqlite` 1.64.0), sans DuckDB, que la demande passait en 2.0 (non retenu le 2026-10-30) ; `dependabot.yml` l'ignore désormais, le pilote numérotant la 2.0 en version mineure. Web : 25 paquets sur 27 (dont React 19.3.1, TanStack, `mediabunny` 1.66.8).
+- **Écartés, avec la cause** : `jsdom` 30.1.3 casse l'envoi de fichiers simulé dans les tests (8 échecs, `_buffer` indéfini dans son `XMLHttpRequest`) ; `knip` signale 339 exports et 282 types de plus dès la 6.36.0 (0 en 6.33.0). `cross-spawn` 7.1.2 est déjà sur `main`. Go 1.27 : lot à part, la ligne `go` de `go.mod` et le Dockerfile se montent ensemble ; la 1.26.12 est encore maintenue.
+- **Résultats observés** : contrat d'API inchangé, `npm audit` à 0 faille, types, lint, code mort et build verts ; suites complètes vertes en local : Go (260 paquets) et vitest (18 846 tests).
+- **Conclusion / prochaine étape** : passage à Go 1.27 avant la fin de support de la 1.26 (sortie de la 1.28, attendue en février 2027) ; vérifier à l'écran un rendu de clip (`mediabunny`).
+
+## [2026-12-20] Publication de la 8.3.2 : déployée, taguée, recalculs de production faits - Complété
+
+- **Décision technique principale** : squash de la PR 249 sur `main` (`6c22d28db3`), déploiement (serveur puis ouvrier), tag `v8.3.2` sur ce commit, puis recalculs restants de la 8.3 serveur arrêté, bases copiées avant.
+- **Contenu** : envoi compressé des rejeux par l'ouvrier (PR 248), failles des outils web (PR 247). Le README garde son texte « v8.3 » (correctif).
+- **Contrôles** : CI verte ; un plantage du moteur d'exécution de Go sur la machine Windows de GitHub (brique `halo-api`), passé à la relance sans changement. Gate local : lint, types, baseline verts ; `cmd/server` dépasse le délai de 300 s du gate (et 570 s joué seul), ses 216 tests passent joués en lots. `replay-equiv` : mêmes 20 écarts connus que pour la 8.3.1 (références figées à la v1.11.1).
+- **Résultats observés** : l'envoi compressé est prouvé en production sur le seul match qui était refusé en 413 (143 refus en deux jours) : 29 251 920 octets de JSON, 5 017 947 reçus, rejeu rangé au schéma 157. Recalculs : 12 minutes de coupure, 0 échec (détail : `.ai/gestes_prod_8_3_0.md`).
+- **Conclusion / prochaine étape** : travail suivant sur `release/v8.3.3`. `cmd/server` rejoint les paquets lourds de `scripts/check_test_baseline.sh` : le gate local rougissait sans test en échec.
 
 ## [2026-12-20] Backlog : suites de l'envoi compressé de l'ouvrier - Complété
 

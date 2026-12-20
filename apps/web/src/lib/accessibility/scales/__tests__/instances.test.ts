@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import {
-  perfScale, perfSessionScale, accuracyScale, kdScale, progressScale,
+  perfScale, perfSessionScale, accuracyScale, kdScale,
   mmrDeltaScale, skillDeltaScale, kdaDivergentScale, outcomeScale, narrativeScale,
 } from '../instances'
 
@@ -94,7 +94,6 @@ describe('instances — snapshot des seuils', () => {
       perf: [perfScale(85), perfScale(70), perfScale(55), perfScale(40), perfScale(20)],
       kd: [kdScale(1.5), kdScale(0.5), kdScale(-0.5)],
       accuracy: [accuracyScale(60), accuracyScale(47), accuracyScale(30)],
-      progress: [progressScale(80), progressScale(60), progressScale(30), progressScale(10)],
       mmrDelta: [mmrDeltaScale(50), mmrDeltaScale(5), mmrDeltaScale(-50)],
       skillDelta: [skillDeltaScale(1), skillDeltaScale(0), skillDeltaScale(-1)],
     }).toMatchSnapshot()

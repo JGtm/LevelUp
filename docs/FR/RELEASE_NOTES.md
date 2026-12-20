@@ -1,5 +1,9 @@
 ## Dernières nouveautés
 
+**v8.3.3 — Entretien sous le capot**
+
+- **Des fondations à jour** — le serveur, les pages web et l'application Windows passent à des versions récentes de leurs bibliothèques, dont une pour fermer une faille connue qui ne touchait pas l'application Windows. Rien ne change à l'écran.
+
 **v8.3.2 — Les rejeux 2D des matchs les plus longs arrivent**
 
 - **Plus de rejeu manquant sur les longs matchs** — sur le site hébergé, le rejeu 2D des matchs les plus longs était trop lourd pour être reçu, et le match restait sans rejeu. Il arrive maintenant compressé. Les matchs déjà refusés devraient retrouver leur rejeu au fil des prochaines synchronisations, tant que leur film est disponible.

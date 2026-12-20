@@ -23,11 +23,11 @@ const BLACK: Rgb = [0, 0, 0]
 const WHITE: Rgb = [255, 255, 255]
 
 /** Part de la base dans le bas de la rampe (mélangée à du noir). */
-export const RELIEF_LOW_SHARE = 0.3
+const RELIEF_LOW_SHARE = 0.3
 /** Part de la base au milieu de la rampe (mélangée à du noir). */
-export const RELIEF_MID_SHARE = 0.78
+const RELIEF_MID_SHARE = 0.78
 /** Part du blanc dans le haut de la rampe (mélangé à la base). */
-export const RELIEF_HIGH_WHITE_SHARE = 0.3
+const RELIEF_HIGH_WHITE_SHARE = 0.3
 
 function parseHex(hex: string): Rgb {
   const h = hex.replace(/^#/, '')

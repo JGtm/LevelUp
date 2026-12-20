@@ -6,10 +6,10 @@ import type { TrendsIndicator, TrendsPageResponse, TrendsPoint } from '@/lib/api
 
 import { dailyPoints, horizonCells, indicator, response } from './tendances.fixture'
 
-export const MEMBERS = ['JGtm', 'Alice', 'Bob'] as const
+const MEMBERS = ['JGtm', 'Alice', 'Bob'] as const
 
 /** Les membres de la réponse Escouade (xuid = `x-` + gamertag en minuscules), joueur principal en premier. */
-export const SQUAD_MEMBERS = MEMBERS.map((gamertag) => ({
+const SQUAD_MEMBERS = MEMBERS.map((gamertag) => ({
   gamertag,
   xuid: `x-${gamertag.toLowerCase()}`,
 }))

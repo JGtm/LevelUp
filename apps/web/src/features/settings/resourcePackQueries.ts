@@ -10,7 +10,7 @@ import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
 
 /** Étapes d'une préparation (champ `phase`). */
-export type ResourcePackPhase =
+type ResourcePackPhase =
   | 'idle'
   | 'current'
   | 'waiting_game'
@@ -35,7 +35,7 @@ export interface ResourcePackStatus {
   restart_needed: boolean
 }
 
-export const RESOURCE_PACK_POLL_MS = 2_000
+const RESOURCE_PACK_POLL_MS = 2_000
 
 export function useResourcePackStatus(enabled: boolean) {
   return useQuery({

@@ -33,7 +33,7 @@ export interface Scene3dExportTarget {
 }
 
 /** La taille d'une capture d'écran de la scène : 16:9, 1080p, comme le défaut du catalogue des formats vidéo. */
-export const SCREENSHOT_3D_SIZE = { width: 1920, height: 1080 } as const
+const SCREENSHOT_3D_SIZE = { width: 1920, height: 1080 } as const
 
 /** Lit les encres des étiquettes sur la page (la police et le fond du thème), une fois par export. */
 export function readTagPaint(): TagPaint {

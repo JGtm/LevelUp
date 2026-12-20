@@ -12,7 +12,7 @@
 import { vi } from 'vitest'
 
 /** Un paramètre de gain qui enregistre l'enveloppe qu'on lui programme. */
-export class FakeParam {
+class FakeParam {
   value = 1
   calls: Array<[string, number, number]> = []
   setValueAtTime(v: number, t: number) { this.calls.push(['set', v, t]); this.value = v }

@@ -19,8 +19,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { getCoreRowModel, getSortedRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table'
 
-export type SortValue = string | number | null | undefined
-export type SortDirection = 'asc' | 'desc'
+type SortValue = string | number | null | undefined
+type SortDirection = 'asc' | 'desc'
 
 export interface SortColumn<T> {
   /** Valeur comparée de la ligne ; `null` / `undefined` = absente, rangée en dernier. */
@@ -31,13 +31,13 @@ export interface SortColumn<T> {
   compare?: (a: string | number, b: string | number) => number
 }
 
-export interface ColumnSortHeader {
+interface ColumnSortHeader {
   active: boolean
   dir: SortDirection
   onClick: () => void
 }
 
-export interface ColumnSortState<K extends string> {
+interface ColumnSortState<K extends string> {
   key: K
   dir: SortDirection
 }

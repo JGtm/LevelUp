@@ -52,10 +52,10 @@ import {
 import { useActiveSeason } from '@/lib/seasons/useActiveSeason'
 
 /** Popover actuellement ouvert dans la barre (un seul à la fois). */
-export type SquadActivePopover = 'filtres' | 'periode' | 'saison' | null
+type SquadActivePopover = 'filtres' | 'periode' | 'saison' | null
 
 /** Options de cascade nettoyées (forme attendue par FiltresPill). */
-export interface SquadCascadeOptions {
+interface SquadCascadeOptions {
   playlists: LabelValue[]
   modes: LabelValue[]
   maps: LabelValue[]
@@ -63,7 +63,7 @@ export interface SquadCascadeOptions {
 }
 
 /** Compte affiché par le rail L2 pour une session : « 4 sur 7 » + explication. */
-export interface SquadRailSessionCount {
+interface SquadRailSessionCount {
   shown: number
   total: number
   /** Contenu explicatif de l'écart (liste des matchs écartés), rendu au survol par la L2. */

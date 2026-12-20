@@ -29,7 +29,7 @@ import { SquadVerdict } from './SquadVerdict'
 import { getBriefingTexts } from './i18n'
 import { getScoreTier } from './tier'
 
-export interface SessionBriefingSquadProps {
+interface SessionBriefingSquadProps {
   score: SquadScoreCard
   players: PlayerScoreCard[]
   /** map xuid → KPIStats — drill-down click. */

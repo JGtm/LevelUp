@@ -167,7 +167,7 @@ export function parseFilterSpecFromSearch(
   return spec
 }
 
-export type MatchNavSource =
+type MatchNavSource =
   | 'home_recent'
   | 'home_favorites'
   | 'history'

@@ -39,7 +39,7 @@ import type { ReplayDocumentReady, ReplayTrackReady } from '../../../lib/replay/
  * temps un repère reste LISIBLE d'un côté, jusqu'où une position reste VRAIE de l'autre — et
  * les lier ferait bouger la seconde à chaque réglage d'écran de la première.
  */
-export const KILLPOS_WINDOW_MS = 1_500
+const KILLPOS_WINDOW_MS = 1_500
 
 /** La position relue, telle que `posOfPlayerAt` la rend. */
 export type PlayerPosAt = (xuid: string, frame: number) => XY | null

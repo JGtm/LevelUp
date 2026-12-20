@@ -18,7 +18,7 @@ import { RESOURCE_ORDER } from './emprise.logic'
 import { medianOfValid } from '@/lib/charts/stats'
 
 /** La médiane n'est tracée qu'à partir de trois soirées précédentes (D5). */
-export const HABIT_MIN_PREVIOUS_FOR_MEDIAN = 3
+const HABIT_MIN_PREVIOUS_FOR_MEDIAN = 3
 
 export interface HabitPoint {
   current: boolean

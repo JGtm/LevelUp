@@ -231,7 +231,7 @@ export function canExportAudio(): boolean {
 const AUDIO_BITRATE = 128_000
 
 /** La configuration AAC visee : AAC-LC, le profil que tout lecteur decode. */
-export function audioEncoderConfig(shape: AudioTrackShape): AudioEncoderConfig {
+function audioEncoderConfig(shape: AudioTrackShape): AudioEncoderConfig {
   return {
     codec: 'mp4a.40.2',
     sampleRate: shape.sampleRate,
@@ -313,7 +313,7 @@ export interface AudioTrackShape {
  * les familles SANS le mixage ferait entendre les seuls bruitages, sans musique ni voix : une
  * regression pour tout le monde sauf le monteur.
  */
-export interface AudioTrackInput {
+interface AudioTrackInput {
   /** Nom lisible de la piste (« Mixage », « Bruitages », « Voix », « Musique »). */
   name: string
   buffer: AudioBuffer
@@ -488,5 +488,3 @@ function makeSink(
 
   return { addFrame, addAudioTracks, audioEnabled: audioSources.length > 0, finish, abort }
 }
-
-

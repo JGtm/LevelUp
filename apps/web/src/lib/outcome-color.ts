@@ -7,13 +7,6 @@ import { outcomeScale } from './accessibility/scales'
 import { tokenCssVar } from './accessibility'
 import type { SemanticToken } from './accessibility/semantic-tokens'
 
-export const OUTCOME_COLORS = {
-  win:  tokenCssVar('outcome-win'),
-  loss: tokenCssVar('outcome-loss'),
-  draw: tokenCssVar('outcome-draw'),
-  dnf:  tokenCssVar('outcome-dnf'),
-} as const
-
 export type OutcomeKey = 'win' | 'loss' | 'draw' | 'dnf'
 
 const OUTCOME_KEY: Record<number, OutcomeKey> = {

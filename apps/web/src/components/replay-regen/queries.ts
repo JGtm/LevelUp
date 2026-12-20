@@ -34,8 +34,8 @@ export interface ReplayRegenStatus {
 }
 
 /** Périodes de relecture, en ms. */
-export const REPLAY_REGEN_RUNNING_POLL_MS = 3_000
-export const REPLAY_REGEN_CHECKING_POLL_MS = 4_000
+const REPLAY_REGEN_RUNNING_POLL_MS = 3_000
+const REPLAY_REGEN_CHECKING_POLL_MS = 4_000
 
 export function useReplayRegenStatus(enabled: boolean) {
   return useQuery({

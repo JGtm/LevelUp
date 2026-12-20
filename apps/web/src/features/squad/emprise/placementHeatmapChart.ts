@@ -20,7 +20,7 @@ import { cellShowsLabel } from './placementHeatmap.logic'
 import type { PlacementText } from './placementStrings'
 
 /** Z de la série : sous les repères (3) et les gros points (6). */
-export const HEAT_Z = 1
+const HEAT_Z = 1
 /** Espace entre deux cases (px) : la grille se lit case par case. */
 const CELL_GAP = 2
 const CELL_RADIUS = 2
@@ -35,7 +35,7 @@ export interface HeatFormats {
 }
 
 /** L'infobulle d'une case : sa part, son nombre de vies, ses bornes. */
-export function cellTip(cell: HeatCell, t: PlacementText, f: HeatFormats): string {
+function cellTip(cell: HeatCell, t: PlacementText, f: HeatFormats): string {
   const from = f.ratio.format(cell.x0)
   const distance = t.life.cellDistance(from, cell.openRight ? null : f.ratio.format(cell.x1))
   return [

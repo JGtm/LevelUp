@@ -91,7 +91,7 @@ export interface CardFx {
 }
 
 /** Les états continus d'une fiche vivante. */
-export interface CardStates {
+interface CardStates {
   overshield: boolean
   camo: boolean
   /** Le capteur adverse la révèle : il ne s'ajoute pas au camouflage, que les deux contours se disputeraient. */

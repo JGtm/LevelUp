@@ -85,7 +85,7 @@ import {
 } from '@/lib/replay/scoreTimeline'
 
 /** Le camp gagnant d'une manche, du point de vue du joueur de la page. */
-export type RoundWinner = 'ally' | 'enemy'
+type RoundWinner = 'ally' | 'enemy'
 
 /** Une pastille de manche, à l'image lue. */
 export interface RoundDot {

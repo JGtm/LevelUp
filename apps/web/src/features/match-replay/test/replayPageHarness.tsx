@@ -28,7 +28,7 @@ import { resetRoute } from './replayPageRouter'
 export const REPLAY_API = `${API_BASE_URL}/players/jgtm/matches/match-1/replay`
 
 /** L'adresse des temps forts du match affiché par défaut. */
-export const HIGHLIGHTS_API = `${API_BASE_URL}/players/jgtm/matches/match-1/highlights`
+const HIGHLIGHTS_API = `${API_BASE_URL}/players/jgtm/matches/match-1/highlights`
 
 /** Sert les temps forts du match affiché par défaut : la réponse de la route, ou rien (404, le match n'a pas de fichier). */
 export function serveHighlights(moments: object[] | null): void {

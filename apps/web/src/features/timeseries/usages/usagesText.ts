@@ -19,7 +19,7 @@ import { USAGES_CARDS_TEXT_EN, USAGES_CARDS_TEXT_FR, type UsagesCardsText } from
 export type { UsagesCardsText }
 
 /** Les intertitres de l'onglet, dans l'ordre de la page (« Portée » est porté par sa section). */
-export interface UsagesSectionsText {
+interface UsagesSectionsText {
   bilan: string
   carte: string
   mine: string

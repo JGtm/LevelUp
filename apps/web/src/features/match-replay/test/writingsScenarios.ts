@@ -16,8 +16,8 @@ export function overlapArea(a: Box, b: Box, m: number): number {
   return dx > 0 && dy > 0 ? dx * dy : 0
 }
 
-export const MAP_W = 760
-export const MAP_H = 564
+const MAP_W = 760
+const MAP_H = 564
 
 export interface ScenePawn {
   id: string
@@ -26,17 +26,17 @@ export interface ScenePawn {
   y: number
   fl: number
 }
-export interface SceneBubble {
+interface SceneBubble {
   pawn: string
   ageMs: number
   text: string
 }
-export interface SceneKill {
+interface SceneKill {
   killer: string
   victim: string
 }
 /** Une mort suivie par la probabilité de réapparition : un compte à rebours, ou le point réel avec ses étiquettes de zone. */
-export interface SceneDeath {
+interface SceneDeath {
   x: number
   y: number
   phase: 'countdown' | 'reveal'
@@ -44,7 +44,7 @@ export interface SceneDeath {
   zones: ReadonlyArray<[number, number]>
 }
 /** Une flèche de bord : sa place sur la toile (fractions de la largeur et de la hauteur), sa direction et son étiquette. */
-export interface SceneEdge {
+interface SceneEdge {
   fx: number
   fy: number
   /** Angle de la flèche (radians) : l'étiquette se pose à l'opposé. */

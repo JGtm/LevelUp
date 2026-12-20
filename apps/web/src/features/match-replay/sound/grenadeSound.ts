@@ -89,8 +89,7 @@ export const EXPLOSION_SOUND_STEMS: readonly string[] = [
  * recalé à ±150 ms de sa médiane, cf. KILL_MATCH_TOL_MS) et courte devant le délai qui
  * sépare deux grenades d'un même joueur.
  */
-export const GRENADE_EXPLOSION_DEDUP_MS = 300
-
+const GRENADE_EXPLOSION_DEDUP_MS = 300
 
 /**
  * grenadeSoundEvents — LES DEUX SONS DU MÊME OBJET : le GESTE de chaque lancer, à la frame
@@ -129,4 +128,3 @@ export function grenadeSoundEvents(
   }
   return out
 }
-

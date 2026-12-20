@@ -5,7 +5,7 @@
 import { fireEvent, within } from '@testing-library/react'
 
 /** Texte de la colonne `col` (0-based) de chaque ligne du corps du tableau. */
-export function rowTexts(container: HTMLElement, col = 0): string[] {
+function rowTexts(container: HTMLElement, col = 0): string[] {
   return Array.from(container.querySelectorAll('tbody tr')).map((tr) => {
     const cell = tr.querySelectorAll('td, th')[col]
     return (cell?.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -13,7 +13,7 @@ export function rowTexts(container: HTMLElement, col = 0): string[] {
 }
 
 /** `aria-sort` de chaque en-tête portant la propriété, dans l'ordre des colonnes. */
-export function ariaSorts(container: HTMLElement): string[] {
+function ariaSorts(container: HTMLElement): string[] {
   return Array.from(container.querySelectorAll('thead th')).map((th) => th.getAttribute('aria-sort') ?? '-')
 }
 

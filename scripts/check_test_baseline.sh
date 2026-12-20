@@ -797,11 +797,11 @@ FILM_LANE_PATTERNS=(
 
 # Paquets LOURDS de la voie DuckDB : leur durée, sous la charge d'un poste qui fait aussi tourner
 # la voie des briques, dépasse `-timeout=300s` sans qu'aucun test échoue (archlint 428 s,
-# ops 249 s, sync 699 s mesurés seuls sous charge, tous verts). Ils se jouent dans une exécution
+# ops 249 s, sync 699 s mesurés seuls sous charge, cmd/server plus de 570 s joué seul, tous verts). Ils se jouent dans une exécution
 # séparée, avec un budget à eux (`GATE_PUSH_HEAVY_TIMEOUT`, 40m par défaut) ; tous les autres
 # paquets gardent `-timeout=300s`. Un paquet qui devient lourd s'ajoute ICI, il ne relâche pas le
 # budget des autres. Motif de fin d'import path (`go list`).
-GATE_HEAVY_PKG_RE='/internal/(archlint|ops|sync)$'
+GATE_HEAVY_PKG_RE='/(internal/(archlint|ops|sync)|cmd/server)$'
 GATE_PUSH_LIGHT_TIMEOUT="300s"
 GATE_PUSH_HEAVY_TIMEOUT="${GATE_PUSH_HEAVY_TIMEOUT:-40m}"
 

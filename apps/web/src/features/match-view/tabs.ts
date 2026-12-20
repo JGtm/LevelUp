@@ -14,7 +14,7 @@ import { z } from 'zod'
  * Chronologie ; il a repris de Général la répartition des frags et la distance des frags.
  * Son axe de lecture est désormais AVEC QUOI et OÙ, ce que « Contrôle » ne disait pas.
  */
-export const MATCH_VIEW_TABS = ['summary', 'chronology', 'arsenal', 'players'] as const
+const MATCH_VIEW_TABS = ['summary', 'chronology', 'arsenal', 'players'] as const
 export type MatchViewTab = (typeof MATCH_VIEW_TABS)[number]
 
 /** Schéma des ids canoniques — utilisé par le `validateSearch` de la route. */

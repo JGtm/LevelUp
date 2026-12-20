@@ -22,7 +22,6 @@ import { useMatchNavigation, type MatchNavigation } from './useMatchNavigation'
 // Re-export pour préserver l'API publique (tests + MatchViewPage)
 export { MatchHeaderCard } from './MatchHeader.card'
 export { MatchFoldedBar } from './MatchHeader.foldedBar'
-export { DominanceBadgeInline } from './MatchHeader.badges'
 
 // ────────────────────────────────────────────────────────────────────────────
 // Breadcrumb

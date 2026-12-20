@@ -335,7 +335,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vitest-blob-${{ matrix.shard }}
-          path: apps/web/.vitest-reports/
+          path: apps/web/.vitest/blob/
           # Le dossier commence par un point : upload-artifact@v4 exclut les fichiers cachés par
           # défaut et ne trouverait rien à envoyer.
           include-hidden-files: true
@@ -371,7 +371,7 @@ jobs:
         with:
           pattern: vitest-blob-*
           merge-multiple: true
-          path: apps/web/.vitest-reports
+          path: apps/web/.vitest/blob
 
       # Un lot absent (job tué avant l'upload) fausserait la couverture et le verdict. Vitest nomme
       # chaque blob `blob-<lot>-<total>.json` : le total écrit par les lots dit combien de blobs
@@ -379,8 +379,8 @@ jobs:
       - name: Contrôler que tous les lots sont présents
         run: |
           shopt -s nullglob
-          ls -la .vitest-reports
-          blobs=(.vitest-reports/blob-*-*.json)
+          ls -la .vitest/blob
+          blobs=(.vitest/blob/blob-*-*.json)
           if [ "${#blobs[@]}" -eq 0 ]; then
             echo "::error::aucun rapport blob Vitest"
             exit 1
@@ -786,7 +786,7 @@ jobs:
       #   - push sur main : base = commit parent (github.event.before) → toute issue
       #     introduite par le push rougit ; main reste vert tant qu'on n'ajoute rien.
       # La dette gelée (~479) reste invisible tant qu'aucune ligne fautive n'est
-      # ajoutée. golangci-lint v2.12.2 supporte --new-from-merge-base (dispo v1.55).
+      # ajoutée. golangci-lint v2.16.0 supporte --new-from-merge-base (dispo v1.55).
       # RETRAIT : quand la dette tend vers 0, repasser à un `golangci-lint run ./...`
       # plein (sans --new-from-*) — critère mesurable : 0 issue sur un run complet.
       - name: Calculer la base du ratchet lint
@@ -807,7 +807,7 @@ jobs:
       - name: golangci-lint (ratchet)
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.12.2
+          version: v2.16.0
           working-directory: apps/go-api
           # only-new-issues volontairement absent (défaut false) : le ratchet passe
           # par les flags --new-from-* ci-dessous, jamais par l'API GitHub.

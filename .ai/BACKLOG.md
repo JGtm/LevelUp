@@ -117,7 +117,7 @@ Noté le 2026-12-20 (relevé pendant la PR #248 ; effet non mesuré). `lotDeDeri
 
 ---
 
-## 2. En attente du user ou d'une ressource (2)
+## 2. En attente du user ou d'une ressource (1)
 
 Rien à coder tant que la vérification à l'écran n'est pas faite ou que la ressource n'est pas arrivée.
 
@@ -132,18 +132,6 @@ Rien à coder tant que la vérification à l'écran n'est pas faite ou que la re
 **Fait :** la table des textes (519 répliques parlées, une variante par son, commande `cmd/chatter-build`), l'affichage (bulles, icône de voix, fil, familles, fréquence par phrase, réglages dans le panneau Vue, préréglages, épingle) et les voix françaises (519 fichiers, 7,66 Mo, chargées à la demande, 16 voix en mémoire au plus). Crédit : méthode et table de textes de Den (libfilmshell, MIT).
 
 **Reste (réduit le 2026-12-08, plan `.ai/PLAN_BACKLOG_2026-12-08.md`, D-8) :** les voix anglaises seulement : 1 402 fichiers à recevoir du contributeur, liste et règle de nommage prêtes ; une fois déposées, relancer `chatter-build` (procédure dans `docs/COMMANDS.md`). Vérifié le 2026-12-08 : 519 voix françaises livrées, aucune anglaise. Le contrôle à l'écran et à l'oreille est une ligne de l'artefact des vérifications ; la mémoire des voix décodées a été mesurée le 2026-12-08 (P.3 du plan) : moins de 15 Mo au pire pour les 16 voix gardées, rien à changer. Pièces hors dépôt, sur le poste du user, dossier de sorties du chantier du décodeur, sous-dossier `repliques/` : `a_fournir_en.tsv` ; le sous-dossier `work/` contient des extraits du jeu qui ne doivent jamais être versés. **Priorité : très basse.**
-
----
-
-### [rejeu/ouvrier] Contrôle de l'envoi compressé après la publication de la 8.3.2
-
-Noté le 2026-12-20. Le correctif (PR #248) est dans `release/v8.3.2` et n'a pas encore servi en production. À contrôler une fois la 8.3.2 déployée :
-
-- le journal du job `deploy-worker` finit par « Ouvrier actif ». « Service desactive : binaire mis a jour, pas de restart » sort aussi en succès, mais l'ouvrier n'est alors pas relancé ;
-- un match refusé avant en 413 passe en `succeeded` dans la file (`/admin/sync`) et son rejeu s'affiche. Ces anciens échecs portent le code `replay_build_failed`, que le nouveau blocage ne vise pas : le rattrapage devrait les reprendre seul (déduit du code). Sinon, action admin « construire le rejeu » ;
-- en cas de retour arrière, ramener l'ouvrier à l'ancienne version avant le serveur : un ancien serveur ne lit pas l'envoi compressé.
-
-**Ce qui le clôt :** les deux premiers points constatés en production.
 
 ---
 

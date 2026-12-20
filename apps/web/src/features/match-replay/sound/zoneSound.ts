@@ -56,7 +56,7 @@ import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
 import { covers } from '../model/replaySpans'
 
 /** Le camp d'un état de zone, vu de la page — la même notion que dans `objectiveSound.ts`. */
-export type ZoneSide = 'ally' | 'enemy'
+type ZoneSide = 'ally' | 'enemy'
 
 /**
  * ZONE_SOUND_STEMS — les fichiers, par geste et par camp.
@@ -237,7 +237,7 @@ export function zoneSoundEvents(
  * Les gardes qui marquent, elles, durent 36,8 à 50,3 s (mesure sur 11 périodes de 3 films,
  * `PLAN_KOTH_GARDE_VIVANTE_2026-08-30.md` § 1.1) : le plancher ne les touche pas.
  */
-export const ZONE_SECURING_MIN_MS = 3000
+const ZONE_SECURING_MIN_MS = 3000
 
 /**
  * securisationsDeColline — la sirène de garde, une fois par intervalle de possession de la

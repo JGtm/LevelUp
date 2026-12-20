@@ -84,13 +84,5 @@ describe('makeOrdinalScale', () => {
       expect(accuracyScale(45)).toBe('perf-tier-3')
       expect(accuracyScale(30)).toBe('perf-tier-5')
     })
-
-    it('progressScale — 4 tiers 75 / 50 / 25', async () => {
-      const { progressScale } = await import('../instances')
-      expect(progressScale(80)).toBe('perf-tier-1')
-      expect(progressScale(60)).toBe('perf-tier-2')
-      expect(progressScale(30)).toBe('perf-tier-4')
-      expect(progressScale(10)).toBe('perf-tier-5')
-    })
   })
 })

@@ -25,7 +25,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplayFeedEntry } from './killFeedLogic'
 
 /** L'arme du frag, telle que le fil la porte : l'icône et si elle est un masque à teindre. */
-export interface KillFocusWeapon {
+interface KillFocusWeapon {
   /** Vide = arme non identifiée : l'étiquette du tueur n'a pas d'icône, jamais celle d'une autre. */
   imageUrl: string
   tinted: boolean

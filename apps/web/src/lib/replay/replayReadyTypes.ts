@@ -55,11 +55,11 @@ export type ReplayTrackReady = Omit<Filled<ReplayTrack, 'points'>, 'points'> & {
   points: ReplayCutPoint[]
 }
 /** La couverture dont la liste des replis déclenchés (schéma 58) est comblée. */
-export type ReplayCoverageReady = Filled<NonNullable<ReplayDocument['coverage']>, 'fallbacks'>
+type ReplayCoverageReady = Filled<NonNullable<ReplayDocument['coverage']>, 'fallbacks'>
 type ReplayLoadoutReady = Filled<ReplayLoadout, 'w' | 'k'>
 export type ReplayInventoryReady = Filled<ReplayInventory, 'am' | 'g'>
-export type ReplayGrenadeReadReady = Filled<ReplayGrenadeRead, 'g'>
-export type ReplaySurfaceReady = Omit<ReplaySurface, 'poly'> & { poly: ReplayXY[] }
+type ReplayGrenadeReadReady = Filled<ReplayGrenadeRead, 'g'>
+type ReplaySurfaceReady = Omit<ReplaySurface, 'poly'> & { poly: ReplayXY[] }
 export type ReplayProjectileReady = Omit<ReplayProjectile, 'p'> & { p: ReplayStep[] }
 /**
  * ReplayRosterEntryReady — une entrée de roster dont la PRÉSENCE est comblée (schéma 69, lot
@@ -101,7 +101,7 @@ export type ReplayFlagCarryReady = Omit<ReplayFlagCarry, 'spans'> & {
  * qui n'est pas `dropped`, ou un intervalle que le film n'a pas couvert arrivent sans jauge, et
  * l'infobulle n'affiche alors aucune ligne de retour au lieu de tomber à l'exécution.
  */
-export type ReplayFlagSpanReady = Filled<
+type ReplayFlagSpanReady = Filled<
   NonNullable<ReplayFlagCarry['spans']>[number],
   'returnProgress'
 >
@@ -138,7 +138,7 @@ export type ReplayZoneStateReady = Filled<ReplayZoneState, 'spans' | 'gauge' | '
  * aucun, et un objet vide se lirait « le registre a été calculé, il n'a rien trouvé » — le
  * contraire de « personne n'a regardé ». Même régime que `scoreTimeline`.
  */
-export type ReplayIdentityReady = Filled<
+type ReplayIdentityReady = Filled<
   ReplayIdentitySection,
   'players' | 'bipedSlots' | 'statborgSlots'
 >
@@ -178,7 +178,7 @@ export type ReplayVehicleRideReady = Filled<ReplayVehicleRide, 'aim'>
  * s'il est là, `players` l'est aussi, fût-il vide. `coverage`, lui, n'est pas un tableau et ne
  * se comble pas — il est toujours écrit par le producteur.
  */
-export type ReplayBombStatsReady = Filled<NonNullable<ReplayDocument['bombStats']>, 'players'>
+type ReplayBombStatsReady = Filled<NonNullable<ReplayDocument['bombStats']>, 'players'>
 
 /** Une rafale de tir continu, ses passages muets comblés (schéma 71). */
 export type ReplayFireBurstReady = Omit<NonNullable<ReplayDocument['bursts']>[number], 'holes'> & {

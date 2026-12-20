@@ -34,7 +34,7 @@ import { upperBound } from '@/lib/indexSearch'
 const ROLES: readonly AntagonistRole[] = ['nemesis', 'victim']
 
 /** Où en est le mouvement d'un titre : `progress` va de 0 (début) à 1 (fin, exclue : au repos). */
-export interface TitleMotion {
+interface TitleMotion {
   kind: 'gain' | 'loss'
   progress: number
 }

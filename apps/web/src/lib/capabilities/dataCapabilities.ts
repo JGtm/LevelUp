@@ -43,6 +43,8 @@ import { useAppShellStore } from '@/stores/appShellStore'
  * littéral passé à {@link useDataCapability} — ou à la prop `dataCapability` d'un
  * `FeatureGate` — ne correspond à AUCUNE CapabilityKey déclarée côté serveur. Une
  * typo fermerait la porte pour toujours, sans la moindre erreur visible.
+ *
+ * @public Lue par ce test Go, qui la cherche sous ce nom.
  */
 export const DATA_CAPABILITIES = [
   'film.kill_positions',
@@ -82,7 +84,7 @@ export type DataCapabilitiesState =
  * Une seule requête par titre pour toute l'application : la clé de cache est le slug,
  * et le résultat est partagé par tous les appelants de {@link useDataCapability}.
  */
-export function useTitleDataCapabilities(): DataCapabilitiesState {
+function useTitleDataCapabilities(): DataCapabilitiesState {
   const titleSlug = useAppShellStore((s) => s.currentTitleSlug)
   const { data, isError } = useQuery({
     queryKey: queryKeys.titleDataCapabilities(titleSlug),

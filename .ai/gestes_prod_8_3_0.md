@@ -10,8 +10,12 @@ passes dérivées `backfill-usage-summary`, `backfill-pad-tiers --force`, `backf
 `backfill-role-timeline` (0 échec, 2 h serveur arrêté), contrôles après (D7). Le rattrapage du coup d'envoi et le recalcul des
 notes partent seuls au démarrage.
 
-**Reste, sur accord de l'utilisateur** : C1 étapes 1 à 3 (citations, durées écrêtées, scores d'engagement) ; validité des mesures
-de l'Ascension sur une copie ; retrait de la purge horaire des films (A3) une fois l'archive constatée stable.
+**Exécuté le 2026-12-20, après le déploiement de la 8.3.2** : C1 étapes 1 à 3, en 12 minutes serveur arrêté, 0 échec. Citations : 19 615 matchs pour
+7 joueurs suivis, aucune violation V1 à V4. Durées écrêtées : 20 matchs sur 20 corrigés depuis l'API, Mainmise rejouée sur ces 20 (14 mesurés, 6 sans
+événements de mode). Scores d'engagement : 6 027 matchs.
+
+**Reste, sur accord de l'utilisateur** : validité des mesures de l'Ascension sur une copie ; retrait de la purge horaire des films (A3) une fois
+l'archive constatée stable.
 
 Règles de la 8.2.x, toujours valables (reprises de `gestes_prod_8_2_0.md`) :
 

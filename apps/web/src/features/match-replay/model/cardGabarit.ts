@@ -59,8 +59,6 @@ export interface FicheGabarit {
 
 /** Bordure et rayon communs aux trois formes. */
 const BORDURE_PX = 1
-export const RAYON_FICHE_PX = 8
-
 /** Côté de la pastille de camp devant le nom. */
 export const PASTILLE_CAMP_PX = 7
 

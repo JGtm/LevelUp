@@ -9,8 +9,8 @@
  * silencieuse (`Number.isNaN` + null check explicites).
  */
 
-export { formatPercent, formatPercentValue, formatPercentInt } from './percent'
-export { formatDate, formatDateRange, formatDateShort, formatDateTime, type Locale } from './date'
+export { formatPercent, formatPercentInt } from './percent'
+export { formatDate, formatDateRange, formatDateShort, formatDateTime } from './date'
 export { formatNumber, formatNumberFixed, formatSignedFixed, formatRatio, formatKDA } from './number'
 export {
   formatClockMMSS,
@@ -22,15 +22,9 @@ export {
   formatDurationHM,
 } from './duration'
 export { displayRatingLabel, formatRankDelta } from './rating'
-export { METERS_PER_GAME_UNIT, gameUnitsToMeters, metersToGameUnits } from './distance'
+
 export { formatOffensiveConversion, formatDefensiveResistance, effectiveDmgPerFrag } from './combatYield'
-export {
-  dowLabels,
-  DOW_LABELS_FR,
-  DOW_LABELS_EN,
-  HOUR_LABELS,
-  calendarChartText,
-} from './calendar'
+export { dowLabels, DOW_LABELS_FR, HOUR_LABELS, calendarChartText } from './calendar'
 export { intlLocale } from './intlLocale'
 export { languageName } from './languageName'
 export { verificationLinkLabel } from './url'

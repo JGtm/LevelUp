@@ -19,7 +19,7 @@
 /** Durée du verrouillage des équerres, en millisecondes. */
 export const LOCK_MS = 340
 /** Durée de l'apparition d'une étiquette de nom. */
-export const POP_MS = 280
+const POP_MS = 280
 /** Durée du fondu du voile. */
 export const FADE_MS = 240
 
