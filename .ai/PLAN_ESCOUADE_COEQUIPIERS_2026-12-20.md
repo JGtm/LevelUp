@@ -163,22 +163,32 @@ marqueur est retiré (rejoué par le pilote), vert avec.
 
 ### E2 — serveur : lecture partagée d'un coéquipier non suivi (Sonnet, piste B)
 
-- [ ] E2.0 Témoin avant : test de service qui construit la page avec un coéquipier suivi et un non suivi (chargeur
+- [x] E2.0 Témoin avant : test de service qui construit la page avec un coéquipier suivi et un non suivi (chargeur
       simulé) et capture les six blocs ; sortie rangée, comparée après E2.3 (seuls les blocs du non-suivi changent).
-- [ ] E2.1 Lecture partagée seule par xuid, selon le choix d'E0.1, sous `platform/duckdb/`.
-- [ ] E2.1b `LookupXUIDByGamertag` : comparaison exacte sans casse (`lower(gamertag) = lower(?)`), test avec `_`.
-- [ ] E2.2 `SquadV2LoaderAdapter.LoadSharedFor(ctx, slug, xuid, gamertag, filters)` et méthode du port
+- [x] E2.1 Lecture partagée seule par xuid, selon le choix d'E0.1, sous `platform/duckdb/`.
+- [x] E2.1b `LookupXUIDByGamertag` : comparaison exacte sans casse (`lower(gamertag) = lower(?)`), test avec `_`.
+- [x] E2.2 `SquadV2LoaderAdapter.LoadSharedFor(ctx, slug, xuid, gamertag, filters)` et méthode du port
       `squadagg.SquadV2Loader` ; un seul helper du service charge un membre : `LoadFor`, puis sur
       `ErrCapabilityNotSupported` (non suivi ou sans base) `LoadSharedFor` avec le xuid résolu. La cause reste émise
       (`teammate_not_tracked` / `teammate_not_synced`) pour le web. Mémo de la page (`lecturesDeLaPage.membre`) : clé
       avec le xuid.
-- [ ] E2.3 Les six appelants du constat 3 reçoivent des lignes ; la grille compte les matchs, la note reste vide.
-- [ ] E2.4 Tests : dépôt sur DuckDB `:memory:` (non-suivi, gamertag ambigu) ; service (le non-suivi apparaît dans les
+- [x] E2.3 Les six appelants du constat 3 reçoivent des lignes ; la grille compte les matchs, la note reste vide.
+- [x] E2.4 Tests : dépôt sur DuckDB `:memory:` (non-suivi, gamertag ambigu) ; service (le non-suivi apparaît dans les
       stats par minute et le radar, pas de note).
 
 Gate E2 : `go test ./internal/platform/duckdb/... ./internal/service/...` ;
 `go test -tags=integration -p 1 ./internal/platform/duckdb/...` ; témoin E0.3 rejoué : seuls les blocs du non-suivi
 changent.
+
+Résultat E2 (vérifié par le pilote) : commits `9d29dfcb8c` et `711d4d9812`, fusionnés (`13f1888841`). Témoin avant /
+après (scratchpad du pilote, `e2_temoin_*.txt`) : le joueur principal et le coéquipier suivi sont identiques ; le
+non-suivi apparaît dans les six blocs, la grille compte ses matchs, sa note reste vide. Le témoin a révélé la fausse
+note de D-10, corrigée (score d'escouade du témoin : 75 avec ou sans le non-suivi). Écarts au plan : la table gamertag
+vers xuid est portée par la copie de la requête (`xuidsMembres`) et non passée en paramètre ; le rang du match reste
+vide pour un non-suivi (son type de classement vit dans la base personnelle). Contrat : `score` d'une carte de joueur
+devient facultatif (`openapi.yaml`, `generated.ts` régénérés). Gate rejoué par le pilote sur la branche du chantier
+après fusion d'E1, E2 et E5 : `go test` service, domain, api, readbudget, readbusy et
+`-tags=integration -p 1 ./internal/platform/duckdb/` : codes de sortie 0.
 
 ### E-M — maquette (Sonnet, en parallèle d'E1 et E2)
 
