@@ -1,3 +1,9 @@
+## [2026-12-20] Backlog : suites de l'envoi compressé de l'ouvrier - Complété
+
+- **Décision technique principale** : à la demande de l'utilisateur, les deux découvertes de la PR #248 (reprise sans fin après `memory_exceeded`, lots de cinq rejeux dans les passes dérivées) et le contrôle à faire après la publication de la 8.3.2 entrent au backlog. Aucun code modifié.
+- **Résultats observés** : trois entrées neuves, deux en section 1 et une en section 2 ; code cité relu. Les deux découvertes restent à mesurer avant tout correctif.
+- **Conclusion / prochaine étape** : contrôle de l'ouvrier après le déploiement de la 8.3.2.
+
 ## [2026-12-19] Publication de la 8.3.1 : déployée, taguée, maintenance faite - Complété
 
 - **Décision technique principale** : squash de la PR 241 sur `main` (`df4ec2654f`), déploiement, puis tag `v8.3.1` sur ce commit. Rejeux du poste copiés en production (jamais une base), passes dérivées rejouées serveur arrêté, l'une après l'autre (un seul écrivain).
