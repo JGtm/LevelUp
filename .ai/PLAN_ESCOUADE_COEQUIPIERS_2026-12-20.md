@@ -80,6 +80,11 @@ Marquage : « vérifié » = relu dans le code ou les journaux ; « déduit » =
 - **D-9 Contrat d'API inchangé** : `db_busy` est un code de plus dans `data_issues[].code` (chaîne libre), aucun
   champ neuf. Seule E2 peut toucher `openapi.yaml` et `generated.ts`, et seulement si E0 montre qu'un champ manque.
 
+- **D-10 Aucune fausse note** (décision du pilote, 2026-12-21, née du témoin d'E2, signalée à l'utilisateur) : une carte
+  de joueur sans note de performance n'en affiche pas. Le repli « 50 + 10 × (K/D − 1) » de
+  `squadagg.computeOneCard`, qui déguisait un K/D en note et entrait dans le score d'escouade, est supprimé. Le score
+  d'escouade se calcule sur les seules cartes notées ; aucune carte notée = pas de score d'escouade.
+
 Ce qui revient à l'utilisateur seul : la validation de la maquette (E-M), la fusion dans `release/v8.3.4`, `main`.
 
 ## Étapes
