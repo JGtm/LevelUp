@@ -1,3 +1,9 @@
+## [2026-12-20] Version 8.3.3 : montées d'outils et nettoyage du web, préparée pour `main` - Complété
+
+- **Décision technique principale** : la version porte les demandes 251 à 253 (bibliothèques, Go 1.27.5, `glib`, vitest 5, code mort du web) ; aucune fonction ne change, aucun geste de production. Le README garde son texte « v8.3 ».
+- **Poste** : golangci-lint 2.16.0 installé, compilé avec Go 1.27.5.
+- **Conclusion / prochaine étape** : squash dans `main`, déploiement automatique, puis étiquette `v8.3.3` sur ce commit, sur accord de l'utilisateur.
+
 ## [2026-12-20] Code mort du web : `knip` aveugle depuis la 6.28, nettoyage et témoin - Complété
 
 - **Constat** : les 339 exports et 282 types signalés par `knip` 6.57 sont réels. Les versions 6.28 à 6.34 ne signalaient plus rien dans ce projet : le plafond « 0 / 0 / 0 » ne prouvait rien.

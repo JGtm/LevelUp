@@ -1,5 +1,9 @@
 ## What's new
 
+**v8.3.3 — Under-the-hood maintenance**
+
+- **Updated foundations** — the server, the web pages and the Windows app move to recent versions of their libraries, one of them to close a known security flaw that did not affect the Windows app. Nothing changes on screen.
+
 **v8.3.2 — The 2D replays of the longest matches arrive**
 
 - **No more missing replay on long matches** — on the hosted site, the 2D replay of the longest matches was too heavy to be received, and the match stayed without a replay. It now arrives compressed. The matches already refused should get their replay back over the next synchronisations, while their film is still available.

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.3] - 2026-12-20
+
+> Maintenance release: build tools and libraries. No feature changes.
+
 ### Changed
 - **Go 1.27.5** — `go.mod`, the build image and the linter (golangci-lint 2.16.0) move together.
 - **Web and Go libraries** — React 19.3.1, TanStack, mediabunny 1.66.8, huma 2.41.0, `golang.org/x/*`; DuckDB stays at 1.5.6.
