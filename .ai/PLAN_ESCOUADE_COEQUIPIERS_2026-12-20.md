@@ -89,32 +89,79 @@ mesure de D-7), puis E2. Effort : E0 rapide, E1 rapide, E2 moyen, E5 moyen, E-M 
 
 ### E0 — diagnostic et témoins avant (Fable, pilote)
 
-- [ ] E0.1 Vérifier sur pièces le constat 4 : lire `player_matches_repo.go`, `player_matches_loaders.go`,
+- [x] E0.1 Vérifier sur pièces le constat 4 : lire `player_matches_repo.go`, `player_matches_loaders.go`,
       `player_matches_scan.go`, et dire comment une lecture partagée seule par xuid se branche (poignée sans base
       personnelle, ou dépôt dédié). Écrire le choix ici, avant E2.
-- [ ] E0.2 Dire comment `LoadFor` obtient le xuid d'un non-suivi (participants du match, annuaire des noms) et
+      **Résultat** (vérifié, `player_matches_loaders.go:11-40`) : les lignes partagées passent par
+      `pdb.SharedReadDB()` et la clé `r.pdb.XUID` ; la base personnelle ne sert qu'aux enrichissements
+      (`player_match_enrichment_latest`) et à `match_skill_rank` ; `match_csrs_latest` est partagée.
+      **Choix** : une méthode dédiée `PlayerMatchesRepo.LoadSharedOnly(ctx, xuid, gamertag, filters)`, qui réutilise
+      `buildSharedQuery` (garde campagne compris) et les chargeurs partagés paramétrés par xuid, enrichissements vides ;
+      les filtres qui exigent la base personnelle (`HadBotTeammate`, tri par note) sont refusés
+      (`ErrPlayerMatchFiltersInvalid`). Le porteur du lecteur partagé est la base du joueur principal
+      (`resolveAnyPlayerDB`, patron de `LoadMedals`). Écarté : une poignée sans base personnelle (un `nil` exposé à
+      tout code qui lit `pdb.Player`).
+- [x] E0.2 Dire comment `LoadFor` obtient le xuid d'un non-suivi (participants du match, annuaire des noms) et
       vérifier qu'un gamertag ambigu ne se résout pas sur un autre joueur.
-- [ ] E0.3 Témoins avant : réponse JSON de `POST /pages/teammates` sur une copie des données de développement, pour
+      **Résultat** (vérifié, `teammates_service_kpis.go:49-83`) : le service résout déjà le xuid de chaque coéquipier
+      sélectionné (top coéquipiers par xuid, sinon `LookupXUIDByGamertag`) et le porte dans `TeammateRow.XUID`. Les
+      six appelants reçoivent ce xuid résolu (table gamertag vers xuid), jamais une nouvelle résolution par nom.
+      Défaut trouvé dans la même résolution (vérifié, `squad_repo.go:139-157`) : `gamertag ILIKE ?` traite `_` et `%`
+      comme des jokers ; corrigé dans E2 (comparaison exacte sans casse).
+- [~] E0.3 Remplacé par E2.0 : aucun serveur de développement ne tourne, et en lancer un sur une copie touche les
+      dossiers réels des réglages ; le témoin se prend au niveau du service, sur des chargeurs simulés. Texte initial :
+      Témoins avant : réponse JSON de `POST /pages/teammates` sur une copie des données de développement, pour
       une session avec un coéquipier non suivi, rangée dans le scratchpad du pilote.
-- [ ] E0.4 Mesure D-7 : compter dans les journaux du bureau du 2026-12-20 les expirations de lecture, leur durée
+- [x] E0.4 Mesure D-7 : compter dans les journaux du bureau du 2026-12-20 les expirations de lecture, leur durée
       totale et ce qui écrivait à ce moment ; résultat écrit ici, il fixe le correctif d'E5.
+      **Résultat (vérifié dans `service.log`, `general.log`, `provider.log` du bureau)** :
+      - Cause du recalcul : les bases importées de Chocoboflor et Madina97294 n'avaient pas de révision des formules
+        rangée (`stored=""`), d'où un recalcul complet par joueur au démarrage (ADR 0047). Attendu une fois par
+        joueur ajouté.
+      - Rafales : 2,0 à 2,2 s de détention de l'écrivain, une toutes les 2,1 s environ, plafonnées par la durée et
+        non par le nombre (14 matchs par rafale au lieu de 50). Madina97294 : 1 274 matchs, 42 rafales faites et
+        698 matchs restants à la fermeture (21:39:35). Durée estimée par joueur : environ 3 minutes.
+      - Expirations : 49 lignes, toutes entre 21:37:30 et 21:37:41, en deux vagues (accueil puis Escouade). Dans
+        chaque vague, toutes les lectures d'une même page expirent à la même milliseconde : elles attendaient la même
+        transition. Aucune expiration après 21:37:41, alors que les rafales ont continué jusqu'à 21:39:35.
+      - Budget : 3 s d'attente par lecture (`middleware.DefaultUserFacingReadBudget`), rafale 2,0 à 2,2 s, fenêtre
+        de lecture 150 ms (`reader_turn.go`). Une rafale seule ne dépasse pas le budget : l'attente dépassée vient
+        de la transition qui suit ou d'une rafale enchaînée (déduit ; E5.0 le prouve par un test).
+      - **Découverte qui change E1** (vérifié) : sur la page Escouade, une trentaine de lectures ont échoué
+        (`teammates_radar_load_failed`, `teammates_per_minute_load_failed`, `teammates_briefing.load_failed`,
+        journal des morts, boucliers, emprise…) mais **trois seulement** sont remontées à l'écran. Les autres sont
+        journalisées puis la page s'affiche amputée, sans rien dire. E1 doit donc attraper toute expiration de la
+        requête, pas seulement celles du collecteur.
 
 Gate E0 : les quatre réponses écrites dans ce plan, sous chaque item.
 
 ### E1 — serveur : base occupée rangée à part (Sonnet, piste A)
 
-- [ ] E1.1 `dataIssues.add` : si `dbfault` reconnaît une base occupée, ranger `db_busy` une seule fois par réponse
-      (journal WARN), sinon comportement actuel. Constante `DataIssueDBBusy` dans `domain/teammates.go`.
-- [ ] E1.2 Test : une lecture de l'historique par carte qui échoue sur base occupée rend `db_busy`, une autre panne
-      rend `map_stats`.
+- [ ] E1.1 Témoin occupé : une requête de la page dont TOUTES les lectures partagées expirent rend aujourd'hui des
+      blocs vides sans `db_busy` (test rouge avant correctif).
+- [ ] E1.2 Marqueur par requête : nouveau petit paquet sans dépendance (`internal/platform/readbusy` :
+      `With(ctx)`, `Mark(ctx)`, `Seen(ctx)`). `sharedprovider.Get` appelle `Mark` quand il rend `ErrSwapTimeout`
+      (point unique de cette erreur, `sharedprovider/errors.go:16`). Le middleware `UserFacingReadBudget` pose le
+      marqueur sur chaque requête.
+- [ ] E1.3 `TeammatesService.GetPage` : en fin de construction, si `readbusy.Seen(ctx)`, ajoute une seule entrée
+      `db_busy` (constante `DataIssueDBBusy`, `domain/teammates.go`) ; `dataIssues.add` ne range plus une expiration
+      comme une panne (journal WARN au lieu d'ERROR, comme le handler).
+- [ ] E1.4 Tests : une lecture secondaire quelconque (radar, par minute) qui expire suffit à rendre `db_busy` ;
+      une autre panne garde son code ; aucune expiration = aucune entrée.
 
 Gate E1 : `cd apps/go-api && go test ./internal/service/teammates/... ./internal/domain/...` ; `go vet` des mêmes.
 
 ### E2 — serveur : lecture partagée d'un coéquipier non suivi (Sonnet, piste B)
 
+- [ ] E2.0 Témoin avant : test de service qui construit la page avec un coéquipier suivi et un non suivi (chargeur
+      simulé) et capture les six blocs ; sortie rangée, comparée après E2.3 (seuls les blocs du non-suivi changent).
 - [ ] E2.1 Lecture partagée seule par xuid, selon le choix d'E0.1, sous `platform/duckdb/`.
-- [ ] E2.2 `SquadV2LoaderAdapter.LoadFor` : sans base personnelle, rend les lignes partagées et garde la cause dans
-      les données de la réponse (`teammate_not_tracked` / `teammate_not_synced` restent émis pour le web).
+- [ ] E2.1b `LookupXUIDByGamertag` : comparaison exacte sans casse (`lower(gamertag) = lower(?)`), test avec `_`.
+- [ ] E2.2 `SquadV2LoaderAdapter.LoadSharedFor(ctx, slug, xuid, gamertag, filters)` et méthode du port
+      `squadagg.SquadV2Loader` ; un seul helper du service charge un membre : `LoadFor`, puis sur
+      `ErrCapabilityNotSupported` (non suivi ou sans base) `LoadSharedFor` avec le xuid résolu. La cause reste émise
+      (`teammate_not_tracked` / `teammate_not_synced`) pour le web. Mémo de la page (`lecturesDeLaPage.membre`) : clé
+      avec le xuid.
 - [ ] E2.3 Les six appelants du constat 3 reçoivent des lignes ; la grille compte les matchs, la note reste vide.
 - [ ] E2.4 Tests : dépôt sur DuckDB `:memory:` (non-suivi, gamertag ambigu) ; service (le non-suivi apparaît dans les
       stats par minute et le radar, pas de note).
@@ -146,6 +193,9 @@ Gate E3 : `npx vitest run src/features/squad --maxWorkers=2` ; `npm run typechec
 
 ### E5 — serveur : lectures qui attendent la fin d'une rafale (Sonnet, piste C, après E0 ; en parallèle d'E1 à E3)
 
+- [ ] E5.0 Test rouge qui reproduit la mesure d'E0.4 : un écrivain enchaîne des rafales de 2 s séparées par le tour
+      des lecteurs ; une suite de lectures d'une requête au budget de 3 s en voit au moins une expirer. Le test nomme la
+      cause (transition après la rafale, rafale enchaînée avant le passage du lecteur, ou autre), écrite ici.
 - [ ] E5.1 Correctif choisi par la règle de D-7 sur la mesure d'E0.4, dans `sharedprovider` ou le lecteur de la page.
 - [ ] E5.2 Test rouge avant, vert après : une lecture de la page pendant une suite de rafales d'écriture aboutit.
 - [ ] E5.3 Critère de D-7 rejoué sur une copie des données du bureau (chemins des réglages neutralisés avant).
