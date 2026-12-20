@@ -1,3 +1,10 @@
+## [2026-12-20] Dépendances : tri des quatre demandes Dependabot - Complété
+
+- **Décision technique principale** : les montées utiles sont reprises à la main sur `chore/deps-v8.3.3`, les demandes automatiques ne sont pas fusionnées. Go : neuf bibliothèques (`huma` 2.41.0, `kin-openapi` 0.154.0, `golang.org/x/*`, `modernc.org/sqlite` 1.64.0), sans DuckDB, que la demande passait en 2.0 (non retenu le 2026-10-30) ; `dependabot.yml` l'ignore désormais, le pilote numérotant la 2.0 en version mineure. Web : 25 paquets sur 27 (dont React 19.3.1, TanStack, `mediabunny` 1.66.8).
+- **Écartés, avec la cause** : `jsdom` 30.1.3 casse l'envoi de fichiers simulé dans les tests (8 échecs, `_buffer` indéfini dans son `XMLHttpRequest`) ; `knip` signale 339 exports et 282 types de plus dès la 6.36.0 (0 en 6.33.0). `cross-spawn` 7.1.2 est déjà sur `main`. Go 1.27 : lot à part, la ligne `go` de `go.mod` et le Dockerfile se montent ensemble ; la 1.26.12 est encore maintenue.
+- **Résultats observés** : contrat d'API inchangé, `npm audit` à 0 faille, types, lint, code mort et build verts ; suites complètes vertes en local : Go (260 paquets) et vitest (18 846 tests).
+- **Conclusion / prochaine étape** : passage à Go 1.27 avant la fin de support de la 1.26 (sortie de la 1.28, attendue en février 2027) ; vérifier à l'écran un rendu de clip (`mediabunny`).
+
 ## [2026-12-20] Publication de la 8.3.2 : déployée, taguée, recalculs de production faits - Complété
 
 - **Décision technique principale** : squash de la PR 249 sur `main` (`6c22d28db3`), déploiement (serveur puis ouvrier), tag `v8.3.2` sur ce commit, puis recalculs restants de la 8.3 serveur arrêté, bases copiées avant.
