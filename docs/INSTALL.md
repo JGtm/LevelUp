@@ -23,7 +23,7 @@ Extract the folder wherever you like (e.g. Desktop or `C:\LevelUp\`).
 
 ### Step 2 — Install local tooling
 
-1. Install Go 1.26+ and Node.js on your machine
+1. Install Go 1.27+ and Node.js on your machine
 2. Install Air for Go hot reload:
    ```bash
    go install github.com/air-verse/air@latest
@@ -155,7 +155,7 @@ If any check fails, the test offers to **retry**. When everything is green, two 
 
 The local workflow is the same as on Windows:
 
-1. Install Go 1.26+, Node.js + npm, and GNU Make
+1. Install Go 1.27+, Node.js + npm, and GNU Make
 2. Install Air:
    ```bash
    go install github.com/air-verse/air@latest
@@ -176,7 +176,7 @@ Then open http://localhost:5173 and complete the in-app wizard.
 ## Developer install
 
 ### Requirements
-- Go 1.26+
+- Go 1.27+
 - Node.js + npm
 - GNU Make
 - Git

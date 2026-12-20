@@ -93,7 +93,7 @@ Write-StepHeader '1/4 -- Go lint (golangci-lint, ratchet origin/main)'
 $golangciLint = Get-Command golangci-lint -ErrorAction SilentlyContinue
 if ($null -eq $golangciLint) {
     Write-Host 'golangci-lint absent du PATH -- gate impossible a reproduire.' -ForegroundColor Yellow
-    Write-Host '  Installation : https://golangci-lint.run/usage/install/ (version CI : v2.12.2)'
+    Write-Host '  Installation : https://golangci-lint.run/usage/install/ (version CI : v2.16.0)'
     Add-Result -Name 'Go lint' -Ok $false -Detail 'golangci-lint absent du PATH'
 } else {
     Push-Location $goApiDir

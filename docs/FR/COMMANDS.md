@@ -1882,7 +1882,7 @@ Liste complète : `go run ./cmd/levelup help`.
 
 L'application Windows vit dans `apps/desktop` (ADR 0045). C'est une fenêtre autour du même serveur Go,
 lancé comme processus fils avec `-mode desktop -arret-sur-stdin` ; Rust n'est admis qu'ici, sans aucune
-logique métier (D-18). Prérequis : `cargo` et `rustc` (stable, 1.88 ou plus), Node 24, Go avec CGO (gcc de
+logique métier (D-18). Prérequis : `cargo` et `rustc` (stable, 1.92 ou plus), Node 24, Go avec CGO (gcc de
 msys64) pour le vrai serveur.
 
 ```bash

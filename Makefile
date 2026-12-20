@@ -349,7 +349,7 @@ go-api-coverage:
 ## Go API: lint (2026-07-22, F8 — aligné sur la CI)
 ##
 ## Le lint qui FAIT FOI est le job CI `go-lint` (.github/workflows/ci.yml) :
-## golangci-lint v2.12.2 sur TOUT apps/go-api, config apps/go-api/.golangci.yml (les briques ont le leur dans leur depot),
+## golangci-lint v2.16.0 sur TOUT apps/go-api, config apps/go-api/.golangci.yml (les briques ont le leur dans leur depot),
 ## avec RATCHET `--new-from-merge-base=origin/main` — seules les issues AJOUTÉES
 ## rougissent ; la dette baseline (~479 issues gelées) reste invisible.
 ##
@@ -440,7 +440,7 @@ gate-push: export GOWORK = off
 gate-push:
 	@command -v golangci-lint >/dev/null 2>&1 || { \
 		echo "[gate-push] golangci-lint absent du PATH — gate impossible à reproduire."; \
-		echo "  Installation : https://golangci-lint.run/usage/install/ (version CI : v2.12.2)"; \
+		echo "  Installation : https://golangci-lint.run/usage/install/ (version CI : v2.16.0)"; \
 		exit 1; \
 	}
 	cd $(GO_API_DIR) && golangci-lint run --timeout 15m --new-from-merge-base=origin/main
