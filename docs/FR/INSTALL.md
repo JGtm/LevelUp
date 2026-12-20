@@ -23,7 +23,7 @@ Extrayez le dossier où vous voulez (ex. Bureau ou `C:\LevelUp\`).
 
 ### Étape 2 — Installer l'outillage local
 
-1. Installez Go 1.26+ et Node.js sur votre machine
+1. Installez Go 1.27+ et Node.js sur votre machine
 2. Installez Air pour le hot reload Go :
    ```bash
    go install github.com/air-verse/air@latest
@@ -157,7 +157,7 @@ Si un check échoue, le test propose de **relancer**. Quand tout est vert, deux 
 
 Le workflow local est identique à celui de Windows :
 
-1. Installez Go 1.26+, Node.js + npm, et GNU Make
+1. Installez Go 1.27+, Node.js + npm, et GNU Make
 2. Installez Air :
    ```bash
    go install github.com/air-verse/air@latest
@@ -178,7 +178,7 @@ Ouvrez ensuite http://localhost:5173 et complétez le wizard dans l'application.
 ## Installation pour développeurs
 
 ### Prérequis
-- Go 1.26+
+- Go 1.27+
 - Node.js + npm
 - GNU Make
 - Git

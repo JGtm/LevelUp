@@ -3,7 +3,7 @@
 > **Analysez vos stats de Halo 5: Guardians et de Halo Infinite match par match, suivez votre progression dans le temps, et comparez vos performances avec votre escouade.**
 
 [![Version](https://img.shields.io/github/v/release/JGtm/LevelUp.svg?label=Version&color=blue)](https://github.com/JGtm/LevelUp/releases/latest)
-[![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8.svg)](https://go.dev/)
+[![Go](https://img.shields.io/badge/Go-1.27%2B-00ADD8.svg)](https://go.dev/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
 [![DuckDB](https://img.shields.io/badge/DuckDB-1.5%2B-FEE14E.svg)](https://duckdb.org/)
 [![ECharts](https://img.shields.io/badge/ECharts-5-AA344D.svg)](https://echarts.apache.org/)
@@ -275,7 +275,7 @@ Tous les détails dans le [journal des modifications](CHANGELOG.md).
 
 **Application Windows** : télécharge l'installeur (`LevelUp_X.Y.Z_x64-setup.exe`) depuis le badge ci-dessus ou depuis la page « Télécharger LevelUp pour Windows » du site hébergé, puis lance-le. L'installeur n'est pas signé par un certificat de code : Windows SmartScreen avertit une fois (« Informations complémentaires », puis « Exécuter quand même »). Tes données vivent dans `%LOCALAPPDATA%\LevelUp` et y restent après une désinstallation. Détails : [docs/RUNBOOK_DESKTOP.md](../RUNBOOK_DESKTOP.md) (en anglais). Le reste de cette section sert à lancer LevelUp depuis les sources.
 
-**Prérequis** : Go 1.26+, Node.js + npm, GNU Make, Air pour le rechargement à chaud du Go, et une **chaîne C** — le pilote DuckDB est en CGO, et sous Windows un `gcc` absent du `PATH` fait servir à Air un binaire périmé sans le dire (MinGW/UCRT64 ; voir [INSTALL.md](INSTALL.md)).
+**Prérequis** : Go 1.27+, Node.js + npm, GNU Make, Air pour le rechargement à chaud du Go, et une **chaîne C** — le pilote DuckDB est en CGO, et sous Windows un `gcc` absent du `PATH` fait servir à Air un binaire périmé sans le dire (MinGW/UCRT64 ; voir [INSTALL.md](INSTALL.md)).
 
 ```bash
 git clone https://github.com/JGtm/LevelUp.git
@@ -368,7 +368,7 @@ Les contributions sont les bienvenues ! Voir [CONTRIBUTING.md](../CONTRIBUTING.m
 
 | Technologie | Usage |
 |-------------|-------|
-| **Go 1.26+** | Backend API |
+| **Go 1.27+** | Backend API |
 | **React 19 + Vite** | UI frontend |
 | **TanStack Query / Router / Table** | Données, routing, tableaux |
 | **ECharts 5** | Graphiques interactifs |

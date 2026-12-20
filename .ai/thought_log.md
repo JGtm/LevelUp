@@ -1,3 +1,11 @@
+## [2026-12-20] Go 1.27.5, `glib` 0.22.11, vitest 5 et jsdom 30.1.3 - Complété
+
+- **Décision technique principale** : chaque montée part d'un test rouge. Go : `go.mod`, l'image du Dockerfile et golangci-lint (2.16.0) montent ensemble, tenus par `TestDockerfileGoImageMatchesGoMod`. `glib` : tauri 2.13.1 l'apporte, `tests/lockfile_glib.rs` refuse une version vulnérable dans `Cargo.lock` (Rust 1.92 au minimum). jsdom : la cause des 8 échecs était vitest 4, qui lit un champ interne de jsdom renommé ; vitest passe en 5.1.2.
+- **Découverte** : les tests d'envoi de fichier passaient en transmettant le texte « undefined ». `fileUploadBody.test.ts` contrôle le contenu ; vitest 5 perd encore les fichiers d'un `FormData` (anomalie #11587 ouverte), corrigé par `src/test/nodeFileBodies.ts`, à retirer quand elle sera fermée.
+- **Écarté** : jsdom 31 réécrit le CSS lu par les tests (`minmax(0, 1fr)` devient `minmax(0px, 1fr)`, 42 comparaisons figées) et la 31.3.0 n'est pas lue par vitest 5.1.2.
+- **Résultats observés** : suite Go complète (260 paquets) sur 1.27.5, 0 alerte golangci-lint ; vitest 18 850 tests ; `cargo test`, clippy et `cargo audit` verts (avertissements 16 -> 8) ; `npm audit` à 0.
+- **Conclusion / prochaine étape** : l'alerte `glib` se ferme quand le correctif arrive sur `main`. Le poste doit installer golangci-lint 2.16.0 avant le prochain `make gate-push` (la 2.12.2 est compilée en Go 1.26).
+
 ## [2026-12-20] Dépendances : tri des quatre demandes Dependabot - Complété
 
 - **Décision technique principale** : les montées utiles sont reprises à la main sur `chore/deps-v8.3.3`, les demandes automatiques ne sont pas fusionnées. Go : neuf bibliothèques (`huma` 2.41.0, `kin-openapi` 0.154.0, `golang.org/x/*`, `modernc.org/sqlite` 1.64.0), sans DuckDB, que la demande passait en 2.0 (non retenu le 2026-10-30) ; `dependabot.yml` l'ignore désormais, le pilote numérotant la 2.0 en version mineure. Web : 25 paquets sur 27 (dont React 19.3.1, TanStack, `mediabunny` 1.66.8).

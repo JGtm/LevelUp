@@ -24,7 +24,7 @@
 #
 # Migration v1 -> v2 (chore/ci-stabilization, 2026-05-20) :
 #   - branche v1 abandonnee depuis mars 2025 (derniere = v1.64.8)
-#   - go.mod cible Go 1.26.1 ; v1.62 (compile Go 1.23) refusait de lire la config
+#   - golangci-lint refuse un go.mod plus recent que le Go qui l a compile : la v2.13 est la premiere pour Go 1.27
 #   - structure restructuree : linters-settings -> linters.settings,
 #     issues.exclude-rules -> linters.exclusions.rules, gofmt/goimports -> formatters
 
