@@ -7,8 +7,8 @@
  * RÉ-INLINE de la primitive : re-déclarer `function MetricWithTrend` ailleurs
  * re-diverge (leçon prédicat bot : 8 → 36 copies).
  *
- * NOTE dette : le vocabulaire `above/below/near` (PlayerScoreCard)
- * compare une valeur à une RÉFÉRENCE, sémantique distincte — hors périmètre de
+ * NOTE dette : le vocabulaire `above/below/near` (champ `comparison` de `PlayerScoreCard`
+ * du contrat d'API, lu par SquadVerdict) compare une valeur à une RÉFÉRENCE, sémantique distincte — hors périmètre de
  * ce garde-rail (voir handoff C1 — Découvertes).
  */
 import { describe, it, expect } from 'vitest'
