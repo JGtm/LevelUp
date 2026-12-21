@@ -294,15 +294,15 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 		switch s {
 		case StateClosed:
 			p.mu.Unlock()
-			return nil, nil, ErrProviderClosed
+			return nil, nil, lectureIndisponible(ctx, ErrProviderClosed)
 		case StateError:
 			p.mu.Unlock()
-			return nil, nil, ErrSwapFailed
+			return nil, nil, lectureIndisponible(ctx, ErrSwapFailed)
 		case StateRO:
 			handle := p.handle
 			if handle == nil {
 				p.mu.Unlock()
-				return nil, nil, ErrSwapFailed
+				return nil, nil, lectureIndisponible(ctx, ErrSwapFailed)
 			}
 			// Track le reader AVANT de relâcher mu — sinon race possible
 			// avec un swap qui drain trop tôt (sans nous attendre).
