@@ -9,11 +9,16 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 ## [Unreleased]
 
 ### Ajouté
-- **Suivre un coéquipier depuis l'Escouade** — la page nomme les coéquipiers sélectionnés que LevelUp ne suit pas et les blocs qu'ils laissent vides ; un administrateur (l'utilisateur de l'application de bureau en est un) les suit en un clic, en choisissant jusqu'où remonte leur historique. Les matchs joués ensemble sont toujours repris, et la session reste sur son joueur.
+- **Les coéquipiers sans profil apparaissent dans toute l'Escouade** — chaque bloc montre leurs matchs avec l'escouade. Seuls la note de performance et le rang restent vides (« — », avec une aide) tant que tous leurs matchs ne sont pas synchronisés. Un administrateur (l'utilisateur de l'application de bureau en est un) synchronise tous leurs matchs en un clic, en choisissant jusqu'où remonte l'historique ; les nouveaux matchs se synchronisent ensuite seuls, et la session reste sur son joueur.
+
+### Modifié
+- **Messages clairs sur l'Escouade** — la liste des messages « non chargé » disparaît. Quand l'application est occupée, par exemple à recalculer les notes après l'ajout d'un joueur, la page indique que les données se mettent à jour et réessaie toutes les 5 secondes ; une vraie panne affiche une seule phrase qui invite à recharger la page.
+- **Aucune note inventée** — un joueur sans note de performance n'en reçoit plus une tirée de son ratio frags/morts ; le score de l'escouade ne compte que les joueurs notés.
 
 ### Corrigé
-- **« Données partielles » sur l'Escouade** — un coéquipier non suivi, ou dont la première synchronisation n'est pas terminée, n'est plus signalé comme un chargement en échec.
+- **Blocs vides pendant le recalcul des notes** — une page attend la fin de l'écriture en cours au lieu d'échouer, 10 secondes au plus en tout.
 - **Joueur par défaut de l'application de bureau** — le profil du compte connecté sur le poste, plus le premier par ordre alphabétique.
+- **Gamertags contenant « _ » ou « % »** — plus confondus avec un autre joueur.
 
 ## [8.3.3] - 2026-12-20
 

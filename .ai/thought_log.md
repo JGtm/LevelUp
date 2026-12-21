@@ -1,9 +1,9 @@
-## [2026-12-20] Escouade : plan de reprise, coéquipiers visibles et messages pour l'utilisateur - En cours
+## [2026-12-21] Escouade : coéquipiers visibles sans suivi, base occupée dite une fois, aucune note inventée - Complété
 
-- **Constat** : le bandeau « Données partielles » de la page Escouade liste des chargements en échec. Le 2026-12-20, il est revenu sur le bureau : le recalcul des notes des amis ajoutés a fait expirer deux lectures secondaires (base occupée), rangées comme des pannes. Un coéquipier non suivi disparaît en silence de six blocs, alors que la base partagée porte ses chiffres.
-- **Décision technique principale** : trois règles validées par l'utilisateur (donnée absente = état du bloc ; application occupée = « mise à jour » et nouvel essai seul ; vraie panne = une phrase). Demande de fusion 257 fermée pour tout reprendre ; son commit sert de base. Plan : `.ai/PLAN_ESCOUADE_COEQUIPIERS_2026-12-20.md`.
-- **Résultats observés** : aucun code écrit ; constats relus dans le code et les journaux du bureau.
-- **Conclusion / prochaine étape** : validation du plan par l'utilisateur, puis E0 (faisabilité de la lecture partagée d'un non-suivi).
+- **Constat** : le bandeau « Données partielles » de la page Escouade listait des chargements en échec. Sur le bureau, le recalcul des notes des amis ajoutés faisait expirer une trentaine de lectures de la page (trois seulement remontées) ; un coéquipier non suivi disparaissait de six blocs alors que la base partagée porte ses chiffres.
+- **Décision technique principale** : trois situations, trois traitements (donnée absente = état du bloc ; application occupée = code unique `db_busy`, réponse 200, relance web toutes les 5 s ; vraie panne = une phrase). Lecture partagée par xuid d'un non-suivi (`LoadSharedOnly`, `LoadSharedFor`). Budget d'attente par requête, rendu entier à chaque lecture admise, plafond de 10 s (ADR 0016, amendement du 2026-12-21). Repli de note tiré du K/D supprimé (`score` facultatif). Textes sans le mot « suivre », validés par l'utilisateur ; ADR 0045 complété. Plan : `.ai/PLAN_ESCOUADE_COEQUIPIERS_2026-12-20.md`.
+- **Résultats observés** : `go test ./...` (261 paquets), intégration `platform/duckdb` et `sharedprovider`, vitest complet (18 872 tests), types, lint et imports entre features verts. Revue adversariale en une ronde (deux relecteurs Sonnet, Fable indisponible faute de crédits) : 3 constats recevables, tous corrigés avec un test rouge puis vert (relance à 5 s, création de profil refusée à l'administrateur local d'une installation sans comptes, marqueur posé pour toutes les erreurs d'indisponibilité) ; aucun P0 ni P1.
+- **Conclusion / prochaine étape** : demande de fusion vers `release/v8.3.4`, CI, puis vérifications à l'écran par l'utilisateur.
 
 ## [2026-12-20] Escouade : coéquipiers non suivis nommés, suivi en un clic - Complété
 

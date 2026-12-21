@@ -3,7 +3,7 @@
 Branche : `feat/suivre-coequipier` (worktree `LevelUp-wt-suivre`), tirée de `release/v8.3.4`. Son premier commit
 (`98e1a12150`, demande de fusion 257 fermée le 2026-12-20 pour reprendre l'ensemble) sert de base : causes des
 coéquipiers sans données nommées côté serveur, suivi en un clic, joueur par défaut du bureau.
-Statut : plan validé par l'utilisateur le 2026-12-20 (« ok go »). Exécution en cours, étape E0.
+Statut : plan validé par l'utilisateur le 2026-12-20 (« ok go »). E0 à E3 et E5 clos ; E4 en cours (demande de fusion).
 Contrat d'exécution : skills `plan-execution` et `levelup-plan`.
 
 ## Objectif
@@ -209,15 +209,15 @@ je valide, pas besoin de refaire une maquette ») ; la maquette publiée garde l
 
 ### E3 — web (Sonnet, après E1, E2 et E-M)
 
-- [ ] E3.1 `squadDataIssues.ts` : trois sorties (occupé, panne, coéquipiers non suivis ou en récupération) ;
+- [x] E3.1 `squadDataIssues.ts` : trois sorties (occupé, panne, coéquipiers non suivis ou en récupération) ;
       suppression de `formatDataIssues` et des textes par code (fr, en, contrat).
-- [ ] E3.2 `SquadLayout.tsx` : `DataUpdating` sur `db_busy`, relance toutes les 5 s par la règle existante du
+- [x] E3.2 `SquadLayout.tsx` : `DataUpdating` sur `db_busy`, relance toutes les 5 s par la règle existante du
       `queryClient` ou une option de la requête, décision dans un `*.logic.ts` ; phrase unique de D-6.
-- [ ] E3.3 `SquadUntrackedNotice.tsx` devient la ligne discrète de D-4 et D-5.
-- [ ] E3.4 Blocs à note : « — » et aide « Disponible quand tous ses matchs sont synchronisés. » pour un non-suivi
+- [x] E3.3 `SquadUntrackedNotice.tsx` devient la ligne discrète de D-4 et D-5.
+- [x] E3.4 Blocs à note : « — » et aide « Disponible quand tous ses matchs sont synchronisés. » pour un non-suivi
       (cartes de joueur sans note de `SquadVerdict.tsx` comprises) ; grille : nombre de matchs, cellules neutres.
-- [ ] E3.5 Tests : un par état ; aucun texte « non chargé » rendu (recherche dans les dictionnaires de la feature).
-- [ ] E3.6 Découverte : suppression du composant mort `PlayerScoreCard.tsx` de la page Escouade et de ses tests.
+- [x] E3.5 Tests : un par état ; aucun texte « non chargé » rendu (recherche dans les dictionnaires de la feature).
+- [x] E3.6 Découverte : suppression du composant mort `PlayerScoreCard.tsx` de la page Escouade et de ses tests.
 
 Décisions du pilote (2026-12-21, sur questions de l'agent) : le message « mise à jour » et la phrase de panne restent
 sous la barre de filtres collante (emplacement du message existant) ; la grille affiche le nombre de matchs en case
@@ -225,6 +225,10 @@ neutre pour toute case sans note, suivi ou non (la grille ne distingue pas les d
 
 Gate E3 : `npx vitest run src/features/squad --maxWorkers=2` ; `npm run typecheck` après purge de
 `node_modules/.tmp` ; `npm run lint` ; `node ../../tools/lint-cross-feature-imports.mjs`.
+
+Résultat E3 (vérifié par le pilote) : commits `0c7936879d` et `451bbfe3bb`, fusionnés (`dbea12c0af`). Gate rejoué par
+le pilote sur la branche du chantier : vitest complet, types, lint et imports entre features, codes de sortie 0.
+Écart : l'aide de « Composition stricte » dit « autre joueur de LevelUp » au lieu de « autre joueur suivi ».
 
 ### E5 — serveur : lectures qui attendent la fin d'une rafale (Sonnet, piste C, après E0 ; en parallèle d'E1 à E3)
 
@@ -257,11 +261,17 @@ Gate E5 : `go test -tags=integration -p 1` des paquets touchés ; journal de l'e
 
 ### E4 — intégration, revue, livraison (pilote ; revue Fable, après E3 et E5)
 
-- [ ] E4.1 Gates de fusion dans la release (skill `levelup-livraison`, section 0) : `go test ./...`, intégration
+- [x] E4.1 Gates de fusion dans la release (skill `levelup-livraison`, section 0) : `go test ./...`, intégration
       des paquets touchés, `npx vitest run` complet une fois, en parallèle.
-- [ ] E4.2 Revue adversariale du diff cumulé, une ronde (Fable) ; constats de ce chantier tous corrigés avant fusion.
-- [ ] E4.3 Docs : amendement de l'ADR 0045 du 2026-12-20 complété (coéquipiers lus sans suivi) ; entrées
-      « Unreleased » des deux CHANGELOG réécrites ; entrée du journal.
+- [x] E4.2 Revue adversariale du diff cumulé, une ronde (Fable) ; constats de ce chantier tous corrigés avant fusion.
+- [x] E4.3 Docs : amendement de l'ADR 0045 du 2026-12-20 complété (coéquipiers lus sans suivi) ; entrées
+      « Unreleased » des deux CHANGELOG réécrites ; entrée du journal. Ajout : amendement du 2026-12-21 de l'ADR 0016
+      (budget d'attente par requête, marqueur unique), la règle de lecture ayant changé.
+
+Résultat E4.1 et E4.2 (vérifié par le pilote) : `go test ./...` (261 paquets), vitest complet (18 872 tests), types,
+lint, imports entre features : codes de sortie 0. Revue en une ronde, deux relecteurs Sonnet (Fable refusé faute de
+crédits, deux essais) : 3 constats recevables (P2), corrigés dans `feat/escouade-e4` avec test rouge puis vert
+(`f1ce8af034`, `e34ef9a42e`, `4bd097e930`, fusionnés `f68ef764b8`) ; gates des paquets touchés rejoués, verts.
 - [ ] E4.4 Nouvelle demande de fusion vers `release/v8.3.4` ; CI relue (`gh run list --branch feat/suivre-coequipier
       --workflow CI --limit 1`).
 - [ ] E4.5 Vérifs écran à ajouter à l'artefact des vérifications de l'utilisateur (une par état).
