@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.4] - 2026-12-21
+
 ### Added
 - **Teammates without a profile appear across Squad** — every block shows their matches with the squad. Only the performance rating and the rank stay empty ("—", with a tip) until all their matches are synced. An administrator (the desktop user is one) syncs all their matches in one click, choosing how far back the history goes; new matches then sync automatically, and the session stays on its own player.
 

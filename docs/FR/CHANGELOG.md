@@ -8,6 +8,8 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.4] - 2026-12-21
+
 ### Ajouté
 - **Les coéquipiers sans profil apparaissent dans toute l'Escouade** — chaque bloc montre leurs matchs avec l'escouade. Seuls la note de performance et le rang restent vides (« — », avec une aide) tant que tous leurs matchs ne sont pas synchronisés. Un administrateur (l'utilisateur de l'application de bureau en est un) synchronise tous leurs matchs en un clic, en choisissant jusqu'où remonte l'historique ; les nouveaux matchs se synchronisent ensuite seuls, et la session reste sur son joueur.
 

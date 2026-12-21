@@ -1,3 +1,9 @@
+## [2026-12-21] Version 8.3.4 : Escouade refaite et vocabulaire « synchroniser », préparée pour `main` - En cours
+
+- **Décision technique principale** : la version porte les demandes 258 à 260 (Escouade : coéquipiers sans profil visibles, base occupée dite une fois, aucune note inventée ; vocabulaire « synchroniser »). Aucun geste de production : aucune révision de formule, aucun rattrapage.
+- **Résultats observés** : version 8.3.4 posée dans la coquille de bureau, notes de version FR et EN, CHANGELOG daté.
+- **Conclusion / prochaine étape** : `make gate-push` sur la release, squash dans `main` (déploiement automatique), étiquette `v8.3.4` sur ce commit, publication par `release.yml` ; accord de l'utilisateur du 2026-12-21.
+
 ## [2026-12-21] Vocabulaire : « synchroniser » remplace « suivre » dans toute l'interface - Complété
 
 - **Constat** : l'utilisateur a jugé « suivre » obscur sur la page Escouade ; le mot restait ailleurs (Tendances, Ascension, réglages, administration, import, aide, conditions d'utilisation).

@@ -1,5 +1,14 @@
 ## Dernières nouveautés
 
+**v8.3.4 — Tous les coéquipiers dans l'Escouade, des messages clairs et des mots plus simples**
+
+- **Tous les coéquipiers dans l'Escouade** — un coéquipier que LevelUp ne synchronise pas encore apparaît maintenant dans chaque bloc, avec ses matchs avec l'escouade. Seuls sa note de performance et son rang attendent que tous ses matchs soient synchronisés ; un administrateur (l'utilisateur de l'application de bureau en est un) synchronise tous ses matchs en un clic, en choisissant jusqu'où remonte l'historique.
+- **Des messages clairs** — la liste des éléments « non chargés » disparaît. Quand l'application est occupée, par exemple à recalculer les notes après l'ajout d'un ami, la page indique que les données se mettent à jour et réessaie seule ; une vraie panne s'affiche en une phrase.
+- **Aucune note inventée** — un joueur sans note de performance n'en reçoit plus une devinée d'après son ratio frags/morts, et le score de l'escouade ne compte que les joueurs notés.
+- **Les pages attendent au lieu de revenir vides** — pendant un recalcul des notes, une page attend la fin de l'écriture en cours, 10 secondes au plus.
+- **« Synchronisé » au lieu de « suivi »** — tous les écrans disent qu'un joueur, un ami, un coéquipier ou un jeu est synchronisé : LevelUp tient ses matchs à jour.
+- **Joueur par défaut de l'application de bureau** — le profil du compte connecté sur le poste.
+
 **v8.3.3 — Entretien sous le capot**
 
 - **Des fondations à jour** — le serveur, les pages web et l'application Windows passent à des versions récentes de leurs bibliothèques, dont une pour fermer une faille connue qui ne touchait pas l'application Windows. Rien ne change à l'écran.
