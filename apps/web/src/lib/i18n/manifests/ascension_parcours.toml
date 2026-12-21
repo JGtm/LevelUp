@@ -127,8 +127,8 @@ fr = "Prestige des amis"
 en = "Friends' prestige"
 
 [ascension_parcours.friends.info]
-fr = "Total des points de prestige de chaque ami suivi, comparé au joueur."
-en = "Total prestige points of each tracked friend, compared with the player."
+fr = "Total des points de prestige de chaque ami synchronisé, comparé au joueur."
+en = "Total prestige points of each synced friend, compared with the player."
 
 [ascension_parcours.friends.legend]
 fr = "Points de prestige"
@@ -143,12 +143,12 @@ fr = "{gamertag} : {points} points de prestige"
 en = "{gamertag}: {points} prestige points"
 
 [ascension_parcours.friends.empty_title]
-fr = "Aucun ami suivi"
-en = "No tracked friend"
+fr = "Aucun ami synchronisé"
+en = "No synced friend"
 
 [ascension_parcours.friends.empty_description]
-fr = "Les amis suivis apparaissent ici avec leurs points."
-en = "Tracked friends appear here with their points."
+fr = "Les amis synchronisés apparaissent ici avec leurs points."
+en = "Synced friends appear here with their points."
 
 # ─── Défis du jeu ────────────────────────────────────────────────────────────
 

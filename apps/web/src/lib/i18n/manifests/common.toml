@@ -517,8 +517,8 @@ fr = "Vérification…"
 en = "Checking…"
 
 [common.admin.invariants_empty]
-fr = "Aucun joueur suivi."
-en = "No tracked players."
+fr = "Aucun joueur synchronisé."
+en = "No synced players."
 
 [common.admin.invariants_all_ok]
 fr = "Tous les invariants sont respectés."
@@ -717,8 +717,8 @@ fr = "Store de tokens non configuré (mode legacy)."
 en = "Token store not configured (legacy mode)."
 
 [common.admin.no_tracked_players]
-fr = "Aucun joueur suivi."
-en = "No tracked players."
+fr = "Aucun joueur synchronisé."
+en = "No synced players."
 
 [common.admin.xsts_expires_on]
 fr = "XSTS expire le"

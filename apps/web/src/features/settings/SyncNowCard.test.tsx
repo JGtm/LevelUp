@@ -255,10 +255,10 @@ describe('SyncNowCard — état de l’historique', () => {
     expect(screen.getByTestId('history-last-pass')).toHaveTextContent(/Succeeded, on .*2026/)
   })
 
-  it('aucun titre suivi : un bloc d’état vide, sans action', async () => {
+  it('aucun titre synchronisé : un bloc d’état vide, sans action', async () => {
     serveurHistorique({ auto_sync_enabled: true, titles: [] })
     renderWithProviders(<SyncNowCard />)
-    expect(await screen.findByText('Aucun titre suivi')).toBeInTheDocument()
+    expect(await screen.findByText('Aucun titre synchronisé')).toBeInTheDocument()
     expect(screen.queryByTestId('history-state')).toBeNull()
   })
 

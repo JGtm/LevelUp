@@ -56,7 +56,7 @@ describe('buildTendancesSquadGrids — la grille', () => {
     const chart = lines('win-rate-with-alone', charts(squadResponse()))
     expect(chart.input.curves.map((c) => c.name)).toEqual([
       "Avec l'escouade",
-      'Sans coéquipier suivi',
+      'Sans coéquipier synchronisé',
     ])
     expect(chart.input.reference).toBe(0.5)
     expect(chart.input.curves.map((c) => c.prevMean)).toEqual([0.5, 0.4])
@@ -121,7 +121,7 @@ describe('buildTendancesSquadGrids — absences', () => {
       ),
     })
     const chart = lines('win-rate-with-alone', charts(data))
-    expect(chart.input.curves.map((c) => c.name)).toEqual(['Sans coéquipier suivi'])
+    expect(chart.input.curves.map((c) => c.name)).toEqual(['Sans coéquipier synchronisé'])
   })
 
   it('rien à tracer : aucune grille', () => {

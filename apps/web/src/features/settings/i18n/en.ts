@@ -10,12 +10,12 @@ export const EN_TEXT = {
 
   tabGeneral: 'General',
   tabTitles: 'Games',
-  titlesSectionTitle: 'Tracked games',
+  titlesSectionTitle: 'Synced games',
   titlesSectionDesc:
     'Enable or pause syncing per game. Pausing keeps the data; at least one game must stay active.',
   titleStatusActive: 'Active',
   titleStatusPaused: 'Paused',
-  titleStatusNotTracked: 'Not tracked',
+  titleStatusNotTracked: 'Not synced',
   titlePurgeButton: 'Purge',
   titlePurgeConfirm: 'Permanently delete this game’s data for this player?',
   titleLastActiveHint: 'At least one game must stay active.',
