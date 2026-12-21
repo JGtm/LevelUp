@@ -153,10 +153,19 @@ func attendreRetourLecture(ctx context.Context, ready <-chan struct{}, deadline 
 	}
 }
 
-// expirerLecture est l'unique point qui rend ErrSwapTimeout : il compte l'expiration et la signale à
-// la requête en cours (readbusy), qui dira « application occupée » sans lister chaque lecture perdue.
+// expirerLecture est l'unique point qui rend ErrSwapTimeout : il compte l'expiration puis la signale
+// à la requête en cours (lectureIndisponible).
 func expirerLecture(ctx context.Context) error {
 	getTimeoutTotal.Add(1)
+	return lectureIndisponible(ctx, ErrSwapTimeout)
+}
+
+// lectureIndisponible est l'unique point qui signale à la requête en cours (readbusy) qu'une lecture
+// a été perdue parce que la base est momentanément indisponible : la requête dira « application
+// occupée » sans lister chaque lecture perdue. Il couvre les trois erreurs que
+// dbfault.IsSharedSwapContention range ainsi (ErrSwapTimeout, ErrSwapFailed, ErrProviderClosed) :
+// tout retour de Get avec l'une d'elles passe par ici, pour que le marqueur suive ce prédicat.
+func lectureIndisponible(ctx context.Context, err error) error {
 	readbusy.Mark(ctx)
-	return ErrSwapTimeout
+	return err
 }

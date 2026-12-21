@@ -44,9 +44,9 @@ type inMemoryProvider struct {
 // Get implémente Provider.Get. Retourne immédiatement le db sous-jacent
 // avec un release no-op — pas de tracking de readers en vol (le caller
 // est seul à utiliser le db en test).
-func (p *inMemoryProvider) Get(_ context.Context) (*sql.DB, func(), error) {
+func (p *inMemoryProvider) Get(ctx context.Context) (*sql.DB, func(), error) {
 	if p.closed.Load() {
-		return nil, nil, ErrProviderClosed
+		return nil, nil, lectureIndisponible(ctx, ErrProviderClosed)
 	}
 	return p.db, func() {}, nil
 }
