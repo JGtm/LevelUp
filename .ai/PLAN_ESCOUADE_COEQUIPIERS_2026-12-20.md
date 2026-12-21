@@ -54,15 +54,22 @@ Marquage : « vérifié » = relu dans le code ou les journaux ; « déduit » =
   composant existant « Données en cours de mise à jour » en tête de page et relance la requête toutes les 5 s
   (`DB_BUSY_RETRY_MS`) tant que le code est présent.
 - **D-3 Coéquipier non suivi = présent partout.** `LoadFor` lit ses lignes partagées par xuid quand il n'a pas de
-  base personnelle. Les blocs à note de performance gardent sa ligne, sans valeur, avec l'aide « Note de performance
-  disponible quand ce joueur est suivi ». La grille joueur × carte affiche son nombre de matchs par carte, cellules
+  base personnelle. Les blocs à note de performance gardent sa ligne, sans valeur (« — »), avec l'aide « Disponible
+  quand tous ses matchs sont synchronisés. ». La grille joueur × carte affiche son nombre de matchs par carte, cellules
   sans couleur. Aucun bloc ne propose d'action dans la cellule.
-- **D-4 Une ligne discrète sous le choix de l'escouade** remplace le bandeau des non-suivis. Administrateur :
-  « Note de performance et rang de Chocoboflor : disponibles en le suivant. » et bouton « Suivre » (plusieurs
-  joueurs : « de Chocoboflor et Madina97294 : disponibles en les suivant. »). Autre utilisateur, sans bouton :
-  « Note de performance et rang de Chocoboflor : disponibles quand ce joueur est suivi. » Le dialogue de suivi du
-  premier commit (limite d'historique, « depuis aujourd'hui » par défaut) est gardé.
-- **D-5 Coéquipier suivi dont la première synchronisation tourne** : même ligne, texte « Récupération des données de
+- **D-4 Une ligne discrète sous le choix de l'escouade** remplace le bandeau des non-suivis. Textes validés par
+  l'utilisateur le 2026-12-21 (le mot « suivre » est retiré des textes de la page Escouade, jugé obscur). Administrateur :
+  « Note et rang de Chocoboflor : pas encore disponibles. » et bouton « Synchroniser tous ses matchs » (plusieurs
+  joueurs : « Note et rang de Chocoboflor et Madina97294 : pas encore disponibles. » et « Synchroniser tous leurs
+  matchs »). Dialogue gardé (limite d'historique, « depuis aujourd'hui » par défaut) : titre « Synchroniser tous les
+  matchs de Chocoboflor ? » (pluriel : « … de Chocoboflor et Madina97294 ? »), texte « Ses anciens matchs sont
+  récupérés jusqu'à la profondeur choisie, puis chaque nouveau match automatiquement. » (pluriel : « Leurs anciens
+  matchs… »). Autre utilisateur, sans bouton (l'ajout d'un joueur est réservé à l'administrateur par le serveur ;
+  décision de l'utilisateur du 2026-12-21 : la phrase seule, pas de demande à l'administrateur) : « Note et rang de
+  Chocoboflor : pas encore disponibles. Seul l'administrateur peut synchroniser ses matchs. » Retours du dialogue,
+  alignés par le pilote sur ce vocabulaire : « Synchronisation lancée : Chocoboflor. » et « Synchronisation
+  impossible : Chocoboflor. »
+- **D-5 Coéquipier suivi dont la première synchronisation tourne** : même ligne, texte « Synchronisation des matchs de
   Chocoboflor en cours. », sans bouton.
 - **D-6 Vraie panne** (tout autre échec de lecture secondaire) : une phrase en tête de page, ton avertissement :
   « Une partie de la page n'a pas pu se charger. Recharge la page. » Aucune mention du journal ni de code.
@@ -80,7 +87,7 @@ Marquage : « vérifié » = relu dans le code ou les journaux ; « déduit » =
 - **D-9 Contrat d'API inchangé** : `db_busy` est un code de plus dans `data_issues[].code` (chaîne libre), aucun
   champ neuf. Seule E2 peut toucher `openapi.yaml` et `generated.ts`, et seulement si E0 montre qu'un champ manque.
 
-- **D-10 Aucune fausse note** (décision du pilote, 2026-12-21, née du témoin d'E2, signalée à l'utilisateur) : une carte
+- **D-10 Aucune fausse note** (décision du pilote, 2026-12-21, née du témoin d'E2 ; confirmée par l'utilisateur le 2026-12-21, joueurs suivis sans note compris) : une carte
   de joueur sans note de performance n'en affiche pas. Le repli « 50 + 10 × (K/D − 1) » de
   `squadagg.computeOneCard`, qui déguisait un K/D en note et entrait dans le score d'escouade, est supprimé. Le score
   d'escouade se calcule sur les seules cartes notées ; aucune carte notée = pas de score d'escouade.
@@ -197,6 +204,9 @@ après fusion d'E1, E2 et E5 : `go test` service, domain, api, readbudget, readb
 
 Gate E-M : accord de l'utilisateur sur la maquette, écrit dans ce plan.
 
+Résultat E-M : maquette validée par l'utilisateur le 2026-12-21, avec les textes réécrits de D-3, D-4 et D-5 (« parfait
+je valide, pas besoin de refaire une maquette ») ; la maquette publiée garde les anciens textes, ce plan fait foi.
+
 ### E3 — web (Sonnet, après E1, E2 et E-M)
 
 - [ ] E3.1 `squadDataIssues.ts` : trois sorties (occupé, panne, coéquipiers non suivis ou en récupération) ;
@@ -204,8 +214,8 @@ Gate E-M : accord de l'utilisateur sur la maquette, écrit dans ce plan.
 - [ ] E3.2 `SquadLayout.tsx` : `DataUpdating` sur `db_busy`, relance toutes les 5 s par la règle existante du
       `queryClient` ou une option de la requête, décision dans un `*.logic.ts` ; phrase unique de D-6.
 - [ ] E3.3 `SquadUntrackedNotice.tsx` devient la ligne discrète de D-4 et D-5.
-- [ ] E3.4 Blocs à note : aide « disponible quand ce joueur est suivi » pour un non-suivi ; grille : nombre de
-      matchs, cellules neutres.
+- [ ] E3.4 Blocs à note : « — » et aide « Disponible quand tous ses matchs sont synchronisés. » pour un non-suivi
+      (cartes de joueur sans note de `SquadVerdict.tsx` comprises) ; grille : nombre de matchs, cellules neutres.
 - [ ] E3.5 Tests : un par état ; aucun texte « non chargé » rendu (recherche dans les dictionnaires de la feature).
 
 Gate E3 : `npx vitest run src/features/squad --maxWorkers=2` ; `npm run typecheck` après purge de
@@ -264,4 +274,6 @@ Reprise de session : lire « Statut » en tête et les cases ci-dessus, puis `gi
 Un constat né de ce chantier se traite dans ce chantier : il reçoit un item ici. Seul ce qui ne touche ni la page
 Escouade ni ses lectures est noté à part, avec la raison.
 
-- (aucune pour l'instant)
+- 2026-12-21, hors de la page Escouade : le mot « suivi » reste dans d'autres textes (« Sans coéquipier suivi » de
+  Tendances, « ami suivi » d'Ascension, pages d'administration). Noté à part : l'utilisateur a jugé le mot obscur sur la
+  page Escouade seulement ; l'étendre aux autres pages est une décision à lui proposer.
