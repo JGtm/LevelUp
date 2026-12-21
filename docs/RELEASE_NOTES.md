@@ -1,5 +1,9 @@
 ## What's new
 
+**v8.3.5 — Player colors in Squad objectives**
+
+- **One color per player** — in the "Squad orientation" chart, each member's dot now uses the color that player has on the rest of the page, and the legend names each player.
+
 **v8.3.4 — Every teammate in Squad, clear messages and plainer words**
 
 - **Every teammate in Squad** — a teammate LevelUp does not sync yet now appears in every block, with their matches with the squad. Only their performance rating and rank wait until all their matches are synced; an administrator (the desktop user is one) syncs all their matches in one click, choosing how far back the history goes.

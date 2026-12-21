@@ -1,5 +1,9 @@
 ## Dernières nouveautés
 
+**v8.3.5 — Les couleurs des joueurs dans les objectifs d'escouade**
+
+- **Une couleur par joueur** — dans « Orientation de l'escouade », le point de chaque membre prend la couleur du joueur sur le reste de la page, et la légende nomme chaque joueur.
+
 **v8.3.4 — Tous les coéquipiers dans l'Escouade, des messages clairs et des mots plus simples**
 
 - **Tous les coéquipiers dans l'Escouade** — un coéquipier que LevelUp ne synchronise pas encore apparaît maintenant dans chaque bloc, avec ses matchs avec l'escouade. Seuls sa note de performance et son rang attendent que tous ses matchs soient synchronisés ; un administrateur (l'utilisateur de l'application de bureau en est un) synchronise tous ses matchs en un clic, en choisissant jusqu'où remonte l'historique.

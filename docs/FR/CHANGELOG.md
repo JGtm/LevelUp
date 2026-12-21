@@ -8,6 +8,11 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.5] - 2026-12-21
+
+### Corrigé
+- **Couleurs des joueurs dans « Orientation de l'escouade »** — dans le bloc « Objectifs d'escouade », le point de chaque membre prend la couleur du joueur sur le reste de la page, et la légende nomme chaque joueur. Le point de l'escouade prend la couleur du texte.
+
 ## [8.3.4] - 2026-12-21
 
 ### Ajouté
