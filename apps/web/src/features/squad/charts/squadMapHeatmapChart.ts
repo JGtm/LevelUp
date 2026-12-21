@@ -85,6 +85,8 @@ export function buildSquadMapHeatmapPoints(
         x: xLabels[xi],
         y: players[yi],
         value: c?.perf_avg !== undefined ? Number(c.perf_avg.toFixed(1)) : null,
+        // Matchs joués sans note (coéquipier dont les matchs ne sont pas tous synchronisés) : leur nombre, en neutre.
+        ...(c?.perf_avg === undefined && (c?.match_count ?? 0) > 0 ? { neutralLabel: String(c?.match_count) } : {}),
         detail: { mapName: mapNames[xi], matchCount: c?.match_count ?? 0 },
       })
     }

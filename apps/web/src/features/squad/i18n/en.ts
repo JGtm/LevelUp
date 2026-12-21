@@ -36,30 +36,21 @@ export const EN_TEXT = {
     analyse: 'Analyse',
     exactComposition: 'Strict line-up',
     exactCompositionTitle:
-      'Keeps matches played with exactly the ticked teammates. A match with another tracked player or declared friend on the team is dropped. Other players never count.',
+      'Keeps matches played with exactly the ticked teammates. A match with another LevelUp player or declared friend on the team is dropped. Other players never count.',
   },
-  dataIssues: {
-    title: 'Partial data: some numbers are incomplete.',
-    teammateMatches: (detail) => `Could not load ${detail}'s matches: they are missing from the shared population.`,
-    heatmapTeammate: (detail) => `Could not load ${detail}'s maps: their grid row is empty.`,
-    mainTeamParticipants: 'Teams could not be loaded: the strict line-up option was not applied.',
-    mapStats: 'Per-map history could not be loaded: historical references are missing.',
-    teammateNotSynced: (detail) => `${detail}: the first sync is not finished yet, their numbers will follow.`,
-    unknown: (code) => `Incomplete load (${code}).`,
-  },
+  loadFailure: "Part of the page couldn't load. Reload the page.",
   untracked: {
-    title: (names, count) => `${names} ${count > 1 ? 'are' : 'is'} not tracked in LevelUp.`,
-    missing:
-      'Missing numbers: squad banner, performance by map and by session, per-minute stats, synergy radar, match-by-match charts.',
-    askAdmin: 'To show them, ask the LevelUp administrator to add these players.',
-    follow: (names, count) => (count > 1 ? 'Track these players' : `Track ${names}`),
-    dialogTitle: (names) => `Track ${names}?`,
-    dialogDescription:
-      'Matches already played together are always included. The depth below only applies to other matches: the deeper it goes, the longer the sync takes. Future matches will sync automatically, films included.',
-    confirm: 'Track',
+    missing: (names) => `Rating and rank for ${names}: not available yet.`,
+    adminOnly: () => 'Only the administrator can sync their matches.',
+    syncing: (names, count) => (count > 1 ? `Syncing matches for ${names}.` : `Syncing ${names}'s matches.`),
+    sync: () => 'Sync all their matches',
+    dialogTitle: (names) => `Sync all matches for ${names}?`,
+    dialogDescription: () =>
+      'Their earlier matches are retrieved up to the chosen depth, then each new match automatically.',
+    confirm: 'Sync',
     cancel: 'Cancel',
-    success: (names) => `Now tracking ${names}. Performance scores arrive after the sync.`,
-    failure: (names) => `Could not track ${names}.`,
+    success: (names) => `Sync started: ${names}.`,
+    failure: (names) => `Could not sync: ${names}.`,
   },
   session: {
     label: 'Session',

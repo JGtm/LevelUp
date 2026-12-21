@@ -63,6 +63,11 @@ export interface HeatmapCellPoint {
    */
   value: number | null
   detail?: Record<string, unknown>
+  /**
+   * Case sans mesure mais PORTEUSE d'un texte (un effectif) : peinte en neutre, sans hachure, ce texte écrit dedans,
+   * hors échelle de couleur. Ne vaut que pour `value: null`.
+   */
+  neutralLabel?: string
   /** Case d'ESPACEMENT : émise (les axes se déduisent des points) mais ni peinte, ni étiquetée, ni commentée. */
   spacer?: boolean
 }
@@ -226,7 +231,9 @@ type HeatCellTuple = [number, number, number | string, Record<string, unknown> |
  * ECharts accepte les deux formes dans le même tableau `data` (il lit `data.value`
  * quand l'élément n'est pas un tableau).
  */
-type HeatCellDatum = HeatCellTuple | { value: HeatCellTuple; itemStyle: Record<string, unknown> }
+type HeatCellDatum =
+  | HeatCellTuple
+  | { value: HeatCellTuple; itemStyle: Record<string, unknown>; label?: Record<string, unknown> }
 
 /** Lit le tuple `[x, y, value, detail]` d'une case, quelle que soit sa forme. */
 function heatCellTuple(d: HeatCellDatum): HeatCellTuple {
@@ -273,6 +280,11 @@ function buildCellData(
       return { value: [xs.indexOf(d.x), ys.indexOf(d.y), '-', { [SPACER_MARK]: true }], itemStyle: { color: 'transparent' } }
     }
     const tuple: HeatCellTuple = [xs.indexOf(d.x), ys.indexOf(d.y), d.value ?? '-', d.detail]
+    // Case neutre à effectif : peinte comme le fond d'une case vide, sans hachure, avec son texte.
+    if (d.value == null && d.neutralLabel != null) {
+      const label = { show: true, color: tc.axisLabel, formatter: () => d.neutralLabel }
+      return { value: tuple, itemStyle: { color: tc.splitLine }, label }
+    }
     // Seul `hatched` donne une FORME a la case vide ; `hidden` et `blank` la laissent au
     // tuple nu, donc sans peinture propre.
     if (d.value != null || emptyCells !== 'hatched') return tuple
