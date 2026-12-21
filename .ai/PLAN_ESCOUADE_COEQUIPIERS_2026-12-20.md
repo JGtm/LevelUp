@@ -217,6 +217,11 @@ je valide, pas besoin de refaire une maquette ») ; la maquette publiée garde l
 - [ ] E3.4 Blocs à note : « — » et aide « Disponible quand tous ses matchs sont synchronisés. » pour un non-suivi
       (cartes de joueur sans note de `SquadVerdict.tsx` comprises) ; grille : nombre de matchs, cellules neutres.
 - [ ] E3.5 Tests : un par état ; aucun texte « non chargé » rendu (recherche dans les dictionnaires de la feature).
+- [ ] E3.6 Découverte : suppression du composant mort `PlayerScoreCard.tsx` de la page Escouade et de ses tests.
+
+Décisions du pilote (2026-12-21, sur questions de l'agent) : le message « mise à jour » et la phrase de panne restent
+sous la barre de filtres collante (emplacement du message existant) ; la grille affiche le nombre de matchs en case
+neutre pour toute case sans note, suivi ou non (la grille ne distingue pas les deux, et le compte reste vrai).
 
 Gate E3 : `npx vitest run src/features/squad --maxWorkers=2` ; `npm run typecheck` après purge de
 `node_modules/.tmp` ; `npm run lint` ; `node ../../tools/lint-cross-feature-imports.mjs`.
@@ -277,3 +282,5 @@ Escouade ni ses lectures est noté à part, avec la raison.
 - 2026-12-21, hors de la page Escouade : le mot « suivi » reste dans d'autres textes (« Sans coéquipier suivi » de
   Tendances, « ami suivi » d'Ascension, pages d'administration). Noté à part : l'utilisateur a jugé le mot obscur sur la
   page Escouade seulement ; l'étendre aux autres pages est une décision à lui proposer.
+- 2026-12-21, dans la page Escouade : `features/squad/components/PlayerScoreCard.tsx` sans appelant hors tests, avec
+  `score` obligatoire contraire au contrat neuf. Traité dans E3 (E3.6).
