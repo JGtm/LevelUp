@@ -104,7 +104,6 @@ export const squadManifest = {
   "squad.orientation.empty_title": { fr: "Orientation non disponible", en: "Orientation unavailable" },
   "squad.orientation.error_title": { fr: "L'orientation de l'escouade n'a pas pu être chargée", en: "Squad orientation could not be loaded" },
   "squad.orientation.info": { fr: "Position de l'escouade sur les six dimensions du Profil, de 0 à 100 (50 = médiane des autres joueurs des mêmes matchs). Le point plein est l'escouade, chaque petit point un membre. Une dimension à 35 ou moins est à travailler, à 65 ou plus c'est un point fort.", en: "Squad position on the six Profile dimensions, from 0 to 100 (50 = median of the other players in the same matches). The solid dot is the squad, each small dot a member. A dimension at 35 or below is to work on, at 65 or above it is a strength." },
-  "squad.orientation.legend_member": { fr: "Membre", en: "Member" },
   "squad.orientation.legend_squad": { fr: "Escouade", en: "Squad" },
   "squad.orientation.not_ranked": { fr: "Pas assez de matchs", en: "Not enough matches" },
   "squad.orientation.strong": { fr: "Point fort", en: "Strength" },

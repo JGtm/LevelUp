@@ -43,13 +43,14 @@ describe('PositionRows, repères et marque', () => {
             valueText: '60',
             tooltip: 'Tir : 60',
             badge: 'Point fort',
-            markers: [{ key: 'm1', position: 80, tooltip: 'Alice : 80' }],
+            markers: [{ key: 'm1', position: 80, tooltip: 'Alice : 80', color: 'var(--ac-squad-player-2)' }],
           },
         ]}
       />,
     )
     expect(screen.getByText('Point fort')).toBeInTheDocument()
     expect(screen.getByTestId('marker-a-m1')).toHaveStyle({ left: '80%' })
+    expect(screen.getByTestId('marker-a-m1').style.backgroundColor).toBe('var(--ac-squad-player-2)')
     expect(screen.getByTestId('marker-a-m1')).toHaveAttribute('title', 'Alice : 80')
   })
 })

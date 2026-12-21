@@ -1,3 +1,16 @@
+## [2026-12-21] Version 8.3.5 : couleurs des joueurs dans l'orientation d'escouade - En cours
+
+- **Décision technique principale** : correctif d'affichage seul, fusionné directement dans la release, sans demande de fusion (décision de l'utilisateur). Aucun geste de production.
+- **Résultats observés** : version posée dans la coquille de bureau, notes de version et journaux FR et EN.
+- **Conclusion / prochaine étape** : squash dans `main` (déploiement automatique) sur accord de l'utilisateur, puis étiquette `v8.3.5` sur ce commit.
+
+## [2026-12-21] Escouade : les points de l'orientation prennent la couleur de chaque joueur - Complété
+
+- **Constat** : dans le bloc « Objectifs d'escouade », les petits points de membres de « Orientation de l'escouade » avaient tous la même teinte de graphe, au lieu de la couleur du joueur sur la page.
+- **Décision technique principale** : la couleur vient de `useSquadPlayerPalette` (attribution unique de la page) ; `PositionRows` reçoit une couleur par repère. La légende nomme chaque membre mesuré. Le point de l'escouade passe à l'encre du texte : sa teinte précédente était celle du joueur principal dans deux palettes d'accessibilité.
+- **Résultats observés** : types (cache purgé), lint, couleurs, imports et code mort verts ; suite web complète verte, sauf un test du rejeu sorti du délai de 5 s sous charge, vert relancé seul.
+- **Conclusion / prochaine étape** : fusion dans la version 8.3.5, puis vérification à l'écran par l'utilisateur. Barres de progression d'un objectif laissées telles quelles, décision de l'utilisateur attendue.
+
 ## [2026-12-21] Version 8.3.4 : Escouade refaite et vocabulaire « synchroniser », préparée pour `main` - En cours
 
 - **Décision technique principale** : la version porte les demandes 258 à 260 (Escouade : coéquipiers sans profil visibles, base occupée dite une fois, aucune note inventée ; vocabulaire « synchroniser »). Aucun geste de production : aucune révision de formule, aucun rattrapage.

@@ -595,10 +595,6 @@ en = "{player}: profile in progress"
 fr = "Escouade"
 en = "Squad"
 
-[squad.orientation.legend_member]
-fr = "Membre"
-en = "Member"
-
 [squad.orientation.empty_title]
 fr = "Orientation non disponible"
 en = "Orientation unavailable"

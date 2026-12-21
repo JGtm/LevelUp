@@ -22,6 +22,8 @@ export interface OrientationTexts {
 
 export interface OrientationView {
   rows: PositionRowData[]
+  /** Membres mesurés sur au moins une dimension (ceux qui ont un point), avec leur couleur, dans l'ordre servi. */
+  members: { key: string; name: string; color: string }[]
   /** Membres sans valeur sur aucune dimension (profil en construction), dans l'ordre servi. */
   unmeasured: string[]
   /** Faux quand aucune dimension n'a de valeur d'escouade. */
@@ -34,6 +36,8 @@ export function buildOrientationView(
   orientation: SquadOrientation | undefined,
   texts: OrientationTexts,
   format: (value: number) => string,
+  /** Couleur CSS d'un joueur sur la page (`useSquadPlayerPalette`). */
+  inkOf: (gamertag: string) => string,
 ): OrientationView {
   const dims = orientation?.dimensions ?? []
   const rows = dims.map<PositionRowData>((d) => {
@@ -56,6 +60,7 @@ export function buildOrientationView(
         key: m.xuid || String(i),
         position: m.value as number,
         tooltip: texts.memberTip({ player: memberName(m), value: format(m.value as number) }),
+        color: inkOf(memberName(m)),
       })),
     }
   })
@@ -69,6 +74,7 @@ export function buildOrientationView(
   }
   return {
     rows,
+    members: [...byMember].filter(([, m]) => m.measured).map(([key, m]) => ({ key, name: m.name, color: inkOf(m.name) })),
     unmeasured: [...byMember.values()].filter((m) => !m.measured).map((m) => m.name),
     measured: dims.some((d) => d.value != null),
   }

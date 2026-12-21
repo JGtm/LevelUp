@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.5] - 2026-12-21
+
+### Fixed
+- **Player colors in "Squad orientation"** — in the Squad objectives block, each member's dot now uses the color that player has on the rest of the page, and the legend names each player. The squad's own dot uses the text color.
+
 ## [8.3.4] - 2026-12-21
 
 ### Added
