@@ -1534,8 +1534,8 @@ fr = "Entre ton Gamertag Xbox pour créer ton profil."
 en = "Enter your Xbox Gamertag to create your profile."
 
 [common.setup.select_titles_title]
-fr = "Jeux à suivre"
-en = "Games to track"
+fr = "Jeux à synchroniser"
+en = "Games to sync"
 
 [common.setup.select_titles_desc]
 fr = "Choisis les jeux à synchroniser et combien de matchs récupérer pour chacun (au moins un jeu)."

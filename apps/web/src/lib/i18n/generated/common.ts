@@ -639,7 +639,7 @@ export const commonManifest = {
   "common.setup.profile_loading_short": { fr: "Chargement du profil…", en: "Loading profile…" },
   "common.setup.resume_sync": { fr: "Reprendre la synchronisation", en: "Resume sync" },
   "common.setup.select_titles_desc": { fr: "Choisis les jeux à synchroniser et combien de matchs récupérer pour chacun (au moins un jeu).", en: "Choose which games to sync and how many matches to fetch for each (at least one game)." },
-  "common.setup.select_titles_title": { fr: "Jeux à suivre", en: "Games to track" },
+  "common.setup.select_titles_title": { fr: "Jeux à synchroniser", en: "Games to sync" },
   "common.setup.session_rules_note": { fr: "Les règles de regroupement des sessions et les badges de performance sont configurables dans", en: "Session grouping rules and performance badges are configurable in" },
   "common.setup.settings_analysis": { fr: "Paramètres → Analyse", en: "Settings → Analysis" },
   "common.setup.sync_complete": { fr: "✓ Synchronisation terminée !", en: "✓ Sync complete!" },
