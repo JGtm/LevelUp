@@ -3,7 +3,7 @@
 Branche : `feat/suivre-coequipier` (worktree `LevelUp-wt-suivre`), tirée de `release/v8.3.4`. Son premier commit
 (`98e1a12150`, demande de fusion 257 fermée le 2026-12-20 pour reprendre l'ensemble) sert de base : causes des
 coéquipiers sans données nommées côté serveur, suivi en un clic, joueur par défaut du bureau.
-Statut : plan validé par l'utilisateur le 2026-12-20 (« ok go »). E0 à E3 et E5 clos ; E4 en cours (demande de fusion).
+Statut : plan validé par l'utilisateur le 2026-12-20 (« ok go »). CLOS le 2026-12-21 : demande 258 fusionnée par squash dans `release/v8.3.4` (`db823dfb92`), CI verte (41 contrôles), sur accord de l'utilisateur. Restent les vérifications à l'écran de l'utilisateur (artefact des vérifications, six lignes « Escouade : coéquipiers et messages »).
 Contrat d'exécution : skills `plan-execution` et `levelup-plan`.
 
 ## Objectif
@@ -272,9 +272,9 @@ Résultat E4.1 et E4.2 (vérifié par le pilote) : `go test ./...` (261 paquets)
 lint, imports entre features : codes de sortie 0. Revue en une ronde, deux relecteurs Sonnet (Fable refusé faute de
 crédits, deux essais) : 3 constats recevables (P2), corrigés dans `feat/escouade-e4` avec test rouge puis vert
 (`f1ce8af034`, `e34ef9a42e`, `4bd097e930`, fusionnés `f68ef764b8`) ; gates des paquets touchés rejoués, verts.
-- [ ] E4.4 Nouvelle demande de fusion vers `release/v8.3.4` ; CI relue (`gh run list --branch feat/suivre-coequipier
+- [x] E4.4 Nouvelle demande de fusion vers `release/v8.3.4` ; CI relue (`gh run list --branch feat/suivre-coequipier
       --workflow CI --limit 1`).
-- [ ] E4.5 Vérifs écran à ajouter à l'artefact des vérifications de l'utilisateur (une par état).
+- [x] E4.5 Vérifs écran à ajouter à l'artefact des vérifications de l'utilisateur (une par état). Six lignes, ordres 1517 à 1522.
 
 ## Statuts et règles
 
