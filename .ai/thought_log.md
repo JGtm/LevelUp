@@ -1,3 +1,9 @@
+## [2026-12-21] Circuit court pour un changement d'affichage seul - Complété
+
+- **Décision technique principale** : règle de l'utilisateur du 2026-12-21 : un diff limité au web se vérifie en local (types, lint, vitest complet), puis se fusionne directement, sans `gate-push` ni attente de la CI ; un seul « go » avant `main`. Écrite dans le skill `levelup-livraison` (section 0), `CLAUDE.md` et `docs/COMMANDS.md` (EN et FR).
+- **Résultats observés** : appliquée une première fois pour la 8.3.5. Documentation seule, aucun code touché.
+- **Conclusion / prochaine étape** : part dans `main` avec la version 8.3.6.
+
 ## [2026-12-21] Version 8.3.5 : couleurs des joueurs dans l'orientation d'escouade - En cours
 
 - **Décision technique principale** : correctif d'affichage seul, fusionné directement dans la release, sans demande de fusion (décision de l'utilisateur). Aucun geste de production.

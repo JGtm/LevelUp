@@ -2374,6 +2374,10 @@ Run it ONCE, on the release branch, before the release is merged into `main`. Ne
 branch into `release/vX.Y.Z`: there, the touched packages, one full `vitest` run and the CI are the gate. From
 a worktree, `replay-equiv` reads the film park and the originals list of the main repository by itself.
 
+Exception: a display-only change (the diff touches only `apps/web/`, without `lib/api/generated.ts`, plus the release
+notes, the journal and the version number) skips `gate-push`. One full local web run (types, lint, `vitest`) is enough
+before merging into `main`.
+
 `make gate-push` plays `make replay-equiv` (the replay equivalence harness): the references under
 `replay/testdata/equivalence` of the film decoder (read at the version `go.mod` requires) drifted unnoticed
 from v8.0.0 until the 2026-10-30 re-freeze because no gate played them. It needs the local film park; to
