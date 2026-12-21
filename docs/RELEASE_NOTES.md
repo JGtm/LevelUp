@@ -1,5 +1,14 @@
 ## What's new
 
+**v8.3.4 — Every teammate in Squad, clear messages and plainer words**
+
+- **Every teammate in Squad** — a teammate LevelUp does not sync yet now appears in every block, with their matches with the squad. Only their performance rating and rank wait until all their matches are synced; an administrator (the desktop user is one) syncs all their matches in one click, choosing how far back the history goes.
+- **Clear messages** — the list of "not loaded" items is gone. While the app is busy, for example recomputing ratings after a friend is added, the page says the data is updating and tries again on its own; a real failure shows one sentence.
+- **No made-up rating** — a player without a performance rating no longer gets one guessed from their K/D, and the squad score counts rated players only.
+- **Pages wait instead of coming back empty** — while ratings are recomputed, a page waits for the current write to end, 10 seconds at most.
+- **"Synced" instead of "tracked"** — every screen now says a player, a friend, a teammate or a game is synced: LevelUp keeps their matches up to date.
+- **Default player of the desktop app** — the profile of the account signed in on the computer.
+
 **v8.3.3 — Under-the-hood maintenance**
 
 - **Updated foundations** — the server, the web pages and the Windows app move to recent versions of their libraries, one of them to close a known security flaw that did not affect the Windows app. Nothing changes on screen.
