@@ -464,4 +464,17 @@ describe('buildHeatmap2DOption : extensions de la carte « Précision par arme �
     expect(vide.yAxis.axisLabel).toEqual(sans.yAxis.axisLabel)
     expect(opt.yAxis.axisLabel).not.toHaveProperty('formatter')
   })
+
+  it('case neutre à effectif : peinte sans hachure, son texte écrit dedans, hors échelle', () => {
+    const opt = buildHeatmap2DOption(
+      [{ key: 'k', datapoints: [{ x: 'A', y: 'm', value: 70 }, { x: 'B', y: 'm', value: null, neutralLabel: '3' }] }],
+      { emptyCells: 'hidden' },
+    ) as { series: { data: unknown[] }[] }
+    const [mesuree, neutre] = opt.series[0].data as [unknown[], { value: unknown[]; itemStyle: Record<string, unknown>; label: { show: boolean; formatter: () => string } }]
+    expect(Array.isArray(mesuree)).toBe(true)
+    expect(neutre.value[2]).toBe('-')
+    expect(neutre.itemStyle.decal).toBeUndefined()
+    expect(neutre.label.show).toBe(true)
+    expect(neutre.label.formatter()).toBe('3')
+  })
 })

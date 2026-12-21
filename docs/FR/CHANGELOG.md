@@ -8,6 +8,21 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.4] - 2026-12-21
+
+### Ajouté
+- **Les coéquipiers sans profil apparaissent dans toute l'Escouade** — chaque bloc montre leurs matchs avec l'escouade. Seuls la note de performance et le rang restent vides (« — », avec une aide) tant que tous leurs matchs ne sont pas synchronisés. Un administrateur (l'utilisateur de l'application de bureau en est un) synchronise tous leurs matchs en un clic, en choisissant jusqu'où remonte l'historique ; les nouveaux matchs se synchronisent ensuite seuls, et la session reste sur son joueur.
+
+### Modifié
+- **« Synchronisé » au lieu de « suivi »** — tous les écrans disent qu'un joueur, un ami, un coéquipier ou un jeu est synchronisé, le mot qui dit ce que fait LevelUp : tenir ses matchs à jour.
+- **Messages clairs sur l'Escouade** — la liste des messages « non chargé » disparaît. Quand l'application est occupée, par exemple à recalculer les notes après l'ajout d'un joueur, la page indique que les données se mettent à jour et réessaie toutes les 5 secondes ; une vraie panne affiche une seule phrase qui invite à recharger la page.
+- **Aucune note inventée** — un joueur sans note de performance n'en reçoit plus une tirée de son ratio frags/morts ; le score de l'escouade ne compte que les joueurs notés.
+
+### Corrigé
+- **Blocs vides pendant le recalcul des notes** — une page attend la fin de l'écriture en cours au lieu d'échouer, 10 secondes au plus en tout.
+- **Joueur par défaut de l'application de bureau** — le profil du compte connecté sur le poste, plus le premier par ordre alphabétique.
+- **Gamertags contenant « _ » ou « % »** — plus confondus avec un autre joueur.
+
 ## [8.3.3] - 2026-12-20
 
 > Version de maintenance : outils de construction et bibliothèques. Aucune fonction ne change.

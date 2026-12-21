@@ -62,6 +62,26 @@ describe('buildSquadMapHeatmapPoints', () => {
   })
 })
 
+describe('cases sans note mais jouées (coéquipier dont les matchs ne sont pas tous synchronisés)', () => {
+  it('le nombre de matchs voyage en case neutre ; sans match, aucun texte', () => {
+    const data: SquadMapHeatmap = {
+      players: ['Me', 'Friend1'],
+      maps_topn: ['Aquarius', 'Bazaar'],
+      cells: [
+        { player: 'Me', map_ui: 'Aquarius', perf_avg: 80, match_count: 4 },
+        { player: 'Friend1', map_ui: 'Aquarius', match_count: 3 },
+        { player: 'Friend1', map_ui: 'Bazaar', match_count: 0 },
+      ],
+    }
+    const points = buildSquadMapHeatmapPoints(data, mapLabelOf)
+    const at = (y: string, x: string) => points.find((p) => p.y === y && p.x.includes(x))
+    expect(at('Friend1', 'AQUARIUS')).toMatchObject({ value: null, neutralLabel: '3' })
+    expect(at('Friend1', 'BAZAAR')?.neutralLabel).toBeUndefined()
+    expect(at('Me', 'AQUARIUS')?.neutralLabel).toBeUndefined()
+    expect(at('Me', 'BAZAAR')?.neutralLabel).toBeUndefined()
+  })
+})
+
 describe('etiquettes de cartes — lisibilite a 56 cartes (finitions 2026-09-13)', () => {
   it('peu de cartes : toutes les cartes sont etiquetees', () => {
     expect(xLabelInterval(2)).toBe(0)

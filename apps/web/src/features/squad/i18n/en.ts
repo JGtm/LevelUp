@@ -36,15 +36,21 @@ export const EN_TEXT = {
     analyse: 'Analyse',
     exactComposition: 'Strict line-up',
     exactCompositionTitle:
-      'Keeps matches played with exactly the ticked teammates. A match with another tracked player or declared friend on the team is dropped. Other players never count.',
+      'Keeps matches played with exactly the ticked teammates. A match with another LevelUp player or declared friend on the team is dropped. Other players never count.',
   },
-  dataIssues: {
-    title: 'Partial data: some numbers are incomplete.',
-    teammateMatches: (detail) => `Could not load ${detail}'s matches: they are missing from the shared population.`,
-    heatmapTeammate: (detail) => `Could not load ${detail}'s maps: their grid row is empty.`,
-    mainTeamParticipants: 'Teams could not be loaded: the strict line-up option was not applied.',
-    mapStats: 'Per-map history could not be loaded: historical references are missing.',
-    unknown: (code) => `Incomplete load (${code}).`,
+  loadFailure: "Part of the page couldn't load. Reload the page.",
+  untracked: {
+    missing: (names) => `Rating and rank for ${names}: not available yet.`,
+    adminOnly: () => 'Only the administrator can sync their matches.',
+    syncing: (names, count) => (count > 1 ? `Syncing matches for ${names}.` : `Syncing ${names}'s matches.`),
+    sync: () => 'Sync all their matches',
+    dialogTitle: (names) => `Sync all matches for ${names}?`,
+    dialogDescription: () =>
+      'Their earlier matches are retrieved up to the chosen depth, then each new match automatically.',
+    confirm: 'Sync',
+    cancel: 'Cancel',
+    success: (names) => `Sync started: ${names}.`,
+    failure: (names) => `Could not sync: ${names}.`,
   },
   session: {
     label: 'Session',

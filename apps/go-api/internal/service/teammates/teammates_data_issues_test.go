@@ -9,9 +9,11 @@ package teammates
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/canonical"
 )
 
@@ -150,6 +152,34 @@ func TestBuildSquadMapHeatmap_TeammateCoversSamePopulationAsMain(t *testing.T) {
 	}
 	if mainCell.MatchCount != 2 || friendCell.MatchCount != 2 {
 		t.Errorf("même population attendue : main=%d friend=%d (want 2/2)", mainCell.MatchCount, friendCell.MatchCount)
+	}
+}
+
+// Lignes personnelles d'un coéquipier absentes : le code dit la cause (non suivi, pas encore
+// synchronisé), distincte d'une panne de lecture.
+func TestBuildSquadMapHeatmap_MemberWithoutDataIsNamedByItsCause(t *testing.T) {
+	perf := 60.0
+	rows := []domain.SquadMatchRow{{MatchID: "m1", PerformanceScore: &perf, MapUI: "Streets", IsWithFriends: true}}
+	cases := map[string]struct {
+		err  error
+		code string
+	}{
+		"non suivi":          {fmt.Errorf("%w: (%w)", games.ErrCapabilityNotSupported, domain.ErrPlayerNotTracked), domain.DataIssueTeammateNotTracked},
+		"base pas encore là": {fmt.Errorf("%w: base absente", games.ErrCapabilityNotSupported), domain.DataIssueTeammateNotSynced},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			svc := &TeammatesService{
+				squadLoader: &fakeSquadLoader{errByGT: map[string]error{"friend1": tc.err}},
+				titleSlug:   "halo_infinite", gamertag: "main",
+			}
+			issues := &dataIssues{}
+			svc.buildSquadMapHeatmap(context.Background(), rows, []string{"friend1"}, issues, domain.GroupesDeCartes{})
+			got := issues.list()
+			if len(got) != 1 || got[0].Code != tc.code || got[0].Detail != "friend1" {
+				t.Errorf("attendu un seul signalement %q/friend1, obtenu %v", tc.code, got)
+			}
+		})
 	}
 }
 

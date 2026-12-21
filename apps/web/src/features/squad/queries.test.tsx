@@ -154,3 +154,37 @@ describe('useCompositionSessions — rejeu (L9-web)', () => {
     expect(compteur.appels).toBe(1)
   })
 })
+
+describe('useTeammates — relance à 5 s tant que la réponse porte db_busy', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  function reponse(issues?: { code: string }[]): Response {
+    return new Response(JSON.stringify(issues ? { data_issues: issues } : {}), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
+  it('relance une fois après 5 s sur db_busy, puis cesse quand le code disparaît', async () => {
+    vi.useFakeTimers()
+    const spy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(() => Promise.resolve(reponse([{ code: 'db_busy' }])))
+      .mockImplementation(() => Promise.resolve(reponse()))
+    renderHook(() => useTeammates('p', REQUETE, 'h', ['Alice'], true), { wrapper: avecClient() })
+
+    await vi.advanceTimersByTimeAsync(100)
+    expect(spy).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(4_800)
+    expect(spy).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(spy).toHaveBeenCalledTimes(2)
+
+    await vi.advanceTimersByTimeAsync(5_100)
+    expect(spy).toHaveBeenCalledTimes(2)
+  })
+})

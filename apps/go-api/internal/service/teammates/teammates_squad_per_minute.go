@@ -12,7 +12,6 @@ import (
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/canonical"
 	"levelup/go-api/internal/observability/timing"
-	"levelup/go-api/internal/port"
 )
 
 // paceMatch : les frags, morts, assistances (nil = inconnu) et secondes jouées d'un match du périmètre.
@@ -204,7 +203,7 @@ func (s *TeammatesService) loadPaceRows(ctx context.Context, gt string) ([]canon
 	if s.squadLoader == nil {
 		return nil, false
 	}
-	rows, err := s.squadLoader.LoadFor(ctx, s.titleSlug, gt, port.PlayerMatchFilters{})
+	rows, _, err := s.chargerMembre(ctx, gt)
 	if err != nil {
 		slog.WarnContext(ctx, "teammates_per_minute_load_failed", "gamertag", gt, "err", err)
 		return nil, false

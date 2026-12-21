@@ -783,3 +783,38 @@ func TestSquadRepo_LoadSquadMatches_WithData(t *testing.T) {
 		t.Errorf("attendu 1 match commun, obtenu %d", len(rows))
 	}
 }
+
+// `_` et `%` d'un gamertag sont des caractères, pas des jokers : « Mate_One » ne désigne que
+// lui, ni « MateXOne » ni « Mate_Two » ; la casse reste indifférente.
+func TestSquadRepo_LookupXUIDByGamertag_ExactSansJokers(t *testing.T) {
+	pdb := newTestPlayerDB(t)
+	ctx := context.Background()
+	for _, a := range [][2]string{
+		{"xuid_exact", "Mate_One"}, {"xuid_joker_underscore", "MateXOne"}, {"xuid_joker_prefix", "Mate_One2"},
+		{"xuid_pct", "100%Pur"}, {"xuid_pct_autre", "100Pur"},
+	} {
+		execOnSharedDBs(t, pdb, ctx,
+			`INSERT INTO shared.xuid_aliases (xuid, gamertag, last_seen) VALUES (?, ?, ?)`,
+			a[0], a[1], "2026-04-01 10:00:00+00")
+	}
+	repo := NewSquadRepo(pdb)
+
+	cas := []struct{ saisie, want string }{
+		{"mate_one", "xuid_exact"},
+		{"MateXOne", "xuid_joker_underscore"},
+		{"Mate_One", "xuid_exact"},
+		{"100%Pur", "xuid_pct"},
+		{"Mate_On", ""},   // préfixe : aucun alias
+		{"M%", ""},        // joker : aucun alias
+		{"Mate_____", ""}, // jokers `_` : aucun alias
+	}
+	for _, c := range cas {
+		xuid, ok, err := repo.LookupXUIDByGamertag(ctx, c.saisie)
+		if err != nil {
+			t.Fatalf("%q : %v", c.saisie, err)
+		}
+		if xuid != c.want || ok != (c.want != "") {
+			t.Errorf("%q : attendu %q, got %q (ok=%v)", c.saisie, c.want, xuid, ok)
+		}
+	}
+}

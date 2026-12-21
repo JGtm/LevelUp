@@ -3,8 +3,10 @@
  */
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
+import { withDbBusyRefetch } from '@/lib/api/dbBusy'
 import { queryKeys } from '@/lib/query/keys'
 import { useAppShellStore } from '@/stores/appShellStore'
+import { squadRetryInterval } from './squadPageStatus.logic'
 import type {
   CompositionSessionsResponse,
   TeammatesQueryRequest,
@@ -60,6 +62,9 @@ export function useTeammates(
     // pendant ~200-800 ms. keepPreviousData garde la sélection visible jusqu'à
     // ce que la nouvelle donnée arrive : pas de flicker, pas de filtre fantôme.
     placeholderData: keepPreviousData,
+    // Réponse 200 dont une lecture secondaire a expiré (`db_busy` dans `data_issues`) : relance toutes les 5 s
+    // jusqu'à une réponse complète. Une erreur 503 garde le sondage du `queryClient` (`withDbBusyRefetch`).
+    refetchInterval: withDbBusyRefetch<TeammatesPageResponse>((data) => squadRetryInterval(data?.data_issues)),
   })
 }
 

@@ -14,6 +14,7 @@
  *
  * Libellés outcomes : tirés de outcomes.toml via useOutcomeLabel() (multi-titres).
  */
+import { InfoTooltip } from '@/components/ui/info-tooltip'
 import type { KPIStats } from '@/lib/api/types'
 import type { PlayerScoreCard, SquadScoreCard } from '@/lib/api/types'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
@@ -45,6 +46,7 @@ function isTierKey(label: string, tiers: Record<TierKey, string>): label is Tier
 
 function tierLabelOf(card: PlayerScoreCard, tiers: Record<TierKey, string>): string {
   if (isTierKey(card.label, tiers)) return tiers[card.label]
+  if (card.score === undefined) return ''
   return tiers[getScoreTier(card.score).key]
 }
 
@@ -127,7 +129,7 @@ export function SquadVerdict({
       {hasPlayerCards && (
       <div className="flex flex-wrap items-stretch gap-2">
         {players!.map((p) => {
-          const tier = getScoreTier(p.score)
+          const tier = p.score === undefined ? null : getScoreTier(p.score)
           const isActive = p.xuid === activeXuid
           const isViewed = p.xuid === viewedXuid
           const trendState: TrendState =
@@ -174,9 +176,13 @@ export function SquadVerdict({
               <div className="mt-1 flex items-baseline gap-2">
                 <span
                   className="text-2xl font-bold"
-                  style={{ color: tokenCssVar(tier.token) }}
+                  style={tier ? { color: tokenCssVar(tier.token) } : undefined}
                 >
-                  {Math.round(p.score)}
+                  {p.score === undefined ? (
+                    <InfoTooltip content={texts.verdict.noScoreHelp} trigger={<span>—</span>} />
+                  ) : (
+                    Math.round(p.score)
+                  )}
                 </span>
                 <span className="text-xs text-muted-foreground">{tierLabelOf(p, texts.verdict.tiers)}</span>
               </div>

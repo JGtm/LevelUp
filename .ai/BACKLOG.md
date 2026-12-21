@@ -24,7 +24,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (13)
+## 1. À faire dans LevelUp (14)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -90,6 +90,12 @@ Noté le 2026-12-14 (relevé pendant la refonte Ascension). `apps/go-api/interna
 ### [notifications] Le plafond par synchronisation est porté par joueur, pas par joueur et titre
 
 Noté le 2026-12-14 (relevé pendant la refonte Ascension). `apps/go-api/internal/api/wire/registry_notifications.go:30,61,87` met le service de notifications en cache par xuid seulement ; or la portée de synchronisation (compteur d'ouvertures, plafond de 3, route de la ligne « N autres nouveautés ») vit dans ce service (`internal/notifications/syncscope.go:69-84`, la route est celle de la première ouverture). Deux titres du même joueur synchronisés en même temps partagent donc le plafond et la route de la ligne de synthèse, et le relais Discord garde le titre du premier service construit (`registry_notifications.go:69-76`, `TitleSlug: pdb.TitleSlug`). Enjeu faible tant que Halo 5 n'est pas synchronisé en parallèle de Halo Infinite. **Ce qui le clôt :** clé de cache (xuid, titre) avec un test à deux titres simultanés qui vérifie un plafond et une route par titre ; à faire avant d'activer Halo 5 en synchronisation courante.
+
+---
+
+### [tests/rejeu 3D] `TestEvictionServeurSeulSansFenetre` échoue parfois en CI
+
+Noté le 2026-12-21 (CI de la demande 261, job de couverture « lot reste »). `apps/go-api/internal/service/replay3d/shared_test.go:324-329` attend que les trois cartes soient retirées (`removedMaps`), puis lit tout de suite `DesktopState`, dont le dépassement se calcule sur l'usage (`commands.go:333`) : sous l'instrumentation de couverture, l'usage n'était pas encore recalculé (dépassement de 3 Gio au lieu de 0). 30 passages sur 30 en local ; aucun code de la 8.3.4 ne touche ce paquet. **Ce qui le clôt :** le test attend aussi le dépassement nul (`eventually`) ou l'éviction rend l'usage à jour avant de publier la liste des cartes retirées ; puis 50 passages sous `-cover` sans échec.
 
 ---
 

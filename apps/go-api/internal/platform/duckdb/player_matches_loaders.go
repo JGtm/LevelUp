@@ -32,8 +32,7 @@ func (r *PlayerMatchesRepo) loadSharedRows(ctx context.Context, filters port.Pla
 		if err != nil {
 			return nil, fmt.Errorf("scan shared row: %w", err)
 		}
-		s.xuid = r.pdb.XUID
-		s.gamertag = r.pdb.Gamertag
+		s.xuid, s.gamertag = r.identite()
 		results = append(results, s)
 	}
 	return results, rows.Err()
@@ -105,7 +104,8 @@ func (r *PlayerMatchesRepo) loadMatchCSRMetaForMatches(ctx context.Context, matc
 		return nil, nil
 	}
 	query := fmt.Sprintf(playerMatchesCSRMetaTpl, Placeholders(len(matchIDs)))
-	args := append(ToAnySlice(matchIDs), r.pdb.XUID)
+	xuid, _ := r.identite()
+	args := append(ToAnySlice(matchIDs), xuid)
 
 	db, release, err := r.pdb.SharedReadDB().Get(ctx)
 	if err != nil {

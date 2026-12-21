@@ -95,8 +95,9 @@ func (a *SquadV2LoaderAdapter) weaponKillsRepo(pdb *PlayerDB) port.WeaponKillsRe
 // pool DuckDB et PlayerMatchesRepo.
 //
 // Si la résolution échoue parce que le profil ou la base est absent, l'erreur
-// est traduite en games.ErrCapabilityNotSupported. Les autres erreurs (DB
-// corrompue, requête en échec) remontent telles quelles.
+// est traduite en games.ErrCapabilityNotSupported, cause conservée dans la chaîne
+// (domain.ErrPlayerNotTracked distingue le joueur non suivi de la base absente).
+// Les autres erreurs (DB corrompue, requête en échec) remontent telles quelles.
 func (a *SquadV2LoaderAdapter) LoadFor(
 	ctx context.Context,
 	titleSlug string,
@@ -110,7 +111,7 @@ func (a *SquadV2LoaderAdapter) LoadFor(
 	pdb, err := a.resolve(ctx, titleSlug, gamertag)
 	if err != nil {
 		if isPlayerCapabilityError(err) {
-			return nil, fmt.Errorf("%w: title=%q gamertag=%q (%v)",
+			return nil, fmt.Errorf("%w: title=%q gamertag=%q (%w)",
 				games.ErrCapabilityNotSupported, titleSlug, gamertag, err)
 		}
 		return nil, fmt.Errorf("SquadV2LoaderAdapter.LoadFor: resolve %s/%s: %w",
@@ -125,21 +126,32 @@ func (a *SquadV2LoaderAdapter) LoadFor(
 	return rows, nil
 }
 
+// LoadSharedFor charge les matchs d'un joueur SANS base personnelle (coéquipier non suivi) depuis
+// la seule base partagée, par son xuid. Le porteur du lecteur partagé est la base du joueur par
+// défaut (resolveAnyPlayerDB, comme LoadMedals) ; les lignes portent l'identité du joueur demandé.
+// Les champs personnels (note de performance, session, rang) restent vides. Sans joueur par défaut
+// câblé : games.ErrCapabilityNotSupported.
+func (a *SquadV2LoaderAdapter) LoadSharedFor(
+	ctx context.Context,
+	titleSlug, xuid, gamertag string,
+	filters port.PlayerMatchFilters,
+) ([]canonical.PlayerMatchRow, error) {
+	pdb, err := a.resolveAnyPlayerDB(ctx, titleSlug)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := NewPlayerMatchesRepo(pdb).LoadSharedOnly(ctx, xuid, gamertag, filters)
+	if err != nil {
+		return nil, fmt.Errorf("SquadV2LoaderAdapter.LoadSharedFor: load %s: %w", gamertag, err)
+	}
+	return rows, nil
+}
+
 // LoadHighlightEvents charge les events filmes (chunks S5+S6).
 //
-// Resolution PlayerDB : on prend n'importe quel joueur du squad — la table
-// shared.highlight_events est partagee entre tous les profils du titre.
-// Ici on n'a pas le squad disponible — on demande la resolution via un
-// gamertag par defaut (le main player du squad). Le caller peut le passer
-// explicitement via filters... mais filters n'a pas de Gamertag.
-//
-// Pragmatique : pour Phase 1 pilote, on suppose qu'au moins un joueur existe
-// et on resout via le main_gt qui est passe en parametre du service. Comme
-// on n'a pas accès à ce contexte ici, on délègue : si le resolve échoue,
-// retourne ErrCapabilityNotSupported.
-//
-// TODO Phase 2 : refactor le resolver pour pouvoir charger une DB shared
-// independamment d'un gamertag specifique.
+// La table highlight_events est partagee entre tous les profils du titre : la lecture passe par
+// resolveAnyPlayerDB (base du joueur par defaut du wiring, simple porteur du lecteur partage).
+// Sans joueur par defaut cable : games.ErrCapabilityNotSupported.
 func (a *SquadV2LoaderAdapter) LoadHighlightEvents(
 	ctx context.Context,
 	titleSlug string,

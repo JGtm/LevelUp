@@ -30,7 +30,8 @@ import { getBriefingTexts } from './i18n'
 import { getScoreTier } from './tier'
 
 interface SessionBriefingSquadProps {
-  score: SquadScoreCard
+  /** Absent quand aucune carte n'est notée : les cartes joueur restent, sans score d'escouade. */
+  score?: SquadScoreCard
   players: PlayerScoreCard[]
   /** map xuid → KPIStats — drill-down click. */
   kpisByXuid: Record<string, KPIStats>

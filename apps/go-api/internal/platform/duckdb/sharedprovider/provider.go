@@ -10,6 +10,7 @@ import (
 	"time"
 
 	duckdbpkg "levelup/go-api/internal/platform/duckdb"
+	"levelup/go-api/internal/platform/readbudget"
 )
 
 // defaultReadyTimeout est le délai max d'attente d'un Get pendant un swap RW.
@@ -271,7 +272,13 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 	// enAttente : ce Get figure au compte des lectures en attente (reader_turn.go). Il en sort sous
 	// p.mu dès qu'il est admis, ou par le defer sur toute autre sortie.
 	enAttente := false
+	// budgetOuvert : budget de la requête dont ce Get a ouvert une attente (readbudget.WaitBegin) ; refermé à
+	// l'admission, sinon par le defer (expiration, annulation, fermeture).
+	var budgetOuvert *readbudget.Budget
 	defer func() {
+		if budgetOuvert != nil {
+			budgetOuvert.WaitEnd(time.Now(), false)
+		}
 		if !waitStart.IsZero() {
 			readerStallNsTotal.Add(time.Since(waitStart).Nanoseconds())
 		}
@@ -287,15 +294,15 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 		switch s {
 		case StateClosed:
 			p.mu.Unlock()
-			return nil, nil, ErrProviderClosed
+			return nil, nil, lectureIndisponible(ctx, ErrProviderClosed)
 		case StateError:
 			p.mu.Unlock()
-			return nil, nil, ErrSwapFailed
+			return nil, nil, lectureIndisponible(ctx, ErrSwapFailed)
 		case StateRO:
 			handle := p.handle
 			if handle == nil {
 				p.mu.Unlock()
-				return nil, nil, ErrSwapFailed
+				return nil, nil, lectureIndisponible(ctx, ErrSwapFailed)
 			}
 			// Track le reader AVANT de relâcher mu — sinon race possible
 			// avec un swap qui drain trop tôt (sans nous attendre).
@@ -303,6 +310,10 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 			if enAttente {
 				p.lecteurAdmisLocked()
 				enAttente = false
+				if budgetOuvert != nil {
+					budgetOuvert.WaitEnd(time.Now(), true)
+					budgetOuvert = nil
+				}
 			}
 			p.mu.Unlock()
 
@@ -314,6 +325,10 @@ func (p *providerImpl) Get(ctx context.Context) (*sql.DB, func(), error) {
 		// state ∈ {Draining, RW, Reopening} → attendre.
 		if waitStart.IsZero() {
 			waitStart = time.Now()
+			if b, ok := readbudget.From(ctx); ok {
+				b.WaitBegin(waitStart)
+				budgetOuvert = b
+			}
 			deadline = swapDeadline(ctx, waitStart, p.readyTimeout)
 			readerDelayedTotal.Add(1)
 			p.lecteurEntreEnAttenteLocked()

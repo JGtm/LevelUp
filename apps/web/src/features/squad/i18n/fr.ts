@@ -36,16 +36,21 @@ export const FR_TEXT = {
     analyse: 'Analyser',
     exactComposition: 'Composition stricte',
     exactCompositionTitle:
-      "Garde les matchs joués avec exactement les coéquipiers cochés. Un match où un autre joueur suivi ou un ami déclaré était dans l'équipe est écarté. Les autres joueurs ne comptent jamais.",
+      "Garde les matchs joués avec exactement les coéquipiers cochés. Un match où un autre joueur de LevelUp ou un ami déclaré était dans l'équipe est écarté. Les autres joueurs ne comptent jamais.",
   },
-  dataIssues: {
-    title: 'Données partielles : certains chiffres sont incomplets.',
-    teammateMatches: (detail) => `Matchs de ${detail} non chargés : il manque à la population commune.`,
-    heatmapTeammate: (detail) => `Cartes de ${detail} non chargées : sa ligne de la grille est vide.`,
-    mainTeamParticipants:
-      'Équipes non chargées : la composition stricte n\'a pas pu être appliquée.',
-    mapStats: 'Historique par carte non chargé : les références historiques manquent.',
-    unknown: (code) => `Chargement incomplet (${code}).`,
+  loadFailure: "Une partie de la page n'a pas pu se charger. Recharge la page.",
+  untracked: {
+    missing: (names) => `Note et rang de ${names} : pas encore disponibles.`,
+    adminOnly: (count) => `Seul l'administrateur peut synchroniser ${count > 1 ? 'leurs' : 'ses'} matchs.`,
+    syncing: (names) => `Synchronisation des matchs de ${names} en cours.`,
+    sync: (count) => (count > 1 ? 'Synchroniser tous leurs matchs' : 'Synchroniser tous ses matchs'),
+    dialogTitle: (names) => `Synchroniser tous les matchs de ${names} ?`,
+    dialogDescription: (count) =>
+      `${count > 1 ? 'Leurs anciens matchs sont récupérés' : 'Ses anciens matchs sont récupérés'} jusqu'à la profondeur choisie, puis chaque nouveau match automatiquement.`,
+    confirm: 'Synchroniser',
+    cancel: 'Annuler',
+    success: (names) => `Synchronisation lancée : ${names}.`,
+    failure: (names) => `Synchronisation impossible : ${names}.`,
   },
   session: {
     label: 'Session',

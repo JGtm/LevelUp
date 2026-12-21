@@ -43,14 +43,23 @@ export interface SquadText {
     exactComposition: string
     exactCompositionTitle: string
   }
-  /** Bandeau de données partielles (chargements dégradés remontés par l'API). */
-  dataIssues: {
-    title: string
-    teammateMatches: (detail: string) => string
-    heatmapTeammate: (detail: string) => string
-    mainTeamParticipants: string
-    mapStats: string
-    unknown: (code: string) => string
+  /** Panne d'un chargement secondaire (hors base occupée) : une phrase en tête de page. */
+  loadFailure: string
+  /** Ligne sous le choix de l'escouade : coéquipiers sans note de performance ni rang. */
+  untracked: {
+    /** `names` : liste déjà assemblée dans la langue ; `count` règle l'accord. */
+    missing: (names: string, count: number) => string
+    /** Phrase des utilisateurs qui ne peuvent pas lancer la synchronisation eux-mêmes. */
+    adminOnly: (count: number) => string
+    /** Joueur dont la première synchronisation tourne. */
+    syncing: (names: string, count: number) => string
+    sync: (count: number) => string
+    dialogTitle: (names: string) => string
+    dialogDescription: (count: number) => string
+    confirm: string
+    cancel: string
+    success: (names: string) => string
+    failure: (names: string) => string
   }
   session: {
     label: string

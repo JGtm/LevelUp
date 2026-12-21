@@ -229,3 +229,35 @@ reproduces it: 20 failures out of 20 runs before the change, 0 after.
   opening it read-write remain in `swapToRW`, after the in-flight readers have drained.
 - No new database open, no `OpenReadWrite` added, no SQL write touched. The nominal case logs at DEBUG only.
 - The extra cost is at most 650 ms per burst, and only when a reader was waiting.
+
+## Amendment 2026-12-21 — the read budget belongs to the request, and a lost read is reported once
+
+**Status** : Accepted. Changes how the user-facing read budget (`middleware.DefaultUserFacingReadBudget`, 3 s) is
+counted; the state machine, the reader turn and the read window of the previous amendment are unchanged.
+
+### What broke
+
+On the desktop app, after friends were added, the startup recomputation of their scores ran chained write bursts
+(about 2 s each). The Squad page chains many reads. The 3 s deadline was set at the first wait of the request and
+never cleared, so the reads that came after one or two bursts expired at the same millisecond. About thirty reads
+of the page failed; three were reported on screen, the others left blocks empty without a word.
+
+### Decision
+
+- The budget is a wait budget per request (`platform/readbudget.Budget`): `Get` calls `WaitBegin` at its first wait
+  and `WaitEnd` when it is admitted or gives up. An admitted read clears the deadline, so the next read of the same
+  request gets a whole budget again. Parallel reads of one request share the wait, counted on the wall clock.
+- A total cap, `readbudget.TotalWaitCap` (10 s), bounds the cumulated wait of one request: once it is reached the
+  deadline is no longer cleared and the next reads expire at once. A detached budget (`Detach`, background work) has
+  no total cap.
+- A read lost because the database is momentarily unavailable marks the request (`platform/readbusy`, installed by
+  the same middleware). `lectureIndisponible` (`reader_turn.go`) is the single place that marks it, for the three
+  errors that `dbfault.IsSharedSwapContention` treats as unavailability: `ErrSwapTimeout`, `ErrSwapFailed`,
+  `ErrProviderClosed`. A page service reads the mark once at the end and returns one `db_busy` entry in its
+  `data_issues` (HTTP 200, the rest of the page is served); the web shows "data updating" and retries every 5 s.
+
+### Invariants kept
+
+- The writer still progresses under continuous reads: a reader only waits for the burst in progress, the reader
+  turn and window are bounded as before (test `TestRafalesEnchainees_EcrivainProgresseSousLecturesContinues`).
+- No new database open, no SQL write touched.

@@ -168,7 +168,7 @@ describe('SiteImportPanel', () => {
 
   it.each([
     [409, 'import_already_running', /déjà en cours/],
-    [409, 'import_no_tracked_player', /Aucun joueur n'est suivi/],
+    [409, 'import_no_tracked_player', /Aucun joueur n'est synchronisé/],
     [409, 'import_player_without_xuid', /pas encore relié/],
   ])('un refus du démarrage (%i %s) est écrit depuis son code, jamais par le message du serveur', async (status, code, texte) => {
     serveurImport({ status, code })
@@ -182,15 +182,15 @@ describe('SiteImportPanel', () => {
     expect(screen.getByLabelText("Jeton d'export")).toHaveValue('')
   })
 
-  it('plusieurs joueurs suivis : demande le gamertag, puis le joint à la requête', async () => {
+  it('plusieurs joueurs synchronisés : demande le gamertag, puis le joint à la requête', async () => {
     serveurImport({ status: 400, code: 'import_player_ambiguous' })
     renderWithProviders(<SiteImportPanel />)
     await screen.findByLabelText('Adresse du site')
-    expect(screen.queryByLabelText('Joueur suivi (gamertag)')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Joueur synchronisé (gamertag)')).not.toBeInTheDocument()
     remplir()
     fireEvent.click(screen.getByRole('button', { name: 'Importer' }))
-    const gamertag = await screen.findByLabelText('Joueur suivi (gamertag)')
-    expect(screen.getByRole('alert')).toHaveTextContent(/Plusieurs joueurs sont suivis/)
+    const gamertag = await screen.findByLabelText('Joueur synchronisé (gamertag)')
+    expect(screen.getByRole('alert')).toHaveTextContent(/Plusieurs joueurs sont synchronisés/)
 
     serveurImport()
     fireEvent.change(gamertag, { target: { value: 'JGtm' } })

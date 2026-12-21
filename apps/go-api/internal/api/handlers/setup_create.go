@@ -74,13 +74,17 @@ func resolveCreateTitleSlug(ctx context.Context, bodySlug string) string {
 
 // closeCreatePlayer clôt une création réussie : efface le droit de provisioning qui a
 // servi (pour qu'il ne soit pas rejouable ; un échec est journalisé, la création reste
-// acquise) puis pose le joueur créé comme joueur courant de la session.
-func (h *SetupHandler) closeCreatePlayer(ctx context.Context, grantHolder *domain.User, playerKey string) {
+// acquise) puis pose le joueur créé comme joueur courant de la session, sauf keepCurrent
+// (coéquipier à suivre : l'appelant reste sur son propre profil).
+func (h *SetupHandler) closeCreatePlayer(ctx context.Context, grantHolder *domain.User, playerKey string, keepCurrent bool) {
 	if grantHolder != nil && h.grantClearer != nil {
 		if err := h.grantClearer.SetProvisionGrant(grantHolder.Username, ""); err != nil {
 			slog.ErrorContext(ctx, "setup: effacement du droit de provisioning échoué",
 				"username", grantHolder.Username, "err", err)
 		}
+	}
+	if keepCurrent {
+		return
 	}
 	if sess := middleware.GetSession(ctx); sess != nil {
 		slug := playerKey
