@@ -1,30 +1,41 @@
 /**
- * squadDataIssues — traduction des dégradations de chargement remontées par
- * l'API Escouade (`data_issues`) en messages affichables FR/EN.
- *
- * Le backend n'envoie que des CODES stables (domain.DataIssue) : les libellés
- * vivent ici, dans le dictionnaire de la feature. Un code inconnu (backend plus
- * récent que le front) dégrade en message générique — jamais de ligne muette,
- * puisque le but même de ce canal est que l'utilisateur voie que ses chiffres
- * sont partiels.
+ * squadDataIssues — lecture des dégradations de chargement remontées par l'API Escouade
+ * (`data_issues`). Le serveur n'envoie que des codes stables ; la page n'en tire que trois
+ * sorties, jamais un texte par code :
+ *  - `busy` : une lecture secondaire a expiré parce que la base est occupée (`db_busy`) ;
+ *  - `failure` : toute autre dégradation, hors codes des coéquipiers sans note ;
+ *  - les coéquipiers sans note : `untracked` (pas de profil) et `syncing` (première
+ *    synchronisation en cours), qui ont leur ligne discrète (`SquadUntrackedNotice`).
  */
 import type { DataIssue } from '@/lib/api/types'
-import type { SquadText } from './i18n'
 
-export function formatDataIssues(issues: DataIssue[] | undefined, t: SquadText): string[] {
-  const td = t.dataIssues
-  return (issues ?? []).map((issue) => {
-    switch (issue.code) {
-      case 'teammate_matches':
-        return td.teammateMatches(issue.detail ?? '')
-      case 'heatmap_teammate':
-        return td.heatmapTeammate(issue.detail ?? '')
-      case 'main_team_participants':
-        return td.mainTeamParticipants
-      case 'map_stats':
-        return td.mapStats
-      default:
-        return td.unknown(issue.code)
-    }
-  })
+/** Base occupée : une lecture secondaire a expiré, la réponse reste servie. */
+const DB_BUSY = 'db_busy'
+/** Coéquipier sélectionné sans profil : un état à expliquer, pas un chargement en échec. */
+const NOT_TRACKED = 'teammate_not_tracked'
+/** Coéquipier avec profil dont la première synchronisation n'a pas encore créé la base. */
+const NOT_SYNCED = 'teammate_not_synced'
+
+export interface SquadDataIssues {
+  busy: boolean
+  failure: boolean
+  /** Gamertags sans profil, dans l'ordre du serveur, sans doublon. */
+  untracked: string[]
+  /** Gamertags dont la première synchronisation tourne, dans l'ordre du serveur, sans doublon. */
+  syncing: string[]
+}
+
+function addName(names: string[], issue: DataIssue): void {
+  if (issue.detail && !names.includes(issue.detail)) names.push(issue.detail)
+}
+
+export function classifyDataIssues(issues: DataIssue[] | null | undefined): SquadDataIssues {
+  const out: SquadDataIssues = { busy: false, failure: false, untracked: [], syncing: [] }
+  for (const issue of issues ?? []) {
+    if (issue.code === DB_BUSY) out.busy = true
+    else if (issue.code === NOT_TRACKED) addName(out.untracked, issue)
+    else if (issue.code === NOT_SYNCED) addName(out.syncing, issue)
+    else out.failure = true
+  }
+  return out
 }

@@ -7757,6 +7757,9 @@ paths:
                 initial_max_matches:
                   description: Nb de matchs à synchroniser à l'onboarding (0 = défaut)
                   type: integer
+                keep_current_player:
+                  description: 'Profil d''un coéquipier à suivre : le joueur courant de la session ne change pas'
+                  type: boolean
                 profile_mode:
                   description: xbox | azure_manual
                   type: string
@@ -25982,7 +25985,6 @@ components:
       required:
         - xuid
         - gamertag
-        - score
         - label
         - comparison
         - kd_ratio

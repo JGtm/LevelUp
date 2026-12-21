@@ -7,6 +7,7 @@ import (
 
 	"levelup/go-api/internal/analysis/temporal"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/games/canonical"
 	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/port"
@@ -248,4 +249,9 @@ func TestGetSquadPage_EmptyIntersection_NoChartsBuilt(t *testing.T) {
 	if resp.Tables != nil {
 		t.Error("Tables want nil (intersection vide)")
 	}
+}
+
+// LoadSharedFor stub : le service racine de l'escouade ne lit pas de coéquipier sans base personnelle.
+func (f *fakeSquadLoaderFull) LoadSharedFor(_ context.Context, _, _, _ string, _ port.PlayerMatchFilters) ([]canonical.PlayerMatchRow, error) {
+	return nil, games.ErrCapabilityNotSupported
 }

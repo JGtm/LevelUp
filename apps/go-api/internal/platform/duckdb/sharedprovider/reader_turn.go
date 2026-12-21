@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"time"
+
+	"levelup/go-api/internal/platform/readbusy"
 )
 
 // reader_turn.go — le tour des lecteurs : avant de fermer la porte, un écrivain laisse passer les
@@ -137,8 +139,7 @@ func (p *providerImpl) laisserFenetreDeLecture(ctx context.Context) error {
 func attendreRetourLecture(ctx context.Context, ready <-chan struct{}, deadline time.Time) error {
 	remaining := time.Until(deadline)
 	if remaining <= 0 {
-		getTimeoutTotal.Add(1)
-		return ErrSwapTimeout
+		return expirerLecture(ctx)
 	}
 	timer := time.NewTimer(remaining)
 	defer timer.Stop()
@@ -148,7 +149,23 @@ func attendreRetourLecture(ctx context.Context, ready <-chan struct{}, deadline 
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-timer.C:
-		getTimeoutTotal.Add(1)
-		return ErrSwapTimeout
+		return expirerLecture(ctx)
 	}
+}
+
+// expirerLecture est l'unique point qui rend ErrSwapTimeout : il compte l'expiration puis la signale
+// à la requête en cours (lectureIndisponible).
+func expirerLecture(ctx context.Context) error {
+	getTimeoutTotal.Add(1)
+	return lectureIndisponible(ctx, ErrSwapTimeout)
+}
+
+// lectureIndisponible est l'unique point qui signale à la requête en cours (readbusy) qu'une lecture
+// a été perdue parce que la base est momentanément indisponible : la requête dira « application
+// occupée » sans lister chaque lecture perdue. Il couvre les trois erreurs que
+// dbfault.IsSharedSwapContention range ainsi (ErrSwapTimeout, ErrSwapFailed, ErrProviderClosed) :
+// tout retour de Get avec l'une d'elles passe par ici, pour que le marqueur suive ce prédicat.
+func lectureIndisponible(ctx context.Context, err error) error {
+	readbusy.Mark(ctx)
+	return err
 }

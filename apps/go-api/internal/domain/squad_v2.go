@@ -188,15 +188,17 @@ type SquadScoreCard struct {
 // Comparison signale si le joueur tire l'equipe vers le haut ou vers le bas
 // par rapport a la moyenne squad : "above" (▲), "below" (▼) ou "near" (=).
 type PlayerScoreCard struct {
-	XUID       string  `json:"xuid"` // pour matcher avec SquadHeader.KPIsByXUID au click drill-down
-	Gamertag   string  `json:"gamertag"`
-	Score      float64 `json:"score"`
-	Label      string  `json:"label"`      // excellent / good / average / poor / bad
-	Comparison string  `json:"comparison"` // above / below / near
-	KDRatio    float64 `json:"kd_ratio"`
-	WinRate    float64 `json:"win_rate"`
-	Accuracy   float64 `json:"accuracy"`
-	Kills      int     `json:"kills"`
+	XUID     string `json:"xuid"` // pour matcher avec SquadHeader.KPIsByXUID au click drill-down
+	Gamertag string `json:"gamertag"`
+	// Score : moyenne des notes de performance du joueur ; nil quand aucune de ses lignes n'en porte
+	// (joueur non suivi) : jamais une valeur de remplacement. Label et Comparison sont alors vides.
+	Score      *float64 `json:"score,omitempty"`
+	Label      string   `json:"label"`      // excellent / good / average / poor / bad ; vide sans note
+	Comparison string   `json:"comparison"` // above / below / near ; vide sans note
+	KDRatio    float64  `json:"kd_ratio"`
+	WinRate    float64  `json:"win_rate"`
+	Accuracy   float64  `json:"accuracy"`
+	Kills      int      `json:"kills"`
 }
 
 // SquadSharedMatch représente un match commun entre tous les joueurs sélectionnés.

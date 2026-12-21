@@ -33,6 +33,7 @@ type BootstrapService struct {
 	userLookup       authz.UserLookup                  // optionnel — nil = pas de filtrage ownership (ADR 0029)
 	reauthCheck      func(xuid string) bool            // optionnel — nil = reauth_required toujours false (PR-B)
 	poolSharing      func(xuid string) string          // optionnel — nil = pool_sharing « unavailable »
+	localPlayer      func(xuid string) bool            // optionnel — nil = aucun joueur local (WithLocalPlayer)
 	coMembers        func(xuid string) map[string]bool // optionnel — co-membres de groupe du user (nil = strict owner-only)
 	// matchCountForTitle compte les matchs du shared du TITRE COURANT (title-aware).
 	// nil = fallback sur bootRepo.GetMatchCount (shared figé Infinite au boot). Injecté
@@ -156,6 +157,14 @@ func (s *BootstrapService) titleHasReplay(titleSlug string) bool {
 // (ADR 0029). Sans lui, available_players n'est pas filtré (mono-utilisateur).
 func (s *BootstrapService) WithUserLookup(lookup authz.UserLookup) *BootstrapService {
 	s.userLookup = lookup
+	return s
+}
+
+// WithLocalPlayer injecte le prédicat « ce profil est celui du compte connecté sur ce poste », pour une
+// instance sans comptes qui suit aussi des coéquipiers : il désigne le joueur par défaut
+// (defaultPlayerIndex), que la propriété des profils ne peut pas donner sans utilisateur.
+func (s *BootstrapService) WithLocalPlayer(fn func(xuid string) bool) *BootstrapService {
+	s.localPlayer = fn
 	return s
 }
 

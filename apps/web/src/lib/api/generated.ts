@@ -12126,7 +12126,7 @@ export interface components {
             kills: number;
             label: string;
             /** Format: double */
-            score: number;
+            score?: number;
             /** Format: double */
             win_rate: number;
             xuid: string;
@@ -25691,6 +25691,8 @@ export interface operations {
                     history_limit?: components["schemas"]["HistoryLimit"];
                     /** @description Nb de matchs à synchroniser à l'onboarding (0 = défaut) */
                     initial_max_matches?: number;
+                    /** @description Profil d'un coéquipier à suivre : le joueur courant de la session ne change pas */
+                    keep_current_player?: boolean;
                     /** @description xbox | azure_manual */
                     profile_mode?: string;
                     /** @description Titre cible (défaut: titre du contexte puis halo_infinite) */

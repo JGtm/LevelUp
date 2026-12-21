@@ -536,3 +536,107 @@ func TestSetupHandler_CreatePlayer_HistoryLimitInvalide(t *testing.T) {
 		})
 	}
 }
+
+// Suivre un coéquipier (keep_current_player) crée son profil sans changer le joueur courant de la
+// session ; sans ce champ, le joueur créé devient le joueur courant (première mise en place).
+func TestSetupHandler_CreatePlayer_KeepCurrentPlayer(t *testing.T) {
+	for _, tc := range []struct{ name, extra, want string }{
+		{"coéquipier à suivre", `,"keep_current_player":true`, "Owner"},
+		{"première mise en place", "", "Friend"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, users, sessions, _ := lockedSetupRig(t, &mockDirectory{playerKey: "Friend"})
+			cookie := guestSession(t, users, sessions, "Friend", "friend-x", "INVITE1")
+			id := sessions.UnsignCookie(cookie.Value)
+			sess := sessions.Load(context.Background(), id)
+			owner := "Owner"
+			sess.CurrentPlayerSlug = &owner
+			if err := sessions.Save(sess); err != nil {
+				t.Fatalf("save session: %v", err)
+			}
+			w := postCreatePlayer(t, r, cookie, `{"gamertag":"Friend","xuid":"friend-x"`+tc.extra+`}`)
+			if w.Code != http.StatusCreated {
+				t.Fatalf("201 attendu, reçu %d : %s", w.Code, w.Body.String())
+			}
+			got := sessions.Load(context.Background(), id)
+			if got == nil || got.CurrentPlayerSlug == nil || *got.CurrentPlayerSlug != tc.want {
+				t.Fatalf("joueur courant = %+v, attendu %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// authRig monte un SetupHandler au mode d'authentification donné, avec auto-provisioning
+// coupé et instance verrouillée : seule la qualité d'administrateur peut ouvrir la création.
+func authRig(t *testing.T, authMode string, svc *mockDirectory) (*chi.Mux, *userstore.Store, *session_platform.Store) {
+	t.Helper()
+	dir := t.TempDir()
+	cfg := &config.AppConfig{
+		RepoRoot:        dir,
+		DBProfilesPath:  filepath.Join(dir, "db_profiles.json"),
+		SessionDir:      filepath.Join(dir, "sessions"),
+		AppSettingsPath: filepath.Join(dir, "app_settings.json"),
+		AuthMode:        authMode,
+		InstanceLocked:  true,
+	}
+	sessionStore := session_platform.NewStore(filepath.Join(dir, "sessions"), time.Hour, "test-secret-32-bytesXXXXXXXXXX")
+	settingsStore := settings_platform.NewStore(cfg.AppSettingsPath)
+	jobStore := jobs.NewStore(filepath.Join(dir, "jobs.json"))
+	appCfg, _ := settingsStore.Load()
+	appCfg.CanSelfProvision = false
+	_ = settingsStore.Save(appCfg)
+
+	users := userstore.NewStore(filepath.Join(dir, "users.json"))
+	h := handlers.NewSetupHandler(cfg, sessionStore, settingsStore, jobStore).
+		WithDirectory(svc).
+		WithInstanceLock(func() bool { return true }).
+		WithProvisionGrant(users, users)
+	r := chi.NewRouter()
+	r.Use(middleware.WithSession(sessionStore, middleware.SecureCookiePolicy{}))
+	h.Mount(r)
+	return r, users, sessionStore
+}
+
+// Authentification coupée (none, desktop) : l'unique utilisateur administre d'office, comme
+// /bootstrap le publie (is_admin) ; la création passe malgré can_self_provision=false et le
+// verrou, pour un xuid quelconque (pas d'épinglage à une identité liée).
+func TestSetupHandler_CreatePlayer_AuthCoupee_AdminLocal(t *testing.T) {
+	for _, mode := range []string{"none", "desktop"} {
+		t.Run(mode, func(t *testing.T) {
+			svc := &mockDirectory{playerKey: "Ami"}
+			r, _, _ := authRig(t, mode, svc)
+			w := postCreatePlayer(t, r, nil, `{"gamertag": "Ami", "profile_mode": "manual", "xuid": "xuid-quelconque"}`)
+			if w.Code != http.StatusCreated {
+				t.Fatalf("= %d, want 201 (corps = %s)", w.Code, w.Body.String())
+			}
+			if svc.lastReq.XUID != "xuid-quelconque" || !svc.lastReq.ActorIsAdmin {
+				t.Errorf("demande d'annuaire = %+v, want xuid-quelconque et ActorIsAdmin", svc.lastReq)
+			}
+		})
+	}
+}
+
+// Authentification active : un non-admin reste refusé (403), un admin passe.
+func TestSetupHandler_CreatePlayer_AuthActive_RoleDecide(t *testing.T) {
+	svc := &mockDirectory{playerKey: "Ami"}
+	r, users, sessions := authRig(t, "password", svc)
+
+	cookie := guestSession(t, users, sessions, "Guest", "guest-x", "")
+	w := postCreatePlayer(t, r, cookie, `{"gamertag": "Ami", "profile_mode": "manual", "xuid": "autre"}`)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("non-admin = %d, want 403 (corps = %s)", w.Code, w.Body.String())
+	}
+
+	adminCookie := guestSession(t, users, sessions, "Boss", "boss-x", "")
+	boss, err := users.GetByXUID("boss-x")
+	if err != nil {
+		t.Fatalf("GetByXUID: %v", err)
+	}
+	if err := users.SetRole(boss.Username, domain.RoleAdmin); err != nil {
+		t.Fatalf("SetRole: %v", err)
+	}
+	w = postCreatePlayer(t, r, adminCookie, `{"gamertag": "Ami", "profile_mode": "manual", "xuid": "autre"}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("admin = %d, want 201 (corps = %s)", w.Code, w.Body.String())
+	}
+}

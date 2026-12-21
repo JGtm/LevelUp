@@ -13,7 +13,6 @@ import (
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games"
 	"levelup/go-api/internal/observability/timing"
-	"levelup/go-api/internal/port"
 )
 
 // ScorePerMinuteP80 est la frontière élite (80e percentile) du score personnel
@@ -123,7 +122,7 @@ func (s *TeammatesService) loadSynergyMateAxes(
 	if s.squadLoader == nil {
 		return raw, ""
 	}
-	rows, err := s.squadLoader.LoadFor(ctx, s.titleSlug, gt, port.PlayerMatchFilters{})
+	rows, _, err := s.chargerMembre(ctx, gt)
 	if err != nil {
 		slog.WarnContext(ctx, "teammates_radar_load_failed", "gamertag", gt, "err", err)
 		return raw, ""

@@ -745,6 +745,9 @@ paths:
                 profile_mode:
                   type: string
                   description: xbox | azure_manual
+                keep_current_player:
+                  type: boolean
+                  description: 'Profil d''un coéquipier à suivre : le joueur courant de la session ne change pas'
                 title_slug:
                   type: string
                   description: 'Titre cible (défaut: titre du contexte puis halo_infinite)'

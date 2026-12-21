@@ -202,6 +202,10 @@ type CreatePlayerProfileRequest struct {
 	// profil (avant tout cycle de synchronisation). Facultative : absente, la fiche garde sa limite (aucune
 	// pour un profil neuf). Validée par HistoryLimit.Normalized, comme PATCH /profiles/{slug}/titles/{title}/history-limit.
 	HistoryLimit *HistoryLimit `json:"history_limit,omitempty"`
+	// KeepCurrentPlayer : le profil créé est celui d'un coéquipier à suivre, pas celui de l'appelant ; le
+	// joueur courant de la session ne change pas. Faux (assistant de première mise en place) : le joueur
+	// créé devient le joueur courant.
+	KeepCurrentPlayer bool `json:"keep_current_player,omitempty"`
 	// AllowXUIDChange autorise la réécriture du xuid d'un profil EXISTANT. Posé par
 	// le serveur pour un admin seulement, jamais lu du corps (ErrProfileXUIDConflict).
 	AllowXUIDChange bool `json:"-"`

@@ -1,8 +1,11 @@
 package sharedprovider
 
 import (
+	"context"
 	"sync"
 	"time"
+
+	"levelup/go-api/internal/platform/readbudget"
 )
 
 // Helpers test-only exposés dans le scope `_test` du package (compilés
@@ -116,4 +119,9 @@ func HoldWaitingReaderForTest(p Provider) (rendre func()) {
 func ReaderTurnTimeoutsForTest() int64 {
 	initMetrics()
 	return readerTurnTimeoutTotal.Value()
+}
+
+// WithSwapWaitBudgetCapForTest est WithSwapWaitBudget avec un plafond total d'attente à l'échelle du test.
+func WithSwapWaitBudgetCapForTest(ctx context.Context, budget, totalCap time.Duration) context.Context {
+	return readbudget.WithTotalCap(ctx, budget, totalCap)
 }

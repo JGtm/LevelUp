@@ -32,6 +32,10 @@ func ErrorMessageForCode(code string) string {
 // du moteur de base ; port.ErrNotFound en est l'alias que consomment les services.
 var ErrRecordNotFound = errors.New("record not found")
 
+// ErrPlayerNotTracked : le joueur demandé n'a pas de profil suivi sur ce titre (db_profiles.json). Ce n'est pas
+// une panne : ses données personnelles (notes, rang) n'existent pas sur cette instance tant qu'il n'est pas suivi.
+var ErrPlayerNotTracked = errors.New("player not tracked")
+
 // ErrNotFound crée une erreur 404 standard.
 func ErrNotFound(resource, id string) *APIError {
 	return &APIError{

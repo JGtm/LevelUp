@@ -1,3 +1,18 @@
+## [2026-12-21] Escouade : coéquipiers visibles sans suivi, base occupée dite une fois, aucune note inventée - Complété
+
+- **Constat** : le bandeau « Données partielles » de la page Escouade listait des chargements en échec. Sur le bureau, le recalcul des notes des amis ajoutés faisait expirer une trentaine de lectures de la page (trois seulement remontées) ; un coéquipier non suivi disparaissait de six blocs alors que la base partagée porte ses chiffres.
+- **Décision technique principale** : trois situations, trois traitements (donnée absente = état du bloc ; application occupée = code unique `db_busy`, réponse 200, relance web toutes les 5 s ; vraie panne = une phrase). Lecture partagée par xuid d'un non-suivi (`LoadSharedOnly`, `LoadSharedFor`). Budget d'attente par requête, rendu entier à chaque lecture admise, plafond de 10 s (ADR 0016, amendement du 2026-12-21). Repli de note tiré du K/D supprimé (`score` facultatif). Textes sans le mot « suivre », validés par l'utilisateur ; ADR 0045 complété. Plan : `.ai/PLAN_ESCOUADE_COEQUIPIERS_2026-12-20.md`.
+- **Résultats observés** : `go test ./...` (261 paquets), intégration `platform/duckdb` et `sharedprovider`, vitest complet (18 872 tests), types, lint et imports entre features verts. Revue adversariale en une ronde (deux relecteurs Sonnet, Fable indisponible faute de crédits) : 3 constats recevables, tous corrigés avec un test rouge puis vert (relance à 5 s, création de profil refusée à l'administrateur local d'une installation sans comptes, marqueur posé pour toutes les erreurs d'indisponibilité) ; aucun P0 ni P1.
+- **Conclusion / prochaine étape** : demande de fusion vers `release/v8.3.4`, CI, puis vérifications à l'écran par l'utilisateur.
+
+## [2026-12-20] Escouade : coéquipiers non suivis nommés, suivi en un clic - Complété
+
+- **Constat** : sur l'application de bureau, qui ne suit que son utilisateur, une session d'escouade affichait « Données partielles… Cartes de X non chargées ». Aucun chargement n'échoue : X n'a pas de profil suivi, donc aucune ligne personnelle.
+- **Décision technique principale** : deux codes neufs, `teammate_not_tracked` et `teammate_not_synced`, séparés de la vraie panne (`heatmap_teammate`, seule journalisée en erreur). Un bandeau liste les blocs concernés ; l'administrateur crée les profils après une confirmation qui demande la profondeur d'historique (à partir d'aujourd'hui par défaut), les autres lisent à qui le demander. `keep_current_player` laisse la session sur son joueur ; au bureau, le joueur par défaut est celui du compte connecté (ADR 0045, amendement du 2026-12-20).
+- **Résultats observés** : suite Go complète (260 paquets) et intégration DuckDB vertes ; vitest complet (18 855 tests), types, lint, couleurs, imports entre features et code mort verts ; le bouton « Suivre » n'a pas été essayé sur un vrai serveur.
+- **Geste sur l'app de bureau (demande du 2026-12-20)** : Chocoboflor, Madina97294 et XxDaemonGamerxX ajoutés aux profils suivis (Halo Infinite). Leurs notes copiées depuis la base de dev par les fonctions de l'import depuis le site (outil `D:/LevelUp/outils-gestes/import-amis-bureau`) : lignes identiques à la source, aucun match partagé à ajouter (la base du bureau les avait tous). Sauvegardes suffixées `.avant-import-amis-20261220`.
+- **Conclusion / prochaine étape** : essai à l'écran par l'utilisateur ; version cible : 8.3.4.
+
 ## [2026-12-20] Version 8.3.3 : montées d'outils et nettoyage du web, préparée pour `main` - Complété
 
 - **Décision technique principale** : la version porte les demandes 251 à 253 (bibliothèques, Go 1.27.5, `glib`, vitest 5, code mort du web) ; aucune fonction ne change, aucun geste de production. Le README garde son texte « v8.3 ».

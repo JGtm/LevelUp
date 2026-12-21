@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Teammates without a profile appear across Squad** — every block shows their matches with the squad. Only the performance rating and the rank stay empty ("—", with a tip) until all their matches are synced. An administrator (the desktop user is one) syncs all their matches in one click, choosing how far back the history goes; new matches then sync automatically, and the session stays on its own player.
+
+### Changed
+- **Clear messages on Squad** — the list of "not loaded" messages is gone. While the app is busy, for example recomputing ratings after a player is added, the page says the data is updating and retries every 5 seconds; a real failure shows one sentence asking to reload the page.
+- **No made-up rating** — a player without a performance rating no longer gets one derived from their K/D; the squad score uses rated players only.
+
+### Fixed
+- **Empty blocks while ratings are recomputed** — a page waits for the current write burst instead of failing, at most 10 seconds in total.
+- **Default player of the desktop app** — the profile of the account signed in on the computer, no longer the first one in alphabetical order.
+- **Gamertags containing "_" or "%"** — no longer matched to another player.
+
 ## [8.3.3] - 2026-12-20
 
 > Maintenance release: build tools and libraries. No feature changes.

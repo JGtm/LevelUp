@@ -193,6 +193,11 @@ func bootBuildServices(st *bootState) {
 	reauthStore := auth.NewMultiUserTokenStore(cfg.WatcherTokensDir())
 	bootSvc = bootSvc.WithReauthChecker(reauthStore.IsReauthRequired).
 		WithPoolSharingResolver(reauthStore.PoolSharingState)
+	// Application de bureau : le seul jeton du poste est celui de son utilisateur ; les coéquipiers suivis
+	// n'en ont pas. Le joueur par défaut est donc celui qui en porte un.
+	if cfg.Capabilities.PoolGrantedToLocalUser {
+		bootSvc = bootSvc.WithLocalPlayer(localPlayerFilter(reauthStore))
+	}
 	bootSvc = bootSvc.WithReplayArtifactTitleCheck(replayArtifactTitleCheck(cfg.Roots().Resources))
 	st.bootRepo, st.bootSvc, st.us, st.groupStore, st.friendStore = bootRepo, bootSvc, us, groupStore, friendStore
 }

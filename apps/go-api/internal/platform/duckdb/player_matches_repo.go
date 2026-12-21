@@ -29,6 +29,17 @@ import (
 // PlayerDB injecte au constructeur).
 type PlayerMatchesRepo struct {
 	pdb *PlayerDB
+	// xuid, gamertag : l'identité dont les lignes partagées se lisent. Vides : celle du PlayerDB
+	// (cas de Load). Posées par LoadSharedOnly pour un coéquipier sans base personnelle.
+	xuid, gamertag string
+}
+
+// identite rend le xuid et le gamertag dont le dépôt lit les lignes.
+func (r *PlayerMatchesRepo) identite() (xuid, gamertag string) {
+	if r.xuid != "" {
+		return r.xuid, r.gamertag
+	}
+	return r.pdb.XUID, r.pdb.Gamertag
 }
 
 // NewPlayerMatchesRepo cree un PlayerMatchesRepo lie a un PlayerDB.
@@ -113,7 +124,8 @@ func (r *PlayerMatchesRepo) buildSharedQuery(f port.PlayerMatchFilters) (string,
 		playerMatchesSharedBaseSelect, "me.medal_name_id", pdbTitleSlug(r.pdb),
 	))
 
-	args := []any{r.pdb.XUID}
+	xuid, _ := r.identite()
+	args := []any{xuid}
 
 	appendPlayerMatchScalarFilters(&sb, &args, f)
 	if err := appendPlayerMatchSetFilters(&sb, &args, f); err != nil {

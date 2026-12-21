@@ -64,6 +64,10 @@ type TeammatesService struct {
 	// coequipiers (mode squad du SessionBriefing). Si nil, le briefing degrade
 	// en mode solo (SoloKPIs uniquement, pas de squad verdict).
 	squadLoader squadagg.SquadV2Loader
+	// xuidsMembres : gamertag -> xuid des coéquipiers sélectionnés, résolus par la page (TeammateRow.XUID).
+	// Posé sur la copie de la requête (pourLaRequete), jamais sur le service partagé ; lu par
+	// chargerMembre pour lire un coéquipier sans base personnelle. Nil : aucun repli.
+	xuidsMembres map[string]string
 	// medalDefs (optionnel) : résout les labels/descriptions anglais des médailles
 	// depuis metadata.medal_definitions. Si nil, le digest est retourné sans
 	// labels (medal_id et count seulement).
@@ -339,6 +343,9 @@ func (s *TeammatesService) GetPage(
 	// intersection du roster (matchs joués par le main ET tous les sélectionnés).
 	// C'est la SEULE population consommée par les compteurs, charts, heatmap et
 	// briefing — aucun consommateur ne re-filtre pour son compte.
+	// Les xuids résolus ci-dessus : un coéquipier sans base personnelle se lit par eux (chargerMembre).
+	s.xuidsMembres = xuidsDesMembres(teammates)
+
 	allSquadRows := intersectSquadRowsByMatchID(setsFiltered)
 	allSquadRowsForTimeline := intersectSquadRowsByMatchID(setsAllForTimeline)
 
@@ -380,7 +387,7 @@ func (s *TeammatesService) GetPage(
 	// population et ces soirées (teammates_squad_impact.go).
 	soireesImpact := soireesDImpact(allSquadRows, allSquadRowsForTimeline, len(req.SelectedGamertags) > 0)
 	siVivante(ctx, func() {
-		lectures.precharger(ctx, req.SelectedGamertags, groupesDImpact(allSquadRows, soireesImpact))
+		lectures.precharger(ctx, req.SelectedGamertags, s.xuidsMembres, groupesDImpact(allSquadRows, soireesImpact))
 	})
 	sec := s.sectionsDeLaPopulation(ctx, populationEscouade{
 		playerXUID: playerXUID, req: req, rows: allSquadRows, rowsTimeline: allSquadRowsForTimeline,
@@ -460,7 +467,7 @@ func (s *TeammatesService) GetPage(
 	if err := ctx.Err(); err != nil {
 		return requeteAnnulee(err)
 	}
-
+	issues.busy(ctx) // une expiration de lecture, d'où qu'elle vienne, se dit une fois (db_busy)
 	return domain.TeammatesPageResponse{
 		Options:             options,
 		Teammates:           teammates,

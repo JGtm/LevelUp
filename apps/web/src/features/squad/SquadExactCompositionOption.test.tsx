@@ -30,12 +30,12 @@ describe('SquadExactCompositionOption', () => {
     expect(screen.getByRole('tooltip')).toBeInTheDocument()
   })
 
-  it('dit la règle : coéquipiers cochés, autre joueur suivi écarté, ami déclaré écarté, autres joueurs ignorés', () => {
+  it('dit la règle : coéquipiers cochés, autre joueur de LevelUp écarté, ami déclaré écarté, autres joueurs ignorés', () => {
     const fr = getSquadText('fr').filter.exactCompositionTitle
     const en = getSquadText('en').filter.exactCompositionTitle
-    expect(fr).toContain('autre joueur suivi')
+    expect(fr).toContain('autre joueur de LevelUp')
     expect(fr).toContain('ami déclaré')
-    expect(en).toContain('another tracked player')
+    expect(en).toContain('another LevelUp player')
     expect(en).toContain('declared friend')
   })
 

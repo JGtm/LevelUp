@@ -631,7 +631,18 @@ const (
 	// DataIssueHeatmapTeammate : matchs d'un coéquipier non chargés pour le heatmap
 	// → sa ligne de cartes est vide.
 	DataIssueHeatmapTeammate = "heatmap_teammate"
+	// DataIssueTeammateNotTracked : un coéquipier sélectionné n'a pas de profil suivi → tout bloc
+	// qui lit ses lignes personnelles l'omet (bandeau, cartes, sessions, cadences, radar, séries).
+	DataIssueTeammateNotTracked = "teammate_not_tracked"
+	// DataIssueTeammateNotSynced : un coéquipier est suivi, mais sa base n'existe pas encore
+	// (première synchronisation à venir) → mêmes blocs sans lui.
+	DataIssueTeammateNotSynced = "teammate_not_synced"
 	// DataIssueMapStats : historique par carte de l'escouade non chargé → les
 	// références historiques du tableau des cartes manquent.
 	DataIssueMapStats = "map_stats"
+	// DataIssueDBBusy : au moins une lecture de la base partagée a expiré parce qu'une mise à jour
+	// la tenait. Une seule entrée, sans détail : les blocs concernés sont amputés ou vides le temps
+	// de la mise à jour, et un nouvel essai donne la page complète. Aucune autre entrée ne range
+	// une expiration.
+	DataIssueDBBusy = "db_busy"
 )

@@ -339,3 +339,24 @@ describe('SessionBriefing — fallback drill-down', () => {
     expect(screen.getByText('8.70')).toBeInTheDocument()
   })
 })
+
+describe('SessionBriefing — joueur sans note de performance', () => {
+  it('« — » à la place de la note, sans score d\'escouade, les autres cartes inchangées', () => {
+    const sansNote: PlayerScoreCard = { ...makePlayerCard('xuid-b', 'Bravo', 0, 'near'), score: undefined, label: '' }
+    const kpis = makeKPIs()
+    renderWithProviders(
+      <SessionBriefing
+        kpis={kpis}
+        squad={{
+          players: [makePlayerCard('xuid-me', 'Spartan-117', 70, 'above'), sansNote],
+          kpisByXuid: { 'xuid-me': kpis },
+          teamAvgKpis: kpis,
+          activeXuid: 'xuid-me',
+        }}
+      />,
+    )
+    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.getByText('70')).toBeInTheDocument()
+    expect(screen.queryByText(/Score d'équipe/)).not.toBeInTheDocument()
+  })
+})

@@ -7,7 +7,7 @@
  * saison sélectionnée vs la précédente). NE PAS réinliner TREND_GLYPH /
  * TREND_VAR / MetricWithTrend ailleurs — garde-rail : metric-trend.guard.test.ts.
  *
- * Distinct du vocabulaire `above/below/near` (PlayerScoreCard) qui compare une valeur à une
+ * Distinct du vocabulaire `above/below/near` (champ `comparison` de `PlayerScoreCard` du contrat d'API, lu par SquadVerdict) qui compare une valeur à une
  * RÉFÉRENCE (moyenne, all-time), pas à un instant antérieur : ne pas les fusionner sans mapper leur
  * sémantique.
  */

@@ -47,8 +47,8 @@ type lecturesDeLaPage struct {
 	// passent tous les matchs uniques de la population escouade, dans des ordres
 	// différents : les ensembles, pas les listes, identifient la lecture.
 	impacts map[string]lectureImpacts
-	// membres : LoadFor par (titre, gamertag), filtres nuls — la seule forme que la page
-	// appelle ; tout autre filtre passe tel quel au chargeur réel.
+	// membres : LoadFor par (titre, gamertag) et LoadSharedFor par (titre, xuid), filtres nuls — les
+	// seules formes que la page appelle ; tout autre filtre passe tel quel au chargeur réel.
 	membres map[string]lectureMembre
 }
 
@@ -95,13 +95,15 @@ func (s *TeammatesService) pourLaRequete() (*TeammatesService, *lecturesDeLaPage
 //     lisent que la population en reçoivent la part, sans seconde lecture (impactsDe).
 //
 // Exactement les lectures que les blocs faisaient au moins une fois : aucune de plus.
-func (l *lecturesDeLaPage) precharger(ctx context.Context, selected []string, impactGroupes [][]string) {
+func (l *lecturesDeLaPage) precharger(
+	ctx context.Context, selected []string, xuids map[string]string, impactGroupes [][]string,
+) {
 	if len(selected) > 0 {
 		membres := selected
 		if len(impactGroupes) > 0 {
 			membres = append([]string{l.principal}, selected...)
 		}
-		l.prechargerMembres(ctx, membres)
+		l.prechargerMembres(ctx, membres, xuids)
 	}
 	if ctx.Err() != nil {
 		return // requête annulée (D2.7) : GetPage rend l'erreur
@@ -127,6 +129,33 @@ func (d loaderDeLaPage) LoadFor(
 	return d.lectures.membre(ctx, slug, gamertag)
 }
 
+// LoadSharedFor sert les lignes partagées d'un coéquipier sans base personnelle, lues une fois par
+// requête (la clé porte le xuid). Des filtres non nuls passent au chargeur réel sans mémoire.
+func (d loaderDeLaPage) LoadSharedFor(
+	ctx context.Context, slug, xuid, gamertag string, filters port.PlayerMatchFilters,
+) ([]canonical.PlayerMatchRow, error) {
+	if !reflect.ValueOf(filters).IsZero() {
+		return d.SquadV2Loader.LoadSharedFor(ctx, slug, xuid, gamertag, filters)
+	}
+	return d.lectures.membrePartage(ctx, slug, xuid, gamertag)
+}
+
+// membrePartage rend les lignes partagées d'un membre, lues au premier appel puis servies de mémoire.
+func (l *lecturesDeLaPage) membrePartage(
+	ctx context.Context, slug, xuid, gamertag string,
+) ([]canonical.PlayerMatchRow, error) {
+	cle := "partage\x00" + slug + "\x00" + xuid
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	lu, ok := l.membres[cle]
+	if !ok {
+		rows, err := l.loader.LoadSharedFor(ctx, slug, xuid, gamertag, port.PlayerMatchFilters{})
+		lu = lectureMembre{rows: rows, err: err}
+		l.membres[cle] = lu
+	}
+	return lu.rows, lu.err
+}
+
 // membre rend l'historique d'un membre, lu au premier appel puis servi de mémoire.
 func (l *lecturesDeLaPage) membre(ctx context.Context, slug, gamertag string) ([]canonical.PlayerMatchRow, error) {
 	cle := slug + "\x00" + gamertag
@@ -144,7 +173,7 @@ func (l *lecturesDeLaPage) membre(ctx context.Context, slug, gamertag string) ([
 // prechargerMembres lit l'historique de chaque membre UNE fois (D2.3), sous la section
 // `squad_members`. Une erreur est servie telle quelle à chaque bloc qui relit ce membre, et il
 // la journalise comme avant ; ici elle n'est que tracée.
-func (l *lecturesDeLaPage) prechargerMembres(ctx context.Context, gamertags []string) {
+func (l *lecturesDeLaPage) prechargerMembres(ctx context.Context, gamertags []string, xuids map[string]string) {
 	if l.loader == nil || len(gamertags) == 0 {
 		return
 	}
@@ -153,7 +182,7 @@ func (l *lecturesDeLaPage) prechargerMembres(ctx context.Context, gamertags []st
 		if ctx.Err() != nil {
 			return // requête annulée (D2.7)
 		}
-		if _, err := l.membre(ctx, l.slug, gt); err != nil {
+		if _, _, err := chargerMembre(ctx, loaderDeLaPage{SquadV2Loader: l.loader, lectures: l}, l.slug, gt, xuids[gt]); err != nil {
 			slog.DebugContext(ctx, "teammates_squad_member_load_failed", "gamertag", gt, "err", err)
 		}
 	}
