@@ -279,10 +279,15 @@ func actorUsername(ctx context.Context) string {
 	return *sess.Username
 }
 
-// actorIsAdmin dit si l'appelant est administrateur de l'instance, rôle relu dans le
-// magasin d'utilisateurs (authz.IsAdmin, même règle que middleware.RequireAdmin) :
-// un rôle rétrogradé après l'ouverture de session y est visible. Faux sans lookup.
+// actorIsAdmin dit si l'appelant est administrateur de l'instance : d'office quand
+// l'authentification est coupée hors démo (`AppConfig.LocalUserIsAdmin`, la règle que
+// /bootstrap publie dans is_admin et que middleware.RequireAdmin applique), sinon par le
+// rôle relu dans le magasin d'utilisateurs (authz.IsAdmin) : un rôle rétrogradé après
+// l'ouverture de session y est visible. Faux sans lookup.
 func (h *SetupHandler) actorIsAdmin(ctx context.Context) bool {
+	if h.cfg.LocalUserIsAdmin() {
+		return true
+	}
 	return authz.IsAdmin(middleware.GetSession(ctx), h.userLookup)
 }
 
