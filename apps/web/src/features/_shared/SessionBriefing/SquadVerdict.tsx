@@ -14,6 +14,7 @@
  *
  * Libellés outcomes : tirés de outcomes.toml via useOutcomeLabel() (multi-titres).
  */
+import { InfoTooltip } from '@/components/ui/info-tooltip'
 import type { KPIStats } from '@/lib/api/types'
 import type { PlayerScoreCard, SquadScoreCard } from '@/lib/api/types'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
@@ -177,7 +178,11 @@ export function SquadVerdict({
                   className="text-2xl font-bold"
                   style={tier ? { color: tokenCssVar(tier.token) } : undefined}
                 >
-                  {p.score === undefined ? '—' : Math.round(p.score)}
+                  {p.score === undefined ? (
+                    <InfoTooltip content={texts.verdict.noScoreHelp} trigger={<span>—</span>} />
+                  ) : (
+                    Math.round(p.score)
+                  )}
                 </span>
                 <span className="text-xs text-muted-foreground">{tierLabelOf(p, texts.verdict.tiers)}</span>
               </div>

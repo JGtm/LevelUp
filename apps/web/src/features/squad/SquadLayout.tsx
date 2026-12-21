@@ -47,7 +47,8 @@ import { SquadFilterBar } from './SquadFilterBar'
 import { SquadObjectivesBlock } from './SquadObjectivesBlock'
 import type { TeammateRow, TeammatesQueryRequest } from '@/lib/api/types'
 import { SessionBriefing } from '@/features/_shared/SessionBriefing'
-import { formatDataIssues, untrackedTeammates } from './squadDataIssues'
+import { classifyDataIssues } from './squadDataIssues'
+import { squadPageStatus } from './squadPageStatus.logic'
 import { SquadUntrackedNotice } from './SquadUntrackedNotice'
 import { readStoredExactComposition, writeStoredExactComposition } from './exactComposition'
 import { empriseTabHasContent } from './emprise/empriseContent'
@@ -157,7 +158,10 @@ export function SquadLayout() {
   })
   const { data, isPending, isError, error } = pageQuery
   const busyView = useDbBusyView(pageQuery)
+  // Réponse 200 dont une lecture secondaire a expiré (`db_busy`) : même message, la page garde ses données.
+  const pageStatus = squadPageStatus(data?.data_issues)
   const dbBusy = busyView !== 'none'
+  const showUpdating = dbBusy || pageStatus === 'busy'
   // Erreur qui remplace le contenu : une base occupée sur une page déjà chargée le garde, avec le message.
   const errorReplacesContent = isError && busyView !== 'banner'
   // `compositionSessions` (sélecteur, rail, état vide) : avec coéquipier(s), les sessions
@@ -166,9 +170,8 @@ export function SquadLayout() {
   // composition ; sans coéquipier, les sessions escouade du joueur principal.
   const hasTeammates = confirmedGts.length > 0
 
-  // Dégradations remontées par l'API (chargements best-effort en échec) :
-  // affichées telles quelles — un chiffre partiel doit se voir, pas se deviner.
-  const dataIssueMessages = useMemo(() => formatDataIssues(data?.data_issues ?? undefined, t), [data?.data_issues, t])
+  // Coéquipiers sans note (sans profil, ou première synchronisation en cours) : ligne discrète.
+  const { untracked, syncing } = useMemo(() => classifyDataIssues(data?.data_issues), [data?.data_issues])
 
   // Bouton "Voir les matchs" (L2) : la liste de matchs de la composition est
   // déjà chargée ici (data.match_history, DESC), donc zéro aller-retour serveur.
@@ -329,9 +332,9 @@ export function SquadLayout() {
 
       {/* Base occupée (503 db_busy) : la requête se relance seule toutes les 5 s (défaut du queryClient) ;
           le message tient entre deux essais, avant « Chargement… ». */}
-      {dbBusy && (
-        <div className="p-6">
-          <DataUpdating testId="squad-data-updating" error={error} />
+      {showUpdating && (
+        <div className={dbBusy ? 'p-6' : 'mx-4 mt-3'}>
+          <DataUpdating testId="squad-data-updating" error={dbBusy ? error : undefined} />
         </div>
       )}
 
@@ -341,27 +344,20 @@ export function SquadLayout() {
         </div>
       )}
 
-      {/* Données partielles : un chargement best-effort a échoué côté serveur.
-          Visible plutôt que silencieux — sinon les compteurs varient d'une
-          requête à l'autre sans explication (cf. domain.DataIssue).
-          text-warning (et non text-warning-foreground, pensé pour un fond plein) :
-          sur le tint bg-warning/10 ce dernier est illisible en thème sombre —
-          piège documenté dans components/ui/privacy-banner.tsx. */}
-      {dataIssueMessages.length > 0 && (
+      {/* Panne : un chargement secondaire a échoué pour une autre raison qu'une base occupée. Une seule
+          phrase, sans code. text-warning (et non text-warning-foreground, pensé pour un fond plein) :
+          sur le tint bg-warning/10 ce dernier est illisible en thème sombre (cf. privacy-banner.tsx). */}
+      {pageStatus === 'failure' && (
         <div
           role="status"
+          data-testid="squad-load-failure"
           className="mx-4 mt-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning"
         >
-          <p className="font-medium">{t.dataIssues.title}</p>
-          <ul className="mt-1 list-disc pl-4">
-            {dataIssueMessages.map((msg) => (
-              <li key={msg}>{msg}</li>
-            ))}
-          </ul>
+          {t.loadFailure}
         </div>
       )}
 
-      <SquadUntrackedNotice gamertags={untrackedTeammates(data?.data_issues)} teammates={data?.teammates ?? []} />
+      <SquadUntrackedNotice untracked={untracked} syncing={syncing} teammates={data?.teammates ?? []} />
 
       {!isPending && !errorReplacesContent && !data && (
         <div className="p-6">
@@ -394,13 +390,12 @@ export function SquadLayout() {
             // Réutilise le XUID courant déjà mémoïsé (source unique, cf.
             // currentPlayerXuid) plutôt que de le recalculer inline.
             const briefingSquad =
-              header?.squad_score &&
               header?.player_cards &&
               header?.team_avg_kpis &&
               header?.kpis_by_xuid &&
               currentPlayerXuid
                 ? {
-                    score: header.squad_score,
+                    score: header.squad_score ?? undefined,
                     players: header.player_cards,
                     kpisByXuid: header.kpis_by_xuid,
                     teamAvgKpis: header.team_avg_kpis,

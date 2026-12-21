@@ -23,6 +23,8 @@ export interface BriefingTexts {
     you: string
     /** Libellé qualitatif d'un score par palier (excellent..bad). */
     tiers: Record<TierKey, string>
+    /** Aide du « — » d'un joueur sans note de performance. */
+    noScoreHelp: string
   }
   drill: {
     activeView: (gamertag: string) => string
@@ -62,6 +64,7 @@ const FR: BriefingTexts = {
     deltaBonusNegative: (d) => `Malus équipe ${d}`,
     you: '(moi)',
     tiers: { excellent: 'Excellent', good: 'Solide', average: 'Correct', poor: 'Mauvais', bad: 'Pourri' },
+    noScoreHelp: 'Disponible quand tous ses matchs sont synchronisés.',
   },
   drill: {
     activeView: (gt) => `Vue active : ${gt}`,
@@ -101,6 +104,7 @@ const EN: BriefingTexts = {
     deltaBonusNegative: (d) => `Team penalty ${d}`,
     you: '(me)',
     tiers: { excellent: 'Excellent', good: 'Solid', average: 'Average', poor: 'Poor', bad: 'Bad' },
+    noScoreHelp: 'Available once all their matches are synced.',
   },
   drill: {
     activeView: (gt) => `Viewing: ${gt}`,

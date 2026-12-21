@@ -36,33 +36,21 @@ export const FR_TEXT = {
     analyse: 'Analyser',
     exactComposition: 'Composition stricte',
     exactCompositionTitle:
-      "Garde les matchs joués avec exactement les coéquipiers cochés. Un match où un autre joueur suivi ou un ami déclaré était dans l'équipe est écarté. Les autres joueurs ne comptent jamais.",
+      "Garde les matchs joués avec exactement les coéquipiers cochés. Un match où un autre joueur de LevelUp ou un ami déclaré était dans l'équipe est écarté. Les autres joueurs ne comptent jamais.",
   },
-  dataIssues: {
-    title: 'Données partielles : certains chiffres sont incomplets.',
-    teammateMatches: (detail) => `Matchs de ${detail} non chargés : il manque à la population commune.`,
-    heatmapTeammate: (detail) => `Cartes de ${detail} non chargées : sa ligne de la grille est vide.`,
-    mainTeamParticipants:
-      'Équipes non chargées : la composition stricte n\'a pas pu être appliquée.',
-    mapStats: 'Historique par carte non chargé : les références historiques manquent.',
-    teammateNotSynced: (detail) =>
-      `${detail} : première synchronisation pas encore terminée, ses chiffres arriveront ensuite.`,
-    unknown: (code) => `Chargement incomplet (${code}).`,
-  },
+  loadFailure: "Une partie de la page n'a pas pu se charger. Recharge la page.",
   untracked: {
-    title: (names, count) =>
-      count > 1 ? `${names} ne sont pas suivis dans LevelUp.` : `${names} n'est pas suivi dans LevelUp.`,
-    missing:
-      'Chiffres absents : bandeau de l\'escouade, performance par carte et par session, stats par minute, radar synergie, courbes match par match.',
-    askAdmin: 'Pour les afficher, demander l\'ajout de ces joueurs à l\'administrateur de LevelUp.',
-    follow: (names, count) => (count > 1 ? 'Suivre ces joueurs' : `Suivre ${names}`),
-    dialogTitle: (names) => `Suivre ${names} ?`,
-    dialogDescription:
-      'Les matchs déjà joués ensemble sont repris dans tous les cas. La profondeur ci-dessous ne concerne que les autres matchs : plus elle est grande, plus la synchronisation est longue. Les prochains matchs seront synchronisés automatiquement, films compris.',
-    confirm: 'Suivre',
+    missing: (names) => `Note et rang de ${names} : pas encore disponibles.`,
+    adminOnly: (count) => `Seul l'administrateur peut synchroniser ${count > 1 ? 'leurs' : 'ses'} matchs.`,
+    syncing: (names) => `Synchronisation des matchs de ${names} en cours.`,
+    sync: (count) => (count > 1 ? 'Synchroniser tous leurs matchs' : 'Synchroniser tous ses matchs'),
+    dialogTitle: (names) => `Synchroniser tous les matchs de ${names} ?`,
+    dialogDescription: (count) =>
+      `${count > 1 ? 'Leurs anciens matchs sont récupérés' : 'Ses anciens matchs sont récupérés'} jusqu'à la profondeur choisie, puis chaque nouveau match automatiquement.`,
+    confirm: 'Synchroniser',
     cancel: 'Annuler',
-    success: (names) => `Suivi activé : ${names}. Les notes de performance arrivent après la synchronisation.`,
-    failure: (names) => `Suivi impossible : ${names}.`,
+    success: (names) => `Synchronisation lancée : ${names}.`,
+    failure: (names) => `Synchronisation impossible : ${names}.`,
   },
   session: {
     label: 'Session',
