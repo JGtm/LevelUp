@@ -8,14 +8,16 @@
  * nommée pour le lecteur d'écran ; le survol lit la même phrase par `title`. Le composant ne calcule
  * rien : positions, libellés et phrases arrivent déjà prêts. Pas de variante radar.
  */
-import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
+import { tokenCssVar } from '@/lib/accessibility'
 import { clampPct } from './barPct'
 
-/** Un repère secondaire sur la piste (un membre d'escouade) : position 0..100 et phrase lue au survol. */
+/** Un repère secondaire sur la piste (un membre d'escouade) : position 0..100, phrase lue au survol, couleur CSS. */
 interface PositionMarker {
   key: string
   position: number
   tooltip: string
+  /** Couleur CSS du repère (`tokenCssVar(...)`, encre d'un joueur). */
+  color: string
 }
 
 export interface PositionRowData {
@@ -44,8 +46,8 @@ interface PositionRowsProps {
   /** Repère de la médiane, en position (défaut 50). */
   medianAt?: number
   max?: number
-  pointToken?: SemanticToken
-  markerToken?: SemanticToken
+  /** Couleur CSS du point courant ; défaut `chart-series-1`. */
+  pointColor?: string
   /** Graduations écrites sous les pistes. */
   ticks?: readonly number[]
 }
@@ -58,13 +60,12 @@ interface PositionTrackProps {
   max: number
   medianAt: number
   pointColor: string
-  markerColor: string
   /** Texte posé sur la piste d'une ligne non classée. */
   notRankedText: string
 }
 
 /** La piste d'une ligne : médiane, période précédente, repères des membres, point courant. */
-function PositionTrack({ row, max, medianAt, pointColor, markerColor, notRankedText }: PositionTrackProps) {
+function PositionTrack({ row, max, medianAt, pointColor, notRankedText }: PositionTrackProps) {
   return (
     <div
       className="relative h-6"
@@ -110,7 +111,7 @@ function PositionTrack({ row, max, medianAt, pointColor, markerColor, notRankedT
         <div
           key={m.key}
           className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-card"
-          style={{ left: clampPct(m.position, max), backgroundColor: markerColor }}
+          style={{ left: clampPct(m.position, max), backgroundColor: m.color }}
           title={m.tooltip}
           data-testid={`marker-${row.key}-${m.key}`}
         />
@@ -133,12 +134,9 @@ export function PositionRows({
   notRankedText,
   medianAt = 50,
   max = 100,
-  pointToken = 'chart-series-1',
-  markerToken = 'chart-series-2',
+  pointColor = tokenCssVar('chart-series-1'),
   ticks = DEFAULT_TICKS,
 }: PositionRowsProps) {
-  const point = tokenCssVar(pointToken)
-  const markerColor = tokenCssVar(markerToken)
   return (
     <div>
       <ul aria-label={ariaLabel} className="space-y-2">
@@ -148,7 +146,7 @@ export function PositionRows({
               <span className="truncate">{r.label}</span>
               {r.badge && <span className="shrink-0 text-xs font-normal text-muted-foreground">{r.badge}</span>}
             </span>
-            <PositionTrack row={r} max={max} medianAt={medianAt} pointColor={point} markerColor={markerColor} notRankedText={notRankedText} />
+            <PositionTrack row={r} max={max} medianAt={medianAt} pointColor={pointColor} notRankedText={notRankedText} />
             <span className="text-right text-sm tabular-nums text-foreground">
               {r.position == null ? null : r.valueText}
             </span>

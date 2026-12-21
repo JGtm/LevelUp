@@ -10,6 +10,7 @@ const texts: OrientationTexts = {
   notRankedTip: ({ label }) => `${label} n/a`,
 }
 const fmt = (v: number) => String(Math.round(v))
+const inkOf = (gamertag: string) => `ink-${gamertag}`
 
 const orientation = (over: Partial<SquadOrientation> = {}): SquadOrientation => ({
   axis: 'survival',
@@ -42,7 +43,7 @@ const orientation = (over: Partial<SquadOrientation> = {}): SquadOrientation => 
 
 describe('buildOrientationView', () => {
   it('une ligne par dimension dans l ordre servi, repères des seuls membres mesurés', () => {
-    const v = buildOrientationView(orientation(), texts, fmt)
+    const v = buildOrientationView(orientation(), texts, fmt, inkOf)
     expect(v.rows.map((r) => r.key)).toEqual(['shooting', 'survival', 'duels'])
     expect(v.rows[0].position).toBe(70.4)
     expect(v.rows[0].valueText).toBe('70')
@@ -51,20 +52,29 @@ describe('buildOrientationView', () => {
     expect(v.rows[0].tooltip).toBe('Tir 70 ; A 80 ; B 60')
   })
 
+  it('chaque membre mesuré garde sa couleur de joueur, sur ses points et dans la légende', () => {
+    const v = buildOrientationView(orientation(), texts, fmt, inkOf)
+    expect(v.rows.slice(0, 2).map((r) => r.markers?.map((m) => m.color))).toEqual([['ink-A', 'ink-B'], ['ink-A', 'ink-B']])
+    expect(v.members).toEqual([
+      { key: '1', name: 'A', color: 'ink-A' },
+      { key: '2', name: 'B', color: 'ink-B' },
+    ])
+  })
+
   it('marque par un texte la dimension à travailler et la dimension forte', () => {
-    const v = buildOrientationView(orientation(), texts, fmt)
+    const v = buildOrientationView(orientation(), texts, fmt, inkOf)
     expect(v.rows[0].badge).toBe('Point fort')
     expect(v.rows[1].badge).toBe('À travailler')
     expect(v.rows[2].badge).toBeUndefined()
   })
 
   it('axe et dimension forte vides : aucune marque', () => {
-    const v = buildOrientationView(orientation({ axis: '', strongest: '' }), texts, fmt)
+    const v = buildOrientationView(orientation({ axis: '', strongest: '' }), texts, fmt, inkOf)
     expect(v.rows.every((r) => r.badge === undefined)).toBe(true)
   })
 
   it('liste sans point le membre sans valeur sur toutes les dimensions', () => {
-    const v = buildOrientationView(orientation(), texts, fmt)
+    const v = buildOrientationView(orientation(), texts, fmt, inkOf)
     expect(v.unmeasured).toEqual(['C'])
     expect(v.measured).toBe(true)
     expect(v.rows[2].position).toBeNull()
@@ -73,9 +83,9 @@ describe('buildOrientationView', () => {
 
   it('aucune dimension mesurée, ou réponse absente', () => {
     const none = orientation({ dimensions: [{ key: 'shooting', label: 'Tir', value: null, members: [{ xuid: '1', value: null }] }] })
-    const v = buildOrientationView(none, texts, fmt)
+    const v = buildOrientationView(none, texts, fmt, inkOf)
     expect(v.measured).toBe(false)
     expect(v.unmeasured).toEqual(['1'])
-    expect(buildOrientationView(undefined, texts, fmt)).toEqual({ rows: [], unmeasured: [], measured: false })
+    expect(buildOrientationView(undefined, texts, fmt, inkOf)).toEqual({ rows: [], members: [], unmeasured: [], measured: false })
   })
 })

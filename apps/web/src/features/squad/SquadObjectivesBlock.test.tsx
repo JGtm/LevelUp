@@ -4,7 +4,7 @@
  * Les hooks squad sont mockés : on teste le rendu et la logique du composant.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '@/test/render-utils'
 import { useAppShellStore } from '@/stores/appShellStore'
 import * as squadContextModule from './SquadContext'
@@ -131,7 +131,7 @@ describe('SquadObjectivesBlock : objectif en cours', () => {
     expect(screen.getByText('Escouade « Trio »')).toBeInTheDocument()
     expect(screen.getByTestId('squad-orientation')).toHaveTextContent('À travailler')
     expect(screen.getByTestId('squad-orientation')).toHaveTextContent('Point fort')
-    expect(screen.getByText('Alice')).toBeInTheDocument()
+    expect(within(screen.getByTestId('squad-objective-sc1')).getByText('Alice')).toBeInTheDocument()
     expect(screen.getByText('9 / 7')).toBeInTheDocument()
     expect(screen.getByText('4 / 7')).toBeInTheDocument()
     const bars = screen.getAllByRole('progressbar')

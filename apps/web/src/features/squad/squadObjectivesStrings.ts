@@ -66,7 +66,6 @@ export function getSquadObjectivesText(locale: Locale) {
     orientationTipNotRanked: (label: string) => m('squad.orientation.tip_not_ranked', { label }),
     orientationBuilding: (player: string) => m('squad.orientation.building', { player }),
     orientationLegendSquad: m('squad.orientation.legend_squad'),
-    orientationLegendMember: m('squad.orientation.legend_member'),
     orientationEmptyTitle: m('squad.orientation.empty_title'),
     orientationEmptyDescription: m('squad.orientation.empty_description'),
   }
