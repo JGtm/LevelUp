@@ -1002,16 +1002,16 @@ fr = "Synchronisation initiale (un joueur)"
 en = "Initial sync (single player)"
 
 [admin.initsync.description]
-fr = "Ré-importe l'historique complet d'un joueur suivi jusqu'au plafond de matchs (sans s'arrêter au premier match connu). À utiliser après une perte de données ou pour un nouveau joueur."
-en = "Re-imports a tracked player's full history up to the match cap (without stopping at the first known match). Use after data loss or for a new player."
+fr = "Ré-importe l'historique complet d'un joueur synchronisé jusqu'au plafond de matchs (sans s'arrêter au premier match connu). À utiliser après une perte de données ou pour un nouveau joueur."
+en = "Re-imports a synced player's full history up to the match cap (without stopping at the first known match). Use after data loss or for a new player."
 
 [admin.initsync.player_label]
 fr = "Joueur"
 en = "Player"
 
 [admin.initsync.player_placeholder]
-fr = "Choisir un joueur suivi…"
-en = "Pick a tracked player…"
+fr = "Choisir un joueur synchronisé…"
+en = "Pick a synced player…"
 
 [admin.initsync.max_label]
 fr = "Plafond de matchs"
@@ -1556,8 +1556,8 @@ fr = "Aucun backlog de convergence"
 en = "No convergence backlog"
 
 [admin.convergence.all_green_desc]
-fr = "Tous les matchs suivis sont complètement enrichis."
-en = "All tracked matches are fully enriched."
+fr = "Tous les matchs synchronisés sont complètement enrichis."
+en = "All synced matches are fully enriched."
 
 [admin.convergence.postsync_section]
 fr = "Post-sync du dernier cycle (par joueur)"
@@ -1977,12 +1977,12 @@ fr = "Diagnostic apparence Spartan"
 en = "Spartan appearance diagnosis"
 
 [admin.appearance.hint]
-fr = "Choisir un joueur suivi puis lancer le diagnostic : le verdict par composant part uniquement au clic (aucun calcul automatique)."
-en = "Pick a tracked player then run the diagnosis: the per-component verdict is computed on click only (no automatic polling)."
+fr = "Choisir un joueur synchronisé puis lancer le diagnostic : le verdict par composant part uniquement au clic (aucun calcul automatique)."
+en = "Pick a synced player then run the diagnosis: the per-component verdict is computed on click only (no automatic polling)."
 
 [admin.appearance.select_label]
-fr = "Joueur suivi"
-en = "Tracked player"
+fr = "Joueur synchronisé"
+en = "Synced player"
 
 [admin.appearance.select_placeholder]
 fr = "Choisir un joueur"
@@ -2001,8 +2001,8 @@ fr = "Aucun diagnostic lancé"
 en = "No diagnosis run yet"
 
 [admin.appearance.initial_desc]
-fr = "Sélectionner un joueur suivi et cliquer sur « Diagnostiquer » pour évaluer chaque composant du Spartan ID."
-en = "Select a tracked player and click “Diagnose” to evaluate each Spartan ID component."
+fr = "Sélectionner un joueur synchronisé et cliquer sur « Diagnostiquer » pour évaluer chaque composant du Spartan ID."
+en = "Select a synced player and click “Diagnose” to evaluate each Spartan ID component."
 
 [admin.appearance.error_title]
 fr = "Diagnostic impossible"
@@ -2405,7 +2405,7 @@ fr = "Identités"
 en = "Identities"
 
 [admin.identities.subtitle]
-fr = "Une ligne par joueur : compte, profils de suivi, identifiants et suivi live, réunis par xuid."
+fr = "Une ligne par joueur : compte, profils synchronisés, identifiants et suivi live, réunis par xuid."
 en = "One row per player: account, tracking profiles, credentials and live tracking, joined by xuid."
 
 [admin.identities.loading]
@@ -2936,8 +2936,8 @@ fr = "Aucune proposition sur la période"
 en = "No proposals in this period"
 
 [admin.coach.empty_description]
-fr = "Les propositions du coach apparaissent ici dès qu'un joueur suivi en reçoit une."
-en = "Coach proposals appear here as soon as a tracked player receives one."
+fr = "Les propositions du coach apparaissent ici dès qu'un joueur synchronisé en reçoit une."
+en = "Coach proposals appear here as soon as a synced player receives one."
 
 [admin.coach.funnel.title]
 fr = "Devenir des propositions"

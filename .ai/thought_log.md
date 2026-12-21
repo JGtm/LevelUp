@@ -1,3 +1,10 @@
+## [2026-12-21] Vocabulaire : « synchroniser » remplace « suivre » dans toute l'interface - Complété
+
+- **Constat** : l'utilisateur a jugé « suivre » obscur sur la page Escouade ; le mot restait ailleurs (Tendances, Ascension, réglages, administration, import, aide, conditions d'utilisation).
+- **Décision technique principale** : décision de l'utilisateur du 2026-12-21 ; le mot change seulement au sens « LevelUp tient à jour les matchs de ce joueur ou de ce jeu » (fr et en, « tracked » devient « synced ») ; les autres sens restent (statut de suivi d'un problème, suivi live, suivi du coach, caméra du rejeu, « suivi automatique » des notifications, qui règle des abonnements).
+- **Résultats observés** : manifests régénérés, vitest complet, types (cache purgé), lint verts ; relevé final sans occurrence à remplacer.
+- **Conclusion / prochaine étape** : fusion dans `release/v8.3.4` sur CI verte (accord de l'utilisateur) ; report retiré du registre.
+
 ## [2026-12-21] Escouade : coéquipiers visibles sans suivi, base occupée dite une fois, aucune note inventée - Complété
 
 - **Constat** : le bandeau « Données partielles » de la page Escouade listait des chargements en échec. Sur le bureau, le recalcul des notes des amis ajoutés faisait expirer une trentaine de lectures de la page (trois seulement remontées) ; un coéquipier non suivi disparaissait de six blocs alors que la base partagée porte ses chiffres.

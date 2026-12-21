@@ -491,8 +491,8 @@ fr = "Membres"
 en = "Members"
 
 [tendances.indicator.win_rate_alone]
-fr = "Taux de victoire sans coéquipier suivi"
-en = "Win rate without a tracked teammate"
+fr = "Taux de victoire sans coéquipier synchronisé"
+en = "Win rate without a synced teammate"
 
 [tendances.indicator.squad_share_of_team_kills]
 fr = "Part des frags de l'équipe"
@@ -507,16 +507,16 @@ fr = "Avec l'escouade"
 en = "With the squad"
 
 [tendances.squad.series_alone]
-fr = "Sans coéquipier suivi"
-en = "Without a tracked teammate"
+fr = "Sans coéquipier synchronisé"
+en = "Without a synced teammate"
 
 [tendances.squad.chart_win_rate]
 fr = "Taux de victoire avec et sans l'escouade"
 en = "Win rate with and without the squad"
 
 [tendances.squad.info_win_rate]
-fr = "« Sans coéquipier suivi » compte les matchs joués sans aucun de tes amis suivis. La comparaison dit ce que l'escouade apporte au résultat."
-en = "\"Without a tracked teammate\" counts the matches played without any of your tracked friends. The comparison shows what the squad adds to the result."
+fr = "« Sans coéquipier synchronisé » compte les matchs joués sans aucun de tes amis synchronisés. La comparaison dit ce que l'escouade apporte au résultat."
+en = "\"Without a synced teammate\" counts the matches played without any of your synced friends. The comparison shows what the squad adds to the result."
 
 [tendances.squad.chart_kda]
 fr = "FDA par membre"

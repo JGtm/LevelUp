@@ -182,7 +182,7 @@ describe('TendancesTab — bascule de vue', () => {
     // Une ligne à variante s'écrit « libellé · gamertag », une ligne propre à la vue a son libellé.
     await waitFor(() => {
       expect(matrice.textContent).toContain('FDA · Alice')
-      expect(matrice.textContent).toContain('Taux de victoire sans coéquipier suivi')
+      expect(matrice.textContent).toContain('Taux de victoire sans coéquipier synchronisé')
       expect(matrice.textContent).toContain('Part des frags de l')
     })
   })

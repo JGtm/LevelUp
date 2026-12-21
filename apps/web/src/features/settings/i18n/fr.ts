@@ -10,12 +10,12 @@ export const FR_TEXT = {
 
   tabGeneral: 'Général',
   tabTitles: 'Jeux',
-  titlesSectionTitle: 'Jeux suivis',
+  titlesSectionTitle: 'Jeux synchronisés',
   titlesSectionDesc:
     'Active ou met en pause la synchronisation par jeu. Mettre en pause conserve les données ; au moins un jeu doit rester actif.',
   titleStatusActive: 'Actif',
   titleStatusPaused: 'En pause',
-  titleStatusNotTracked: 'Non suivi',
+  titleStatusNotTracked: 'Non synchronisé',
   titlePurgeButton: 'Purger',
   titlePurgeConfirm: 'Supprimer définitivement les données de ce jeu pour ce joueur ?',
   titleLastActiveHint: 'Au moins un jeu doit rester actif.',
