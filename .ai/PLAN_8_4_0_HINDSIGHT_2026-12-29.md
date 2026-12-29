@@ -96,6 +96,10 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   temps de décodage -20 % puis -14 % sur les deux tours de six films (17 % en moyenne), sortie identique octet pour octet sur 13
   films, tests d'égalité avec l'ancienne lecture. Fait monter aussi l'empreinte de la couche `source` (D7).
 - [ ] **D7** Schéma 177, révisions, goldens, chronique ; revue adversariale (Sonnet) ; CI ; étiquette `v1.13.0` et publication.
+  Clos en local le 2026-12-29 (`61004d9` à `3724211`, relu, suite relancée par le pilote), mesure sur 63 films dans `mesure_v1130.md`. PR 55 du
+  décodeur. Revue par deux contextes neufs : 0 P0, 1 P1, 4 P2. P1 (joueur différent entre l'action et le portage du drapeau) mesuré à
+  0 cas sur 1 053 prises et vols : rien à corriger. Les 4 P2 corrigés dans `597415c`, dont 69 valeurs de surbouclier en double sur
+  149 épisodes, vues sur les vrais films.
 
 Contrôle commun : mesure rejouée sur les 63 films avec `D:/LevelUp/outils-gestes/mesure-decodeurs-840` ; écarts frags, morts et
 aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessus de 324 s.
