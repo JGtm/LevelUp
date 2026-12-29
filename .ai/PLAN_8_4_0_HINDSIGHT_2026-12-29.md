@@ -83,7 +83,8 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 - [x] **F0** Fusion de `v0.2.11` (`e2c18690`, relue par le pilote) : décodeur publié v1.12.2, aucune route neuve, aucun test rouge
   nouveau (11 rouges identiques sur les deux versions de départ). Poussée sur `integration/hindsight` ; étiquette de repli
   CI verte (run 52540284484), préversion `v0.2.11-levelup.1` publiée le 2026-12-29 avec son paquet web.
-- [ ] **F1** Fusion de `4a2f260e`, résolutions mécaniques. Sonnet.
+- [x] **F1** Fusion de `4a2f260e` (`099a8d50`), résolutions mécaniques, contrôles relus par le pilote : copie du décodeur absente,
+  serveur hôte inchangé, 35 fichiers à fusionner à la main (9 Go, 26 web), liste dans `conflits_f1.md`.
 - [ ] **F2** Serveur (35 fichiers), 3 routes ouvertes, 4 refusées, commandes « pro » exclues. Sonnet. Finit après D7.
 - [ ] **F3** Page (36 fichiers), dessin dans la page. Opus pour `Replay3DView.tsx`, `replayScene3d.ts`, `exportHud.ts` (fusion de
   sens : un branchement perdu ne casse pas la compilation), Sonnet pour le reste.
