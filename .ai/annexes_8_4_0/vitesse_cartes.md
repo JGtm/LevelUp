@@ -1,6 +1,8 @@
 # Vitesse de la scène 3D : notre travail et celui du contributeur se cumulent-ils ?
 
 Date : 2026-12-29. Étude en lecture seule sur les dépôts. Versions comparées : notre fork
+
+CORRECTION (2026-12-29) : le serveur branchait déjà le cache d encodage sur les cartes et les couches ; voir `cache_encodage.md`.
 `v0.2.10-levelup.5` (`acb62008`) et la branche du contributeur (`4a2f260e`).
 
 ## Ce qui est supposé

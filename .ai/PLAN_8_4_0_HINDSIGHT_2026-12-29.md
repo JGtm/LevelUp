@@ -56,8 +56,10 @@ Caches de compilation : `go-build-v840-<piste>`, supprimés à la clôture de la
 Contenu détaillé des lots : `inventaire_decodeur.md`, section 2. Modèle : Sonnet, sauf D1 et D2 en Opus (lecture au bit près :
 une erreur décale tout ce qui suit sans faire échouer la compilation).
 
-- [ ] **D1** Vieux films : genre de coup, queue du tir, versions des messages. Contrôle : sur les 13 films 1.8, au moins 94 %
-  des listes de messages lues jusqu'au bout (0 % aujourd'hui) ; comptes des builds 1.9 à 1.13 identiques.
+- [x] **D1** Vieux films, fait le 2026-12-29 (`46886e8`, relu par le pilote, fusionné dans `feat/reprises-840`). Listes de messages
+  lues : 1.8 0 -> 99,86 %, 1.9 95,5 -> 99,96 %, 1.10 95,4 -> 99,8 %, 1.4.1 0 -> 95 %, 1.5.1 0 -> 91 % ; dégâts lus en 1.10
+  129 506 -> 192 621 ; 1.11 à 1.13 identiques. Formes anciennes propres à 1.4.1 et 1.5.1 trouvées ici (absentes chez lui). Genre 30 :
+  aucun message réel, rien publié. Reprises en D2 : genres 27 (1.10) et 12, 14, 106 (1.8 à 1.10), prouvés.
 - [ ] **D2** (après D1) Montants de dégât, canon du tir, mode alternatif, téléportations et lunette en milieu de trame, pings
   (libellé inversé corrigé), horloge de prolongation. Contrôle : tests par message, corpus témoin sans perte.
 - [x] **D3** Drapeau, fait le 2026-12-29 (`71e5462`, `9ea9a75`, relu par le pilote). Sur 26 films CTF, manquants avant -> après :
@@ -74,6 +76,8 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   donc publiée seulement avec `Options.VitessesDesCorps`, éteinte par défaut.
 - [ ] **D5** (après D2) Sorties de lunette. Contrôle : portées qui traversent une touche reçue, avant et après.
 - [ ] **D6** (après D2) Lien projectile vers tir. Contrôle : liens résolus comptés, aucun lien perdu.
+- [ ] **D8** (D-11, parallèle à D2) Rejets rapides des balayages bit à bit (V1) : au moins 15 % de temps de décodage en moins, sortie
+  identique, test d'égalité avec l'ancienne lecture. Sonnet. Avant D7.
 - [ ] **D7** Schéma 177, révisions, goldens, chronique ; revue adversariale (Sonnet) ; CI ; étiquette `v1.13.0` et publication.
 
 Contrôle commun : mesure rejouée sur les 63 films avec `D:/LevelUp/outils-gestes/mesure-decodeurs-840` ; écarts frags, morts et
@@ -92,18 +96,22 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
   verts ; 38 routes sur 108 ; aucun appel à sqlite3. Restent dans l'hôte six groupes de fichiers de lancement, nécessaires à la
   compilation. `publishedcontract` rouge jusqu'à v1.13.0. Ce qui attend le décodeur (second canon, compte d'ennemis d'un ping,
   vitesses de lancer) est listé dans `fusion_go.md` et se fait en F4.
-- [ ] **F3** Page (36 fichiers), dessin dans la page. Opus pour `Replay3DView.tsx`, `replayScene3d.ts`, `exportHud.ts` (fusion de
-  sens : un branchement perdu ne casse pas la compilation), Sonnet pour le reste.
+- [x] **F3** Page, fait le 2026-12-29 (`57e16b3c`, relu par le pilote, `fusion_web.md` et `fusion_vue.md`) : 26 fichiers, tous nos
+  ajouts rebranchés, clé de carte retirée au profit de la sienne, ressources neuves libérées à la fermeture. `tsc` à 0 erreur, 7 430
+  tests verts, 0 rouge. Serveur et page réunis dans `feat/amont-2026-12-29`.
 - [ ] **F4** Frontière du document (horloge, dégâts, canaux neufs), test de contrat. Sonnet. Après D7.
 - [ ] **F5** Paquet web et troisième worker. Sonnet.
-- [ ] **F5 bis** (D-11) Son cache d'encodage de textures, qui ne sert chez lui qu'aux armes, branché sur les cartes et les couches de
-  match, avec un plafond de disque et un retrait des plus anciennes. Contrôle : fichiers produits identiques octet pour octet ;
-  second mode de Solitude autour de 4 s (23,5 s sans), autre carte Forge autour de 19 s (24 s sans). Sonnet, après F2.
+- [x] **F5 bis** Cache d'encodage, fait le 2026-12-29 (`fcc0f4e6`, `cache_encodage.md`). CORRECTION de V2 : le serveur s'en servait déjà
+  pour les cartes et les couches, dans la 8.3 aussi (vérifié à `acb62008`) ; l'étude mesurait des commandes qui ne l'avaient pas. Aucun
+  gain neuf pour le joueur. Reste utile : plafond de 2 Gio (il n'y en avait aucun ; 1,5 Go sur ce poste), entrées abîmées refaites,
+  disque plein toléré.
 - [ ] **F6** Revue finale du fork par un contexte neuf (Fable), CI, étiquette `v0.2.11-levelup.2`.
 
 ## Piste V : vitesse, études en lecture seule (Fable)
 
-- [ ] **V1** Décodeur : où passe le temps des deux côtés, à travail égal ; idées de l'un utiles à l'autre. Rapport `vitesse_decodeur.md`.
+- [x] **V1** Décodeur, fait le 2026-12-29 (`vitesse_decodeur.md`) : sa copie descend de notre v1.3.x, d'avant nos optimisations ; il n'a
+  rien de plus rapide que nous. Temps processeur sur 6 films : 63 s contre 146 s. Dans notre code : 20 % de gain prouvé, retenu en D8. Ses
+  deux couches neuves (postures, horloge de manche) coûtent 10 à 25 % si on les copie : D2 les écrit dans la marche existante.
 - [x] **V2** Cartes, fait le 2026-12-29 (`vitesse_cartes.md`) : les gains se cumulent. Construction, notre version contre la sienne :
   Aquarius 43 s -> 17 s, Solitude 43 s -> 29 s (poste chargé). Nos gains d'ouverture sont complémentaires des siens. Nos anciennes
   branches de vitesse n'apportent plus rien telles quelles. Retenu : F5 bis. Limite de mémoire de construction (3,6-4,0 Go ->
