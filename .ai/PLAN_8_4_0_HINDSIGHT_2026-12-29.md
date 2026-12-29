@@ -88,7 +88,10 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
   CI verte (run 52540284484), préversion `v0.2.11-levelup.1` publiée le 2026-12-29 avec son paquet web.
 - [x] **F1** Fusion de `4a2f260e` (`099a8d50`), résolutions mécaniques, contrôles relus par le pilote : copie du décodeur absente,
   serveur hôte inchangé, 35 fichiers à fusionner à la main (9 Go, 26 web), liste dans `conflits_f1.md`.
-- [ ] **F2** Serveur (35 fichiers), 3 routes ouvertes, 4 refusées, commandes « pro » exclues. Sonnet. Finit après D7.
+- [x] **F2** Serveur, fait le 2026-12-29 (`2c3d95a0`, relu par le pilote, `fusion_go.md`) : build, vet, générateur et tests de l'hôte
+  verts ; 38 routes sur 108 ; aucun appel à sqlite3. Restent dans l'hôte six groupes de fichiers de lancement, nécessaires à la
+  compilation. `publishedcontract` rouge jusqu'à v1.13.0. Ce qui attend le décodeur (second canon, compte d'ennemis d'un ping,
+  vitesses de lancer) est listé dans `fusion_go.md` et se fait en F4.
 - [ ] **F3** Page (36 fichiers), dessin dans la page. Opus pour `Replay3DView.tsx`, `replayScene3d.ts`, `exportHud.ts` (fusion de
   sens : un branchement perdu ne casse pas la compilation), Sonnet pour le reste.
 - [ ] **F4** Frontière du document (horloge, dégâts, canaux neufs), test de contrat. Sonnet. Après D7.
