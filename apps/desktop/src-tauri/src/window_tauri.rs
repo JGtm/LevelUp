@@ -6,18 +6,49 @@
 //! lecture du rejeu), le serveur continue. Le cookie de session vit dans le profil de WebView2, pas dans la fenetre :
 //! la fenetre recreee revient sur la derniere page sans repasser par l'entree.
 
+use std::sync::OnceLock;
 use std::sync::atomic::Ordering;
 
 use levelup_desktop::launch;
 use levelup_desktop::navigation::{self, Navigation, NewWindowDecision};
 use levelup_desktop::screen::Screen;
-use levelup_desktop::webview_args::WEBVIEW_BROWSER_ARGS;
+use levelup_desktop::webview_args;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use url::Url;
 
 use crate::shell_tauri::shell_log;
 use crate::{MAIN_WINDOW, Shell, WINDOW_BACKGROUND, current_port, embedded_url, on_download, open_external, report};
+
+/// Les arguments du moteur, calcules une fois par lancement, avant la premiere fenetre. WebView2 refuse d'ouvrir,
+/// sur un profil deja tenu par son processus, une fenetre aux arguments differents : la fenetre recreee reprend les
+/// memes, meme si le cache a change de taille.
+fn browser_args(app: &AppHandle) -> &'static str {
+    static ARGS: OnceLock<String> = OnceLock::new();
+    ARGS.get_or_init(|| {
+        // Le profil que tauri donne a WebView2 quand la fenetre n'en nomme pas.
+        let stored = match app.path().app_local_data_dir() {
+            Ok(dir) => webview_args::stored_shader_bytes(&dir),
+            Err(e) => {
+                report(
+                    shell_log(app).as_deref(),
+                    &format!("event=webview_profile_unknown err={e}"),
+                );
+                None
+            }
+        };
+        let limit_kb = webview_args::store_limit_kb(stored);
+        report(
+            shell_log(app).as_deref(),
+            &format!(
+                "event=webview_shader_cache stored_mb={} limit_mb={}",
+                stored.map_or(0, |bytes| bytes >> 20),
+                limit_kb >> 10
+            ),
+        );
+        webview_args::browser_args(limit_kb)
+    })
+}
 
 /// Cree la fenetre principale sur `url`, visible ou cachee. Son filtre de navigation suit le port du serveur de ce
 /// lancement, lu a chaque navigation.
@@ -33,7 +64,7 @@ pub fn create_window(app: &AppHandle, url: Url, visible: bool) -> tauri::Result<
         .min_inner_size(1024.0, 640.0)
         .center()
         .background_color(WINDOW_BACKGROUND)
-        .additional_browser_args(WEBVIEW_BROWSER_ARGS)
+        .additional_browser_args(browser_args(app))
         .visible(visible)
         .on_navigation(move |url| match navigation::decide(url, current_port(&nav_port)) {
             Navigation::Allow => true,
