@@ -27,6 +27,7 @@
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { soundOwnersOf } from './soundOwners'
 
 /**
  * Le son du ramassage d'équipement. Banque `sb_007_abl_shared`, événement `c73036e4` =
@@ -36,10 +37,11 @@ export const EQUIPMENT_PICKUP_SOUND_STEM = 'objective_pad_pickup'
 
 /** equipmentChangeSoundEvents — un son par ramassage publié, à sa frame. */
 export function equipmentChangeSoundEvents(doc: ReplayDocumentReady): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
   for (const c of doc.equipmentChanges) {
     if (c.kind !== 'taken') continue
-    out.push(soundEvent(frameToMs(c.t, doc), EQUIPMENT_PICKUP_SOUND_STEM))
+    out.push(soundEvent(frameToMs(c.t, doc), EQUIPMENT_PICKUP_SOUND_STEM, owners.slot(c.slot, c.t)))
   }
   return out
 }

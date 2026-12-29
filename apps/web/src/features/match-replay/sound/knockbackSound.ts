@@ -17,10 +17,12 @@
  *    programmé à moins de `KNOCKBACK_KILL_DEDUP_MS`. Une poussée dont l'auteur n'est pas nommé ne
  *    se tait pas : on ne la rattache pas au kill d'un autre.
  */
+import type { ElementParty } from '../model/playerPanelLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import { buildLivesBySlot, lifeOfSlotAt } from '../model/livesPosition'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { soundOwnersOf } from './soundOwners'
 
 /** Le stem de la poussée : celui du kill au répulseur, déjà livré. */
 export const KNOCKBACK_SOUND_STEM = 'repulsor_kill'
@@ -35,6 +37,8 @@ const KNOCKBACK_KILL_DEDUP_MS = 150
 export interface RepulsorKillSound {
   ms: number
   xuid: string
+  /** Les joueurs du son du kill : les poussés de ce souffle les rejoignent. */
+  owners?: ElementParty[]
 }
 
 /**
@@ -46,21 +50,28 @@ export function knockbackSoundEvents(
   doc: ReplayDocumentReady,
   repulsorKills: readonly RepulsorKillSound[],
 ): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
-  const lastByAuthor = new Map<string, number>()
+  // Le son retenu de chaque auteur : un joueur poussé de plus par le même souffle en devient partie.
+  const lastByAuthor = new Map<string, { ms: number; owners?: ElementParty[] }>()
   const lives = buildLivesBySlot(doc.tracks)
   const ordered = [...doc.knockbacks].sort((a, b) => a.t - b.t)
   for (const k of ordered) {
     const ms = frameToMs(k.t, doc)
     const author = k.by != null ? `by:${k.by}` : `pousse:${k.slot}`
     const last = lastByAuthor.get(author)
-    if (last !== undefined && ms - last < KNOCKBACK_SAME_BLAST_MS) continue
-    lastByAuthor.set(author, ms)
+    const parties = [...owners.slot(k.slot, k.t), ...(k.by != null ? owners.slot(k.by, k.t) : [])]
+    if (last !== undefined && ms - last.ms < KNOCKBACK_SAME_BLAST_MS) {
+      last.owners?.push(...parties)
+      continue
+    }
     const xuid = k.by != null ? lifeOfSlotAt(lives, k.by, k.t)?.xuid : undefined
-    const couverte =
-      !!xuid &&
-      repulsorKills.some((e) => e.xuid === xuid && Math.abs(e.ms - ms) <= KNOCKBACK_KILL_DEDUP_MS)
-    if (!couverte) out.push(soundEvent(ms, KNOCKBACK_SOUND_STEM))
+    const kill = xuid
+      ? repulsorKills.find((e) => e.xuid === xuid && Math.abs(e.ms - ms) <= KNOCKBACK_KILL_DEDUP_MS)
+      : undefined
+    if (kill) kill.owners?.push(...parties)
+    else out.push(soundEvent(ms, KNOCKBACK_SOUND_STEM, parties))
+    lastByAuthor.set(author, { ms, owners: kill ? kill.owners : parties })
   }
   return out
 }

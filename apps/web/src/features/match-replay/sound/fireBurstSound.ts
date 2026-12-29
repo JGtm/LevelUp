@@ -25,6 +25,7 @@ import type { ReplayDocumentReady, ReplayFireBurstReady } from '../../../lib/rep
 import { burstShotFrames } from '../model/fireBursts'
 import { vehicleWeaponOf } from '../model/vehicleWeaponRegistry'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { NO_OWNER, soundOwnersOf } from './soundOwners'
 import { VEHICLE_SHOT_LOOPS } from './vehicleShotSound'
 
 /**
@@ -46,13 +47,16 @@ export function fireBurstSoundEvents(
   doc: ReplayDocumentReady,
   stemOf: (w: string | undefined) => string | undefined,
 ): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
   for (const b of doc.bursts) {
     const coup = stemOf(b.w)
     if (!coup) continue
     const boucle = boucleDe(doc, b, coup)
-    if (boucle) out.push(...sonsTenus(doc, b, boucle, boucle === coup ? undefined : coup))
-    else out.push(...coupsALaCadence(doc, b, coup))
+    const sons = boucle ? sonsTenus(doc, b, boucle, boucle === coup ? undefined : coup) : coupsALaCadence(doc, b, coup)
+    // La rafale entière est au tireur, lu à son début.
+    const tireur = owners.slot(b.slot, b.t0)
+    out.push(...sons.map((s) => ({ ...s, owners: tireur })))
   }
   return out
 }
@@ -84,14 +88,14 @@ function sonsTenus(
   if (b.t1 > debut || (b.holes.length === 0 && b.t1 === b.t0)) {
     out.push(tenu(doc, boucle, debut, Math.max(b.t1, debut + 1)))
   }
-  if (queue && b.b1 === 'released') out.push(soundEvent(frameToMs(b.t1, doc), queue))
+  if (queue && b.b1 === 'released') out.push(soundEvent(frameToMs(b.t1, doc), queue, NO_OWNER))
   return out
 }
 
 /** tenu — un événement de son tenu entre deux images. */
 function tenu(doc: ReplayDocumentReady, stem: string, de: number, a: number): ReplaySoundEvent {
   const ms = frameToMs(de, doc)
-  return { ...soundEvent(ms, stem), holdMs: frameToMs(a, doc) - ms }
+  return { ...soundEvent(ms, stem, NO_OWNER), holdMs: frameToMs(a, doc) - ms }
 }
 
 /** coupsALaCadence — un coup par coup simulé, coupé au suivant ; le dernier sonne entier. */
@@ -99,7 +103,7 @@ function coupsALaCadence(doc: ReplayDocumentReady, b: ReplayFireBurstReady, coup
   const instants = burstShotFrames(b, frameToMs(1, doc)).map((t) => frameToMs(t, doc))
   return instants.map((ms, i) => {
     const suivant = instants[i + 1]
-    const e = soundEvent(ms, coup)
+    const e = soundEvent(ms, coup, NO_OWNER)
     return suivant === undefined ? e : { ...e, cutMs: suivant - ms }
   })
 }

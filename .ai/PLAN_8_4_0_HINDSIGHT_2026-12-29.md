@@ -60,8 +60,14 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   lues : 1.8 0 -> 99,86 %, 1.9 95,5 -> 99,96 %, 1.10 95,4 -> 99,8 %, 1.4.1 0 -> 95 %, 1.5.1 0 -> 91 % ; dégâts lus en 1.10
   129 506 -> 192 621 ; 1.11 à 1.13 identiques. Formes anciennes propres à 1.4.1 et 1.5.1 trouvées ici (absentes chez lui). Genre 30 :
   aucun message réel, rien publié. Reprises en D2 : genres 27 (1.10) et 12, 14, 106 (1.8 à 1.10), prouvés.
-- [ ] **D2** (après D1) Montants de dégât, canon du tir, mode alternatif, téléportations et lunette en milieu de trame, pings
-  (libellé inversé corrigé), horloge de prolongation. Contrôle : tests par message, corpus témoin sans perte.
+- [x] **D2** Messages, fait le 2026-12-29 (`fca62c9` à `073efbe`, relu par le pilote, fusionné dans `feat/reprises-840` par
+  `4ed57b1`, build, vet et suite relancés : seuls rouges attendus). `damage[].amt` (codes signés, accord 95,8 % avec nos points sur
+  141 873 lignes), `shots[].secondBarrel` (6 979), `controlSpans[]` (584 modes alternatifs, 212 gâchettes pour Pistolet à plasma et
+  Ravageur), `overtimeClock[]` (34 films), deux lignes d'ennemi et une de lieu pour les pings, lunettes de plus de 30 s 55 -> 17,
+  téléportations 5 -> 7, genres 12, 14, 27, 106 ouverts sur les builds prouvés, numérotation des vieux builds appliquée au
+  rattrapage des frags. Coût non mesurable. À D7 : examiner les frags rattrapés à part de dégâts aberrante en 1.5.1 (29 -> 38), ne
+  filtrer que si un trou net les sépare des vraies ; deux goldens de plus (`golden_minibobine_familles.tsv`,
+  `equivalence/minifilm.tsv`) ; retirer le nom de joueur des essais de recherche de `replay/`.
 - [x] **D3** Drapeau, fait le 2026-12-29 (`71e5462`, `9ea9a75`, relu par le pilote). Sur 26 films CTF, manquants avant -> après :
   captures 40 -> 2, vols 113 -> 9, prises 295 -> 31, retours 100 -> 5, aides 45 -> 2 ; aucun événement en trop pour un humain ;
   événements sans joueur 199 -> 0 ; temps porteur 565 -> 563 s. Décision du pilote (cadre de D-9) : en grande bataille, les
@@ -73,11 +79,22 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   immobile : test rouge puis vert, vies en trop 155 -> 152. Aperçus écartés : 821, prises nommées 3 143 -> 3 153. Décision du pilote
   (cadre de D-9) : on garde nos 821 et non ses 969, ses deux autres voies de retrait n'ont pas de preuve. Canaux neufs :
   `grenadeSwaps` (830), sprint et escalade à la milliseconde, valeur du surbouclier. Vitesse du corps : +29,5 % de poids compressé,
-  donc publiée seulement avec `Options.VitessesDesCorps`, éteinte par défaut.
-- [ ] **D5** (après D2) Sorties de lunette. Contrôle : portées qui traversent une touche reçue, avant et après.
-- [ ] **D6** (après D2) Lien projectile vers tir. Contrôle : liens résolus comptés, aucun lien perdu.
-- [ ] **D8** (D-11, parallèle à D2) Rejets rapides des balayages bit à bit (V1) : au moins 15 % de temps de décodage en moins, sortie
-  identique, test d'égalité avec l'ancienne lecture. Sonnet. Avant D7.
+  donc option `Options.VitessesDesCorps`. CORRIGÉ le 2026-12-29 : la scène ne recalcule PAS la vitesse, sans elle les corps suivent
+  la grille de positions et peuvent trembler. LevelUp allume donc l'option (L1) : 2,1 -> 2,7 Mo par rejeu en moyenne, environ
+  0,9 Go de plus pour le parc.
+- [x] **D5** Sorties de lunette, fait le 2026-12-29 (`6dd7763`, `337c983`, relu par le pilote, fusionné dans `feat/reprises-840`) : visées
+  qui traversent une touche reçue, armes concernées ou inconnues, 1 239 -> 4 ; durée totale 24 630 -> 22 469 s. Règle du coup
+  contredite par le film 1 fois sur 985, règle du changement d'arme 2 sur 371. Table des 26 armes contrôlée sur le jeu installé.
+  Deux replis nommés et comptés, champ `coverage.scope`.
+- [x] **D6** Lien projectile vers tir, fait le 2026-12-29 (`4359cff`, `b8465db`, relus par le pilote, fusionnés par `f1a2b6a`). Le film écrit
+  le créateur du projectile (accord 2 592 sur 2 592 avec les vrais lanceurs) : cette lecture passe avant toute estimation. Liens
+  4 698 -> 4 411 : 219 bons gagnés, 504 mauvais retirés (fusils et pistolets surtout), aucun vrai lien perdu, ambigus 352 -> 23. Restent deux
+  replis comptés (visée à plus de 105 degrés sans créateur lu, type `572976be` jamais lié). DÉCISION du pilote : le départage par la vitesse,
+  repris puis retiré, ne résolvait plus que 2 liens ; `LaunchSpeeds` n est donc repris ni dans le décodeur, ni dans le fork, ni dans LevelUp.
+  La précision par arme ne lit pas ce lien (vérifié : écrit à un seul endroit, lu nulle part).
+- [x] **D8** (D-11) Rejets rapides des balayages bit à bit, fait le 2026-12-29 (`c3fb22c`, relu, fusionné dans `feat/reprises-840`) :
+  temps de décodage -20 % puis -14 % sur les deux tours de six films (17 % en moyenne), sortie identique octet pour octet sur 13
+  films, tests d'égalité avec l'ancienne lecture. Fait monter aussi l'empreinte de la couche `source` (D7).
 - [ ] **D7** Schéma 177, révisions, goldens, chronique ; revue adversariale (Sonnet) ; CI ; étiquette `v1.13.0` et publication.
 
 Contrôle commun : mesure rejouée sur les 63 films avec `D:/LevelUp/outils-gestes/mesure-decodeurs-840` ; écarts frags, morts et
@@ -99,13 +116,23 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 - [x] **F3** Page, fait le 2026-12-29 (`57e16b3c`, relu par le pilote, `fusion_web.md` et `fusion_vue.md`) : 26 fichiers, tous nos
   ajouts rebranchés, clé de carte retirée au profit de la sienne, ressources neuves libérées à la fermeture. `tsc` à 0 erreur, 7 430
   tests verts, 0 rouge. Serveur et page réunis dans `feat/amont-2026-12-29`.
-- [ ] **F4** Frontière du document (horloge, dégâts, canaux neufs), test de contrat. Sonnet. Après D7.
-- [ ] **F5** Paquet web et troisième worker. Sonnet.
+- [ ] **F4** Frontière du document. Page faite le 2026-12-29 (`57e91e34`, relue) : horloge de manche et prolongation, zone touchée, canaux
+  neufs, repli de la charge des armes. Projectile collé : reste sur l'os, l'échelle de sa pose n'est pas prouvée. RESTE, après D7 : forme de
+  `amt`, reprises Go du tableau de `fusion_go.md`, `publishedcontract` vert.
+- [x] **F5** Paquet web, fait le 2026-12-29 (`205a5272`, relu) : three embarqué avec le même correctif que son application, trois workers,
+  tout fichier atteint est livré, +11 %. Deux filtres anciens corrigés : pings d'un joueur masqué, fil de médailles à l'export.
 - [x] **F5 bis** Cache d'encodage, fait le 2026-12-29 (`fcc0f4e6`, `cache_encodage.md`). CORRECTION de V2 : le serveur s'en servait déjà
   pour les cartes et les couches, dans la 8.3 aussi (vérifié à `acb62008`) ; l'étude mesurait des commandes qui ne l'avaient pas. Aucun
   gain neuf pour le joueur. Reste utile : plafond de 2 Gio (il n'y en avait aucun ; 1,5 Go sur ce poste), entrées abîmées refaites,
   disque plein toléré.
 - [ ] **F6** Revue finale du fork par un contexte neuf (Fable), CI, étiquette `v0.2.11-levelup.2`.
+  Revue faite le 2026-12-29 (`revue_scene.md`) : 0 P0, 1 P1 (deux routes d'armes sans le dossier du jeu de l'hôte, relu par le
+  pilote), 7 P2, aucun ajout perdu. Tout se corrige avant l'étiquette, sauf P2-2, couvert par la garde de format de LevelUp (format de
+  carte 156 -> 160 vérifié : un serveur 8.3 se replie sur son propre dossier). Corrections faites (`6e3769eb` à
+  `8e724ef8`, relues, tests et générateur relancés) ; les icônes d'armes, du HUD et des rangs lisent aussi le dossier du jeu de l'hôte.
+  À brancher en L1 : `theater.ErrGameDownloading` (état `failed`) comme `ErrGameNotFound`, et relancer `PrepareLibraries()` ensuite.
+  Seul / Masquer ne s'applique pas aux sons, avant
+  comme après la fusion : le user demande le 2026-12-29 qu'ils coupent aussi les sons des joueurs masqués (L4).
 
 ## Piste V : vitesse, études en lecture seule (Fable)
 
@@ -127,10 +154,14 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 
 ## Piste L : LevelUp
 
-- [ ] **L1** Montée du décodeur, du `replace` et du paquet web ; clé de carte retirée ; ADR 0051 amendée. Contrôle : build et tests
+- [ ] **L1** (préparé le 2026-12-29, `e667ae01ca`, relu ; finit après F6) Montée du décodeur, du `replace` et du paquet web ; clé de carte retirée ; ADR 0051 amendée. Contrôle : build et tests
   `scene3d`, `archlint`, `tsc`, tests web de la scène, `go test ./...`, tests d'intégration des paquets touchés.
 - [ ] **L2** Ouverture et mémoire avec l'outil du 14/12, sur une application de test. Contrôle : au plus 20 % plus lent que la
   référence, aucune perte du contexte graphique en 6 ouvertures. Sinon, repli de D-4.
+- [x] **L4** (demande du user, 2026-12-29 ; fait le même jour, `bc25df38e5`, relu, fusionné dans `release/v8.4.0`) Seul et Masquer coupent les sons des joueurs masqués. LevelUp joue lui-même le son des vues 2D
+  et 3D (la scène est muette, vérifié) : un seul correctif, dans `features/match-replay/sound`, export compris. Branche
+  `feat/sons-joueurs-masques`. Contrôle : piste identique sans joueur masqué, tests par famille de sons, garde-rail
+  (`soundOwners.guard.test.ts`). Clips des temps forts : tous les sons, comme leur image. Reste une ligne à écouter dans `verifs` (L3).
 - [ ] **L3** Revue finale du diff (Fable), CI de la release, vérifications à l'écran versées à la liste du user, journal, reports.
 
 À la publication, sur accord du user : régénération unique, puis les rattrapages que le contenu retenu exige (résumé d'usage,

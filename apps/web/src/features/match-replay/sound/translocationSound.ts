@@ -14,11 +14,13 @@
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { soundOwnersOf } from './soundOwners'
 
 /** Le stem de la téléportation. */
 export const TRANSLOCATION_SOUND_STEM = 'translocator_teleport'
 
 /** translocationSoundEvents — un son par téléportation publiée, à sa frame. */
 export function translocationSoundEvents(doc: ReplayDocumentReady): ReplaySoundEvent[] {
-  return doc.translocations.map((t) => soundEvent(frameToMs(t.t, doc), TRANSLOCATION_SOUND_STEM))
+  const owners = soundOwnersOf(doc)
+  return doc.translocations.map((t) => soundEvent(frameToMs(t.t, doc), TRANSLOCATION_SOUND_STEM, owners.slot(t.slot, t.t)))
 }

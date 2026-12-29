@@ -54,6 +54,7 @@
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { durationToFrames, frameToMs } from '../../../lib/replay/replayLogic'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { soundOwnersOf } from './soundOwners'
 
 /**
  * Les fichiers, par geste. Le `swapped` n'a pas d'entrée : il joue `taken` (cf. l'en-tête).
@@ -73,14 +74,15 @@ export const WEAPON_CHANGE_SOUND_STEMS = {
  * document_weapon_changes.go côté Go).
  */
 export function weaponChangeSoundEvents(doc: ReplayDocumentReady): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
   for (const c of doc.weaponChanges) {
     const stem =
       c.kind === 'dropped' ? WEAPON_CHANGE_SOUND_STEMS.dropped : WEAPON_CHANGE_SOUND_STEMS.taken
-    out.push(soundEvent(frameToMs(c.t, doc), stem))
+    out.push(soundEvent(frameToMs(c.t, doc), stem, owners.slot(c.slot, c.t)))
   }
   for (const p of nativePickupsNotAlreadyHeard(doc)) {
-    out.push(soundEvent(frameToMs(p.t, doc), WEAPON_CHANGE_SOUND_STEMS.taken))
+    out.push(soundEvent(frameToMs(p.t, doc), WEAPON_CHANGE_SOUND_STEMS.taken, owners.slot(p.slot, p.t, p.xuid)))
   }
   return out
 }

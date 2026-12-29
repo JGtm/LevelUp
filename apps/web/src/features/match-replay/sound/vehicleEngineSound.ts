@@ -157,6 +157,9 @@ export interface EngineSpan {
 export interface EngineEpisode extends EngineSpan {
   /** Les arrêts longs, strictement intérieurs à l'épisode, triés : la boucle s'y tait. */
   arrets: EngineSpan[]
+  /** Le début ou la fin de l’épisode est coupé (joueur masqué) : ni `enter` ni `exit`. */
+  sansEnter?: boolean
+  sansExit?: boolean
 }
 
 /** Le plan moteur d'UN véhicule : sa famille (clé de `VEHICLE_ENGINE_STEMS`) et ses épisodes. */

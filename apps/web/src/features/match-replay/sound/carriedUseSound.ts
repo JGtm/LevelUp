@@ -26,6 +26,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import { carriedFamilyOf } from '../model/carriedFamily'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { soundOwnersOf } from './soundOwners'
 
 /** Le stem de l'utilisation, par famille de la palette. */
 export const CARRIED_USE_SOUND_STEMS: Readonly<Record<string, string>> = {
@@ -41,12 +42,13 @@ export const CARRIED_USE_SOUND_STEMS: Readonly<Record<string, string>> = {
 
 /** carriedUseSoundEvents — un son par utilisation publiée d'une famille de la table, à son image. */
 export function carriedUseSoundEvents(doc: ReplayDocumentReady): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
   for (const c of doc.carriedEquipment) {
     const family = carriedFamilyOf(doc.abilityLabels, c)
     const stem = family ? CARRIED_USE_SOUND_STEMS[family] : undefined
     if (!stem) continue
-    for (const u of c.uses) out.push(soundEvent(frameToMs(u, doc), stem))
+    for (const u of c.uses) out.push(soundEvent(frameToMs(u, doc), stem, owners.slot(c.slot, u)))
   }
   return out
 }
@@ -62,12 +64,13 @@ export const CARRIED_END_SOUND_STEMS: Readonly<Record<string, string>> = {
 
 /** carriedEndSoundEvents — un son par fin lue d'un objet engendré d'une famille de la table. */
 export function carriedEndSoundEvents(doc: ReplayDocumentReady): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
   for (const c of doc.carriedEquipment) {
     const family = carriedFamilyOf(doc.abilityLabels, c)
     const stem = family ? CARRIED_END_SOUND_STEMS[family] : undefined
     if (!stem) continue
-    for (const s of c.tracked) if (s.t1 !== undefined) out.push(soundEvent(frameToMs(s.t1, doc), stem))
+    for (const s of c.tracked) if (s.t1 !== undefined) out.push(soundEvent(frameToMs(s.t1, doc), stem, owners.slot(c.slot, s.t0)))
   }
   return out
 }

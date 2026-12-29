@@ -123614,3 +123614,9 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 - **Copie neuve du dépôt, caches vides** : installeur complet en 13 min 51, téléchargements compris.
 - **CI** : fusionné dans `release/v8.3.1` (PR 236 et 237) ; CI de l'installeur verte, test d'installation compris, en 11 min 23 une fois le cache cargo réenregistré (20 min avant).
 - **Suite** : aucune.
+
+## [2026-12-29] Rejeu : « Seul » et « Masquer » coupent aussi les sons du joueur - Complété
+
+- **Décision technique principale** : demande de l'utilisateur. La règle des calques (`ownershipShown`) sert telle quelle au son : chaque producteur pose ses joueurs sur l'événement (slot lu à l'instant), un seul prédicat filtre à la lecture et à l'export ; les moteurs coupés deviennent des arrêts du plan. Les jingles d'objectif (drapeau, capture de zone, bombe explosée) suivent leur auteur, comme leurs éclats à la carte ; les états de zone restent.
+- **Résultats observés** : piste sans joueur masqué identique sur les documents témoins ; tests neufs et garde-rail des producteurs de sons.
+- **Conclusion / prochaine étape** : écoute par l'utilisateur.

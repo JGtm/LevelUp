@@ -27,6 +27,7 @@
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { soundOwnersOf } from './soundOwners'
 
 /**
  * Les stems d'impulsion, PAR FAMILLE du document.
@@ -44,11 +45,12 @@ export const ABILITY_IMPULSE_SOUND_STEMS: Readonly<Record<string, string>> = {
 
 /** abilityImpulseSoundEvents — un son par impulsion publiée dont la famille a un stem. */
 export function abilityImpulseSoundEvents(doc: ReplayDocumentReady): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
   for (const imp of doc.abilityImpulses) {
     const stem = ABILITY_IMPULSE_SOUND_STEMS[imp.family]
     if (!stem) continue
-    out.push(soundEvent(frameToMs(imp.t, doc), stem))
+    out.push(soundEvent(frameToMs(imp.t, doc), stem, owners.slot(imp.slot, imp.t)))
   }
   return out
 }

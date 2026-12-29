@@ -13,11 +13,14 @@ import type { ReplayPlayer } from '@/lib/replay/rosterLogic'
 
 import {
   objectiveSideResolver,
-  objectiveSoundEvents,
+  objectiveSoundEvents as sonsAvecProprietaires,
   objectiveSoundStem,
 } from './objectiveSound'
 import { buildSoundTimeline, SOUND_CATEGORIES_DEFAULT } from './replaySound'
 import { testReplayDoc } from '../test/testDoc'
+import { sansProprietaires } from '../test/soundFixtures'
+
+const objectiveSoundEvents = (...args: Parameters<typeof sonsAvecProprietaires>) => sansProprietaires(sonsAvecProprietaires(...args))
 
 /**
  * Le résolveur de camp d'un lobby : chaque joueur avec l'équipe que le FILM lui écrit

@@ -48,6 +48,7 @@ import { buildRestFx } from '../model/shotImpactFx'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { ReplaySoundEvent } from './replaySound'
+import { NO_OWNER, soundOwnersOf } from './soundOwners'
 
 /**
  * Son de LANCER par rang de grenade (l'index EST le rang, même règle que grenadeLabels :
@@ -105,10 +106,11 @@ export function grenadeSoundEvents(
   doc: ReplayDocumentReady,
   killExplosions: readonly ReplaySoundEvent[],
 ): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
   for (const g of doc.grenades) {
     const stem = THROW_SOUND_STEMS[g.rank ?? -1]
-    if (stem) out.push({ ms: frameToMs(g.t, doc), stem })
+    if (stem) out.push({ ms: frameToMs(g.t, doc), stem, owners: owners.slot(g.slot, g.t) })
   }
   const consommes = new Set<number>()
   for (const fx of buildRestFx(doc)) {
@@ -124,7 +126,7 @@ export function grenadeSoundEvents(
         Math.abs(k.ms - ms) < GRENADE_EXPLOSION_DEDUP_MS,
     )
     if (jumeau >= 0) consommes.add(jumeau)
-    else out.push({ ms, stem })
+    else out.push({ ms, stem, owners: fx.owner ? owners.slot(fx.owner.slot, fx.owner.frame) : NO_OWNER })
   }
   return out
 }
