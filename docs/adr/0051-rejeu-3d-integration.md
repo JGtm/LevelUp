@@ -324,6 +324,8 @@ revision of the scene's cache, the scene's source of game and Halo data, and the
   unpublished commit `4a2f260e`. This is an exception to "we merge HIS versions" (amendment of 2026-12-10). The first
   tag is the fallback if the second merge is too slow or too heavy on memory; going back to it also brings back the
   map key below, which that tag still needs.
+- **Published versions.** The second merge is tag `v0.2.11-levelup.2` of the fork (commit `eee8d479`), whose Go module and web
+  package LevelUp requires together. It reads the film decoder `v1.13.1` (document schema 177), the version LevelUp requires.
 - **Drawn on the page.** The host entry keeps the scene on the page. Upstream's separate drawing thread is not used: it
   would lose the map kept between two matches and the work started before the document arrives, and it does not receive
   the server base of a host page.
@@ -332,6 +334,10 @@ revision of the scene's cache, the scene's source of game and Halo data, and the
   `/api/maps/{key}/mesh.glb` (the same for every match of the map, another one after a rebuild) and keeps the decoded
   map under it. LevelUp relays both under `/scene3d`, behind the same session and capability as the rest, and no longer
   serves `map_key` in the state of a match.
+- **A game still downloading is a typed error.** `theater.ErrGameDownloading` is mapped to
+  `domain.ErrReplay3DGameDownloading`. The Games tab says it, a match not built yet stays queued and says it too
+  (`waiting_for_download`), and a match already built opens. The shared libraries are asked for again every two minutes, and
+  the queue resumes by itself.
 - **Texture encode cache.** The scene caps it at 2 GiB (`<3D folder>/cache/ktx2`, least recently used removed). It is
   part of the scene's `Other` bytes: neither LevelUp's map cap nor the sizes of the Games tab count it.
 - **Formats.** Map build 160 and layer revision 19: the format stamp of a shared 3D folder rises, and a server still on
