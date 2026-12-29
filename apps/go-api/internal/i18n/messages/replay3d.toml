@@ -18,6 +18,10 @@ en = "3D replay queued: position {position}."
 fr = "En attente de la fin de la partie."
 en = "Waiting for the game to end."
 
+[replay3d.waiting_for_download]
+fr = "Halo Infinite est encore en cours de téléchargement. La préparation reprendra seule."
+en = "Halo Infinite is still downloading. Preparation will resume on its own."
+
 [replay3d.registering]
 fr = "Préparation des données du match…"
 en = "Preparing the match data…"

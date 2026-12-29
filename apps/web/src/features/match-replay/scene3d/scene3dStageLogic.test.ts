@@ -8,7 +8,7 @@ import { matchInFlight, type Replay3DMatchState, type Replay3DQualityState } fro
 import { autoplayHeldBy3d, bandOf, highBarOf, percentOf, qualitySegmentOf, stageViewOf, activeCameraOf, cameraAfterPick, cameraAfterTopToggle } from './scene3dStageLogic'
 
 const q = (over: Partial<Replay3DQualityState> = {}): Replay3DQualityState => ({
-  state: 'absent', position: 0, progress: 0, waiting_for_game: false, retryable: false, message: '', ...over,
+  state: 'absent', position: 0, progress: 0, waiting_for_game: false, waiting_for_download: false, retryable: false, message: '', ...over,
 })
 const match = (standard: Partial<Replay3DQualityState>, high: Partial<Replay3DQualityState> = {}): Replay3DMatchState => ({
   standard: q(standard), high: q(high),
@@ -17,6 +17,9 @@ const match = (standard: Partial<Replay3DQualityState>, high: Partial<Replay3DQu
 describe('bandOf', () => {
   it('file : attente de la partie ou rang', () => {
     expect(bandOf(q({ state: 'queued', waiting_for_game: true, position: 3 }))).toEqual({ kind: 'queued', waiting: true, position: 3 })
+    const held = q({ state: 'queued', waiting_for_download: true, position: 1, message: 'Téléchargement.' })
+    expect(bandOf(held)).toEqual({ kind: 'queued', waiting: false, position: 1, download: 'Téléchargement.' })
+    expect(highBarOf(held)).toEqual({ kind: 'queued', position: 1, download: 'Téléchargement.' })
   })
 
   it('construction : « préparation » à l’étape d’enregistrement ou sous 1 %, sinon le pourcentage', () => {

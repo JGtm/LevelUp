@@ -95,12 +95,17 @@ export interface WaitLabel {
 /** `null` : la demande n'attend rien d'autre que son tour. */
 export function waitLabelOf(item: Replay3DJobQueued): WaitLabel | null {
   if (item.waiting_for === 'game') return { key: 'admin.tasks.r3d.wait_game' }
+  if (item.waiting_for === 'download') return { key: 'admin.tasks.r3d.wait_download' }
   if (item.waiting_for === 'film') return { key: 'admin.tasks.r3d.wait_film', at: item.next_attempt_at }
   return null
 }
 
-/** « Générer maintenant » n'a de sens que si la demande n'est pas déjà la suivante à partir sans attendre. */
+/**
+ * « Générer maintenant » n'a de sens que si la demande n'est pas déjà la suivante à partir sans attendre, ni retenue par
+ * le téléchargement du jeu.
+ */
 export function canPromote(item: Replay3DJobQueued): boolean {
+  if (item.waiting_for === 'download') return false
   return !(item.position === 1 && item.requested && !item.waiting_for)
 }
 

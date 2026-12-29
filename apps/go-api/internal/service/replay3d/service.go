@@ -170,6 +170,15 @@ func (s *Service) openedNow(ctx context.Context, h *hosted, activation bool) {
 	}
 	slog.InfoContext(ctx, "replay3d: bibliothèques communes mises en file", "activation", activation)
 	s.prepareLibraries(ctx, h)
+	s.startFeed(ctx, h)
+}
+
+// startFeed lance la boucle de préparation d'un hôte. Elle part après la première demande des éléments communs : la
+// scène ne sait qu'à partir de là si le jeu se télécharge. Appelé sous s.op.
+func (s *Service) startFeed(ctx context.Context, h *hosted) {
+	feedCtx, cancel := context.WithCancel(readbudget.Detach(ctx))
+	h.cancel = cancel
+	go s.feed(feedCtx, h)
 }
 
 // prepareLibraries met en file la construction des éléments communs sous la même garde d'espace libre que les
@@ -260,7 +269,7 @@ func (s *Service) wanted(st domain.Replay3DSettings) (port.Scene3DPlacement, boo
 }
 
 // reconcile ouvre, rouvre ou ferme la scène pour qu'elle corresponde au réglage. Appelé sous s.op. Rend l'hôte
-// qu'il vient d'ouvrir, nil quand rien ne s'est ouvert.
+// qu'il vient d'ouvrir, nil quand rien ne s'est ouvert : l'appelant le passe à [Service.openedNow], qui lance sa boucle.
 func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *hosted {
 	at, want := s.wanted(st)
 	cur := s.current()
@@ -288,16 +297,12 @@ func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *ho
 	s.stampFormat(ctx, at.DataDir)
 	h := &hosted{scene: scene, at: at, stateDir: stateDir, handler: scene.Handler(), index: map[string]*indexMatch{}, endedTried: map[string]bool{}, bgTried: map[string]bool{},
 		meta: map[string]matchInfo{}, metaTried: map[string]bool{}, now: s.now, wake: make(chan struct{}, 1), done: make(chan struct{}),
-		shared: s.cfg.Folder.Shared, dates: sharedDates{touched: map[string]time.Time{}},
-		libAsked: time.Now()} // l'ouverture demande les éléments communs aussitôt : la boucle ne le fait pas à sa place
+		shared: s.cfg.Folder.Shared, dates: sharedDates{touched: map[string]time.Time{}}}
 	h.loadLedger(ctx)
 	h.catchUp.Store(true)
 	s.rw.Lock()
 	s.cur = h
 	s.rw.Unlock()
-	feedCtx, cancel := context.WithCancel(readbudget.Detach(ctx))
-	h.cancel = cancel
-	go s.feed(feedCtx, h)
 	slog.InfoContext(ctx, "replay3d: scène 3D ouverte", "data_dir", at.DataDir)
 	return h
 }

@@ -16,6 +16,8 @@ const (
 	Replay3DWaitGame = "game"
 	// Replay3DWaitFilm : le film du match n'est pas encore à l'archive ; la reprise se fait seule à l'heure dite.
 	Replay3DWaitFilm = "film"
+	// Replay3DWaitDownload : Steam télécharge encore le jeu ; la reprise se fait seule une fois le jeu complet.
+	Replay3DWaitDownload = "download"
 )
 
 // Replay3DJobMatch : le match d'un travail de préparation, avec ce que le registre en dit.
@@ -44,7 +46,7 @@ type Replay3DJobQueued struct {
 	Match         Replay3DJobMatch `json:"match" doc:"Match en file."`
 	Quality       string           `json:"quality" enum:"standard,high" doc:"Qualité demandée."`
 	Requested     bool             `json:"requested" doc:"Demande du joueur ; faux : préparation automatique."`
-	WaitingFor    string           `json:"waiting_for,omitempty" enum:"game,film" doc:"Ce que la demande attend : la fin de la partie (game) ou l'arrivée du film à l'archive (film)."`
+	WaitingFor    string           `json:"waiting_for,omitempty" enum:"game,film,download" doc:"Ce que la demande attend : la fin de la partie (game), l'arrivée du film à l'archive (film) ou la fin du téléchargement du jeu (download)."`
 	NextAttemptAt *time.Time       `json:"next_attempt_at,omitempty" doc:"Heure de la prochaine tentative, quand la demande attend le film."`
 }
 

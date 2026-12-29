@@ -52,13 +52,14 @@ func (s *Service) fillJobs(ctx context.Context, h *hosted, st *domain.Replay3DDe
 	loc := i18n.FromContext(ctx)
 	s.readMissingMeta(ctx, h)
 	gameFree := s.cfg.Prep.heavyAllowed()
+	hold := s.downloadHold(h)
 	h.mu.Lock()
 	var active activeItem
 	if h.active != nil && !h.active.cancelled {
 		active = *h.active
 		st.Active = h.jobActiveLocked(active, loc)
 	}
-	st.Queue = h.jobQueueLocked(loc, gameFree)
+	st.Queue = h.jobQueueLocked(loc, gameFree, hold)
 	failures, ready := h.settledRowsLocked()
 	st.FailuresTotal, st.ReadyTotal = len(failures), len(ready)
 	for _, r := range failures[:min(len(failures), RecentFailuresMax)] {
@@ -110,7 +111,7 @@ func (h *hosted) jobActiveLocked(a activeItem, loc i18n.Locale) *domain.Replay3D
 }
 
 // jobQueueLocked : les demandes en file, dans l'ordre de traitement. h.mu est tenu.
-func (h *hosted) jobQueueLocked(loc i18n.Locale, gameFree bool) []domain.Replay3DJobQueued {
+func (h *hosted) jobQueueLocked(loc i18n.Locale, gameFree bool, hold downloadHold) []domain.Replay3DJobQueued {
 	out := make([]domain.Replay3DJobQueued, 0, len(h.items))
 	now := h.now()
 	for i, r := range replay3dqueue.Order(rulesOf(h.items)) {
@@ -119,6 +120,8 @@ func (h *hosted) jobQueueLocked(loc i18n.Locale, gameFree bool) []domain.Replay3
 			Position: i + 1, Match: h.jobMatchLocked(loc, it.TitleSlug, it.MatchID, it.XUID, &it), Quality: it.Quality, Requested: it.Requested,
 		}
 		switch {
+		case hold.holds(r.Key):
+			q.WaitingFor = domain.Replay3DWaitDownload
 		case it.FilmRetries > 0 && it.NotBefore.After(now):
 			// L'attente du film ne se montre que tant que la prochaine tentative est à venir : passée l'heure, la
 			// demande est due et attend son tour comme les autres.

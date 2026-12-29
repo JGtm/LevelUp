@@ -24,8 +24,10 @@ const (
 	maxFilmRetryDelay     = 30 * time.Minute
 	// DefaultFilmMaxRetries borne les reprises : avec les délais par défaut, environ deux heures d'attente.
 	DefaultFilmMaxRetries = 8
-	// DefaultLibrariesRetryEvery est le délai entre deux demandes des éléments communs tant que le jeu se télécharge.
-	DefaultLibrariesRetryEvery = 30 * time.Second
+	// DefaultLibrariesRetryEvery est le délai entre deux demandes des éléments communs tant que le jeu se télécharge ;
+	// il borne aussi l'attente des matchs retenus une fois le jeu complet. Chaque demande fait analyser les dossiers du
+	// jeu par la scène, qui écrit un avertissement.
+	DefaultLibrariesRetryEvery = 2 * time.Minute
 )
 
 // PrepConfig est ce que la préparation 3D demande au serveur. Chaque champ vide prend son défaut ou désarme la

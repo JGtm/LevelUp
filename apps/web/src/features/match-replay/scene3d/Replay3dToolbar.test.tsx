@@ -24,6 +24,17 @@ function monter(locale: (typeof KNOWN_LOCALES)[number], toggleTop = vi.fn(), top
   return render(<Replay3dToolbar camera={camera} high={null} quality={quality} commands={commands} locale={locale} />)
 }
 
+describe('Replay3dToolbar : la haute définition retenue par le téléchargement du jeu', () => {
+  it('son bouton porte le texte du serveur, pas un rang dans la file', () => {
+    const camera = { mode: 'tp', active: 'tp', setMode: vi.fn(), top: false, toggleTop: vi.fn() } as never
+    const quality = { chosen: 'standard', standardReady: true, choose: vi.fn() } as never
+    const commands = { cancel: vi.fn(), prepare: vi.fn(), freeSpace: vi.fn() } as never
+    const high = { kind: 'queued', position: 1, download: 'Téléchargement en cours.' } as const
+    render(<Replay3dToolbar camera={camera} high={high} quality={quality} commands={commands} locale="fr" />)
+    expect(screen.getByRole('radio', { name: 'Téléchargement en cours.' })).toBeInTheDocument()
+  })
+})
+
 describe('Replay3dToolbar : la vue de dessus', () => {
   it.each(KNOWN_LOCALES)('est un pictogramme seul, nommé « Vue de dessus » en infobulle et en nom accessible (%s)', (locale) => {
     monter(locale)

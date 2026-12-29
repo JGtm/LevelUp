@@ -46,6 +46,8 @@ export interface Replay3DQualityState {
   progress: number
   /** La file automatique attend la fin de la partie en cours. */
   waiting_for_game: boolean
+  /** La demande attend la fin du téléchargement du jeu ; elle reprend seule. */
+  waiting_for_download: boolean
   /** Un nouvel essai peut aboutir (état `failed` seulement). */
   retryable: boolean
   /** Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte. */

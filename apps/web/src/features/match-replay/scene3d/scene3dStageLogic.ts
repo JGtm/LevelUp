@@ -27,7 +27,8 @@ export type BandView =
   /** La scène s'ouvre encore au démarrage de l'application : la page relit l'état. */
   | { kind: 'starting' }
   | { kind: 'absent' }
-  | { kind: 'queued'; waiting: boolean; position: number }
+  /** `download` : le texte du serveur quand le téléchargement du jeu retient la demande. */
+  | { kind: 'queued'; waiting: boolean; position: number; download?: string }
   | { kind: 'building'; preparing: boolean; progress: number }
   | { kind: 'failed'; retryable: boolean; message: string }
   | { kind: 'no_space'; message: string }
@@ -73,11 +74,16 @@ export function autoplayHeldBy3d(i: AutoplayHoldInput): boolean {
   return !i.documentArrived || i.load !== 'ready'
 }
 
+/** Le texte d'une demande retenue par le téléchargement du jeu ; rien sinon. */
+function downloadOf(q: Replay3DQualityState): { download?: string } {
+  return q.waiting_for_download ? { download: q.message } : {}
+}
+
 /** bandOf : le bandeau d'une qualité qui n'est pas prête. */
 export function bandOf(q: Replay3DQualityState): BandView {
   switch (q.state) {
     case 'queued':
-      return { kind: 'queued', waiting: q.waiting_for_game, position: q.position }
+      return { kind: 'queued', waiting: q.waiting_for_game, position: q.position, ...downloadOf(q) }
     case 'building':
       return {
         kind: 'building',
@@ -117,7 +123,7 @@ export function stageViewOf(state: Replay3DMatchState | undefined, documentStatu
 export type HighBar =
   | { kind: 'active' }
   | { kind: 'building'; preparing: boolean; progress: number }
-  | { kind: 'queued'; position: number }
+  | { kind: 'queued'; position: number; download?: string }
   | { kind: 'failed'; retryable: boolean; message: string }
   | { kind: 'no_space'; message: string }
   /** Rien n'est demandé : un clic sur HD demande la haute définition. */
@@ -131,7 +137,7 @@ export function highBarOf(high: Replay3DQualityState): HighBar {
     case 'building':
       return { kind: 'building', preparing: high.step === 'registering' || high.progress < PREPARING_BELOW, progress: high.progress }
     case 'queued':
-      return { kind: 'queued', position: high.position }
+      return { kind: 'queued', position: high.position, ...downloadOf(high) }
     case 'failed':
       return { kind: 'failed', retryable: high.retryable, message: high.message }
     case 'no_space':

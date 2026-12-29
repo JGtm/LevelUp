@@ -126,6 +126,10 @@ describe('waitLabelOf', () => {
     })
   })
 
+  it('une demande retenue attend la fin du téléchargement du jeu', () => {
+    expect(waitLabelOf(queued({ waiting_for: 'download' }))).toEqual({ key: 'admin.tasks.r3d.wait_download' })
+  })
+
   it('rien à dire d’une demande qui n’attend que son tour', () => {
     expect(waitLabelOf(queued())).toBeNull()
   })
@@ -134,6 +138,10 @@ describe('waitLabelOf', () => {
 describe('canPromote', () => {
   it('« Générer maintenant » n’est pas offert à la demande du joueur déjà première et sans attente', () => {
     expect(canPromote(queued({ position: 1, requested: true }))).toBe(false)
+  })
+
+  it('il n’est pas offert tant que le jeu se télécharge : rien ne partirait', () => {
+    expect(canPromote(queued({ position: 3, requested: false, waiting_for: 'download' }))).toBe(false)
   })
 
   it('il est offert à toute autre demande, première automatique comprise', () => {

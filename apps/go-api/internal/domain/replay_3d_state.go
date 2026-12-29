@@ -71,8 +71,10 @@ type Replay3DQualityState struct {
 	Step           string  `json:"step,omitempty" enum:"registering,building" doc:"Étape en cours (état building seulement)."`
 	Progress       float64 `json:"progress" doc:"Avancement de la construction, de 0 à 1 (étape building seulement)."`
 	WaitingForGame bool    `json:"waiting_for_game" doc:"La file automatique attend la fin de la partie en cours."`
-	Retryable      bool    `json:"retryable" doc:"Un nouvel essai peut aboutir (état failed seulement)."`
-	Message        string  `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte."`
+	// WaitingForDownload : la demande est en file et ne part pas tant que le jeu se télécharge.
+	WaitingForDownload bool   `json:"waiting_for_download" doc:"La demande attend la fin du téléchargement du jeu ; elle reprend seule."`
+	Retryable          bool   `json:"retryable" doc:"Un nouvel essai peut aboutir (état failed seulement)."`
+	Message            string `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte."`
 }
 
 // Replay3DMatchState : l'état d'un match aux deux qualités.

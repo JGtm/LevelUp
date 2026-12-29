@@ -68,18 +68,24 @@ func (s *Service) inFlight(h *hosted, key, fullID, quality string, loc i18n.Loca
 	return st, true
 }
 
-// waiting : la demande qui attend dans la file. Une préparation automatique attend la fin de la partie.
+// waiting : la demande qui attend dans la file. Le téléchargement du jeu retient tout match non construit ; une
+// préparation automatique attend la fin de la partie.
 func (s *Service) waiting(h *hosted, key string, loc i18n.Locale) (domain.Replay3DQualityState, bool) {
+	hold := s.downloadHold(h)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for i, r := range replay3dqueue.Order(rulesOf(h.items)) {
 		if r.Key != key {
 			continue
 		}
+		st := domain.Replay3DQualityState{State: domain.Replay3DBuildQueued, Position: i + 1}
+		if hold.holds(key) {
+			st.WaitingForDownload, st.Message = true, i18n.Msg(loc, "replay3d.waiting_for_download", nil)
+			return st, true
+		}
 		if it := h.items[slices.IndexFunc(h.items, func(q queueItem) bool { return q.key() == key })]; it.FilmRetries > 0 {
 			return filmWaitingState(loc), true // le film n'est pas encore à l'archive : la reprise se fait seule
 		}
-		st := domain.Replay3DQualityState{State: domain.Replay3DBuildQueued, Position: i + 1}
 		st.WaitingForGame = !r.Requested && !s.cfg.Prep.heavyAllowed()
 		if st.WaitingForGame {
 			st.Message = i18n.Msg(loc, "replay3d.waiting_for_game", nil)

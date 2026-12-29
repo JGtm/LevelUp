@@ -34,8 +34,11 @@ type sceneModel struct {
 	removeErr   error
 	removeErrs  map[string]error // refus par carte, en plus de removeErr
 	libraries   domain.Replay3DBuildStatus
-	onRemove    func(freed int64)
-	statusHook  func(id string) // appelé avant de rendre un état, hors du verrou
+	// seenByPrepare : état des bibliothèques que PrepareLibraries découvre, après prepareDelay.
+	seenByPrepare *domain.Replay3DBuildStatus
+	prepareDelay  time.Duration
+	onRemove      func(freed int64)
+	statusHook    func(id string) // appelé avant de rendre un état, hors du verrou
 }
 
 func key(id, q string) string { return id + "/" + q }

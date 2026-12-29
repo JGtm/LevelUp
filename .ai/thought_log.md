@@ -1,3 +1,9 @@
+## [2026-12-29] Version 8.4.0 : match retenu pendant le téléchargement du jeu - Complété
+
+- **Décision technique principale** : tant que la scène dit que le jeu se télécharge, la boucle ne prend aucune demande dont le match n'est pas déjà construit ; elle reste en file, son état porte `waiting_for_download` (file des tâches : `waiting_for = download`). La boucle d'un hôte part après la première demande des éléments communs, sans quoi une file reprise partait avant que la scène ait regardé le jeu. Redemande des éléments communs : toutes les 2 min au lieu de 30 s.
+- **Résultats observés** : voir le compte rendu de la revue ; tests Go et web ciblés écrits rouges puis verts ; tests de moteur des joueurs masqués ajoutés et éprouvés par mutation.
+- **Suite** : voir le texte à l'écran sur une installation en cours de téléchargement.
+
 ## [2026-12-29] Version 8.4.0 : lecture du décodeur v1.13.0 (schéma 177, faits 39) - En cours
 
 - **Décision technique principale** : les champs neufs ne sont pas recopiés dans le document servi à la page 2D (aucun lecteur ; la scène 3D reçoit le document stocké). Toute cuisson demande les vitesses des corps (`replaybuild/options.go`). Fixtures de contrat et témoins de dessin du web régénérés (témoins : seuls les comptes à rebours des socles changent).

@@ -50,6 +50,10 @@ export function contentOf(band: BandView, t: Scene3dText, c: Replay3dCommands, o
     case 'starting':
       return { title: t.starting, progress: null, note: true }
     case 'queued':
+      // Le téléchargement du jeu retient la demande : rien ne la ferait partir, seul le retrait reste offert.
+      if (band.download) {
+        return { title: band.download, note: true, actions: [{ label: t.removeFromQueue, onClick: () => c.cancel('standard') }] }
+      }
       return {
         title: band.waiting ? t.queuedWaiting : t.queuedPosition(band.position),
         note: true,

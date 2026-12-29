@@ -50,6 +50,15 @@ describe('Replay3dBand', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
+  it('retenue par le téléchargement du jeu : le texte du serveur, et le seul retrait de la file', () => {
+    act(() => useAppShellStore.setState({ isAdmin: true }))
+    const download = 'Halo Infinite est encore en cours de téléchargement. La préparation reprendra seule.'
+    render(<Replay3dBand band={{ kind: 'queued', waiting: false, position: 3, download }} commands={COMMANDS} locale="fr" />)
+    expect(screen.getByText(download)).toBeInTheDocument()
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Retirer de la file'])
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('« Réduire » accompagne « Annuler » en préparation et en génération, nulle part ailleurs', () => {
     const onReduce = vi.fn()
     const names = (band: BandView) => {
