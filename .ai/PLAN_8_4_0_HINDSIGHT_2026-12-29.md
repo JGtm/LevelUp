@@ -60,8 +60,14 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   lues : 1.8 0 -> 99,86 %, 1.9 95,5 -> 99,96 %, 1.10 95,4 -> 99,8 %, 1.4.1 0 -> 95 %, 1.5.1 0 -> 91 % ; dégâts lus en 1.10
   129 506 -> 192 621 ; 1.11 à 1.13 identiques. Formes anciennes propres à 1.4.1 et 1.5.1 trouvées ici (absentes chez lui). Genre 30 :
   aucun message réel, rien publié. Reprises en D2 : genres 27 (1.10) et 12, 14, 106 (1.8 à 1.10), prouvés.
-- [ ] **D2** (après D1) Montants de dégât, canon du tir, mode alternatif, téléportations et lunette en milieu de trame, pings
-  (libellé inversé corrigé), horloge de prolongation. Contrôle : tests par message, corpus témoin sans perte.
+- [x] **D2** Messages, fait le 2026-12-29 (`fca62c9` à `073efbe`, relu par le pilote, fusionné dans `feat/reprises-840` par
+  `4ed57b1`, build, vet et suite relancés : seuls rouges attendus). `damage[].amt` (codes signés, accord 95,8 % avec nos points sur
+  141 873 lignes), `shots[].secondBarrel` (6 979), `controlSpans[]` (584 modes alternatifs, 212 gâchettes pour Pistolet à plasma et
+  Ravageur), `overtimeClock[]` (34 films), deux lignes d'ennemi et une de lieu pour les pings, lunettes de plus de 30 s 55 -> 17,
+  téléportations 5 -> 7, genres 12, 14, 27, 106 ouverts sur les builds prouvés, numérotation des vieux builds appliquée au
+  rattrapage des frags. Coût non mesurable. À D7 : examiner les frags rattrapés à part de dégâts aberrante en 1.5.1 (29 -> 38), ne
+  filtrer que si un trou net les sépare des vraies ; deux goldens de plus (`golden_minibobine_familles.tsv`,
+  `equivalence/minifilm.tsv`) ; retirer le nom de joueur des essais de recherche de `replay/`.
 - [x] **D3** Drapeau, fait le 2026-12-29 (`71e5462`, `9ea9a75`, relu par le pilote). Sur 26 films CTF, manquants avant -> après :
   captures 40 -> 2, vols 113 -> 9, prises 295 -> 31, retours 100 -> 5, aides 45 -> 2 ; aucun événement en trop pour un humain ;
   événements sans joueur 199 -> 0 ; temps porteur 565 -> 563 s. Décision du pilote (cadre de D-9) : en grande bataille, les
@@ -133,7 +139,7 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 
 ## Piste L : LevelUp
 
-- [ ] **L1** Montée du décodeur, du `replace` et du paquet web ; clé de carte retirée ; ADR 0051 amendée. Contrôle : build et tests
+- [ ] **L1** (préparé le 2026-12-29, `e667ae01ca`, relu ; finit après F6) Montée du décodeur, du `replace` et du paquet web ; clé de carte retirée ; ADR 0051 amendée. Contrôle : build et tests
   `scene3d`, `archlint`, `tsc`, tests web de la scène, `go test ./...`, tests d'intégration des paquets touchés.
 - [ ] **L2** Ouverture et mémoire avec l'outil du 14/12, sur une application de test. Contrôle : au plus 20 % plus lent que la
   référence, aucune perte du contexte graphique en 6 ouvertures. Sinon, repli de D-4.
