@@ -86,10 +86,12 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   qui traversent une touche reçue, armes concernées ou inconnues, 1 239 -> 4 ; durée totale 24 630 -> 22 469 s. Règle du coup
   contredite par le film 1 fois sur 985, règle du changement d'arme 2 sur 371. Table des 26 armes contrôlée sur le jeu installé.
   Deux replis nommés et comptés, champ `coverage.scope`.
-- [ ] **D6** Lien projectile vers tir, cœur fait le 2026-12-29 (`d0f68dd`, relu) : 352 projectiles ambigus -> 144, liens 4 698 -> 4 906,
-  aucun perdu ni changé, 99,6 % de justesse avec un faux rival ajouté ; sortie identique sans vitesses au catalogue. En cours : les liens
-  existants vers des fusils à tir instantané (415 sur 63 films), que la visée contredit. En L1 : table `[shot_launch_speeds]` dans
-  `replay_labels.toml`, contrôlée sur les fichiers du jeu, versée dans `LabelCatalog.LaunchSpeeds` ; même table dans le fork (F4).
+- [x] **D6** Lien projectile vers tir, fait le 2026-12-29 (`4359cff`, `b8465db`, relus par le pilote, fusionnés par `f1a2b6a`). Le film écrit
+  le créateur du projectile (accord 2 592 sur 2 592 avec les vrais lanceurs) : cette lecture passe avant toute estimation. Liens
+  4 698 -> 4 411 : 219 bons gagnés, 504 mauvais retirés (fusils et pistolets surtout), aucun vrai lien perdu, ambigus 352 -> 23. Restent deux
+  replis comptés (visée à plus de 105 degrés sans créateur lu, type `572976be` jamais lié). DÉCISION du pilote : le départage par la vitesse,
+  repris puis retiré, ne résolvait plus que 2 liens ; `LaunchSpeeds` n est donc repris ni dans le décodeur, ni dans le fork, ni dans LevelUp.
+  La précision par arme ne lit pas ce lien (vérifié : écrit à un seul endroit, lu nulle part).
 - [x] **D8** (D-11) Rejets rapides des balayages bit à bit, fait le 2026-12-29 (`c3fb22c`, relu, fusionné dans `feat/reprises-840`) :
   temps de décodage -20 % puis -14 % sur les deux tours de six films (17 % en moyenne), sortie identique octet pour octet sur 13
   films, tests d'égalité avec l'ancienne lecture. Fait monter aussi l'empreinte de la couche `source` (D7).
