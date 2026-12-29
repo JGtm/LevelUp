@@ -73,7 +73,9 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   immobile : test rouge puis vert, vies en trop 155 -> 152. Aperçus écartés : 821, prises nommées 3 143 -> 3 153. Décision du pilote
   (cadre de D-9) : on garde nos 821 et non ses 969, ses deux autres voies de retrait n'ont pas de preuve. Canaux neufs :
   `grenadeSwaps` (830), sprint et escalade à la milliseconde, valeur du surbouclier. Vitesse du corps : +29,5 % de poids compressé,
-  donc publiée seulement avec `Options.VitessesDesCorps`, éteinte par défaut.
+  donc option `Options.VitessesDesCorps`. CORRIGÉ le 2026-12-29 : la scène ne recalcule PAS la vitesse, sans elle les corps suivent
+  la grille de positions et peuvent trembler. LevelUp allume donc l'option (L1) : 2,1 -> 2,7 Mo par rejeu en moyenne, environ
+  0,9 Go de plus pour le parc.
 - [ ] **D5** (après D2) Sorties de lunette. Contrôle : portées qui traversent une touche reçue, avant et après.
 - [ ] **D6** (après D2) Lien projectile vers tir. Contrôle : liens résolus comptés, aucun lien perdu.
 - [ ] **D8** (D-11, parallèle à D2) Rejets rapides des balayages bit à bit (V1) : au moins 15 % de temps de décodage en moins, sortie
@@ -99,8 +101,11 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 - [x] **F3** Page, fait le 2026-12-29 (`57e16b3c`, relu par le pilote, `fusion_web.md` et `fusion_vue.md`) : 26 fichiers, tous nos
   ajouts rebranchés, clé de carte retirée au profit de la sienne, ressources neuves libérées à la fermeture. `tsc` à 0 erreur, 7 430
   tests verts, 0 rouge. Serveur et page réunis dans `feat/amont-2026-12-29`.
-- [ ] **F4** Frontière du document (horloge, dégâts, canaux neufs), test de contrat. Sonnet. Après D7.
-- [ ] **F5** Paquet web et troisième worker. Sonnet.
+- [ ] **F4** Frontière du document. Page faite le 2026-12-29 (`57e91e34`, relue) : horloge de manche et prolongation, zone touchée, canaux
+  neufs, repli de la charge des armes. Projectile collé : reste sur l'os, l'échelle de sa pose n'est pas prouvée. RESTE, après D7 : forme de
+  `amt`, reprises Go du tableau de `fusion_go.md`, `publishedcontract` vert.
+- [x] **F5** Paquet web, fait le 2026-12-29 (`205a5272`, relu) : three embarqué avec le même correctif que son application, trois workers,
+  tout fichier atteint est livré, +11 %. Deux filtres anciens corrigés : pings d'un joueur masqué, fil de médailles à l'export.
 - [x] **F5 bis** Cache d'encodage, fait le 2026-12-29 (`fcc0f4e6`, `cache_encodage.md`). CORRECTION de V2 : le serveur s'en servait déjà
   pour les cartes et les couches, dans la 8.3 aussi (vérifié à `acb62008`) ; l'étude mesurait des commandes qui ne l'avaient pas. Aucun
   gain neuf pour le joueur. Reste utile : plafond de 2 Gio (il n'y en avait aucun ; 1,5 Go sur ce poste), entrées abîmées refaites,
