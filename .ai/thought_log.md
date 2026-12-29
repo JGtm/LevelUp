@@ -1,3 +1,9 @@
+## [2026-12-29] Version 8.4.0 : lecture du décodeur v1.13.0 (schéma 177, faits 39) - En cours
+
+- **Décision technique principale** : les champs neufs ne sont pas recopiés dans le document servi à la page 2D (aucun lecteur ; la scène 3D reçoit le document stocké). Toute cuisson demande les vitesses des corps (`replaybuild/options.go`). Fixtures de contrat et témoins de dessin du web régénérés (témoins : seuls les comptes à rebours des socles changent).
+- **Résultats observés** : tests Go ciblés et d'intégration verts, `tsc` vert, tests web ciblés verts sauf la fraîcheur de la scène (replace local). Trois gardes de `archlint` refusent le code du décodeur v1.13.0 (un site d'extraction de bits, trois replis mal déclarés au registre).
+- **Suite** : régler ces trois gardes, poser le tag v1.13.0, monter le `require` : d'ici là ce commit ne compile pas avec le `go.mod` versionné.
+
 ## [2026-12-29] Version 8.4.0 : jeu encore en téléchargement dit par la 3D - Complété
 
 - **Décision technique principale** : l'état des éléments communs reste `failed`, avec son texte (contrat d'API inchangé) ; la boucle de préparation les redemande à la scène toutes les 30 s tant que Steam télécharge. La page affiche désormais le texte du serveur sur un échec des éléments communs.
