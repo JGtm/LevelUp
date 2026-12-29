@@ -89,13 +89,18 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
   sens : un branchement perdu ne casse pas la compilation), Sonnet pour le reste.
 - [ ] **F4** Frontière du document (horloge, dégâts, canaux neufs), test de contrat. Sonnet. Après D7.
 - [ ] **F5** Paquet web et troisième worker. Sonnet.
+- [ ] **F5 bis** (D-11) Son cache d'encodage de textures, qui ne sert chez lui qu'aux armes, branché sur les cartes et les couches de
+  match, avec un plafond de disque et un retrait des plus anciennes. Contrôle : fichiers produits identiques octet pour octet ;
+  second mode de Solitude autour de 4 s (23,5 s sans), autre carte Forge autour de 19 s (24 s sans). Sonnet, après F2.
 - [ ] **F6** Revue finale du fork par un contexte neuf (Fable), CI, étiquette `v0.2.11-levelup.2`.
 
 ## Piste V : vitesse, études en lecture seule (Fable)
 
 - [ ] **V1** Décodeur : où passe le temps des deux côtés, à travail égal ; idées de l'un utiles à l'autre. Rapport `vitesse_decodeur.md`.
-- [ ] **V2** Construction des cartes et ouverture : notre fork, son code, et ce que donne la fusion ; ce que la fusion pourrait
-  perdre de nos gains. Rapport `vitesse_cartes.md`. Sert de référence à F2, F3 et L2.
+- [x] **V2** Cartes, fait le 2026-12-29 (`vitesse_cartes.md`) : les gains se cumulent. Construction, notre version contre la sienne :
+  Aquarius 43 s -> 17 s, Solitude 43 s -> 29 s (poste chargé). Nos gains d'ouverture sont complémentaires des siens. Nos anciennes
+  branches de vitesse n'apportent plus rien telles quelles. Retenu : F5 bis. Limite de mémoire de construction (3,6-4,0 Go ->
+  2,5 Go pour 1 à 3 s de plus) : backlog, utile aux postes de 16 Go.
 
 ## Piste C : coquille de bureau
 
