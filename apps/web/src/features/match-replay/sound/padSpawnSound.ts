@@ -29,6 +29,7 @@
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { NO_OWNER } from './soundOwners'
 import { padIsEquipment } from '../model/weaponPadFamilies'
 
 /**
@@ -82,5 +83,5 @@ export function padSpawnSoundEvents(doc: ReplayDocumentReady): ReplaySoundEvent[
   spawns.sort((a, b) => a.t - b.t)
   return spawns
     .slice(0, PAD_SPAWN_MAX_PAR_MATCH)
-    .map((s) => soundEvent(frameToMs(s.t, doc), s.stem))
+    .map((s) => soundEvent(frameToMs(s.t, doc), s.stem, NO_OWNER))
 }

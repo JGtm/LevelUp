@@ -16,6 +16,8 @@ import { soundUrlOf } from './replayAudioMix'
 import type { ReplayAudioPlayer } from './replayAudio'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
+import type { HiddenPlayers } from '../model/playerPanelLogic'
+import { audibleEnginePlans } from './vehicleEngineMute'
 import { VehicleEnginePlayer } from './vehicleEnginePlayer'
 import {
   planVehicleEngines,
@@ -37,9 +39,11 @@ export interface ReplayEngineSound {
   plansForExport: () => readonly EnginePlan[]
 }
 
-export function useReplayEngineSound(doc: ReplayDocumentReady): ReplayEngineSound {
-  const plans = useMemo(() => planVehicleEngines(doc.vehicles, frameToMs(1, doc)), [doc])
-  const stems = useMemo(() => engineStemsOf(plans), [plans])
+export function useReplayEngineSound(doc: ReplayDocumentReady, hidden: HiddenPlayers | null): ReplayEngineSound {
+  const all = useMemo(() => planVehicleEngines(doc.vehicles, frameToMs(1, doc)), [doc])
+  // Les stems viennent du plan ENTIER : masquer un joueur ne recharge rien.
+  const stems = useMemo(() => engineStemsOf(all), [all])
+  const plans = useMemo(() => audibleEnginePlans(doc, all, hidden), [doc, all, hidden])
 
   const engineRef = useRef<VehicleEnginePlayer | null>(null)
   const plansRef = useRef(plans)
@@ -47,7 +51,7 @@ export function useReplayEngineSound(doc: ReplayDocumentReady): ReplayEngineSoun
     plansRef.current = plans
     // Un document qui change sous un lecteur vivant : le plan se remplace, ce qui sonnait
     // s'éteint (setPlans arrête tout), et la lecture suivante repart du bon film.
-    engineRef.current?.setPlans(plans)
+    engineRef.current?.setPlans([...plans])
   }, [plans])
 
   // Le lecteur moteur meurt AVEC le composant, comme le lecteur principal juste au-dessus.
@@ -65,7 +69,7 @@ export function useReplayEngineSound(doc: ReplayDocumentReady): ReplayEngineSoun
       // Le cache du lecteur principal est indexé par URL ; le plan parle en stems.
       bufferOf: (stem) => bus.bufferOf(soundUrlOf(stem)),
     })
-    engine.setPlans(plansRef.current)
+    engine.setPlans([...plansRef.current])
     engineRef.current = engine
   }, [])
 

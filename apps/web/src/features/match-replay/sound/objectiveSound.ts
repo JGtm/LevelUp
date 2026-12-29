@@ -22,6 +22,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import { replayClock } from '../model/replayClock'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { soundOwnersOf } from './soundOwners'
 import type { FilmAllegiance } from '../../../lib/replay/filmAllegiance'
 
 /** Le camp de l'auteur d'une action, vu de la page — la même notion que le fil et les calques. */
@@ -176,8 +177,9 @@ export function objectiveSoundEvents(
   doc: ReplayDocumentReady,
   sideOfXuid?: (xuid: string) => ObjectiveSide,
 ): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
-  const vus = new Set<string>()
+  const vus = new Map<string, ReplaySoundEvent>()
   const clock = replayClock(doc)
   for (const a of doc.objectives) {
     const side = sideOfXuid?.(a.xuid) ?? 'unknown'
@@ -185,9 +187,14 @@ export function objectiveSoundEvents(
     if (!stem) continue
     const ms = clock && a.timeMs != null ? clock.filmMsOfMatchMs(a.timeMs) : frameToMs(a.t, doc)
     const cle = `${a.stat}|${ms}|${side}`
-    if (vus.has(cle)) continue
-    vus.add(cle)
-    out.push(soundEvent(ms, stem))
+    const vu = vus.get(cle)
+    if (vu) {
+      vu.owners?.push(...owners.xuids(a.xuid))
+      continue
+    }
+    const son = soundEvent(ms, stem, owners.xuids(a.xuid))
+    vus.set(cle, son)
+    out.push(son)
   }
   return out
 }

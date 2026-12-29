@@ -26,6 +26,7 @@ import { filmClockTrusted } from '@/lib/replay/scoreTimeline'
 import { frameToMs, msToFrames } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { soundEvent, type ReplaySoundEvent } from '../sound/replaySoundVariants'
+import { NO_OWNER } from '../sound/soundOwners'
 import { ZONE_SOUND_STEMS } from '../sound/zoneSound'
 
 /** L'état du compte à rebours à une image donnée : ce qu'il reste de mèche, et la course. */
@@ -79,5 +80,5 @@ export function activeBombCountdown(
  */
 export function bombArmingSoundEvents(doc: ReplayDocumentReady): ReplaySoundEvent[] {
   if (!filmClockTrusted(doc)) return []
-  return doc.bombArmings.map((a) => soundEvent(frameToMs(a.t, doc), ZONE_SOUND_STEMS.newZone))
+  return doc.bombArmings.map((a) => soundEvent(frameToMs(a.t, doc), ZONE_SOUND_STEMS.newZone, NO_OWNER))
 }

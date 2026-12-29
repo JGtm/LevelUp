@@ -41,6 +41,7 @@ import type { ReplayLocale } from '../i18n/i18n'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { NO_OWNER } from './soundOwners'
 import { roundTransitions } from '../model/roundsLogic'
 
 /**
@@ -65,5 +66,5 @@ export function roundOverSoundEvents(
   const transitions = roundTransitions(scoreTimelineOf(doc))
   if (transitions.length === 0) return []
   const stem = ROUND_OVER_SOUND_STEMS[locale]
-  return transitions.map((tr) => ({ ...soundEvent(frameToMs(tr.frame, doc), stem), announcer: true }))
+  return transitions.map((tr) => ({ ...soundEvent(frameToMs(tr.frame, doc), stem, NO_OWNER), announcer: true }))
 }

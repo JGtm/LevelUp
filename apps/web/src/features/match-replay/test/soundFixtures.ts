@@ -18,3 +18,12 @@ export function makeSound(over: Partial<ReplaySound> = {}): ReplaySound {
 
 /** Un son sans piste : ni commande de son, ni catégorie. */
 export const NO_SOUND = makeSound({ available: false })
+
+/** La piste sans ses propriétaires : pour les tests qui disent CE QUI sonne et QUAND (`soundOwners.test.ts` dit à qui). */
+export function sansProprietaires<T extends { owners?: unknown }>(events: readonly T[]): Omit<T, 'owners'>[] {
+  return events.map((e) => {
+    const nu = { ...e }
+    delete nu.owners
+    return nu
+  })
+}

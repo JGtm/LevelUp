@@ -187,6 +187,7 @@ import { fireBurstSoundEvents } from './fireBurstSound'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { soundOwnersOf } from './soundOwners'
 import { vehicleDestructionSound } from './vehicleDestructionSound'
 import { vehicleShotSoundStem } from '../model/vehicleWeaponRegistry'
 
@@ -577,11 +578,12 @@ export function buildSoundTimeline(
   // disponibilité), ce son se tait : le rejeu ne devine pas une langue.
   locale?: ReplayLocale,
 ): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
   if (categories.weapon) {
     for (const s of doc.shots) {
       const stem = shotSoundStem(doc, s)
-      if (stem) out.push(soundEvent(frameToMs(s.t, doc), stem))
+      if (stem) out.push(soundEvent(frameToMs(s.t, doc), stem, owners.slot(s.slot, s.t)))
     }
     // LE TIR CONTINU (schéma 71, lot M4b) : chaque rafale tient sa boucle, ou rejoue son coup
     // à la cadence de l'arme, et finit sur le coup de queue. Doctrine : `fireBurstSound.ts`.
@@ -598,7 +600,7 @@ export function buildSoundTimeline(
     // jeux de sons dédupliqués et jointure famille -> set : `vehicleDestructionSound.ts`.
     for (const v of doc.vehicles) {
       const boom = vehicleDestructionSound(v)
-      if (boom) out.push(soundEvent(frameToMs(boom.frame, doc), boom.stem))
+      if (boom) out.push(soundEvent(frameToMs(boom.frame, doc), boom.stem, owners.destruction(v, boom.frame)))
     }
   }
   // Les explosions programmées PAR UN KILL, retenues au passage : ce sont elles qui
@@ -610,10 +612,10 @@ export function buildSoundTimeline(
     for (const k of kills) {
       const snd = killSound(k)
       if (!snd || !categories[snd.category]) continue
-      const ev = soundEvent(k.replayMs, snd.stem)
+      const ev = soundEvent(k.replayMs, snd.stem, owners.xuids(k.xuid, k.victimXuid))
       out.push(ev)
       if (snd.category === 'grenade') killExplosions.push(ev)
-      if (snd.stem === KNOCKBACK_SOUND_STEM) repulsorKills.push({ ms: ev.ms, xuid: k.xuid })
+      if (snd.stem === KNOCKBACK_SOUND_STEM) repulsorKills.push({ ms: ev.ms, xuid: k.xuid, owners: ev.owners })
     }
   }
   // Le filtre « grenades » couvre les DEUX formes de l'objet, comme depuis le 16/08 : couper
@@ -626,8 +628,8 @@ export function buildSoundTimeline(
     for (const e of doc.equipmentEpisodes) {
       const stems = EQUIPMENT_SOUND_STEMS[e.fam]
       if (!stems) continue
-      out.push(soundEvent(frameToMs(e.t0, doc), stems.activate))
-      if (e.endRead) out.push(soundEvent(frameToMs(e.t1, doc), stems.deactivate))
+      out.push(soundEvent(frameToMs(e.t0, doc), stems.activate, owners.slot(e.slot, e.t0)))
+      if (e.endRead) out.push(soundEvent(frameToMs(e.t1, doc), stems.deactivate, owners.slot(e.slot, e.t1)))
     }
     // Les POSES d'équipement (schéma 10) : le GESTE sonne, à `t0`, et lui seul. La fin de vie
     // d'un mur n'est pas un acte — c'est la fin d'une durée mesurée, et rien ne la sonne.
@@ -640,12 +642,12 @@ export function buildSoundTimeline(
     for (const p of doc.equipmentPlacements) {
       if (!placementIsDeployedObject(p)) continue
       const stem = EQUIPMENT_PLACEMENT_SOUND_STEMS[p.family]
-      if (stem) out.push(soundEvent(frameToMs(p.t0, doc), stem))
+      if (stem) out.push(soundEvent(frameToMs(p.t0, doc), stem, owners.slot(p.owner, p.t0)))
     }
     // Les TRACTIONS de grappin (schéma 8) : le TIR sonne à `t0`, un événement par traction —
     // aucune fin sonnée, `t1` ne fait que fermer la fenêtre du calque (`grappleLayer.ts`).
     for (const g of doc.grappleLines) {
-      out.push(soundEvent(frameToMs(g.t0, doc), GRAPPLE_SOUND_STEM))
+      out.push(soundEvent(frameToMs(g.t0, doc), GRAPPLE_SOUND_STEM, owners.slot(g.slot, g.t0)))
     }
     // LE RAMASSAGE SUR SOCLE A ÉTÉ RETIRÉ LE 2026-08-30, et il faut dire pourquoi plutôt que de
     // laisser un trou muet. Il sonnait au PREMIER TIR d'une famille d'arme de socle, faute de

@@ -121,12 +121,13 @@ export class VehicleEnginePlayer {
       }
       // ENTRÉE : la lecture FRANCHIT T0 — le seul chemin qui joue `enter`.
       if (!chain && last < ep.t0Ms && ms >= ep.t0Ms && phase !== null) {
-        this.startEnter(key, plan, phase)
+        if (ep.sansEnter) this.startHeld(key, plan, phase)
+        else this.startEnter(key, plan, phase)
         return
       }
       // SORTIE : la lecture FRANCHIT T1 — fondu vers `exit`, qui se joue entier.
       if (chain && last < ep.t1Ms && ms >= ep.t1Ms) {
-        this.startExit(key, plan, chain)
+        this.startExit(key, plan, chain, ep.sansExit)
         return
       }
       // COURSE <-> ARRÊT en cours d'épisode, une fois le fondu d'enter retombé.
@@ -212,9 +213,9 @@ export class VehicleEnginePlayer {
   }
 
   /** startExit fond la voix tenue vers `exit`, qui se joue ENTIER (fins gravées). */
-  private startExit(key: string, plan: EnginePlan, chain: EngineChain): void {
+  private startExit(key: string, plan: EnginePlan, chain: EngineChain, muet?: boolean): void {
     const stems = VEHICLE_ENGINE_STEMS[plan.family]
-    const buf = stems ? this.port.bufferOf(stems.exit) : null
+    const buf = stems && !muet ? this.port.bufferOf(stems.exit) : null
     const t0 = this.port.ctx.currentTime
     this.fadeOutHeld(chain, t0, ENGINE_CROSSFADE_S)
     this.chains.delete(key)
