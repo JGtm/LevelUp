@@ -53,6 +53,7 @@
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { durationToFrames, frameToMs, msToFrames } from '../../../lib/replay/replayLogic'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { NO_OWNER } from './soundOwners'
 import { covers } from '../model/replaySpans'
 
 /** Le camp d'un état de zone, vu de la page — la même notion que dans `objectiveSound.ts`. */
@@ -207,7 +208,7 @@ export function zoneSoundEvents(
         // LA RAMPE N'A RIEN CHANGÉ : la capture était en cours et a été interrompue. C'est la
         // CONTESTATION, et elle sonne à l'instant où la jauge cesse de monter — pas au début de
         // la rampe, où rien n'était encore contesté. Aucun camp : le jeu n'en a qu'un son.
-        out.push(soundEvent(frameToMs(r.fin, doc), ZONE_SOUND_STEMS.contested))
+        out.push(soundEvent(frameToMs(r.fin, doc), ZONE_SOUND_STEMS.contested, NO_OWNER))
         continue
       }
       // LE CAMP VIENT DU DOCUMENT QUAND IL LE MESURE (schéma 64), et du propriétaire d'arrivée
@@ -216,7 +217,7 @@ export function zoneSoundEvents(
       // neutralisée ne sonnait ni la capture ni la contestation.
       const c = cote(campDeLaRampe(z.gaugeRamps, r.fin) ?? arrivee)
       if (!c) continue
-      out.push(soundEvent(frameToMs(r.debut, doc), ZONE_SOUND_STEMS.capturing[c]))
+      out.push(soundEvent(frameToMs(r.debut, doc), ZONE_SOUND_STEMS.capturing[c], NO_OWNER))
     }
   }
   out.push(...ticsDeDomination(zones, allyTeam, doc))
@@ -263,7 +264,7 @@ function securisationsDeColline(
       if (s.owner === null || s.owner === undefined) continue
       if (s.t1 - s.t0 < minFrames) continue
       const c: ZoneSide = s.owner === allyTeam ? 'ally' : 'enemy'
-      out.push(soundEvent(frameToMs(s.t0, doc), ZONE_SOUND_STEMS.securing[c]))
+      out.push(soundEvent(frameToMs(s.t0, doc), ZONE_SOUND_STEMS.securing[c], NO_OWNER))
     }
   }
   return out
@@ -372,7 +373,7 @@ function ticsDeDomination(
     // couvre pas ce camp ; un tableau VIDE, lui, est une réponse — ce camp n'a marqué aucun point
     // pendant qu'il dominait, et inventer des tics le contredirait.
     const mesures = instantsDePoint(doc.scoreTimeline, iv.owner, debut, fin, doc)
-    for (const ms of mesures ?? cadenceDerivee(debut, fin)) out.push(soundEvent(ms, stem))
+    for (const ms of mesures ?? cadenceDerivee(debut, fin)) out.push(soundEvent(ms, stem, NO_OWNER))
   }
   return out
 }
@@ -506,7 +507,7 @@ function collinesSuivantes(
   debuts.sort((a, b) => a - b)
   return debuts
     .slice(1)
-    .map((t) => soundEvent(frameToMs(t, doc), ZONE_SOUND_STEMS.newZone))
+    .map((t) => soundEvent(frameToMs(t, doc), ZONE_SOUND_STEMS.newZone, NO_OWNER))
 }
 
 /**

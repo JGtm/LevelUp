@@ -38,7 +38,7 @@ describe('pickVariantStem — uniforme et borné', () => {
 
 describe('soundEvent — un geste à variantes ne peut pas être poussé nu', () => {
   it('attache les variantes du manifeste', () => {
-    expect(soundEvent(120, 'grapple_fire')).toEqual({
+    expect(soundEvent(120, 'grapple_fire', [])).toEqual({
       ms: 120,
       stem: 'grapple_fire',
       variants: SOUND_VARIANTS.grapple_fire,
@@ -46,13 +46,13 @@ describe('soundEvent — un geste à variantes ne peut pas être poussé nu', ()
   })
 
   it('laisse intact un stem sans variante', () => {
-    expect(soundEvent(120, 'melee_kill')).toEqual({ ms: 120, stem: 'melee_kill' })
+    expect(soundEvent(120, 'melee_kill', [])).toEqual({ ms: 120, stem: 'melee_kill' })
   })
 })
 
 describe('stemsOf — ce que le préchargement doit couvrir', () => {
   it('rend TOUTES les variantes, pas seulement la première', () => {
-    expect(stemsOf(soundEvent(0, 'repulsor_kill'))).toEqual(SOUND_VARIANTS.repulsor_kill)
+    expect(stemsOf(soundEvent(0, 'repulsor_kill', []))).toEqual(SOUND_VARIANTS.repulsor_kill)
   })
 
   it('rend le seul stem quand il n y a pas de variante', () => {

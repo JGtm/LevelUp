@@ -148,7 +148,7 @@ export function ReplayCanvas({
   // LES VOIX DES RÉPLIQUES entrent dans la piste : mêmes filtres et même masquage que leurs bulles (cf. useChatterVoices).
   const chatterVoices = useChatterVoices(doc, locale, hiddenPlayers)
   const sound = useReplaySound(doc, feedKills, multiplier, {
-    allegiance, endMatch: endMatch ?? null, locale, chatterVoices,
+    allegiance, endMatch: endMatch ?? null, locale, chatterVoices, hidden: hiddenPlayers,
   })
 
   const paletteVersion = useColorPaletteVersion()

@@ -17,6 +17,7 @@ import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ChatterLine } from '../model/chatterLines'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { NO_OWNER } from './soundOwners'
 
 /** Les événements de voix des répliques données, à l'instant de leur parole. Les répliques sans voix n'en font pas. */
 export function chatterVoiceEvents(
@@ -25,7 +26,7 @@ export function chatterVoiceEvents(
 ): ReplaySoundEvent[] {
   const out: ReplaySoundEvent[] = []
   for (const l of lines) {
-    if (l.voice !== null) out.push({ ...soundEvent(frameToMs(l.frame, doc), l.voice), chatter: true })
+    if (l.voice !== null) out.push({ ...soundEvent(frameToMs(l.frame, doc), l.voice, NO_OWNER), chatter: true })
   }
   return out
 }
