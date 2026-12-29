@@ -95,7 +95,11 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 
 ## Piste C : coquille de bureau
 
-- [ ] **C1** Caches graphiques (D-6). Contrôle : `make desktop-test`, test des arguments mis à jour. Sonnet.
+- [x] **C1** Caches graphiques (D-6), fait le 2026-12-29 (`0bd936baeb`, relu par le pilote) : 512 Mio des deux côtés, descente par
+  paliers, rien d'effacé. `cargo test`, clippy et fmt verts. Cache de ce poste : 49 Mio, donc pas de gain attendu ici ; la
+  correction protège les gros caches. À vérifier en L2 : relance de l'application juste après une mise à jour (WebView2 refuse
+  une fenêtre aux arguments différents tant que son ancien processus vit), et l'intérêt des trois arguments
+  « anti-ralentissement en arrière-plan » pendant un rendu de clip.
 
 ## Piste L : LevelUp
 
