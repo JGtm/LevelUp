@@ -22,7 +22,7 @@ import { apiErrorMessage } from '@/lib/api/client'
 import type { Replay3DUpdate } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useDeploymentCapability } from '@/stores/useDeploymentCapability'
-import { useReplay3DDesktopState, type Replay3DDesktopState } from '@/features/_shared/replay3d/desktop'
+import { REPLAY_3D_DESKTOP_IDLE_POLL_MS, useReplay3DDesktopState, type Replay3DDesktopState } from '@/features/_shared/replay3d/desktop'
 import { GameInstallQuestion } from './GameInstallQuestion'
 import { Replay3DDeactivate } from './Replay3DDeactivate'
 import { Replay3DUsage } from './Replay3DUsage'
@@ -41,7 +41,7 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
   const t = getReplay3DText(locale)
   const { data: status } = useReplay3DStatus(offered)
   const { save, error, pending } = useSectionSave(t)
-  const { data: desktop } = useReplay3DDesktopState(offered && isActive(status))
+  const { data: desktop } = useReplay3DDesktopState(offered && isActive(status), REPLAY_3D_DESKTOP_IDLE_POLL_MS)
   const [asking, setAsking] = useState(false)
   const [deactivating, setDeactivating] = useState(false)
   if (!offered || !status) return null
