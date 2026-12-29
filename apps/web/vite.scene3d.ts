@@ -10,6 +10,10 @@
  * par `new URL('assets/<nom>.js', import.meta.url)`. Sans eux, leur travail tombe sur le fil de la page et la
  * cadence d'affichage chute.
  *
+ * Vite relève lui-même ces `new URL` : il range aussi chaque worker en fichier empreint de `<assetsDir>/` et réécrit
+ * l'adresse. Sous son seuil d'incorporation, un petit worker deviendrait une adresse `data:` ; le plugin l'interdit
+ * pour les fichiers du paquet, pour que tout worker de la scène soit un fichier servi par l'application.
+ *
  * Ce plugin y copie tout le dossier `assets/` du paquet installé (transcodeur et workers), à chaque build, que la
  * scène soit déjà importée ou non.
  * Si un morceau issu du paquet se range ailleurs que dans `<assetsDir>/`, le build échoue : le transcodeur
@@ -63,6 +67,10 @@ export function scene3dTranscoder({ bundled }: { bundled: boolean }): Plugin {
   return {
     name: 'levelup:scene3d-transcoder',
     apply: 'build',
+    config() {
+      // `undefined` laisse le seuil de Vite à tout ce qui ne vient pas du paquet de la scène.
+      return { build: { assetsInlineLimit: (file: string) => (file.includes(`/node_modules/${SCENE_PACKAGE}/`) ? false : undefined) } }
+    },
     configResolved(config) {
       assetsDir = config.build.assetsDir
     },

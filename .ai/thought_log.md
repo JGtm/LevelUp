@@ -1,3 +1,9 @@
+## [2026-12-29] Version 8.4.0 : LevelUp prêt pour la scène fusionnée - En cours
+
+- **Décision technique principale** : la clé de carte est retirée (la scène range la carte sous l'adresse de son fichier) ; les workers de la scène sont tous livrés en fichiers ; ADR 0051 amendé.
+- **Résultats observés** : essai avec la scène locale (non commitée) : compilation avec et sans l'étiquette, tests Go de la scène et de l'API, types et tests web de la scène verts ; le test de fraîcheur du commit de la scène reste rouge tant que les vraies versions ne sont pas posées.
+- **Suite** : poser le tag du fork et l'archive web, puis mesurer l'ouverture et la mémoire. Un repli sur `v0.2.11-levelup.1` demande de rétablir la clé de carte.
+
 ## [2026-12-29] Version 8.4.0 : reprise de la branche actuelle de Hindsight - En cours
 
 - **Constat** : le contributeur a poussé environ 1 790 commits depuis sa 0.2.11, sans version publiée. Trois études (décodeur, scène, mesure sur 63 films) sont dans `.ai/annexes_8_4_0/`.

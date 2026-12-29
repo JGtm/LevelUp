@@ -126,22 +126,6 @@ function useEffectiveDimension(dimension: ReplayDimensionState, matchId: string,
   return { dimension: effective, want3d }
 }
 
-/**
- * La clé de carte que l'hôte donne à la scène pour ce match. Tant que la scène n'est pas ouverte (`open` faux), c'est la
- * dernière clé rendue par le serveur. Une fois ouverte (montée, document ou non), la clé est figée pour cette ouverture :
- * elle nomme le travail que la scène a lancé, et une clé qui apparaît (ou change) pendant que la scène est montée ne
- * change pas l'identité de sa carte, que la scène rechargerait ; elle sert à l'ouverture suivante.
- */
-function useMapKeyOf(matchId: string, served: string | undefined, open: boolean): string | undefined {
-  const [kept, setKept] = useState<{ matchId: string; key: string | undefined; frozen: boolean } | null>(null)
-  let next = kept
-  if (kept?.matchId !== matchId) next = { matchId, key: served, frozen: open }
-  else if (!kept.frozen) next = { matchId, key: served ?? kept.key, frozen: open }
-  else if (!open) next = { matchId, key: served ?? kept.key, frozen: false }
-  if (next !== kept && (next?.key !== kept?.key || next?.frozen !== kept?.frozen || next?.matchId !== kept?.matchId)) setKept(next)
-  return next?.key
-}
-
 export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const { playerSlug = '', matchId = '', frameRef, locale, action, playWindow, players, viewpoint, cameraFollow, playerFocus, hiddenPlayers, scoreBar } = input
   const chosen = useReplayDimension()
@@ -179,9 +163,6 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
   const quality: SceneQuality = highReady && (chosenQuality === 'high' || !standardReady) ? 'high' : 'standard'
   const view: SceneView3d = top ? 'top' : '3d'
   const served = prep.document
-  // La carte du match : la scène garde la carte chargée sous cette clé, un autre match de la carte la retrouve.
-  // Figée tant que la scène est ouverte (`useMapKeyOf`).
-  const mapKey = useMapKeyOf(matchId, prep.state?.map_key || undefined, prep.view.kind === 'scene')
   // UN CLIP RESSEMBLE AU JEU : la scène garde son radar et son fil, LevelUp n'en ajoute aucun (`ClipRenderHost`).
   const clip = useClipRenderMode()
   const sceneAction = useMemo(() => sceneActionOf(action, served), [action, served])
@@ -191,11 +172,11 @@ export function useReplay3dLayer(input: Replay3dLayerInput): Replay3dLayer {
       prep.view.kind === 'scene'
         ? {
             serverBase: scene3dServerBase(), matchId, document: served, frameRef: frameRef as { current: number }, followedXuid,
-            cameraMode: mode, view, quality, locale, action: sceneAction, playWindow, mapKey,
+            cameraMode: mode, view, quality, locale, action: sceneAction, playWindow,
             solo: lists.solo, hidden: lists.hidden, highlighted: lists.highlighted, minimap: clip, killFeed: clip, scoreBar: clip || scoreBar, onLoadState,
           }
         : null,
-    [prep.view.kind, served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, mapKey, lists, clip, scoreBar, onLoadState],
+    [prep.view.kind, served, sceneAction, matchId, frameRef, followedXuid, mode, view, quality, locale, playWindow, lists, clip, scoreBar, onLoadState],
   )
 
   const stageView: StageView = loadFailed ? { kind: 'band', band: { kind: 'loadError' } } : prep.view
