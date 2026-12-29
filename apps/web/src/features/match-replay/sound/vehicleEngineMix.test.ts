@@ -152,3 +152,26 @@ describe('engineStemsOf — les stems à décoder, dédupliqués', () => {
     ])
   })
 })
+
+describe('planEngineSegments — moteur d un occupant masqué (sansEnter / sansExit)', () => {
+  const stemsOf = (episode: EnginePlan['episodes'][number]) =>
+    planEngineSegments(plan('warthog', [episode]), { startMs: 0, endMs: 20_000 }, durOf).map((s) => s.stem)
+
+  it('occupant affiché : le démarrage et l extinction sont dans le clip', () => {
+    expect(stemsOf({ t0Ms: 2_000, t1Ms: 10_000, arrets: [] })).toEqual([
+      'vehicle_warthog_enter', 'vehicle_warthog_loop', 'vehicle_warthog_exit',
+    ])
+  })
+
+  it('masqué au début : aucun son de démarrage', () => {
+    expect(stemsOf({ t0Ms: 2_000, t1Ms: 10_000, arrets: [{ t0Ms: 2_000, t1Ms: 5_000 }], sansEnter: true })).toEqual([
+      'vehicle_warthog_loop', 'vehicle_warthog_exit',
+    ])
+  })
+
+  it('masqué jusqu à la fin : aucun son d extinction', () => {
+    expect(stemsOf({ t0Ms: 2_000, t1Ms: 10_000, arrets: [{ t0Ms: 7_000, t1Ms: 10_000 }], sansExit: true })).toEqual([
+      'vehicle_warthog_enter', 'vehicle_warthog_loop',
+    ])
+  })
+})
