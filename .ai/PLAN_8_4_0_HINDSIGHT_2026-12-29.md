@@ -118,6 +118,10 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
   gain neuf pour le joueur. Reste utile : plafond de 2 Gio (il n'y en avait aucun ; 1,5 Go sur ce poste), entrées abîmées refaites,
   disque plein toléré.
 - [ ] **F6** Revue finale du fork par un contexte neuf (Fable), CI, étiquette `v0.2.11-levelup.2`.
+  Revue faite le 2026-12-29 (`revue_scene.md`) : 0 P0, 1 P1 (deux routes d'armes sans le dossier du jeu de l'hôte, relu par le
+  pilote), 7 P2, aucun ajout perdu. Tout se corrige avant l'étiquette, sauf P2-2, couvert par la garde de format de LevelUp (format de
+  carte 156 -> 160 vérifié : un serveur 8.3 se replie sur son propre dossier). Seul / Masquer ne s'applique pas aux sons, avant
+  comme après la fusion : hors périmètre.
 
 ## Piste V : vitesse, études en lecture seule (Fable)
 
