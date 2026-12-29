@@ -18,6 +18,8 @@ class FakeParam {
   setValueAtTime(v: number, t: number) { this.calls.push(['set', v, t]); this.value = v }
   linearRampToValueAtTime(v: number, t: number) { this.calls.push(['ramp', v, t]) }
   cancelScheduledValues(t: number) { this.calls.push(['cancel', 0, t]) }
+  /** Une courbe de fondu : seuls son départ et sa durée comptent aux tests. */
+  setValueCurveAtTime(_curve: Float32Array, t: number, d: number) { this.calls.push(['curve', d, t]) }
 }
 
 /**

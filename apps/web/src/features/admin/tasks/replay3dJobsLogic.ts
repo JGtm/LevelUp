@@ -71,9 +71,9 @@ export function libraryStateKey(state: Replay3DLibrariesState['state']): AdminMa
   return LIBRARY_STATE_KEYS[state] ?? 'admin.tasks.r3d.lib_unavailable'
 }
 
-/** Le texte du serveur dit ce que le libellé ne dit pas (le pourcentage, la place qui manque) : il s'affiche dans ces deux états. */
+/** Le texte du serveur dit ce que le libellé ne dit pas (le pourcentage, la place qui manque, la cause d'un échec) : il s'affiche dans ces états. */
 export function libraryShowsServerMessage(lib: Replay3DLibrariesState): boolean {
-  return lib.message !== '' && (lib.state === 'building' || lib.state === 'no_space')
+  return lib.message !== '' && (lib.state === 'building' || lib.state === 'no_space' || lib.state === 'failed')
 }
 
 const QUALITY_KEYS: Record<Replay3DJobQuality, AdminManifestKey> = {
@@ -95,12 +95,17 @@ export interface WaitLabel {
 /** `null` : la demande n'attend rien d'autre que son tour. */
 export function waitLabelOf(item: Replay3DJobQueued): WaitLabel | null {
   if (item.waiting_for === 'game') return { key: 'admin.tasks.r3d.wait_game' }
+  if (item.waiting_for === 'download') return { key: 'admin.tasks.r3d.wait_download' }
   if (item.waiting_for === 'film') return { key: 'admin.tasks.r3d.wait_film', at: item.next_attempt_at }
   return null
 }
 
-/** « Générer maintenant » n'a de sens que si la demande n'est pas déjà la suivante à partir sans attendre. */
+/**
+ * « Générer maintenant » n'a de sens que si la demande n'est pas déjà la suivante à partir sans attendre, ni retenue par
+ * le téléchargement du jeu.
+ */
 export function canPromote(item: Replay3DJobQueued): boolean {
+  if (item.waiting_for === 'download') return false
   return !(item.position === 1 && item.requested && !item.waiting_for)
 }
 

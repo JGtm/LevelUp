@@ -2746,6 +2746,10 @@ en = "Automatic"
 fr = "Attend la fin de la partie"
 en = "Waiting for the game to end"
 
+[admin.tasks.r3d.wait_download]
+fr = "Attend la fin du téléchargement du jeu"
+en = "Waiting for the game to finish downloading"
+
 [admin.tasks.r3d.wait_film]
 fr = "Attend le film, prochaine tentative à"
 en = "Waiting for the film, next attempt at"

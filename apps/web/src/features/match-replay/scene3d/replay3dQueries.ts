@@ -46,6 +46,8 @@ export interface Replay3DQualityState {
   progress: number
   /** La file automatique attend la fin de la partie en cours. */
   waiting_for_game: boolean
+  /** La demande attend la fin du téléchargement du jeu ; elle reprend seule. */
+  waiting_for_download: boolean
   /** Un nouvel essai peut aboutir (état `failed` seulement). */
   retryable: boolean
   /** Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte. */
@@ -56,8 +58,6 @@ export interface Replay3DQualityState {
 export interface Replay3DMatchState {
   standard: Replay3DQualityState
   high: Replay3DQualityState
-  /** La clé de la carte du match dans le dossier 3D, la même pour tous les matchs de la carte ; absente tant que la scène ne tient pas le match. */
-  map_key?: string
 }
 
 /** Période de relecture de l'état pendant l'attente, en ms. */

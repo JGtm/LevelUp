@@ -65,8 +65,8 @@ export interface Replay3DJobQueued {
   quality: Replay3DJobQuality
   /** Demande du joueur ; faux : préparation automatique. */
   requested: boolean
-  /** Ce que la demande attend : la fin de la partie, ou l'arrivée du film à l'archive. */
-  waiting_for?: 'game' | 'film'
+  /** Ce que la demande attend : la fin de la partie, l'arrivée du film à l'archive ou la fin du téléchargement du jeu. */
+  waiting_for?: 'game' | 'film' | 'download'
   /** Heure de la prochaine tentative (ISO 8601), quand la demande attend le film. */
   next_attempt_at?: string
 }

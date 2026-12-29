@@ -18,6 +18,10 @@ en = "3D replay queued: position {position}."
 fr = "En attente de la fin de la partie."
 en = "Waiting for the game to end."
 
+[replay3d.waiting_for_download]
+fr = "Halo Infinite est encore en cours de téléchargement. La préparation reprendra seule."
+en = "Halo Infinite is still downloading. Preparation will resume on its own."
+
 [replay3d.registering]
 fr = "Préparation des données du match…"
 en = "Preparing the match data…"
@@ -78,6 +82,10 @@ en = "Preparing the shared elements failed."
 [replay3d.libraries.game_not_found]
 fr = "Fichiers de Halo Infinite introuvables : vérifier le dossier du jeu dans l'onglet Jeux."
 en = "Halo Infinite files not found: check the game folder in the Games tab."
+
+[replay3d.libraries.game_downloading]
+fr = "Halo Infinite est encore en cours de téléchargement. Les fichiers 3D se prépareront ensuite."
+en = "Halo Infinite is still downloading. The 3D files will be prepared afterward."
 
 [replay3d.purge.done]
 fr = "{size} libérés."

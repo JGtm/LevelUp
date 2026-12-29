@@ -19,9 +19,8 @@ vi.mock('./scene3dLayer.css', () => ({}))
 
 import { releaseScene3dSession, SceneMount, type PageSceneHost } from './SceneMount'
 
-function hostOf(matchId: string, mapKey?: string): PageSceneHost {
+function hostOf(matchId: string): PageSceneHost {
   return {
-    mapKey,
     serverBase: '/api/v1/scene3d',
     matchId,
     document: {} as SceneHost['document'],
@@ -64,10 +63,10 @@ describe('SceneMount', () => {
   })
 
   it('un hôte sans document se monte une fois ; le document arrivé passe par update sur la même scène', async () => {
-    const early = { ...hostOf('m1', 'carte-a'), document: undefined }
+    const early = { ...hostOf('m1'), document: undefined }
     const { rerender } = render(<SceneMount host={early} onError={vi.fn()} />)
     await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
-    expect(mountScene).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ matchId: 'm1', mapKey: 'carte-a', document: undefined }))
+    expect(mountScene).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ matchId: 'm1', document: undefined }))
     const withDocument = { ...early, document: {} as SceneHost['document'] }
     rerender(<SceneMount host={withDocument} onError={vi.fn()} />)
     expect(update).toHaveBeenLastCalledWith(withDocument)
@@ -90,19 +89,13 @@ describe('SceneMount', () => {
     expect(releaseSceneSession).toHaveBeenCalledTimes(1)
   })
 
-  it('ne libère pas la session au montage d’un autre match, sur la même carte ou sur une autre', async () => {
-    const first = render(<SceneMount host={hostOf('s1', 'carte-a')} onError={vi.fn()} />)
+  it('ne libère pas la session au montage d’un autre match', async () => {
+    const first = render(<SceneMount host={hostOf('s1')} onError={vi.fn()} />)
     await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(1))
     first.unmount()
-    const sameMap = render(<SceneMount host={hostOf('s2', 'carte-a')} onError={vi.fn()} />)
+    const other = render(<SceneMount host={hostOf('s2')} onError={vi.fn()} />)
     await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(2))
-    sameMap.unmount()
-    const otherMap = render(<SceneMount host={hostOf('s3', 'carte-b')} onError={vi.fn()} />)
-    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(3))
-    otherMap.unmount()
-    const noKey = render(<SceneMount host={hostOf('s4')} onError={vi.fn()} />)
-    await waitFor(() => expect(mountScene).toHaveBeenCalledTimes(4))
-    noKey.unmount()
+    other.unmount()
     expect(releaseSceneSession).not.toHaveBeenCalled()
   })
 

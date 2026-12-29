@@ -156,7 +156,7 @@ export function goFixtureSchemaVersion(): number {
 }
 
 /**
- * LES CALQUES DU DOCUMENT STOCKÉ QUE L'API NE SERT PAS (décodeur v1.6.0, schéma 127, décision du 2026-11-24 ; `zoneMarkers`, v1.7.0, schéma 128, décision du 2026-11-29) : les
+ * LES CALQUES DU DOCUMENT STOCKÉ QUE L'API NE SERT PAS (décodeur v1.6.0, schéma 127, décision du 2026-11-24 ; `zoneMarkers`, v1.7.0, schéma 128, décision du 2026-11-29 ; `controlSpans`, `grenadeSwaps`, `overtimeClock`, v1.13.0, schéma 177, décision du 2026-12-29) : les
  * fixtures sont les documents du décodeur, avec tout ce qu'il écrit, alors que le serveur n'envoie au web que la
  * projection du contrat (la racine du contrat est stricte : une clé de plus est un manquement). Cette liste est celle de
  * `testutil.ReplayChampsNonServis` pour `ReplayDocument.*` côté Go : un calque que LevelUp ne lit pas reste dans le
@@ -167,11 +167,14 @@ const STORED_ONLY_LAYERS: readonly string[] = [
   'ammoReads',
   'announcements',
   'attachments',
+  'controlSpans',
   'drawnWeapons',
   'grenadeItems',
+  'grenadeSwaps',
   'killCauses',
   'objectKnockbacks',
   'offUnitDamage',
+  'overtimeClock',
   'padCandidatePicks',
   'padCandidates',
   'pings',

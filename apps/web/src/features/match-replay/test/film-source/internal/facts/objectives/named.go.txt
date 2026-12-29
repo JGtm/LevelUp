@@ -308,6 +308,12 @@ func NamedEventsFromAutreFamille(recs []types.StatRecord, objectiveType string, 
 // [rawSeriesJugees]).
 func namedEventsOfTable(recs []types.StatRecord, objectiveType string, table, juge map[statSlotKey]statSlot,
 	cons *ReplisALaConsultation) []NamedEvent {
+	// LE COMPTEUR DE DRAPEAU D UN JOUEUR NE SE LIT QU AVEC CELUI DE SON EQUIPE ([withTeamFlagCounters]),
+	// avant toute serie : une fausse valeur ecartee ne masque pas la vraie qui la suit. Seule la
+	// lecture du film que la table reconnait (`juge`) l applique.
+	if objectiveType == ObjectiveTypeFlag && juge != nil {
+		recs = withTeamFlagCounters(recs, cons)
+	}
 	// UN SEUL balayage de `recs` pour TOUS les emplacements, et UN SEUL calcul des manches
 	// reelles. La version d'avant appelait `seriesBySlot` par emplacement, donc
 	// `rawSeriesByRound` ET `RealRounds` une fois chacun par emplacement : sur la table CTF

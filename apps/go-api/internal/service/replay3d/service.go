@@ -9,6 +9,7 @@ package replay3d
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -104,6 +105,8 @@ type hosted struct {
 	// libMissing : place qui manque pour construire les éléments communs, que la garde d'espace a refusés ; zéro
 	// quand rien n'est refusé. La boucle de préparation relance la construction dès que la place est revenue.
 	libMissing int64
+	// libAsked : dernière demande de construction des éléments communs à la scène.
+	libAsked time.Time
 
 	// refolding : un repli sur le dossier par défaut est en cours (voir [Service.refold]) ; formatReadFailing : la
 	// dernière lecture du tampon de format a échoué (une seule journalisation par série d'échecs).
@@ -167,6 +170,15 @@ func (s *Service) openedNow(ctx context.Context, h *hosted, activation bool) {
 	}
 	slog.InfoContext(ctx, "replay3d: bibliothèques communes mises en file", "activation", activation)
 	s.prepareLibraries(ctx, h)
+	s.startFeed(ctx, h)
+}
+
+// startFeed lance la boucle de préparation d'un hôte. Elle part après la première demande des éléments communs : la
+// scène ne sait qu'à partir de là si le jeu se télécharge. Appelé sous s.op.
+func (s *Service) startFeed(ctx context.Context, h *hosted) {
+	feedCtx, cancel := context.WithCancel(readbudget.Detach(ctx))
+	h.cancel = cancel
+	go s.feed(feedCtx, h)
 }
 
 // prepareLibraries met en file la construction des éléments communs sous la même garde d'espace libre que les
@@ -184,15 +196,21 @@ func (s *Service) prepareLibraries(ctx context.Context, h *hosted) {
 		}
 	}
 	h.setLibrariesMissing(0)
+	h.mu.Lock()
+	h.libAsked = time.Now()
+	h.mu.Unlock()
 	h.scene.PrepareLibraries()
 }
 
-// retryLibraries relance la construction des éléments communs que la garde d'espace avait refusée, quand la place est revenue.
+// retryLibraries relance la construction des éléments communs : celle que la garde d'espace avait refusée, quand
+// la place est revenue ; celle qu'un jeu en cours de téléchargement empêche, toutes les
+// [PrepConfig.LibrariesRetryEvery], la scène regardant de nouveau le jeu à chaque demande.
 func (s *Service) retryLibraries(ctx context.Context, h *hosted) {
 	h.mu.Lock()
 	refused := h.libMissing > 0
+	due := time.Since(h.libAsked) >= s.cfg.Prep.librariesRetryEvery()
 	h.mu.Unlock()
-	if refused {
+	if refused || (due && errors.Is(h.scene.LibrariesStatus().Err, domain.ErrReplay3DGameDownloading)) {
 		s.prepareLibraries(ctx, h)
 	}
 }
@@ -251,7 +269,7 @@ func (s *Service) wanted(st domain.Replay3DSettings) (port.Scene3DPlacement, boo
 }
 
 // reconcile ouvre, rouvre ou ferme la scène pour qu'elle corresponde au réglage. Appelé sous s.op. Rend l'hôte
-// qu'il vient d'ouvrir, nil quand rien ne s'est ouvert.
+// qu'il vient d'ouvrir, nil quand rien ne s'est ouvert : l'appelant le passe à [Service.openedNow], qui lance sa boucle.
 func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *hosted {
 	at, want := s.wanted(st)
 	cur := s.current()
@@ -285,9 +303,6 @@ func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *ho
 	s.rw.Lock()
 	s.cur = h
 	s.rw.Unlock()
-	feedCtx, cancel := context.WithCancel(readbudget.Detach(ctx))
-	h.cancel = cancel
-	go s.feed(feedCtx, h)
 	slog.InfoContext(ctx, "replay3d: scène 3D ouverte", "data_dir", at.DataDir)
 	return h
 }

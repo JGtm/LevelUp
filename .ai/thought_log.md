@@ -1,3 +1,27 @@
+## [2026-12-29] Version 8.4.0 : match retenu pendant le téléchargement du jeu - Complété
+
+- **Décision technique principale** : tant que la scène dit que le jeu se télécharge, la boucle ne prend aucune demande dont le match n'est pas déjà construit ; elle reste en file, son état porte `waiting_for_download` (file des tâches : `waiting_for = download`). La boucle d'un hôte part après la première demande des éléments communs, sans quoi une file reprise partait avant que la scène ait regardé le jeu. Redemande des éléments communs : toutes les 2 min au lieu de 30 s.
+- **Résultats observés** : voir le compte rendu de la revue ; tests Go et web ciblés écrits rouges puis verts ; tests de moteur des joueurs masqués ajoutés et éprouvés par mutation.
+- **Suite** : voir le texte à l'écran sur une installation en cours de téléchargement.
+
+## [2026-12-29] Version 8.4.0 : lecture du décodeur v1.13.0 (schéma 177, faits 39) - En cours
+
+- **Décision technique principale** : les champs neufs ne sont pas recopiés dans le document servi à la page 2D (aucun lecteur ; la scène 3D reçoit le document stocké). Toute cuisson demande les vitesses des corps (`replaybuild/options.go`). Fixtures de contrat et témoins de dessin du web régénérés (témoins : seuls les comptes à rebours des socles changent).
+- **Résultats observés** : tests Go ciblés et d'intégration verts, `tsc` vert, tests web ciblés verts sauf la fraîcheur de la scène (replace local). Trois gardes de `archlint` refusent le code du décodeur v1.13.0 (un site d'extraction de bits, trois replis mal déclarés au registre).
+- **Suite** : régler ces trois gardes, poser le tag v1.13.0, monter le `require` : d'ici là ce commit ne compile pas avec le `go.mod` versionné.
+
+## [2026-12-29] Version 8.4.0 : jeu encore en téléchargement dit par la 3D - Complété
+
+- **Décision technique principale** : l'état des éléments communs reste `failed`, avec son texte (contrat d'API inchangé) ; la boucle de préparation les redemande à la scène toutes les 30 s tant que Steam télécharge. La page affiche désormais le texte du serveur sur un échec des éléments communs.
+- **Résultats observés** : compilation, vet et tests Go ciblés verts avec et sans `scene3d` ; types, lint et tests web ciblés verts (essai avec la scène locale).
+- **Suite** : voir le texte à l'écran sur une installation en cours de téléchargement.
+
+## [2026-12-29] Version 8.4.0 : LevelUp prêt pour la scène fusionnée - En cours
+
+- **Décision technique principale** : la clé de carte est retirée (la scène range la carte sous l'adresse de son fichier) ; les workers de la scène sont tous livrés en fichiers ; ADR 0051 amendé.
+- **Résultats observés** : essai avec la scène locale (non commitée) : compilation avec et sans l'étiquette, tests Go de la scène et de l'API, types et tests web de la scène verts ; le test de fraîcheur du commit de la scène reste rouge tant que les vraies versions ne sont pas posées.
+- **Suite** : poser le tag du fork et l'archive web, puis mesurer l'ouverture et la mémoire. Un repli sur `v0.2.11-levelup.1` demande de rétablir la clé de carte.
+
 ## [2026-12-29] Version 8.4.0 : reprise de la branche actuelle de Hindsight - En cours
 
 - **Constat** : le contributeur a poussé environ 1 790 commits depuis sa 0.2.11, sans version publiée. Trois études (décodeur, scène, mesure sur 63 films) sont dans `.ai/annexes_8_4_0/`.

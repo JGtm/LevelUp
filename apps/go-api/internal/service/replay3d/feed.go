@@ -135,10 +135,11 @@ func (h *hosted) kick() {
 
 // claim prend la demande suivante selon [replay3dqueue.Order] : les demandes du joueur d'abord, puis les
 // préparations automatiques, le match le plus récent d'abord. Pendant une partie, aucune préparation automatique
-// ne démarre ; une demande du joueur passe.
+// ne démarre ; une demande du joueur passe. Pendant le téléchargement du jeu, seul un match déjà construit passe.
 func (s *Service) claim(ctx context.Context, h *hosted) (queueItem, bool) {
 	s.resolveEndedAt(ctx, h)
 	gameFree := s.cfg.Prep.heavyAllowed()
+	hold := s.downloadHold(h)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.active != nil || len(h.items) == 0 {
@@ -147,7 +148,7 @@ func (s *Service) claim(ctx context.Context, h *hosted) (queueItem, bool) {
 	for _, r := range replay3dqueue.Order(rulesOf(h.items)) {
 		i := slices.IndexFunc(h.items, func(q queueItem) bool { return q.key() == r.Key })
 		it := h.items[i]
-		if !it.Requested && !gameFree {
+		if hold.holds(r.Key) || (!it.Requested && !gameFree) {
 			continue
 		}
 		if !it.NotBefore.IsZero() && s.now().Before(it.NotBefore) {

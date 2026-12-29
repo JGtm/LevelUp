@@ -46,7 +46,7 @@ function moment(xuid: string) {
   }
 }
 
-const quality = (state: string) => ({ state, position: 0, progress: state === 'ready' ? 1 : 0, waiting_for_game: false, retryable: false, message: '' })
+const quality = (state: string) => ({ state, position: 0, progress: state === 'ready' ? 1 : 0, waiting_for_game: false, waiting_for_download: false, retryable: false, message: '' })
 
 /** Sert l'état de préparation 3D du match (les deux qualités) et son document. */
 function serve3d(standard: string): void {

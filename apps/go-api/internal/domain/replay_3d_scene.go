@@ -6,7 +6,7 @@ package domain
 // Replay3DBuildStatus est l'état d'une construction dans la scène. `State` prend les valeurs
 // Replay3DBuild* (absent, queued, building, ready, outdated, failed, unavailable) ; `Error` est le texte
 // anglais de la scène, qui se journalise et ne s'affiche jamais. `Err` est la cause typée d'un échec quand la
-// scène en donne une ([ErrReplay3DGameNotFound]) : elle fixe le texte affiché, sans lire `Error`.
+// scène en donne une ([ErrReplay3DGameNotFound], [ErrReplay3DGameDownloading]) : elle fixe le texte affiché, sans lire `Error`.
 type Replay3DBuildStatus struct {
 	State    string
 	Progress float64
