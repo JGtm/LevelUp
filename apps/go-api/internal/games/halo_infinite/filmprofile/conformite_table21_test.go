@@ -70,7 +70,7 @@ var tablesDuProfil = []struct {
 	{"tableProfilInvariants", 12},        // 12 depuis la fusion du lot 2.2 (2026-09-17) : `Movement.WorldObject` entre dans la table
 	{"tableProfilGrenade", 8},            // lot 3.3.1 (2026-09-17) : l amorce du record de creation de projectile, par BUILD ; 8 depuis le 2026-11-29 (`HI_1_5_1`)
 	{"tableProfilGrenadeSansSection", 2}, // lot 3.3.1 : les deux majeures sans section d identification
-	{"tableProfilEcriture", 18},          // 18 lignes (la teleportation de `HI_1_11_0` depuis le 2026-11-29) : une par couple (build, champ d ecriture) que EcritureDuBuildPour pose a vrai ; un build absent n en a aucune
+	{"tableProfilEcriture", 34},          // 34 lignes (les formes anciennes et les genres ouverts des builds HI_1_4_1 a HI_1_10_0 depuis le 2026-12-29) : une par couple (build, champ d ecriture) que EcritureDuBuildPour pose ; un build absent n en a aucune
 }
 
 // lignesAttenduesParTable : le total des quatre, calcule une fois.

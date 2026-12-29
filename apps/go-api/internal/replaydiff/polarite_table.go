@@ -211,12 +211,20 @@ var tablePolarites = []blocPolarites{
 		Neutres: "attach.created attach.onFlight attach.player attach.records attach.repeats attach.tagged " +
 			"attach.vehicle attach.wideLocations creations.wideLocations creations.byCadence creations.tagged creations.ended " +
 			"creations.desynced creations.unreadFrames creations.outOfMatch creations.noCreator creations.ambiguous " +
-			"creations.authorNoTrack creations.read creations.published creations.authored"},
+			"creations.authorNoTrack creations.read creations.published creations.authored " +
+			// Le lien par le createur lu (decodeur v1.13.0) : comptes neufs, neutres par la meme regle.
+			"shotByCreator shotRejectedByAim shotRejectedByCreator shotRejectedByType"},
 	{Blocs: []string{"coverage.clocks."},
 		Echecs: "framesUnread clockImpossible clockUnmeasuredState countdownImpossible countdownNoPlayer " +
 			"countdownIsolated withheldUnknownIndex withheldReusedIndex withheldOutsidePresence startDeduced endDeduced",
-		Succes:  "clockPublished countdowns",
-		Neutres: "frames clockReads countdownReads"},
+		Succes: "clockPublished countdowns",
+		// L horloge de prolongation (decodeur v1.13.0) : calque neuf, neutre en entier (regle du 2026-11-29 de l en-tete).
+		Neutres: "frames clockReads countdownReads overtimeReads overtimePublished overtimeImpossible overtimeUnmeasuredState"},
+	// Les commandes d arme tenues et les fins de lunette (decodeur v1.13.0) : calques neufs, neutres en entier.
+	{Blocs: []string{"coverage.controlSpans."},
+		Neutres: "recorded.* published.*"},
+	{Blocs: []string{"coverage.scope."},
+		Neutres: "published byExit byDeath byLifeEnd byNextScopeIn byHoldCap byHit byWeaponChange"},
 	{Blocs: []string{"coverage.medals."},
 		Echecs:  "noOrigin beforeOrigin afterEnd unknownName",
 		Succes:  "published",

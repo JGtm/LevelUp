@@ -327,15 +327,39 @@
       "field": "VueA.ChargesMesurees",
       "value": "vrai",
       "provenance": "mesuree",
-      "proof": "56 paquets a charge mesuree fermes au bit 56 sur 56 (38 films) ; fin de vue A egale au debut de vue B du decodeur tiers sur 5 paquets sur 5 d un film. Le build HI_1_10_0 (562 paquets sur 760) et HI_1_9_0 (9 sur 18) n y sont pas : la fin de vue A lue y contredit le debut de vue B donne par la signature du slot 123 dans 47 cas testables sur 47, et aucune largeur constante ne le retrouve",
+      "proof": "56 paquets a charge mesuree fermes au bit 56 sur 56 (38 films) ; fin de vue A egale au debut de vue B du decodeur tiers sur 5 paquets sur 5 d un film",
       "date": "2026-11-12"
+    },
+    {
+      "key": "build=HI_1_10_0",
+      "field": "VueA.ChargesMesurees",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "89 messages de genre 12, 14 ou 106 lus sur les films du corpus de ce build, les 89 dans une trame fermee au bit, une fois les tirs lus sans le genre de coup que le build n ecrit pas ([EcritureDuBuild.TirSansGenreDeCoup])",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_9_0",
+      "field": "VueA.ChargesMesurees",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "14 messages de genre 12, 14 ou 106 sur trois films, les 14 dans une trame fermee au bit, une fois les tirs lus sans le genre de coup",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_8_0",
+      "field": "VueA.ChargesMesurees",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "29 messages de genre 12, 14 ou 106 sur 13 films, les 29 dans une trame fermee au bit, une fois les tirs lus sans le genre de coup",
+      "date": "2026-12-29"
     },
     {
       "key": "build=HI_1_11_0",
       "field": "VueA.InterruptionDuMoteur",
       "value": "vrai",
       "provenance": "mesuree",
-      "proof": "20 messages de genre 13 lus sur 47 films de ce build (carte du catalogue), les 20 dans une trame fermee au bit. Ouvert la ou la fermeture au bit est prouvee : sur HI_1_10_0 (280 messages) et HI_1_9_0 (26) la lecture arrete la vue A au message suivant dans 23 % des cas, contre 2,5 % en general, et sur HI_1_12_0 (aucun message) et HI_1_13_0 (un seul, non lu) rien ne l etablit",
+      "proof": "20 messages de genre 13 lus sur 47 films de ce build (carte du catalogue), les 20 dans une trame fermee au bit. Ouvert la ou la fermeture au bit est prouvee : sur HI_1_12_0 (aucun message), HI_1_13_0 (un seul, non lu), HI_1_9_0 et HI_1_8_0 (aucun message) rien ne l etablit",
       "date": "2026-11-24"
     },
     {
@@ -345,6 +369,14 @@
       "provenance": "mesuree",
       "proof": "48 messages de genre 27 sur 47 films, les 48 dans une trame fermee au bit",
       "date": "2026-11-24"
+    },
+    {
+      "key": "build=HI_1_10_0",
+      "field": "VueA.BasculeDeControle",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "21 messages de genre 27 sur les films du corpus de ce build, les 21 dans une trame fermee au bit. HI_1_8_0 (56 sur 85) : abstention",
+      "date": "2026-12-29"
     },
     {
       "key": "build=HI_1_13_0",
@@ -449,6 +481,102 @@
       "provenance": "mesuree",
       "proof": "33 paquets fermes de plus sur 38 films, aucune perte. Sur HI_1_10_0 la meme lecture ferme 62 paquets de plus et en perd 22 : elle n y est pas prouvee",
       "date": "2026-11-12"
+    },
+    {
+      "key": "build=HI_1_10_0",
+      "field": "VueA.TirSansGenreDeCoup",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "32 films dont la carte est au catalogue : sans les trois bits du genre de coup, 99,80 % des listes de la vue A se lisent jusqu au bout contre 95,38 % avec eux, 99,52 % des paquets se ferment contre 96,23 %, aucun paquet ferme n est perdu, 192 621 degats contre 129 506. Contre-epreuve : lus sans ces bits, 46 films HI_1_11_0 a HI_1_13_0 perdent 4 a 6 % de leurs listes et 2 a 23 % de leurs paquets fermes",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_9_0",
+      "field": "VueA.TirSansGenreDeCoup",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "trois films dont la carte est au catalogue : 99,96 % des listes lues jusqu au bout contre 95,50 %, 99,97 % des paquets fermes contre 98,68 %, aucun paquet ferme perdu",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_8_0",
+      "field": "VueA.TirSansGenreDeCoup",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "13 films : 99,86 % des listes lues jusqu au bout contre 96,55 % avec les trois bits, 98,99 % des paquets fermes contre 97,06 % ; dans deux films, le message qui suit un tir est d un genre courant dans 100 % des listes que les deux lectures separent, contre 67 et 70 %",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_5_1",
+      "field": "VueA.TirSansGenreDeCoup",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "un film, sans carte au catalogue : 4 469 degats lus contre 3 655 avec les trois bits, le message qui suit un tir est d un genre courant dans 100 % des cas contre 98 %. Le build est anterieur a HI_1_8_0, ou l absence est prouvee par la fermeture",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_4_1",
+      "field": "VueA.TirSansGenreDeCoup",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "un film : 95,28 % des listes lues jusqu au bout contre 94,05 % avec les trois bits, 2 405 degats contre 2 004, le message qui suit un tir est d un genre courant dans 100 % des cas contre 95 %. Le build est anterieur a HI_1_8_0, ou l absence est prouvee par la fermeture",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_5_1",
+      "field": "VueA.TirSansNumero",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "un film : l identifiant d arme commence huit bits plus tot que chez le jeu dans 3 942 messages de tir sur 4 057. Sans le numero, le message qui suit un tir est d un genre courant dans 100 % des cas contre 73 %, 90,59 % des listes se lisent jusqu au bout contre 81,29 %, et la fin de la vue A depasse le debut de vue B localise 4 fois contre 387",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_4_1",
+      "field": "VueA.TirSansNumero",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "un film : l identifiant d arme commence huit bits plus tot que chez le jeu dans 1 821 messages de tir sur 1 900. Sans le numero, le message qui suit un tir est d un genre courant dans 100 % des cas contre 78 %, 95,28 % des listes se lisent jusqu au bout contre 89,12 %, et la fin de la vue A depasse le debut de vue B localise 17 fois contre 225",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_5_1",
+      "field": "VueA.NumerotationDesGenres",
+      "value": "genres 0 a 48 inchanges, 59 et plus : +1, 49 a 58 non etablis",
+      "provenance": "mesuree",
+      "proof": "119 genres : les versions distinctives du film se retrouvent toutes, dans l ordre, un genre plus haut chez le jeu a partir du 59. Un film : 24 714 messages lus sous la correspondance contre 16 432 sans elle, 132 morts contre 1, fin de vue A au-dela du debut de vue B localise 4 fois contre 316",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_4_1",
+      "field": "VueA.NumerotationDesGenres",
+      "value": "genres 0 a 48 inchanges, 58 et plus : +2, 49 a 57 non etablis",
+      "provenance": "mesuree",
+      "proof": "116 genres : les versions distinctives du film se retrouvent toutes, dans l ordre, deux genres plus haut chez le jeu a partir du 58. Un film : 19 483 messages lus sous la correspondance contre 10 345 sans elle, 13 morts contre 1",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_10_0",
+      "field": "VueA.InterruptionDuMoteur",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "dix messages de genre 13 sur deux des 32 films dont la carte est au catalogue, les dix dans une trame fermee",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_10_0",
+      "field": "VueA.ActivationDeCapacite",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "dix messages de genre 93 (charge inhibee) sur cinq films, les dix dans une trame fermee. HI_1_8_0 (un message) : abstention, moins de cinq",
+      "date": "2026-12-29"
+    },
+    {
+      "key": "build=HI_1_10_0",
+      "field": "VueA.TeleportationDuTranslocateur",
+      "value": "vrai",
+      "provenance": "mesuree",
+      "proof": "31 messages de genre 117 sur neuf films, les 31 dans une trame fermee. HI_1_8_0 : 34 sur 35, abstention ; HI_1_9_0 : aucun message",
+      "date": "2026-12-29"
     }
   ],
   "registryFingerprints": [
