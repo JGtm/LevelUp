@@ -46,7 +46,7 @@ type Replay3DJobQueued struct {
 	Match         Replay3DJobMatch `json:"match" doc:"Match en file."`
 	Quality       string           `json:"quality" enum:"standard,high" doc:"Qualité demandée."`
 	Requested     bool             `json:"requested" doc:"Demande du joueur ; faux : préparation automatique."`
-	WaitingFor    string           `json:"waiting_for,omitempty" enum:"game,film,download" doc:"Ce que la demande attend : la fin de la partie (game), l'arrivée du film à l'archive (film) ou la fin du téléchargement du jeu (download)."`
+	WaitingFor    string           `json:"waiting_for,omitempty" enum:"game,film,download" doc:"Ce que la demande attend : fin de la partie (game), film à l'archive (film) ou jeu téléchargé (download)."`
 	NextAttemptAt *time.Time       `json:"next_attempt_at,omitempty" doc:"Heure de la prochaine tentative, quand la demande attend le film."`
 }
 
