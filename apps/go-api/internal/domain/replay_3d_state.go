@@ -144,6 +144,9 @@ var (
 	// ErrReplay3DGameNotFound : le dossier du jeu n'est pas un dossier, aucune bibliothèque ne peut se construire
 	// (typé par la scène, sans lecture de texte).
 	ErrReplay3DGameNotFound = errors.New("replay 3d: installation du jeu introuvable")
+	// ErrReplay3DGameDownloading : Steam n'a pas fini de télécharger le jeu, les bibliothèques attendent la fin du
+	// téléchargement (typé par la scène, sans lecture de texte).
+	ErrReplay3DGameDownloading = errors.New("replay 3d: jeu en cours de téléchargement")
 )
 
 // ErrReplay3DNoReplay : le match n'a pas de rejeu 2D, que la 3D suppose.

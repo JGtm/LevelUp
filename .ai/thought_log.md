@@ -1,3 +1,9 @@
+## [2026-12-29] Version 8.4.0 : jeu encore en téléchargement dit par la 3D - Complété
+
+- **Décision technique principale** : l'état des éléments communs reste `failed`, avec son texte (contrat d'API inchangé) ; la boucle de préparation les redemande à la scène toutes les 30 s tant que Steam télécharge. La page affiche désormais le texte du serveur sur un échec des éléments communs.
+- **Résultats observés** : compilation, vet et tests Go ciblés verts avec et sans `scene3d` ; types, lint et tests web ciblés verts (essai avec la scène locale).
+- **Suite** : voir le texte à l'écran sur une installation en cours de téléchargement.
+
 ## [2026-12-29] Version 8.4.0 : LevelUp prêt pour la scène fusionnée - En cours
 
 - **Décision technique principale** : la clé de carte est retirée (la scène range la carte sous l'adresse de son fichier) ; les workers de la scène sont tous livrés en fichiers ; ADR 0051 amendé.

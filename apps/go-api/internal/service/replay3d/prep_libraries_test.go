@@ -7,8 +7,12 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
+	"levelup/go-api/internal/ctxkeys"
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/i18n"
+	"levelup/go-api/internal/service/replay3d"
 )
 
 func (b *bench) libraryBuilds() int {
@@ -79,5 +83,66 @@ func TestElementsCommuns_RefusLuParUnRejeu(t *testing.T) {
 	}
 	if got := h.registered(); len(got) != 0 {
 		t.Errorf("rien ne s'enregistre : %v", got)
+	}
+}
+
+func (b *bench) setLibraries(st domain.Replay3DBuildStatus) {
+	b.m.mu.Lock()
+	defer b.m.mu.Unlock()
+	b.m.libraries = st
+}
+
+func failedLibraries(cause error) domain.Replay3DBuildStatus {
+	return domain.Replay3DBuildStatus{State: domain.Replay3DBuildFailed, Err: cause}
+}
+
+// Tant que Steam télécharge le jeu, l'état d'ensemble le dit et la préparation se redemande seule ; le
+// téléchargement fini, elle n'est plus redemandée.
+func TestElementsCommuns_JeuEnTelechargement(t *testing.T) {
+	h := newHarness(t, func(p *replay3d.PrepConfig) { p.LibrariesRetryEvery = time.Millisecond })
+	h.b.setLibraries(failedLibraries(domain.ErrReplay3DGameDownloading))
+	h.start()
+
+	for loc, want := range map[i18n.Locale]string{
+		i18n.Parse("fr"): "Halo Infinite est encore en cours de téléchargement. Les fichiers 3D se prépareront ensuite.",
+		i18n.Parse("en"): "Halo Infinite is still downloading. The 3D files will be prepared afterward.",
+	} {
+		st, err := h.s.DesktopState(ctxkeys.WithLocale(context.Background(), string(loc)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.Libraries.State != domain.Replay3DBuildFailed || st.Libraries.Message != want {
+			t.Errorf("%s : bibliothèques = %+v", loc, st.Libraries)
+		}
+	}
+	eventually(t, "préparation redemandée", func() bool { return h.b.libraryBuilds() >= 3 })
+
+	h.b.setLibraries(domain.Replay3DBuildStatus{State: domain.Replay3DBuildBuilding})
+	time.Sleep(50 * time.Millisecond) // un tour déjà engagé se termine
+	n := h.b.libraryBuilds()
+	time.Sleep(50 * time.Millisecond)
+	if got := h.b.libraryBuilds(); got != n {
+		t.Errorf("préparation redemandée après le téléchargement : %d puis %d", n, got)
+	}
+}
+
+// La reprise suit son propre rythme, pas celui de la boucle ; un jeu introuvable ne se redemande pas.
+func TestElementsCommuns_RepriseEspacee(t *testing.T) {
+	for name, c := range map[string]struct {
+		cause error
+		every time.Duration
+	}{
+		"téléchargement, reprise lointaine": {domain.ErrReplay3DGameDownloading, time.Hour},
+		"jeu introuvable":                   {domain.ErrReplay3DGameNotFound, time.Millisecond},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t, func(p *replay3d.PrepConfig) { p.LibrariesRetryEvery = c.every })
+			h.b.setLibraries(failedLibraries(c.cause))
+			h.start()
+			time.Sleep(100 * time.Millisecond)
+			if n := h.b.libraryBuilds(); n != 1 {
+				t.Errorf("préparations demandées = %d, attendu 1", n)
+			}
+		})
 	}
 }

@@ -156,8 +156,11 @@ func (h *Host) RemoveMap(mapKey string) (int64, error) {
 
 func buildStatus(s theater.Status) domain.Replay3DBuildStatus {
 	st := domain.Replay3DBuildStatus{State: s.State, Progress: s.Progress, Error: s.Error}
-	if errors.Is(s.Err, theater.ErrGameNotFound) {
+	switch {
+	case errors.Is(s.Err, theater.ErrGameNotFound):
 		st.Err = domain.ErrReplay3DGameNotFound
+	case errors.Is(s.Err, theater.ErrGameDownloading):
+		st.Err = domain.ErrReplay3DGameDownloading
 	}
 	return st
 }

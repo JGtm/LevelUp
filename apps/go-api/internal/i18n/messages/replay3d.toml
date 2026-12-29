@@ -79,6 +79,10 @@ en = "Preparing the shared elements failed."
 fr = "Fichiers de Halo Infinite introuvables : vérifier le dossier du jeu dans l'onglet Jeux."
 en = "Halo Infinite files not found: check the game folder in the Games tab."
 
+[replay3d.libraries.game_downloading]
+fr = "Halo Infinite est encore en cours de téléchargement. Les fichiers 3D se prépareront ensuite."
+en = "Halo Infinite is still downloading. The 3D files will be prepared afterward."
+
 [replay3d.purge.done]
 fr = "{size} libérés."
 en = "{size} freed."

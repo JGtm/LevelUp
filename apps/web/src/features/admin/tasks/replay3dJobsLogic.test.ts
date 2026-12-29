@@ -100,7 +100,8 @@ describe('libellés', () => {
     expect(libraryStateKey('no_space')).toBe('admin.tasks.r3d.lib_no_space')
   })
 
-  it('le texte du serveur ne s’affiche que pour la construction et la place', () => {
+  it('le texte du serveur ne s’affiche que pour la construction, la place et l’échec', () => {
+    expect(libraryShowsServerMessage({ state: 'failed', message: 'Halo Infinite est encore en cours de téléchargement.' })).toBe(true)
     expect(libraryShowsServerMessage({ state: 'building', message: 'Préparation : 40 %' })).toBe(true)
     expect(libraryShowsServerMessage({ state: 'no_space', message: 'Il manque 1 Go' })).toBe(true)
     expect(libraryShowsServerMessage({ state: 'ready', message: 'Éléments communs prêts.' })).toBe(false)

@@ -71,9 +71,9 @@ export function libraryStateKey(state: Replay3DLibrariesState['state']): AdminMa
   return LIBRARY_STATE_KEYS[state] ?? 'admin.tasks.r3d.lib_unavailable'
 }
 
-/** Le texte du serveur dit ce que le libellé ne dit pas (le pourcentage, la place qui manque) : il s'affiche dans ces deux états. */
+/** Le texte du serveur dit ce que le libellé ne dit pas (le pourcentage, la place qui manque, la cause d'un échec) : il s'affiche dans ces états. */
 export function libraryShowsServerMessage(lib: Replay3DLibrariesState): boolean {
-  return lib.message !== '' && (lib.state === 'building' || lib.state === 'no_space')
+  return lib.message !== '' && (lib.state === 'building' || lib.state === 'no_space' || lib.state === 'failed')
 }
 
 const QUALITY_KEYS: Record<Replay3DJobQuality, AdminManifestKey> = {

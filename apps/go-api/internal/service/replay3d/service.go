@@ -9,6 +9,7 @@ package replay3d
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -104,6 +105,8 @@ type hosted struct {
 	// libMissing : place qui manque pour construire les éléments communs, que la garde d'espace a refusés ; zéro
 	// quand rien n'est refusé. La boucle de préparation relance la construction dès que la place est revenue.
 	libMissing int64
+	// libAsked : dernière demande de construction des éléments communs à la scène.
+	libAsked time.Time
 
 	// refolding : un repli sur le dossier par défaut est en cours (voir [Service.refold]) ; formatReadFailing : la
 	// dernière lecture du tampon de format a échoué (une seule journalisation par série d'échecs).
@@ -184,15 +187,21 @@ func (s *Service) prepareLibraries(ctx context.Context, h *hosted) {
 		}
 	}
 	h.setLibrariesMissing(0)
+	h.mu.Lock()
+	h.libAsked = time.Now()
+	h.mu.Unlock()
 	h.scene.PrepareLibraries()
 }
 
-// retryLibraries relance la construction des éléments communs que la garde d'espace avait refusée, quand la place est revenue.
+// retryLibraries relance la construction des éléments communs : celle que la garde d'espace avait refusée, quand
+// la place est revenue ; celle qu'un jeu en cours de téléchargement empêche, toutes les
+// [PrepConfig.LibrariesRetryEvery], la scène regardant de nouveau le jeu à chaque demande.
 func (s *Service) retryLibraries(ctx context.Context, h *hosted) {
 	h.mu.Lock()
 	refused := h.libMissing > 0
+	due := time.Since(h.libAsked) >= s.cfg.Prep.librariesRetryEvery()
 	h.mu.Unlock()
-	if refused {
+	if refused || (due && errors.Is(h.scene.LibrariesStatus().Err, domain.ErrReplay3DGameDownloading)) {
 		s.prepareLibraries(ctx, h)
 	}
 }
@@ -279,7 +288,8 @@ func (s *Service) reconcile(ctx context.Context, st domain.Replay3DSettings) *ho
 	s.stampFormat(ctx, at.DataDir)
 	h := &hosted{scene: scene, at: at, stateDir: stateDir, handler: scene.Handler(), index: map[string]*indexMatch{}, endedTried: map[string]bool{}, bgTried: map[string]bool{},
 		meta: map[string]matchInfo{}, metaTried: map[string]bool{}, now: s.now, wake: make(chan struct{}, 1), done: make(chan struct{}),
-		shared: s.cfg.Folder.Shared, dates: sharedDates{touched: map[string]time.Time{}}}
+		shared: s.cfg.Folder.Shared, dates: sharedDates{touched: map[string]time.Time{}},
+		libAsked: time.Now()} // l'ouverture demande les éléments communs aussitôt : la boucle ne le fait pas à sa place
 	h.loadLedger(ctx)
 	h.catchUp.Store(true)
 	s.rw.Lock()

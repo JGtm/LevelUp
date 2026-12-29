@@ -92,7 +92,7 @@ export function Replay3DSection({ frozen = false }: { frozen?: boolean }) {
         <FilesFolderField status={status} t={t} disabled={locked} onSave={save} />
         <CapField status={status} t={t} disabled={locked} onSave={save} />
         <SectionNotices error={error} sceneCompiled={status.scene_compilee} t={t} />
-        <LibrariesNoSpaceNotice state={desktop} />
+        <LibrariesNotice state={desktop} />
         <FormatNotice state={desktop} />
         {hasFiles(desktop) ? (
           <Replay3DUsage state={desktop} t={t} disabled={locked} />
@@ -137,12 +137,16 @@ function JobsLink({ text }: { text: string }) {
   )
 }
 
-/** Les éléments communs de la 3D attendent de la place sur le disque : le texte du serveur, dit tel quel. */
-function LibrariesNoSpaceNotice({ state }: { state: Replay3DDesktopState | undefined }) {
-  if (state?.libraries.state !== 'no_space') return null
+/**
+ * Les éléments communs de la 3D ne se préparent pas (place qui manque, jeu introuvable ou en téléchargement, échec) :
+ * le texte du serveur, dit tel quel.
+ */
+function LibrariesNotice({ state }: { state: Replay3DDesktopState | undefined }) {
+  const lib = state?.libraries
+  if (!lib?.message || (lib.state !== 'no_space' && lib.state !== 'failed')) return null
   return (
-    <p role="status" className="text-xs text-warning" data-testid="replay3d-libraries-no-space">
-      {state.libraries.message}
+    <p role="status" className="text-xs text-warning" data-testid="replay3d-libraries-notice">
+      {lib.message}
     </p>
   )
 }
