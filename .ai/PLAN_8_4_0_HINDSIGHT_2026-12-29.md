@@ -156,9 +156,10 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
   `scene3d`, `archlint`, `tsc`, tests web de la scène, `go test ./...`, tests d'intégration des paquets touchés.
 - [ ] **L2** Ouverture et mémoire avec l'outil du 14/12, sur une application de test. Contrôle : au plus 20 % plus lent que la
   référence, aucune perte du contexte graphique en 6 ouvertures. Sinon, repli de D-4.
-- [ ] **L4** (demande du user, 2026-12-29) Seul et Masquer coupent les sons des joueurs masqués. LevelUp joue lui-même le son des vues 2D
+- [x] **L4** (demande du user, 2026-12-29 ; fait le même jour, `bc25df38e5`, relu, fusionné dans `release/v8.4.0`) Seul et Masquer coupent les sons des joueurs masqués. LevelUp joue lui-même le son des vues 2D
   et 3D (la scène est muette, vérifié) : un seul correctif, dans `features/match-replay/sound`, export compris. Branche
-  `feat/sons-joueurs-masques`. Contrôle : piste identique sans joueur masqué, tests par famille de sons, garde-rail.
+  `feat/sons-joueurs-masques`. Contrôle : piste identique sans joueur masqué, tests par famille de sons, garde-rail
+  (`soundOwners.guard.test.ts`). Clips des temps forts : tous les sons, comme leur image. Reste une ligne à écouter dans `verifs` (L3).
 - [ ] **L3** Revue finale du diff (Fable), CI de la release, vérifications à l'écran versées à la liste du user, journal, reports.
 
 À la publication, sur accord du user : régénération unique, puis les rattrapages que le contenu retenu exige (résumé d'usage,
