@@ -1,3 +1,10 @@
+## [2026-12-29] Version 8.4.0 : reprise de la branche actuelle de Hindsight - En cours
+
+- **Constat** : le contributeur a poussé environ 1 790 commits depuis sa 0.2.11, sans version publiée. Trois études (décodeur, scène, mesure sur 63 films) sont dans `.ai/annexes_8_4_0/`.
+- **Décision technique principale** : ses corrections du décodeur entrent une par une dans le nôtre (v1.13.0), jamais sa copie entière, qui perd des portages de drapeau et des lignes de score. Sa scène entre en deux marches, sa 0.2.11 publiée puis le commit figé `4a2f260e`, sans dessin dans un fil séparé.
+- **Résultats** : mesure de référence des deux décodeurs (63 films, aucun échec) ; plan `.ai/PLAN_8_4_0_HINDSIGHT_2026-12-29.md` validé par le user le même jour.
+- **Suite** : pistes décodeur, fork, coquille et études de vitesse lancées en parallèle.
+
 ## [2026-12-21] Circuit court pour un changement d'affichage seul - Complété
 
 - **Décision technique principale** : règle de l'utilisateur du 2026-12-21 : un diff limité au web se vérifie en local (types, lint, vitest complet), puis se fusionne directement, sans `gate-push` ni attente de la CI ; un seul « go » avant `main`. Écrite dans le skill `levelup-livraison` (section 0), `CLAUDE.md` et `docs/COMMANDS.md` (EN et FR).
