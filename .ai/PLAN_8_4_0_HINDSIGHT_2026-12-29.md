@@ -95,7 +95,7 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
 - [x] **D8** (D-11) Rejets rapides des balayages bit à bit, fait le 2026-12-29 (`c3fb22c`, relu, fusionné dans `feat/reprises-840`) :
   temps de décodage -20 % puis -14 % sur les deux tours de six films (17 % en moyenne), sortie identique octet pour octet sur 13
   films, tests d'égalité avec l'ancienne lecture. Fait monter aussi l'empreinte de la couche `source` (D7).
-- [ ] **D7** Schéma 177, révisions, goldens, chronique ; revue adversariale (Sonnet) ; CI ; étiquette `v1.13.0` et publication.
+- [x] **D7** (publié en `v1.13.0`, puis `v1.13.1` pour trois garde-rails de LevelUp : lancer `archlint` contre le décodeur local AVANT d'étiqueter) Schéma 177, révisions, goldens, chronique ; revue adversariale (Sonnet) ; CI ; étiquette `v1.13.0` et publication.
   Clos en local le 2026-12-29 (`61004d9` à `3724211`, relu, suite relancée par le pilote), mesure sur 63 films dans `mesure_v1130.md`. PR 55 du
   décodeur. Revue par deux contextes neufs : 0 P0, 1 P1, 4 P2. P1 (joueur différent entre l'action et le portage du drapeau) mesuré à
   0 cas sur 1 053 prises et vols : rien à corriger. Les 4 P2 corrigés dans `597415c`, dont 69 valeurs de surbouclier en double sur
@@ -120,7 +120,7 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 - [x] **F3** Page, fait le 2026-12-29 (`57e16b3c`, relu par le pilote, `fusion_web.md` et `fusion_vue.md`) : 26 fichiers, tous nos
   ajouts rebranchés, clé de carte retirée au profit de la sienne, ressources neuves libérées à la fermeture. `tsc` à 0 erreur, 7 430
   tests verts, 0 rouge. Serveur et page réunis dans `feat/amont-2026-12-29`.
-- [ ] **F4** Frontière du document. Page faite le 2026-12-29 (`57e91e34`, relue) : horloge de manche et prolongation, zone touchée, canaux
+- [x] **F4** Frontière du document. Page faite le 2026-12-29 (`57e91e34`, relue) : horloge de manche et prolongation, zone touchée, canaux
   neufs, repli de la charge des armes. Projectile collé : reste sur l'os, l'échelle de sa pose n'est pas prouvée. RESTE, après D7 : forme de
   `amt`, reprises Go du tableau de `fusion_go.md`, `publishedcontract` vert.
 - [x] **F5** Paquet web, fait le 2026-12-29 (`205a5272`, relu) : three embarqué avec le même correctif que son application, trois workers,
@@ -129,7 +129,7 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
   pour les cartes et les couches, dans la 8.3 aussi (vérifié à `acb62008`) ; l'étude mesurait des commandes qui ne l'avaient pas. Aucun
   gain neuf pour le joueur. Reste utile : plafond de 2 Gio (il n'y en avait aucun ; 1,5 Go sur ce poste), entrées abîmées refaites,
   disque plein toléré.
-- [ ] **F6** Revue finale du fork par un contexte neuf (Fable), CI, étiquette `v0.2.11-levelup.2`.
+- [x] **F6** (publié : `v0.2.11-levelup.2`, commit `eee8d479`, CI verte) Revue finale du fork par un contexte neuf (Fable), CI, étiquette `v0.2.11-levelup.2`.
   Revue faite le 2026-12-29 (`revue_scene.md`) : 0 P0, 1 P1 (deux routes d'armes sans le dossier du jeu de l'hôte, relu par le
   pilote), 7 P2, aucun ajout perdu. Tout se corrige avant l'étiquette, sauf P2-2, couvert par la garde de format de LevelUp (format de
   carte 156 -> 160 vérifié : un serveur 8.3 se replie sur son propre dossier). Corrections faites (`6e3769eb` à
@@ -158,15 +158,15 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 
 ## Piste L : LevelUp
 
-- [ ] **L1** (préparé le 2026-12-29, `e667ae01ca`, relu ; finit après F6) Montée du décodeur, du `replace` et du paquet web ; clé de carte retirée ; ADR 0051 amendée. Contrôle : build et tests
+- [x] **L1** (fait le 2026-12-29 : décodeur `v1.13.1`, scène `v0.2.11-levelup.2` ; Go complet, intégration et web complet, 18 909 tests, verts) Montée du décodeur, du `replace` et du paquet web ; clé de carte retirée ; ADR 0051 amendée. Contrôle : build et tests
   `scene3d`, `archlint`, `tsc`, tests web de la scène, `go test ./...`, tests d'intégration des paquets touchés.
-- [ ] **L2** Ouverture et mémoire avec l'outil du 14/12, sur une application de test. Contrôle : au plus 20 % plus lent que la
+- [ ] **L2** (programmé dans la nuit du 29 au 30/12 à 3 h, demande du user) Ouverture et mémoire avec l'outil du 14/12, sur une application de test. Contrôle : au plus 20 % plus lent que la
   référence, aucune perte du contexte graphique en 6 ouvertures. Sinon, repli de D-4.
 - [x] **L4** (demande du user, 2026-12-29 ; fait le même jour, `bc25df38e5`, relu, fusionné dans `release/v8.4.0`) Seul et Masquer coupent les sons des joueurs masqués. LevelUp joue lui-même le son des vues 2D
   et 3D (la scène est muette, vérifié) : un seul correctif, dans `features/match-replay/sound`, export compris. Branche
   `feat/sons-joueurs-masques`. Contrôle : piste identique sans joueur masqué, tests par famille de sons, garde-rail
   (`soundOwners.guard.test.ts`). Clips des temps forts : tous les sons, comme leur image. Reste une ligne à écouter dans `verifs` (L3).
-- [ ] **L3** Revue finale du diff (Fable), CI de la release, vérifications à l'écran versées à la liste du user, journal, reports.
+- [ ] **L3** (revue finale faite le 2026-12-29 : aucun P0 ni P1, trois P2 corrigés dans `70c00230cc` et `db20ead946` ; restent CI, liste `verifs`, reports) Revue finale du diff (Fable), CI de la release, vérifications à l'écran versées à la liste du user, journal, reports.
 
 À la publication, sur accord du user : régénération unique, puis les rattrapages que le contenu retenu exige (résumé d'usage,
 prises de socle, causes de mort) et les passes dérivées du 11/12.

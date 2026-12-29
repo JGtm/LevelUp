@@ -1,3 +1,9 @@
+## [2026-12-29] Version 8.4.0 : décodeur v1.13.1 et scène v0.2.11-levelup.2 dans la release - En cours
+
+- **Décision technique principale** : LevelUp lit les deux versions publiées, sans dépendance locale. La v1.13.0 du décodeur a été suivie d'une v1.13.1 : trois garde-rails de LevelUp (sites de replis, porte unique aux octets) n'avaient pas été lancés avant l'étiquette.
+- **Résultats observés** : `go test ./...`, tests d'intégration des paquets touchés, tests `scene3d`, types et suite web complète (18 909 tests) verts. Revue finale : aucun défaut bloquant, trois points mineurs corrigés.
+- **Conclusion / prochaine étape** : mesure de l'ouverture du rejeu 3D sur une copie isolée (nuit du 29 au 30/12), puis vérifications à l'écran. La régénération du parc attend la publication.
+
 ## [2026-12-29] Version 8.4.0 : match retenu pendant le téléchargement du jeu - Complété
 
 - **Décision technique principale** : tant que la scène dit que le jeu se télécharge, la boucle ne prend aucune demande dont le match n'est pas déjà construit ; elle reste en file, son état porte `waiting_for_download` (file des tâches : `waiting_for = download`). La boucle d'un hôte part après la première demande des éléments communs, sans quoi une file reprise partait avant que la scène ait regardé le jeu. Redemande des éléments communs : toutes les 2 min au lieu de 30 s.
