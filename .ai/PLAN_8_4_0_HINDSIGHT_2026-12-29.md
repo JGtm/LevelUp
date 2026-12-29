@@ -86,7 +86,10 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   qui traversent une touche reçue, armes concernées ou inconnues, 1 239 -> 4 ; durée totale 24 630 -> 22 469 s. Règle du coup
   contredite par le film 1 fois sur 985, règle du changement d'arme 2 sur 371. Table des 26 armes contrôlée sur le jeu installé.
   Deux replis nommés et comptés, champ `coverage.scope`.
-- [ ] **D6** (après D2) Lien projectile vers tir. Contrôle : liens résolus comptés, aucun lien perdu.
+- [ ] **D6** Lien projectile vers tir, cœur fait le 2026-12-29 (`d0f68dd`, relu) : 352 projectiles ambigus -> 144, liens 4 698 -> 4 906,
+  aucun perdu ni changé, 99,6 % de justesse avec un faux rival ajouté ; sortie identique sans vitesses au catalogue. En cours : les liens
+  existants vers des fusils à tir instantané (415 sur 63 films), que la visée contredit. En L1 : table `[shot_launch_speeds]` dans
+  `replay_labels.toml`, contrôlée sur les fichiers du jeu, versée dans `LabelCatalog.LaunchSpeeds` ; même table dans le fork (F4).
 - [x] **D8** (D-11) Rejets rapides des balayages bit à bit, fait le 2026-12-29 (`c3fb22c`, relu, fusionné dans `feat/reprises-840`) :
   temps de décodage -20 % puis -14 % sur les deux tours de six films (17 % en moyenne), sortie identique octet pour octet sur 13
   films, tests d'égalité avec l'ancienne lecture. Fait monter aussi l'empreinte de la couche `source` (D7).
