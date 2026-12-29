@@ -78,8 +78,9 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   0,9 Go de plus pour le parc.
 - [ ] **D5** (après D2) Sorties de lunette. Contrôle : portées qui traversent une touche reçue, avant et après.
 - [ ] **D6** (après D2) Lien projectile vers tir. Contrôle : liens résolus comptés, aucun lien perdu.
-- [ ] **D8** (D-11, parallèle à D2) Rejets rapides des balayages bit à bit (V1) : au moins 15 % de temps de décodage en moins, sortie
-  identique, test d'égalité avec l'ancienne lecture. Sonnet. Avant D7.
+- [x] **D8** (D-11) Rejets rapides des balayages bit à bit, fait le 2026-12-29 (`c3fb22c`, relu, fusionné dans `feat/reprises-840`) :
+  temps de décodage -20 % puis -14 % sur les deux tours de six films (17 % en moyenne), sortie identique octet pour octet sur 13
+  films, tests d'égalité avec l'ancienne lecture. Fait monter aussi l'empreinte de la couche `source` (D7).
 - [ ] **D7** Schéma 177, révisions, goldens, chronique ; revue adversariale (Sonnet) ; CI ; étiquette `v1.13.0` et publication.
 
 Contrôle commun : mesure rejouée sur les 63 films avec `D:/LevelUp/outils-gestes/mesure-decodeurs-840` ; écarts frags, morts et
