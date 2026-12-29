@@ -82,7 +82,10 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   donc option `Options.VitessesDesCorps`. CORRIGÉ le 2026-12-29 : la scène ne recalcule PAS la vitesse, sans elle les corps suivent
   la grille de positions et peuvent trembler. LevelUp allume donc l'option (L1) : 2,1 -> 2,7 Mo par rejeu en moyenne, environ
   0,9 Go de plus pour le parc.
-- [ ] **D5** (après D2) Sorties de lunette. Contrôle : portées qui traversent une touche reçue, avant et après.
+- [x] **D5** Sorties de lunette, fait le 2026-12-29 (`6dd7763`, `337c983`, relu par le pilote, fusionné dans `feat/reprises-840`) : visées
+  qui traversent une touche reçue, armes concernées ou inconnues, 1 239 -> 4 ; durée totale 24 630 -> 22 469 s. Règle du coup
+  contredite par le film 1 fois sur 985, règle du changement d'arme 2 sur 371. Table des 26 armes contrôlée sur le jeu installé.
+  Deux replis nommés et comptés, champ `coverage.scope`.
 - [ ] **D6** (après D2) Lien projectile vers tir. Contrôle : liens résolus comptés, aucun lien perdu.
 - [x] **D8** (D-11) Rejets rapides des balayages bit à bit, fait le 2026-12-29 (`c3fb22c`, relu, fusionné dans `feat/reprises-840`) :
   temps de décodage -20 % puis -14 % sur les deux tours de six films (17 % en moyenne), sortie identique octet pour octet sur 13
@@ -120,7 +123,10 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 - [ ] **F6** Revue finale du fork par un contexte neuf (Fable), CI, étiquette `v0.2.11-levelup.2`.
   Revue faite le 2026-12-29 (`revue_scene.md`) : 0 P0, 1 P1 (deux routes d'armes sans le dossier du jeu de l'hôte, relu par le
   pilote), 7 P2, aucun ajout perdu. Tout se corrige avant l'étiquette, sauf P2-2, couvert par la garde de format de LevelUp (format de
-  carte 156 -> 160 vérifié : un serveur 8.3 se replie sur son propre dossier). Seul / Masquer ne s'applique pas aux sons, avant
+  carte 156 -> 160 vérifié : un serveur 8.3 se replie sur son propre dossier). Corrections faites (`6e3769eb` à
+  `8e724ef8`, relues, tests et générateur relancés) ; les icônes d'armes, du HUD et des rangs lisent aussi le dossier du jeu de l'hôte.
+  À brancher en L1 : `theater.ErrGameDownloading` (état `failed`) comme `ErrGameNotFound`, et relancer `PrepareLibraries()` ensuite.
+  Seul / Masquer ne s'applique pas aux sons, avant
   comme après la fusion : le user demande le 2026-12-29 qu'ils coupent aussi les sons des joueurs masqués (L4).
 
 ## Piste V : vitesse, études en lecture seule (Fable)
