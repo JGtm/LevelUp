@@ -60,9 +60,11 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   des listes de messages lues jusqu'au bout (0 % aujourd'hui) ; comptes des builds 1.9 à 1.13 identiques.
 - [ ] **D2** (après D1) Montants de dégât, canon du tir, mode alternatif, téléportations et lunette en milieu de trame, pings
   (libellé inversé corrigé), horloge de prolongation. Contrôle : tests par message, corpus témoin sans perte.
-- [ ] **D3** (parallèle) Drapeau : départ d'un joueur, compteur d'équipe, nommage par l'entrée lue. Contrôle, 26 films CTF :
-  captures manquantes au plus 24 (40 aujourd'hui), vols 94 (113), prises 229 (295), aides 31 (45) ; aucun événement en trop ;
-  erreur sur le temps porteur au plus 565 s ; aucun film moins juste.
+- [x] **D3** Drapeau, fait le 2026-12-29 (`71e5462`, `9ea9a75`, relu par le pilote). Sur 26 films CTF, manquants avant -> après :
+  captures 40 -> 2, vols 113 -> 9, prises 295 -> 31, retours 100 -> 5, aides 45 -> 2 ; aucun événement en trop pour un humain ;
+  événements sans joueur 199 -> 0 ; temps porteur 565 -> 563 s. Décision du pilote (cadre de D-9) : en grande bataille, les
+  actions de drapeau nommées par l'entrée de l'entité sont publiées, parce qu'elles concordent avec l'API ; frags et aides de ces
+  films restent refusés. `WithSeats` non porté : à retirer dans le fork (F2). À la clôture : `objectives.Rev` et son golden.
 - [ ] **D4** (parallèle) Vie d'un joueur immobile sans mort, aperçus de socle, changements de grenade, sprint daté, vitesse,
   surbouclier. AVANT la reprise des socles : expliquer les 202 occupations retirées hors aperçus, dont 64 avec une prise
   nommée ; aucune prise nommée ne se perd sans preuve. Contrôle : 969 aperçus écartés ; test du joueur immobile rouge puis vert ;
@@ -78,7 +80,9 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 
 Étapes et contrôles : `etude_fusion_scene.md`, tableau « Étapes fermées et gates ».
 
-- [ ] **F0** Fusion de `v0.2.11`, étiquette `v0.2.11-levelup.1`. Sonnet. Ne dépend de rien.
+- [x] **F0** Fusion de `v0.2.11` (`e2c18690`, relue par le pilote) : décodeur publié v1.12.2, aucune route neuve, aucun test rouge
+  nouveau (11 rouges identiques sur les deux versions de départ). Poussée sur `integration/hindsight` ; étiquette de repli
+  `v0.2.11-levelup.1` posée quand la CI est verte.
 - [ ] **F1** Fusion de `4a2f260e`, résolutions mécaniques. Sonnet.
 - [ ] **F2** Serveur (35 fichiers), 3 routes ouvertes, 4 refusées, commandes « pro » exclues. Sonnet. Finit après D7.
 - [ ] **F3** Page (36 fichiers), dessin dans la page. Opus pour `Replay3DView.tsx`, `replayScene3d.ts`, `exportHud.ts` (fusion de
