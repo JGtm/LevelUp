@@ -121,7 +121,7 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
   Revue faite le 2026-12-29 (`revue_scene.md`) : 0 P0, 1 P1 (deux routes d'armes sans le dossier du jeu de l'hôte, relu par le
   pilote), 7 P2, aucun ajout perdu. Tout se corrige avant l'étiquette, sauf P2-2, couvert par la garde de format de LevelUp (format de
   carte 156 -> 160 vérifié : un serveur 8.3 se replie sur son propre dossier). Seul / Masquer ne s'applique pas aux sons, avant
-  comme après la fusion : hors périmètre.
+  comme après la fusion : le user demande le 2026-12-29 qu'ils coupent aussi les sons des joueurs masqués (L4).
 
 ## Piste V : vitesse, études en lecture seule (Fable)
 
@@ -147,6 +147,9 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
   `scene3d`, `archlint`, `tsc`, tests web de la scène, `go test ./...`, tests d'intégration des paquets touchés.
 - [ ] **L2** Ouverture et mémoire avec l'outil du 14/12, sur une application de test. Contrôle : au plus 20 % plus lent que la
   référence, aucune perte du contexte graphique en 6 ouvertures. Sinon, repli de D-4.
+- [ ] **L4** (demande du user, 2026-12-29) Seul et Masquer coupent les sons des joueurs masqués. LevelUp joue lui-même le son des vues 2D
+  et 3D (la scène est muette, vérifié) : un seul correctif, dans `features/match-replay/sound`, export compris. Branche
+  `feat/sons-joueurs-masques`. Contrôle : piste identique sans joueur masqué, tests par famille de sons, garde-rail.
 - [ ] **L3** Revue finale du diff (Fable), CI de la release, vérifications à l'écran versées à la liste du user, journal, reports.
 
 À la publication, sur accord du user : régénération unique, puis les rattrapages que le contenu retenu exige (résumé d'usage,
