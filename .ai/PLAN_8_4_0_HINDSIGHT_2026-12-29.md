@@ -65,10 +65,13 @@ une erreur décale tout ce qui suit sans faire échouer la compilation).
   événements sans joueur 199 -> 0 ; temps porteur 565 -> 563 s. Décision du pilote (cadre de D-9) : en grande bataille, les
   actions de drapeau nommées par l'entrée de l'entité sont publiées, parce qu'elles concordent avec l'API ; frags et aides de ces
   films restent refusés. `WithSeats` non porté : à retirer dans le fork (F2). À la clôture : `objectives.Rev` et son golden.
-- [ ] **D4** (parallèle) Vie d'un joueur immobile sans mort, aperçus de socle, changements de grenade, sprint daté, vitesse,
-  surbouclier. AVANT la reprise des socles : expliquer les 202 occupations retirées hors aperçus, dont 64 avec une prise
-  nommée ; aucune prise nommée ne se perd sans preuve. Contrôle : 969 aperçus écartés ; test du joueur immobile rouge puis vert ;
-  poids du document mesuré pour la vitesse.
+- [x] **D4** Vies, socles, canaux, fait le 2026-12-29 (`0e1d6de`, règles relues par le pilote, fusionné avec D3 dans
+  `feat/reprises-840` ; seuls rouges : la forme du document et la révision des objectifs, attendues jusqu'à D7). Les 202 retraits
+  à expliquer étaient un artefact de comparaison (socles appariés par position, sans l'arme) : aucun retrait hors aperçu. Joueur
+  immobile : test rouge puis vert, vies en trop 155 -> 152. Aperçus écartés : 821, prises nommées 3 143 -> 3 153. Décision du pilote
+  (cadre de D-9) : on garde nos 821 et non ses 969, ses deux autres voies de retrait n'ont pas de preuve. Canaux neufs :
+  `grenadeSwaps` (830), sprint et escalade à la milliseconde, valeur du surbouclier. Vitesse du corps : +29,5 % de poids compressé,
+  donc publiée seulement avec `Options.VitessesDesCorps`, éteinte par défaut.
 - [ ] **D5** (après D2) Sorties de lunette. Contrôle : portées qui traversent une touche reçue, avant et après.
 - [ ] **D6** (après D2) Lien projectile vers tir. Contrôle : liens résolus comptés, aucun lien perdu.
 - [ ] **D7** Schéma 177, révisions, goldens, chronique ; revue adversariale (Sonnet) ; CI ; étiquette `v1.13.0` et publication.
