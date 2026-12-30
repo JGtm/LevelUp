@@ -152,7 +152,8 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 
 - [x] **C1** Caches graphiques (D-6), fait le 2026-12-29 (`0bd936baeb`, relu par le pilote) : 512 Mio des deux côtés, descente par
   paliers, rien d'effacé. `cargo test`, clippy et fmt verts. Cache de ce poste : 49 Mio, donc pas de gain attendu ici ; la
-  correction protège les gros caches. À vérifier en L2 : relance de l'application juste après une mise à jour (WebView2 refuse
+  correction protège les gros caches. Vérifié en L2 le 2026-12-30 : relance immédiate avec des arguments différents réussie 3 fois sur 3 ; les trois
+  arguments n'apportent rien (clip rendu fenêtre réduite ou cachée sans eux), non repris. Question d'origine : relance de l'application juste après une mise à jour (WebView2 refuse
   une fenêtre aux arguments différents tant que son ancien processus vit), et l'intérêt des trois arguments
   « anti-ralentissement en arrière-plan » pendant un rendu de clip.
 
@@ -160,13 +161,16 @@ aides au plus 700, 606 et 271 ; durée totale de décodage au plus 10 % au-dessu
 
 - [x] **L1** (fait le 2026-12-29 : décodeur `v1.13.1`, scène `v0.2.11-levelup.2` ; Go complet, intégration et web complet, 18 909 tests, verts) Montée du décodeur, du `replace` et du paquet web ; clé de carte retirée ; ADR 0051 amendée. Contrôle : build et tests
   `scene3d`, `archlint`, `tsc`, tests web de la scène, `go test ./...`, tests d'intégration des paquets touchés.
-- [ ] **L2** (programmé dans la nuit du 29 au 30/12 à 3 h, demande du user) Ouverture et mémoire avec l'outil du 14/12, sur une application de test. Contrôle : au plus 20 % plus lent que la
-  référence, aucune perte du contexte graphique en 6 ouvertures. Sinon, repli de D-4.
+- [x] **L2** (fait dans la nuit du 29 au 30/12, `mesure_ouverture_3d.md`) Ouverture et mémoire sur une copie isolée. Contrôle : au plus 20 % plus
+  lent que la référence, aucune perte du contexte graphique en 6 ouvertures. Tenu : premier match 18,2 à 19,6 s (référence 22 s), autre match sur la
+  même carte 11,1 à 11,5 s (référence 12 s), 0 perte. Pas de repli. Contre la 8.3.5 mesurée la même nuit : retour sur un match déjà vu 2 s
+  plus lent (9,6 s contre 7,7 s), page jusqu'à 0,7 Go de plus, lecture et clips plus rapides.
 - [x] **L4** (demande du user, 2026-12-29 ; fait le même jour, `bc25df38e5`, relu, fusionné dans `release/v8.4.0`) Seul et Masquer coupent les sons des joueurs masqués. LevelUp joue lui-même le son des vues 2D
   et 3D (la scène est muette, vérifié) : un seul correctif, dans `features/match-replay/sound`, export compris. Branche
   `feat/sons-joueurs-masques`. Contrôle : piste identique sans joueur masqué, tests par famille de sons, garde-rail
   (`soundOwners.guard.test.ts`). Clips des temps forts : tous les sons, comme leur image. Reste une ligne à écouter dans `verifs` (L3).
-- [ ] **L3** (revue finale faite le 2026-12-29 : aucun P0 ni P1, trois P2 corrigés dans `70c00230cc` et `db20ead946` ; restent CI, liste `verifs`, reports) Revue finale du diff (Fable), CI de la release, vérifications à l'écran versées à la liste du user, journal, reports.
+- [x] **L3** (revue finale faite le 2026-12-29 : aucun P0 ni P1, trois P2 corrigés dans `70c00230cc` et `db20ead946` ; CI et Release vertes sur
+  `8998688920` ; 13 lignes `hs840-*` versées à la liste `verifs` ; reports au registre et au backlog le 2026-12-30) Revue finale du diff (Fable), CI de la release, vérifications à l'écran versées à la liste du user, journal, reports.
 
 À la publication, sur accord du user : régénération unique, puis les rattrapages que le contenu retenu exige (résumé d'usage,
 prises de socle, causes de mort) et les passes dérivées du 11/12.

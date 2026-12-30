@@ -1,3 +1,9 @@
+## [2026-12-30] Version 8.4.0 : ouverture du rejeu 3D mesurée, chantier clos hors publication - Complété
+
+- **Décision technique principale** : la scène fusionnée est gardée, pas de repli sur `v0.2.11-levelup.1`. Les trois arguments contre le ralentissement en arrière-plan ne sont pas repris : un clip se rend sans eux, fenêtre réduite ou cachée.
+- **Résultats observés** (`.ai/annexes_8_4_0/mesure_ouverture_3d.md`, copie isolée sans jeton Xbox, 8.3.5 mesurée la même nuit) : premier match 18,2 à 19,6 s contre 21,3 à 21,6 s, autre match sur la même carte 11,1 à 11,5 s contre 10,4 à 10,9 s, retour sur un match vu 9,6 s contre 7,7 s, aucune perte du contexte graphique, page jusqu'à 0,7 Go de plus. Lecture et clips plus rapides.
+- **Conclusion / prochaine étape** : vérifications à l'écran du user (13 lignes), puis, sur son accord, préparation de la publication, `gate-push`, `main` et régénération unique.
+
 ## [2026-12-29] Version 8.4.0 : décodeur v1.13.1 et scène v0.2.11-levelup.2 dans la release - En cours
 
 - **Décision technique principale** : LevelUp lit les deux versions publiées, sans dépendance locale. La v1.13.0 du décodeur a été suivie d'une v1.13.1 : trois garde-rails de LevelUp (sites de replis, porte unique aux octets) n'avaient pas été lancés avant l'étiquette.

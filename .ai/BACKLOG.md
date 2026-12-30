@@ -24,9 +24,21 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (14)
+## 1. À faire dans LevelUp (16)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [rejeu 3D] Dessin de la scène dans un fil séparé
+
+Noté le 2026-12-30 (plan `.ai/PLAN_8_4_0_HINDSIGHT_2026-12-29.md`, D-5 ; décision du user du 2026-12-29 : plus tard). Le contributeur dessine sa scène dans un fil séparé par défaut. Dans LevelUp, ce mode perdrait la carte gardée entre deux matchs et ses requêtes ne connaîtraient pas l'adresse du serveur. **Pour reprendre :** `.ai/annexes_8_4_0/etude_fusion_scene.md`, tableau du fil séparé.
+
+---
+
+### [rejeu 3D/mémoire] Limiter la mémoire de la construction d'une carte
+
+Noté le 2026-12-30 (même plan, V2). Une construction prend 3,6 à 4,0 Go ; une limite la ramènerait à 2,5 Go pour 1 à 3 s de plus, utile aux postes de 16 Go. **Pour reprendre :** `.ai/annexes_8_4_0/vitesse_cartes.md`.
 
 ---
 
