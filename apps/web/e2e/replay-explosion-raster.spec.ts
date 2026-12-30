@@ -117,10 +117,12 @@ function moduleSource(fichier: string, importsDeValeurAutorises = 0): string {
  * s'applique dans `projectTo`). `orientation.ts` n'a que des imports de type et se charge dans
  * sa propre portée (ORIENT) avant VIEW.
  *
- * `replayLogic.ts` porte 3 imports de valeur : `matchClock` (lien tactique, `resolveTacticalOpenAtFrame`),
+ * `replayLogic.ts` porte 4 imports de valeur : `matchClock` (lien tactique, `resolveTacticalOpenAtFrame`),
  * `clamp` (cadrage) et `upperBound` / `lastIndexAtOrBefore` (recherche dans les points). Chacun est injecté
  * ICI en vraie fonction (`matchClock.ts`, `lib/clamp.ts`, `lib/indexSearch.ts`, tous sans import de valeur), pour que
  * la portée de `replayLogic` reste complète même si ce test n'appelle que `worldToCanvas` et `canvasScale`.
+ * Le quatrième, `formatNumber` (texte d'un délai), n'entre dans aucun dessin : il est remplacé par une fonction qui
+ * échoue si elle est appelée.
  *
  * L'ORDRE DES PORTÉES SUIT LES DÉPENDANCES : `grenadeFx.ts` importe `EXPLOSION_MS` depuis
  * `explosionFx.ts` (sa fenêtre de rémanence EST la timeline de l'explosion, invariant du
@@ -137,7 +139,8 @@ function harnais(): string {
         return { upperBound, lastIndexAtOrBefore } })()
       const upperBound = SEARCH.upperBound
       const lastIndexAtOrBefore = SEARCH.lastIndexAtOrBefore
-      ${moduleSource('replayLogic.ts', 3)}
+      const formatNumber = () => { throw new Error('formatNumber appelé pendant un dessin') }
+      ${moduleSource('replayLogic.ts', 4)}
       return { worldToCanvas, canvasScale, layerOffset } })()
     const ORIENT = (function(){ ${moduleSource('orientation.ts')}
       return { orientAbout, turnsOf } })()
