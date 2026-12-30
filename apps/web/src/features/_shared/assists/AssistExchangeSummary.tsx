@@ -48,10 +48,10 @@ export function AssistExchangeSummary({
       <AssistButterflyBar assists={assists} volumeMax={volumeMax} text={text} locale={locale} variant="card" />
       <div className="mt-1 flex items-baseline justify-between font-mono text-xs tabular-nums">
         <span style={{ color: tokenCssVar(ASSIST_RECEIVED_TOKEN) }}>
-          {fmt(assists.received.total)} · {formatPercent(received, 0)}
+          {fmt(assists.received.total)} · {formatPercent(received)}
         </span>
         <span style={{ color: tokenCssVar(ASSIST_GIVEN_TOKEN) }}>
-          {formatPercent(given, 0)} · {fmt(assists.given.total)}
+          {formatPercent(given)} · {fmt(assists.given.total)}
         </span>
       </div>
     </div>

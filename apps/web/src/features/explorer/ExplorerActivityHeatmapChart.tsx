@@ -17,7 +17,7 @@ import { useCallback, useMemo } from 'react'
 import { Heatmap2DChart, type HeatmapCellPoint } from '@/components/charts/Heatmap2DChart'
 import type { ChartSeries } from '@/components/charts/ChartCard'
 import { escapeHtml, getEChartsThemeColors } from '@/components/charts/_utils'
-import { dowLabels, HOUR_LABELS, calendarChartText } from '@/lib/formatters'
+import { dowLabels, HOUR_LABELS, calendarChartText, formatNumber } from '@/lib/formatters'
 import { useAppShellStore } from '@/stores/appShellStore'
 import type { ManifestLocale } from '@/lib/i18n/format'
 import type { HeatmapCell } from '@/lib/api/types'
@@ -70,10 +70,10 @@ export function ExplorerActivityHeatmapChart({ cells, title, height }: Props) {
     (point: HeatmapCellPoint) => {
       const count = (point.detail?.count as number | undefined) ?? 0
       const winRate = (point.detail?.winRate as number | undefined) ?? 0
-      const wrStr = `${(winRate * 100).toFixed(1)}%`
+      const wrStr = `${formatNumber(winRate * 100, locale, 1)}%`
       return `${escapeHtml(point.y)} ${escapeHtml(point.x)}<br/>${txt.commonMatches} : ${count}<br/>${txt.winRate} : ${wrStr}`
     },
-    [txt],
+    [txt, locale],
   )
 
   // La rampe de fréquence part d'un bleu très sombre : l'encre du nombre écrit dans la

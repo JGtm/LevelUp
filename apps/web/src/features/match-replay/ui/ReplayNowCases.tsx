@@ -83,12 +83,12 @@ function weaponTitle(w: NowWeapon, ctx: CasesCtx): string | undefined {
   const weapons =
     read.weaponsAge === null
       ? null
-      : [read.weaponsBirth ? t.loadoutBirth : null, readingAgeTitle(t.loadoutAge, t.loadoutAhead, read.weaponsAge, doc)]
+      : [read.weaponsBirth ? t.loadoutBirth : null, readingAgeTitle(t, t.loadoutAge, t.loadoutAhead, read.weaponsAge, doc)]
           .filter((p): p is string => !!p)
           .join(' · ')
   const ammo = [
     w.ammo?.kind === 'full' ? t.ammoFullLabel : null,
-    read.ammoAge === null ? null : readingAgeTitle(t.inventoryAge, t.inventoryAhead, read.ammoAge, doc),
+    read.ammoAge === null ? null : readingAgeTitle(t, t.inventoryAge, t.inventoryAhead, read.ammoAge, doc),
   ]
     .filter((p): p is string => !!p)
     .join(' · ')
@@ -219,7 +219,7 @@ function EquipmentCase({ a, ctx }: { a: NowAbility; ctx: CasesCtx }) {
   const title = [
     `${t.abilityLabel} — ${a.name}`,
     count === null ? null : t.playerInstant.equipmentCharges(count),
-    readingAgeTitle(t.abilityAge, t.abilityAhead, a.age, doc),
+    readingAgeTitle(t, t.abilityAge, t.abilityAhead, a.age, doc),
     a.charges?.kind === 'full' ? t.abilityChargesFullHint : null,
   ]
     .filter((p): p is string => !!p)

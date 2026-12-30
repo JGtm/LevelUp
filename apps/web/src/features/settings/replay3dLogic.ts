@@ -3,6 +3,8 @@
  * entre octets et gibioctets (le serveur compte des multiples de 2^30, que les systèmes de fichiers affichent
  * comme des « Go »), et lecture de la saisie du plafond.
  */
+import { intlLocale } from '@/lib/formatters/intlLocale'
+import type { Locale } from '@/lib/i18n/locale'
 import type { Replay3DDesktopState } from '@/features/_shared/replay3d/desktop'
 
 import type { Replay3DStatus } from './replay3dQueries'
@@ -49,6 +51,6 @@ export function hasFiles(state: Replay3DDesktopState | undefined): state is Repl
 }
 
 /** « 12,5 Go » : les octets en gibioctets, l'unité de la langue. */
-export function sizeLabel(bytes: number, t: Replay3DText): string {
-  return `${bytesToGiB(bytes)} ${t.capUnit}`
+export function sizeLabel(bytes: number, t: Replay3DText, locale: Locale): string {
+  return `${bytesToGiB(bytes).toLocaleString(intlLocale(locale))} ${t.capUnit}`
 }

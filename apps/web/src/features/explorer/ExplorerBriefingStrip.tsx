@@ -28,7 +28,7 @@ import { tokenCssVar } from '@/lib/accessibility'
 import { perfScale } from '@/lib/accessibility/scales'
 import { kdaNetColor } from '@/lib/colors/outcomePalette'
 import { getPerfColor } from '@/lib/perf-color'
-import { formatDateRange, formatSignedFixed, intlLocale } from '@/lib/formatters'
+import { formatDateRange, formatSignedFixed, intlLocale, formatNumber } from '@/lib/formatters'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useExplorerPrefsStore } from '@/stores/explorerPrefsStore'
 import type { ExplorerBriefing } from '@/lib/api/types'
@@ -235,7 +235,7 @@ export function ExplorerBriefingStrip({ briefing, t }: Props) {
                   mid={kda}
                   max={scope.peak_kda}
                   midColor={kda != null ? kdaNetColor(kda) : undefined}
-                  format={(v) => v.toFixed(2)}
+                  format={(v) => formatNumber(v, locale, 2)}
                 />
               }
               sub={
@@ -245,7 +245,7 @@ export function ExplorerBriefingStrip({ briefing, t }: Props) {
                       className="font-semibold"
                       style={{ color: tokenCssVar(deltaToken(baseline.delta_kda)) }}
                     >
-                      {formatSignedFixed(baseline.delta_kda, 2)}
+                      {formatSignedFixed(baseline.delta_kda, 2, locale)}
                     </span>{' '}
                     {vs}
                   </>

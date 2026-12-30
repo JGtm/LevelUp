@@ -95,13 +95,13 @@ function RivalryCard({
           <span>
             <span className="text-muted-foreground">{t.recentShort} </span>
             <span className="font-mono font-bold" style={{ color: winRateColor(rivalry.recent_win_rate) }}>
-              {formatPercent(rivalry.recent_win_rate, 0)}
+              {formatPercent(rivalry.recent_win_rate)}
             </span>
           </span>
           <span>
             <span className="text-muted-foreground">{t.globalShort} </span>
             <span className="font-mono font-bold" style={{ color: winRateColor(rivalry.global_win_rate) }}>
-              {formatPercent(rivalry.global_win_rate, 0)}
+              {formatPercent(rivalry.global_win_rate)}
             </span>
           </span>
         </div>

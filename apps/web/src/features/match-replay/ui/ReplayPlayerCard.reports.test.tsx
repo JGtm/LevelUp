@@ -93,7 +93,7 @@ describe('ReplayPlayerCard — la tuile : reports (ce qui quitte la tuile est da
     // Lecture vide corroborée : le libellé, l'âge de la lecture VIDE, celui de l'équipement.
     const oscar = rangeeArmes(tuile(vue, 'Oscar')).title
     expect(oscar).toMatch(
-      /Mort — Lecture vide, et le fil des éliminations donne le joueur pour mort — lue il y a 0\.8 s · l.équipement affiché est la dernière lecture pleine, lue il y a 1\.7 s/,
+      /Mort — Lecture vide, et le fil des éliminations donne le joueur pour mort — lue il y a 0,8 s · l.équipement affiché est la dernière lecture pleine, lue il y a 1,7 s/,
     )
     expect(vue.queryByText('Mort')).toBeNull()
     // Sélecteur non lu sur une lecture pleine : la lacune est dite.
@@ -102,7 +102,7 @@ describe('ReplayPlayerCard — la tuile : reports (ce qui quitte la tuile est da
     // Charges lues (Alpha) et « plein » (Delta) : dans l'infobulle de la capacité.
     const grappinAlpha = within(tuile(vue, 'Alpha')).getByRole('img', { name: 'Grappin' }).parentElement as HTMLElement
     expect(grappinAlpha.title).toContain("Capacité d'armure équipée — Grappin")
-    expect(grappinAlpha.title).toContain('Charges restantes : 2 · Charges lues il y a 1.2 s')
+    expect(grappinAlpha.title).toContain('Charges restantes : 2 · Charges lues il y a 1,2 s')
     expect(within(tuile(vue, 'Alpha')).queryByText('×2')).toBeNull()
     const grappinDelta = within(tuile(vue, 'Delta')).getByRole('img', { name: 'Grappin' }).parentElement as HTMLElement
     expect(grappinDelta.title).toContain('Charges pleines')
@@ -125,8 +125,8 @@ describe('ReplayPlayerCard — la tuile : reports (ce qui quitte la tuile est da
     const { vue } = renderBTB(12)
     const quebec = tuile(vue, 'Quebec')
     // Première lecture à l'image 150, lue à l'image 100 : 50 images à venir.
-    expect(rangeeArmes(quebec).title).toContain('Armes de la première image-clé de cette vie, lue dans 0.8 s')
-    const grenade = within(quebec).getByTitle(/Grenades lues dans 0\.8 s/)
+    expect(rangeeArmes(quebec).title).toContain('Armes de la première image-clé de cette vie, lue dans 0,8 s')
+    const grenade = within(quebec).getByTitle(/Grenades lues dans 0,8 s/)
     expect(Number(grenade.style.opacity)).toBeLessThan(1)
     expect((grenade.parentElement as HTMLElement).className).toBe('rc-kit')
     expect((grenade.parentElement as HTMLElement).style.opacity).toBe('')

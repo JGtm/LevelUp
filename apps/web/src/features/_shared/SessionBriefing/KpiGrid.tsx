@@ -37,9 +37,11 @@ import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import { accuracyScale, assistsScale, kdScale, lifespanScale } from '@/lib/accessibility/scales'
 import { CombatYieldDisplay } from '@/components/ui/combat-yield-display'
 import { combatYieldToken } from '@/lib/formatters/combatYield'
-import { formatDurationMShort, formatSignedFixed } from '@/lib/formatters'
+import { formatDurationMShort, formatSignedFixed, formatNumber } from '@/lib/formatters'
 import { KpiCard } from '@/components/cards/KpiCard'
 import { useProvidesDamageTaken } from '@/lib/damage/effectiveHp'
+import { useAppShellStore } from '@/stores/appShellStore'
+import type { Locale } from '@/lib/i18n/locale'
 
 interface KpiGridProps {
   kpis: KPIStats
@@ -123,8 +125,8 @@ function KpiCell({ label, value, sub, inlineSub, trend = 'none', valueColorToken
 /** Formate la valeur signée d'un RankDelta. CSR = entier, LUSR = 2 décimales.
  *  Préfixe explicite (+/−/±) pour que le signe soit lisible sans dépendre
  *  uniquement de la couleur. */
-function formatRankDeltaValue(delta: RankDelta): string {
-  return formatSignedFixed(delta.value, delta.kind === 'csr' ? 0 : 2)
+function formatRankDeltaValue(delta: RankDelta, locale: Locale): string {
+  return formatSignedFixed(delta.value, delta.kind === 'csr' ? 0 : 2, locale)
 }
 
 /** Token couleur absolue selon le signe du delta : pos/neg/neutral. */
@@ -135,6 +137,7 @@ function rankDeltaColorToken(value: number): SemanticToken {
 }
 
 export function KpiGrid({ kpis, teamAvgKpis, texts, title, hint, omitSummaryCards = false }: KpiGridProps) {
+  const locale = useAppShellStore((s) => s.locale)
   // false (Halo 5 : API sans damage_taken) → la Résistance n'est pas calculable.
   // On retire proprement la métrique DR de la grille (pas de cellule à 0, pas de
   // composite fondé sur un DR faux) ; le Rendement (OC) reste affiché seul.
@@ -211,28 +214,28 @@ export function KpiGrid({ kpis, teamAvgKpis, texts, title, hint, omitSummaryCard
         )}
         <KpiCell
           label={texts.grid.fragsPerMatch}
-          value={kpis.kills_per_game.toFixed(2)}
-          sub={`${kpis.kills_per_minute.toFixed(2)}${texts.grid.perMin}`}
+          value={formatNumber(kpis.kills_per_game, locale, 2)}
+          sub={`${formatNumber(kpis.kills_per_minute, locale, 2)}${texts.grid.perMin}`}
           trend={trendKills}
           absoluteAccent={kdScale(kd)}
         />
         <KpiCell
           label={texts.grid.deathsPerMatch}
-          value={kpis.deaths_per_game.toFixed(2)}
-          sub={`${kpis.deaths_per_minute.toFixed(2)}${texts.grid.perMin}`}
+          value={formatNumber(kpis.deaths_per_game, locale, 2)}
+          sub={`${formatNumber(kpis.deaths_per_minute, locale, 2)}${texts.grid.perMin}`}
           trend={trendDeaths}
           absoluteAccent={kdScale(kd)}
         />
         <KpiCell
           label={texts.grid.assistsPerMatch}
-          value={kpis.assists_per_game.toFixed(2)}
-          sub={`${kpis.assists_per_minute.toFixed(2)}${texts.grid.perMin}`}
+          value={formatNumber(kpis.assists_per_game, locale, 2)}
+          sub={`${formatNumber(kpis.assists_per_minute, locale, 2)}${texts.grid.perMin}`}
           trend={trendAssists}
           absoluteAccent={assistsScale(kpis.assists_per_game)}
         />
         <KpiCell
           label={texts.grid.accuracy}
-          value={`${kpis.avg_accuracy.toFixed(2)}%`}
+          value={`${formatNumber(kpis.avg_accuracy, locale, 2)}%`}
           trend={trendAcc}
           absoluteAccent={accuracyScale(kpis.avg_accuracy)}
         />
@@ -286,7 +289,7 @@ export function KpiGrid({ kpis, teamAvgKpis, texts, title, hint, omitSummaryCard
                 ? texts.grid.rankDeltaCSR
                 : texts.grid.rankDeltaLUSR
             }
-            value={formatRankDeltaValue(kpis.rank_delta!)}
+            value={formatRankDeltaValue(kpis.rank_delta!, locale)}
             valueColorToken={rankDeltaColorToken(kpis.rank_delta!.value)}
           />
         )}

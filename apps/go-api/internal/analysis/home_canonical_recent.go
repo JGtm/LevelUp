@@ -10,6 +10,7 @@ import (
 	skillv2 "levelup/go-api/internal/analysis/skill_v2"
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games/canonical"
+	"levelup/go-api/internal/i18n"
 )
 
 // BuildRecentMatchesWithFavoritesFromCanonical : full canonical (P4.3 finale).
@@ -69,7 +70,7 @@ func BuildRecentMatchesWithFavoritesFromCanonical(
 		// Le label dans Detail est "FDA" en FR (cf. fields.toml::kda).
 		kdaStr := "-"
 		if r.Self.KDA != nil {
-			kdaStr = fmt.Sprintf("%.2f", *r.Self.KDA)
+			kdaStr = i18n.FormatFixed(normalizeHomeLocale(locale), *r.Self.KDA, 2)
 		}
 		t := r.Summary.StartedAtUTC
 

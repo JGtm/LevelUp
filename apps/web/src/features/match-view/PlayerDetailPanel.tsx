@@ -16,7 +16,7 @@ import { perfScale } from '@/lib/accessibility/scales'
 import { dropShadowForDifficulty } from '@/lib/medalDifficulty'
 import { displayPlayerName } from '@/lib/players/displayName'
 import { playerScopedHref, useTitleSlug } from '@/lib/title-routing'
-import { formatRankDelta } from '@/lib/formatters'
+import { formatRankDelta, formatNumber } from '@/lib/formatters'
 import type {
   MatchCitationSnippet,
   MatchScoreboardRow,
@@ -235,6 +235,7 @@ function ExpectedSection({
   estimatedLabel?: string
   estimatedHint?: string
 }) {
+  const locale = useAppShellStore((s) => s.locale)
   if (items.length === 0) return null
   return (
     <SectionGroup title={title}>
@@ -251,9 +252,9 @@ function ExpectedSection({
               label={it.label}
               value={
                 <>
-                  <span className="text-muted-foreground">{it.expected.toFixed(it.expectedDecimals ?? 1)} vs </span>
+                  <span className="text-muted-foreground">{formatNumber(it.expected, locale, it.expectedDecimals ?? 1)} vs </span>
                   {it.actual.toFixed(0)}{' '}
-                  <span className={deltaCls}>{symbol} {sign}{delta.toFixed(1)}</span>
+                  <span className={deltaCls}>{symbol} {sign}{formatNumber(delta, locale, 1)}</span>
                 </>
               }
             />
@@ -316,7 +317,7 @@ function LocalSection({ data, t }: { data: LocalRow; t: MatchViewText }) {
   }
   if (data.tierLabel) {
     const label = data.ratingType === 'CSR' ? t.sbDetailCsr : t.sbDetailLusr
-    const deltaStr = data.ratingDelta != null ? ` (${formatRankDelta(data.ratingDelta, data.ratingType ?? '')} pts)` : ''
+    const deltaStr = data.ratingDelta != null ? ` (${formatRankDelta(data.ratingDelta, data.ratingType ?? '', locale)} pts)` : ''
     // Palier baké au sync (FR Infinite / EN H5) → nom localisé, puis sentinelle
     // « Placement » → « En placement » (localizeTierLabel + displayTierLabel).
     const tierLabelDisplay =

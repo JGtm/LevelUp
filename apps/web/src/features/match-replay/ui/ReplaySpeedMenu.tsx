@@ -20,6 +20,7 @@ import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { soundPlaysAtSpeed } from '../sound/replaySoundCursor'
 import { SPEED_MULTIPLIERS } from '../settings/useReplaySettings'
 import { COMPACT_BUTTON_CLASS, COMPACT_BUTTON_WIDENABLE } from './compactButton'
+import { formatNumber } from '@/lib/formatters/number'
 
 interface ReplaySpeedMenuProps {
   speed: number
@@ -52,7 +53,7 @@ export function ReplaySpeedMenu({ speed, onSetSpeed, locale, compact = false }: 
             : 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-input px-3 text-[12.5px] font-medium tabular-nums transition-colors hover:bg-accent'
         }
       >
-        {fmt(speed)}
+        {fmt(speed, locale)}
         {!compact && <ChevronGlyph />}
       </button>
       {open && (
@@ -76,7 +77,7 @@ export function ReplaySpeedMenu({ speed, onSetSpeed, locale, compact = false }: 
                 speed === m ? 'bg-accent text-accent-foreground' : 'hover:bg-accent'
               }`}
             >
-              {fmt(m)}
+              {fmt(m, locale)}
               {m === 1 && <span className="text-[11px] text-muted-foreground">{t.speedNormal}</span>}
               {!soundPlaysAtSpeed(m) && (
                 <span className="text-[10px] text-muted-foreground">{t.speedMuted}</span>
@@ -90,8 +91,8 @@ export function ReplaySpeedMenu({ speed, onSetSpeed, locale, compact = false }: 
 }
 
 /** Une décimale seulement si la vitesse n'est pas entière : 0.5× et 1.5× la gardent, 1×/2×/4× non. */
-function fmt(m: number): string {
-  return Number.isInteger(m) ? `${m}×` : `${m.toFixed(1)}×`
+function fmt(m: number, locale: ReplayLocale): string {
+  return Number.isInteger(m) ? `${m}×` : `${formatNumber(m, locale, 1)}×`
 }
 
 /** Chevron du déclencheur. Décoratif. */

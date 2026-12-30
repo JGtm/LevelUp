@@ -237,7 +237,7 @@ describe('ReplayPlayerNow — joueur éliminé à l’instant lu', () => {
     monter('E', 50)
     expect(bloc().textContent).toContain("À l'instant")
     // Retour à l'image 130, lu à 50 : 8,0 s (pas de 100 ms).
-    expect(within(bloc()).getByText('Réapparition dans 8.0 s')).toBeTruthy()
+    expect(within(bloc()).getByText('Réapparition dans 8,0 s')).toBeTruthy()
     expect(within(bloc()).queryAllByRole('meter')).toHaveLength(0)
     expect(boite().getAttribute('data-eliminated')).toBe('true')
     expect((bloc().querySelector('[data-now-gauges]') as HTMLElement).style.height).toBe(`${C.jauges.zonePx}px`)

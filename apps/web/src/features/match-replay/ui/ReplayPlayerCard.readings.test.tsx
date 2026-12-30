@@ -100,7 +100,7 @@ describe('ReplayPlayerCard — cellule de grenades : quelle lecture, et de quel 
       },
       90,
     )
-    const cellule = within(tuile(vue)).getByTitle(/Grenades lues il y a 0\.5 s/)
+    const cellule = within(tuile(vue)).getByTitle(/Grenades lues il y a 0,5 s/)
     expect(cellule.title, 'les compteurs delta, pas ceux de l’image-clé').toContain('Plasma ×3')
     expect(cellule.title).not.toContain('Fragmentation')
     // L'ESTOMPAGE EST CELUI DE LA CELLULE, PAS CELUI DE LA RANGÉE : sinon les deux se MULTIPLIENT et une lecture
@@ -113,7 +113,7 @@ describe('ReplayPlayerCard — cellule de grenades : quelle lecture, et de quel 
 
   it('artefact ≤ 19 (aucun `grenadeReads`) : la cellule retombe sur l’inventaire, âge inchangé', () => {
     const vue = renderCard({ grenadeLabels: LABELS, inventory: [{ t: 0, slot: 512, g: [1, 2] }] }, 60)
-    const cellule = within(tuile(vue)).getByTitle(/Grenades lues il y a 1\.0 s/)
+    const cellule = within(tuile(vue)).getByTitle(/Grenades lues il y a 1,0 s/)
     expect(cellule.title).toContain('Fragmentation ×1')
     expect(cellule.title).toContain('Plasma ×2')
   })
@@ -127,7 +127,7 @@ describe('ReplayPlayerCard — cellule de grenades : quelle lecture, et de quel 
       },
       30,
     )
-    const cellule = within(tuile(vue)).getByTitle(/Grenades lues il y a 0\.5 s/)
+    const cellule = within(tuile(vue)).getByTitle(/Grenades lues il y a 0,5 s/)
     expect(cellule.title, 'les compteurs de l’inventaire passé').toContain('Fragmentation ×2')
     expect(cellule.title, 'jamais la lecture à venir').not.toContain('×5')
     expect(cellule.title).not.toContain('Plasma')
@@ -135,7 +135,7 @@ describe('ReplayPlayerCard — cellule de grenades : quelle lecture, et de quel 
 
   it('lecture À VENIR sans RIEN de passé : elle s’affiche, et l’infobulle dit « dans »', () => {
     const vue = renderCard({ grenadeLabels: LABELS, grenadeReads: [{ t: 90, slot: 512, g: [0, 5], src: 'delta' }] }, 30)
-    const cellule = within(tuile(vue)).getByTitle(/Grenades lues dans 1\.0 s/)
+    const cellule = within(tuile(vue)).getByTitle(/Grenades lues dans 1,0 s/)
     expect(cellule.title).toContain('Plasma ×5')
     expect(within(tuile(vue)).queryByTitle(/Grenades lues il y a/)).toBeNull()
   })

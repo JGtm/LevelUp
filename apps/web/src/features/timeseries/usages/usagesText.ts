@@ -145,6 +145,7 @@ const FR: UsagesText = {
     roles: OBJECTIF_TEXT.fr.roles,
     pctFmt: (v) => OBJECTIF_TEXT.fr.pctFmt(v, 1),
     durationFmt: OBJECTIF_TEXT.fr.durationFmt,
+    numberFmt: OBJECTIF_TEXT.fr.numberFmt,
     lineTip: (player, family, column, value, camp, pct) =>
       `${player} · ${family}\n${column} : ${value} des ${camp} de l’équipe${pct ? ` (${pct})` : ''}`,
   },
@@ -170,6 +171,7 @@ const EN: UsagesText = {
     roles: OBJECTIF_TEXT.en.roles,
     pctFmt: (v) => OBJECTIF_TEXT.en.pctFmt(v, 1),
     durationFmt: OBJECTIF_TEXT.en.durationFmt,
+    numberFmt: OBJECTIF_TEXT.en.numberFmt,
     lineTip: (player, family, column, value, camp, pct) =>
       `${player} · ${family}\n${column}: ${value} of the team’s ${camp}${pct ? ` (${pct})` : ''}`,
   },

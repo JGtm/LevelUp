@@ -265,7 +265,7 @@ func TestAnalyze_LocalisationDesAlertes(t *testing.T) {
 	if want := "5+ défaites consécutives"; fr.Trigger != want {
 		t.Errorf("fr trigger = %q, want %q", fr.Trigger, want)
 	}
-	if want := "FDA moyen 6.00 → 1.00"; fr.Evidence != want {
+	if want := "FDA moyen 6,00 → 1,00"; fr.Evidence != want {
 		t.Errorf("fr evidence = %q, want %q", fr.Evidence, want)
 	}
 

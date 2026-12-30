@@ -413,7 +413,7 @@ export function MatchEncountersTable({
           const color = kdRatioColor(r.kills_dealt, r.deaths_suffered)
           return (
             <span className="font-mono font-bold" style={color ? { color } : undefined}>
-              {formatKDRatio(r.kills_dealt, r.deaths_suffered)}
+              {formatKDRatio(r.kills_dealt, r.deaths_suffered, locale)}
             </span>
           )
         },

@@ -207,7 +207,7 @@ describe('Replay3DSection', () => {
       renderWithProviders(<Replay3DSection />)
       const bloc = await screen.findByTestId('replay3d-usage')
       expect(bloc).toHaveTextContent('Éléments communs (jamais supprimés)')
-      expect(bloc).toHaveTextContent('2.5 Go')
+      expect(bloc).toHaveTextContent('2,5 Go')
       expect(bloc).toHaveTextContent('5 Go / 20 Go')
       expect(bloc).toHaveTextContent('80 Go')
       expect(screen.getByRole('button', { name: "Libérer l'espace" })).toBeInTheDocument()

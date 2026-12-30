@@ -14,7 +14,7 @@
  */
 import type { ChartOption } from '@/components/charts/chartOption'
 import { ChartCard, type ChartSeries } from '@/components/charts/ChartCard'
-import { intlLocale as toIntlLocale } from '@/lib/formatters'
+import { intlLocale as toIntlLocale, formatNumber } from '@/lib/formatters'
 import {
   getEChartsThemeColors,
   getAxisBase,
@@ -292,7 +292,7 @@ function buildXpHistoryOption(
 
   // Tooltip — affiche le joueur + le type de courbe pour chaque entrée.
   const fmtXp = (v: number) =>
-    v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M XP` : `${Math.round(v / 1_000)}k XP`
+    v >= 1_000_000 ? `${formatNumber(v / 1_000_000, locale, 1)}M XP` : `${Math.round(v / 1_000)}k XP`
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const tooltipFormatter = (params: any[]) => {
@@ -337,7 +337,7 @@ function buildXpHistoryOption(
       axisLabel: {
         ...axisBase.axisLabel,
         formatter: (v: number) =>
-          v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : `${Math.round(v / 1000)}k`,
+          v >= 1_000_000 ? `${formatNumber(v / 1_000_000, locale, 1)}M` : `${Math.round(v / 1000)}k`,
       },
     },
     series: echartsSeriesList,

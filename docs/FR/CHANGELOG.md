@@ -8,6 +8,9 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+### Corrigé
+- **Nombres dans la langue de l'interface** — tous les nombres hors graphiques prennent le séparateur décimal de la langue choisie (« 1,50 » en français), sur toutes les pages, dans le rejeu, les infobulles et les notifications.
+
 ## [8.3.6] - 2026-12-30
 
 ### Corrigé

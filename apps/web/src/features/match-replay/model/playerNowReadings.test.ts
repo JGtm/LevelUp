@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { buildPlayers } from '@/lib/replay/rosterLogic'
 import { vitalityPresence } from '@/lib/replay/playerState'
 
+import { REPLAY_TEXT } from '../i18n/i18n'
 import { testReplayDoc } from '../test/testDoc'
 import { gaugePct, playerNowReadings, readingAgeTitle } from './playerNowReadings'
 
@@ -95,7 +96,7 @@ describe('playerNowReadings', () => {
   })
 
   it('l’âge d’une lecture se dit, et une lecture à venir se dit comme telle', () => {
-    expect(readingAgeTitle('lu il y a', 'lu dans', 85, DOC)).toBe('lu il y a 8.5 s')
-    expect(readingAgeTitle('lu il y a', 'lu dans', -30, DOC)).toBe('lu dans 3.0 s')
+    expect(readingAgeTitle(REPLAY_TEXT.fr, 'lu il y a', 'lu dans', 85, DOC)).toBe('lu il y a 8,5 s')
+    expect(readingAgeTitle(REPLAY_TEXT.fr, 'lu il y a', 'lu dans', -30, DOC)).toBe('lu dans 3,0 s')
   })
 })

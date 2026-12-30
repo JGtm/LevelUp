@@ -3,7 +3,6 @@ import {
   interpolate,
   nextPPTier,
   formatMultiplier,
-  formatMetricValue,
   formatRecordValue,
   formatValue,
   STREAK_PP_TIERS,
@@ -56,19 +55,19 @@ describe('nextPPTier', () => {
 
 describe('formatMultiplier', () => {
   it('formatte 1.00 sans trailing zeros', () => {
-    expect(formatMultiplier(1.0)).toBe('×1')
+    expect(formatMultiplier(1.0, 'fr-FR')).toBe('×1')
   })
 
-  it('formatte 1.10 → ×1.1', () => {
-    expect(formatMultiplier(1.1)).toBe('×1.1')
+  it('formatte 1.10 → ×1,1 en français', () => {
+    expect(formatMultiplier(1.1, 'fr-FR')).toBe('×1,1')
   })
 
   it('formatte 1.25 inchangé', () => {
-    expect(formatMultiplier(1.25)).toBe('×1.25')
+    expect(formatMultiplier(1.25, 'en-US')).toBe('×1.25')
   })
 
   it('formatte 1.75 inchangé', () => {
-    expect(formatMultiplier(1.75)).toBe('×1.75')
+    expect(formatMultiplier(1.75, 'en-US')).toBe('×1.75')
   })
 })
 
@@ -76,29 +75,6 @@ describe('STREAK_PP_TIERS', () => {
   it('contient les 4 paliers du backend (4, 8, 15, 30)', () => {
     expect(STREAK_PP_TIERS.map((t) => t.length)).toEqual([4, 8, 15, 30])
     expect(STREAK_PP_TIERS.map((t) => t.multiplier)).toEqual([1.1, 1.25, 1.5, 1.75])
-  })
-})
-
-describe('formatMetricValue', () => {
-  it('arrondit les compteurs entiers (matches_played)', () => {
-    expect(formatMetricValue('matches_played', 124)).toBe('124')
-    expect(formatMetricValue('wins', 87.6)).toBe('88')
-    expect(formatMetricValue('kills', 1234)).toBe('1,234')
-  })
-
-  it('accuracy converti en pourcentage', () => {
-    expect(formatMetricValue('accuracy', 0.552)).toBe('55.2 %')
-    expect(formatMetricValue('accuracy', 0.5)).toBe('50.0 %')
-  })
-
-  it('KDA / KPM / score → 2 décimales', () => {
-    expect(formatMetricValue('kda', 1.45)).toBe('1.45')
-    expect(formatMetricValue('performance_score', 87.5)).toBe('87.5')
-    expect(formatMetricValue('kpm', 0.8)).toBe('0.8')
-  })
-
-  it('métrique inconnue → 2 décimales par défaut', () => {
-    expect(formatMetricValue('custom_metric', 3.14159)).toBe('3.14')
   })
 })
 

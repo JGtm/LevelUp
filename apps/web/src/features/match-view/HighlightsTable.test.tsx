@@ -99,7 +99,7 @@ describe('HighlightsTable — colonnes « à l’instant »', () => {
       'F à l’instant', 'D à l’instant', 'A à l’instant', 'FDA à l’instant', 'Série à l’instant',
     ])
     const cellules = within(within(table).getAllByRole('row')[1]).getAllByRole('cell').map((c) => c.textContent)
-    expect(cellules.slice(5)).toEqual(['30-25', '+5', 'Adverse', '4 v 3', '8:43', '7', '2', '4', '6.33', '3'])
+    expect(cellules.slice(5)).toEqual(['30-25', '+5', 'Adverse', '4 v 3', '8:43', '7', '2', '4', '6,33', '3'])
   })
 
   it('une valeur non lue s’écrit « - »', () => {

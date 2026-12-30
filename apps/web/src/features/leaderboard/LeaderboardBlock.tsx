@@ -28,7 +28,7 @@ import { SortableTh } from '@/components/ui/sortable-th'
 import type { LeaderboardEntry } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { formatMessage, type ManifestLocale } from '@/lib/i18n/format'
-import { intlLocale } from '@/lib/formatters'
+import { intlLocale, formatNumber } from '@/lib/formatters'
 import { useColumnSort, type SortColumn } from '@/lib/table/useColumnSort'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 import { csrRankImageURL } from '@/lib/staticAssets'
@@ -425,7 +425,7 @@ function LeaderboardRow({
                 className="px-3 py-2 text-center font-mono text-foreground"
                 style={columnHighlightStyle('fda', fda, extremes)}
               >
-                {fda != null ? <MetricWithTrend text={fda.toFixed(2)} trend={entry.kda_trend} tooltip={trendTooltip} /> : '—'}
+                {fda != null ? <MetricWithTrend text={formatNumber(fda, intl, 2)} trend={entry.kda_trend} tooltip={trendTooltip} /> : '—'}
               </td>
               <td
                 className="px-3 py-2 text-center font-mono text-foreground"

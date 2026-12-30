@@ -34,7 +34,7 @@ import type { ReplayGroundWeapon } from '@/lib/api/types'
 
 import type { REPLAY_TEXT, ReplayLocale } from '../i18n/i18n'
 import { weaponLabelKeyOf } from '../layers/useReplayWeaponPads'
-import { formatSeconds, frameToMs } from '../../../lib/replay/replayLogic'
+import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { inventoryAt } from './inventoryReading'
 
@@ -138,7 +138,7 @@ export function groundWeaponAmmoLine(
   reading: GroundWeaponAmmoReading,
 ): string {
   if (reading.kind === 'exact') return t.groundWeaponAmmoExactFmt(reading.mag, reading.res)
-  const age = formatSeconds(reading.ageMs)
+  const age = t.secondsFmt(reading.ageMs)
   if (reading.res === null) return t.groundWeaponAmmoFmt(reading.mag, age)
   return t.groundWeaponAmmoResFmt(reading.mag, reading.res, age)
 }

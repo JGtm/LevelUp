@@ -18,6 +18,7 @@ const T: SoloSheetText = {
   roles: { take: 'Prendre', defend: 'Défendre', hold: 'Tenir' },
   pctFmt: (v) => `${v.toFixed(1)} %`,
   durationFmt: (s) => `${Math.round(s)} s`,
+  numberFmt: (v) => String(v),
   lineTip: (player, family, column, value, camp, pct) => `${player} · ${family}\n${column} : ${value} des ${camp}${pct ? ` (${pct})` : ''}`,
 }
 

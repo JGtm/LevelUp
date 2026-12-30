@@ -19,7 +19,7 @@ function grenade(rank: number, count: number, stowed = false): NowGrenade {
 
 describe('respawnText', () => {
   it('écrit le retour lu : la vie suivante part 40 images plus tard, à 100 ms l’image', () => {
-    expect(respawnText({ respawnFrame: 180, departed: false }, DOC, 140, T)).toBe(`${T.respawnIn} 4.0 s`)
+    expect(respawnText({ respawnFrame: 180, departed: false }, DOC, 140, T)).toBe(`${T.respawnIn} 4,0 s`)
   })
 
   it('sans vie suivante : « Hors film · ne revient plus », jamais un délai deviné', () => {
@@ -27,7 +27,7 @@ describe('respawnText', () => {
   })
 
   it('un retour déjà passé ne rend jamais un délai négatif', () => {
-    expect(respawnText({ respawnFrame: 100, departed: false }, DOC, 140, T)).toBe(`${T.respawnIn} 0.0 s`)
+    expect(respawnText({ respawnFrame: 100, departed: false }, DOC, 140, T)).toBe(`${T.respawnIn} 0,0 s`)
   })
 
   it('un joueur parti : « a quitté la partie », ni compte à rebours ni « Hors film »', () => {
@@ -63,7 +63,7 @@ describe('seatWaitingReading', () => {
 
 describe('respawnShort', () => {
   it('la forme abrégée dit le même retour que le texte long', () => {
-    expect(respawnShort({ respawnFrame: 180, departed: false }, DOC, 140, T)).toBe(`${T.roster.respawnShort} 4.0 s`)
+    expect(respawnShort({ respawnFrame: 180, departed: false }, DOC, 140, T)).toBe(`${T.roster.respawnShort} 4,0 s`)
   })
 
   it('sans vie suivante : le mot court « Hors film », jamais un délai', () => {

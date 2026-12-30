@@ -15,7 +15,7 @@ export type LeadShareValue = number | null | undefined
 
 /** Le pourcentage ENTIER d'une part, ou le tiret quand elle n'est pas mesurée. */
 export function formatLeadShare(share: LeadShareValue): string {
-  return formatPercent(share, 0)
+  return formatPercent(share)
 }
 
 /**

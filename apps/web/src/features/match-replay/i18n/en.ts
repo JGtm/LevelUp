@@ -1,4 +1,5 @@
 /** Textes du rejeu 2D en anglais (contrat : `i18nContract.ts`). */
+import { formatSeconds } from '@/lib/replay/replayLogic'
 import { gameUnitsToMeters } from '@/lib/formatters/distance'
 
 import type { ReplayText } from './i18nContract'
@@ -316,6 +317,7 @@ export const EN_TEXT = {
   roundDotEnemyFmt: (index) => `Round ${index}: won by the enemy team`,
   roundDotPendingFmt: (index) => `Round ${index}: to play`,
   roundOverFmt: (index) => `Round ${index} over`,
+  secondsFmt: (ms) => formatSeconds(ms, 'en'),
   bombArmedFmt: (remaining) => `Bomb armed — ${remaining}`,
   victoryPanelLabel: 'End of match',
   victoryScoreLabel: 'Final score',

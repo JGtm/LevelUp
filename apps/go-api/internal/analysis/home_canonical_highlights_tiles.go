@@ -67,7 +67,7 @@ func buildMaitriseHighlightCanonical(window []canonical.PlayerMatchRow) *domain.
 }
 
 // buildPerMinuteHighlightCanonical : tuile Per-minute.
-func buildPerMinuteHighlightCanonical(window []canonical.PlayerMatchRow) *domain.HighlightItem {
+func buildPerMinuteHighlightCanonical(window []canonical.PlayerMatchRow, locale string) *domain.HighlightItem {
 	var totalSecs float64
 	var kills, deaths, assists, n int
 	for _, r := range window {
@@ -83,10 +83,13 @@ func buildPerMinuteHighlightCanonical(window []canonical.PlayerMatchRow) *domain
 	if n == 0 || totalSecs <= 0 {
 		return nil
 	}
+	perMinute := func(count int) string {
+		return i18n.FormatFixed(normalizeHomeLocale(locale), PerMinute(float64(count), totalSecs), 2)
+	}
 	slides := []domain.HighlightSlide{
-		{LabelKey: "highlight.slide.kills", Value: fmt.Sprintf("%.2f", PerMinute(float64(kills), totalSecs)), ValueColor: homeColorNeutral},
-		{LabelKey: "highlight.slide.deaths", Value: fmt.Sprintf("%.2f", PerMinute(float64(deaths), totalSecs)), ValueColor: homeColorNeutral},
-		{LabelKey: "highlight.slide.assists", Value: fmt.Sprintf("%.2f", PerMinute(float64(assists), totalSecs)), ValueColor: homeColorNeutral},
+		{LabelKey: "highlight.slide.kills", Value: perMinute(kills), ValueColor: homeColorNeutral},
+		{LabelKey: "highlight.slide.deaths", Value: perMinute(deaths), ValueColor: homeColorNeutral},
+		{LabelKey: "highlight.slide.assists", Value: perMinute(assists), ValueColor: homeColorNeutral},
 	}
 	first := slides[0]
 	return &domain.HighlightItem{

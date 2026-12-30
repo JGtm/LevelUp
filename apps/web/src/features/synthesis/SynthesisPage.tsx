@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { STICKY_BELOW_TABS_CLASS } from '@/components/foundations/pageHeaderLogic'
 import { useParams } from '@tanstack/react-router'
 import { useAppShellStore } from '@/stores/appShellStore'
-import { intlLocale } from '@/lib/formatters'
+import { intlLocale, formatNumber } from '@/lib/formatters'
 import { useFieldMappings } from '@/lib/i18n/fieldMappings'
 import { tokenCssVar } from '@/lib/accessibility'
 import { useSynthesisPage } from './queries'
@@ -155,9 +155,9 @@ function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fra
     ref ? () => navigateToMatch(ref.match_id) : undefined
   // P4.4 (revue 2026-04-29 B3) : K/D agrégé canonique sum/sum depuis l'API.
   const kd = overview.total_kdr != null
-    ? overview.total_kdr.toFixed(2)
+    ? formatNumber(overview.total_kdr, locale, 2)
     : overview.total_deaths > 0
-    ? (overview.total_kills / overview.total_deaths).toFixed(2)
+    ? formatNumber((overview.total_kills / overview.total_deaths), locale, 2)
     : String(overview.total_kills)
 
   const hasIncidents = detailedStats != null &&
@@ -225,7 +225,7 @@ function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fra
               {overview.best_kda_ref && (
                 <AccentCard
                   label={t('synthesis.kpi.top_kda')}
-                  value={overview.best_kda_ref.value.toFixed(2)}
+                  value={formatNumber(overview.best_kda_ref.value, locale, 2)}
                   accent="perf-tier-3"
                   onOpenMatch={handlerFor(overview.best_kda_ref)}
                   openMatchLabel={openMatchLabel}
@@ -243,7 +243,7 @@ function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fra
               {overview.best_accuracy_ref && (
                 <AccentCard
                   label={t('synthesis.kpi.top_accuracy')}
-                  value={`${overview.best_accuracy_ref.value.toFixed(1)}%`}
+                  value={`${formatNumber(overview.best_accuracy_ref.value, locale, 1)}%`}
                   accent="info"
                   onOpenMatch={handlerFor(overview.best_accuracy_ref)}
                   openMatchLabel={openMatchLabel}
@@ -392,7 +392,7 @@ function SynthesisOverviewSection({ overview, detailedStats, topWeaponKills, fra
                       {detailedStats.total_shots_fired > 0 && (
                         <AccentCard
                           label={t('synthesis.kpi.raw_accuracy')}
-                          value={`${((detailedStats.total_shots_hit / detailedStats.total_shots_fired) * 100).toFixed(1)}%`}
+                          value={`${formatNumber(((detailedStats.total_shots_hit / detailedStats.total_shots_fired) * 100), locale, 1)}%`}
                           accent="info"
                         />
                       )}

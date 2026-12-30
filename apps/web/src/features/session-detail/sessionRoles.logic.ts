@@ -46,7 +46,7 @@ export function sessionRolesModel(
   return {
     slices,
     sliceColors,
-    centerValue: formatPercent(shares.mvp, 0),
+    centerValue: formatPercent(shares.mvp),
     matches: roleTime?.matches ?? 0,
   }
 }

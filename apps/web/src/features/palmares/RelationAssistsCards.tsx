@@ -98,7 +98,7 @@ export function CoreRankingList({
             className="text-right font-mono text-xs font-bold tabular-nums"
             style={{ color: winRateColor(r.teammate_win_rate) }}
           >
-            {formatPercent(r.teammate_win_rate, 0)}
+            {formatPercent(r.teammate_win_rate)}
           </span>
         </Fragment>
       ))}
