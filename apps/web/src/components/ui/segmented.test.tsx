@@ -22,6 +22,12 @@ describe('Segmented', () => {
     expect(presses.map((b) => b.textContent)).toEqual(['30 j'])
   })
 
+  it('`wrap` : les choix passent à la ligne au lieu de déborder', () => {
+    render(<Segmented options={OPTIONS} value={30} onChange={() => {}} ariaLabel="Horizon" wrap />)
+    expect(screen.getByRole('group', { name: 'Horizon' })).toHaveClass('flex-wrap')
+    expect(screen.getByRole('group', { name: 'Horizon' })).not.toHaveClass('shrink-0')
+  })
+
   it('un clic remonte la valeur de l’option cliquée', () => {
     const onChange = vi.fn()
     render(<Segmented options={OPTIONS} value={30} onChange={onChange} ariaLabel="Horizon" />)

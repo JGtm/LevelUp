@@ -1,3 +1,10 @@
+## [2026-12-30] Onze défauts trouvés en contrôlant les vérifications en attente - En cours
+
+- **Constat** : contrôle de la 8.3.5 sur une copie des bases du bureau. Côté serveur : un objectif du coach accepté n'apparaissait pas dans les objectifs en cours (rangé sous le xuid au lieu du joueur de l'URL), et le mode pilote proposait des cibles impossibles (modèles du coach, écrits en ratios, tirés comme un catalogue). Côté affichage : heures de session en UTC, choix et libellés coupés dans les blocs de précision, texte des cases de Tendances trop large, damier des matrices, axes superposés, zones nommées hors du plan de la Tactique, rang absent de la barre repliée.
+- **Décision technique principale** : `coachadvisor` écrit avec `PrestigeUserID` ; reprise des anciens objectifs (`OwnerRepair.Adopt`, retrait visé le 2027-03-31) après retrait de l'index ART `idx_arc_user_title`. Les modèles `coach_synthesized` ne sont plus tirés par le pilote, l'escouade ni les suggestions. Le label de session reste une clé UTC, `sessionLabelText` l'affiche à l'heure du navigateur. L'unité d'une ligne de matrice est dans son nom. Les contours des zones sont rognés sur une toile à part (réponse « Oui » de l'utilisateur).
+- **Résultats observés** : `go test` des paquets touchés et d'archlint, intégration migrations et Prestige, lint Go sur les lignes neuves, types, eslint et tests web verts ; rendu contrôlé à 900, 1000, 1100, 1280 et 1440 px sur la copie.
+- **Conclusion / prochaine étape** : revue adversariale, puis fusion dans `release/v8.3.6` ; ensuite contrôle des 65 points restants.
+
 ## [2026-12-21] Circuit court pour un changement d'affichage seul - Complété
 
 - **Décision technique principale** : règle de l'utilisateur du 2026-12-21 : un diff limité au web se vérifie en local (types, lint, vitest complet), puis se fusionne directement, sans `gate-push` ni attente de la CI ; un seul « go » avant `main`. Écrite dans le skill `levelup-livraison` (section 0), `CLAUDE.md` et `docs/COMMANDS.md` (EN et FR).

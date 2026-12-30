@@ -10,6 +10,7 @@ import { useMemo } from 'react'
 
 import { LeadShareChart } from '@/components/charts/LeadShareChart'
 import type { SquadLeadSharePoint } from '@/lib/api/types'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 import { squadLeadSharePoints } from './squadLeadShare.logic'
 
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function SquadLeadShareCard({ series }: Props) {
-  const points = useMemo(() => squadLeadSharePoints(series), [series])
+  const locale = useAppShellStore((s) => s.locale)
+  const points = useMemo(() => squadLeadSharePoints(series, locale), [series, locale])
   return <LeadShareChart points={points} variant="line" />
 }

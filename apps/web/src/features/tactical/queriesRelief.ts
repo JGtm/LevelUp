@@ -79,7 +79,7 @@ export function useTacticalBackgroundElement(
     retry: false,
   })
   useEffect(() => {
-    if (error) console.warn(`[relief-view] décodage du fond de base impossible, la coupe ne module plus le fond : ${String(error)}`)
+    if (error) console.warn(`[relief-view] décodage du fond de base impossible, ni coupe ni rognage des zones : ${String(error)}`)
   }, [error])
   return { element: data ?? null, failed: error !== null }
 }

@@ -17,6 +17,7 @@ import type { ManifestLocale } from '@/lib/i18n/format'
 import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 import { homeManifest, type HomeManifestKey } from '@/lib/i18n/generated/home'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 
 function ChevronUpIcon() {
   return (
@@ -197,7 +198,7 @@ export function HomeSessionCarousel({
               type="button"
               className="absolute inset-0 h-full w-full cursor-pointer rounded-md border border-transparent transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => onNavigate(session.session_label, session.teammates ?? [])}
-              aria-label={th('home.sessions.detail_aria', { label: session.session_label })}
+              aria-label={th('home.sessions.detail_aria', { label: sessionLabelText(session.session_label, locale) })}
             />
             <div className="pointer-events-none relative" data-testid="session-card-content">
               {/* Scores de performance */}

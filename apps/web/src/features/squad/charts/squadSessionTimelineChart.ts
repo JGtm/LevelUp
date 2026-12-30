@@ -22,11 +22,14 @@ import { axisTooltipFormatter } from '@/components/charts/axisTooltip'
 import { tipNumber } from '@/components/charts/tipNumber'
 import type { ChartSeries } from '@/components/charts/ChartCard'
 import type { SquadSessionPoint } from '@/lib/api/types'
+import type { Locale } from '@/lib/i18n/locale'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 
 export interface SquadSessionTimelineOpts {
   perfLabel: string
   winRateLabel: string
   mmrLabel: string
+  locale: Locale
   perfAxisLabel: string
   mmrAxisLabel: string
 }
@@ -42,7 +45,7 @@ export function buildSquadSessionTimelineOption(
   const points = series[0]?.datapoints ?? []
   if (points.length === 0) return { backgroundColor: CHART_BG }
 
-  const labels = points.map((p) => p.session_label)
+  const labels = points.map((p) => sessionLabelText(p.session_label, opts.locale))
   // Une session sans aucun score n'a pas de barre (jamais un zéro qui se lirait comme une note).
   const perfData = points.map((p) =>
     p.squad_perf == null

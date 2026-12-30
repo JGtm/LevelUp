@@ -317,8 +317,7 @@ interface VisualMapInput {
  * `dimension: 2` EST OBLIGATOIRE dans les deux modes, et son absence etait un bug muet :
  * une case est le tuple `[xIdx, yIdx, value, detail]`, et ECharts classe par defaut sur la
  * DERNIERE dimension — donc sur `detail`, un objet, que le visualMap ne sait pas ranger.
- * Aucune case ne recevait sa couleur : le trace n'etait plus qu'une grille de nombres, et
- * seuls les bandeaux d'axes (`splitArea`) donnaient l'illusion d'un remplissage.
+ * Aucune case ne recevait sa couleur : le trace n'etait plus qu'une grille de nombres.
  */
 function heatVisualMap(v: VisualMapInput): Record<string, unknown> {
   const commun = {
@@ -423,7 +422,6 @@ export function buildHeatmap2DOption(
       ...axis,
       type: 'category',
       data: xs,
-      splitArea: { show: emptyCells === 'hatched' },
       axisLabel: {
         ...axis.axisLabel,
         ...(axisTuning?.xLabelRotate != null ? { rotate: axisTuning.xLabelRotate } : {}),
@@ -437,7 +435,6 @@ export function buildHeatmap2DOption(
       ...axis,
       type: 'category',
       data: ys,
-      splitArea: { show: emptyCells === 'hatched' },
       ...axisNameOpts(axisNames?.y, 76, axisTuning?.yNameLocation),
       ...(axisTuning?.yLabelClickable ? { triggerEvent: true } : {}),
       ...(rowLabelsStyled(axisTuning)

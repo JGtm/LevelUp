@@ -10,6 +10,7 @@
 import type { RefObject } from 'react'
 import { Badge } from '@/components/ui/badge'
 import type { MatchViewHeader as MatchViewHeaderData, MatchViewRank } from '@/lib/api/types'
+import { matchStartText } from '@/lib/formatters/matchStart'
 import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
 import { MatchHeaderActions } from './MatchHeader.actions'
 import { RankedIcon } from './MatchHeader.badges'
@@ -31,7 +32,8 @@ interface MatchHeaderCardProps {
 
 export function MatchHeaderCard({ header, rank, matchId, playerSlug, matchTitle, locale, cardRef }: MatchHeaderCardProps) {
   const t = MATCH_VIEW_TEXT[locale]
-  const hasMeta = Boolean(header.start_time_label || header.playlist_label || header.gameplay_duration_seconds)
+  const startText = matchStartText(header, locale)
+  const hasMeta = Boolean(startText || header.playlist_label || header.gameplay_duration_seconds)
 
   return (
     <div className="px-6 pb-3">
@@ -49,7 +51,7 @@ export function MatchHeaderCard({ header, rank, matchId, playerSlug, matchTitle,
             </h1>
             {hasMeta && (
               <div className={`mt-2 flex flex-wrap items-center gap-2 text-sm ${ON_IMAGE_MUTED_CLASS}`}>
-                {header.start_time_label && <p>{header.start_time_label}</p>}
+                {startText && <p>{startText}</p>}
                 {header.gameplay_duration_seconds != null && (
                   <>
                     <span className="select-none" aria-hidden="true">·</span>

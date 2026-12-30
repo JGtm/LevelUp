@@ -353,25 +353,14 @@ describe('buildHeatmap2DOption — cases sans mesure', () => {
     expect(opt.xAxis.data).toEqual(['A', 'B'])
   })
 
-  // LE DAMIER, c'est le `splitArea` des DEUX axes, pas les cases : leurs bandes alternées se
-  // croisent et composent un échiquier, seul visible là où aucune case n'est peinte. Le
-  // laisser allumé en mode hidden ferait de l'absence la chose la plus voyante du graphe.
-  it('en mode hidden, les bandeaux d’axes s’éteignent aussi (plus de damier)', () => {
-    const opt = buildHeatmap2DOption(avecVide, { emptyCells: 'hidden' }) as unknown as {
-      xAxis: { splitArea: { show: boolean } }
-      yAxis: { splitArea: { show: boolean } }
+  // LE DAMIER, c'est le `splitArea` des DEUX axes : leurs bandes alternées se croisent et composent un échiquier,
+  // seul visible là où aucune case n'est peinte.
+  it('aucun bandeau d’axe, quel que soit le rendu des cases vides (pas de damier)', () => {
+    for (const opts of [undefined, { emptyCells: 'hidden' as const }, { emptyCells: 'hatched' as const }]) {
+      const opt = buildHeatmap2DOption(avecVide, opts) as unknown as { xAxis: object; yAxis: object }
+      expect(opt.xAxis).not.toHaveProperty('splitArea')
+      expect(opt.yAxis).not.toHaveProperty('splitArea')
     }
-    expect(opt.xAxis.splitArea.show).toBe(false)
-    expect(opt.yAxis.splitArea.show).toBe(false)
-  })
-
-  it('par défaut, les bandeaux d’axes restent allumés (rendu historique des autres consommateurs)', () => {
-    const opt = buildHeatmap2DOption(avecVide) as unknown as {
-      xAxis: { splitArea: { show: boolean } }
-      yAxis: { splitArea: { show: boolean } }
-    }
-    expect(opt.xAxis.splitArea.show).toBe(true)
-    expect(opt.yAxis.splitArea.show).toBe(true)
   })
 
   it('en mode hidden, une case MESURÉE garde son étiquette de compte', () => {

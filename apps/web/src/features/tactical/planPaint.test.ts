@@ -108,6 +108,27 @@ describe('peindreLePlan — les zones nommées du plan, par le peintre du rejeu'
     expect(appels.filter((a) => a === 'stroke' || a === 'fillText' || a === 'strokeText')).toEqual([])
   })
 
+  it('carte avec vue plan : contours peints à part, rognés à l’image posée sur le calage, puis reportés', () => {
+    const { ctx: horsEcran, appels: rognes } = contexte()
+    const transformations: number[][] = []
+    Object.assign(horsEcran, { setTransform: (...m: number[]) => transformations.push(m) })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(horsEcran as never)
+    const { ctx, appels } = contexte()
+    Object.assign(ctx, { canvas: { width: 200, height: 100 } })
+    const rognage = { image: new Image(), cadre: { originX: 10, originY: 50, widthM: 80, heightM: 40 } }
+    peindreLePlan(ctx, REPERE, 200, {
+      grid: null, ramp: [], zones: callouts.normalizeCalloutZones(ZONES), rognage, locale: 'fr', encre: ENCRE,
+    })
+    // 2 px par mètre : l'image unité devient un rectangle de 160 x 80 px posé à (20, 0).
+    expect(transformations).toEqual([[160, 0, 0, 80, 20, 0]])
+    expect(rognes).toContain('drawImage')
+    expect(rognes).not.toContain('fillText')
+    // La toile du plan ne reçoit que le report et les noms, jamais un contour non rogné.
+    expect(appels).toContain('drawImage')
+    expect(appels).not.toContain('stroke')
+    expect(appels.filter((a) => a === 'fillText')).toHaveLength(2)
+  })
+
   it('repère inexploitable : rien n’est peint', () => {
     const appels = peindre(callouts.normalizeCalloutZones(ZONES), { ...REPERE, maxX: 0 })
     expect(ordre).toEqual([])

@@ -10,6 +10,7 @@ import { useMemo } from 'react'
 import { EngagementCurve, type EngagementCurvePoint } from '@/components/charts/EngagementCurve'
 import { useEngagementTimeseries } from '@/features/engagement/queries'
 import { truncateMap } from '@/lib/charts/matchLabels'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 import type { EngagementGranularity, FilterContextInput } from '@/lib/api/types'
 import { formatMessage } from '@/lib/i18n/format'
 import { engagementManifest, type EngagementManifestKey } from '@/lib/i18n/generated/engagement'
@@ -56,7 +57,7 @@ export function EngagementTimeseriesSection(props: EngagementTimeseriesSectionPr
   // (ChartCard) rendre son état error / empty dans le même bloc titré.
 
   // Étiquettes X : pour "match" on garde `#N\nMap`. Pour les agrégats on
-  // affiche le label brut (session_label / "2026-S18" / "2026-05").
+  // affiche le label (session à l'heure du navigateur / "2026-S18" / "2026-05").
   const rawGranularity = data?.granularity
   const granularity: EngagementGranularity =
     rawGranularity === 'session' ||
@@ -68,7 +69,7 @@ export function EngagementTimeseriesSection(props: EngagementTimeseriesSectionPr
     if (granularity === 'match') {
       return m.map_name ? `#${i + 1}\n${truncateMap(m.map_name)}` : `#${i + 1}`
     }
-    return m.label
+    return sessionLabelText(m.label, locale)
   })
   const xFormatter = (i: number) => xLabels[i] ?? `#${i + 1}`
 

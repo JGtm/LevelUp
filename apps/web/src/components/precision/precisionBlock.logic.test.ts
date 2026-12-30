@@ -13,6 +13,8 @@ import {
   formatPrecisionValue,
   matchesLabel,
   matchesShotsLabel,
+  PRECISION_BAR_CELL,
+  PRECISION_VALUE_CELL,
   precisionGridClass,
   precisionInfoText,
   precisionLineKey,
@@ -90,19 +92,17 @@ const block = (weapons: PrecisionLine[], total = TOTAL): PrecisionBlock => ({
 })
 
 describe('C1 — largeurs de la grille', () => {
-  it('pleine largeur : 10em / 1fr / 9.5em, écart 12 px, et 6.5em / 1fr / 8.6em, écart 8 px, sous 560 px (35rem) de conteneur', () => {
-    const cls = precisionGridClass('full')
-    expect(cls).toContain('grid-cols-[minmax(0,10em)_minmax(0,1fr)_9.5em]')
-    expect(cls).toContain('gap-3')
-    expect(cls).toContain('@max-[35rem]/precision:grid-cols-[minmax(0,6.5em)_minmax(0,1fr)_8.6em]')
-    expect(cls).toContain('@max-[35rem]/precision:gap-2')
+  it('sous 560 px (35rem) de liste : libellé et valeur sur une ligne, la barre dessous sur toute la largeur', () => {
+    for (const layout of ['full', 'compare'] as const) {
+      expect(precisionGridClass(layout).split(' ')).toContain('grid-cols-[minmax(0,1fr)_auto]')
+    }
+    expect(PRECISION_BAR_CELL).toContain('order-3 col-span-2')
+    expect(PRECISION_VALUE_CELL).toContain('order-2')
   })
 
-  it('comparaison : 7.5em / 1fr / 8.8em, écart 8 px, sans variante étroite', () => {
-    const cls = precisionGridClass('compare')
-    expect(cls).toContain('grid-cols-[minmax(0,7.5em)_minmax(0,1fr)_8.8em]')
-    expect(cls).toContain('gap-2')
-    expect(cls).not.toContain('@max-')
+  it('au-delà : trois colonnes, 12em / 1fr / 9.5em en page, 11em / 1fr / 8.8em en comparaison', () => {
+    expect(precisionGridClass('full')).toContain('@min-[35rem]/precision-rows:grid-cols-[minmax(0,12em)_minmax(0,1fr)_9.5em]')
+    expect(precisionGridClass('compare')).toContain('@min-[35rem]/precision-rows:grid-cols-[minmax(0,11em)_minmax(0,1fr)_8.8em]')
   })
 })
 

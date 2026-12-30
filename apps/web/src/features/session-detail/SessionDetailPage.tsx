@@ -43,6 +43,7 @@ import { SessionParamPills } from './SessionParamPills'
 import { SessionColumnBody } from './SessionColumnBody'
 import { useSessionPrecisionBindings } from './useSessionPrecisionBindings'
 import { useCapability } from '@/lib/capabilities/capabilities'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 import { sessionRowKeys } from './_sections'
 import { sessionColumnBlocks } from './sessionEmprise.logic'
 import { computeCompareScale, rangeDeltaDomain, type CompareScale } from './_compareScale'
@@ -339,7 +340,7 @@ export function SessionDetailPage() {
                 </button>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 @grille-xl/page:flex-nowrap">
-                    <h2 className="min-w-0 truncate text-lg font-semibold text-foreground">{selectedSessionLabel}</h2>
+                    <h2 className="min-w-0 truncate text-lg font-semibold text-foreground">{sessionLabelText(selectedSessionLabel, locale)}</h2>
                     <SessionParamPills entry={data.current_session} />
                   </div>
                 </div>
@@ -376,7 +377,7 @@ export function SessionDetailPage() {
                             <div className="border-t border-border pt-2">
                               <p>
                                 <span className="text-muted-foreground">{t('session.detail.compare_tooltip_suggested')} : </span>
-                                <span className="font-medium">{data.suggested_compare.session_label}</span>
+                                <span className="font-medium">{sessionLabelText(data.suggested_compare.session_label ?? '', locale)}</span>
                               </p>
                             </div>
                           )}
@@ -471,7 +472,7 @@ export function SessionDetailPage() {
                     .filter((session) => session !== selectedSessionLabel)
                     .map((session) => (
                       <option key={session} value={session}>
-                        {session}
+                        {sessionLabelText(session, locale)}
                       </option>
                     ))}
                 </select>

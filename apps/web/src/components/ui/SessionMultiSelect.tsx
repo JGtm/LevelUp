@@ -10,6 +10,7 @@ import type { SessionLabelEntry } from '@/lib/api/types'
 import { useDismissable } from '@/lib/hooks/useDismissable'
 import type { ManifestLocale } from '@/lib/i18n/format'
 import { intlLocale as toIntlLocale } from '@/lib/formatters'
+import { sessionLabelText, stripSessionCountSuffix } from '@/lib/sessions/sessionLabels'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -110,7 +111,7 @@ export function SessionMultiSelect({
   // Si getMatchCount est fourni, masquer les sessions retournant 0 matchs (sauf
   // si déjà sélectionnée — pour ne pas les faire disparaître brutalement).
   const filtered = sessions.filter((s) => {
-    if (query && !s.label.toLowerCase().includes(query.toLowerCase())) return false
+    if (query && !sessionLabelText(s.label, locale).toLowerCase().includes(query.toLowerCase())) return false
     if (dateFrom && new Date(s.ended_at) < new Date(dateFrom)) return false
     if (dateTo   && new Date(s.started_at) > new Date(dateTo))  return false
     if (getMatchCount) {
@@ -240,8 +241,8 @@ export function SessionMultiSelect({
               // Le label backend embarque un suffix " (N)" figé au sync (count
               // brut sans contexte solo/squad ni cascade). Si le caller fournit
               // un count dynamique on retire ce suffix pour éviter "(13) 6".
-              const displayLabel =
-                count !== undefined ? s.label.replace(/\s*\(\d+\)\s*$/, '') : s.label
+              const text = sessionLabelText(s.label, locale)
+              const displayLabel = count !== undefined ? stripSessionCountSuffix(text) : text
               return (
                 <label
                   key={s.label}

@@ -166,17 +166,26 @@ export function precisionRowsFromBlock(
 /** `full` : page ; `compare` : une colonne de la comparaison de deux sessions. */
 export type PrecisionGridLayout = 'full' | 'compare'
 
+/** Sous 35rem (560 px) de liste : libellé et valeur sur une ligne, la barre dessous sur toute la largeur. */
+const STACKED_GRID = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-center'
+
 /**
- * Colonnes d'une ligne : libellé, barre, valeur. La variante étroite se décide sur la largeur du bloc
- * (conteneur `precision`, 35rem = 560 px), pas sur celle de la fenêtre : le bloc se pose aussi dans une
- * moitié de page.
+ * Colonnes d'une ligne : libellé, barre, valeur. L'empilement se décide sur la largeur de la LISTE (conteneur
+ * `precision-rows`, posé par `PrecisionRowList`), pas sur celle de la fenêtre ni du bloc : la liste se pose aussi
+ * dans une moitié de page ou à côté d'une silhouette.
  */
 const GRID_CLASS: Record<PrecisionGridLayout, string> = {
-  full:
-    'grid grid-cols-[minmax(0,10em)_minmax(0,1fr)_9.5em] gap-3 items-center ' +
-    '@max-[35rem]/precision:grid-cols-[minmax(0,6.5em)_minmax(0,1fr)_8.6em] @max-[35rem]/precision:gap-2',
-  compare: 'grid grid-cols-[minmax(0,7.5em)_minmax(0,1fr)_8.8em] gap-2 items-center',
+  full: `${STACKED_GRID} @min-[35rem]/precision-rows:grid-cols-[minmax(0,12em)_minmax(0,1fr)_9.5em]`,
+  compare: `${STACKED_GRID} @min-[35rem]/precision-rows:grid-cols-[minmax(0,11em)_minmax(0,1fr)_8.8em]`,
 }
+
+/** Place de la barre (ou du cadre « arme non utilisée ») : sous le libellé et la valeur, puis entre les deux. */
+export const PRECISION_BAR_CELL =
+  'order-3 col-span-2 @min-[35rem]/precision-rows:order-2 @min-[35rem]/precision-rows:col-span-1'
+
+/** Place de la valeur : à droite du libellé, puis en dernière colonne. */
+export const PRECISION_VALUE_CELL =
+  'order-2 text-end @min-[35rem]/precision-rows:order-3 @min-[35rem]/precision-rows:text-start'
 
 export function precisionGridClass(layout: PrecisionGridLayout): string {
   return GRID_CLASS[layout]

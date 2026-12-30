@@ -5,6 +5,8 @@
  * Card escouade → /squad?session=…&teammates=… (composition pré-sélectionnée).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 import { fireEvent, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
@@ -71,7 +73,7 @@ describe('HomePage — navigation cards Sessions récentes', () => {
   it('card solo → Timeseries + épingle la session dans soloFilterStore', async () => {
     renderWithProviders(<HomePage />)
     const card = await screen.findByRole('button', {
-      name: `Voir le détail de la session ${SOLO_LABEL}`,
+      name: `Voir le détail de la session ${sessionLabelText(SOLO_LABEL, 'fr')}`,
     })
     fireEvent.click(card)
 
@@ -84,7 +86,7 @@ describe('HomePage — navigation cards Sessions récentes', () => {
   it('card escouade → /squad avec session + coéquipiers (joints par virgule)', async () => {
     renderWithProviders(<HomePage />)
     const card = await screen.findByRole('button', {
-      name: `Voir le détail de la session ${SQUAD_LABEL}`,
+      name: `Voir le détail de la session ${sessionLabelText(SQUAD_LABEL, 'fr')}`,
     })
     fireEvent.click(card)
 
@@ -111,7 +113,7 @@ describe('HomePage — navigation cards Sessions récentes', () => {
     )
     renderWithProviders(<HomePage />)
     const card = await screen.findByRole('button', {
-      name: `Voir le détail de la session ${SQUAD_LABEL}`,
+      name: `Voir le détail de la session ${sessionLabelText(SQUAD_LABEL, 'fr')}`,
     })
     fireEvent.click(card)
 
@@ -128,7 +130,7 @@ describe('HomePage — navigation cards Sessions récentes', () => {
   it('tuiles solo ET escouade → deux colonnes', async () => {
     renderWithProviders(<HomePage />)
     const card = await screen.findByRole('button', {
-      name: `Voir le détail de la session ${SOLO_LABEL}`,
+      name: `Voir le détail de la session ${sessionLabelText(SOLO_LABEL, 'fr')}`,
     })
     expect(card.closest('.grid')?.className).toContain('sm:grid-cols-2')
   })

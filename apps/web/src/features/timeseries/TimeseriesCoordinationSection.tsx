@@ -82,7 +82,7 @@ export function TimeseriesCoordinationSection({
 
   const dessinable = coordinationDessinable(block)
   const sessions = soireesDe(block)
-  const labels = labelsDeSoirees(sessions)
+  const labels = labelsDeSoirees(sessions, locale)
   const indisponible = block.available === false ? block.unavailable_reason || t.unavailable : null
 
   return (

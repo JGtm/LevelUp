@@ -23,6 +23,7 @@ import { computeNextWindow, computePrevWindow, getRailMode } from '@/features/fi
 import { useSeasons, type SeasonEntry } from '@/lib/i18n/fieldMappings'
 import { findActiveSeason, isoDateUTC, nextSeason, prevSeason } from '@/lib/seasons/findSeasonAt'
 import type { Locale } from '@/lib/i18n/locale'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
 
 interface RailText {
@@ -158,7 +159,7 @@ function formatSessionLabel(
   endedAtUTC: string | undefined,
   locale: Locale,
 ): string {
-  if (!startedAtUTC) return sessionLabel
+  if (!startedAtUTC) return sessionLabelText(sessionLabel, locale)
   try {
     const start = new Date(startedAtUTC)
     if (isNaN(start.getTime())) return sessionLabel
@@ -473,7 +474,7 @@ function SessionRail({ session, index, total, locale, t, filterStore, centerExtr
       }
       center={
         <>
-          <span className="truncate text-sm font-semibold text-foreground" title={session.label}>
+          <span className="truncate text-sm font-semibold text-foreground" title={sessionLabelText(session.label, locale)}>
             {formattedLabel}
           </span>
           {isAutoSnapping && (

@@ -60,11 +60,10 @@ describe('pastille de classe et lignes dépliables', () => {
     expect(screen.queryByTestId('precision-class-legend')).toBeNull()
   })
 
-  it('le petit texte se tronque avec le texte complet en title', () => {
+  it('le petit texte n’est jamais coupé', () => {
     render(<PrecisionBlock zonesCapable rows={[precisionLineRow(BR75, 'fr', { sub: 'Un petit texte très long' })]} />)
     const sub = screen.getByText('Un petit texte très long')
-    expect(sub.className).toContain('truncate')
-    expect(sub.getAttribute('title')).toBe('Un petit texte très long')
+    expect(sub.className).not.toMatch(/truncate|whitespace-nowrap/)
   })
 
   const group = (expanded: boolean): PrecisionRow => ({

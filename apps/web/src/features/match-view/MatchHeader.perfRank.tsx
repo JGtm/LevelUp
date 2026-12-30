@@ -14,12 +14,12 @@ import type { MatchViewRank } from '@/lib/api/types'
 import { nextTierLabel, displayTierLabel } from './MatchHeader.utils'
 import { rankProgress } from './MatchHeader.rankProgress'
 import { ON_IMAGE_MUTED_CLASS } from './MatchHeader.onImage'
-import { FOLDED_BAR_GAUGE_CLASS } from './foldedBarReveal'
+import { FOLDED_BAR_DETAIL_CLASS, FOLDED_BAR_GAUGE_CLASS } from './foldedBarReveal'
 
 interface RankCellProps {
   rank: MatchViewRank
   locale: MatchViewLocale
-  /** Barre repliée : icône réduite, sans le mot « Rang », barre courte sans les libellés des bornes. */
+  /** Barre repliée : icône réduite, sans le mot « Rang », barre courte sans les libellés des bornes ; icône et valeur seules quand la place manque. */
   compact?: boolean
 }
 
@@ -45,7 +45,9 @@ export function RankCell({ rank, locale, compact = false }: RankCellProps) {
         {!compact && (
           <span className={`text-2xs font-semibold uppercase tracking-wider ${ON_IMAGE_MUTED_CLASS}`}>{t.rank}</span>
         )}
-        {tierLabel && <span className={`${compact ? 'text-sm' : 'text-base'} font-bold leading-none`}>{tierLabel}</span>}
+        {tierLabel && (
+          <span className={`${compact ? `${FOLDED_BAR_DETAIL_CLASS} text-sm` : 'text-base'} font-bold leading-none`}>{tierLabel}</span>
+        )}
         <div className="flex items-center gap-2 text-xs">
           {rank.numeric_value != null && (
             <span className={`tabular-nums ${ON_IMAGE_MUTED_CLASS}`}>
@@ -53,7 +55,7 @@ export function RankCell({ rank, locale, compact = false }: RankCellProps) {
             </span>
           )}
           {rank.delta_value != null && (
-            <span className="font-bold tabular-nums" style={{ color: deltaColor }}>
+            <span className={`font-bold tabular-nums ${compact ? FOLDED_BAR_DETAIL_CLASS : ''}`} style={{ color: deltaColor }}>
               {rank.delta_value > 0 ? '▲ ' : rank.delta_value < 0 ? '▼ ' : ''}
               {formatRankDelta(rank.delta_value, rank.rating_type)}
             </span>
