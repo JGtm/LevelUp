@@ -14,6 +14,7 @@
  * cadratin d'absence. Ce module est un déplacement, pas une réécriture.
  */
 import type { Locale } from '@/lib/i18n/locale'
+import { formatRatio } from '@/lib/formatters/number'
 
 /** Le tiret cadratin de l'absence de mesure — le MÊME dans les quatre formats. */
 const ABSENT = '—'
@@ -41,10 +42,11 @@ export function formatKDCross(
 export function formatKDRatio(
   kills: number | null | undefined,
   deaths: number | null | undefined,
+  locale: Locale,
 ): string {
   if (kills == null || deaths == null) return ABSENT
   if (deaths === 0) return kills > 0 ? '∞' : ABSENT
-  return (kills / deaths).toFixed(2)
+  return formatRatio(kills / deaths, locale)
 }
 
 /** Ancienneté relative, en français. Une date illisible rend le tiret, jamais « Invalid Date ». */

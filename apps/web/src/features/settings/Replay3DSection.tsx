@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
 import { FolderPickButton } from '@/components/ui/FolderPickButton'
+import { intlLocale } from '@/lib/formatters/intlLocale'
 import { apiErrorMessage } from '@/lib/api/client'
 import type { Replay3DUpdate } from '@/lib/api/types'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -261,8 +262,9 @@ function FilesFolderField({ status, t, disabled, onSave }: RowProps & { onSave: 
 }
 
 function CapField({ status, t, disabled, onSave }: RowProps & { onSave: SaveFn }) {
+  const locale = useAppShellStore((s) => s.locale)
   const [draft, setDraft] = useState<string | null>(null)
-  const current = String(bytesToGiB(status.plafond_cache))
+  const current = bytesToGiB(status.plafond_cache).toLocaleString(intlLocale(locale), { useGrouping: false })
   const parsed = draft === null ? null : parseCapGiB(draft)
   return (
     <div className="space-y-1">

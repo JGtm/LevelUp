@@ -174,7 +174,7 @@ function clockColumn(t: InstantText): InstantColumn {
 }
 
 /** Les colonnes du joueur : F, D, A, FDA et la série d'éliminations en cours. */
-function playerColumns(t: InstantText, labels: InstantLabels): InstantColumn[] {
+function playerColumns(t: InstantText, labels: InstantLabels, locale: Locale): InstantColumn[] {
   return [
     countColumn(t, 'instant_kills', t.kills, (i) => i?.kills),
     countColumn(t, 'instant_deaths', t.deaths, (i) => i?.deaths),
@@ -187,7 +187,7 @@ function playerColumns(t: InstantText, labels: InstantLabels): InstantColumn[] {
         if (v == null) return DASH
         return (
           <span className="font-mono tabular-nums font-semibold" style={{ color: tokenCssVar(kdaDivergentScale(v)) }}>
-            {formatFda(v)}
+            {formatFda(v, locale)}
           </span>
         )
       },
@@ -202,5 +202,5 @@ function playerColumns(t: InstantText, labels: InstantLabels): InstantColumn[] {
  */
 export function buildInstantColumns(locale: Locale, labels: InstantLabels): InstantColumn[] {
   const t = INSTANT_TEXT[locale]
-  return [...matchColumns(t, labels), aliveColumn(t), clockColumn(t), ...playerColumns(t, labels)]
+  return [...matchColumns(t, labels), aliveColumn(t), clockColumn(t), ...playerColumns(t, labels, locale)]
 }

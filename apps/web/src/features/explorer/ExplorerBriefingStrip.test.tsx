@@ -373,7 +373,7 @@ describe('ExplorerBriefingStrip — socle refondu V4 (DEC-TILES)', () => {
     // Tuile Pic FDA autonome supprimée (DP-1) ; peak_kda réutilisé comme MAX du
     // triptyque FDA.
     expect(text).not.toContain('explorer.briefing.peak_fda_label')
-    expect(text).toContain('4.20') // peak_kda.toFixed(2) = borne haute du triptyque FDA
+    expect(text).toContain('4,20') // peak_kda : borne haute du triptyque FDA
   })
 
   it('rend Durée totale en échantillon faible (jamais de tuile Pic FDA)', () => {
@@ -467,16 +467,16 @@ describe('ExplorerBriefingStrip — triptyques, accents & centrage (V5 : DP-1/DP
     const briefing = withScope({ kda: 1.5, min_kda: 0.4, peak_kda: 4.2 })
     const { container } = renderWithProviders(<ExplorerBriefingStrip briefing={briefing} t={t} />)
     const text = container.textContent ?? ''
-    expect(text).toContain('0.40') // min
-    expect(text).toContain('1.50') // moyenne (mid)
-    expect(text).toContain('4.20') // max = peak_kda
+    expect(text).toContain('0,40') // min
+    expect(text).toContain('1,50') // moyenne (mid)
+    expect(text).toContain('4,20') // max = peak_kda
     expect(text).not.toContain('explorer.briefing.peak_fda_label')
     // La moyenne (mid) est colorée (style inline).
-    const midSpan = Array.from(container.querySelectorAll('span')).find((s) => s.textContent === '1.50')
+    const midSpan = Array.from(container.querySelectorAll('span')).find((s) => s.textContent === '1,50')
     expect(midSpan?.getAttribute('style') ?? '').toContain('color')
     // DP-2 (V6) : les bornes min/max sont lisibles — text-foreground + text-xs, plus muted/2xs.
-    const minSpan = Array.from(container.querySelectorAll('span')).find((s) => s.textContent === '0.40')
-    const maxSpan = Array.from(container.querySelectorAll('span')).find((s) => s.textContent === '4.20')
+    const minSpan = Array.from(container.querySelectorAll('span')).find((s) => s.textContent === '0,40')
+    const maxSpan = Array.from(container.querySelectorAll('span')).find((s) => s.textContent === '4,20')
     expect(minSpan?.className).toContain('text-foreground')
     expect(minSpan?.className).toContain('text-xs')
     expect(minSpan?.className).not.toContain('text-muted-foreground')
@@ -497,7 +497,7 @@ describe('ExplorerBriefingStrip — triptyques, accents & centrage (V5 : DP-1/DP
   it('omet les bornes nulles : moyenne seule, sans « — » parasite', () => {
     // makeBriefing de base : ni min/max FDA ni min/max Perf → seules les moyennes.
     const { container } = renderWithProviders(<ExplorerBriefingStrip briefing={makeBriefing(120, 120)} t={t} />)
-    expect((container.textContent ?? '')).toContain('1.50') // moyenne FDA seule
+    expect((container.textContent ?? '')).toContain('1,50') // moyenne FDA seule
     // Les triptyques (span inline-flex justify-center) ne rendent aucun tiret « — »
     // tant que la moyenne existe.
     const triptychs = container.querySelectorAll('span.inline-flex.items-baseline.justify-center')

@@ -14,7 +14,7 @@ import { DOMINANCE_COLOR_TOKENS, DOMINANCE_LABEL_KEYS } from '@/lib/narrative/do
 import { OVERTIME_COLOR_TOKEN, overtimeLabel, overtimeTooltip } from '@/lib/narrative/overtime'
 import { mmrDeltaScale, kdaDivergentScale } from '@/lib/accessibility/scales'
 import { formatFda } from '@/lib/fda'
-import { displayRatingLabel } from '@/lib/formatters'
+import { displayRatingLabel, formatNumber } from '@/lib/formatters'
 import { localizeTierLabel } from '@/lib/skillTiers'
 import { buildWaypointMatchUrl, waypointLogoSrc } from '@/lib/match-nav/waypointUrl'
 import type { ExplorerT, MatchViewT } from './ExplorerMatchesTable.logic'
@@ -23,6 +23,7 @@ import {
   hasPlacementSignal,
   PlacementPendingCell,
 } from './ExplorerMatchesTable.placement'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 export function DeltaMmrValue({ v }: { v: number | null | undefined }): ReactNode {
   if (v === undefined || v === null) return '-'
@@ -225,6 +226,7 @@ export function DominanceCell({
 }
 
 export function KdaValue({ v }: { v: number | null | undefined }): ReactNode {
+  const locale = useAppShellStore((s) => s.locale)
   if (v == null) return '-'
   // KDA net signé (les deux titres) → échelle divergente autour de 0.
   const colorToken = kdaDivergentScale(v)
@@ -233,7 +235,7 @@ export function KdaValue({ v }: { v: number | null | undefined }): ReactNode {
       className="font-mono tabular-nums font-semibold"
       style={{ color: tokenCssVar(colorToken) }}
     >
-      {formatFda(v)}
+      {formatFda(v, locale)}
     </span>
   )
 }
@@ -257,7 +259,7 @@ export function PerfCell({ row: r, locale }: { row: ExplorerMatchRow; locale: Lo
       className="font-semibold tabular-nums"
       style={{ color: tokenCssVar(`perf-tier-${r.perf_tier}` as SemanticToken) }}
     >
-      {r.perf_score}
+      {formatNumber(r.perf_score, locale, 1)}
     </span>
   )
 }

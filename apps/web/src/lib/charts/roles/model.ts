@@ -106,5 +106,5 @@ export function formatRoleDuration(seconds: number | null | undefined): string {
 export function roleAccessibleName(labels: RoleLabels, shares: RoleShares | null): string {
   if (!shares) return ROLE_KEYS.map((k) => labels[k]).join(', ')
   const percents = rolePercents(shares)
-  return ROLE_KEYS.map((k) => `${labels[k]} ${formatPercent(percents[k] / 100, 0)}`).join(', ')
+  return ROLE_KEYS.map((k) => `${labels[k]} ${formatPercent(percents[k] / 100)}`).join(', ')
 }

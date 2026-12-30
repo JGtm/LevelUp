@@ -12,6 +12,7 @@ import type { Cadence, Challenge, Tier } from '@/lib/prestige'
 import { TIER_COLORS } from '@/lib/prestige'
 import { useTierLabel } from '@/lib/prestigeTierLabel'
 import { getPrestigeText } from '../i18n'
+import { formatNumber } from '@/lib/formatters'
 
 interface ObjectiveRowProps {
   challenge: Challenge
@@ -136,7 +137,7 @@ export function ObjectiveRow({ challenge, currentValue, onClick }: ObjectiveRowP
             gauche, cible à droite ; le % est porté par la barre elle-même. */}
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 text-2xs text-muted-foreground">
           <span className="shrink-0 whitespace-nowrap tabular-nums">
-            {cv.toFixed(2)}
+            {formatNumber(cv, locale, 2)}
           </span>
           <div className="min-w-0 overflow-hidden rounded-full bg-muted-foreground/25">
             <div className="h-1.5 w-full">
@@ -151,7 +152,7 @@ export function ObjectiveRow({ challenge, currentValue, onClick }: ObjectiveRowP
             </div>
           </div>
           <span className="shrink-0 whitespace-nowrap text-right tabular-nums">
-            {target.toFixed(2)}
+            {formatNumber(target, locale, 2)}
           </span>
         </div>
       </div>

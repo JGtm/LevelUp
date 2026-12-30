@@ -12,6 +12,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { useAchievementsPage } from './queries'
 import { AchievementCard } from './AchievementCard'
 import { ACHIEVEMENTS_TEXT, type AchievementsLocale, type AchievementsText } from './i18n'
+import { formatNumber } from '@/lib/formatters'
 
 type StatusFilter = 'all' | 'unlocked' | 'in-progress' | 'not-started'
 type CategoryFilter = 'all' | 'multiplayer' | 'campaign' | 'other'
@@ -207,6 +208,7 @@ interface SummaryInlineProps {
 }
 
 function SummaryInline({ summary, t }: SummaryInlineProps) {
+  const locale = useAppShellStore((s) => s.locale)
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <span>
@@ -225,7 +227,7 @@ function SummaryInline({ summary, t }: SummaryInlineProps) {
       <span aria-hidden="true">·</span>
       <span>
         <span className="text-muted-foreground">{t.summaryCompletion} : </span>
-        <span className="font-semibold text-primary">{summary.completion_pct.toFixed(1)} %</span>
+        <span className="font-semibold text-primary">{formatNumber(summary.completion_pct, locale, 1)} %</span>
       </span>
     </div>
   )

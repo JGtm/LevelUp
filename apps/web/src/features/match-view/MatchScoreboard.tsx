@@ -40,9 +40,10 @@ import type {
   MatchViewHeader,
   MatchViewRank,
 } from '@/lib/api/types'
-import { formatDurationMMSS } from '@/lib/formatters'
+import { formatDurationMMSS, formatNumber } from '@/lib/formatters'
 import { displayPlayerName } from '@/lib/players/displayName'
 import { HeaderLabelTooltip } from '@/lib/table/columnMeta'
+import type { Locale } from '@/lib/i18n/locale'
 import type { MatchViewText } from './i18n'
 import { MatchObjectivesSection } from './MatchObjectivesSection'
 import { displayTierLabel } from './MatchHeader.utils'
@@ -88,6 +89,7 @@ function buildHighlightCols(
   offensiveLabel: string,
   defensiveLabel: string,
   showNativeKillMechanics: boolean,
+  locale: Locale,
 ): ColDef[] {
   return [
     { key: 'rank', label: t.sbColRank, inverted: true, tooltip: t.sbColRankTooltip },
@@ -95,13 +97,13 @@ function buildHighlightCols(
     { key: 'kills', label: t.combatKillsLabel, inverted: false },
     { key: 'deaths', label: t.combatDeathsLabel, inverted: true },
     { key: 'assists', label: t.sbColAssists, inverted: false },
-    { key: 'kda', label: t.sbColKda, inverted: false, fmt: (v) => v.toFixed(2), tooltip: t.sbColKdaTooltip },
+    { key: 'kda', label: t.sbColKda, inverted: false, fmt: (v) => formatNumber(v, locale, 2), tooltip: t.sbColKdaTooltip },
     { key: 'max_killing_spree', label: t.sbColMaxSpree, inverted: false, tooltip: t.sbColMaxSpreeTooltip },
     { key: 'headshot_kills', label: t.sbColHeadshots, inverted: false },
     { key: 'perfect_kills', label: t.sbColPerfectKills, inverted: false, tooltip: t.sbColPerfectKillsTooltip },
     { key: 'shots_fired', label: t.sbColShotsFired, inverted: false },
     { key: 'shots_hit', label: t.sbColShotsHit, inverted: false },
-    { key: 'accuracy', label: t.sbColAccuracy, inverted: false, fmt: (v) => `${v.toFixed(1)}%`, tooltip: t.sbColAccuracyTooltip },
+    { key: 'accuracy', label: t.sbColAccuracy, inverted: false, fmt: (v) => `${formatNumber(v, locale, 1)}%`, tooltip: t.sbColAccuracyTooltip },
     { key: 'melee_kills', label: t.sbColMeleeKills, inverted: false, tooltip: t.sbColMeleeKillsTooltip },
     { key: 'power_weapon_kills', label: t.sbColPowerWeapons, inverted: false, tooltip: t.sbColPowerWeaponsTooltip },
     ...(SHOW_GRENADE_KILLS_COLUMN ? [{ key: 'grenade_kills', label: t.labelGrenade, inverted: false } as ColDef] : []),
@@ -164,10 +166,11 @@ export function MatchScoreboard({ rows, antagonistsOf, citations, header, rank, 
   // Thread jusqu'aux DEUX points de définition des colonnes (buildHighlightCols +
   // le tableau hlDef de TeamScoreboard) — cf. NATIVE_KILL_MECHANIC_KEYS.
   const showNativeKillMechanics = useCapability('native_kill_mechanics')
+  const locale = useAppShellStore((s) => s.locale)
 
   const highlightCols = useMemo(
-    () => buildHighlightCols(t, offensiveLabel, defensiveLabel, showNativeKillMechanics),
-    [t, offensiveLabel, defensiveLabel, showNativeKillMechanics],
+    () => buildHighlightCols(t, offensiveLabel, defensiveLabel, showNativeKillMechanics, locale),
+    [t, offensiveLabel, defensiveLabel, showNativeKillMechanics, locale],
   )
   const teams = useMemo(() => scoreboardTeamSides(rows), [rows])
   // Détecte le team_side du joueur principal pour distinguer "Mon équipe" vs

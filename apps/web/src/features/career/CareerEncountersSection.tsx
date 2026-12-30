@@ -16,6 +16,7 @@ import { formatMessage } from '@/lib/i18n/format'
 import { careerManifest, type CareerManifestKey } from '@/lib/i18n/generated/career'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { useCareerEncounters } from './queries'
+import { formatNumber } from '@/lib/formatters'
 
 interface Props {
   playerSlug: string
@@ -94,7 +95,7 @@ function EncounterTable({ items }: { items: EncounterDTO[] }) {
               <td className="py-1.5 text-right text-success">{enc.as_teammate}</td>
               <td className="py-1.5 text-right text-destructive">{enc.as_enemy}</td>
               <td className="py-1.5 text-right text-foreground">
-                {enc.avg_kda != null ? enc.avg_kda.toFixed(1) : '—'}
+                {enc.avg_kda != null ? formatNumber(enc.avg_kda, locale, 1) : '—'}
               </td>
             </tr>
           ))}

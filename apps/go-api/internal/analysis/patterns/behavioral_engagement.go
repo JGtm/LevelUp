@@ -107,8 +107,8 @@ func detectAccuracyPlateau(rows []MatchRow, cfg PatternConfig, loc i18n.Locale) 
 		Type:    BehaviorAccuracyPlateau,
 		Trigger: i18n.Msg(loc, "patterns.behavior.accuracy_plateau.trigger", i18n.Params{"n": plateauWindow}),
 		Evidence: i18n.Msg(loc, "patterns.behavior.accuracy_plateau.evidence", i18n.Params{
-			"acc":   fmt.Sprintf("%.1f", m*100),
-			"sigma": fmt.Sprintf("%.3f", std),
+			"acc":   i18n.FormatFixed(loc, m*100, 1),
+			"sigma": i18n.FormatFixed(loc, std, 3),
 		}),
 		Severity:  sev,
 		Confirmed: false,

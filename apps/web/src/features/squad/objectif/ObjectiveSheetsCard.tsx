@@ -36,7 +36,7 @@ interface Props {
 }
 
 export function ObjectiveSheetsCard({ sheets, identities, familyLabel, columns, t }: Props) {
-  const fmt = (v: number, duration: boolean) => (duration ? t.durationFmt(v) : String(Math.round(v * 10) / 10))
+  const fmt = (v: number, duration: boolean) => (duration ? t.durationFmt(v) : t.numberFmt(v))
   return (
     <div
       className="grid grid-cols-1 gap-4 min-[561px]:grid-cols-2 min-[1001px]:[grid-template-columns:repeat(var(--sheets),minmax(0,1fr))]"

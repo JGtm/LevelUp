@@ -110,7 +110,7 @@ describe('SessionBriefing — mode solo', () => {
     expect(screen.queryByText(/vs moyenne d'équipe/)).not.toBeInTheDocument()
     // KPI évaluatifs affichés (KpiGrid)
     expect(screen.getByText('Frags par match')).toBeInTheDocument()
-    expect(screen.getByText('8.70')).toBeInTheDocument()
+    expect(screen.getByText('8,70')).toBeInTheDocument()
   })
 })
 
@@ -162,7 +162,7 @@ describe('SessionBriefing — mode squad', () => {
     renderWithProviders(<SessionBriefing kpis={kpis} squad={squad} />)
 
     // Initial : 8.70 (kpis du main)
-    expect(screen.getByText('8.70')).toBeInTheDocument()
+    expect(screen.getByText('8,70')).toBeInTheDocument()
 
     // Click sur Joueur90001
     const joueur901Button = screen.getByText('Joueur90001').closest('button')
@@ -170,7 +170,7 @@ describe('SessionBriefing — mode squad', () => {
     fireEvent.click(joueur901Button!)
 
     // Désormais 6.50 (kpis de Joueur90001)
-    expect(screen.getByText('6.50')).toBeInTheDocument()
+    expect(screen.getByText('6,50')).toBeInTheDocument()
     // Reset bar visible
     expect(screen.getByText(/Vue active : Joueur90001/)).toBeInTheDocument()
     expect(screen.getByText(/revenir à mes stats/)).toBeInTheDocument()
@@ -196,11 +196,11 @@ describe('SessionBriefing — mode squad', () => {
 
     // Drill-down
     fireEvent.click(screen.getByText('Joueur90001').closest('button')!)
-    expect(screen.getByText('6.50')).toBeInTheDocument()
+    expect(screen.getByText('6,50')).toBeInTheDocument()
 
     // Reset
     fireEvent.click(screen.getByText(/revenir à mes stats/))
-    expect(screen.getByText('8.70')).toBeInTheDocument()
+    expect(screen.getByText('8,70')).toBeInTheDocument()
     expect(screen.queryByText(/Vue active : Joueur90001/)).not.toBeInTheDocument()
   })
 })
@@ -218,7 +218,7 @@ describe('SessionBriefing — trends', () => {
     const { container } = renderWithProviders(<SessionBriefing kpis={kpis} squad={squad} />)
     // Le symbole ▲ doit apparaître dans la grille (pas seulement dans la verdict band)
     expect(container.querySelectorAll(':scope :where(span)')).not.toHaveLength(0)
-    expect(screen.getByText('12.00')).toBeInTheDocument()
+    expect(screen.getByText('12,00')).toBeInTheDocument()
     // Cherche un span avec ▲ près de la valeur kills
     const trendSymbols = screen.getAllByText('▲')
     expect(trendSymbols.length).toBeGreaterThan(0)
@@ -234,7 +234,7 @@ describe('SessionBriefing — trends', () => {
       activeXuid: 'xuid-me',
     }
     renderWithProviders(<SessionBriefing kpis={kpis} squad={squad} />)
-    expect(screen.getByText('14.00')).toBeInTheDocument()
+    expect(screen.getByText('14,00')).toBeInTheDocument()
     // ▼ apparaît (deaths > team_avg = below pour lower_is_better)
     const trendSymbols = screen.getAllByText('▼')
     expect(trendSymbols.length).toBeGreaterThan(0)
@@ -300,7 +300,7 @@ describe('SessionBriefing — Delta rang (card conditionnelle)', () => {
     const kpis = makeKPIs({ rank_delta: { kind: 'lusr', value: -0.02, count: 2 } })
     renderWithProviders(<SessionBriefing kpis={kpis} />)
     expect(screen.getByText('Delta LUSR')).toBeInTheDocument()
-    expect(screen.getByText('−0.02')).toBeInTheDocument()
+    expect(screen.getByText('−0,02')).toBeInTheDocument()
   })
 
   it('rend "±0" pour delta CSR à zéro (cas neutral)', () => {
@@ -336,7 +336,7 @@ describe('SessionBriefing — fallback drill-down', () => {
     renderWithProviders(<SessionBriefing kpis={kpis} squad={squad} />)
     fireEvent.click(screen.getByText('NoData').closest('button')!)
     // Pas de crash : grille rendue avec les kpis du main par fallback
-    expect(screen.getByText('8.70')).toBeInTheDocument()
+    expect(screen.getByText('8,70')).toBeInTheDocument()
   })
 })
 

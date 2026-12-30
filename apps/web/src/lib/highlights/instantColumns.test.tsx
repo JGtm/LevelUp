@@ -44,7 +44,7 @@ describe('buildInstantColumns', () => {
         deaths: 2, assists: 4, streak: 3, fda: 7 + 4 / 3 - 2,
       },
     }
-    expect(textes(m)).toEqual(['30-25', '+5', 'Équipe', '4 v 3', '8:43', '7', '2', '4', '6.33', '3'])
+    expect(textes(m)).toEqual(['30-25', '+5', 'Équipe', '4 v 3', '8:43', '7', '2', '4', '6,33', '3'])
     expect(textes({ ...m, instant: { ...m.instant, dominance: 'tie' } })[2]).toBe('Égalité')
     expect(textes(m, 'en')[2]).toBe('Team')
   })
@@ -57,7 +57,7 @@ describe('buildInstantColumns', () => {
 
   it('un zéro lu est un zéro ; une valeur non servie est « - »', () => {
     expect(textes({ ...BASE, instant: { kills: 0, deaths: 0, assists: 0, fda: 0, streak: 0, time_left_s: 0 } })).toEqual([
-      '-', '-', '-', '-', '0:00', '0', '0', '0', '0.00', '0',
+      '-', '-', '-', '-', '0:00', '0', '0', '0', '0,00', '0',
     ])
     expect(textes(BASE)).toEqual(['-', '-', '-', '-', '-', '-', '-', '-', '-', '-'])
   })

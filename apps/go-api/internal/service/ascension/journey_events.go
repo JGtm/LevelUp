@@ -173,7 +173,7 @@ func journeyStreakEvents(list []streaks.Streak, since time.Time, loc i18n.Locale
 				Date:  *s.LastIncrementAt,
 				Label: i18n.Msg(loc, "ascension.journey.streak.active", i18n.Params{"name": name, "length": length}),
 				Detail: i18n.Msg(loc, "ascension.journey.streak.bonus", i18n.Params{
-					"bonus": strconv.FormatFloat(streaks.PPMultiplier(s.CurrentLength), 'f', -1, 64),
+					"bonus": formatJourneyNumber(streaks.PPMultiplier(s.CurrentLength), loc),
 				}),
 			})
 		}

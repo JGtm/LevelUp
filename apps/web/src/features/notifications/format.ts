@@ -11,6 +11,7 @@ import type { Notification } from './types'
 import { localizeTierLabel, subTierRoman } from '@/lib/skillTiers'
 import { getNotificationsText } from './i18n'
 import type { Locale } from '@/lib/i18n/locale'
+import { formatNumber } from '@/lib/formatters/number'
 import { fillTemplate } from '@/lib/i18n/template'
 
 export function resolveTitle(
@@ -39,7 +40,21 @@ function resolveTemplate(
     // Fallback : retourne la clé brute (utile pour repérer les clés manquantes)
     return key
   }
-  return fillTemplate(template, enrichParams(params, locale))
+  return fillTemplate(template, decimalsInLocale(enrichParams(params, locale), locale))
+}
+
+/** Une valeur à décimales, nombre (« 545.45 ») ou texte du serveur (« 1.25 »), s'écrit avec le séparateur de la langue. */
+function decimalsInLocale(
+  params: Record<string, unknown> | undefined,
+  locale: Locale,
+): Record<string, unknown> | undefined {
+  if (!params) return params
+  return Object.fromEntries(
+    Object.entries(params).map(([key, value]) => {
+      const decimals = /^-?\d+\.(\d+)$/.exec(String(value))?.[1].length
+      return [key, decimals ? formatNumber(Number(value), locale, decimals) : value]
+    }),
+  )
 }
 
 // subTierToRoman garde le contrat « unknown → '' si non-numérique ou ≤0 », puis

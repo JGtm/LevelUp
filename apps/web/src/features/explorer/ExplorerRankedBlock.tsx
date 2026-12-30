@@ -39,9 +39,9 @@ function rankedProgression(k: ExplorerBriefingRankedKind, t: T): string | null {
 }
 
 /** Libellé « {±x} pt/match » de la chaîne, ou null si aucun delta par match. */
-function perMatchLabel(k: ExplorerBriefingRankedKind, t: T): string | null {
+function perMatchLabel(k: ExplorerBriefingRankedKind, t: T, locale: ManifestLocale): string | null {
   return k.delta_per_match != null
-    ? t('explorer.briefing.ranked_per_match', { delta: formatSignedFixed(k.delta_per_match, 1) })
+    ? t('explorer.briefing.ranked_per_match', { delta: formatSignedFixed(k.delta_per_match, 1, locale) })
     : null
 }
 
@@ -59,7 +59,7 @@ function RankedChainRow({
   locale: ManifestLocale
 }) {
   const prog = rankedProgression(k, t)
-  const pm = perMatchLabel(k, t)
+  const pm = perMatchLabel(k, t, locale)
   const chainLabel = showChain && k.playlist_group ? lusrChainLabel(k.playlist_group, locale) : null
   return (
     <li className="flex flex-wrap items-baseline gap-x-1.5 text-xs">

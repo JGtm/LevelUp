@@ -34,7 +34,7 @@ import { rowInventory, type RowInventory } from '../model/rosterRowReadings'
 import { MIRROR_STYLE, weaponFullIcon } from '../model/weaponFullIcon'
 import { catalogText, type CatalogLabel } from '../i18n/catalogLabel'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
-import { formatSeconds, frameToMs, freshness, msToFrames, READING_FADE } from '../../../lib/replay/replayLogic'
+import { frameToMs, freshness, msToFrames, READING_FADE } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { abilityAt, LOADOUT_SRC_BIRTH } from '../../../lib/replay/slotReadings'
 
@@ -116,7 +116,7 @@ function handTitle(t: ReplayText, base: KitBase, slot: number, equipped: Equippe
     stowedName === null ? null : equipped.drawn !== null ? t.weaponStowedFmt(stowedName) : stowedName,
     handCellHint(t, doc, slot, frame, equipped),
     equipped.src === LOADOUT_SRC_BIRTH ? t.loadoutBirth : null,
-    readingAgeTitle(t.loadoutAge, t.loadoutAhead, equipped.age, doc),
+    readingAgeTitle(t, t.loadoutAge, t.loadoutAhead, equipped.age, doc),
   ]
     .filter((p): p is string => !!p)
     .join(' · ')
@@ -227,7 +227,7 @@ function AbilityUnknownMark({ label }: { label: string }) {
 /** Ce que dit l'infobulle des charges : le compte et l'âge de SA lecture, ou d'où vient l'affirmation « plein ». */
 function chargeTitle(charge: AbilityChargeDisplay, doc: ReplayDocumentReady, t: ReplayText): string {
   if (charge.kind === 'full') return t.abilityChargesFullHint
-  return `${t.abilityChargesCount(charge.charges)} · ${t.abilityChargesAge} ${formatSeconds(frameToMs(charge.age, doc))}`
+  return `${t.abilityChargesCount(charge.charges)} · ${t.abilityChargesAge} ${t.secondsFmt(frameToMs(charge.age, doc))}`
 }
 
 /** Le nom de la capacité et sa vignette de HUD ; un rang hors table garde son NUMÉRO dans le texte. `null` : rien n'a été lu. */
@@ -259,7 +259,7 @@ function EquipmentCell({ base, slot, active }: { base: KitBase; slot: number; ac
   if (!read) return <Cell cls="rc-k--eq" />
   const ability = abilityLabel(doc, read.rank, t, locale)
   const charge = abilityChargesAt(doc, slot, frame, read.rank) ?? carriedUsesAt(doc, slot, frame, read.rank)
-  const ms = formatSeconds(frameToMs(Math.abs(read.age), doc))
+  const ms = t.secondsFmt(frameToMs(Math.abs(read.age), doc))
   const when = read.age < 0 ? `${t.abilityAhead} ${ms}` : `${t.abilityAge} ${ms}`
   const title = [`${t.abilityLabel} — ${ability.text} · ${when}`, charge ? chargeTitle(charge, doc, t) : null]
     .filter(Boolean)

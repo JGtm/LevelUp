@@ -44,6 +44,7 @@ import {
   hasCrossGameRelations,
   type RelationFilter,
 } from './relationsFilter'
+import { formatRatio } from '@/lib/formatters'
 
 type RelationsText = PalmaresText['relations']
 
@@ -55,10 +56,6 @@ function findRelation(relations: RelationInsight[], gamertag: string | undefined
   return relations.find((r) => r.gamertag === gamertag) ?? null
 }
 
-function formatRatio(v: number | null | undefined): string {
-  if (v == null || !Number.isFinite(v)) return '—'
-  return v.toFixed(2)
-}
 
 // kdaColor : le KDA est un NET signé (peut être négatif) — vert si positif,
 // rouge si négatif, neutre à 0 (cohérent avec kdaDivergentScale).
@@ -271,7 +268,7 @@ function HeroRelationCard({
         {sigValue != null && Number.isFinite(sigValue) && (
           <div className="mt-3 flex items-baseline gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
             <span className="font-mono text-2xl font-bold" style={{ color: kdaNetColor(isAlly ? sigValue : -sigValue) }}>
-              {formatRatio(sigValue)}
+              {formatRatio(sigValue, locale)}
             </span>
             <span className="text-xs text-muted-foreground">{sigLabel}</span>
           </div>

@@ -12,7 +12,7 @@ import { getPerfColor } from '@/lib/perf-color'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
 import { OutcomeBar } from '@/components/ui/outcome-bar'
 import { useAppShellStore } from '@/stores/appShellStore'
-import { intlLocale } from '@/lib/formatters'
+import { intlLocale, formatNumber } from '@/lib/formatters'
 import type { ManifestLocale } from '@/lib/i18n/format'
 import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
@@ -268,7 +268,7 @@ export function HomeSessionCarousel({
                   <span>
                     {th('home.sessions.kda_label')}{' '}
                     <span style={{ color: tokenCssVar(kdaDivergentScale(session.avg_kda)) }}>
-                      {session.avg_kda.toFixed(2)}
+                      {formatNumber(session.avg_kda, locale, 2)}
                     </span>
                   </span>
                 )}

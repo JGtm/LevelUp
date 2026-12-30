@@ -10,7 +10,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { useBackupStatus, useRunBackup } from '@/features/settings/queries'
 import type { getSettingsText } from '@/features/settings/i18n'
 import type { IntegrityResult } from '@/lib/api/types'
-import { intlLocale } from '@/lib/formatters'
+import { formatNumber, intlLocale } from '@/lib/formatters'
+import type { Locale } from '@/lib/i18n/locale'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 interface BackupTabProps {
@@ -46,9 +47,9 @@ function IntegrityBadge({ result }: { result: IntegrityResult }) {
   )
 }
 
-function fmtDuration(ms: number) {
+function fmtDuration(ms: number, locale: Locale) {
   if (ms < 1000) return `${ms} ms`
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`
+  if (ms < 60_000) return `${formatNumber(ms / 1000, locale, 1)} s`
   return `${Math.round(ms / 60_000)} min`
 }
 
@@ -129,7 +130,7 @@ export function BackupTab({ t, frozen }: BackupTabProps) {
                 {status.last_duration_ms != null && (
                   <>
                     <dt className="text-muted-foreground">{t.backupDuration}</dt>
-                    <dd>{fmtDuration(status.last_duration_ms)}</dd>
+                    <dd>{fmtDuration(status.last_duration_ms, locale)}</dd>
                   </>
                 )}
               </dl>

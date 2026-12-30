@@ -2,8 +2,6 @@
  * Helpers partagés entre les sous-composants de session-detail.
  *
  * - `useSessionT` : hook i18n local (résout `sessionManifest` selon `appShellStore.locale`).
- * - `formatNumber` : alias `formatNumberFixed` (lib/formatters) — wrapper conservé pour
- *   les call-sites internes ; bascule directe à terme.
  * - `formatPercent` : valeur reçue en 0..100 (legacy). TODO P4 ADR 0006 : basculer
  *   vers `lib/formatters.formatPercent` quand l'API passera en 0..1.
  * - `formatShortDateTime` : format jj/mm HH:MM en locale FR.
@@ -14,7 +12,8 @@ import type React from 'react'
 import { outcomeScale } from '@/lib/accessibility/scales'
 import { tokenCssVar } from '@/lib/accessibility'
 import { type SemanticToken } from '@/lib/accessibility'
-import { formatNumberFixed } from '@/lib/formatters'
+import { formatNumber } from '@/lib/formatters'
+import type { Locale } from '@/lib/i18n/locale'
 import { formatMessage } from '@/lib/i18n/format'
 import { sessionManifest, type SessionManifestKey } from '@/lib/i18n/generated/session'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -25,13 +24,11 @@ export function useSessionT() {
     formatMessage(sessionManifest, key, locale, values)
 }
 
-export const formatNumber = formatNumberFixed
-
-export function formatPercent(value: number | null) {
+export function formatPercent(value: number | null, locale: Locale) {
   if (value == null) {
     return '—'
   }
-  return `${value.toFixed(1)}%`
+  return `${formatNumber(value, locale, 1)}%`
 }
 
 export function parseDelta(delta: string | null) {

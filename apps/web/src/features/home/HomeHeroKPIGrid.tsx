@@ -22,6 +22,7 @@ import { OutcomeBar } from '@/components/ui/outcome-bar'
 import { CombatYieldDisplay } from '@/components/ui/combat-yield-display'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
 import { Tooltip } from '@/components/ui/tooltip'
+import { formatNumber } from '@/lib/formatters'
 
 interface HomeHeroKPIGridProps {
   kpis: HeroKPIs
@@ -141,7 +142,7 @@ export function HomeHeroKPIGrid({
       <KpiCard accent={kdaAccent} className="flex h-full flex-col">
         <div className={`${KPI_CONTENT_CLS} px-2`}>
           <p className={KPI_LABEL_CLS}>{labelOf('kda')}</p>
-          <p className={KPI_VALUE_CLS}>{kda != null ? kda.toFixed(2) : '—'}</p>
+          <p className={KPI_VALUE_CLS}>{kda != null ? formatNumber(kda, numberLocale, 2) : '—'}</p>
         </div>
       </KpiCard>
 

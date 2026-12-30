@@ -108,7 +108,7 @@ describe('AchievementsCareerSection', () => {
     // KPI inline
     expect(screen.getByText('42 / 100')).toBeInTheDocument()
     expect(screen.getByText('800 / 2000 G')).toBeInTheDocument()
-    expect(screen.getByText('42.0 %')).toBeInTheDocument()
+    expect(screen.getByText('42,0 %')).toBeInTheDocument()
     // Cards : noms FR (locale mock = 'fr')
     expect(screen.getByText('Premier sang')).toBeInTheDocument()
     expect(screen.getByText('Tireur d\'élite')).toBeInTheDocument()

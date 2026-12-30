@@ -10,6 +10,7 @@ import { useNavigateToMatch } from '@/lib/match-nav/useNavigateToMatch'
 import { formatMessage } from '@/lib/i18n/format'
 import { synthesisManifest, type SynthesisManifestKey } from '@/lib/i18n/generated/synthesis'
 import { useAppShellStore } from '@/stores/appShellStore'
+import { formatNumber } from '@/lib/formatters'
 
 interface HighlightRowProps {
   item: SynthesisMatchHighlight
@@ -18,8 +19,9 @@ interface HighlightRowProps {
 }
 
 function HighlightRow({ item, playerSlug, groupMatchIds }: HighlightRowProps) {
+  const locale = useAppShellStore((s) => s.locale)
   const isWin = item.outcome === 2
-  const kda = item.kda != null ? item.kda.toFixed(2) : '—'
+  const kda = item.kda != null ? formatNumber(item.kda, locale, 2) : '—'
   const perf = item.perf_score != null ? item.perf_score.toFixed(0) : null
   const navigateToMatch = useNavigateToMatch(playerSlug)
 

@@ -67,7 +67,7 @@ func detectTilt(rows []MatchRow, cfg PatternConfig, loc i18n.Locale) (Behavioral
 		sev = SeverityHigh
 	}
 
-	fdaParams := i18n.Params{"before": fmt.Sprintf("%.2f", kdaOutside), "during": fmt.Sprintf("%.2f", kdaDuring)}
+	fdaParams := i18n.Params{"before": i18n.FormatFixed(loc, kdaOutside, 2), "during": i18n.FormatFixed(loc, kdaDuring, 2)}
 	evidence := i18n.Msg(loc, "patterns.behavior.tilt.evidence", fdaParams)
 	if engDrop := meanEngageDrop(tiltRows, outsideRows); engDrop > 0 {
 		fdaParams["pct"] = fmt.Sprintf("%.0f", engDrop*100)

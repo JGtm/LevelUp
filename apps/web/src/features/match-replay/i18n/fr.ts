@@ -1,4 +1,6 @@
 /** Textes du rejeu 2D en français (contrat : `i18nContract.ts`). */
+import { intlLocale } from '@/lib/formatters/intlLocale'
+import { formatSeconds } from '@/lib/replay/replayLogic'
 import { gameUnitsToMeters } from '@/lib/formatters/distance'
 
 import type { ReplayText } from './i18nContract'
@@ -166,7 +168,7 @@ export const FR_TEXT = {
   zoomIn: 'Grossir (+ ou molette)',
   zoomOut: 'Réduire (− ou molette)',
   zoomReset: 'Revoir toute la carte (0)',
-  zoomLevelFmt: (z: number) => `${String(z).replace('.', ',')}x`,
+  zoomLevelFmt: (z: number) => `${z.toLocaleString(intlLocale('fr'))}x`,
   panUp: 'Déplacer vers le haut (Maj + flèche haut)',
   panDown: 'Déplacer vers le bas (Maj + flèche bas)',
   panLeft: 'Déplacer vers la gauche (Maj + flèche gauche)',
@@ -320,6 +322,7 @@ export const FR_TEXT = {
   roundDotEnemyFmt: (index) => `Manche ${index} : gagnée par l'équipe adverse`,
   roundDotPendingFmt: (index) => `Manche ${index} : à jouer`,
   roundOverFmt: (index) => `Manche ${index} terminée`,
+  secondsFmt: (ms) => formatSeconds(ms, 'fr'),
   bombArmedFmt: (remaining) => `Bombe armée — ${remaining}`,
   victoryPanelLabel: 'Fin du match',
   victoryScoreLabel: 'Score final',
@@ -413,7 +416,7 @@ export const FR_TEXT = {
   exportFormatOptionFmt: (name, width, height) => `${name} (${width} × ${height})`,
   exportFraming: 'Cadrage',
   exportFramingWhole: 'Carte entière',
-  exportFramingCurrentFmt: (zoom) => `Cadrage actuel (${String(zoom).replace('.', ',')}x)`,
+  exportFramingCurrentFmt: (zoom) => `Cadrage actuel (${zoom.toLocaleString(intlLocale('fr'))}x)`,
   exportStart: 'Exporter',
   exportCancel: 'Annuler',
   exportClose: 'Fermer',

@@ -10,6 +10,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useReplay3DPurge, type Replay3DDesktopState } from '@/features/_shared/replay3d/desktop'
 import { apiErrorMessage } from '@/lib/api/client'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 import { sizeLabel } from './replay3dLogic'
 import type { Replay3DText } from './replay3dText'
@@ -25,6 +26,7 @@ interface Props {
 
 export function Replay3DDeactivate({ state, t, disabled, onConfirm, onCancel }: Props) {
   const purge = useReplay3DPurge()
+  const locale = useAppShellStore((s) => s.locale)
   const [deleting, setDeleting] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
 
@@ -46,7 +48,7 @@ export function Replay3DDeactivate({ state, t, disabled, onConfirm, onCancel }: 
   return (
     <div role="alertdialog" aria-label={t.deactivateTitle} className="space-y-2 rounded border border-border p-3">
       <p className="text-sm font-medium text-foreground">{t.deactivateTitle}</p>
-      <p className="text-xs text-muted-foreground">{t.deactivateBody.replace('{size}', sizeLabel(state.maps_bytes, t))}</p>
+      <p className="text-xs text-muted-foreground">{t.deactivateBody.replace('{size}', sizeLabel(state.maps_bytes, t, locale))}</p>
       {refusal !== null && (
         <p role="alert" className="text-xs text-destructive">
           {refusal}

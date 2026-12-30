@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Numbers in the interface language** — every number outside the charts uses the decimal separator of the chosen language ("1,50" in French), on all pages, in the replay, in tooltips and in notifications.
+
 ## [8.3.6] - 2026-12-30
 
 ### Fixed

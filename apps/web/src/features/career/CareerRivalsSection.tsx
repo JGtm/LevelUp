@@ -20,10 +20,11 @@ import type { ManifestLocale } from '@/lib/i18n/format'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { tokenCssVar } from '@/lib/accessibility'
 import type { CareerRival } from '@/lib/api/types'
+import { formatRatio } from '@/lib/formatters'
 
-function formatRatio(r: number): string {
+function ratioText(r: number, locale: ManifestLocale): string {
   if (!Number.isFinite(r)) return '∞'
-  return r.toFixed(2)
+  return formatRatio(r, locale)
 }
 
 const PLAYER_BUTTON = 'shrink-0 whitespace-nowrap text-xs font-semibold leading-none text-info hover:underline'
@@ -53,6 +54,7 @@ interface HalfProps {
 
 /** Moitié gauche : ratio · morts · matchs, gamertag, barre vers le centre. */
 function NemesisHalf({ rival, max, onPlayerClick }: HalfProps) {
+  const locale = useAppShellStore((s) => s.locale)
   if (!rival) return EMPTY_HALF
   return (
     <>
@@ -60,7 +62,7 @@ function NemesisHalf({ rival, max, onPlayerClick }: HalfProps) {
         className="shrink-0 font-mono text-xs font-bold leading-none tabular-nums"
         style={{ color: ratioColorGuarded(rival.deaths, rival.ratio) }}
       >
-        {formatRatio(rival.ratio)}
+        {ratioText(rival.ratio, locale)}
       </span>
       <span className="shrink-0 text-xs leading-none text-muted-foreground">·</span>
       <span className="shrink-0 whitespace-nowrap font-mono text-xs leading-none">
@@ -77,6 +79,7 @@ function NemesisHalf({ rival, max, onPlayerClick }: HalfProps) {
 
 /** Moitié droite : barre depuis le centre, gamertag, matchs · frags, ratio. */
 function VictimHalf({ rival, max, onPlayerClick }: HalfProps) {
+  const locale = useAppShellStore((s) => s.locale)
   if (!rival) return EMPTY_HALF
   return (
     <>
@@ -93,7 +96,7 @@ function VictimHalf({ rival, max, onPlayerClick }: HalfProps) {
         className="shrink-0 font-mono text-xs font-bold leading-none tabular-nums"
         style={{ color: ratioColorGuarded(rival.deaths, rival.ratio) }}
       >
-        {formatRatio(rival.ratio)}
+        {ratioText(rival.ratio, locale)}
       </span>
     </>
   )

@@ -17,7 +17,7 @@ import { TIER_COLORS } from '@/lib/prestige'
 import { useTierLabel } from '@/lib/prestigeTierLabel'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { formatMessage, type ManifestLocale } from '@/lib/i18n/format'
-import { intlLocale } from '@/lib/formatters'
+import { intlLocale, formatNumber } from '@/lib/formatters'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 
 export interface PrestigeLeaderboardEntry {
@@ -152,12 +152,12 @@ function Row({ entry, rank, locale }: { entry: PrestigeLeaderboardEntry; rank: n
           )}
         </div>
       </td>
-      <td className="px-3 py-2 text-right tabular-nums">{entry.raw_score.toFixed(2)}</td>
+      <td className="px-3 py-2 text-right tabular-nums">{formatNumber(entry.raw_score, locale, 2)}</td>
       <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-        +{entry.bonus_score.toFixed(2)}
+        +{formatNumber(entry.bonus_score, locale, 2)}
       </td>
       <td className="px-3 py-2 text-right font-bold tabular-nums">
-        {(entry.raw_score + entry.bonus_score).toFixed(2)}
+        {formatNumber((entry.raw_score + entry.bonus_score), locale, 2)}
       </td>
       <td className="px-3 py-2 text-xs">
         <span className="font-medium">{entry.level_name}</span>

@@ -198,7 +198,7 @@ describe('useReplayGroundWeapons — les munitions du lâcheur (item A2, lot 6.6
     const { result } = monter([item()], { doc: AVEC_INVENTAIRE })
     survoler(result)
     expect(result.current.hover?.ammoLine).toBe(
-      '≈ 12 au chargeur et 24 en réserve, lues 0.0 s avant le lâcher',
+      '≈ 12 au chargeur et 24 en réserve, lues 0,0 s avant le lâcher',
     )
   })
 

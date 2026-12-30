@@ -13,6 +13,12 @@ func FormatDecimal(l Locale, v float64, maxDecimals int) string {
 	return printerFor(l).Sprint(number.Decimal(v, number.MaxFractionDigits(maxDecimals)))
 }
 
+// FormatFixed écrit `v` avec exactement `decimals` décimales selon les usages de la langue `l` : « 1,50 » en
+// français, « 1.50 » en anglais.
+func FormatFixed(l Locale, v float64, decimals int) string {
+	return printerFor(l).Sprint(number.Decimal(v, number.MinFractionDigits(decimals), number.MaxFractionDigits(decimals)))
+}
+
 func printerFor(l Locale) *message.Printer {
 	tag, err := language.Parse(IntlTag(l))
 	if err != nil {

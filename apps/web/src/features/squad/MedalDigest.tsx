@@ -20,6 +20,8 @@ import { MedalIcon } from '@/components/ui/MedalIcon'
 import type { MedalDigestEntry, MedalDigestItem } from '@/lib/api/types'
 import type { SquadText } from './i18n'
 import { SquadPlayerSheet, SquadSheetAvatar, SquadSheetSection } from './SquadPlayerSheet'
+import { formatNumber } from '@/lib/formatters'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 interface MedalDigestProps {
   entries: MedalDigestEntry[]
@@ -188,6 +190,7 @@ function PlayerMedalCard({
   expanded: boolean
   onToggle: () => void
 }) {
+  const locale = useAppShellStore((s) => s.locale)
   // Le contrat OpenAPI expose top_medals / all_medals en `T[] | null` (le Go
   // peut renvoyer null) → vues non-null réutilisées dans le rendu.
   const allMedals = entry.all_medals ?? []
@@ -236,7 +239,7 @@ function PlayerMedalCard({
             {t.statsDistinct}
           </span>
           <span>
-            <span className="font-medium text-foreground">{entry.avg_per_match.toFixed(1)}</span>{' '}
+            <span className="font-medium text-foreground">{formatNumber(entry.avg_per_match, locale, 1)}</span>{' '}
             {t.statsAvg}
           </span>
           <span>

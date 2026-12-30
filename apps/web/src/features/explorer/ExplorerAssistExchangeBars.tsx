@@ -69,7 +69,7 @@ export function ExplorerAssistExchangeBars({
     <div className="flex flex-col gap-2" data-testid="explorer-assist-bars">
       <AssistDirectionRow
         head={t('explorer.target_profile.assists_head_received')}
-        tail={`${fmt(assists.received.total)} · ${formatPercent(receivedShare(assists), 0)}`}
+        tail={`${fmt(assists.received.total)} · ${formatPercent(receivedShare(assists))}`}
         token={ASSIST_RECEIVED_TOKEN}
         segments={track(assists.received, ASSIST_RECEIVED_TOKEN)}
         parityPct={parity}
@@ -78,7 +78,7 @@ export function ExplorerAssistExchangeBars({
       />
       <AssistDirectionRow
         head={t('explorer.target_profile.assists_head_given')}
-        tail={`${fmt(assists.given.total)} · ${formatPercent(givenShare(assists), 0)}`}
+        tail={`${fmt(assists.given.total)} · ${formatPercent(givenShare(assists))}`}
         token={ASSIST_GIVEN_TOKEN}
         segments={track(assists.given, ASSIST_GIVEN_TOKEN)}
         parityPct={parity}

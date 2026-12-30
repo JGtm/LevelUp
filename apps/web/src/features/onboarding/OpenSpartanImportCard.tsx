@@ -29,6 +29,7 @@ import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/com
 import { apiErrorCode } from '@/lib/api/client'
 
 import { useStartOpenSpartanImport, type OpenSpartanImportResult } from './queries'
+import { formatBytes } from '@/lib/formatters/bytes'
 
 const MAX_FILE_SIZE_BYTES = 1 << 30 // 1 GiB
 
@@ -176,7 +177,7 @@ function IdleStage(props: IdleStageProps) {
           <p className="text-sm">
             <strong>{props.selectedFile.name}</strong>{' '}
             <span className="text-muted-foreground">
-              ({(props.selectedFile.size / 1024 / 1024).toFixed(1)} Mo)
+              ({formatBytes(props.selectedFile.size, locale)})
             </span>
           </p>
         ) : (

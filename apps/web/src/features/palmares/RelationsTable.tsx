@@ -24,7 +24,7 @@ import { assistSortValue } from '@/components/assists/assistExchange'
 import { ASSISTS_TEXT } from '@/components/assists/assistsI18n'
 import { HeaderLabelTooltip } from '@/lib/table/columnMeta'
 import { tokenCssVar } from '@/lib/accessibility'
-import { formatPercent } from '@/lib/formatters'
+import { formatPercent, formatRatio } from '@/lib/formatters'
 import { ratioColor } from '@/lib/colors/outcomePalette'
 import type { RelationInsight } from '@/lib/api/types'
 
@@ -98,10 +98,6 @@ function SortLabel({
   )
 }
 
-function formatRatio(v: number | null | undefined): string {
-  if (v == null || !Number.isFinite(v)) return '—'
-  return v.toFixed(2)
-}
 
 function SplitBar({
   leftCount,
@@ -233,7 +229,7 @@ function buildColumns(
         const color = percentColor(v)
         return (
           <span className="font-mono font-bold" style={color ? { color } : undefined}>
-            {formatPercent(v, 0)}
+            {formatPercent(v)}
           </span>
         )
       },
@@ -253,7 +249,7 @@ function buildColumns(
         const color = percentColor(v)
         return (
           <span className="font-mono font-bold" style={color ? { color } : undefined}>
-            {formatPercent(v, 0)}
+            {formatPercent(v)}
           </span>
         )
       },
@@ -316,7 +312,7 @@ function buildColumns(
         const color = ratioColor(v)
         return (
           <span className="font-mono font-bold" style={color ? { color } : undefined}>
-            {formatRatio(v)}
+            {formatRatio(v, locale)}
           </span>
         )
       },

@@ -161,7 +161,7 @@ export function ExplorerEncounterBriefing({ stats, locale }: Props) {
             }
             value={
               <span className="font-mono font-bold" style={ratioColor ? { color: ratioColor } : undefined}>
-                {formatKDRatio(stats.kills_dealt, stats.deaths_suffered)}
+                {formatKDRatio(stats.kills_dealt, stats.deaths_suffered, locale)}
               </span>
             }
             accent={cmpAccent(stats.kills_dealt, stats.deaths_suffered)}
