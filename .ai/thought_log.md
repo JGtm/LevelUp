@@ -1,3 +1,9 @@
+## [2026-12-30] Version 8.4.0 : effets d'élimination cosmétiques coupés, optimisation de l'ouverture close - Complété
+
+- **Décision technique principale** (user, 2026-12-30) : les effets d'élimination des joueurs sont désactivés par défaut dans la scène (`v0.2.11-levelup.3`, seul changement). Les gains d'ouverture restants (drapeaux peints gardés par carte, modèles d'armes de la vue subjective gardés en mémoire) ne sont pas faits : au mieux 1,4 s en tout, estimé. Le user ne rouvre le sujet que pour un gain de plusieurs secondes.
+- **Résultats observés** : cause des 2 s de plus au retour lue dans le code et les relevés (drapeau habillé attendu au chargement, effets, 56 Mo de la vue subjective rechargés à chaque match). Le gain des effets coupés n'est pas mesuré.
+- **Conclusion / prochaine étape** : vérifications à l'écran du user, puis publication sur son accord.
+
 ## [2026-12-30] Version 8.4.0 : ouverture du rejeu 3D mesurée, chantier clos hors publication - Complété
 
 - **Décision technique principale** : la scène fusionnée est gardée, pas de repli sur `v0.2.11-levelup.1`. Les trois arguments contre le ralentissement en arrière-plan ne sont pas repris : un clip se rend sans eux, fenêtre réduite ou cachée.

@@ -326,6 +326,8 @@ revision of the scene's cache, the scene's source of game and Halo data, and the
   map key below, which that tag still needs.
 - **Published versions.** The second merge is tag `v0.2.11-levelup.2` of the fork (commit `eee8d479`), whose Go module and web
   package LevelUp requires together. It reads the film decoder `v1.13.1` (document schema 177), the version LevelUp requires.
+- **Kill effects off by default.** Tag `v0.2.11-levelup.3` (commit `a1c5e703`) only changes that default: the players' cosmetic
+  kill effects are not prepared at the open nor drawn. LevelUp shows no switch for them. To check at each upstream merge.
 - **Drawn on the page.** The host entry keeps the scene on the page. Upstream's separate drawing thread is not used: it
   would lose the map kept between two matches and the work started before the document arrives, and it does not receive
   the server base of a host page.

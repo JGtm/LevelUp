@@ -20,7 +20,7 @@ require (
 	github.com/go-chi/cors v1.2.2
 	github.com/go-chi/httprate v0.16.1
 	github.com/google/uuid v1.6.0
-	github.com/llampwall/infinite-theater-3d v0.2.11-levelup.2
+	github.com/llampwall/infinite-theater-3d v0.2.11-levelup.3
 	github.com/pelletier/go-toml/v2 v2.4.3
 	golang.org/x/crypto v0.59.0
 	golang.org/x/image v0.49.0
@@ -68,4 +68,4 @@ require (
 
 // La scène 3D (ADR 0051) : le module du contributeur, exigé au tag du fork public permanent
 // (branche d'intégration `integration/hindsight`, D-22 ; ses versions y sont fusionnées une fois par version de LevelUp).
-replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.2.11-levelup.2 // commit eee8d479 ; web eee8d479 (module et paquet web au même tag)
+replace github.com/llampwall/infinite-theater-3d => github.com/JGtm/installation-08 v0.2.11-levelup.3 // commit a1c5e703 ; web a1c5e703 (module et paquet web au même tag)

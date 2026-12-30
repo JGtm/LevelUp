@@ -35,6 +35,8 @@ branches poussées et les étiquettes du décodeur et du fork, pas la fusion dan
   publié. Aucune statistique de dégâts changée.
 - **D-10** : une seule régénération des rejeux, à la publication (règle 19), sur accord du user.
 
+- **D-12** (user, 2026-12-30) : effets d'élimination cosmétiques désactivés par défaut (scène `v0.2.11-levelup.3`) ; pas de
+  petites optimisations de l'ouverture, seulement un gain de plusieurs secondes.
 - **D-11** (user, 2026-12-29) : vérifier si nos optimisations et les siennes s'additionnent (piste V), décodeur et construction
   des cartes. Un gain n'entre que mesuré, à sortie identique.
 

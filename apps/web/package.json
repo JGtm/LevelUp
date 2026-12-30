@@ -23,7 +23,7 @@
     "knip": "^6.57.0"
   },
   "dependencies": {
-    "@jgtm/infinite-theater-3d-scene": "https://github.com/JGtm/installation-08/releases/download/v0.2.11-levelup.2/infinite-theater-3d-scene-0.0.0-integration.eee8d479.tgz",
+    "@jgtm/infinite-theater-3d-scene": "https://github.com/JGtm/installation-08/releases/download/v0.2.11-levelup.3/infinite-theater-3d-scene-0.0.0-integration.a1c5e703.tgz",
     "@tailwindcss/typography": "^0.5.19",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-devtools": "^5.108.7",
