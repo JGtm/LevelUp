@@ -290,7 +290,7 @@ describe('AboutDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Rapport de diagnostic' }))
 
       expect(await screen.findByTestId('about-diagnostic-path')).toHaveTextContent(REPORT_PATH)
-      expect(screen.getByText('Joignez ce fichier à votre signalement.')).toBeInTheDocument()
+      expect(screen.getByText('Joins ce fichier à ton signalement.')).toBeInTheDocument()
     })
 
     it('« Copier le chemin » met le chemin dans le presse-papier et le confirme', async () => {

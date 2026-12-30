@@ -51,7 +51,7 @@ describe('ExportForDesktopCard', () => {
     expect(await screen.findByTestId('export-token')).toHaveTextContent(TOKEN)
     expect(screen.getByText(/Valable 15 minutes, à usage unique/)).toBeInTheDocument()
     expect(
-      screen.getByText("Collez-le dans l'application de bureau, Réglages > Application > Importer depuis le site."),
+      screen.getByText("Colle-le dans l'application de bureau, Réglages > Application > Importer depuis le site."),
     ).toBeInTheDocument()
     // Un seul jeton à la fois : le bouton de génération laisse la place au jeton.
     expect(screen.queryByRole('button', { name: "Générer un jeton d'export" })).not.toBeInTheDocument()

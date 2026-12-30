@@ -492,8 +492,8 @@ fr = "Une proposition suffit pour commencer."
 en = "One suggestion is enough to start."
 
 [squad.focus.empty_no_proposal]
-fr = "Les propositions apparaissent dès que l'escouade a des matchs joués ensemble."
-en = "Suggestions appear once the squad has matches played together."
+fr = "Aucune proposition à la portée de l'escouade d'après ses matchs joués ensemble."
+en = "No suggestion within the squad's reach, based on its matches played together."
 
 [squad.focus.proposals]
 fr = "Propositions"

@@ -448,7 +448,7 @@ fr = "Arc sans étape"
 en = "Arc with no step"
 
 [ascension_progresser.arc.free_description]
-fr = "Cet arc n'a encore aucune étape. Ajoutez-lui un objectif, ou abandonnez-le pour en choisir ou en créer un autre."
+fr = "Cet arc n'a encore aucune étape. Ajoute-lui un objectif, ou abandonne-le pour en choisir ou en créer un autre."
 en = "This arc has no step yet. Add an objective to it, or abandon it to choose or create another one."
 
 [ascension_progresser.arc.add_objective]

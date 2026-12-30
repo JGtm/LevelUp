@@ -61,7 +61,7 @@ export const FR_RELIEF = {
     `${label} : ${rings === 0 ? 'aucun anneau' : `${rings} anneau${rings > 1 ? 'x' : ''}`}`,
   floorHeight: 'Hauteur',
   floorHeightAria: 'Hauteur de la coupe',
-  floorHeightNeedsCut: 'Choisissez un étage pour régler la hauteur.',
+  floorHeightNeedsCut: 'Choisis un étage pour régler la hauteur.',
   floorHeightFollowing: 'L’étage suit la fiche ouverte : éteignez ce suivi pour régler la hauteur.',
   floorFollow: 'Étage de la fiche ouverte',
   floorFollowHint: 'La coupe suit l’étage du joueur dont la fiche est ouverte.',

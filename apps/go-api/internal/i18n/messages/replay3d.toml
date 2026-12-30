@@ -88,11 +88,11 @@ fr = "Plus aucune carte à supprimer."
 en = "No map left to delete."
 
 [replay3d.purge.short]
-fr = "{size} libérés, mais la place reste insuffisante : il manque encore {missing} sur le disque. Le disque est plein pour une autre raison que les fichiers 3D : libérez de la place ailleurs."
+fr = "{size} libérés, mais la place reste insuffisante : il manque encore {missing} sur le disque. Le disque est plein pour une autre raison que les fichiers 3D : libère de la place ailleurs."
 en = "{size} freed, but there is still not enough space: {missing} more is needed on the disk. The disk is full for a reason other than the 3D files: free up space elsewhere."
 
 [replay3d.purge.nothing_short]
-fr = "Plus aucune carte à supprimer, et la place reste insuffisante : il manque {missing} sur le disque. Libérez de la place ailleurs."
+fr = "Plus aucune carte à supprimer, et la place reste insuffisante : il manque {missing} sur le disque. Libère de la place ailleurs."
 en = "No map left to delete, and there is still not enough space: {missing} is needed on the disk. Free up space elsewhere."
 
 [replay3d.format_fallback]

@@ -44,7 +44,7 @@ import {
 } from './impactSessions.logic'
 import { IMPACT_SESSIONS_TEXT, type ImpactSessionsText } from './impactSessionsText'
 
-const SESSION_COL_PX = 200
+const SESSION_COL_PX = 236
 const BILAN_COL_PX = 130
 
 interface Props {

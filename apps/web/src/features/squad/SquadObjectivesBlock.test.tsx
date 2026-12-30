@@ -297,7 +297,7 @@ describe('SquadObjectivesBlock : sans objectif', () => {
 
   it('sans proposition : bloc vide explicite, aucune action', () => {
     renderWithProviders(<SquadObjectivesBlock />)
-    expect(screen.getByText(/Les propositions apparaissent dès que/)).toBeInTheDocument()
+    expect(screen.getByText(/Aucune proposition à la portée de/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Lancer|Abandonner/ })).not.toBeInTheDocument()
   })
 

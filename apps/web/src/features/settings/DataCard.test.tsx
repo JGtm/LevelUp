@@ -138,7 +138,7 @@ describe('DataCard', () => {
     renderWithProviders(<DataCard />)
     const avertissement = await screen.findByTestId('data-same-volume')
     expect(avertissement).toHaveTextContent(
-      'Ce dossier est sur le même disque que vos données : une panne du disque emporterait les deux.',
+      'Ce dossier est sur le même disque que tes données : une panne du disque emporterait les deux.',
     )
     expect(avertissement).toHaveAttribute('role', 'status')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

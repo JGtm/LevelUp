@@ -8,7 +8,7 @@ import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
 const T_STUB = {
   accessibilityTitle: 'Accessibilité visuelle',
-  accessibilityDescription: 'Choisissez une palette',
+  accessibilityDescription: 'Choisis une palette',
   paletteLabel: 'Palette de couleurs',
   paletteDefault: 'Standard (défaut)',
   paletteDefaultDesc: 'Palette originale.',

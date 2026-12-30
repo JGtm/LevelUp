@@ -45,7 +45,7 @@ describe('SetPasswordCard', () => {
     fireEvent.change(container.querySelector('#set-pwd-confirm')!, { target: { value: 'Abcd1234' } })
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }))
     expect(
-      await screen.findByText('Trop de tentatives de connexion. Réessayez dans 15 minutes.'),
+      await screen.findByText('Trop de tentatives de connexion. Réessaie dans 15 minutes.'),
     ).toBeInTheDocument()
   })
 

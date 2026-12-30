@@ -102,7 +102,7 @@ const FR: Replay3DText = {
   capHint: 'Au moins 1 Go.',
   sameMapLabel: "Préparer les autres matchs d'une carte prête",
   sameMapHint:
-    "Quand la 3D d'un match est prête, les autres matchs des 30 derniers jours joués sur la même carte se préparent d'eux-mêmes, en arrière-plan, après vos demandes et vos nouveaux matchs.",
+    "Quand la 3D d'un match est prête, les autres matchs des 30 derniers jours joués sur la même carte se préparent d'eux-mêmes, en arrière-plan, après tes demandes et tes nouveaux matchs.",
   save: 'Enregistrer',
   filesEmptyTitle: 'Fichiers 3D',
   filesEmpty: 'Aucun fichier 3D construit pour le moment.',

@@ -24,7 +24,7 @@ export const ascensionProgresserManifest = {
   "ascension_progresser.arc.empty_title": { fr: "Aucun arc en cours", en: "No running arc" },
   "ascension_progresser.arc.field_description": { fr: "Description (optionnelle)", en: "Description (optional)" },
   "ascension_progresser.arc.field_title": { fr: "Titre", en: "Title" },
-  "ascension_progresser.arc.free_description": { fr: "Cet arc n'a encore aucune étape. Ajoutez-lui un objectif, ou abandonnez-le pour en choisir ou en créer un autre.", en: "This arc has no step yet. Add an objective to it, or abandon it to choose or create another one." },
+  "ascension_progresser.arc.free_description": { fr: "Cet arc n'a encore aucune étape. Ajoute-lui un objectif, ou abandonne-le pour en choisir ou en créer un autre.", en: "This arc has no step yet. Add an objective to it, or abandon it to choose or create another one." },
   "ascension_progresser.arc.free_title": { fr: "Arc sans étape", en: "Arc with no step" },
   "ascension_progresser.arc.info": { fr: "Un arc enchaîne des objectifs dans l'ordre. L'étape en cours est la seule à progresser ; une étape manquée reste visible.", en: "An arc chains objectives in order. Only the current step progresses; a missed step stays visible." },
   "ascension_progresser.arc.preset_empty": { fr: "Aucun arc prédéfini pour ce titre.", en: "No preset arc for this title." },

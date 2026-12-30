@@ -28,9 +28,9 @@ describe('StepDeviceCode — échec du device-flow', () => {
 
   const fr: Array<[string, string]> = [
     ['device_flow_acquire_error', "Erreur lors de l'authentification Microsoft."],
-    ['halo_exchange_error', "Halo a refusé l'accès à ce compte. Vérifiez le compte choisi et son profil Xbox."],
-    ['halo_unreachable', 'Les services Halo ne répondent pas pour le moment. Réessayez plus tard.'],
-    ['halo_exchange_failed', "Halo a refusé l'accès à ce compte. Vérifiez le compte choisi et son profil Xbox."],
+    ['halo_exchange_error', "Halo a refusé l'accès à ce compte. Vérifie le compte choisi et son profil Xbox."],
+    ['halo_unreachable', 'Les services Halo ne répondent pas pour le moment. Réessaie plus tard.'],
+    ['halo_exchange_failed', "Halo a refusé l'accès à ce compte. Vérifie le compte choisi et son profil Xbox."],
     ['identity_missing', 'Impossible de résoudre le Gamertag. Réessaie dans quelques instants.'],
     ['instance_locked', 'Cette instance est fermée aux nouvelles inscriptions.'],
     ['invite_invalid', "Cette invitation n'est plus valable. Demande un nouveau lien à la personne qui t'a invité."],

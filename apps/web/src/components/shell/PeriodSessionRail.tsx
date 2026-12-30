@@ -85,9 +85,9 @@ const TEXTS: Record<Locale, RailText> = {
     // d'affiché ailleurs sur la page.
     matchCountOfRosterSuffix: (shown, total) => ` · ${shown} sur ${total} match${total > 1 ? 's' : ''}`,
     multiSessionLabel: (n) => `${n} sessions sélectionnées`,
-    multiSessionTooltip: 'Désélectionnez des sessions pour activer la navigation',
+    multiSessionTooltip: 'Désélectionne des sessions pour activer la navigation',
     allTimeLabel: (n) => `Toutes les sessions (${n})`,
-    allTimeTooltip: 'Choisissez une période ou une session via les filtres pour activer la navigation',
+    allTimeTooltip: 'Choisis une période ou une session via les filtres pour activer la navigation',
     periodLabel: (start, end) => `Période du ${start} au ${end}`,
     periodDuration: (days) => `${days} jour${days > 1 ? 's' : ''}`,
     seasonRangeLabel: (start, end) => `du ${start} au ${end}`,

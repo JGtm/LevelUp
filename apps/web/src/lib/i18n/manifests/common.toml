@@ -384,7 +384,7 @@ fr = "Erreur de connexion."
 en = "Connection error."
 
 [common.auth.too_many_attempts]
-fr = "Trop de tentatives de connexion. Réessayez dans 15 minutes."
+fr = "Trop de tentatives de connexion. Réessaie dans 15 minutes."
 en = "Too many sign-in attempts. Try again in 15 minutes."
 
 # ─── Mot de passe du compte (SetPasswordCard) ───────────────────────────────
@@ -995,7 +995,7 @@ fr = "Impossible de contacter l'API."
 en = "Cannot reach the API."
 
 [common.root.api_check_server_prefix]
-fr = "Vérifiez que le serveur Go est démarré ("
+fr = "Vérifie que le serveur Go est démarré ("
 en = "Make sure the Go server is running ("
 
 [common.root.api_check_server_suffix]
@@ -1035,23 +1035,23 @@ fr = "Le serveur n'a pas pu démarrer."
 en = "The server could not start."
 
 [common.root.server_failed.locked]
-fr = "Une base de données est utilisée par un autre processus. Fermez l'autre instance de LevelUp, puis relancez."
+fr = "Une base de données est utilisée par un autre processus. Ferme l'autre instance de LevelUp, puis relance."
 en = "A database is in use by another process. Close the other LevelUp instance, then restart."
 
 [common.root.server_failed.migration_failed]
-fr = "La mise à jour des bases a échoué. Vos données n'ont pas été servies ; consultez le journal des migrations."
+fr = "La mise à jour des bases a échoué. Tes données n'ont pas été servies ; consulte le journal des migrations."
 en = "Updating the databases failed. Your data was not served; check the migration log."
 
 [common.root.server_failed.schema_newer]
-fr = "Les bases ont été mises à jour par une version plus récente de LevelUp. Installez cette version ou restaurez une copie."
+fr = "Les bases ont été mises à jour par une version plus récente de LevelUp. Installe cette version ou restaure une copie."
 en = "The databases were upgraded by a newer version of LevelUp. Install that version or restore a backup."
 
 [common.root.server_failed.port]
-fr = "Aucun port local n'a pu être ouvert. Vérifiez qu'aucun logiciel de sécurité ne le bloque, puis relancez."
+fr = "Aucun port local n'a pu être ouvert. Vérifie qu'aucun logiciel de sécurité ne le bloque, puis relance."
 en = "No local port could be opened. Check that no security software is blocking it, then start again."
 
 [common.root.server_failed.resources_incompatible]
-fr = "Les ressources de LevelUp (images, sons, données de référence) ne correspondent pas à ce moteur. Sur un serveur hébergé, l'image est mal assemblée : reconstruisez-la. Sur l'application de bureau, relancez LevelUp pour télécharger les ressources."
+fr = "Les ressources de LevelUp (images, sons, données de référence) ne correspondent pas à ce moteur. Sur un serveur hébergé, l'image est mal assemblée : reconstruis-la. Sur l'application de bureau, relance LevelUp pour télécharger les ressources."
 en = "LevelUp's resources (images, sounds, reference data) do not match this engine. On a hosted server the image is badly assembled: rebuild it. On the desktop app, start LevelUp again to download the resources."
 
 # Application desktop : la requête n'a pas (ou plus) le cookie d'entrée posé par la coquille
@@ -1061,7 +1061,7 @@ fr = "L'accès à LevelUp a expiré."
 en = "Access to LevelUp has expired."
 
 [common.root.desktop_entry_required.body]
-fr = "Fermez cette fenêtre, puis rouvrez LevelUp."
+fr = "Ferme cette fenêtre, puis rouvre LevelUp."
 en = "Close this window, then open LevelUp again."
 
 # ─── Reauth banner (refresh_token Xbox mort) ────────────────────────────
@@ -1129,15 +1129,15 @@ fr = "Applique les filtres en attente (cascade et période). Coéquipiers et ses
 en = "Apply pending filters (cascade and period). Teammates and sessions apply live."
 
 [common.filters.incompatible_title]
-fr = "Incompatible avec les filtres actifs — cliquez pour désélectionner"
+fr = "Incompatible avec les filtres actifs — clique pour désélectionner"
 en = "Incompatible with active filters — click to deselect"
 
 [common.filters.with_selection_hint]
-fr = "avec la sélection actuelle. Cliquez Analyser pour"
+fr = "avec la sélection actuelle. Clique sur Analyser pour"
 en = "with the current selection. Click Analyze to"
 
 [common.filters.incompatible_full]
-fr = "{n, plural, one {# filtre incompatible} other {# filtres incompatibles}} avec la sélection actuelle. Cliquez Analyser pour les retirer automatiquement."
+fr = "{n, plural, one {# filtre incompatible} other {# filtres incompatibles}} avec la sélection actuelle. Clique sur Analyser pour les retirer automatiquement."
 en = "{n, plural, one {# incompatible filter} other {# incompatible filters}} with the current selection. Click Analyze to remove them automatically."
 
 [common.filters.period_session_auto]
@@ -2189,11 +2189,11 @@ fr = "Erreur lors de l'authentification Microsoft."
 en = "Error during Microsoft authentication."
 
 [common.device_code.err_halo]
-fr = "Halo a refusé l'accès à ce compte. Vérifiez le compte choisi et son profil Xbox."
+fr = "Halo a refusé l'accès à ce compte. Vérifie le compte choisi et son profil Xbox."
 en = "Halo refused access for this account. Check the chosen account and its Xbox profile."
 
 [common.device_code.err_halo_unreachable]
-fr = "Les services Halo ne répondent pas pour le moment. Réessayez plus tard."
+fr = "Les services Halo ne répondent pas pour le moment. Réessaie plus tard."
 en = "The Halo services are not responding right now. Try again later."
 
 [common.device_code.err_identity]
@@ -2548,7 +2548,7 @@ fr = "{count, plural, one {# match} other {# matchs}}"
 en = "{count, plural, one {# match} other {# matches}}"
 
 [common.filters.incompatible_tooltip]
-fr = "{n, plural, one {# filtre incompatible} other {# filtres incompatibles}} — ouvrez pour corriger"
+fr = "{n, plural, one {# filtre incompatible} other {# filtres incompatibles}} — ouvre pour corriger"
 en = "{n, plural, one {# incompatible filter} other {# incompatible filters}} — open to fix"
 
 # ─── Pill Période — libellés en dur restants (GH-4, 2026-07-08) ─────────────
@@ -2827,7 +2827,7 @@ fr = "Rapport créé."
 en = "Report created."
 
 [common.about.diagnostic_attach]
-fr = "Joignez ce fichier à votre signalement."
+fr = "Joins ce fichier à ton signalement."
 en = "Attach this file to your report."
 
 [common.about.diagnostic_copy_path]
