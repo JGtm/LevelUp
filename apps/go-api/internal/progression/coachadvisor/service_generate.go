@@ -388,6 +388,9 @@ func (s *service) AcceptProposal(ctx context.Context, id string) (AcceptResult, 
 	if s.deps.Prestige == nil || s.deps.Templates == nil {
 		return AcceptResult{}, fmt.Errorf("coachadvisor.AcceptProposal: Prestige and Templates deps required")
 	}
+	if s.deps.PrestigeUserID == "" {
+		return AcceptResult{}, fmt.Errorf("coachadvisor.AcceptProposal: PrestigeUserID dependency missing")
+	}
 
 	prop, err := s.deps.Repo.Get(ctx, id)
 	if err != nil {
@@ -413,7 +416,7 @@ func (s *service) acceptChallenge(ctx context.Context, prop Proposal) (AcceptRes
 	if err != nil {
 		return AcceptResult{}, fmt.Errorf("coach_advisor.acceptChallenge: get template: %w", err)
 	}
-	req := s.challengeRequestFromTemplate(prop.UserID, prop.TitleSlug, tmpl, "", 0)
+	req := s.challengeRequestFromTemplate(prop.TitleSlug, tmpl, "", 0)
 	if target := targetFromParams(prop.ReasonParams); target > 0 {
 		req.Target = target
 	}
@@ -452,7 +455,7 @@ func (s *service) acceptArc(ctx context.Context, prop Proposal) (AcceptResult, e
 	desc := stringFromMap(params, i18n.ParamKey(ReasonParamDescription, i18n.Default))
 
 	arc, err := s.deps.Prestige.CreateArc(ctx, prestige.CreateArcRequest{
-		UserID:      prop.UserID,
+		UserID:      s.deps.PrestigeUserID,
 		TitleSlug:   prop.TitleSlug,
 		Title:       title,
 		Description: desc,
@@ -470,7 +473,7 @@ func (s *service) acceptArc(ctx context.Context, prop Proposal) (AcceptResult, e
 				"err", err, "template_id", step.TemplateID, "position", step.Position)
 			continue
 		}
-		req := s.challengeRequestFromTemplate(prop.UserID, prop.TitleSlug, tmpl, arc.ID, step.Position)
+		req := s.challengeRequestFromTemplate(prop.TitleSlug, tmpl, arc.ID, step.Position)
 		if step.Target > 0 {
 			req.Target = step.Target
 		}
@@ -494,9 +497,9 @@ func (s *service) acceptArc(ctx context.Context, prop Proposal) (AcceptResult, e
 	return AcceptResult{ArcID: arc.ID, ChallengeIDs: challengeIDs}, nil
 }
 
-func (s *service) challengeRequestFromTemplate(userID, titleSlug string, tmpl prestige.Template, arcID string, position int) prestige.CreateChallengeRequest {
+func (s *service) challengeRequestFromTemplate(titleSlug string, tmpl prestige.Template, arcID string, position int) prestige.CreateChallengeRequest {
 	return prestige.CreateChallengeRequest{
-		UserID:      userID,
+		UserID:      s.deps.PrestigeUserID,
 		TitleSlug:   titleSlug,
 		ArcID:       arcID,
 		TemplateID:  tmpl.ID,

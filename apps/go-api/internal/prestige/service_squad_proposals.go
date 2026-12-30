@@ -35,7 +35,7 @@ func (s *service) SquadProposals(ctx context.Context, squadID, requestedBy strin
 	if running {
 		return []SquadProposal{}, nil
 	}
-	all, err := s.deps.Templates.ListByTitle(ctx, s.deps.TitleSlug)
+	all, err := s.catalogTemplates(ctx, s.deps.TitleSlug)
 	if err != nil {
 		return nil, fmt.Errorf("list templates: %w", err)
 	}

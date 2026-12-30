@@ -101,6 +101,7 @@ var canonicalOrder = []string{
 	"add_player_assists_model",                       // player
 	"create_coach_proposal_player_schema",            // player
 	"dedup_record_history_v1",                        // player
+	"drop_arc_owner_art_index_v1",                    // player
 	"drop_challenge_mutated_art_indexes_v1",          // player
 	"drop_coach_proposal_status_art_index_v1",        // player
 	"drop_engagement_coefficients_xuid_art_index_v1", // player
