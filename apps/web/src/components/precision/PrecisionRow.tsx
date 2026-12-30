@@ -31,6 +31,7 @@ import { precisionClassLabel } from './precisionClass.logic'
 import {
   PRECISION_BAR_CELL,
   PRECISION_VALUE_CELL,
+  PRECISION_VALUE_CONTENT,
   formatPrecisionValue,
   precisionGridClass,
   precisionOffText,
@@ -255,7 +256,7 @@ export function PrecisionBarRow({
       </Tooltip>
       <PrecisionBar row={row} total={total} rowLines={lines} locale={locale} />
       <Tooltip className={`w-full min-w-0 ${PRECISION_VALUE_CELL}`} content={content}>
-        <div className="w-full min-w-0">
+        <div className={PRECISION_VALUE_CONTENT}>
           <span
             className={`block font-semibold tabular-nums ${total ? 'text-xl' : 'text-base'}`}
             data-testid={`precision-value-${row.key}`}
@@ -296,7 +297,7 @@ export function PrecisionOffRowView({
       data-testid={`precision-row-${row.key}`}
       data-off={row.off}
     >
-      <div className="col-span-2 min-w-0 opacity-[.45] @min-[35rem]/precision-rows:col-span-1">
+      <div className="min-w-0 opacity-[.45] @min-[22rem]/precision-rows:col-span-2 @min-[35rem]/precision-rows:col-span-1">
         <span className="block break-words text-[15px] font-medium">{row.label}</span>
         <span className={SUB_CLASS}>{row.sub}</span>
       </div>

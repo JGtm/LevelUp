@@ -94,9 +94,9 @@ const block = (weapons: PrecisionLine[], total = TOTAL): PrecisionBlock => ({
 describe('C1 — largeurs de la grille', () => {
   it('sous 560 px (35rem) de liste : libellé et valeur sur une ligne, la barre dessous sur toute la largeur', () => {
     for (const layout of ['full', 'compare'] as const) {
-      expect(precisionGridClass(layout).split(' ')).toContain('grid-cols-[minmax(0,1fr)_auto]')
+      expect(precisionGridClass(layout).split(' ')).toContain('@min-[22rem]/precision-rows:grid-cols-[minmax(0,1fr)_auto]')
     }
-    expect(PRECISION_BAR_CELL).toContain('order-3 col-span-2')
+    expect(PRECISION_BAR_CELL).toContain('order-3 @min-[22rem]/precision-rows:col-span-2')
     expect(PRECISION_VALUE_CELL).toContain('order-2')
   })
 

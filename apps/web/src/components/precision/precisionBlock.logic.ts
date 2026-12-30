@@ -166,8 +166,13 @@ export function precisionRowsFromBlock(
 /** `full` : page ; `compare` : une colonne de la comparaison de deux sessions. */
 export type PrecisionGridLayout = 'full' | 'compare'
 
-/** Sous 35rem (560 px) de liste : libellé et valeur sur une ligne, la barre dessous sur toute la largeur. */
-const STACKED_GRID = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-center'
+/**
+ * Sous 35rem (560 px) de liste : libellé et valeur sur une ligne, la barre dessous sur toute la largeur. Sous 22rem
+ * (une colonne de joueur de l'Escouade) : libellé, valeur et barre l'un sous l'autre, le nom n'est jamais coupé en
+ * plein mot.
+ */
+const STACKED_GRID =
+  'grid grid-cols-1 gap-x-3 gap-y-1 items-center @min-[22rem]/precision-rows:grid-cols-[minmax(0,1fr)_auto]'
 
 /**
  * Colonnes d'une ligne : libellé, barre, valeur. L'empilement se décide sur la largeur de la LISTE (conteneur
@@ -181,11 +186,15 @@ const GRID_CLASS: Record<PrecisionGridLayout, string> = {
 
 /** Place de la barre (ou du cadre « arme non utilisée ») : sous le libellé et la valeur, puis entre les deux. */
 export const PRECISION_BAR_CELL =
-  'order-3 col-span-2 @min-[35rem]/precision-rows:order-2 @min-[35rem]/precision-rows:col-span-1'
+  'order-3 @min-[22rem]/precision-rows:col-span-2 @min-[35rem]/precision-rows:order-2 @min-[35rem]/precision-rows:col-span-1'
 
-/** Place de la valeur : à droite du libellé, puis en dernière colonne. */
+/** Place de la valeur : sous le libellé, puis à sa droite, puis en dernière colonne. */
 export const PRECISION_VALUE_CELL =
-  'order-2 text-end @min-[35rem]/precision-rows:order-3 @min-[35rem]/precision-rows:text-start'
+  'order-2 @min-[22rem]/precision-rows:text-end @min-[35rem]/precision-rows:order-3 @min-[35rem]/precision-rows:text-start'
+
+/** Contenu de la valeur : pourcentage et têtes sur une même ligne quand elle est seule, l'un sous l'autre sinon. */
+export const PRECISION_VALUE_CONTENT =
+  'flex w-full min-w-0 flex-wrap items-baseline justify-between gap-x-2 @min-[22rem]/precision-rows:block'
 
 export function precisionGridClass(layout: PrecisionGridLayout): string {
   return GRID_CLASS[layout]
