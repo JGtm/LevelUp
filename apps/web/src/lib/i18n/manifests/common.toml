@@ -1609,7 +1609,7 @@ fr = "Connexion admin (mot de passe)"
 en = "Admin login (password)"
 
 [common.auth.xbox_connect_microsoft]
-fr = "Connecte-toi avec ton compte Microsoft pour accéder à ton dashboard LevelUp."
+fr = "Connecte-toi avec ton compte Microsoft pour accéder à ton tableau de bord LevelUp."
 en = "Sign in with your Microsoft account to access your LevelUp dashboard."
 
 [common.auth.xbox_sign_in]
@@ -1678,7 +1678,7 @@ fr = "Bienvenue sur LevelUp"
 en = "Welcome to LevelUp"
 
 [common.onboarding.sync_running_intro]
-fr = "On synchronise tes derniers matchs depuis Halo Waypoint. Tu peux continuer vers le dashboard, la sync tourne en arrière-plan et tes données apparaîtront au fur et à mesure."
+fr = "On synchronise tes derniers matchs depuis Halo Waypoint. Tu peux continuer vers le tableau de bord, la synchronisation tourne en arrière-plan et tes données apparaîtront au fur et à mesure."
 en = "We are syncing your latest matches from Halo Waypoint. You can continue to the dashboard; the sync runs in the background and your data will appear progressively."
 
 [common.onboarding.advanced_options]

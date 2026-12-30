@@ -4,7 +4,9 @@
 - **Décision technique principale** : `coachadvisor` écrit avec `PrestigeUserID` ; reprise des anciens objectifs (`OwnerRepair.Adopt`, retrait visé le 2027-03-31) après retrait de l'index ART `idx_arc_user_title`. Les modèles `coach_synthesized` ne sont plus tirés par le pilote, l'escouade ni les suggestions. Le label de session reste une clé UTC, `sessionLabelText` l'affiche à l'heure du navigateur. L'unité d'une ligne de matrice est dans son nom. Les contours des zones sont rognés sur une toile à part (réponse « Oui » de l'utilisateur).
 - **Résultats observés** : `go test` des paquets touchés et d'archlint, intégration migrations et Prestige, lint Go sur les lignes neuves, types, eslint et tests web verts ; rendu contrôlé à 900, 1000, 1100, 1280 et 1440 px sur la copie.
 - **Revue adversariale** : une ronde, deux relecteurs Sonnet (serveur, web), 3 constats recevables, tous corrigés avec un test : le coach relisait les étapes d'un arc sous le xuid et l'aurait reproposé (P1, né de ce lot) ; un modèle synthétisé pouvait encore être servi comme un modèle du catalogue (P1, antérieur) ; fin de session fausse d'une heure les nuits de changement d'heure (P2).
-- **Conclusion / prochaine étape** : contrôle des 65 points restants, puis fusion dans `release/v8.3.6`.
+- **Suite, contrôle des 65 points restants** : fait sur une copie des bases du bureau, un dossier vide et la démo synthétique. Défauts trouvés et corrigés sur la même branche : nombres et noms des axes (`axesDansLaLangue`, `margeDuNomDAxe`, un point unique dans `LazyECharts`), textes d'escouade coupés à quatre joueurs, colonne comparée des Sessions plus large que la fenêtre, menus des Médias coupés, mélange tu/vous (garde-rail `tutoiement.guard.test.ts`), texte français du pass de combat servi en anglais.
+- **Découverte non traitée** : une centaine de nombres hors graphiques s'écrivent avec un point décimal en français (`toFixed` au lieu de `formatNumber`) ; session à part proposée.
+- **Conclusion / prochaine étape** : fusion dans `release/v8.3.6`.
 
 ## [2026-12-21] Circuit court pour un changement d'affichage seul - Complété
 

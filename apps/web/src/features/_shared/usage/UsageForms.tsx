@@ -48,9 +48,10 @@ export interface UsageGaugeColumn {
  * UsageGauge — DEUX cellules de grille (rail, puis texte), jamais un flex local : le rail
  * doit avoir LA MÊME largeur sur toutes les lignes d'une colonne pour que l'axe gradué du
  * pied mesure vraiment les rails qu'il borde. Le compte brut n'est pas écrit dans la cellule :
- * il est dans l'infobulle du rail.
+ * il est dans l'infobulle du rail. En colonne divisée, le texte passe à la
+ * ligne plutôt que d'écraser le rail, et l'écart se met sous la valeur.
  */
-function UsageGauge({ gauge }: { gauge: UsageGaugeModel }) {
+function UsageGauge({ gauge, dense }: { gauge: UsageGaugeModel; dense: boolean }) {
   return (
     <>
       <Tooltip content={gauge.tooltip} className="w-full">
@@ -76,20 +77,20 @@ function UsageGauge({ gauge }: { gauge: UsageGaugeModel }) {
           )}
         </div>
       </Tooltip>
-      <span className="whitespace-nowrap text-right text-3xs tabular-nums text-foreground">
+      <span className={`text-right text-3xs tabular-nums text-foreground ${dense ? 'leading-tight' : 'whitespace-nowrap'}`}>
         {gauge.valueText}
-        {gauge.gapText != null && <span className="ml-1 text-muted-foreground">{gauge.gapText}</span>}
+        {gauge.gapText != null && <span className={`text-muted-foreground ${dense ? 'block' : 'ml-1'}`}>{gauge.gapText}</span>}
       </span>
     </>
   )
 }
 
-/** L'axe gradué 0 · 50 · 100 % d'une colonne de jauges. */
-function GaugeAxis() {
+/** L'axe gradué 0 · 50 · 100 % d'une colonne de jauges ; sans le 50 en colonne divisée, où il toucherait le 100. */
+function GaugeAxis({ dense }: { dense: boolean }) {
   return (
     <div className="relative mt-1 h-[15px] border-t border-border text-3xs text-muted-foreground tabular-nums">
       <span className="absolute left-0 top-0.5">0</span>
-      <span className="absolute left-1/2 top-0.5 -translate-x-1/2">50</span>
+      {!dense && <span className="absolute left-1/2 top-0.5 -translate-x-1/2">50</span>}
       <span className="absolute right-0 top-0.5">100 %</span>
     </div>
   )
@@ -118,7 +119,7 @@ export function UsageGaugeGrid({
   // même largeur, et l'axe gradué du pied (posé dans la sous-colonne rail seulement) mesure
   // exactement ce qu'il borde.
   const gridStyle: CSSProperties = {
-    gridTemplateColumns: `${labelWidth}px repeat(${columns.length}, minmax(0, 1fr) max-content)`,
+    gridTemplateColumns: `${labelWidth}px repeat(${columns.length}, ${dense ? 'minmax(72px, 1fr) minmax(0, max-content)' : 'minmax(0, 1fr) max-content'})`,
     columnGap,
   }
   return (
@@ -140,18 +141,18 @@ export function UsageGaugeGrid({
         ))}
         {rows.map((row) => (
           <Fragment key={row.key}>
-            <div className="overflow-hidden whitespace-nowrap text-xs" title={row.label}>
+            <div className={`text-xs ${dense ? 'leading-tight' : 'overflow-hidden whitespace-nowrap'}`} title={row.label}>
               <span className="truncate">{row.label}</span>
             </div>
             {columns.map((column, i) => (
-              <UsageGauge key={`${row.key}-${column.header}`} gauge={row.gauges[i]} />
+              <UsageGauge key={`${row.key}-${column.header}`} gauge={row.gauges[i]} dense={dense} />
             ))}
           </Fragment>
         ))}
         <div aria-hidden="true" />
         {columns.map((column) => (
           <Fragment key={`axis-${column.header}`}>
-            <GaugeAxis />
+            <GaugeAxis dense={dense} />
             <div aria-hidden="true" />
           </Fragment>
         ))}

@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Accuracy, Trends and Time series** — no more cut-off or overlapping labels, numbers or axis names when space is tight; in Trends, the unit is in the row name and the background checkerboard is gone.
 - **Tactical** — the outlines of named zones stop at the edge of the plan.
 - **Match page** — the rank stays in the collapsed bar on a narrower window.
+- **Charts** — axis numbers follow the interface language, axis names are no longer cut off at the top or unreadable in the dark theme, and charts that count things no longer show half steps.
+- **Session comparison** — the compared session no longer runs past the right edge of the window, and the support gauges stay readable.
+- **Squad** — with four players, accuracy role names and session names are shown in full, the player-by-map grid stays readable, and the FDA marker is back in place; when no objective is proposed, the message gives the real reason.
+- **Career** — the XP chart legend shows the player's gamertag instead of "You".
+- **Media** — the toolbar menus show their full text.
+- **French interface** — one tone everywhere: the app addresses the user as "tu".
+- **Battle pass on Home** — the reason for missing data is given in the interface language.
 
 ## [8.3.5] - 2026-12-21
 

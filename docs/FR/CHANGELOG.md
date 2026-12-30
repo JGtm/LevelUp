@@ -15,6 +15,13 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 - **Précision, Tendances et Séries temporelles** — plus de libellé, de nombre ou de nom d'axe coupé ou superposé quand la place manque ; dans Tendances, l'unité est dans le nom de la ligne, et le damier de fond a disparu.
 - **Tactique** — les contours des zones nommées s'arrêtent au bord du plan.
 - **Page du match** — le rang reste dans la barre repliée sur une fenêtre plus étroite.
+- **Graphiques** — les nombres des axes suivent la langue de l'interface, les noms d'axe ne sont plus coupés en haut ni illisibles en thème sombre, et un graphique qui compte ne montre plus de demi-graduation.
+- **Comparaison de sessions** — la session comparée ne dépasse plus du bord droit de la fenêtre, et les jauges d'appui restent lisibles.
+- **Escouade** — à quatre joueurs, les noms de rôle de la précision et les noms de session s'affichent en entier, la grille joueur par carte reste lisible et le repère de FDA est à sa place ; sans objectif proposé, le message donne la vraie raison.
+- **Carrière** — la légende du graphique d'XP montre le gamertag du joueur au lieu de « Vous ».
+- **Médias** — les menus de la barre d'outils montrent leur texte en entier.
+- **Interface en français** — un seul ton partout : l'application tutoie.
+- **Pass de combat sur l'Accueil** — la raison d'une donnée absente est dite dans la langue de l'interface.
 
 ## [8.3.5] - 2026-12-21
 
