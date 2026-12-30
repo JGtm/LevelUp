@@ -461,7 +461,9 @@ describe('buildHeatmap2DOption : extensions de la carte « Précision par arme �
     ) as { series: { data: unknown[] }[] }
     const [mesuree, neutre] = opt.series[0].data as [unknown[], { value: unknown[]; itemStyle: Record<string, unknown>; label: { show: boolean; formatter: () => string } }]
     expect(Array.isArray(mesuree)).toBe(true)
-    expect(neutre.value[2]).toBe('-')
+    // ECharts saute une case sans nombre : la case neutre porte un 0, exclu de l'échelle de couleur.
+    expect(neutre.value[2]).toBe(0)
+    expect(neutre).toHaveProperty('visualMap', false)
     expect(neutre.itemStyle.decal).toBeUndefined()
     expect(neutre.label.show).toBe(true)
     expect(neutre.label.formatter()).toBe('3')

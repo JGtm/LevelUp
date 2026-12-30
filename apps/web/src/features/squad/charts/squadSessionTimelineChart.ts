@@ -77,7 +77,6 @@ export function buildSquadSessionTimelineOption(
       max: 100,
       name: opts.perfAxisLabel,
       nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
-      axisLabel: { ...axis.axisLabel, formatter: '{value}' },
     },
   ]
   if (hasMmr) {
@@ -87,7 +86,6 @@ export function buildSquadSessionTimelineOption(
       name: opts.mmrAxisLabel,
       nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
       splitLine: { show: false },
-      axisLabel: { ...axis.axisLabel, formatter: '{value}' },
     })
   }
 

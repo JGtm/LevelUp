@@ -181,6 +181,8 @@ export function buildPerformanceLineOption(
                 silent: true,
                 symbol: 'none',
                 lineStyle: { color: resolveToken('outcome-loss'), width: 2, type: 'solid' },
+                // Son nombre, écrit au bout du trait, se lisait mal : l'axe le dit déjà.
+                label: { show: false },
                 data: [{ yAxis: opts.redReferenceLineAt }],
               },
             }
