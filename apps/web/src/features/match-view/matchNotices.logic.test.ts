@@ -109,7 +109,7 @@ describe("libellés de l'analyse", () => {
     )
   })
 
-  it('aucun libellé de message ne promet un délai, ne dit « à venir » ni « réessayez plus tard »', () => {
+  it('aucun libellé de message ne promet un délai, ne dit « à venir » ni « réessaie plus tard »', () => {
     for (const loc of ['fr', 'en'] as const) {
       const t = MATCH_VIEW_TEXT[loc]
       const textes = [

@@ -30,6 +30,7 @@ import {
 import { MatchViewTabChronology } from './MatchViewTabChronology'
 import { MatchViewTabArsenal } from './MatchViewTabArsenal'
 import { MatchViewTabPlayers } from './MatchViewTabPlayers'
+import { matchStartText } from '@/lib/formatters/matchStart'
 import { matchViewManifest } from '@/lib/i18n/generated/match_view'
 import { buildMatchHeadingStr } from './format'
 import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
@@ -240,9 +241,8 @@ function MatchViewContent({
   const { header, rank, summary_tab, combat_tab, team_tab, media_tab, citations_tab } = data
   const matchLabel = buildMatchHeadingStr(header.map_ui, header.mode_ui, locale)
   // Le breadcrumb ajoute la date pour distinguer plusieurs matchs sur la même map/mode
-  const breadcrumbLabel = header.start_time_label
-    ? `${matchLabel} · ${header.start_time_label}`
-    : matchLabel
+  const startText = matchStartText(header, locale)
+  const breadcrumbLabel = startText ? `${matchLabel} · ${startText}` : matchLabel
   // Sécurité : le backend Go peut renvoyer `null` pour les slices non
   // initialisés (`var x []T` non assigné → JSON null). On normalise une fois.
   const scoreboard = team_tab.scoreboard ?? []

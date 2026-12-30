@@ -7,6 +7,7 @@ import { Fragment } from 'react'
 import { flexRender, type Row } from '@tanstack/react-table'
 
 import type { Locale } from '@/lib/i18n/locale'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 
 import type { SquadText } from '../i18n'
 import { SessionMatrix } from './SessionMatrix'
@@ -59,7 +60,7 @@ export function ImpactSessionRow({ row, index, selected, columnCount, view, impa
                 text={text}
                 locale={locale}
                 inkOf={inkOf}
-                ariaLabel={row.id === ALL_SESSIONS_KEY ? text.totalsLabel : text.matrixLabel(row.original.label)}
+                ariaLabel={row.id === ALL_SESSIONS_KEY ? text.totalsLabel : text.matrixLabel(sessionLabelText(row.original.label, locale))}
               />
             </div>
           </td>

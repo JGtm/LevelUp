@@ -35,7 +35,7 @@ export const RESOURCE_PACK_TEXT: Record<Locale, ResourcePackText> = {
     retry: 'Réessayer',
     progressLabel: 'Progression du téléchargement des ressources',
     errors: {
-      download: 'Le téléchargement des ressources a échoué. Vérifiez votre connexion.',
+      download: 'Le téléchargement des ressources a échoué. Vérifie ta connexion.',
       signature: 'La signature des ressources téléchargées est invalide : elles ont été refusées.',
       checksum: 'Les ressources téléchargées sont corrompues : elles ont été refusées.',
       unpack: 'Les ressources téléchargées n’ont pas pu être préparées.',

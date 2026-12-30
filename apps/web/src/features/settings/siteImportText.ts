@@ -33,9 +33,9 @@ export interface SiteImportText {
 
 const FR: SiteImportText = {
   title: 'Importer depuis le site',
-  optionalToggle: 'Vous avez déjà un compte sur le site ? Importer vos données',
+  optionalToggle: 'Tu as déjà un compte sur le site ? Importer tes données',
   intro:
-    "Récupérez ici les matchs déjà analysés par le site. Sur le site, générez d'abord un jeton d'export dans Réglages > Compte > Exporter vers l'application de bureau, puis collez-le ci-dessous.",
+    "Récupère ici les matchs déjà analysés par le site. Sur le site, génère d'abord un jeton d'export dans Réglages > Compte > Exporter vers l'application de bureau, puis colle-le ci-dessous.",
   urlLabel: 'Adresse du site',
   urlPlaceholder: 'https://',
   tokenLabel: "Jeton d'export",
@@ -52,12 +52,12 @@ const FR: SiteImportText = {
   errors: {
     site_url_invalid: "L'adresse du site n'est pas valide (une adresse https est attendue).",
     site_token_invalid:
-      'Le jeton est refusé : il est expiré, déjà utilisé ou incorrect. Générez-en un nouveau sur le site.',
-    site_rate_limited: 'Le site limite les exports : réessayez plus tard.',
+      'Le jeton est refusé : il est expiré, déjà utilisé ou incorrect. Génères-en un nouveau sur le site.',
+    site_rate_limited: 'Le site limite les exports : réessaie plus tard.',
     site_refused: 'Le site a refusé la demande.',
-    site_unreachable: "Le site ne répond pas : vérifiez votre connexion et l'adresse, puis réessayez.",
-    site_tls: "La connexion sécurisée au site est refusée (certificat invalide ou expiré) : vérifiez l'adresse.",
-    site_not_found: "Cette adresse n'existe pas : vérifiez l'écriture du nom du site.",
+    site_unreachable: "Le site ne répond pas : vérifie ta connexion et l'adresse, puis réessaie.",
+    site_tls: "La connexion sécurisée au site est refusée (certificat invalide ou expiré) : vérifie l'adresse.",
+    site_not_found: "Cette adresse n'existe pas : vérifie l'écriture du nom du site.",
     site_archive_too_big: "L'archive est trop volumineuse pour être importée.",
     archive_invalid: "L'archive reçue est corrompue ou incomplète.",
     archive_other_player: 'Cette archive appartient à un autre joueur que celui synchronisé ici.',
@@ -65,7 +65,7 @@ const FR: SiteImportText = {
     archive_format_unsupported: "Le format de cette archive n'est pas pris en charge par cette version.",
     import_failed: "L'import a échoué ; le détail est dans les journaux.",
     import_already_running: 'Un import est déjà en cours.',
-    import_no_tracked_player: "Aucun joueur n'est synchronisé : ajoutez d'abord votre compte.",
+    import_no_tracked_player: "Aucun joueur n'est synchronisé : ajoute d'abord ton compte.",
     import_player_without_xuid: "Le joueur synchronisé n'est pas encore relié à un compte Xbox.",
     import_player_ambiguous: 'Plusieurs joueurs sont synchronisés : indiquez le gamertag qui reçoit les données.',
   },

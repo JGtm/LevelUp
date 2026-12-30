@@ -31,7 +31,7 @@ import { SquadCompositionPicker } from '@/features/squad/SquadCompositionPicker'
 import type { CompositionOptions } from '@/features/squad/useCompositionOptions'
 import type { SessionOption } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
-import { reconcileSquadSessionLabels } from '@/lib/sessions/sessionLabels'
+import { reconcileSquadSessionLabels, sessionLabelText } from '@/lib/sessions/sessionLabels'
 
 import type { TacticalText } from './i18n'
 import { sessionsHorsListe } from './tacticalLogic'
@@ -155,7 +155,7 @@ export function TacticalFilterBar({
           data-testid="tactical-sessions-hors-liste"
           className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning"
         >
-          {t.sessionsHorsListe(horsListe.length, horsListe.join(', '))}
+          {t.sessionsHorsListe(horsListe.length, horsListe.map((l) => sessionLabelText(l, locale)).join(', '))}
         </div>
       )}
     </>

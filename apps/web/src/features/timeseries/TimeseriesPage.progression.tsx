@@ -214,6 +214,8 @@ export function TimeseriesProgressionTab({
             rows={data.match_rows ?? []}
             cumulativeLabel={t('timeseries.progression.career_xp_cumulative')}
             perMatchLabel={t('timeseries.progression.career_xp_per_match')}
+            cumulativeAxisName={t('timeseries.progression.career_xp_cumulative_axis')}
+            perMatchAxisName={t('timeseries.progression.career_xp_per_match_axis')}
           />
         )}
       </div>

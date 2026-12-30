@@ -251,11 +251,14 @@ describe('MatchFoldedBar — la barre repliée', () => {
     expect(screen.getByTestId('match-folded-bar-actions')).toHaveClass('shrink-0')
   })
 
-  it('sur une page étroite, les éléments de confort se masquent par seuil de conteneur : rang, puis séparateurs et jauge, puis titre', () => {
+  it('sur une page étroite, les éléments de confort se masquent par seuil de conteneur : rang, puis son détail, séparateurs et jauge, puis titre', () => {
     renderWithClient(bar(true))
     const region = screen.getByTestId('match-folded-bar')
-    // Le rang n'apparaît qu'à partir de 62 rem (sinon il passerait sous les boutons).
-    expect(screen.getByTestId('match-folded-bar-rank')).toHaveClass('hidden', '@min-[62rem]/page:flex')
+    // Le rang réduit (icône et valeur) dès 52 rem ; son palier, son écart et les retournements à partir de 62 rem.
+    const rang = screen.getByTestId('match-folded-bar-rank')
+    expect(rang).toHaveClass('hidden', '@min-[52rem]/page:flex')
+    expect(rang.querySelectorAll('span.hidden').length).toBeGreaterThan(0)
+    for (const detail of rang.querySelectorAll('span.hidden')) expect(detail).toHaveClass('@min-[62rem]/page:inline')
     // Séparateurs et jauge du rang, à partir de 68 rem.
     const separateurs = region.querySelectorAll('span.w-px')
     expect(separateurs.length).toBeGreaterThan(0)

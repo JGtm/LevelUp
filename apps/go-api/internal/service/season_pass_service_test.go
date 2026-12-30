@@ -3,9 +3,11 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/i18n"
 )
 
 // --- mocks ---
@@ -216,5 +218,25 @@ func TestSeasonPassService_GetSeasonPassPage_LiveFallback_StillEmptyAfterBP(t *t
 	}
 	if resp.ErrorHint == nil {
 		t.Error("expected ErrorHint when no data")
+	}
+}
+
+func TestSeasonPassService_IndiceDansLaLangueDeLaRequete(t *testing.T) {
+	for _, repo := range []*mockSeasonPassRepo{{}, {err: errors.New("db unavailable")}} {
+		vus := map[string]bool{}
+		for _, loc := range []i18n.Locale{i18n.LocaleFR, i18n.LocaleEN} {
+			svc := NewSeasonPassService(repo, &mockHomeServiceForSP{}, "xuid-123", "HaloInfinite")
+			resp, err := svc.GetSeasonPassPage(i18n.WithContext(context.Background(), loc))
+			if err != nil || resp.ErrorHint == nil {
+				t.Fatalf("%s : err=%v hint=%v", loc, err, resp.ErrorHint)
+			}
+			if strings.Contains(*resp.ErrorHint, "db unavailable") {
+				t.Errorf("%s : l'erreur interne ne se montre pas : %q", loc, *resp.ErrorHint)
+			}
+			vus[*resp.ErrorHint] = true
+		}
+		if len(vus) != 2 {
+			t.Errorf("un texte par langue attendu, reçu %v", vus)
+		}
 	}
 }

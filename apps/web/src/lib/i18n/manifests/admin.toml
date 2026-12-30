@@ -2928,7 +2928,7 @@ fr = "Suivi du coach indisponible"
 en = "Coach tracking unavailable"
 
 [admin.coach.state.error_description]
-fr = "Le serveur n'a pas pu lire les propositions du coach. Réessayez dans un instant."
+fr = "Le serveur n'a pas pu lire les propositions du coach. Réessaie dans un instant."
 en = "The server could not read the coach proposals. Try again in a moment."
 
 [admin.coach.empty_title]

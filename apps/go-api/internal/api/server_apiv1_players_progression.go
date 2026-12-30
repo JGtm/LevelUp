@@ -53,7 +53,7 @@ func (m *apiV1Mount) mountPlayerProgression(ps playerScope) playerDBResolver {
 		if perr != nil {
 			return nil, pdb.XUID, nil
 		}
-		return ab.ServiceForPlayer(pdb, pb.TemplateRepoForCoach(), prestigeSvc), pdb.XUID, nil
+		return ab.ServiceForPlayer(pdb, slug, pb.TemplateRepoForCoach(), prestigeSvc), pdb.XUID, nil
 	}
 	coachH := handlers.NewCoachProposalsHandler(coachResolve, titlePkg.DefaultSlug)
 	coachH.Mount(r, playerOpt)

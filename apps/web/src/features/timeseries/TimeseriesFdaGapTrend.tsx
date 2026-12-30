@@ -84,7 +84,7 @@ export function buildFdaGapCumulativeOption(
   const axis = getAxisBase(tc)
   // Interval ADAPTATIF (Timeseries peut avoir des centaines de matchs → labels
   // illisibles avec interval:0), aligné sur SessionFdaGapCumulative.
-  const interval = points.length > 30 ? Math.floor(points.length / 12) : 0
+  const interval = points.length > 12 ? Math.floor(points.length / 12) : 0
   const values = points.map((p) => p.cumulative)
   const expectedValues = points.map((p) => p.expected)
   const gradient = divergentZeroGradient(values)

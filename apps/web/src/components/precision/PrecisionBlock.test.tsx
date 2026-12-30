@@ -13,7 +13,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { useSettingsDraftStore } from '@/stores/settingsDraftStore'
 
 import { PrecisionBlock } from './PrecisionBlock'
-import { precisionLineRow, precisionOffRow, type PrecisionRow } from './precisionBlock.logic'
+import { precisionGridClass, precisionLineRow, precisionOffRow, type PrecisionRow } from './precisionBlock.logic'
 import type { PrecisionLine } from '@/lib/api/types'
 
 afterEach(() => useAppShellStore.setState({ locale: 'fr' }))
@@ -115,23 +115,17 @@ const rampColor = (step: 0 | 1 | 2 | 3 | 4) => {
 const tipLines = () => Array.from(document.body.querySelectorAll('[data-precision-tip-line]')).map((n) => n.textContent)
 
 describe('C1 — grille de la ligne', () => {
-  it('pleine largeur : 10em / 1fr / 9.5em, et 6.5em / 1fr / 8.6em sous 35rem de bloc (conteneur nommé)', () => {
+  it('la liste est le conteneur dont la largeur décide la disposition des lignes', () => {
     const { container } = renderBlock({})
     const r = screen.getByTestId('precision-row-br75')
-    expect(r.className).toContain('grid-cols-[minmax(0,10em)_minmax(0,1fr)_9.5em]')
-    expect(r.className).toContain('gap-3')
-    expect(r.className).toContain('@max-[35rem]/precision:grid-cols-[minmax(0,6.5em)_minmax(0,1fr)_8.6em]')
-    expect(r.className).toContain('@max-[35rem]/precision:gap-2')
+    expect(r.className).toContain(precisionGridClass('full'))
     expect(r.className).toContain('py-1.5')
-    expect(container.querySelector('.\\@container\\/precision')).not.toBeNull()
+    expect(container.querySelector('.\\@container\\/precision-rows')).toContainElement(r)
   })
 
-  it('comparaison : 7.5em / 1fr / 8.8em, écart 8 px', () => {
+  it('comparaison : sa propre grille', () => {
     renderBlock({ layout: 'compare' })
-    const r = screen.getByTestId('precision-row-br75')
-    expect(r.className).toContain('grid-cols-[minmax(0,7.5em)_minmax(0,1fr)_8.8em]')
-    expect(r.className).toContain('gap-2')
-    expect(r.className).not.toContain('@max-')
+    expect(screen.getByTestId('precision-row-br75').className).toContain(precisionGridClass('compare'))
   })
 })
 
@@ -156,11 +150,10 @@ describe('C2 — ligne « Toutes armes »', () => {
     expect(screen.queryByTestId('precision-row-total')).toBeNull()
   })
 
-  it('libellé coupé par « … » avec le nom entier au survol, petit texte gris dessous', () => {
+  it('libellé jamais coupé : il passe à la ligne, petit texte gris dessous', () => {
     renderBlock({})
     const name = within(screen.getByTestId('precision-row-br75')).getByText('BR75')
-    expect(name.className).toContain('truncate')
-    expect(name.getAttribute('title')).toBe('BR75')
+    expect(name.className).not.toContain('truncate')
     expect(within(screen.getByTestId('precision-row-br75')).getByText('212 tirs').className).toContain(
       'text-muted-foreground',
     )

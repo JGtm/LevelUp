@@ -169,9 +169,9 @@ describe('comparaison', () => {
     expect(rowIds(screen.getByTestId('left'))).toEqual(rowIds(screen.getByTestId('right')))
   })
 
-  it('la vue compacte pose la grille de comparaison (7.5em / 8.8em)', () => {
+  it('la vue compacte pose la grille de comparaison (11em / 8.8em)', () => {
     render(<Both />)
-    expect(within(screen.getByTestId('left')).getByTestId('precision-row-total').className).toContain('grid-cols-[minmax(0,7.5em)_minmax(0,1fr)_8.8em]')
+    expect(within(screen.getByTestId('left')).getByTestId('precision-row-total').className).toContain('grid-cols-[minmax(0,11em)_minmax(0,1fr)_8.8em]')
   })
 })
 

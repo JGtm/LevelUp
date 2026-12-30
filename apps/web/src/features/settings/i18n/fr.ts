@@ -99,7 +99,7 @@ export const FR_TEXT = {
   watcherTitle: 'Détection de présence',
   watcherPresenceEnabled: 'Détection automatique de présence Xbox',
   watcherPresenceDescription:
-    'Détecte automatiquement quand vous lancez ou quittez Halo Infinite pour déclencher une synchronisation. Nécessite un jeton XSTS valide.',
+    'Détecte automatiquement quand tu lances ou quittes Halo Infinite pour déclencher une synchronisation. Nécessite un jeton XSTS valide.',
   watcherAuthButton: 'Connecter via Xbox',
   watcherAuthReconnect: 'Rafraîchir Xbox',
   watcherAuthInstructions: 'Rends-toi sur {url} et entre le code ci-dessous :',
@@ -152,7 +152,7 @@ export const FR_TEXT = {
   backfillForceLabel: 'Forcer le recalcul complet pour les options sélectionnées',
   backfillRunButton: 'Lancer le recalcul rétroactif',
   backfillRunningLabel: 'Recalcul rétroactif en cours…',
-  backfillNoScopeHint: 'Sélectionnez au moins un type de données.',
+  backfillNoScopeHint: 'Sélectionne au moins un type de données.',
   backfillForceConfirmTitle: 'Forcer un rescan complet ?',
   backfillForceConfirmBody:
     'Cette opération rescanne tous les matchs existants pour les options sélectionnées ' +
@@ -189,23 +189,23 @@ export const FR_TEXT = {
   sessionTeamChangeGroup: 'Changement de groupe',
   sessionTeamChangeFriends: 'Amis seulement (défaut)',
   sessionTeamChangeHint: {
-    intro: 'Détermine si un changement de composition de votre groupe déclenche une nouvelle session.',
+    intro: 'Détermine si un changement de composition de ton groupe déclenche une nouvelle session.',
     items: [
       '« Ignorer la composition » : les changements de groupe n\'ont aucun effet sur le découpage.',
       '« Changement de groupe » : toute arrivée ou départ d\'un joueur (y compris des inconnus) démarre une nouvelle session.',
-      '« Amis seulement » : seules les arrivées/départs des joueurs de votre liste « Mon escouade » sont observés. Idéal si vous jouez souvent avec des inconnus, mais que votre noyau d\'amis reste stable toute la soirée (défaut).',
+      '« Amis seulement » : seules les arrivées/départs des joueurs de ta liste « Mon escouade » sont observés. Idéal si tu joues souvent avec des inconnus, mais que ton noyau d\'amis reste stable toute la soirée (défaut).',
     ],
   },
   sessionSplitRankedLabel: 'Dissocier si passage classé ↔ social',
   sessionSplitRankedHint:
-    'Active une nouvelle session dès que vous basculez entre une playlist classée et une playlist sociale. ' +
-    'Utile si vous séparez vos stats ranked des sessions casual.',
+    'Active une nouvelle session dès que tu bascules entre une playlist classée et une playlist sociale. ' +
+    'Utile si tu sépares tes stats ranked des sessions casual.',
   sessionRecalcButton: 'Recalculer les sessions',
   sessionRecalcRunning: 'Synchronisation en cours…',
   sessionRecalcPending: 'Recalcul programmé à la fin du job en cours',
   sessionRecalcConfirmTitle: 'Recalculer les sessions ?',
   sessionRecalcConfirmBody:
-    'Les sessions existantes seront supprimées et recalculées à partir de vos matchs. ' +
+    'Les sessions existantes seront supprimées et recalculées à partir de tes matchs. ' +
     'L\'opération est rapide mais irréversible.',
   sessionRecalcConfirmOk: 'Recalculer',
   sessionRecalcConfirmCancel: 'Annuler',
@@ -251,18 +251,18 @@ export const FR_TEXT = {
   badgeExcludeBotsFromBadgesHint:
     'Quand Halo Infinite manque de joueurs, il remplace les absents par des bots. ' +
     'Les performances des bots étant variables, un badge Domination ou Humiliation obtenu ' +
-    'contre des bots ne reflète pas votre niveau réel.',
+    'contre des bots ne reflète pas ton niveau réel.',
   badgeExcludeBotsFromRecordsLabel: 'Exclure les matchs avec bots des records carrière',
   badgeExcludeBotsFromRecordsHint:
     'Les matchs avec bots peuvent produire des stats atypiques ' +
-    'qui fausseraient vos records personnels.',
+    'qui fausseraient tes records personnels.',
 
   progressionTitle: 'Progression long-terme',
   showProgressionLabel: 'Afficher Objectifs & Prestige',
   progressionHint:
     "Les Objectifs sont des défis personnalisés (frags, FDA, précision…) sur une fenêtre " +
     "temporelle ; chaque objectif complété rapporte des Points de Prestige qui déterminent " +
-    "votre palier (Normal, Héroïque, Légendaire, Mythique). Désactiver masque la section " +
+    "ton palier (Normal, Héroïque, Légendaire, Mythique). Désactiver masque la section " +
     "Prestige sur l'Accueil et l'entrée Objectifs dans la barre de navigation.",
   progressionGlossaryLink: 'En savoir plus dans le glossaire',
 
@@ -270,16 +270,16 @@ export const FR_TEXT = {
   coachProactiveLabel: 'Activer les suggestions du coach',
   coachProactiveHint:
     "Quand il est activé, le coach propose des objectifs et des arcs de prestige calibrés sur " +
-    "vos résultats récents : baisse durable d'une composante, record ou jalon presque atteint, " +
+    "tes résultats récents : baisse durable d'une composante, record ou jalon presque atteint, " +
     "profil de combat. Une proposition n'apparaît que si la cible a déjà été atteinte quelques " +
-    "fois récemment. Les propositions arrivent avec des boutons Accepter / Ignorer : vous gardez " +
-    "la main, rien n'est créé automatiquement. Activé par défaut ; vous pouvez le désactiver ici.",
+    "fois récemment. Les propositions arrivent avec des boutons Accepter / Ignorer : tu gardes " +
+    "la main, rien n'est créé automatiquement. Activé par défaut ; tu peux le désactiver ici.",
 
   rendementTitle: 'Rendement combat',
   rendementExcludeAssistsLabel: 'Calculer le rendement sans les assistances',
   rendementExcludeAssistsHint:
     "Par défaut, le rendement (conversion offensive) compte chaque assistance comme 1/3 " +
-    "d'élimination (convention Halo). Activez cette option pour ignorer totalement les " +
+    "d'élimination (convention Halo). Active cette option pour ignorer totalement les " +
     "assistances : le rendement devient {{HP}} × éliminations / dégâts. S'applique partout " +
     "(Accueil, Timeseries, Sessions, Explorer, Escouade, Match view). Désactivé par défaut.",
 

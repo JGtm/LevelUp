@@ -11,33 +11,33 @@ en = "LevelUp is starting…"
 # Le démarrage est refusé : une autre instance tient les données (verrou d'instance ou fichier
 # de base tenu par un autre processus).
 [desktop.failed.locked]
-fr = "LevelUp est déjà ouvert, ou ses données sont encore utilisées par un autre processus. Fermez l'autre fenêtre puis relancez."
+fr = "LevelUp est déjà ouvert, ou ses données sont encore utilisées par un autre processus. Ferme l'autre fenêtre puis relance."
 en = "LevelUp is already open, or its data is still in use by another process. Close the other window and start again."
 
 # Une migration de base a échoué ; la copie faite avant la montée de version reste disponible.
 [desktop.failed.migration_failed]
-fr = "La mise à niveau des données a échoué. Vos données n'ont pas été modifiées ; une copie d'avant la mise à niveau est conservée."
+fr = "La mise à niveau des données a échoué. Tes données n'ont pas été modifiées ; une copie d'avant la mise à niveau est conservée."
 en = "The data upgrade failed. Your data has not been changed; a copy made before the upgrade is kept."
 
 # Les données sont d'une version plus récente que l'application.
 [desktop.failed.schema_newer]
-fr = "Vos données viennent d'une version plus récente de LevelUp. Installez la dernière version pour les ouvrir."
+fr = "Tes données viennent d'une version plus récente de LevelUp. Installe la dernière version pour les ouvrir."
 en = "Your data comes from a newer version of LevelUp. Install the latest version to open it."
 
 # Aucun port local n'a pu être ouvert.
 [desktop.failed.port]
-fr = "LevelUp n'a pas pu ouvrir de port local. Vérifiez qu'aucun logiciel de sécurité ne le bloque, puis relancez."
+fr = "LevelUp n'a pas pu ouvrir de port local. Vérifie qu'aucun logiciel de sécurité ne le bloque, puis relance."
 en = "LevelUp could not open a local port. Check that no security software is blocking it, then start again."
 
 # Le paquet de ressources (images, sons, référentiel, ffmpeg) n'est pas celui de ce moteur ou manque, et son
 # téléchargement a échoué. Relancer l'application réessaie le téléchargement.
 [desktop.failed.resources_incompatible]
-fr = "Les ressources de LevelUp (images, sons, données de référence) manquent ou ne correspondent pas à cette version, et n'ont pas pu être téléchargées. Vérifiez votre connexion, puis relancez LevelUp pour réessayer."
+fr = "Les ressources de LevelUp (images, sons, données de référence) manquent ou ne correspondent pas à cette version, et n'ont pas pu être téléchargées. Vérifie ta connexion, puis relance LevelUp pour réessayer."
 en = "LevelUp's resources (images, sounds, reference data) are missing or do not match this version, and could not be downloaded. Check your connection, then start LevelUp again to retry."
 
 # Le serveur n'a pas annoncé qu'il était prêt dans le délai de la coquille : il est arrêté.
 [desktop.failed.timeout]
-fr = "LevelUp a mis trop de temps à démarrer et a été arrêté. Relancez l'application ; si cela se reproduit, les journaux du dossier des données en donnent la cause."
+fr = "LevelUp a mis trop de temps à démarrer et a été arrêté. Relance l'application ; si cela se reproduit, les journaux du dossier des données en donnent la cause."
 en = "LevelUp took too long to start and was stopped. Start it again; if it happens again, the logs in the data folder explain why."
 
 # Fermeture demandée : le serveur termine ses écritures avant de s'arrêter.
@@ -84,18 +84,18 @@ en = "The server did not stop cleanly: the update will be offered again at the n
 
 # Fin de mise à jour sans installation : l'installeur a échoué (disque plein, antivirus). L'application se ferme.
 [desktop.update_install_failed]
-fr = "L'installation de la mise à jour a échoué. Relancez LevelUp : la mise à jour sera proposée de nouveau."
+fr = "L'installation de la mise à jour a échoué. Relance LevelUp : la mise à jour sera proposée de nouveau."
 en = "The update could not be installed. Relaunch LevelUp: the update will be offered again."
 
 # Verification de mise a jour demandee par l'utilisateur (bouton « Rechercher une mise à jour » de « À propos ») :
 # boîtes natives de la coquille, montrées depuis son catalogue de repli. {version} est la version installée.
 [desktop.update_none]
-fr = "Vous avez la dernière version de LevelUp ({version})."
+fr = "Tu as la dernière version de LevelUp ({version})."
 en = "You have the latest version of LevelUp ({version})."
 
 # Le serveur de mises à jour n'a pas répondu (pas de connexion, service indisponible) : rien n'est modifié.
 [desktop.update_check_failed]
-fr = "La recherche de mise à jour a échoué. Vérifiez votre connexion et réessayez plus tard."
+fr = "La recherche de mise à jour a échoué. Vérifie ta connexion et réessaie plus tard."
 en = "The update check failed. Check your connection and try again later."
 
 # Build de développement (ou clé de signature absente) : la mise à jour n'est pas branchée.
@@ -115,7 +115,7 @@ fr = "Connexion réussie"
 en = "Signed in"
 
 [desktop.browser_login.ok_body]
-fr = "Vous pouvez fermer cet onglet et revenir à LevelUp."
+fr = "Tu peux fermer cet onglet et revenir à LevelUp."
 en = "You can close this tab and go back to LevelUp."
 
 [desktop.browser_login.error_title]
@@ -124,7 +124,7 @@ en = "Sign-in failed"
 
 # Le code est un identifiant fixe du serveur (state_expired, oauth_denied...), jamais un détail.
 [desktop.browser_login.error_body]
-fr = "Fermez cet onglet, puis réessayez depuis LevelUp. Code d'erreur : {code}"
+fr = "Ferme cet onglet, puis réessaie depuis LevelUp. Code d'erreur : {code}"
 en = "Close this tab, then try again from LevelUp. Error code: {code}"
 
 # Notifications Windows relayées depuis la cloche (réglage native_notifications, application de bureau).

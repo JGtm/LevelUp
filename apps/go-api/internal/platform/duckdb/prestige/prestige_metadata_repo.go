@@ -117,8 +117,9 @@ func (r *PrestigeTemplateRepo) Suggest(ctx context.Context, titleSlug string, ex
 		count = 3
 	}
 
-	q := templateSelectColumns + " WHERE title_slug = ? AND " + notRetiredTemplate
-	args := []any{titleSlug, prestige.TemplateSourceRetired}
+	// Les modèles fabriqués par le coach portent des ratios, pas des cibles : jamais proposés au joueur.
+	q := templateSelectColumns + " WHERE title_slug = ? AND COALESCE(source, 'catalog') NOT IN (?, ?)"
+	args := []any{titleSlug, prestige.TemplateSourceRetired, prestige.TemplateSourceCoachSynthesized}
 	if len(excludeIDs) > 0 {
 		placeholders := strings.Repeat("?,", len(excludeIDs))
 		placeholders = placeholders[:len(placeholders)-1]

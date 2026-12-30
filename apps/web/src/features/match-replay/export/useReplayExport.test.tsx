@@ -270,7 +270,7 @@ describe('useReplayExport — non-régressions de la revue adversariale', () => 
   })
 
   it.each([
-    ['fr', 'La scène 3D n’est pas encore chargée : réessayez dans un instant.'],
+    ['fr', 'La scène 3D n’est pas encore chargée : réessaie dans un instant.'],
     ['en', 'The 3D scene has not finished loading: try again in a moment.'],
   ] as const)('export 3D avant la fin du chargement de la scène : l’échec est dit en %s, sans fichier', async (locale, message) => {
     const { hook } = setup({ locale, scene3d: { source: () => null, camera: 'tp', pov: 'x-a' } })

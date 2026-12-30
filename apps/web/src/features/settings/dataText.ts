@@ -57,7 +57,7 @@ export interface DataText {
 const FR: DataText = {
   title: 'Données et sauvegarde',
   intro:
-    "Ces réglages ne concernent que cette application de bureau. La sauvegarde copie vos bases dans un dossier de votre choix, au format Parquet, sans interrompre LevelUp.",
+    "Ces réglages ne concernent que cette application de bureau. La sauvegarde copie tes bases dans un dossier de ton choix, au format Parquet, sans interrompre LevelUp.",
   backupHeading: 'Sauvegarde automatique',
   backupDirLabel: 'Dossier de sauvegarde',
   backupDirPlaceholder: 'Chemin absolu, par exemple D:\\Sauvegardes\\LevelUp',
@@ -65,7 +65,7 @@ const FR: DataText = {
     "Laissez vide pour désactiver la sauvegarde. Le dossier doit exister, être accessible en écriture et se trouver hors du dossier des données de LevelUp.",
   save: 'Enregistrer',
   sameVolumeWarning:
-    'Ce dossier est sur le même disque que vos données : une panne du disque emporterait les deux.',
+    'Ce dossier est sur le même disque que tes données : une panne du disque emporterait les deux.',
   intervalLabel: 'Fréquence de la sauvegarde',
   intervals: {
     '1h': 'Toutes les heures',
@@ -113,7 +113,7 @@ const FR: DataText = {
     backup_keep_invalid: 'Le nombre de jeux conservés doit être compris entre 1 et 60.',
     memory_limit_invalid: 'Le plafond doit valoir 0 (défaut) ou être compris entre 1 024 et 32 768 Mo.',
     data_setting_not_offered: "Ce réglage n'est offert que dans l'application de bureau.",
-    backup_disabled: "Choisissez d'abord un dossier de sauvegarde.",
+    backup_disabled: "Choisis d'abord un dossier de sauvegarde.",
     backup_already_running: 'Une sauvegarde est déjà en cours.',
   },
 }

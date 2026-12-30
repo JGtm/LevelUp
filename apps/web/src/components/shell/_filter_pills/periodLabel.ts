@@ -8,6 +8,7 @@ import { intlLocale } from '@/lib/formatters/intlLocale'
 import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest } from '@/lib/i18n/generated/common'
 import type { Locale } from '@/lib/i18n/locale'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 
 import { PERIOD_PRESETS, detectActivePreset } from './_hooks'
 
@@ -34,7 +35,7 @@ export function periodContextLabel(
   options: PeriodContextOptions = {},
 ): string {
   const picked = options.sessions ?? []
-  if (picked.length === 1) return formatMessage(commonManifest, 'common.period.context_session', locale, { label: picked[0] })
+  if (picked.length === 1) return formatMessage(commonManifest, 'common.period.context_session', locale, { label: sessionLabelText(picked[0], locale) })
   if (picked.length > 1) return formatMessage(commonManifest, 'common.period.context_sessions', locale, { count: picked.length })
   const start = period?.start_date
   const end = period?.end_date

@@ -55,7 +55,7 @@ export const RELIEF_VIEW_TEXT: Record<Locale, ReliefViewText> = {
     floorRankFmt: (rank) => (rank === 0 ? 'Bas' : `Étage ${rank}`),
     floorHeightAria: 'Hauteur de la coupe',
     floorHeight: 'Hauteur',
-    floorHeightNeedsCut: 'Choisissez un étage pour régler la hauteur.',
+    floorHeightNeedsCut: 'Choisis un étage pour régler la hauteur.',
   },
   en: {
     backgroundLabel: 'Background',

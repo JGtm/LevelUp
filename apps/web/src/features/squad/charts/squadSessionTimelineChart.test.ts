@@ -19,6 +19,7 @@ vi.mock('@/components/charts/_utils', async () => {
 })
 
 const OPTS = {
+  locale: 'fr' as const,
   perfLabel: 'Perf',
   winRateLabel: 'WR',
   mmrLabel: 'MMR',
