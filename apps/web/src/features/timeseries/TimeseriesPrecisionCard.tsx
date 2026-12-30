@@ -60,6 +60,7 @@ export function TimeseriesPrecisionCard({ series, playerSlug, filters, filterHas
       {roles.length > 0 && (
         <Segmented
           ariaLabel={text.roleChips}
+          wrap
           options={precisionChipOptions(allLabel, roles, locale)}
           value={pressedChip({ weaponId, role })}
           onChange={(r) => setChosen({ weaponId: '', role: r })}
@@ -69,7 +70,7 @@ export function TimeseriesPrecisionCard({ series, playerSlug, filters, filterHas
         <Select
           aria-label={text.weaponList}
           value={weaponId}
-          className="w-auto font-normal"
+          className="w-auto max-w-full font-normal"
           onChange={(e) => setChosen({ weaponId: e.target.value, role: '' })}
         >
           <option value="">{text.weaponPlaceholder}</option>
@@ -84,7 +85,7 @@ export function TimeseriesPrecisionCard({ series, playerSlug, filters, filterHas
   )
   const trailing = (
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-      {tools && <span className="flex flex-wrap items-center gap-1.5">{tools}</span>}
+      {tools && <span className="flex min-w-0 flex-wrap items-center gap-1.5">{tools}</span>}
       <span className="ms-auto text-[13px] font-normal text-muted-foreground" data-testid="precision-series-context">
         {view.context}
       </span>

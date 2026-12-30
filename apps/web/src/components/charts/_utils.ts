@@ -52,6 +52,8 @@ export function getAxisBase(tc: EChartsThemeColors) {
     axisTick: { show: false },
     splitLine: { lineStyle: { color: tc.splitLine } },
     axisLabel: { color: tc.axisLabel, fontSize: 10 },
+    // Sans couleur propre, le nom d'un axe prend celle du trait, illisible en thème sombre.
+    nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
   } as const
 }
 

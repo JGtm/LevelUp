@@ -88,7 +88,7 @@ test.describe('Entrée de la coquille desktop', () => {
     await page.goto('/')
 
     await expect(page.getByText("L'accès à LevelUp a expiré.")).toBeVisible()
-    await expect(page.getByText('Fermez cette fenêtre, puis rouvrez LevelUp.')).toBeVisible()
+    await expect(page.getByText('Ferme cette fenêtre, puis rouvre LevelUp.')).toBeVisible()
     await expect(page.getByText("Impossible de contacter l'API.")).toHaveCount(0)
     // Un rejeu (≈ 0,5 s puis 1 s) aurait déjà eu lieu : la requête n'est faite qu'une fois.
     await page.waitForTimeout(3000)

@@ -17,9 +17,16 @@ import type { Locale } from '@/lib/i18n/locale'
 import { drawCalloutsLabels, drawCalloutsShapes, type CalloutZoneReady } from '@/lib/replay/calloutsPaint'
 import { drawReliefLinesLayer, type ReliefLinesInput } from '@/lib/replay/relief/reliefLinesLayer'
 import { flouDeLaChaleur, peindreLaChaleurLissee } from '@/lib/replay/chaleurLissee'
-import type { TacticalGrid } from '@/lib/replay/heatPaint'
+import type { MapFrame, TacticalGrid } from '@/lib/replay/heatPaint'
+import { rognerAuPlan } from '@/lib/replay/planMask'
 
 import { projectionDuPlan, vueDuPlan, type FenetreDuPlan, type RepereTactique } from './tacticalView.logic'
+
+/** L'image plan qui rogne les contours des zones, et le calage du fond (mètres monde) où elle se pose. */
+export interface RognageDuPlan {
+  image: HTMLImageElement
+  cadre: MapFrame
+}
 
 /** Ce que le plan peint, une fois la lecture réindexée sur son repère. */
 export interface PeintureDuPlan {
@@ -28,6 +35,8 @@ export interface PeintureDuPlan {
   ramp: readonly string[]
   /** Les zones nommées servies avec la lecture ([] quand le titre ou la carte n'en a pas). */
   zones: readonly CalloutZoneReady[]
+  /** Le masque des contours ; `null`/absent = carte sans vue plan, contours entiers. */
+  rognage?: RognageDuPlan | null
   locale: Locale
   /** L'encre des contours, déjà résolue (jeton `foreground`). */
   encre: string
@@ -49,9 +58,42 @@ export function peindreLePlan(
   const vue = vueDuPlan(repere, canvasWidth, fenetre)
   const projection = projectionDuPlan(repere, canvasWidth, fenetre)
   if (!vue || !projection) return
-  const { zones, locale, encre, reliefLines } = peinture
+  const { zones, locale, reliefLines } = peinture
   if (reliefLines) drawReliefLinesLayer(ctx, reliefLines, projection)
-  drawCalloutsShapes(ctx, zones, projection, { bigColors: [encre], fineInk: encre, locale })
+  peindreLesContours(ctx, peinture, projection)
   if (peinture.grid) peindreLaChaleurLissee(ctx, peinture.grid, vue, peinture.ramp, flouDeLaChaleur(repere.pasM, vue.scale))
   drawCalloutsLabels(ctx, zones, projection, locale)
+}
+
+type Projection = NonNullable<ReturnType<typeof projectionDuPlan>>
+
+/**
+ * Les contours des zones, rognés à l'image plan quand il y en a une. Le rognage se fait sur une toile à part : il
+ * effacerait sinon les traits du relief déjà peints. Les noms, eux, ne sont jamais rognés.
+ */
+function peindreLesContours(ctx: CanvasRenderingContext2D, peinture: PeintureDuPlan, projection: Projection): void {
+  const { zones, encre, locale, rognage } = peinture
+  const style = { bigColors: [encre], fineInk: encre, locale }
+  const toile = rognage && zones.length > 0 ? document.createElement('canvas') : null
+  if (toile) {
+    toile.width = ctx.canvas.width
+    toile.height = ctx.canvas.height
+  }
+  const horsEcran = toile?.getContext('2d')
+  if (!rognage || !toile || !horsEcran) {
+    drawCalloutsShapes(ctx, zones, projection, style)
+    return
+  }
+  drawCalloutsShapes(horsEcran, zones, projection, style)
+  rognerAuPlan(horsEcran, () => poserLImagePlan(horsEcran, rognage, projection))
+  ctx.drawImage(toile, 0, 0)
+}
+
+/** Pose l'image plan sur son calage : ses trois coins projetés donnent la transformation, rotation de la carte comprise. */
+function poserLImagePlan(ctx: CanvasRenderingContext2D, { image, cadre }: RognageDuPlan, projection: Projection): void {
+  const o = projection({ x: cadre.originX, y: cadre.originY })
+  const droite = projection({ x: cadre.originX + cadre.widthM, y: cadre.originY })
+  const bas = projection({ x: cadre.originX, y: cadre.originY - cadre.heightM })
+  ctx.setTransform(droite.x - o.x, droite.y - o.y, bas.x - o.x, bas.y - o.y, o.x, o.y)
+  ctx.drawImage(image, 0, 0, 1, 1)
 }

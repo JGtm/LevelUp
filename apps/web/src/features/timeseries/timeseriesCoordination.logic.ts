@@ -22,6 +22,8 @@ import type {
   Couverture,
 } from '@/lib/api/types'
 import { shortSessionLabel } from '@/components/charts/sessionBarsTrendChart'
+import type { Locale } from '@/lib/i18n/locale'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 import { movingMean } from '@/lib/charts/stats'
 
 /** Une grandeur, soirée par soirée, prête pour la frise partagée. */
@@ -47,8 +49,8 @@ export function soireesDe(block: CoordinationBlock | undefined): CoordinationSes
 }
 
 /** Les libellés d'axe : la DATE de chaque soirée, pas sa plage horaire. */
-export function labelsDeSoirees(sessions: CoordinationSessionPoint[]): string[] {
-  return sessions.map((s) => shortSessionLabel(s.session_label))
+export function labelsDeSoirees(sessions: CoordinationSessionPoint[], locale: Locale): string[] {
+  return sessions.map((s) => shortSessionLabel(sessionLabelText(s.session_label, locale)))
 }
 
 /**

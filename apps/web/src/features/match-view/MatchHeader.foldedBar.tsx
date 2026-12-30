@@ -12,11 +12,12 @@ import { NarrativeBadge } from '@/components/feedback/NarrativeBadge'
 import { tokenVar } from '@/lib/accessibility'
 import { formatLeadChanges, formatLeadShare } from '@/lib/charts/leadShare/model'
 import { LEAD_SHARE_TEXT } from '@/lib/charts/leadShare/text'
+import { matchStartText } from '@/lib/formatters/matchStart'
 import { matchViewManifest } from '@/lib/i18n/generated/match_view'
 import { useOutcomeLabel } from '@/lib/i18n/fieldMappings'
 import { OVERTIME_COLOR_TOKEN, overtimeLabel, overtimeTooltip } from '@/lib/narrative/overtime'
 import type { MatchViewHeader as MatchViewHeaderData, MatchViewRank } from '@/lib/api/types'
-import { FOLDED_BAR_RANK_CLASS, FOLDED_BAR_SEPARATOR_CLASS, FOLDED_BAR_TITLE_CLASS } from './foldedBarReveal'
+import { FOLDED_BAR_DETAIL_CLASS, FOLDED_BAR_RANK_CLASS, FOLDED_BAR_SEPARATOR_CLASS, FOLDED_BAR_TITLE_CLASS } from './foldedBarReveal'
 import { MATCH_VIEW_TEXT, type MatchViewLocale } from './i18n'
 import { MatchHeaderActions } from './MatchHeader.actions'
 import { DominanceBadgeInline, RankedIcon } from './MatchHeader.badges'
@@ -79,9 +80,9 @@ function BarNavigation({ nav, locale }: { nav: MatchNavigation; locale: MatchVie
 }
 
 /** Titre et rappel « date · durée · playlist » (doublons de la carte : `aria-hidden` par le parent). */
-function BarTitle({ header, matchTitle }: { header: MatchViewHeaderData; matchTitle: string }) {
+function BarTitle({ header, matchTitle, locale }: { header: MatchViewHeaderData; matchTitle: string; locale: MatchViewLocale }) {
   const reminder = [
-    header.start_time_label,
+    matchStartText(header, locale),
     header.gameplay_duration_seconds != null ? formatDuration(header.gameplay_duration_seconds) : null,
     header.playlist_label,
   ]
@@ -139,7 +140,10 @@ function BarLeadShare({ header, locale }: { header: MatchViewHeaderData; locale:
   return (
     <div className="flex flex-col leading-tight">
       <span className="text-sm font-bold tabular-nums">{formatLeadShare(header.lead_share)}</span>
-      <span className={`text-2xs ${ON_IMAGE_MUTED_CLASS}`}>{changes ? `${text.name} · ${changes}` : text.name}</span>
+      <span className={`text-2xs ${ON_IMAGE_MUTED_CLASS}`}>
+        {text.name}
+        {changes && <span className={FOLDED_BAR_DETAIL_CLASS}> · {changes}</span>}
+      </span>
     </div>
   )
 }
@@ -175,7 +179,7 @@ export function MatchFoldedBar({ header, rank, matchId, playerSlug, matchTitle, 
             {nav && <BarNavigation nav={nav} locale={locale} />}
             <div data-testid="match-folded-bar-summary" aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden">
               <Separator />
-              <BarTitle header={header} matchTitle={matchTitle} />
+              <BarTitle header={header} matchTitle={matchTitle} locale={locale} />
               <div className="flex shrink-0 items-center gap-4">
                 <Separator />
                 <BarResult header={header} locale={locale} />

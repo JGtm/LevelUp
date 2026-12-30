@@ -107,17 +107,15 @@ function numberParts(
 }
 
 /**
- * Formate une valeur d'indicateur selon son unité : `ratio` en pourcentage, `seconds` avec
- * « s », `hours` avec « h », `per_minute` avec « /min », `number` tel quel. Séparateurs et arrondi d'Intl ; le moins
+ * Formate le nombre d'un indicateur, sans son unité (`ratio` est mis sur 100). Séparateurs et arrondi d'Intl ; le moins
  * typographique (U+2212) précède une valeur négative, un zéro à l'affichage s'écrit sans signe.
  */
-export function formatTrendValue(
+export function formatTrendNumber(
   value: number,
   unit: string,
   decimals: number,
   locale: Locale,
 ): string {
-  const t = getTendancesText(locale)
   const ratio = unit === 'ratio'
   const parts = numberParts(
     value,
@@ -125,9 +123,21 @@ export function formatTrendValue(
     ratio ? percentDecimals(decimals) : decimals,
     locale,
   )
-  const nombre = value < 0 && !parts.zero ? `\u2212${parts.text}` : parts.text
-  if (ratio) return `${nombre}${percentSuffix(locale)}`
+  return value < 0 && !parts.zero ? `\u2212${parts.text}` : parts.text
+}
+
+/** Le même nombre suivi de son unité : « % », « s », « h », « /min », rien pour `number`. */
+export function formatTrendValue(
+  value: number,
+  unit: string,
+  decimals: number,
+  locale: Locale,
+): string {
+  const t = getTendancesText(locale)
+  const nombre = formatTrendNumber(value, unit, decimals, locale)
   switch (unit) {
+    case 'ratio':
+      return `${nombre}${percentSuffix(locale)}`
     case 'seconds':
       return `${nombre}\u00a0${t.unitSeconds}`
     case 'hours':

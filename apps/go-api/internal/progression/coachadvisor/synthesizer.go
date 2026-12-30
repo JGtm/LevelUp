@@ -113,7 +113,7 @@ func (s *Synthesizer) Synthesize(sig Signal, titleSlug string, now time.Time) (p
 		LUSRComponents:  lusrComponents,
 		RadarAxes:       radarAxes,
 		IsLongTerm:      isLongTermWindow(choice.WindowType, choice.WindowValue),
-		Source:          "coach_synthesized",
+		Source:          prestige.TemplateSourceCoachSynthesized,
 		SchemaVersion:   1,
 		UpdatedAt:       now.UTC(),
 	}

@@ -21,7 +21,7 @@ import { InfoTooltip } from '@/components/ui/info-tooltip'
 import { resolveToken } from '@/lib/accessibility'
 import { useThemeVersion } from '@/lib/echarts/useThemeVersion'
 import type { TimeseriesMatchRow } from '@/lib/api/types'
-import { buildMatchCategories } from './matchLabels'
+import { matchAxisLabels } from './matchLabels'
 import { ChartFromOption } from './ChartFromOption'
 
 export interface TimeseriesKdaTrendProps {
@@ -64,7 +64,7 @@ export function TimeseriesKdaTrend({ rows, height = 360, title, emptyMessage, la
     const colDeaths = resolveToken('stat-deaths')
     const colBonus = resolveToken('stat-assists') // bonus = assistances / 3 : la couleur des assistances
 
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     const kills = rows.map((r) => r.kills)
     const deaths = rows.map((r) => r.deaths)
     const bonus = rows.map((r) => r.assists / 3)
@@ -128,8 +128,7 @@ export function TimeseriesKdaTrend({ rows, height = 360, title, emptyMessage, la
         data: categories,
         axisLabel: {
           ...getAxisBase(tc).axisLabel,
-          interval: 0,
-          fontSize: 9,
+          ...axisLabel,
         },
       },
       yAxis: {

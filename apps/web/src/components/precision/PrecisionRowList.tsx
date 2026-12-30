@@ -1,7 +1,7 @@
 /**
  * Liste de lignes du bloc « Précision » : la ligne de tête (« Toutes armes », un rôle filtré) puis les lignes, chacune
  * suivie, quand elle est dépliée, de ses lignes en retrait. Posée par `PrecisionBlock` et, une fois par joueur, par
- * l'Escouade.
+ * l'Escouade. Elle est le conteneur `precision-rows` dont la largeur décide la disposition des lignes.
  */
 import type { Locale } from '@/lib/i18n/locale'
 
@@ -57,7 +57,7 @@ export function PrecisionRowList({
   onToggleGroup?: (key: string) => void
 }) {
   return (
-    <>
+    <div className="@container/precision-rows w-full min-w-0">
       {total && (
         <PrecisionBarRow
           row={total}
@@ -79,6 +79,6 @@ export function PrecisionRowList({
           onToggleGroup={onToggleGroup}
         />
       ))}
-    </>
+    </div>
   )
 }

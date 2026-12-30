@@ -27,7 +27,7 @@ import { resolveToken } from '@/lib/accessibility'
 import { perfScale } from '@/lib/accessibility/scales'
 import { useThemeVersion } from '@/lib/echarts/useThemeVersion'
 import type { TimeseriesMatchRow } from '@/lib/api/types'
-import { buildMatchCategories } from './matchLabels'
+import { matchAxisLabels } from './matchLabels'
 import { buildCareerXpSeries } from '@/lib/charts/careerXpSeries'
 import { matchAvgLifeSeconds } from '@/lib/charts/avgLife'
 import { ChartFromOption } from './ChartFromOption'
@@ -100,7 +100,7 @@ export function TimeseriesKdaValueTrend({
     const colNegative = resolveToken('outcome-loss')
     const colPositive = resolveToken('outcome-win')
     const smoothColor = resolveToken('chart-series-1')
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     const values = rows.map((r) =>
       r.kda == null || !Number.isFinite(r.kda) ? null : Math.round(r.kda * 100) / 100,
     )
@@ -150,7 +150,7 @@ export function TimeseriesKdaValueTrend({
         ...getAxisBase(tc),
         type: 'category',
         data: categories,
-        axisLabel: { ...getAxisBase(tc).axisLabel, interval: 0, fontSize: 9 },
+        axisLabel: { ...getAxisBase(tc).axisLabel, ...axisLabel },
       },
       yAxis: { ...getAxisBase(tc), type: 'value' },
       series: [
@@ -161,6 +161,8 @@ export function TimeseriesKdaValueTrend({
             symbol: 'none',
             // Seuil FDA = 1 : autant de frags+assists que de morts. Barre rouge gras.
             lineStyle: { color: colNegative, width: 2, type: 'solid' },
+            // La barre nomme déjà le seuil : sans étiquette, rien ne se superpose au bord du graphe.
+            label: { show: false },
             data: [{ yAxis: FDA_THRESHOLD }],
           },
         },
@@ -212,7 +214,7 @@ export function TimeseriesPerformanceTrend({
   const option = useMemo<ChartOption | null>(() => {
     if (rows.length === 0) return null
     const tc = getEChartsThemeColors()
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     const scores = rows.map((r) => r.perf_score ?? null)
     const bars = rows.map((r) => {
       const v = r.perf_score
@@ -234,7 +236,7 @@ export function TimeseriesPerformanceTrend({
         ...getAxisBase(tc),
         type: 'category',
         data: categories,
-        axisLabel: { ...getAxisBase(tc).axisLabel, interval: 0, fontSize: 9 },
+        axisLabel: { ...getAxisBase(tc).axisLabel, ...axisLabel },
       },
       yAxis: { ...getAxisBase(tc), type: 'value', min: 0, max: 100 },
       series: [
@@ -285,7 +287,7 @@ export function TimeseriesAssistsTrend({
   const option = useMemo<ChartOption | null>(() => {
     if (rows.length === 0) return null
     const tc = getEChartsThemeColors()
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     const assists = rows.map((r) => r.assists)
     const accent = resolveToken('chart-series-3')
     const smoothColor = resolveToken('chart-series-1')
@@ -300,7 +302,7 @@ export function TimeseriesAssistsTrend({
         ...getAxisBase(tc),
         type: 'category',
         data: categories,
-        axisLabel: { ...getAxisBase(tc).axisLabel, interval: 0, fontSize: 9 },
+        axisLabel: { ...getAxisBase(tc).axisLabel, ...axisLabel },
       },
       yAxis: { ...getAxisBase(tc), type: 'value', minInterval: 1 },
       series: [
@@ -355,7 +357,7 @@ export function TimeseriesAvgLifeTrend({
     if (rows.length === 0) return null
     const tc = getEChartsThemeColors()
     const accent = resolveToken('chart-series-3')
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     // Durée de vie RÉELLE (avg_life_seconds) ; repli sur l'ancien proxy
     // temps joué / (morts + 1) pour les matchs antérieurs à la colonne.
     const values: (number | null)[] = rows.map((r) => {
@@ -370,7 +372,7 @@ export function TimeseriesAvgLifeTrend({
         ...getAxisBase(tc),
         type: 'category',
         data: categories,
-        axisLabel: { ...getAxisBase(tc).axisLabel, interval: 0, fontSize: 9 },
+        axisLabel: { ...getAxisBase(tc).axisLabel, ...axisLabel },
       },
       yAxis: { ...getAxisBase(tc), type: 'value' },
       series: [
@@ -425,7 +427,7 @@ export function TimeseriesSpreeHeadshots({
   const option = useMemo<ChartOption | null>(() => {
     if (rows.length === 0) return null
     const tc = getEChartsThemeColors()
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     const spree = rows.map((r) => r.max_killing_spree ?? 0)
     const head = rows.map((r) => r.headshot_kills ?? 0)
     const perfect = rows.map((r) => r.perfect_kills ?? 0)
@@ -443,7 +445,7 @@ export function TimeseriesSpreeHeadshots({
         ...getAxisBase(tc),
         type: 'category',
         data: categories,
-        axisLabel: { ...getAxisBase(tc).axisLabel, interval: 0, fontSize: 9 },
+        axisLabel: { ...getAxisBase(tc).axisLabel, ...axisLabel },
       },
       yAxis: { ...getAxisBase(tc), type: 'value', minInterval: 1 },
       series: [
@@ -502,7 +504,7 @@ export function TimeseriesSkillRankPerformance({
     const colRating = resolveToken('chart-series-2')
     const colPerf = resolveToken('outcome-win')
 
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     const ratings: (number | null)[] = rows.map((r) =>
       r.skill_rating_value != null && Number.isFinite(r.skill_rating_value)
         ? Math.round(r.skill_rating_value)
@@ -523,7 +525,7 @@ export function TimeseriesSkillRankPerformance({
         ...getAxisBase(tc),
         type: 'category',
         data: categories,
-        axisLabel: { ...getAxisBase(tc).axisLabel, interval: 0, fontSize: 9 },
+        axisLabel: { ...getAxisBase(tc).axisLabel, ...axisLabel },
       },
       yAxis: [
         {
@@ -607,7 +609,7 @@ export function TimeseriesRankScore({
   const option = useMemo<ChartOption | null>(() => {
     if (rows.length === 0) return null
     const tc = getEChartsThemeColors()
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     const scores = rows.map((r) => r.personal_score ?? 0)
     const ranks: (number | null)[] = rows.map((r) =>
       r.rank != null && r.rank > 0 ? r.rank : null,
@@ -624,7 +626,7 @@ export function TimeseriesRankScore({
         ...getAxisBase(tc),
         type: 'category',
         data: categories,
-        axisLabel: { ...getAxisBase(tc).axisLabel, interval: 0, fontSize: 9 },
+        axisLabel: { ...getAxisBase(tc).axisLabel, ...axisLabel },
       },
       yAxis: [
         {
@@ -686,6 +688,9 @@ export interface TimeseriesCareerXPProps {
   emptyMessage?: string
   cumulativeLabel: string
   perMatchLabel: string
+  /** Noms courts des deux axes ; les libellés complets sont dans la légende. */
+  cumulativeAxisName: string
+  perMatchAxisName: string
 }
 
 export function TimeseriesCareerXP({
@@ -695,6 +700,8 @@ export function TimeseriesCareerXP({
   height = 320,
   cumulativeLabel,
   perMatchLabel,
+  cumulativeAxisName,
+  perMatchAxisName,
 }: TimeseriesCareerXPProps) {
   const themeVersion = useThemeVersion()
 
@@ -702,32 +709,32 @@ export function TimeseriesCareerXP({
     const { hasData, perMatch, cumulative } = buildCareerXpSeries(rows)
     if (!hasData) return null
     const tc = getEChartsThemeColors()
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     const colLine = resolveToken('chart-series-3')
     const colBar = resolveToken('chart-series-6')
 
     return {
       backgroundColor: CHART_BG,
-      grid: getGridBase({ right: 64, left: 64 }),
+      grid: getGridBase({ top: 32, right: 64, left: 64 }),
       tooltip: { ...getTooltipBase(tc), trigger: 'axis', formatter: AXIS_TIP },
       legend: { ...getLegendBase(tc), bottom: 0 },
       xAxis: {
         ...getAxisBase(tc),
         type: 'category',
         data: categories,
-        axisLabel: { ...getAxisBase(tc).axisLabel, interval: 0, fontSize: 9 },
+        axisLabel: { ...getAxisBase(tc).axisLabel, ...axisLabel },
       },
       yAxis: [
         {
           ...getAxisBase(tc),
           type: 'value',
-          name: cumulativeLabel,
+          name: cumulativeAxisName,
           nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
         },
         {
           ...getAxisBase(tc),
           type: 'value',
-          name: perMatchLabel,
+          name: perMatchAxisName,
           nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
           splitLine: { show: false },
         },
@@ -756,6 +763,6 @@ export function TimeseriesCareerXP({
       ],
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, cumulativeLabel, perMatchLabel, themeVersion])
+  }, [rows, cumulativeLabel, perMatchLabel, cumulativeAxisName, perMatchAxisName, themeVersion])
   return <ChartRender option={option} height={height} title={title} emptyMessage={emptyMessage} />
 }

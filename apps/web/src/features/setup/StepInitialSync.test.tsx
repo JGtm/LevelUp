@@ -88,7 +88,7 @@ describe('StepInitialSync — échec du job', () => {
 })
 
 describe('StepInitialSync — import facultatif depuis le site (capacité can_import_from_site)', () => {
-  const TOGGLE = 'Vous avez déjà un compte sur le site ? Importer vos données'
+  const TOGGLE = 'Tu as déjà un compte sur le site ? Importer tes données'
 
   beforeEach(() => {
     useSetupFlowStore.getState().reset()

@@ -57,7 +57,7 @@ func playerBaseSteps() []migration.Migration {
 						created_at    TIMESTAMP DEFAULT CAST(now() AT TIME ZONE 'UTC' AS TIMESTAMP),
 						completed_at  TIMESTAMP
 					);
-					CREATE INDEX IF NOT EXISTS idx_arc_user_title ON arc(user_id, title_slug);
+					-- PAS d'index sur user_id : la reprise du propriétaire le réécrit (drop_arc_owner_art_index_v1).
 
 					CREATE TABLE IF NOT EXISTS challenge (
 						id                          VARCHAR PRIMARY KEY,

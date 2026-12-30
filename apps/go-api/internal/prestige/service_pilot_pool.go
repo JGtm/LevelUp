@@ -119,9 +119,12 @@ func (s *service) DisablePilotMode(ctx context.Context, userID, titleSlug string
 	return nil
 }
 
-// attributeFromCatalog crée un défi pilote depuis un template aléatoire de la cadence.
+// attributeFromCatalog crée un défi pilote depuis un modèle du catalogue tiré au sort dans la cadence.
+//
+// Palier Heroic d'abord ; si la cible est trop facile pour le joueur ou la métrique en cooldown, un autre modèle
+// est essayé, puis les paliers supérieurs. Toute autre erreur arrête le tirage.
 func (s *service) attributeFromCatalog(ctx context.Context, userID, titleSlug string, cadence Cadence) (Challenge, error) {
-	templates, err := s.deps.Templates.ListByTitle(ctx, titleSlug)
+	templates, err := s.catalogTemplates(ctx, titleSlug)
 	if err != nil {
 		return Challenge{}, fmt.Errorf("list templates: %w", err)
 	}
@@ -129,28 +132,74 @@ func (s *service) attributeFromCatalog(ctx context.Context, userID, titleSlug st
 	if len(pool) == 0 {
 		return Challenge{}, errors.New("no templates available for cadence " + string(cadence))
 	}
-	t := pool[rand.Intn(len(pool))]
+	rand.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
 
-	return s.CreateChallenge(ctx, CreateChallengeRequest{
+	var last error
+	for _, targetOf := range pilotTargets {
+		for _, t := range pool {
+			c, err := s.CreateChallenge(ctx, pilotRequest(userID, titleSlug, t, targetOf(t)))
+			if err == nil {
+				return c, nil
+			}
+			if !errors.Is(err, ErrTargetTooEasy) && !errors.Is(err, ErrCooldownActive) {
+				return Challenge{}, err
+			}
+			last = err
+		}
+	}
+	return Challenge{}, last
+}
+
+// pilotTargets : paliers essayés par le mode pilote, dans l'ordre.
+var pilotTargets = []func(Template) float64{
+	func(t Template) float64 { return t.HeroicTarget },
+	func(t Template) float64 { return t.LegendaryTarget },
+	func(t Template) float64 { return t.MythicTarget },
+}
+
+// pilotRequest est la demande de création d'un défi attribué par le mode pilote (origine pilot_mode, ADR 0020).
+func pilotRequest(userID, titleSlug string, t Template, target float64) CreateChallengeRequest {
+	return CreateChallengeRequest{
 		UserID:      userID,
 		TitleSlug:   titleSlug,
 		TemplateID:  t.ID,
 		Metric:      t.Metric,
-		Target:      t.HeroicTarget, // Mode pilote : palier Heroic par défaut
+		Target:      target,
 		WindowType:  t.WindowType,
 		WindowValue: t.WindowValue,
 		Cadence:     t.Cadence,
 		EvalType:    t.EvalType,
 		Mode:        ModePilote,
 		Label:       t.StoredLabel(),
-		// Défi auto-attribué par le mode pilote → origine pilot_mode (calage coach, ADR 0020).
-		Source: ChallengeSourcePilotMode,
-	})
+		Source:      ChallengeSourcePilotMode,
+	}
+}
+
+// catalogTemplates rend les modèles dont les cibles sont des valeurs jouables : le catalogue sans les modèles
+// fabriqués par le coach (cf. TemplateSourceCoachSynthesized).
+func (s *service) catalogTemplates(ctx context.Context, titleSlug string) ([]Template, error) {
+	all, err := s.deps.Templates.ListByTitle(ctx, titleSlug)
+	if err != nil {
+		return nil, err
+	}
+	return ProposableTemplates(all), nil
+}
+
+// ProposableTemplates garde les modèles proposables tels quels : ceux que le coach a synthétisés portent un ratio
+// en guise de cible, sans valeur hors de la suggestion qui porte la cible calculée.
+func ProposableTemplates(all []Template) []Template {
+	out := make([]Template, 0, len(all))
+	for _, t := range all {
+		if t.Source != TemplateSourceCoachSynthesized {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 // suggestWeeklyChoices retourne 3 templates weekly que le joueur n'a pas encore tentés.
 func (s *service) suggestWeeklyChoices(ctx context.Context, titleSlug string) ([]Template, error) {
-	all, err := s.deps.Templates.ListByTitle(ctx, titleSlug)
+	all, err := s.catalogTemplates(ctx, titleSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -200,7 +249,7 @@ func (s *service) RefreshSquadPool(ctx context.Context, squadID, titleSlug, requ
 		return nil, err
 	}
 
-	all, err := s.deps.Templates.ListByTitle(ctx, titleSlug)
+	all, err := s.catalogTemplates(ctx, titleSlug)
 	if err != nil {
 		return nil, fmt.Errorf("list templates: %w", err)
 	}

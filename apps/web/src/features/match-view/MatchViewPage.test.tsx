@@ -258,7 +258,7 @@ describe('MatchViewPage — zone de messages unique', () => {
     expect(navbar.compareDocumentPosition(zones[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('source en panne : message d\'erreur factuel, avec le nouvel essai automatique, sans « réessayez plus tard »', () => {
+  it('source en panne : message d\'erreur factuel, avec le nouvel essai automatique, sans « réessaie plus tard »', () => {
     vue({ is_partial: true, partial_reasons: ['scoreboard_unavailable'] })
     renderWithProviders(<MatchViewPage />)
 
@@ -267,7 +267,7 @@ describe('MatchViewPage — zone de messages unique', () => {
     expect(message.className).toContain('border-destructive')
     expect(message).toHaveTextContent(INDISPONIBLE)
     expect(message).toHaveTextContent('Nouvel essai automatique')
-    expect(screen.queryByText(/réessayez plus tard/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/réessaie(z)? plus tard|réessayez plus tard/i)).not.toBeInTheDocument()
     expect(screen.queryByTestId('match-notice-partial')).not.toBeInTheDocument()
   })
 

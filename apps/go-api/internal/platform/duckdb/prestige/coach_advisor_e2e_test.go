@@ -52,6 +52,9 @@ func (p *stubBaselineProvider) CumulativeSince(_ context.Context, _, _ string, _
 	return total, len(p.matches), nil
 }
 
+// e2ePlayerSlug est l'identifiant Prestige du joueur, distinct de celui des suggestions (test_user).
+const e2ePlayerSlug = "TestSlug"
+
 // e2eEnv regroupe tous les artefacts construits pour un test E2E.
 type e2eEnv struct {
 	playerDB     *duckdb.DB
@@ -112,8 +115,10 @@ func newE2EEnv(t *testing.T) *e2eEnv {
 		Templates:   templateRepo,
 		Synthesizer: synth,
 		Prestige:    prestigeSvc,
-		Reach:       e2eReach{},
-		Now:         func() time.Time { return time.Date(2026, 5, 25, 0, 0, 0, 0, time.UTC) },
+		// Comme en production : la suggestion est rangée sous le xuid, l'objectif sous le slug.
+		PrestigeUserID: e2ePlayerSlug,
+		Reach:          e2eReach{},
+		Now:            func() time.Time { return time.Date(2026, 5, 25, 0, 0, 0, 0, time.UTC) },
 	})
 
 	return &e2eEnv{
@@ -222,8 +227,16 @@ func TestCoachAdvisor_E2E_CatalogMatch_ChallengePersistedInPrestige(t *testing.T
 	if err != nil {
 		t.Fatalf("challenge Get: %v", err)
 	}
-	if ch.UserID != "test_user" || ch.TitleSlug != "halo_infinite" {
+	if ch.UserID != e2ePlayerSlug || ch.TitleSlug != "halo_infinite" {
 		t.Errorf("challenge identity mismatch: %+v", ch)
+	}
+	// Ce que lit la page « Objectifs en cours ».
+	listed, err := env.prestigeSvc.ListChallenges(ctx, e2ePlayerSlug, "halo_infinite", []prestige.ChallengeStatus{prestige.StatusActive})
+	if err != nil {
+		t.Fatalf("ListChallenges: %v", err)
+	}
+	if len(listed) != 1 || listed[0].ID != res.ChallengeID {
+		t.Errorf("objectif accepté absent des objectifs en cours du joueur : %+v", listed)
 	}
 	if ch.TemplateID != "halo_test.accuracy" {
 		t.Errorf("challenge.TemplateID: got %q", ch.TemplateID)

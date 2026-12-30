@@ -204,7 +204,7 @@ describe('SiteImportPanel', () => {
     serveurImport()
     renderWithProviders(<SiteImportPanel variant="optional" />)
     const titre = await screen.findByRole('button', {
-      name: 'Vous avez déjà un compte sur le site ? Importer vos données',
+      name: 'Tu as déjà un compte sur le site ? Importer tes données',
     })
     expect(titre).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByLabelText('Adresse du site')).not.toBeInTheDocument()

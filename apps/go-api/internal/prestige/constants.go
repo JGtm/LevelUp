@@ -90,3 +90,7 @@ const (
 // TemplateSourceRetired : valeur de challenge_template.source d'un modèle que le catalogue ne
 // déclare plus. Absent des listes et des tirages, relu par identifiant pour les défis déjà créés.
 const TemplateSourceRetired = "retired"
+
+// TemplateSourceCoachSynthesized : modèle fabriqué par le coach. Ses cibles sont des RATIOS de la moyenne du
+// joueur, pas des valeurs : seul le coach sait en tirer une cible. Il ne se propose ni ne se tire jamais ailleurs.
+const TemplateSourceCoachSynthesized = "coach_synthesized"

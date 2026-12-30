@@ -16,6 +16,8 @@
  * donne deux notions d'identite d'une session (CLAUDE.md n 6).
  */
 import type { SessionLabelEntry } from '@/lib/api/types'
+import { intlLocale } from '@/lib/formatters/intlLocale'
+import type { Locale } from '@/lib/i18n/locale'
 
 /**
  * Retire le suffixe " (N)" (match-count figé au sync, cf. buildSessionLabel
@@ -47,4 +49,27 @@ export function reconcileSquadSessionLabels(
     if (current && !reconciled.includes(current)) reconciled.push(current)
   }
   return reconciled
+}
+
+/** « 23/07/2026 20:04–21:14 (4) » ou « 23/07/2026 20:04 (1) » : la forme de `buildSessionLabel` (Go), en UTC. */
+const SESSION_LABEL = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?:–(\d{2}):(\d{2}))?(\s*\(\d+\))?\s*$/
+
+/**
+ * Le TEXTE d'une session à l'écran : son label, à l'heure du navigateur et au format de la langue.
+ *
+ * Le label du serveur est une CLÉ, écrite en UTC : il se renvoie et se compare tel quel, il ne s'affiche jamais
+ * (les heures seraient décalées de celles des matchs). Un texte d'une autre forme (« 2026-S18 ») est rendu tel quel.
+ */
+export function sessionLabelText(label: string, locale: Locale): string {
+  const m = SESSION_LABEL.exec(label)
+  if (!m) return label
+  const [, day, month, year, h1, min1, h2, min2, count = ''] = m
+  const at = (h: string, min: string, days = 0) => new Date(Date.UTC(+year, +month - 1, +day + days, +h, +min))
+  const tag = intlLocale(locale)
+  const time = (d: Date) => d.toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' })
+  const start = at(h1, min1)
+  // Le label ne porte que le jour du début : une fin plus petite est celle du lendemain (compte les nuits de changement d'heure).
+  const endDay = h2 && `${h2}${min2}` < `${h1}${min1}` ? 1 : 0
+  const date = start.toLocaleDateString(tag, { day: '2-digit', month: '2-digit', year: 'numeric' })
+  return `${date} ${time(start)}${h2 ? `–${time(at(h2, min2, endDay))}` : ''}${count}`
 }

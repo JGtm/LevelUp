@@ -42,7 +42,7 @@ export const squadManifest = {
   "squad.focus.challenge_deleted": { fr: "Objectif abandonné", en: "Objective abandoned" },
   "squad.focus.confirm_abandon": { fr: "Confirmer ?", en: "Confirm?" },
   "squad.focus.empty_description": { fr: "Une proposition suffit pour commencer.", en: "One suggestion is enough to start." },
-  "squad.focus.empty_no_proposal": { fr: "Les propositions apparaissent dès que l'escouade a des matchs joués ensemble.", en: "Suggestions appear once the squad has matches played together." },
+  "squad.focus.empty_no_proposal": { fr: "Aucune proposition à la portée de l'escouade d'après ses matchs joués ensemble.", en: "No suggestion within the squad's reach, based on its matches played together." },
   "squad.focus.empty_title": { fr: "Aucun objectif d'escouade en cours", en: "No squad objective in progress" },
   "squad.focus.error_title": { fr: "Les objectifs d'escouade n'ont pas pu être chargés", en: "Squad objectives could not be loaded" },
   "squad.focus.expired": { fr: "Expiré", en: "Expired" },

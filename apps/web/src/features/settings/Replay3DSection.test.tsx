@@ -299,7 +299,7 @@ describe('Replay3DSection', () => {
     })
 
     it('si la suppression est refusée, ne désactive pas, garde la question ouverte et montre le refus du serveur', async () => {
-      const message = 'Une préparation 3D est en cours : réessayez quand elle sera terminée.'
+      const message = 'Une préparation 3D est en cours : réessaie quand elle sera terminée.'
       const fake = serveReplay3D({
         state: ACTIF,
         desktop: DESKTOP,

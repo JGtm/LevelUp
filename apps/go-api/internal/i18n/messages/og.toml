@@ -6,7 +6,7 @@ fr = "{site} — Stats Halo"
 en = "{site} — Halo stats"
 
 [og.description.default]
-fr = "Ton dashboard de statistiques Halo : KDR, taux de victoire, sessions, medailles et plus."
+fr = "Ton tableau de bord de statistiques Halo : ratio F/D, taux de victoire, sessions, médailles et plus."
 en = "Your Halo stats dashboard: KDR, win rate, sessions, medals and more."
 
 # Joueur dont le titre du jeu est connu.

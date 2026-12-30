@@ -27,6 +27,7 @@ import { WinLossSplitBar } from '@/features/_shared/EncounterSplitBars'
 import { tokenCssVar } from '@/lib/accessibility'
 import type { SquadImpactSessions } from '@/lib/api/types'
 import type { Locale } from '@/lib/i18n/locale'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 
 import type { SquadText } from '../i18n'
 import { ImpactSessionRow } from './ImpactSessionRow'
@@ -43,7 +44,7 @@ import {
 } from './impactSessions.logic'
 import { IMPACT_SESSIONS_TEXT, type ImpactSessionsText } from './impactSessionsText'
 
-const SESSION_COL_PX = 200
+const SESSION_COL_PX = 236
 const BILAN_COL_PX = 130
 
 interface Props {
@@ -135,7 +136,7 @@ function buildColumns(
           >
             <Chevron open={row.getIsExpanded()} />
             <span className="min-w-0">
-              <span className="block truncate font-semibold">{isAll ? text.allSessions : r.label}</span>
+              <span className="block truncate font-semibold">{isAll ? text.allSessions : sessionLabelText(r.label, locale)}</span>
               <span className="block text-[12.5px] text-muted-foreground">
                 {isAll ? text.allSessionsSub(r.matchCount) : text.sessionSub(r.matchCount)}
               </span>

@@ -47,7 +47,7 @@ import {
   oneLifeZonesMarkArea,
 } from '@/lib/charts/oneLifeWindow'
 import { useEffectiveHpToKill, useProvidesDamageTaken } from '@/lib/damage/effectiveHp'
-import { buildMatchCategories } from './matchLabels'
+import { matchAxisLabels } from './matchLabels'
 
 interface RenderProps {
   height: number
@@ -174,7 +174,9 @@ export function TimeseriesSessionPerformance({
           name: winRateLabel,
           min: 0,
           max: 100,
-          nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
+          // Deux axes à 48 px l'un de l'autre : le nom du premier s'écrit vers la gauche, celui du second vers la
+          // droite, sinon ils se recouvrent.
+          nameTextStyle: { color: tc.axisLabel, fontSize: 10, align: 'right' as const },
           axisLabel: { ...getAxisBase(tc).axisLabel, formatter: '{value} %' },
           splitLine: { show: false },
         },
@@ -188,7 +190,7 @@ export function TimeseriesSessionPerformance({
                 name: mmrLabel,
                 scale: true,
                 offset: 48,
-                nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
+                nameTextStyle: { color: tc.axisLabel, fontSize: 10, align: 'left' as const },
                 splitLine: { show: false },
               },
             ]
@@ -469,7 +471,7 @@ export function TimeseriesEfficiency({
     const colOffensive = resolveToken('chart-series-1')
     const colDefensive = resolveToken('chart-series-3')
 
-    const categories = buildMatchCategories(rows)
+    const { categories, axisLabel } = matchAxisLabels(rows)
     // Calculées une seule fois : réutilisées par les séries ET par l'extent
     // d'axe ci-dessous (jamais recalculées séparément, source unique).
     const offensive = offensiveRates(rows, hp)
@@ -501,7 +503,7 @@ export function TimeseriesEfficiency({
         ...getAxisBase(tc),
         type: 'category',
         data: categories,
-        axisLabel: { ...getAxisBase(tc).axisLabel, interval: 0, fontSize: 9 },
+        axisLabel: { ...getAxisBase(tc).axisLabel, ...axisLabel },
       },
       // Fenêtre 50…200 % par défaut — une même valeur tombe au même endroit, et
       // prend donc la même couleur, d'une session à l'autre — mais ÉLARGIE

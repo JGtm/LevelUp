@@ -21,6 +21,27 @@ function points(grid: { series: { datapoints: HeatmapCellPoint[] }[] }) {
   return grid.series[0].datapoints
 }
 
+describe('buildMatrixGrids — unités', () => {
+  const grid = (key: string, unit: string) =>
+    points(buildMatrixGrids([indicator({ key, group: 'pace', unit, decimals: 2 })], MONTHS, 'fr', labelOf)[0])
+
+  it('la case ne porte que le nombre, l’unité est dans le nom de la ligne', () => {
+    for (const [unit, y] of [['ratio', 'x · %'], ['seconds', 'x · s'], ['per_minute', 'x'], ['hours', 'x'], ['number', 'x']]) {
+      const pts = grid('x', unit)
+      expect(pts[0].y).toBe(y)
+      const counts = pts.flatMap((p) => (p.detail?.count ? [String(p.detail.count)] : []))
+      expect(counts.length).toBeGreaterThan(0)
+      for (const count of counts) expect(count).toMatch(/^[\u2212\d\s,]+$/)
+    }
+  })
+
+  it('l’infobulle garde le nom seul et la valeur avec son unité', () => {
+    const p = grid('x', 'ratio').find((q) => q.detail)
+    expect(p?.detail?.label).toBe('x')
+    expect(p?.detail?.unit).toBe('ratio')
+  })
+})
+
 describe('buildMatrixGrids — groupes', () => {
   it('une grille par groupe présent, dans l’ordre level → activity, hors indicateurs hors matrice', () => {
     const grids = buildMatrixGrids(
@@ -90,8 +111,8 @@ describe('buildMatrixGrids — cases', () => {
 
   it('émet toutes les cases : 16 colonnes × 2 lignes, colonnes d’abord puis lignes', () => {
     expect(pts).toHaveLength(32)
-    expect(pts[0].y).toBe('a')
-    expect(pts[1].y).toBe('b/v')
+    expect(pts[0].y).toBe('a · %')
+    expect(pts[1].y).toBe('b/v · %')
     expect(pts[0].x).toBe(pts[1].x)
     expect(pts[2].x).not.toBe(pts[0].x)
   })
@@ -131,10 +152,10 @@ describe('buildMatrixGrids — valeur de la couleur et nombre écrit', () => {
     )
     const pts = points(grids[0])
     expect(pts[0].value).toBe(2.5)
-    expect(pts[0].detail?.count).toBe('54,3\u00a0%')
+    expect(pts[0].detail?.count).toBe('54,3')
     const h90 = pts.find((p) => p.x === '90 j')
     expect(h90?.value).toBe(-2.5)
-    expect(h90?.detail?.count).toBe('60,0\u00a0%')
+    expect(h90?.detail?.count).toBe('60,0')
   })
 
   it('horizon sans comparaison (z absent) : couleur 0, nombre quand même écrit', () => {
@@ -150,7 +171,7 @@ describe('buildMatrixGrids — valeur de la couleur et nombre écrit', () => {
     )
     const h7 = points(grids[0]).find((p) => p.x === '7 j')
     expect(h7?.value).toBe(0)
-    expect(h7?.detail?.count).toBe('50,0\u00a0%')
+    expect(h7?.detail?.count).toBe('50,0')
   })
 
   it('cellule sans valeur (mois vide, horizon absent) : value null, sans detail', () => {

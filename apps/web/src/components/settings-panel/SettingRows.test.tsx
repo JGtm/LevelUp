@@ -36,8 +36,8 @@ describe('la règle des réglages enfants : une seule valeur, quelle que soit la
 describe('une ligne indisponible reste à sa place et dit pourquoi', () => {
   it('grisée : atteignable au clavier, annoncée désactivée, la raison en infobulle, ses commandes inertes', () => {
     const onChange = vi.fn()
-    render(<SwitchRow id="calque" active={false} tip="Choisissez d’abord une zone." label="Tueurs" ariaLabel="Tueurs" on={false} onChange={onChange} />)
-    expect(row('calque')).toHaveAttribute('title', 'Choisissez d’abord une zone.')
+    render(<SwitchRow id="calque" active={false} tip="Choisis d’abord une zone." label="Tueurs" ariaLabel="Tueurs" on={false} onChange={onChange} />)
+    expect(row('calque')).toHaveAttribute('title', 'Choisis d’abord une zone.')
     expect(row('calque')).toHaveAttribute('aria-disabled', 'true')
     expect(row('calque')).toHaveAttribute('tabindex', '0')
     expect(screen.getByRole('switch', { name: 'Tueurs' })).toBeDisabled()
@@ -99,7 +99,7 @@ describe('la coupe par étage', () => {
     rankFmt: (rank) => (rank === 0 ? 'Bas' : `Étage ${rank}`),
     height: 'Hauteur',
     heightAria: 'Hauteur de la coupe',
-    heightNeedsCut: 'Choisissez un étage pour régler la hauteur.',
+    heightNeedsCut: 'Choisis un étage pour régler la hauteur.',
   }
   const READY: FloorControls['state'] = { state: 'ready', chips: [{ rank: 0, z: 0 }, { rank: 1, z: 2.2 }], min: 0, max: 4.4 }
 
@@ -111,7 +111,7 @@ describe('la coupe par étage', () => {
     render(<FloorRow id="floor" label="Étage" floor={floor()} text={TEXT} active />)
     const curseur = screen.getByRole('slider', { name: 'Hauteur de la coupe' })
     expect(curseur).toBeDisabled()
-    expect(curseur.closest('label')).toHaveAttribute('title', 'Choisissez un étage pour régler la hauteur.')
+    expect(curseur.closest('label')).toHaveAttribute('title', 'Choisis un étage pour régler la hauteur.')
   })
 
   it('sous une coupe, le curseur bouge, sauf si l’appelant le verrouille (un suivi règle la coupe)', () => {

@@ -116,7 +116,7 @@ export function buildTimeseriesNetLivesOption(
   const axis = getAxisBase(tc)
   // Interval ADAPTATIF : la page peut porter des centaines de matchs (labels illisibles
   // à interval:0), aligné sur TimeseriesFdaGapTrend et SessionNetLivesCumulative.
-  const interval = points.length > 30 ? Math.floor(points.length / 12) : 0
+  const interval = points.length > 12 ? Math.floor(points.length / 12) : 0
   const values = points.map((p) => p.cumulative)
   const gradient = divergentZeroGradient(values)
 

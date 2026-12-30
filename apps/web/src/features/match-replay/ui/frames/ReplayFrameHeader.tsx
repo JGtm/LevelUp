@@ -16,6 +16,7 @@ import { Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import { buttonClassName } from '@/components/ui/buttonClass'
+import { matchStartText } from '@/lib/formatters/matchStart'
 import { useAppShellStore } from '@/stores/appShellStore'
 
 import { REPLAY_TEXT } from '../../i18n/i18n'
@@ -38,7 +39,7 @@ const SHEET_ROUTE = '/{-$lang}/t/$titleSlug/players/$playerSlug/matches/$matchId
 /** Le titre du match sur deux lignes : joueur, playlist et date au-dessus, mode et carte dessous. */
 function MatchTitle({ chrome }: { chrome: ReplayFrameChrome }) {
   const { header, matchLabel, params, locale } = chrome
-  const small = [params.playerSlug, header?.playlist_label, header?.start_time_label].filter(Boolean).join(' · ')
+  const small = [params.playerSlug, header?.playlist_label, matchStartText(header, locale)].filter(Boolean).join(' · ')
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <p className="truncate text-xs text-muted-foreground">{small}</p>

@@ -222,7 +222,7 @@ func (s *service) AdoptPresetArc(ctx context.Context, userID, titleSlug, presetI
 		return Arc{}, fmt.Errorf("create preset arc: %w", err)
 	}
 
-	templates, err := s.deps.Templates.ListByTitle(ctx, titleSlug)
+	templates, err := s.catalogTemplates(ctx, titleSlug)
 	if err != nil {
 		return Arc{}, fmt.Errorf("list templates: %w", err)
 	}

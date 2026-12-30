@@ -463,7 +463,7 @@ func BuildPlayerProgressionDepsWithAdvisor(
 			"player", playerSlug, "err", err)
 		return deps
 	}
-	deps.CoachAdvisor = advisorBundle.ServiceForPlayer(pdb, templates, prestigeSvc)
+	deps.CoachAdvisor = advisorBundle.ServiceForPlayer(pdb, playerSlug, templates, prestigeSvc)
 	deps.CoachProactiveMode = proactiveMode
 	return deps
 }

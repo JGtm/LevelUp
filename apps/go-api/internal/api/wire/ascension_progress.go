@@ -62,7 +62,7 @@ func (r *ServiceRegistry) coachAdvisorFor(ctx context.Context, playerSlug string
 	if err != nil {
 		return nil, pdb.XUID, err
 	}
-	return ab.ServiceForPlayer(pdb, pb.TemplateRepoForCoach(), svc), pdb.XUID, nil
+	return ab.ServiceForPlayer(pdb, playerSlug, pb.TemplateRepoForCoach(), svc), pdb.XUID, nil
 }
 
 // progressFocusSource lit le cap (campagne active, à défaut la plus récente en pause) et la série lissée de son axe.

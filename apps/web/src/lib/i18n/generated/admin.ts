@@ -167,7 +167,7 @@ export const adminManifest = {
   "admin.coach.reach.too_easy": { fr: "Trop faciles", en: "Too easy" },
   "admin.coach.reach.too_hard": { fr: "Trop dures", en: "Too hard" },
   "admin.coach.state.accepted": { fr: "Acceptées", en: "Accepted" },
-  "admin.coach.state.error_description": { fr: "Le serveur n'a pas pu lire les propositions du coach. Réessayez dans un instant.", en: "The server could not read the coach proposals. Try again in a moment." },
+  "admin.coach.state.error_description": { fr: "Le serveur n'a pas pu lire les propositions du coach. Réessaie dans un instant.", en: "The server could not read the coach proposals. Try again in a moment." },
   "admin.coach.state.error_title": { fr: "Suivi du coach indisponible", en: "Coach tracking unavailable" },
   "admin.coach.state.expired": { fr: "Expirées sans réponse", en: "Expired unanswered" },
   "admin.coach.state.ignored": { fr: "Ignorées", en: "Ignored" },

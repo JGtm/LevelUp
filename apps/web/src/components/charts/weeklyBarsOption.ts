@@ -55,7 +55,8 @@ export function buildWeeklyBarsOption(config: WeeklyBarsConfig): ChartOption | n
     },
     xAxis: { ...axis, type: 'category', data: [...categories], axisLabel: { ...axis.axisLabel, hideOverlap: true } },
     yAxis: [
-      { ...axis, type: 'value', min: 0 },
+      // Des comptes (points, défis) : jamais de graduation décimale.
+      { ...axis, type: 'value', min: 0, minInterval: 1 },
       ...(withLine ? [{ ...axis, type: 'value' as const, min: 0, position: 'right' as const, splitLine: { show: false } }] : []),
     ],
     series: [
