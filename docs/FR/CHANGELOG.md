@@ -22,6 +22,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 - **Médias** — les menus de la barre d'outils montrent leur texte en entier.
 - **Interface en français** — un seul ton partout : l'application tutoie.
 - **Pass de combat sur l'Accueil** — la raison d'une donnée absente est dite dans la langue de l'interface.
+- **Meilleure précision sous Halo 5** — un match qui compte plus de touches que de tirs ne donne plus un record au-dessus de 100 %.
 
 ## [8.3.5] - 2026-12-21
 

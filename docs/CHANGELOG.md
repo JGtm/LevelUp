@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Media** — the toolbar menus show their full text.
 - **French interface** — one tone everywhere: the app addresses the user as "tu".
 - **Battle pass on Home** — the reason for missing data is given in the interface language.
+- **Halo 5 best accuracy** — a match with more hits than shots counted no longer sets a record above 100%.
 
 ## [8.3.5] - 2026-12-21
 

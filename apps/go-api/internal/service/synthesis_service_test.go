@@ -457,6 +457,20 @@ func TestComputeSynthesisBestRefs_TieKeepsFirstSeen(t *testing.T) {
 	}
 }
 
+func TestComputeSynthesisBestRefs_PrecisionAuDelaDeCentEcartee(t *testing.T) {
+	rows := []canonical.PlayerMatchRow{
+		makeCanonicalBestRow("impossible", 10, 5, 0, 0, 2.5, 0, 1100),
+		makeCanonicalBestRow("vrai", 10, 5, 0, 0, 2.5, 0, 62.5),
+	}
+	refs := computeSynthesisBestRefs(rows, true)
+	if refs.accuracy == nil || refs.accuracy.MatchID != "vrai" {
+		t.Errorf("record de précision = %+v, attendu le match à 62,5 %%", refs.accuracy)
+	}
+	if refs := computeSynthesisBestRefs(rows[:1], true); refs.accuracy != nil {
+		t.Errorf("aucun record attendu sans précision possible, reçu %+v", refs.accuracy)
+	}
+}
+
 func TestComputeSynthesisBestRefs_NilFieldsYieldNilRef(t *testing.T) {
 	rows := []canonical.PlayerMatchRow{
 		// row sans accuracy ni perf ni KDA
