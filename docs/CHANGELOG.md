@@ -24,6 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Battle pass on Home** — the reason for missing data is given in the interface language.
 - **Halo 5 best accuracy** — a match with more hits than shots counted no longer sets a record above 100%.
 
+### Security
+- **Windows shell** — zbus 5.19.2 and 6.11.1, zvariant 5.15.2 (RUSTSEC-2026-0724, 0740 and 0741; Linux-only code, never compiled in the Windows application).
+
 ## [8.3.5] - 2026-12-21
 
 ### Fixed

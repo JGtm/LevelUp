@@ -24,6 +24,9 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 - **Pass de combat sur l'Accueil** — la raison d'une donnée absente est dite dans la langue de l'interface.
 - **Meilleure précision sous Halo 5** — un match qui compte plus de touches que de tirs ne donne plus un record au-dessus de 100 %.
 
+### Sécurité
+- **Coquille Windows** — zbus 5.19.2 et 6.11.1, zvariant 5.15.2 (RUSTSEC-2026-0724, 0740 et 0741 ; code propre à Linux, jamais compilé dans l'application Windows).
+
 ## [8.3.5] - 2026-12-21
 
 ### Corrigé

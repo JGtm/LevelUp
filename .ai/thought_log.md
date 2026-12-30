@@ -6,6 +6,7 @@
 - **Revue adversariale** : une ronde, deux relecteurs Sonnet (serveur, web), 3 constats recevables, tous corrigés avec un test : le coach relisait les étapes d'un arc sous le xuid et l'aurait reproposé (P1, né de ce lot) ; un modèle synthétisé pouvait encore être servi comme un modèle du catalogue (P1, antérieur) ; fin de session fausse d'une heure les nuits de changement d'heure (P2).
 - **Suite, contrôle des 65 points restants** : fait sur une copie des bases du bureau, un dossier vide et la démo synthétique. Défauts trouvés et corrigés sur la même branche : nombres et noms des axes (`axesDansLaLangue`, `margeDuNomDAxe`, un point unique dans `LazyECharts`), textes d'escouade coupés à quatre joueurs, colonne comparée des Sessions plus large que la fenêtre, menus des Médias coupés, mélange tu/vous (garde-rail `tutoiement.guard.test.ts`), texte français du pass de combat servi en anglais.
 - **Découverte non traitée** : une centaine de nombres hors graphiques s'écrivent avec un point décimal en français (`toFixed` au lieu de `formatNumber`) ; session à part proposée.
+- **Audit de la coquille** : cinq avis RustSec parus entre le 26 et le 29/12 (`zbus`, `zvariant`, code Linux) rougissaient la CI ; montée du seul `Cargo.lock`, sans toucher aux dépendances directes.
 - **Conclusion / prochaine étape** : fusion dans `release/v8.3.6`.
 
 ## [2026-12-21] Circuit court pour un changement d'affichage seul - Complété
