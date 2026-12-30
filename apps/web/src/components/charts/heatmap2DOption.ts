@@ -74,6 +74,8 @@ export interface HeatmapCellPoint {
 
 /** Marque posée dans le `detail` du tuple d'une case d'espacement. */
 const SPACER_MARK = '__spacer'
+/** Marque posée dans le `detail` du tuple d'une case neutre à effectif (`neutralLabel`). */
+const NEUTRAL_MARK = '__neutral'
 
 /**
  * Modes de rampe acceptes par ce wrapper — sous-ensemble de HeatmapRampMode.
@@ -233,7 +235,7 @@ type HeatCellTuple = [number, number, number | string, Record<string, unknown> |
  */
 type HeatCellDatum =
   | HeatCellTuple
-  | { value: HeatCellTuple; itemStyle: Record<string, unknown>; label?: Record<string, unknown> }
+  | { value: HeatCellTuple; itemStyle: Record<string, unknown>; label?: Record<string, unknown>; visualMap?: false }
 
 /** Lit le tuple `[x, y, value, detail]` d'une case, quelle que soit sa forme. */
 function heatCellTuple(d: HeatCellDatum): HeatCellTuple {
@@ -280,10 +282,12 @@ function buildCellData(
       return { value: [xs.indexOf(d.x), ys.indexOf(d.y), '-', { [SPACER_MARK]: true }], itemStyle: { color: 'transparent' } }
     }
     const tuple: HeatCellTuple = [xs.indexOf(d.x), ys.indexOf(d.y), d.value ?? '-', d.detail]
-    // Case neutre à effectif : peinte comme le fond d'une case vide, sans hachure, avec son texte.
+    // Case neutre à effectif : fond neutre, sans hachure, avec son texte. ECharts ne dessine pas une case sans
+    // nombre : elle porte un 0 marqué, tenu hors de l'échelle de couleur.
     if (d.value == null && d.neutralLabel != null) {
       const label = { show: true, color: tc.axisLabel, formatter: () => d.neutralLabel }
-      return { value: tuple, itemStyle: { color: tc.splitLine }, label }
+      const value: HeatCellTuple = [tuple[0], tuple[1], 0, { ...d.detail, [NEUTRAL_MARK]: true }]
+      return { value, itemStyle: { color: tc.splitLine }, label, visualMap: false }
     }
     // Seul `hatched` donne une FORME a la case vide ; `hidden` et `blank` la laissent au
     // tuple nu, donc sans peinture propre.
@@ -317,8 +321,7 @@ interface VisualMapInput {
  * `dimension: 2` EST OBLIGATOIRE dans les deux modes, et son absence etait un bug muet :
  * une case est le tuple `[xIdx, yIdx, value, detail]`, et ECharts classe par defaut sur la
  * DERNIERE dimension — donc sur `detail`, un objet, que le visualMap ne sait pas ranger.
- * Aucune case ne recevait sa couleur : le trace n'etait plus qu'une grille de nombres, et
- * seuls les bandeaux d'axes (`splitArea`) donnaient l'illusion d'un remplissage.
+ * Aucune case ne recevait sa couleur : le trace n'etait plus qu'une grille de nombres.
  */
 function heatVisualMap(v: VisualMapInput): Record<string, unknown> {
   const commun = {
@@ -404,7 +407,7 @@ export function buildHeatmap2DOption(
       formatter: (params: { data: HeatCellDatum }) => {
         const [xi, yi, brut, detail] = heatCellTuple(params.data)
         if (detail?.[SPACER_MARK]) return ''
-        if (typeof brut !== 'number') {
+        if (typeof brut !== 'number' || detail?.[NEUTRAL_MARK]) {
           // Case vide : rien à dire, pas même « 0 » — sauf quand l'appelant lui a posé un
           // `detail` ET un formateur : lui seul sait dire POURQUOI la case est vide.
           if (!formatTooltip || !detail) return ''
@@ -423,7 +426,6 @@ export function buildHeatmap2DOption(
       ...axis,
       type: 'category',
       data: xs,
-      splitArea: { show: emptyCells === 'hatched' },
       axisLabel: {
         ...axis.axisLabel,
         ...(axisTuning?.xLabelRotate != null ? { rotate: axisTuning.xLabelRotate } : {}),
@@ -437,7 +439,6 @@ export function buildHeatmap2DOption(
       ...axis,
       type: 'category',
       data: ys,
-      splitArea: { show: emptyCells === 'hatched' },
       ...axisNameOpts(axisNames?.y, 76, axisTuning?.yNameLocation),
       ...(axisTuning?.yLabelClickable ? { triggerEvent: true } : {}),
       ...(rowLabelsStyled(axisTuning)

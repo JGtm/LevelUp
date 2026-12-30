@@ -20,7 +20,7 @@ export const engagementManifest = {
   "engagement.empty.no_score": { fr: "Aucun engagement calculé pour ce match", en: "No engagement computed for this match" },
   "engagement.error.match_unavailable": { fr: "Engagement indisponible pour ce match (trop court ou peu d'action)", en: "Engagement unavailable for this match (too short or little action)" },
   "engagement.error.pve_not_supported": { fr: "L'engagement ne se calcule pas sur les matchs Firefight", en: "Engagement is not computed on Firefight matches" },
-  "engagement.error.temporary": { fr: "Engagement momentanément indisponible, réessayez", en: "Engagement temporarily unavailable, please retry" },
+  "engagement.error.temporary": { fr: "Engagement momentanément indisponible, réessaie", en: "Engagement temporarily unavailable, please retry" },
   "engagement.error.unavailable": { fr: "La métrique Engagement n'est pas encore disponible (migration en cours)", en: "The Engagement metric is not yet available (migration pending)" },
   "engagement.expected.bin_calme": { fr: "attendu : réponse habituelle aux matchs calmes", en: "expected: usual response in calm matches" },
   "engagement.expected.bin_chaotique": { fr: "attendu : réponse habituelle aux matchs chaotiques", en: "expected: usual response in chaotic matches" },

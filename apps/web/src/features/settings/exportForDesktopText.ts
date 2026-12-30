@@ -25,7 +25,7 @@ export interface ExportForDesktopText {
 const FR: ExportForDesktopText = {
   title: "Exporter vers l'application de bureau",
   intro:
-    "Générez un jeton pour transférer vos données de ce site vers l'application de bureau LevelUp. Le jeton donne accès à vos données : ne le partagez avec personne.",
+    "Génère un jeton pour transférer tes données de ce site vers l'application de bureau LevelUp. Le jeton donne accès à tes données : ne le partage avec personne.",
   generate: "Générer un jeton d'export",
   generating: 'Génération…',
   tokenLabel: "Jeton d'export",
@@ -33,7 +33,7 @@ const FR: ExportForDesktopText = {
   copied: 'Copié',
   hide: 'Masquer le jeton',
   expiry: "Valable 15 minutes, à usage unique (échéance : {time}).",
-  instruction: "Collez-le dans l'application de bureau, Réglages > Application > Importer depuis le site.",
+  instruction: "Colle-le dans l'application de bureau, Réglages > Application > Importer depuis le site.",
   shownOnce: 'Ce jeton ne sera plus affiché une fois masqué ou la page quittée.',
   unknownError: "Le jeton n'a pas pu être généré.",
 }

@@ -116,6 +116,9 @@ type synthesisBestRefs struct {
 	headshots, personalScore                         *domain.BestMatchRef
 }
 
+// maxAccuracyPct : plafond d'une précision mesurée, en pour cent (unité de Self.Accuracy).
+const maxAccuracyPct = 100.0
+
 // computeSynthesisBestRefs identifie le match record pour chaque métrique
 // exposée comme carte "Top X" / "Meilleur X" côté front (Synthesis page).
 func computeSynthesisBestRefs(rows []canonical.PlayerMatchRow, provideSpree bool) synthesisBestRefs {
@@ -140,7 +143,9 @@ func computeSynthesisBestRefs(rows []canonical.PlayerMatchRow, provideSpree bool
 		if r.Enrichment.PerformanceScore != nil {
 			trPerf.update(id, *r.Enrichment.PerformanceScore)
 		}
-		if r.Self.Accuracy != nil {
+		// Halo 5 compte les touches de certaines armes sans compter leurs tirs : au-delà de 100 %, la valeur ne
+		// mesure plus une précision et ne peut pas être un record.
+		if r.Self.Accuracy != nil && *r.Self.Accuracy <= maxAccuracyPct {
 			trAcc.update(id, *r.Self.Accuracy)
 		}
 		if r.Self.DamageDealt != nil {

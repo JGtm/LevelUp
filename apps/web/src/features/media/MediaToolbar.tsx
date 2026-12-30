@@ -295,10 +295,11 @@ export function MediaToolbar({
   }
 
   const missingLabel = getMediaModalsText(locale).missing.toolbarAriaLabel
-  const compactSelectClass = 'h-8 w-auto px-2 pr-6 text-xs'
+  // `!` : Select porte `w-full`, qui l'emporterait et couperait le texte choisi.
+  const compactSelectClass = 'h-8 w-auto! max-w-full field-sizing-content px-2 pr-6 text-xs'
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-muted-foreground">
         {text.toolbar.filterLabel}
       </span>

@@ -86,5 +86,5 @@ fr = "Les temps forts n'ont pas pu être chargés"
 en = "The highlights could not be loaded"
 
 [highlights.error.description]
-fr = "Rouvrez la page dans un instant."
+fr = "Rouvre la page dans un instant."
 en = "Reopen the page in a moment."

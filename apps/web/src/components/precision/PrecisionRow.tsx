@@ -29,6 +29,9 @@ import {
 } from './precisionBar.logic'
 import { precisionClassLabel } from './precisionClass.logic'
 import {
+  PRECISION_BAR_CELL,
+  PRECISION_VALUE_CELL,
+  PRECISION_VALUE_CONTENT,
   formatPrecisionValue,
   precisionGridClass,
   precisionOffText,
@@ -38,7 +41,7 @@ import {
   type PrecisionOffRow,
 } from './precisionBlock.logic'
 
-const SUB_CLASS = 'block whitespace-nowrap text-[13px] text-muted-foreground'
+const SUB_CLASS = 'block text-[13px] text-muted-foreground'
 
 function TipLines({ lines }: { lines: readonly string[] }) {
   return (
@@ -71,13 +74,11 @@ function RowLabel({ row, bold, locale }: { row: PrecisionLineRow; bold: boolean;
   const swatch = !row.weaponClass ? null : <ClassSwatch weaponClass={row.weaponClass} locale={locale} />
   return (
     <div className="min-w-0">
-      <span className={`block truncate text-[15px] ${bold ? 'font-bold' : 'font-medium'}`} title={row.label}>
+      <span className={`block break-words text-[15px] ${bold ? 'font-bold' : 'font-medium'}`}>
         {swatch}
         {row.label}
       </span>
-      <span className={`${SUB_CLASS} truncate`} title={row.sub}>
-        {row.sub}
-      </span>
+      <span className={SUB_CLASS}>{row.sub}</span>
     </div>
   )
 }
@@ -134,7 +135,7 @@ function PrecisionBar({
       : rowLines
     : precisionMissTip(row, locale)
   return (
-    <Tooltip className="w-full min-w-0" content={<TipLines lines={tip} />}>
+    <Tooltip className={`w-full min-w-0 ${PRECISION_BAR_CELL}`} content={<TipLines lines={tip} />}>
       <div
         role="img"
         aria-label={precisionBarAriaLabel(row.line, rowLines, locale)}
@@ -254,8 +255,8 @@ export function PrecisionBarRow({
         </div>
       </Tooltip>
       <PrecisionBar row={row} total={total} rowLines={lines} locale={locale} />
-      <Tooltip className="w-full min-w-0" content={content}>
-        <div className="w-full min-w-0">
+      <Tooltip className={`w-full min-w-0 ${PRECISION_VALUE_CELL}`} content={content}>
+        <div className={PRECISION_VALUE_CONTENT}>
           <span
             className={`block font-semibold tabular-nums ${total ? 'text-xl' : 'text-base'}`}
             data-testid={`precision-value-${row.key}`}
@@ -263,7 +264,7 @@ export function PrecisionBarRow({
             {formatPrecisionValue(row.line, locale)}
           </span>
           {caption && (
-            <span className={SUB_CLASS} data-testid={`precision-caption-${row.key}`}>
+            <span className={`${SUB_CLASS} whitespace-nowrap`} data-testid={`precision-caption-${row.key}`}>
               {caption.dot && (
                 <span
                   aria-hidden="true"
@@ -296,16 +297,15 @@ export function PrecisionOffRowView({
       data-testid={`precision-row-${row.key}`}
       data-off={row.off}
     >
-      <div className="min-w-0 opacity-[.45]">
-        <span className="block truncate text-[15px] font-medium" title={row.label}>
-          {row.label}
-        </span>
+      <div className="min-w-0 opacity-[.45] @min-[22rem]/precision-rows:col-span-2 @min-[35rem]/precision-rows:col-span-1">
+        <span className="block break-words text-[15px] font-medium">{row.label}</span>
         <span className={SUB_CLASS}>{row.sub}</span>
       </div>
-      <div className="min-w-0 truncate rounded-md border border-dashed border-border px-2 py-1 text-[13px] text-muted-foreground opacity-[.45]">
+      <div
+        className={`min-w-0 rounded-md border border-dashed border-border px-2 py-1 text-[13px] text-muted-foreground opacity-[.45] ${PRECISION_BAR_CELL}`}
+      >
         {precisionOffText(row.off, locale)}
       </div>
-      <div />
     </div>
   )
 }

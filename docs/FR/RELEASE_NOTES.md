@@ -1,5 +1,14 @@
 ## Dernières nouveautés
 
+**v8.3.6 — Des pages plus lisibles et des objectifs du coach qui s'affichent**
+
+- **Les objectifs du coach apparaissent** — un objectif accepté se voit tout de suite dans les objectifs en cours ; ceux acceptés auparavant y reviennent à la synchronisation suivante. Le mode pilote ne propose plus de cible impossible.
+- **Des textes entiers** — Précision, Tendances, Séries temporelles, Escouade à quatre, Médias et la page du match ne coupent plus leurs libellés sur une fenêtre étroite, et la comparaison de sessions tient dans la fenêtre.
+- **Des graphiques plus justes** — les nombres des axes s'écrivent dans ta langue, les noms d'axe se lisent aussi en thème sombre, et un graphique qui compte ne montre plus de demi-graduation.
+- **Des heures à l'heure de ton appareil** — les sessions et les matchs s'affichent partout à la même heure que dans l'historique.
+- **Un record de précision juste sous Halo 5** — un match mal compté par le jeu ne donne plus un record au-dessus de 100 %.
+- **Un seul ton** — l'application tutoie partout.
+
 **v8.3.5 — Les couleurs des joueurs dans les objectifs d'escouade**
 
 - **Une couleur par joueur** — dans « Orientation de l'escouade », le point de chaque membre prend la couleur du joueur sur le reste de la page, et la légende nomme chaque joueur.

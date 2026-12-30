@@ -134,7 +134,7 @@ func (s *service) acceptedWorkRunning(ctx context.Context, p Proposal) bool {
 // arcRunning dit si l'arc né de l'acceptation est en cours : il existe, n'est pas terminé et garde au moins une
 // étape brouillon ou active (un arc dont toutes les étapes sont terminées ou abandonnées est fini, même sans date
 // de fin). Même convention de lecture que objectiveRunning : un arc introuvable est fini, une lecture impossible
-// ne retient rien mais est journalisée.
+// ne retient rien mais est journalisée. Les étapes sont rangées sous PrestigeUserID (AcceptProposal).
 func (s *service) arcRunning(ctx context.Context, p Proposal) bool {
 	reader, ok := s.deps.Prestige.(ArcReader)
 	if !ok {
@@ -151,7 +151,7 @@ func (s *service) arcRunning(ctx context.Context, p Proposal) bool {
 	if arc.CompletedAt != nil {
 		return false
 	}
-	open, err := reader.ListChallenges(ctx, p.UserID, p.TitleSlug,
+	open, err := reader.ListChallenges(ctx, s.deps.PrestigeUserID, p.TitleSlug,
 		[]prestige.ChallengeStatus{prestige.StatusDraft, prestige.StatusActive})
 	if err != nil {
 		slog.WarnContext(ctx, "coach_advisor: accepted arc steps unreadable, repeat check skipped",

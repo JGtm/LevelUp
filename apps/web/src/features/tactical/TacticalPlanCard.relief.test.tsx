@@ -35,6 +35,11 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
+// Le rognage des zones a son propre test (`planPaint`, `useRognageDesZones`) : ici, une carte sans vue plan à appliquer.
+vi.mock('./useRognageDesZones', () => {
+  const sansRognage = { pret: true, rognage: null }
+  return { useRognageDesZones: () => sansRognage }
+})
 vi.mock('./queries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./queries')>()
   return {

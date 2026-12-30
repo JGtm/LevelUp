@@ -338,7 +338,7 @@ describe('réinitialiser', () => {
     expect(screen.getByText('Remettre les réglages d’usine ?')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }))
     expect(sw('Visée')).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('status')).toHaveTextContent('Vos vues et vos épingles sont conservées')
+    expect(screen.getByRole('status')).toHaveTextContent('Tes vues et tes épingles sont conservées')
     expect(JSON.parse(window.localStorage.getItem('replay-pins') ?? '[]')).toContain('shotFx')
   })
 

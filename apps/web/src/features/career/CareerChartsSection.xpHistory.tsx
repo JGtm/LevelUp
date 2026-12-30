@@ -34,6 +34,7 @@ import type {
   HeroProgress,
 } from '@/lib/api/types'
 import { heroMaxRankName } from './CareerChartsSection.gauges'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 // ── Constantes métier ──────────────────────────────────────────────────────
 
@@ -84,6 +85,7 @@ function xpTypeLabel(lineType: XpSeriesMeta['lineType'], locale: ManifestLocale)
 // ── Séries ─────────────────────────────────────────────────────────────────
 
 function buildXpSeries(
+  mainPlayerName: string,
   history: CareerHistoryPoint[],
   projections: CareerProjections | null,
   friendsXpHistory: FriendXPHistory[],
@@ -103,20 +105,20 @@ function buildXpSeries(
     datapoints: [string, number][],
   ) => series.push({ key, meta: { playerName, playerIdx, lineType } satisfies XpSeriesMeta, datapoints })
 
-  // ── Joueur principal (playerIdx = 0, playerName = 'Vous') ──
-  push('career.xp.history', 'Vous', 0, 'real', history.map(p => [p.recorded_at.slice(0, 10), p.xp_total]))
+  // ── Joueur principal (playerIdx = 0, playerName = son gamertag, comme les amis) ──
+  push('career.xp.history', mainPlayerName, 0, 'real', history.map(p => [p.recorded_at.slice(0, 10), p.xp_total]))
 
   const estimated = buildEstimatedXpPoints(history)
-  if (estimated.length > 0) push('career.xp.estimated', 'Vous', 0, 'estimated', estimated)
+  if (estimated.length > 0) push('career.xp.estimated', mainPlayerName, 0, 'estimated', estimated)
 
   if (projections && projections.xp_per_day_active > 0) {
     const lastXp = history[history.length - 1].xp_total
     if (lastXp < maxXp) {
       const normalCurve = buildNormalProjection(history, projections, maxXp)
-      if (normalCurve.length > 0) push('career.xp.proj.hero', 'Vous', 0, 'proj-normal', normalCurve)
+      if (normalCurve.length > 0) push('career.xp.proj.hero', mainPlayerName, 0, 'proj-normal', normalCurve)
 
       const optCurve = buildOptimisticProjection(history, projections, maxXp)
-      if (optCurve.length > 0) push('career.xp.proj.opt', 'Vous', 0, 'proj-optimiste', optCurve)
+      if (optCurve.length > 0) push('career.xp.proj.opt', mainPlayerName, 0, 'proj-optimiste', optCurve)
     }
   }
 
@@ -381,6 +383,7 @@ export function CareerXpHistoryChart({
   locale,
   heroProgress,
 }: CareerXpHistoryChartProps) {
+  const mainPlayerName = useAppShellStore((s) => s.currentPlayer?.gamertag ?? '')
   // Borne XP + libellé du rang max, title-agnostic (jamais une constante HINF).
   const maxXp = heroProgress?.xp_total_required ?? 0
   const maxRankName = heroProgress
@@ -389,7 +392,7 @@ export function CareerXpHistoryChart({
   return (
     <ChartCard<[string, number]>
       title={careerManifest['career.charts.xp_history_title'][locale]}
-      series={buildXpSeries(xpHistory, projections, friendsXpHistory, maxXp)}
+      series={buildXpSeries(mainPlayerName, xpHistory, projections, friendsXpHistory, maxXp)}
       height={340}
       buildOption={(series) => buildXpHistoryOption(series, locale, maxXp, maxRankName)}
       emptyMessage={careerManifest['career.charts.placeholder_unavailable'][locale]}

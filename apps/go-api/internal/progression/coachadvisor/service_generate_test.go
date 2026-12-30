@@ -16,6 +16,9 @@ import (
 
 // ─── Fakes spécifiques Phase 7 ───
 
+// testPrestigeUserID : l'identifiant sous lequel les objectifs acceptés sont rangés, distinct du xuid « u1 ».
+const testPrestigeUserID = "Slug1"
+
 // fakeTemplateRepo : in-memory implementation of prestige.TemplateRepo
 type fakeTemplateRepo struct {
 	templates map[string]prestige.Template
@@ -140,12 +143,13 @@ func buildFullDeps(t *testing.T) (*fakeRepo, *fakeTemplateRepo, *fakePrestigeWri
 	tplRepo := newFakeTemplateRepo()
 	pw := &fakePrestigeWriter{}
 	deps := coachadvisor.ServiceDeps{
-		Repo:        repo,
-		Templates:   tplRepo,
-		Synthesizer: coachadvisor.NewSynthesizer(loadGrammar(t), coachadvisor.DefaultSynthesisConfig()),
-		Prestige:    pw,
-		Reach:       &fakeReach{hits: 6},
-		Now:         func() time.Time { return time.Date(2026, 5, 25, 0, 0, 0, 0, time.UTC) },
+		Repo:           repo,
+		Templates:      tplRepo,
+		Synthesizer:    coachadvisor.NewSynthesizer(loadGrammar(t), coachadvisor.DefaultSynthesisConfig()),
+		Prestige:       pw,
+		PrestigeUserID: testPrestigeUserID,
+		Reach:          &fakeReach{hits: 6},
+		Now:            func() time.Time { return time.Date(2026, 5, 25, 0, 0, 0, 0, time.UTC) },
 	}
 	return repo, tplRepo, pw, deps
 }
@@ -496,10 +500,16 @@ func TestAcceptProposal_Arc_CreatesArcAndChallenges(t *testing.T) {
 	if pw.createdArcs[0].Source != "coach" {
 		t.Errorf("arc Source: got %q, want coach", pw.createdArcs[0].Source)
 	}
+	if pw.createdArcs[0].UserID != "Slug1" {
+		t.Errorf("arc UserID: got %q, want Slug1 (identifiant Prestige)", pw.createdArcs[0].UserID)
+	}
 	if len(pw.createdChallenges) != 2 {
 		t.Fatalf("expected 2 challenges created, got %d", len(pw.createdChallenges))
 	}
 	for i, ch := range pw.createdChallenges {
+		if ch.UserID != "Slug1" {
+			t.Errorf("challenge %d UserID: got %q, want Slug1", i, ch.UserID)
+		}
 		if ch.ArcID != res.ArcID {
 			t.Errorf("challenge %d ArcID: got %q, want %q", i, ch.ArcID, res.ArcID)
 		}

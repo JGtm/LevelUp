@@ -447,7 +447,7 @@ func TestPurgeDitQuandLaPlaceNEstPasRendue(t *testing.T) {
 	if res.Satisfied {
 		t.Errorf("la place d'une construction n'est pas retrouvée : %+v", res)
 	}
-	if want := "2,0 Go libérés, mais la place reste insuffisante : il manque encore 7,0 Go sur le disque. Le disque est plein pour une autre raison que les fichiers 3D : libérez de la place ailleurs."; res.Message != want {
+	if want := "2,0 Go libérés, mais la place reste insuffisante : il manque encore 7,0 Go sur le disque. Le disque est plein pour une autre raison que les fichiers 3D : libère de la place ailleurs."; res.Message != want {
 		t.Errorf("message = %q", res.Message)
 	}
 }

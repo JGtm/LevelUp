@@ -273,7 +273,7 @@ fr = "Engagement indisponible pour ce match (trop court ou peu d'action)"
 en = "Engagement unavailable for this match (too short or little action)"
 
 [engagement.error.temporary]
-fr = "Engagement momentanément indisponible, réessayez"
+fr = "Engagement momentanément indisponible, réessaie"
 en = "Engagement temporarily unavailable, please retry"
 
 [engagement.error.pve_not_supported]

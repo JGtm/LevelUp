@@ -8,7 +8,7 @@
  *
  * LA COULEUR ET LE NOMBRE NE DISENT PAS LA MÊME CHOSE. `value` (la couleur) est l'écart-type
  * borné à ± 2,5 ; `detail.count` (le nombre écrit dans la case) est la valeur de l'indicateur,
- * déjà formatée. Une valeur sans écart-type (horizon sans comparaison) prend 0 : case
+ * déjà formatée, sans son unité. Une valeur sans écart-type (horizon sans comparaison) prend 0 : case
  * neutre, que l'infobulle explique. Une cellule sans valeur prend `null`.
  *
  * TOUTES LES CASES SONT ÉMISES, dans l'ordre des colonnes puis des lignes : le wrapper déduit
@@ -26,6 +26,7 @@ import {
   MIN_COMPARE_MATCHES,
   clampZ,
   formatTrendDelta,
+  formatTrendNumber,
   formatTrendValue,
 } from './tendances.logic'
 
@@ -44,7 +45,7 @@ const LEFT_MAX_PX = 260
 
 /** Ce que l'infobulle d'une case sait d'elle ; `count` est lu par le wrapper pour l'étiquette. */
 interface MatrixCellDetail extends Record<string, unknown> {
-  /** Valeur formatée, écrite dans la case. */
+  /** Nombre écrit dans la case, sans unité : une case étroite n'a pas la place (`rowUnit`, infobulle). */
   count: string
   kind: 'month' | 'horizon'
   label: string
@@ -87,6 +88,12 @@ function colorValue(value: number | undefined, z: number | undefined): number | 
   return z == null ? 0 : clampZ(z)
 }
 
+/** Unité écrite après le nom d'une ligne ; les autres sont déjà dans le nom (« par minute », « Heures jouées »). */
+function rowUnit(unit: string, locale: Locale): string {
+  if (unit === 'ratio') return ' · %'
+  return unit === 'seconds' ? ` · ${getTendancesText(locale).unitSeconds}` : ''
+}
+
 function monthPoint(
   ind: TrendsIndicator,
   cell: TrendsMonthCell | undefined,
@@ -95,10 +102,11 @@ function monthPoint(
   locale: Locale,
 ): HeatmapCellPoint {
   const x = monthShortLabel(monthKey, locale)
+  const y = `${label}${rowUnit(ind.unit, locale)}`
   const value = cell?.value
-  if (cell == null || value == null) return { x, y: label, value: null }
+  if (cell == null || value == null) return { x, y, value: null }
   const detail: MatrixCellDetail = {
-    count: formatTrendValue(value, ind.unit, ind.decimals, locale),
+    count: formatTrendNumber(value, ind.unit, ind.decimals, locale),
     kind: 'month',
     label,
     period: monthFormat(monthKey, locale, { month: 'long', year: 'numeric' }),
@@ -108,7 +116,7 @@ function monthPoint(
     matches: cell.matches,
     compared: false,
   }
-  return { x, y: label, value: colorValue(value, cell.z), detail }
+  return { x, y, value: colorValue(value, cell.z), detail }
 }
 
 function horizonPoint(
@@ -120,10 +128,11 @@ function horizonPoint(
 ): HeatmapCellPoint {
   const t = getTendancesText(locale)
   const x = t.horizonShort(days)
+  const y = `${label}${rowUnit(ind.unit, locale)}`
   const value = cell?.value
-  if (cell == null || value == null) return { x, y: label, value: null }
+  if (cell == null || value == null) return { x, y, value: null }
   const detail: MatrixCellDetail = {
-    count: formatTrendValue(value, ind.unit, ind.decimals, locale),
+    count: formatTrendNumber(value, ind.unit, ind.decimals, locale),
     kind: 'horizon',
     label,
     period: t.horizonLong(days),
@@ -135,7 +144,7 @@ function horizonPoint(
     prevMatches: cell.prev_matches,
     compared: cell.z != null && cell.prev_value != null,
   }
-  return { x, y: label, value: colorValue(value, cell.z), detail }
+  return { x, y, value: colorValue(value, cell.z), detail }
 }
 
 /**
@@ -193,7 +202,7 @@ export function formatMatrixTooltip(point: HeatmapCellPoint, locale: Locale): st
   const t = getTendancesText(locale)
   const lignes = [
     `<b>${escapeHtml(t.tooltipHeader(d.label, d.period))}</b>`,
-    escapeHtml(t.tooltipValue(d.count, d.matches)),
+    escapeHtml(t.tooltipValue(formatTrendValue(d.value, d.unit, d.decimals, locale), d.matches)),
   ]
   if (d.kind === 'horizon') {
     const prevMatches = d.prevMatches ?? 0

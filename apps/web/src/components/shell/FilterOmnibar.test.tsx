@@ -21,6 +21,7 @@ import { useAppShellStore } from '@/stores/appShellStore'
 import { DEFAULT_GAP_MINUTES } from '@/stores/createFilterStore'
 import type { FilterContextResolved } from '@/lib/api/types'
 
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 import { FilterOmnibar } from './FilterOmnibar'
 
 // Contexte effectif conforme au contrat (FilterContextInput côté API : champs requis,
@@ -98,15 +99,15 @@ describe('FilterOmnibar', () => {
     // SessionMultiSelect (refacto 2026-05) : placeholder "Rechercher…" + checkbox
     // par session + bouton "Valider" différé.
     expect(screen.getByPlaceholderText(/rechercher/i)).toBeInTheDocument()
-    expect(screen.getByText('01/04/2026 21:00')).toBeInTheDocument()
-    expect(screen.getByText('15/03/2026 18:00')).toBeInTheDocument()
+    expect(screen.getByText(sessionLabelText('01/04/2026 21:00', 'fr'))).toBeInTheDocument()
+    expect(screen.getByText(sessionLabelText('15/03/2026 18:00', 'fr'))).toBeInTheDocument()
   })
 
   it('sélection d\'une session + Valider + Analyser déclenche setFilterContext + auto-derive', () => {
     renderWithProviders(<FilterOmnibar />)
     fireEvent.click(screen.getByRole('button', { name: /toutes les sessions/i }))
     // Click sur le label de la session → toggle la checkbox associée.
-    fireEvent.click(screen.getByText('15/03/2026 18:00'))
+    fireEvent.click(screen.getByText(sessionLabelText('15/03/2026 18:00', 'fr')))
     // Pending uniquement — store pas encore mis à jour
     expect(useGlobalFilterStore.getState().filterContext.sessions!.picked_sessions).toEqual([])
     // Confirm sélection via "Valider" (validation différée du multi-select)
@@ -124,8 +125,8 @@ describe('FilterOmnibar', () => {
     fireEvent.click(screen.getByRole('button', { name: /toutes les sessions/i }))
     const search = screen.getByPlaceholderText(/rechercher/i)
     fireEvent.change(search, { target: { value: '01/04' } })
-    expect(screen.getByText('01/04/2026 21:00')).toBeInTheDocument()
-    expect(screen.queryByText('15/03/2026 18:00')).not.toBeInTheDocument()
+    expect(screen.getByText(sessionLabelText('01/04/2026 21:00', 'fr'))).toBeInTheDocument()
+    expect(screen.queryByText(sessionLabelText('15/03/2026 18:00', 'fr'))).not.toBeInTheDocument()
   })
 
   it('click sur pill Période ouvre le popover avec presets', () => {

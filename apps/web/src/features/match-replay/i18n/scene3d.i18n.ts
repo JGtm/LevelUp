@@ -121,7 +121,7 @@ export const FR_SCENE3D = {
   cameraFreeShort: 'Libre',
   topView: 'Vue de dessus',
   minimapLabel: 'Mini-carte : la vue 2D du rejeu',
-  exportSceneNotLoaded: 'La scène 3D n’est pas encore chargée : réessayez dans un instant.',
+  exportSceneNotLoaded: 'La scène 3D n’est pas encore chargée : réessaie dans un instant.',
 } satisfies Scene3dText
 
 export const EN_SCENE3D = {

@@ -43,6 +43,7 @@ import { SessionParamPills } from './SessionParamPills'
 import { SessionColumnBody } from './SessionColumnBody'
 import { useSessionPrecisionBindings } from './useSessionPrecisionBindings'
 import { useCapability } from '@/lib/capabilities/capabilities'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 import { sessionRowKeys } from './_sections'
 import { sessionColumnBlocks } from './sessionEmprise.logic'
 import { computeCompareScale, rangeDeltaDomain, type CompareScale } from './_compareScale'
@@ -339,7 +340,7 @@ export function SessionDetailPage() {
                 </button>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 @grille-xl/page:flex-nowrap">
-                    <h2 className="min-w-0 truncate text-lg font-semibold text-foreground">{selectedSessionLabel}</h2>
+                    <h2 className="min-w-0 truncate text-lg font-semibold text-foreground">{sessionLabelText(selectedSessionLabel, locale)}</h2>
                     <SessionParamPills entry={data.current_session} />
                   </div>
                 </div>
@@ -376,7 +377,7 @@ export function SessionDetailPage() {
                             <div className="border-t border-border pt-2">
                               <p>
                                 <span className="text-muted-foreground">{t('session.detail.compare_tooltip_suggested')} : </span>
-                                <span className="font-medium">{data.suggested_compare.session_label}</span>
+                                <span className="font-medium">{sessionLabelText(data.suggested_compare.session_label ?? '', locale)}</span>
                               </p>
                             </div>
                           )}
@@ -428,17 +429,19 @@ export function SessionDetailPage() {
           drawer (il se collerait a cette piste au lieu du `<main>`). `clip` clippe le meme
           debordement (pas de scrollbar horizontale pendant l'animation) SANS creer de conteneur
           de scroll, et laisse overflow-y visible pour que le sticky resolve bien sur `<main>`.
+          `[&>*]:min-w-0` sur les deux niveaux de grille, comme la colonne principale : sinon la colonne
+          garde la largeur de son contenu et son bord droit sort de l'ecran.
           Sous le seuil xl de la boîte de contenu, la colonne se place sous la colonne principale. */}
       <div
         className={`overflow-x-clip ${
-          drawerOpen ? '@grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid' : 'hidden @grille-xl/page:block'
+          drawerOpen ? '[&>*]:min-w-0 @grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid' : 'hidden @grille-xl/page:block'
         }`}
         aria-hidden={!drawerOpen}
       >
         <div
           className={`flex flex-col space-y-6 border-t p-6 transition-opacity duration-300 @grille-xl/page:border-l @grille-xl/page:border-t-0 ${
             drawerOpen
-              ? 'opacity-100 @grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid @grille-xl/page:gap-6 @grille-xl/page:space-y-0'
+              ? 'opacity-100 [&>*]:min-w-0 @grille-xl/page:row-span-full @grille-xl/page:grid @grille-xl/page:grid-rows-subgrid @grille-xl/page:gap-6 @grille-xl/page:space-y-0'
               : 'opacity-0'
           }`}
         >
@@ -451,7 +454,7 @@ export function SessionDetailPage() {
                   bords de la colonne (p-6 aligné sur la colonne principale). Le sticky ne
                   tient QUE parce que la piste parente clippe via `overflow-x: clip`. */}
               <div
-                className="sticky z-20 -mx-6 -mt-6 flex h-14 items-center gap-2 border-b border-border bg-background px-6"
+                className="sticky z-20 -mx-6 -mt-6 flex h-14 items-center gap-1 border-b border-border bg-background px-6"
                 style={{ top: stickyTop }}
               >
                 <h2 className="whitespace-nowrap text-sm font-semibold text-foreground">
@@ -464,14 +467,14 @@ export function SessionDetailPage() {
                   value={selectedCompareSessionLabel}
                   onChange={(event) => setCompareSessionLabel(event.target.value)}
                   aria-label={t('session.detail.session_compared')}
-                  className="min-w-0 max-w-[14rem] shrink rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+                  className="min-w-0 max-w-[14rem] shrink rounded-md border border-border bg-background px-1 py-1 text-sm text-foreground"
                 >
                   <option value="">{t('session.detail.smart_selection')}</option>
                   {availableSessions
                     .filter((session) => session !== selectedSessionLabel)
                     .map((session) => (
                       <option key={session} value={session}>
-                        {session}
+                        {sessionLabelText(session, locale)}
                       </option>
                     ))}
                 </select>

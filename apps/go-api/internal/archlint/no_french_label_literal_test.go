@@ -264,7 +264,6 @@ var frenchLabelAllowlist = map[string]int{
 	"service/media_service_delete.go":                       4,
 	"service/media_service_upload.go":                       7,
 	"service/profile_service.go":                            1,
-	"service/season_pass_service.go":                        1,
 	"service/seasons_catalog.go":                            3,
 	"service/session_compare_service.go":                    2,
 	"service/session_compare_table_helpers.go":              1,

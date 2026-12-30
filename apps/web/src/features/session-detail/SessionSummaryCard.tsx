@@ -74,7 +74,7 @@ export function SessionSummaryCard({ entry }: Props) {
     // gap serré : la bande doit tenir sur une ligne même en colonne divisée (drawer
     // compare ouvert). overflow-x-auto reste un filet pour les cas extrêmes (6 tuiles
     // sur très petit écran).
-    <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+    <div className="flex gap-1 overflow-x-auto pb-0.5">
       {/* Précision moyenne de la session (le KDA est désormais au centre du donut F/D/A). */}
       <KpiStat
         label={labelOf('accuracy')}
@@ -105,9 +105,9 @@ export function SessionSummaryCard({ entry }: Props) {
           ≥ +0% → vert ; les deux en-dessous → rouge ; mixte → neutre). */}
       <KpiCard
         accent={combatYieldToken(entry.avg_oc, drForToken)}
-        className="flex-[2] min-w-[9.5rem]"
+        className="flex-[2] min-w-[8.5rem]"
       >
-        <div className="px-3 py-2">
+        <div className="px-2 py-2">
           <p className="text-3xs font-medium uppercase tracking-wide text-muted-foreground">
             {t('session.detail.stat_off_def')}
           </p>
@@ -155,7 +155,7 @@ function KpiStat({
   valueTitle?: string
 }) {
   return (
-    <KpiCard accent={accent} className="flex-1 min-w-[5rem]">
+    <KpiCard accent={accent} className="flex-1 min-w-[4.9rem]">
       <div className="px-3 py-2" title={valueTitle}>
         <p className="text-3xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
         <p className="mt-0.5 text-lg font-bold text-foreground" style={token ? { color: tokenCssVar(token) } : undefined}>

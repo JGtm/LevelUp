@@ -30,6 +30,11 @@ vi.mock('@/lib/api/client', async (importOriginal) => {
   return { ...actual, api: { ...actual.api, get: (path: string) => get(path) } }
 })
 vi.mock('./planPaint', () => ({ peindreLePlan: vi.fn() }))
+// Le rognage des zones a son propre test (`planPaint`, `useRognageDesZones`) : ici, une carte sans vue plan à appliquer.
+vi.mock('./useRognageDesZones', () => {
+  const sansRognage = { pret: true, rognage: null }
+  return { useRognageDesZones: () => sansRognage }
+})
 vi.mock('./queries', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./queries')>()),
   useTacticalMapBackgroundImage: () => ({ url: 'blob:fond', variante: 'plan', pending: false }),

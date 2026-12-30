@@ -126,13 +126,16 @@ type PrestigeWriter interface {
 //	moins un de Templates ou Synthesizer
 //	suffit en pratique selon les signaux reçus).
 //
-// Required pour AcceptProposal       : Repo, Templates, Prestige.
+// Required pour AcceptProposal       : Repo, Templates, Prestige, PrestigeUserID.
 type ServiceDeps struct {
 	Repo        Repo
 	Templates   prestige.TemplateRepo
 	Synthesizer *Synthesizer
 	Prestige    PrestigeWriter
-	Reach       ReachSource
+	// PrestigeUserID range les objectifs et arcs acceptés sous l'identifiant que lisent les pages Prestige : le
+	// slug du joueur. Les suggestions, elles, restent rangées sous le xuid (Proposal.UserID). Exigé par AcceptProposal.
+	PrestigeUserID string
+	Reach          ReachSource
 	// Telemetry range le jugement du filtre d'atteignabilité (optionnel : sans lui, rien n'est compté).
 	Telemetry      prestige.TelemetryRepo
 	ComposerConfig ArcComposerConfig

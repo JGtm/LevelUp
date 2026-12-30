@@ -214,6 +214,7 @@ export function SquadSynergiesPage() {
         title={t.timeline.title}
         emptyMessage={t.empty.noBlockData}
         rows={sessionTimeline}
+        locale={locale}
         perfLabel={t.timeline.perf}
         winRateLabel={t.timeline.winRate}
         mmrLabel={t.timeline.teamMmr}

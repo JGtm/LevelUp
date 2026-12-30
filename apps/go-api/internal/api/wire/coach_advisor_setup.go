@@ -52,12 +52,14 @@ func NewCoachAdvisorBundle(repoRoot string) *CoachAdvisorBundle {
 
 // ServiceForPlayer construit un Service prêt à l'emploi pour le joueur dont
 // la stats.duckdb est attachée à pdb. Les deps (Templates, Prestige) sont
-// passées explicitement — c'est l'orchestrateur post-sync qui les résout.
+// passées explicitement — c'est l'orchestrateur post-sync qui les résout. playerSlug est le propriétaire
+// des objectifs acceptés (identifiant Prestige).
 //
 // Retourne nil si pdb.Player == nil — la persistance des proposals est
 // indispensable pour les opérations List/Generate.
 func (b *CoachAdvisorBundle) ServiceForPlayer(
 	pdb *platform_duckdb.PlayerDB,
+	playerSlug string,
 	templates prestige.TemplateRepo,
 	prestigeWriter coachadvisor.PrestigeWriter,
 ) coachadvisor.Service {
@@ -65,10 +67,11 @@ func (b *CoachAdvisorBundle) ServiceForPlayer(
 		return nil
 	}
 	return coachadvisor.NewService(coachadvisor.ServiceDeps{
-		Repo:        platform_duckdb.NewCoachProposalRepo(pdb.Player),
-		Templates:   templates,
-		Synthesizer: coachadvisor.NewSynthesizer(b.grammar, b.cfg),
-		Prestige:    prestigeWriter,
+		Repo:           platform_duckdb.NewCoachProposalRepo(pdb.Player),
+		Templates:      templates,
+		Synthesizer:    coachadvisor.NewSynthesizer(b.grammar, b.cfg),
+		Prestige:       prestigeWriter,
+		PrestigeUserID: playerSlug,
 		// Même fournisseur de mesures que l'évaluation des objectifs : la preuve d'atteignabilité
 		// et la progression lisent les matchs de la même façon.
 		Reach: prestigedb.NewHaloBaselineProvider(pdb.SharedReadDB(), pdb.XUID).

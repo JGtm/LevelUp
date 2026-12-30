@@ -372,12 +372,13 @@ func (b *PrestigeBundle) RunPostSync(ctx context.Context, playerSlug, titleSlug 
 	if b == nil || !b.enabled {
 		return
 	}
-	svc, err := b.ServiceForPlayer(ctx, playerSlug)
+	pdb, svc, err := b.serviceAndPlayerDB(ctx, playerSlug)
 	if err != nil {
 		slog.WarnContext(ctx, "prestige_post_sync_resolve_failed",
 			"player_slug", playerSlug, "err", err)
 		return
 	}
+	repairObjectivesOwner(ctx, pdb, playerSlug)
 	notifier := b.notifierFor(ctx, playerSlug, titleSlug)
 	if notifier == nil {
 		prestige.RunPostSyncHook(ctx, svc, playerSlug, titleSlug, nil)
@@ -403,6 +404,19 @@ func (b *PrestigeBundle) RunPostSync(ctx context.Context, playerSlug, titleSlug 
 		defer end(dctx) // même si une émission panique : la portée ne reste jamais ouverte
 		notifier.flush(dctx)
 	}()
+}
+
+// repairObjectivesOwner rend au joueur ses objectifs rangés sous son xuid (prestigedb.OwnerRepair), avant leur
+// évaluation. Un échec se journalise et n'arrête pas l'évaluation.
+func repairObjectivesOwner(ctx context.Context, pdb *platform_duckdb.PlayerDB, playerSlug string) {
+	n, err := prestigedb.NewOwnerRepair(pdb.Player).Adopt(ctx, pdb.XUID, playerSlug)
+	if err != nil {
+		slog.WarnContext(ctx, "prestige_owner_repair_failed", "player_slug", playerSlug, "err", err)
+		return
+	}
+	if n > 0 {
+		slog.InfoContext(ctx, "prestige_owner_repaired", "player_slug", playerSlug, "rows", n)
+	}
 }
 
 // medalIDResolverFor résout les noms de médailles des objectifs (`medal:Overkill`) dans le

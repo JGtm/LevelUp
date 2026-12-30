@@ -56,7 +56,7 @@ func (s *service) GenerateProposals(ctx context.Context, in GenerateInput) ([]Pr
 	}
 
 	// 1. Charger le catalogue de templates pour le titre
-	catalog, err := s.deps.Templates.ListByTitle(ctx, in.TitleSlug)
+	catalog, err := s.catalog(ctx, in.TitleSlug)
 	if err != nil {
 		return nil, fmt.Errorf("coachadvisor.GenerateProposals: list templates: %w", err)
 	}
@@ -334,11 +334,20 @@ func (s *service) buildArcProposal(in GenerateInput, arc ArcSpec) (Proposal, boo
 	}, true
 }
 
+// catalog rend les modèles du titre proposables tels quels (prestige.ProposableTemplates).
+func (s *service) catalog(ctx context.Context, titleSlug string) ([]prestige.Template, error) {
+	all, err := s.deps.Templates.ListByTitle(ctx, titleSlug)
+	if err != nil {
+		return nil, err
+	}
+	return prestige.ProposableTemplates(all), nil
+}
+
 // resolveSingleSignal résout un signal d'étape d'arc en templateChoice. Charge le catalogue à
 // chaque appel — acceptable car arc steps <= 4.
 func (s *service) resolveSingleSignal(in GenerateInput, sig Signal) (templateChoice, bool) {
 	ctx := context.Background()
-	catalog, err := s.deps.Templates.ListByTitle(ctx, in.TitleSlug)
+	catalog, err := s.catalog(ctx, in.TitleSlug)
 	if err != nil {
 		slog.WarnContext(ctx, "coach_advisor: arc step catalog list failed",
 			"err", err, "signal_kind", sig.Kind, "metric", sig.Metric)
@@ -388,6 +397,9 @@ func (s *service) AcceptProposal(ctx context.Context, id string) (AcceptResult, 
 	if s.deps.Prestige == nil || s.deps.Templates == nil {
 		return AcceptResult{}, fmt.Errorf("coachadvisor.AcceptProposal: Prestige and Templates deps required")
 	}
+	if s.deps.PrestigeUserID == "" {
+		return AcceptResult{}, fmt.Errorf("coachadvisor.AcceptProposal: PrestigeUserID dependency missing")
+	}
 
 	prop, err := s.deps.Repo.Get(ctx, id)
 	if err != nil {
@@ -413,7 +425,7 @@ func (s *service) acceptChallenge(ctx context.Context, prop Proposal) (AcceptRes
 	if err != nil {
 		return AcceptResult{}, fmt.Errorf("coach_advisor.acceptChallenge: get template: %w", err)
 	}
-	req := s.challengeRequestFromTemplate(prop.UserID, prop.TitleSlug, tmpl, "", 0)
+	req := s.challengeRequestFromTemplate(prop.TitleSlug, tmpl, "", 0)
 	if target := targetFromParams(prop.ReasonParams); target > 0 {
 		req.Target = target
 	}
@@ -452,7 +464,7 @@ func (s *service) acceptArc(ctx context.Context, prop Proposal) (AcceptResult, e
 	desc := stringFromMap(params, i18n.ParamKey(ReasonParamDescription, i18n.Default))
 
 	arc, err := s.deps.Prestige.CreateArc(ctx, prestige.CreateArcRequest{
-		UserID:      prop.UserID,
+		UserID:      s.deps.PrestigeUserID,
 		TitleSlug:   prop.TitleSlug,
 		Title:       title,
 		Description: desc,
@@ -470,7 +482,7 @@ func (s *service) acceptArc(ctx context.Context, prop Proposal) (AcceptResult, e
 				"err", err, "template_id", step.TemplateID, "position", step.Position)
 			continue
 		}
-		req := s.challengeRequestFromTemplate(prop.UserID, prop.TitleSlug, tmpl, arc.ID, step.Position)
+		req := s.challengeRequestFromTemplate(prop.TitleSlug, tmpl, arc.ID, step.Position)
 		if step.Target > 0 {
 			req.Target = step.Target
 		}
@@ -494,9 +506,9 @@ func (s *service) acceptArc(ctx context.Context, prop Proposal) (AcceptResult, e
 	return AcceptResult{ArcID: arc.ID, ChallengeIDs: challengeIDs}, nil
 }
 
-func (s *service) challengeRequestFromTemplate(userID, titleSlug string, tmpl prestige.Template, arcID string, position int) prestige.CreateChallengeRequest {
+func (s *service) challengeRequestFromTemplate(titleSlug string, tmpl prestige.Template, arcID string, position int) prestige.CreateChallengeRequest {
 	return prestige.CreateChallengeRequest{
-		UserID:      userID,
+		UserID:      s.deps.PrestigeUserID,
 		TitleSlug:   titleSlug,
 		ArcID:       arcID,
 		TemplateID:  tmpl.ID,

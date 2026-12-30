@@ -72,6 +72,8 @@ describe('buildSessionCareerXpOption', () => {
     const opt = buildSessionCareerXpOption([], {
       cumulativeLabel: 'Cumul',
       perMatchLabel: 'Par match',
+      cumulativeAxisName: 'XP cumulée',
+      perMatchAxisName: 'XP par match',
     }) as unknown as OptShape
     expect(opt.backgroundColor).toBeTruthy()
     expect(opt.series).toBeUndefined()
@@ -86,6 +88,8 @@ describe('buildSessionCareerXpOption', () => {
     const opt = buildSessionCareerXpOption(makeSeries(points), {
       cumulativeLabel: 'XP cumulée',
       perMatchLabel: 'XP / match',
+      cumulativeAxisName: 'XP cumulée',
+      perMatchAxisName: 'XP par match',
     }) as unknown as OptShape
 
     expect(opt.series).toHaveLength(2)

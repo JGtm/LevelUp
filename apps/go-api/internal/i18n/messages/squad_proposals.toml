@@ -6,5 +6,5 @@ fr = "Point faible de l'escouade : {axis}, à {value} sur 100 en moyenne"
 en = "Squad weak spot: {axis}, averaging {value} out of 100"
 
 [prestige.squad.proposal.why.default]
-fr = "Un défi mesurable à plusieurs, adapté à votre escouade"
+fr = "Un défi mesurable à plusieurs, adapté à ton escouade"
 en = "A measurable group challenge that fits your squad"

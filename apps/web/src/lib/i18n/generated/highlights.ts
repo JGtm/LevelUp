@@ -12,7 +12,7 @@ export const highlightsManifest = {
   "highlights.col.replay": { fr: "Rejeu", en: "Replay" },
   "highlights.empty.description": { fr: "Aucun moment marquant détecté sur ce match.", en: "No highlight was detected on this match." },
   "highlights.empty.title": { fr: "Aucun moment marquant détecté", en: "No highlight detected" },
-  "highlights.error.description": { fr: "Rouvrez la page dans un instant.", en: "Reopen the page in a moment." },
+  "highlights.error.description": { fr: "Rouvre la page dans un instant.", en: "Reopen the page in a moment." },
   "highlights.error.title": { fr: "Les temps forts n'ont pas pu être chargés", en: "The highlights could not be loaded" },
   "highlights.marker.label": { fr: "Temps fort : {kind} à {clock}, {player}", en: "Highlight: {kind} at {clock}, {player}" },
   "highlights.marker.label_no_player": { fr: "Temps fort : {kind} à {clock}", en: "Highlight: {kind} at {clock}" },

@@ -2469,6 +2469,10 @@ Il se lance UNE fois, sur la branche de release, avant la fusion de la release d
 fusion d'une branche de travail dans `release/vX.Y.Z` : là, les paquets touchés, une suite `vitest` complète et la
 CI font le gate. Depuis un worktree, `replay-equiv` lit seul le parc de films et la liste des originaux du dépôt principal.
 
+Exception : un changement d'affichage seul (le diff ne touche que `apps/web/`, sans `lib/api/generated.ts`, plus les
+notes de version, le journal et le numéro de version) se passe de `gate-push`. Un passage web local complet (types,
+lint, `vitest`) suffit avant la fusion dans `main`.
+
 `make gate-push` joue `make replay-equiv` (le harnais d'équivalence du rejeu) : les références de
 `replay/testdata/equivalence` du décodeur de film (lues à la version qu'exige `go.mod`) ont dérivé sans bruit de la
 v8.0.0 au re-figeage du 2026-10-30 faute de gate qui les joue. Il exige le parc local de films ; pour re-figer après

@@ -1,6 +1,6 @@
 ---
 name: levelup-livraison
-description: Complément LevelUp du skill delivery-checklist (quel gate à quel moment : gate-push avant main seulement ; commandes exactes de gate Go et web, tag integration, pièges -p 1 et tsbuildinfo, gate-push, CI, multi-titre, révision des notes, thought_log). À lire avec delivery-checklist avant tout commit de clôture, PR ou fusion dans LevelUp.
+description: Complément LevelUp du skill delivery-checklist (quel gate à quel moment : gate-push avant main seulement, circuit court pour un changement d'affichage seul ; commandes exactes de gate Go et web, tag integration, pièges -p 1 et tsbuildinfo, gate-push, CI, multi-titre, révision des notes, thought_log). À lire avec delivery-checklist avant tout commit de clôture, PR ou fusion dans LevelUp.
 ---
 
 # LevelUp : gates de livraison
@@ -16,6 +16,15 @@ Les contrôles ne doivent pas coûter autant que le développement. Trois niveau
 | Fin d'un lot d'agent | tests des paquets et dossiers touchés (`go test ./internal/<touchés>/...`, `npx vitest run <dossiers> --maxWorkers=2`), typecheck, lint | aucune suite complète |
 | Fusion d'un chantier dans `release/vX.Y.Z` | `go test ./...` ; `-tags=integration -p 1` sur les paquets TOUCHÉS seulement, et seulement si le diff touche `persist/`, `sync/`, `migration/` ou `platform/duckdb/` ; `npx vitest run` complet UNE fois ; typecheck purgé ; lint ; puis poussée, et la CI fait foi | **pas de `make gate-push`**, pas de `-tags=integration ./...` complet |
 | Avant fusion vers `main` (geste de l'utilisateur) | `make gate-push` UNE fois, sur la release | |
+
+**Circuit court : changement d'affichage seul (règle de l'utilisateur, 2026-12-21).** Il s'applique quand le diff ne touche que `apps/web/` (sans `lib/api/generated.ts`), les notes de version, le journal et le numéro de version :
+
+1. en local, une fois : typecheck purgé, lint, `npx vitest run` complet ;
+2. fusion directe dans `release/vX.Y.Z`, sans demande de fusion ni attente de la CI ;
+3. un seul « go » de l'utilisateur pour `main`, puis demande de fusion vers `main` (GitHub l'impose) fusionnée aussitôt en squash, **sans `make gate-push`** ni attente de la CI, et étiquette sur le commit de `main` ;
+4. surveiller ensuite la CI de `main` et le déploiement (il attend lui-même que cette CI soit verte), et prévenir si l'un échoue. Annuler les exécutions en double de la branche de release.
+
+Un seul fichier hors de cette liste (Go, base, contrat d'API, coquille, brique) et le tableau s'applique en entier.
 
 Une suite qui a tourné sur un état ne se relance pas sur le même état. Les contrôles d'un chantier tournent en parallèle (Go et web ensemble), jamais à la file.
 
@@ -53,7 +62,7 @@ node ../../tools/lint-cross-feature-imports.mjs   # script à la racine du dép�
 
 ## 3. Gate local avant `main` seulement
 
-`make gate-push` (environ 40 min) : cliquet du lint Go, harnais d'équivalence du rejeu (20 films du parc), typecheck et lint web, baseline de tests en voies briques et DuckDB (environ 300 paquets en `-p 1`), avec `GOWORK=off`. Il se lance UNE fois, avant la fusion de la release vers `main`, jamais avant une fusion dans la release (section 0). La CI reste le gate d'autorité. Depuis un worktree, il lit seul le parc et la liste des originaux du dépôt principal (cible `replay-equiv` du `Makefile`).
+`make gate-push` (environ 40 min) : cliquet du lint Go, harnais d'équivalence du rejeu (20 films du parc), typecheck et lint web, baseline de tests en voies briques et DuckDB (environ 300 paquets en `-p 1`), avec `GOWORK=off`. Il se lance UNE fois, avant la fusion de la release vers `main`, jamais avant une fusion dans la release, et pas du tout en circuit court (section 0). La CI reste le gate d'autorité. Depuis un worktree, il lit seul le parc et la liste des originaux du dépôt principal (cible `replay-equiv` du `Makefile`).
 
 Après chaque poussée : `gh run list --branch <branche> --workflow CI --limit 1`.
 

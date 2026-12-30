@@ -491,6 +491,14 @@ en = "Estimate: XP = era multiplier × the match's personal score (×1 before 20
 fr = "XP de carrière cumulée sur la session (estimée)"
 en = "Career XP accumulated over the session (estimated)"
 
+[session.detail.career_xp_cumulative_axis]
+fr = "XP cumulée"
+en = "Accumulated XP"
+
+[session.detail.career_xp_per_match_axis]
+fr = "XP par match"
+en = "XP per match"
+
 [session.detail.career_xp_per_match]
 fr = "XP estimée gagnée par match (2 × score personnel depuis nov. 2025)"
 en = "Estimated XP earned per match (2 × personal score since Nov 2025)"

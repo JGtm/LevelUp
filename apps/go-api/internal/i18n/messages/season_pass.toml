@@ -5,6 +5,15 @@
 fr = "Palier {n}"
 en = "Tier {n}"
 
+# Page sans donnée : la cause, affichée entre parenthèses par l'Accueil.
+[season_pass.no_data]
+fr = "aucune donnée de pass de combat, elles arrivent avec une synchronisation"
+en = "no battle pass data yet, it comes with a sync"
+
+[season_pass.load_failed]
+fr = "lecture des données du pass de combat impossible"
+en = "battle pass data could not be read"
+
 # Récompenses en monnaie : nom de la monnaie, par identifiant GameCMS en minuscules.
 [season_pass.currency.cr]
 fr = "Crédits"

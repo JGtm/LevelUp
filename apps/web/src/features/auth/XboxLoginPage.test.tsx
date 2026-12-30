@@ -127,7 +127,7 @@ describe('XboxLoginPage', () => {
     fireEvent.change(screen.getByLabelText(/Mot de passe/i), { target: { value: 'mauvais-mot-de-passe' } })
     fireEvent.click(screen.getByRole('button', { name: /Se connecter/i }))
     expect(
-      await screen.findByText('Trop de tentatives de connexion. Réessayez dans 15 minutes.'),
+      await screen.findByText('Trop de tentatives de connexion. Réessaie dans 15 minutes.'),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Erreur HTTP 429/)).not.toBeInTheDocument()
   })
@@ -323,7 +323,7 @@ describe('XboxLoginPage', () => {
       renderWithProviders(<XboxLoginPage />)
       expect(
         await screen.findByText(
-          "Halo a refusé l'accès à ce compte. Vérifiez le compte choisi et son profil Xbox.",
+          "Halo a refusé l'accès à ce compte. Vérifie le compte choisi et son profil Xbox.",
           {},
           { timeout: 8000 },
         ),

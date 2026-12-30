@@ -10,6 +10,7 @@ import { useDismissable } from '@/lib/hooks/useDismissable'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { formatMessage } from '@/lib/i18n/format'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
 
 export interface SessionPillProps {
   open: boolean
@@ -45,10 +46,10 @@ export function SessionPill({
   const filtered = useMemo(() => {
     if (!search.trim()) return visibleSessions
     const q = search.toLowerCase()
-    return visibleSessions.filter((s) => s.label.toLowerCase().includes(q))
-  }, [visibleSessions, search])
+    return visibleSessions.filter((s) => sessionLabelText(s.label, locale).toLowerCase().includes(q))
+  }, [visibleSessions, search, locale])
 
-  const triggerLabel = currentLabel ? `Session : ${currentLabel}` : t('common.filters.session_all')
+  const triggerLabel = currentLabel ? formatMessage(commonManifest, 'common.period.context_session', locale, { label: sessionLabelText(currentLabel, locale) }) : t('common.filters.session_all')
 
   return (
     <div ref={ref} className="relative shrink-0">
@@ -114,7 +115,7 @@ export function SessionPill({
                     ].join(' ')}
                   >
                     <span className="truncate">
-                      {s.label}
+                      {sessionLabelText(s.label, locale)}
                       {s.is_squad && (
                         <span className="ml-1 text-2xs text-muted-foreground">· escouade</span>
                       )}

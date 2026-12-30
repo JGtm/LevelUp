@@ -3,11 +3,11 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"time"
 
 	"levelup/go-api/internal/domain"
+	"levelup/go-api/internal/i18n"
 	"levelup/go-api/internal/port"
 )
 
@@ -51,7 +51,7 @@ func (s *SeasonPassService) GetSeasonPassPage(ctx context.Context) (domain.Seaso
 	if err != nil {
 		slog.WarnContext(ctx, "season_pass: erreur chargement tracks — dégradation gracieuse",
 			"xuid", s.xuid, "title_slug", s.titleSlug, "err", err)
-		hint := fmt.Sprintf("erreur chargement tracks: %v", err)
+		hint := i18n.Msg(i18n.FromContext(ctx), "season_pass.load_failed", nil)
 		return domain.SeasonPassPageResponse{
 			TitleSlug:  s.titleSlug,
 			Available:  false,
@@ -106,7 +106,7 @@ func (s *SeasonPassService) GetSeasonPassPage(ctx context.Context) (domain.Seaso
 		}
 	}
 	if len(tracks) == 0 {
-		hint := "aucune donnée de pass de combat disponible — lancez une synchronisation"
+		hint := i18n.Msg(i18n.FromContext(ctx), "season_pass.no_data", nil)
 		resp.ErrorHint = &hint
 	}
 

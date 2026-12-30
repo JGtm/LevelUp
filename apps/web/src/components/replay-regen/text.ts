@@ -52,7 +52,7 @@ export const REPLAY_REGEN_TEXT: Record<Locale, ReplayRegenText> = {
     commandFailed: 'La commande n’a pas pu être envoyée.',
     cardTitle: 'Rejeux',
     cardIntro:
-      'Après une mise à jour, les rejeux déjà construits peuvent être refaits avec la nouvelle version. Rien ne démarre sans votre accord.',
+      'Après une mise à jour, les rejeux déjà construits peuvent être refaits avec la nouvelle version. Rien ne démarre sans ton accord.',
     progressLabel: 'Progression de la régénération',
     recount: 'Recompter',
   },

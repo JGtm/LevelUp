@@ -65,6 +65,7 @@ import type { EtatDeLaSequence } from './sequenceCause.logic'
 import { zonesInCut } from '@/lib/replay/reliefViewLogic'
 import { useCadrageDuPlan, useMemoireDuCadrage, type MemoireDuCadrage } from './useCadrageDuPlan'
 import { useOrientationDuPlan } from './useOrientationDuPlan'
+import { useRognageDesZones } from './useRognageDesZones'
 import { useTacticalRelief } from './useTacticalRelief'
 import { SCENE_VIDE } from './mort.logic'
 import { calquesSansHauteur, nomDeLEtage } from './reliefPlan.logic'
@@ -214,7 +215,8 @@ export function TacticalPlanCard({
   const zones = useMemo(() => normalizeCalloutZones(lue?.zones), [lue?.zones])
   // Les zones nommées portent une hauteur : la coupe les filtre (liste fermée, `reliefPlan.logic`).
   const zonesCoupees = useMemo(() => zonesInCut(zones, coupe), [zones, coupe])
-  const zonesPeintes = reglages.zonesVisibles ? zonesCoupees : AUCUNE_ZONE
+  const { pret: rognagePret, rognage } = useRognageDesZones(playerSlug, mapId, cadreFond)
+  const zonesPeintes = reglages.zonesVisibles && rognagePret ? zonesCoupees : AUCUNE_ZONE
   // Une relecture, ou un fond / un étage qui se prépare : le plan précédent reste posé, atténué, sous « Mise à jour… ».
   const enMiseAJour = etat === 'relecture' || relief.pending
   const estompe = enMiseAJour ? ` ${ESTOMPE}` : ''
@@ -311,6 +313,7 @@ export function TacticalPlanCard({
                 zoom={zoom}
                 ramp={peinture.ramp}
                 zones={zonesPeintes}
+                rognage={rognage}
                 reliefLines={relief.linesLayer}
                 locale={locale}
                 selected={selected}

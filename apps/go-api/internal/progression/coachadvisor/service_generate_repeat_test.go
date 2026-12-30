@@ -189,7 +189,10 @@ func (a arcStates) GetArc(_ context.Context, id string) (prestige.Arc, error) {
 	return out, nil
 }
 
-func (a arcStates) ListChallenges(_ context.Context, _, _ string, statuses []prestige.ChallengeStatus) ([]prestige.Challenge, error) {
+func (a arcStates) ListChallenges(_ context.Context, userID, _ string, statuses []prestige.ChallengeStatus) ([]prestige.Challenge, error) {
+	if userID != testPrestigeUserID {
+		return nil, nil // les étapes sont rangées sous l'identifiant Prestige, jamais sous le xuid
+	}
 	var out []prestige.Challenge
 	for _, c := range a.steps {
 		for _, st := range statuses {
@@ -260,5 +263,26 @@ func TestGenerateProposals_AcceptedArcNotRepeatedWhileArcRuns(t *testing.T) {
 				t.Errorf("%s : %d proposition(s), reproposée attendue = %v", tc.name, len(again), tc.repeat)
 			}
 		})
+	}
+}
+
+// Un modèle né d'une synthèse passée reste dans le catalogue partagé, avec un ratio pour cible : il ne se propose
+// jamais comme un modèle du catalogue, sinon l'objectif viserait 1,25 au lieu d'une valeur.
+func TestGenerateProposals_SynthesizedTemplateNeverServedAsCatalog(t *testing.T) {
+	_, tplRepo, _, deps := buildFullDeps(t)
+	tplRepo.templates["synth_kda"] = prestige.Template{
+		ID: "synth_kda", TitleSlug: "halo_infinite", Metric: "kda", RadarAxes: []string{"combat"},
+		Source: prestige.TemplateSourceCoachSynthesized, NormalTarget: 1.1, HeroicTarget: 1.25, LegendaryTarget: 1.4,
+	}
+	in := arcInput(deps.Now())
+	in.Signals = in.Signals[1:]
+	out, err := coachadvisor.NewService(deps).GenerateProposals(context.Background(), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range out {
+		if p.Origin == coachadvisor.OriginCatalog {
+			t.Errorf("modèle %s servi comme un modèle du catalogue", p.TemplateID)
+		}
 	}
 }

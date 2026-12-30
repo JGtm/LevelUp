@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
+import { sessionLabelText } from '@/lib/sessions/sessionLabels'
+
 import type { Locale } from '@/lib/i18n/locale'
 
 import { getSquadText } from '../i18n'
@@ -31,7 +33,9 @@ function renderTable(props: { picked?: readonly string[]; locale?: Locale; data?
   return { ...utils, rerenderWith: (picked: readonly string[]) => utils.rerender(ui(picked)) }
 }
 
-const rowOf = (label: string | RegExp) => screen.getByText(label).closest('tr') as HTMLElement
+/** Le texte affiché d'une session : son label (UTC) à l'heure du navigateur. */
+const shown = (label: string | RegExp, locale: Locale = 'fr') => (typeof label === 'string' ? sessionLabelText(label, locale) : label)
+const rowOf = (label: string | RegExp, locale: Locale = 'fr') => screen.getByText(shown(label, locale)).closest('tr') as HTMLElement
 const toggleOf = (label: string | RegExp) => within(rowOf(label)).getByRole('button')
 
 describe('SquadImpactSessionsTable', () => {
@@ -41,8 +45,8 @@ describe('SquadImpactSessionsTable', () => {
     expect(rows).toHaveLength(5)
     expect(within(rows[0]).getByText('Toutes les sessions')).toBeInTheDocument()
     expect(within(rows[0]).getByRole('button')).toHaveAttribute('aria-expanded', 'false')
-    expect(within(rows[1]).getByText('14/11/2026 20:05–23:10')).toBeInTheDocument()
-    expect(within(rows[4]).getByText('31/10/2026 22:00–22:45')).toBeInTheDocument()
+    expect(within(rows[1]).getByText(shown('14/11/2026 20:05–23:10'))).toBeInTheDocument()
+    expect(within(rows[4]).getByText(shown('31/10/2026 22:00–22:45'))).toBeInTheDocument()
   })
 
   it('affiche le nombre de matchs, le bilan et le net par match de chaque joueur', () => {
@@ -64,7 +68,7 @@ describe('SquadImpactSessionsTable', () => {
     expect(toggleOf('14/11/2026 20:05–23:10')).toHaveAttribute('aria-expanded', 'true')
     expect(toggleOf('10/11/2026 21:00–22:30')).toHaveAttribute('aria-expanded', 'false')
     expect(rowOf('14/11/2026 20:05–23:10').className).not.toContain('bg-info')
-    expect(screen.getByRole('table', { name: 'Rôles d’impact de la session 14/11/2026 20:05–23:10' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: `Rôles d’impact de la session ${shown('14/11/2026 20:05–23:10')}` })).toBeInTheDocument()
   })
 
   it('ouvre et teinte la session sélectionnée, suffixe de compte volatil toléré', () => {
@@ -84,10 +88,10 @@ describe('SquadImpactSessionsTable', () => {
 
   it('un clic sur la ligne la déplie et la replie ; plusieurs lignes restent ouvertes en même temps', async () => {
     renderTable()
-    await userEvent.click(screen.getByText('10/11/2026 21:00–22:30'))
+    await userEvent.click(screen.getByText(shown('10/11/2026 21:00–22:30')))
     expect(toggleOf('10/11/2026 21:00–22:30')).toHaveAttribute('aria-expanded', 'true')
     expect(toggleOf('14/11/2026 20:05–23:10')).toHaveAttribute('aria-expanded', 'true')
-    await userEvent.click(screen.getByText('10/11/2026 21:00–22:30'))
+    await userEvent.click(screen.getByText(shown('10/11/2026 21:00–22:30')))
     expect(toggleOf('10/11/2026 21:00–22:30')).toHaveAttribute('aria-expanded', 'false')
   })
 
@@ -184,7 +188,7 @@ describe('SquadImpactSessionsTable', () => {
 
   it('une nouvelle sélection remet l’état ouvert à zéro', async () => {
     const { rerenderWith } = renderTable()
-    await userEvent.click(screen.getByText('07/11/2026 18:30–19:40'))
+    await userEvent.click(screen.getByText(shown('07/11/2026 18:30–19:40')))
     expect(toggleOf('07/11/2026 18:30–19:40')).toHaveAttribute('aria-expanded', 'true')
     rerenderWith(['10/11/2026 21:00–22:30 (3)'])
     expect(toggleOf('07/11/2026 18:30–19:40')).toHaveAttribute('aria-expanded', 'false')
@@ -193,7 +197,7 @@ describe('SquadImpactSessionsTable', () => {
 
   it('un clic de l’utilisateur survit à un nouveau rendu de même sélection', async () => {
     const { rerenderWith } = renderTable()
-    await userEvent.click(screen.getByText('07/11/2026 18:30–19:40'))
+    await userEvent.click(screen.getByText(shown('07/11/2026 18:30–19:40')))
     rerenderWith([])
     expect(toggleOf('07/11/2026 18:30–19:40')).toHaveAttribute('aria-expanded', 'true')
   })
@@ -208,6 +212,6 @@ describe('SquadImpactSessionsTable', () => {
     renderTable({ locale: 'en' })
     expect(screen.getByText('All sessions')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Record' })).toBeInTheDocument()
-    expect(within(rowOf('14/11/2026 20:05–23:10')).getByText('+0.5')).toBeInTheDocument()
+    expect(within(rowOf('14/11/2026 20:05–23:10', 'en')).getByText('+0.5')).toBeInTheDocument()
   })
 })

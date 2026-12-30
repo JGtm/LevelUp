@@ -210,7 +210,7 @@ export function buildOutcomesOption(
         max: PERF_MAX,
         interval: PERF_MAX / 4,
         name: perfLabel,
-        nameTextStyle: { align: 'right' },
+        nameTextStyle: { ...axis.nameTextStyle, align: 'right' },
         splitLine: { show: false },
       },
     ],

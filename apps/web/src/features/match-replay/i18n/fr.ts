@@ -25,7 +25,7 @@ export const FR_TEXT = {
   loading: 'Chargement du rejeu…',
   empty: 'Aucun rejeu 2D disponible pour ce match.',
   loadErrorTitle: 'Le rejeu n’a pas pu être chargé',
-  loadErrorDescription: 'Le serveur était occupé ou injoignable : réessayez dans quelques secondes.',
+  loadErrorDescription: 'Le serveur était occupé ou injoignable : réessaie dans quelques secondes.',
   loadErrorRetry: 'Réessayer',
   schemaBadgeUpToDateFmt: (schemaVersion) => `Schéma ${schemaVersion} · à jour`,
   schemaBadgeStaleFmt: (schemaVersion, latestSchemaVersion) =>
