@@ -20,6 +20,12 @@ describe('sessionLabelText — le label UTC du serveur à l’heure du navigateu
     )
   })
 
+  it('une session qui passe minuit UTC finit le lendemain, même une nuit de changement d’heure', () => {
+    expect(sessionLabelText('28/03/2026 23:30–01:30 (6)', 'fr')).toBe(
+      `${localDate('2026-03-28T23:30:00Z')} ${localTime('2026-03-28T23:30:00Z')}–${localTime('2026-03-29T01:30:00Z')} (6)`,
+    )
+  })
+
   it('un seul horaire, sans nombre de matchs', () => {
     expect(sessionLabelText('02/01/2026 23:50', 'fr')).toBe(
       `${localDate('2026-01-02T23:50:00Z')} ${localTime('2026-01-02T23:50:00Z')}`,

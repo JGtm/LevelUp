@@ -8,6 +8,14 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+### Corrigé
+- **Objectifs du coach** — un objectif accepté apparaît dans les objectifs en cours ; ceux acceptés auparavant y reviennent à la synchronisation suivante.
+- **Mode pilote** — ne propose plus d'objectif à la cible impossible.
+- **Heures des sessions et des matchs** — affichées à l'heure de l'appareil partout, comme dans l'historique.
+- **Précision, Tendances et Séries temporelles** — plus de libellé, de nombre ou de nom d'axe coupé ou superposé quand la place manque ; dans Tendances, l'unité est dans le nom de la ligne, et le damier de fond a disparu.
+- **Tactique** — les contours des zones nommées s'arrêtent au bord du plan.
+- **Page du match** — le rang reste dans la barre repliée sur une fenêtre plus étroite.
+
 ## [8.3.5] - 2026-12-21
 
 ### Corrigé

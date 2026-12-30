@@ -182,13 +182,19 @@ func (s *service) catalogTemplates(ctx context.Context, titleSlug string) ([]Tem
 	if err != nil {
 		return nil, err
 	}
+	return ProposableTemplates(all), nil
+}
+
+// ProposableTemplates garde les modèles proposables tels quels : ceux que le coach a synthétisés portent un ratio
+// en guise de cible, sans valeur hors de la suggestion qui porte la cible calculée.
+func ProposableTemplates(all []Template) []Template {
 	out := make([]Template, 0, len(all))
 	for _, t := range all {
 		if t.Source != TemplateSourceCoachSynthesized {
 			out = append(out, t)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // suggestWeeklyChoices retourne 3 templates weekly que le joueur n'a pas encore tentés.

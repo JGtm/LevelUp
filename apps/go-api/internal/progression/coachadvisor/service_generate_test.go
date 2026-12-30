@@ -16,6 +16,9 @@ import (
 
 // ─── Fakes spécifiques Phase 7 ───
 
+// testPrestigeUserID : l'identifiant sous lequel les objectifs acceptés sont rangés, distinct du xuid « u1 ».
+const testPrestigeUserID = "Slug1"
+
 // fakeTemplateRepo : in-memory implementation of prestige.TemplateRepo
 type fakeTemplateRepo struct {
 	templates map[string]prestige.Template
@@ -144,7 +147,7 @@ func buildFullDeps(t *testing.T) (*fakeRepo, *fakeTemplateRepo, *fakePrestigeWri
 		Templates:      tplRepo,
 		Synthesizer:    coachadvisor.NewSynthesizer(loadGrammar(t), coachadvisor.DefaultSynthesisConfig()),
 		Prestige:       pw,
-		PrestigeUserID: "Slug1",
+		PrestigeUserID: testPrestigeUserID,
 		Reach:          &fakeReach{hits: 6},
 		Now:            func() time.Time { return time.Date(2026, 5, 25, 0, 0, 0, 0, time.UTC) },
 	}

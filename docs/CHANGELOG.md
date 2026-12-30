@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Coach objectives** — an accepted objective now shows in the current objectives; those accepted earlier come back at the next sync.
+- **Autopilot** — no longer suggests an objective with an impossible target.
+- **Session and match times** — shown in the device's time zone everywhere, as in the match history.
+- **Accuracy, Trends and Time series** — no more cut-off or overlapping labels, numbers or axis names when space is tight; in Trends, the unit is in the row name and the background checkerboard is gone.
+- **Tactical** — the outlines of named zones stop at the edge of the plan.
+- **Match page** — the rank stays in the collapsed bar on a narrower window.
+
 ## [8.3.5] - 2026-12-21
 
 ### Fixed

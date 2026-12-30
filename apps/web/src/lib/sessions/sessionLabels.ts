@@ -64,10 +64,12 @@ export function sessionLabelText(label: string, locale: Locale): string {
   const m = SESSION_LABEL.exec(label)
   if (!m) return label
   const [, day, month, year, h1, min1, h2, min2, count = ''] = m
-  const at = (h: string, min: string) => new Date(Date.UTC(+year, +month - 1, +day, +h, +min))
+  const at = (h: string, min: string, days = 0) => new Date(Date.UTC(+year, +month - 1, +day + days, +h, +min))
   const tag = intlLocale(locale)
   const time = (d: Date) => d.toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' })
   const start = at(h1, min1)
+  // Le label ne porte que le jour du début : une fin plus petite est celle du lendemain (compte les nuits de changement d'heure).
+  const endDay = h2 && `${h2}${min2}` < `${h1}${min1}` ? 1 : 0
   const date = start.toLocaleDateString(tag, { day: '2-digit', month: '2-digit', year: 'numeric' })
-  return `${date} ${time(start)}${h2 ? `–${time(at(h2, min2))}` : ''}${count}`
+  return `${date} ${time(start)}${h2 ? `–${time(at(h2, min2, endDay))}` : ''}${count}`
 }

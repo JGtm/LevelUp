@@ -56,7 +56,7 @@ func (s *service) GenerateProposals(ctx context.Context, in GenerateInput) ([]Pr
 	}
 
 	// 1. Charger le catalogue de templates pour le titre
-	catalog, err := s.deps.Templates.ListByTitle(ctx, in.TitleSlug)
+	catalog, err := s.catalog(ctx, in.TitleSlug)
 	if err != nil {
 		return nil, fmt.Errorf("coachadvisor.GenerateProposals: list templates: %w", err)
 	}
@@ -334,11 +334,20 @@ func (s *service) buildArcProposal(in GenerateInput, arc ArcSpec) (Proposal, boo
 	}, true
 }
 
+// catalog rend les modèles du titre proposables tels quels (prestige.ProposableTemplates).
+func (s *service) catalog(ctx context.Context, titleSlug string) ([]prestige.Template, error) {
+	all, err := s.deps.Templates.ListByTitle(ctx, titleSlug)
+	if err != nil {
+		return nil, err
+	}
+	return prestige.ProposableTemplates(all), nil
+}
+
 // resolveSingleSignal résout un signal d'étape d'arc en templateChoice. Charge le catalogue à
 // chaque appel — acceptable car arc steps <= 4.
 func (s *service) resolveSingleSignal(in GenerateInput, sig Signal) (templateChoice, bool) {
 	ctx := context.Background()
-	catalog, err := s.deps.Templates.ListByTitle(ctx, in.TitleSlug)
+	catalog, err := s.catalog(ctx, in.TitleSlug)
 	if err != nil {
 		slog.WarnContext(ctx, "coach_advisor: arc step catalog list failed",
 			"err", err, "signal_kind", sig.Kind, "metric", sig.Metric)

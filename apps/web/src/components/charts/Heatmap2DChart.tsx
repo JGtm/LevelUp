@@ -116,13 +116,10 @@ export interface Heatmap2DChartProps {
    * `'hatched'` (defaut) applique la decision D3 : la case est peinte en neutre, hachuree,
    * porte un tiret ; aucune legende ne la nomme (aucun inconnu ecrit a l'ecran).
    *
-   * `'hidden'` ne peint RIEN — ni la case, ni le BANDEAU D'AXE derriere elle
-   * (`splitArea`, qui compose en damier et se voit la ou aucune case n'est peinte), ni le
-   * tiret, ni la legende. Les quatre vont ensemble : dire « une case sans mesure ne se
-   * montre pas » puis peindre un damier a sa place, c'est faire de l'absence la chose la
-   * plus voyante du graphe.
+   * `'hidden'` ne peint RIEN : ni la case, ni le tiret, ni la legende. Aucun mode ne peint
+   * de bandeau d'axe (`splitArea`) : croises, ils composent un damier plus voyant que les cases.
    *
-   * `'blank'` ne peint ni hachure, ni damier, ni legende d'absence — comme `'hidden'`,
+   * `'blank'` ne peint ni hachure, ni legende d'absence — comme `'hidden'`,
    * mais SANS le sous-entendu « ces cases sont trop nombreuses pour se montrer ». C'est le
    * mode d'une case IMPOSSIBLE et rare : la diagonale de la matrice « Qui couvre qui »
    * (personne ne se venge soi-meme) n'est pas une mesure qui manque, et la nommer « aucune
