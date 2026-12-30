@@ -46,19 +46,20 @@
 - **Décision technique principale** : ses corrections du décodeur entrent une par une dans le nôtre (v1.13.0), jamais sa copie entière, qui perd des portages de drapeau et des lignes de score. Sa scène entre en deux marches, sa 0.2.11 publiée puis le commit figé `4a2f260e`, sans dessin dans un fil séparé.
 - **Résultats** : mesure de référence des deux décodeurs (63 films, aucun échec) ; plan `.ai/PLAN_8_4_0_HINDSIGHT_2026-12-29.md` validé par le user le même jour.
 - **Suite** : pistes décodeur, fork, coquille et études de vitesse lancées en parallèle.
-## [2026-12-30] Nombres dans la langue de l'interface, hors graphiques - En cours
+## [2026-12-30] Nombres dans la langue de l'interface, hors graphiques - Complété
 
 - **Constat** : une centaine de nombres affichés passaient par `toFixed` (web) ou `%.2f` (serveur) et gardaient un point décimal en français.
 - **Décision technique principale** : web, un seul `formatNumber(valeur, langue, décimales)` ; `formatNumberFixed`, `formatPercentValue` et les copies locales supprimés ; garde-rail `nombresDansLaLangue.guard.test.ts` (aucun `toFixed` à décimales affiché). Serveur : `i18n.FormatFixed` pour les tuiles de l'accueil, la tuile d'un match récent et les comportements du coach.
 - **Laissés tels quels** : champs de saisie numérique, export CSV, libellés d'anciens objectifs déjà écrits en base.
 - **Résultats observés** : balayage sans fenêtre de 50 pages en français (Halo Infinite et Halo 5, onglets de match compris) : restaient quatre nombres de l'accueil, composés par le serveur, et la note de performance de l'Explorer, corrigés. Rejeu 2D contrôlé par ses tests seulement (aucun rejeu sur la copie).
-- **Conclusion / prochaine étape** : fusion dans la version 8.4.0.
+- **Conclusion / prochaine étape** : fusionné dans `release/v8.4.0` (demande 268), CI verte ; part avec la 8.4.0.
 
-## [2026-12-30] Version 8.3.6 : défauts trouvés en contrôlant les vérifications, préparée pour `main` - En cours
+## [2026-12-30] Version 8.3.6 : défauts trouvés en contrôlant les vérifications, préparée pour `main` - En cours (site à déployer)
 
 - **Décision technique principale** : la version porte la demande 265. Aucun rattrapage à lancer : l'index `idx_arc_user_title` se retire au démarrage, les anciens objectifs du coach reviennent au joueur à la synchronisation. Les nombres au point décimal hors graphiques partent dans la version suivante.
 - **Résultats observés** : version posée dans la coquille de bureau, notes de version et journaux FR et EN datés.
-- **Conclusion / prochaine étape** : `make gate-push`, squash dans `main` (déploiement automatique), étiquette `v8.3.6` sur ce commit ; accord de l'utilisateur du 2026-12-30.
+- **Publication** : squash dans `main` (demande 266) et étiquette `v8.3.6` le 2026-12-30, installeur et mise à jour automatique en ligne. Contrôle local : lint et baseline Go verts ; `replay-equiv` rend l'écart connu du backlog.
+- **Conclusion / prochaine étape** : déploiement du site en échec, le VPS ne répond plus (ping, SSH, HTTPS) ; relancer « Deploy to VPS » dès son retour.
 
 ## [2026-12-30] Onze défauts trouvés en contrôlant les vérifications en attente - En cours
 
