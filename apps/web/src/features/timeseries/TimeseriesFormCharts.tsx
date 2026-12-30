@@ -688,6 +688,9 @@ export interface TimeseriesCareerXPProps {
   emptyMessage?: string
   cumulativeLabel: string
   perMatchLabel: string
+  /** Noms courts des deux axes ; les libellés complets sont dans la légende. */
+  cumulativeAxisName: string
+  perMatchAxisName: string
 }
 
 export function TimeseriesCareerXP({
@@ -697,6 +700,8 @@ export function TimeseriesCareerXP({
   height = 320,
   cumulativeLabel,
   perMatchLabel,
+  cumulativeAxisName,
+  perMatchAxisName,
 }: TimeseriesCareerXPProps) {
   const themeVersion = useThemeVersion()
 
@@ -710,7 +715,7 @@ export function TimeseriesCareerXP({
 
     return {
       backgroundColor: CHART_BG,
-      grid: getGridBase({ right: 64, left: 64 }),
+      grid: getGridBase({ top: 32, right: 64, left: 64 }),
       tooltip: { ...getTooltipBase(tc), trigger: 'axis', formatter: AXIS_TIP },
       legend: { ...getLegendBase(tc), bottom: 0 },
       xAxis: {
@@ -723,13 +728,13 @@ export function TimeseriesCareerXP({
         {
           ...getAxisBase(tc),
           type: 'value',
-          name: cumulativeLabel,
+          name: cumulativeAxisName,
           nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
         },
         {
           ...getAxisBase(tc),
           type: 'value',
-          name: perMatchLabel,
+          name: perMatchAxisName,
           nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
           splitLine: { show: false },
         },
@@ -758,6 +763,6 @@ export function TimeseriesCareerXP({
       ],
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, cumulativeLabel, perMatchLabel, themeVersion])
+  }, [rows, cumulativeLabel, perMatchLabel, cumulativeAxisName, perMatchAxisName, themeVersion])
   return <ChartRender option={option} height={height} title={title} emptyMessage={emptyMessage} />
 }

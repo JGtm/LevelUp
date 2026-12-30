@@ -47,6 +47,9 @@ interface CareerXpPoint {
 interface CareerXpOpts {
   cumulativeLabel: string
   perMatchLabel: string
+  /** Noms courts des deux axes ; les libellés complets sont dans la légende. */
+  cumulativeAxisName: string
+  perMatchAxisName: string
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -64,7 +67,7 @@ export function buildSessionCareerXpOption(
 
   return {
     backgroundColor: CHART_BG,
-    grid: getGridBase({ right: 64, left: 64 }),
+    grid: getGridBase({ top: 32, right: 64, left: 64 }),
     tooltip: { ...getTooltipBase(tc), trigger: 'axis' },
     legend: { ...getLegendBase(tc), bottom: 0 },
     xAxis: {
@@ -77,13 +80,13 @@ export function buildSessionCareerXpOption(
       {
         ...axis,
         type: 'value',
-        name: opts.cumulativeLabel,
+        name: opts.cumulativeAxisName,
         nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
       },
       {
         ...axis,
         type: 'value',
-        name: opts.perMatchLabel,
+        name: opts.perMatchAxisName,
         nameTextStyle: { color: tc.axisLabel, fontSize: 10 },
         splitLine: { show: false },
       },
@@ -152,6 +155,8 @@ export function SessionCareerXP({ title, matches, height = 280 }: Props) {
         buildSessionCareerXpOption(s, {
           cumulativeLabel: t('session.detail.career_xp_cumulative'),
           perMatchLabel: t('session.detail.career_xp_per_match'),
+          cumulativeAxisName: t('session.detail.career_xp_cumulative_axis'),
+          perMatchAxisName: t('session.detail.career_xp_per_match_axis'),
         })
       }
     />

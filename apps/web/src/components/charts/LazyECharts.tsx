@@ -6,6 +6,7 @@
  * - Taille : le suivi de `echarts-for-react` (`autoResize`) est remplacé par
  *   `followContainerSize`, qui rattrape aussi un graphe monté pendant que son conteneur
  *   change de largeur (cf. `lib/echarts/followContainerSize.ts`).
+ * - Langue : les graduations des axes de valeurs suivent la langue de l'interface (`axesDansLaLangue`).
  *
  * `echartsReactSingleMount.guard.test.ts` interdit tout autre import de `echarts-for-react`.
  */
@@ -13,7 +14,9 @@ import { lazy, useCallback, useEffect, useMemo, useRef } from 'react'
 import type { EChartsReactProps } from 'echarts-for-react'
 
 import { sansTexteAriaAnglais } from '@/lib/echarts/ariaSansAnglais'
+import { axesDansLaLangue } from '@/lib/echarts/axesDansLaLangue'
 import { followContainerSize, type ResizableChart } from '@/lib/echarts/followContainerSize'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 const ReactECharts = lazy(() =>
   import('echarts-for-react').then((m) => ({ default: m.default ?? m })),
@@ -22,7 +25,8 @@ const ReactECharts = lazy(() =>
 export type LazyEChartsProps = Omit<EChartsReactProps, 'autoResize'>
 
 export function LazyECharts({ onChartReady, option, ...props }: LazyEChartsProps) {
-  const safeOption = useMemo(() => sansTexteAriaAnglais(option), [option])
+  const locale = useAppShellStore((s) => s.locale)
+  const safeOption = useMemo(() => axesDansLaLangue(sansTexteAriaAnglais(option), locale), [option, locale])
   const unfollow = useRef<(() => void) | null>(null)
   useEffect(() => () => unfollow.current?.(), [])
 
