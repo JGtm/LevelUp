@@ -1,3 +1,9 @@
+## [2026-12-30] Version 8.3.6 : défauts trouvés en contrôlant les vérifications, préparée pour `main` - En cours
+
+- **Décision technique principale** : la version porte la demande 265. Aucun rattrapage à lancer : l'index `idx_arc_user_title` se retire au démarrage, les anciens objectifs du coach reviennent au joueur à la synchronisation. Les nombres au point décimal hors graphiques partent dans la version suivante.
+- **Résultats observés** : version posée dans la coquille de bureau, notes de version et journaux FR et EN datés.
+- **Conclusion / prochaine étape** : `make gate-push`, squash dans `main` (déploiement automatique), étiquette `v8.3.6` sur ce commit ; accord de l'utilisateur du 2026-12-30.
+
 ## [2026-12-30] Onze défauts trouvés en contrôlant les vérifications en attente - En cours
 
 - **Constat** : contrôle de la 8.3.5 sur une copie des bases du bureau. Côté serveur : un objectif du coach accepté n'apparaissait pas dans les objectifs en cours (rangé sous le xuid au lieu du joueur de l'URL), et le mode pilote proposait des cibles impossibles (modèles du coach, écrits en ratios, tirés comme un catalogue). Côté affichage : heures de session en UTC, choix et libellés coupés dans les blocs de précision, texte des cases de Tendances trop large, damier des matrices, axes superposés, zones nommées hors du plan de la Tactique, rang absent de la barre repliée.

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.6] - 2026-12-30
+
 ### Fixed
 - **Coach objectives** — an accepted objective now shows in the current objectives; those accepted earlier come back at the next sync.
 - **Autopilot** — no longer suggests an objective with an impossible target.

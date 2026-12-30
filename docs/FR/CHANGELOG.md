@@ -8,6 +8,8 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+## [8.3.6] - 2026-12-30
+
 ### Corrigé
 - **Objectifs du coach** — un objectif accepté apparaît dans les objectifs en cours ; ceux acceptés auparavant y reviennent à la synchronisation suivante.
 - **Mode pilote** — ne propose plus d'objectif à la cible impossible.

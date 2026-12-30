@@ -1,5 +1,13 @@
 ## What's new
 
+**v8.3.6 — Easier-to-read pages, and coach objectives that show up**
+
+- **Coach objectives appear** — an accepted objective shows right away in the current objectives; those accepted earlier come back at the next sync. Autopilot no longer suggests an impossible target.
+- **Full labels** — Accuracy, Trends, Time series, a four-player Squad, Media and the match page no longer cut off their labels in a narrow window, and the session comparison fits in the window.
+- **Better charts** — axis numbers follow your language, axis names are readable in the dark theme too, and charts that count things no longer show half steps.
+- **Times in your device's time zone** — sessions and matches show the same time everywhere as in the match history.
+- **A correct accuracy record in Halo 5** — a match the game miscounted no longer sets a record above 100%.
+
 **v8.3.5 — Player colors in Squad objectives**
 
 - **One color per player** — in the "Squad orientation" chart, each member's dot now uses the color that player has on the rest of the page, and the legend names each player.
