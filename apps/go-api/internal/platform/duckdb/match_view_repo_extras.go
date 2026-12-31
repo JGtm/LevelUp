@@ -192,7 +192,7 @@ func (r *MatchViewRepo) GetMatchEncounterStats(ctx context.Context, matchID, myX
 	defer timing.FromContext(ctx).Section("match_encounter_stats")()
 
 	// Borne du kill-feed sous sa fenêtre `_latest` (ADR 0036 I2, cf. Q23bMatchEncounterStats).
-	mesMatchs, err := matchsOuJoue(ctx, sharedDB, myXUID, r.pdb.sansExclusDe(ctx, myXUID, "match_id"))
+	mesMatchs, err := matchsOuJoue(ctx, sharedDB, myXUID, r.pdb.sansExclusSauf(ctx, matchID, "match_id"))
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounterStats: %w", err)
 	}
@@ -204,7 +204,7 @@ func (r *MatchViewRepo) GetMatchEncounterStats(ctx context.Context, matchID, myX
 	lossExpr := outcomeSQLEq(ctx, "eh.me_outcome", canonical.OutcomeLoss, "eh.me_outcome = 3")
 	// Masquage Campagne (Halo 5) : my_history agrège tout l'historique du joueur
 	// → forme by-match-id (résolue AVANT Sprintf, sans placeholder). No-op Infinite.
-	tpl := r.pdb.resoudreMasquageParMatch(ctx, Q23bMatchEncounterStats, "match_id")
+	tpl := r.pdb.resoudreMasquageDeLaPageMatch(ctx, matchID, Q23bMatchEncounterStats, "match_id")
 	encounterStatsSQL := fmt.Sprintf(tpl, winExpr, lossExpr, winExpr, lossExpr, lotKV)
 	rows, err := sharedDB.QueryContext(ctx, encounterStatsSQL,
 		matchID, myXUID, // this_match

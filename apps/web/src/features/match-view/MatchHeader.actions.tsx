@@ -145,7 +145,7 @@ function ExclusionControl({ header, matchId, playerSlug, t, size }: ActionsPartP
     excludeMutation.mutate(
       { matchId, excluded: !header.is_excluded },
       {
-        // Invalidations gérées au niveau de la mutation (matchHistory + matchView).
+        // La mutation relit les pages du joueur (useSetMatchExclusion).
         onSuccess: () => setDialogOpen(false),
         onError: (err: unknown) => {
           setDialogOpen(false)

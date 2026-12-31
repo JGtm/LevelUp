@@ -7,6 +7,7 @@ package duckdb
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -117,11 +118,33 @@ var lecteursDesStatistiques = map[string]struct {
 		rows, err := NewPlayerMatchesRepo(pdb).Load(ctx, port.PlayerMatchFilters{IncludeExcluded: true})
 		return len(rows), err
 	}, 2, 2},
+	"rencontres, page d'un autre match": {rencontresSurLaPage("garde"), 2, 1},
+	"rencontres, page du match exclu":   {rencontresSurLaPage("retire"), 2, 2},
 	"meilleur FDA du profil": {func(ctx context.Context, pdb *PlayerDB) (int, error) {
 		var s port.PlayerSnapshot
 		NewPlayerSnapshotStore(pdb).FillSharedAggregates(ctx, &s)
 		return int(s.BestKDA), nil
 	}, 82, 1},
+}
+
+// rencontresSurLaPage : matchs joués avec l'ami, lus par la page du match `matchID` ; ses deux lectures
+// (tableau et détail) doivent s'accorder.
+func rencontresSurLaPage(matchID string) func(ctx context.Context, pdb *PlayerDB) (int, error) {
+	return func(ctx context.Context, pdb *PlayerDB) (int, error) {
+		repo := NewMatchViewRepo(pdb, exclXUID)
+		tableau, err := repo.GetMatchEncounters(ctx, matchID, exclXUID)
+		if err != nil {
+			return 0, err
+		}
+		detail, err := repo.GetMatchEncounterStats(ctx, matchID, exclXUID)
+		if err != nil {
+			return 0, err
+		}
+		if len(tableau) != 1 || len(detail) != 1 || tableau[0].CountTogether != detail[0].AllyCount+detail[0].EnemyCount {
+			return 0, fmt.Errorf("tableau %+v et détail %+v ne s'accordent pas", tableau, detail)
+		}
+		return tableau[0].CountTogether, nil
+	}
 }
 
 func TestMatchExclu_SortDesStatistiquesEtYRevient(t *testing.T) {

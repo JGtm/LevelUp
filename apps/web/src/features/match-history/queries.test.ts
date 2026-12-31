@@ -81,7 +81,7 @@ describe('useSetMatchExclusion', () => {
   })
 
   it("n'invalide rien quand le serveur refuse l'exclusion", async () => {
-    vi.spyOn(api, 'patch').mockRejectedValue(new Error('ranked_not_excludable'))
+    vi.spyOn(api, 'patch').mockRejectedValue({ status: 422, code: 'ranked_not_excludable' })
     const client = makeClient()
     const invalidate = vi.spyOn(client, 'invalidateQueries')
 
@@ -92,5 +92,22 @@ describe('useSetMatchExclusion', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 2000 })
     expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['erreur du recalcul', { status: 500, code: 'internal' }],
+    ['connexion coupée', new TypeError('Failed to fetch')],
+  ])('relit les pages quand le recalcul échoue après l enregistrement : %s', async (_nom, error) => {
+    vi.spyOn(api, 'patch').mockRejectedValue(error)
+    const client = makeClient()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+
+    const { result } = renderHook(() => useSetMatchExclusion('JGtm'), {
+      wrapper: wrapperFor(client),
+    })
+    result.current.mutate({ matchId: 'm1', excluded: true })
+
+    await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 2000 })
+    expect(invalidate).toHaveBeenCalledOnce()
   })
 })

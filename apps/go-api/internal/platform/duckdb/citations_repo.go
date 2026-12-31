@@ -129,7 +129,7 @@ func (r *CitationsRepo) LoadMedalTotals(ctx context.Context, xuid string) ([]dom
 	}
 	defer release()
 
-	rows, err := db.QueryContext(ctx, r.pdb.resoudreMasquageParMatchPour(ctx, xuid, Q36aMedalTotals, "match_id"), xuid)
+	rows, err := db.QueryContext(ctx, r.pdb.resoudreMasquageParMatchPour(ctx, xuid, Q36aMedalTotals), xuid)
 	if err != nil {
 		return nil, fmt.Errorf("LoadMedalTotals: %w", err)
 	}

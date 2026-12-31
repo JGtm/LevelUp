@@ -6,7 +6,7 @@
  *   PATCH /players/{slug}/matches/{matchId}/favorite   → MatchFavoriteResponse
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api/client'
+import { api, type ApiError } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
 import { invalidatePlayerStats } from '@/lib/query/playerStats'
 import { useAppShellStore } from '@/stores/appShellStore'
@@ -19,6 +19,12 @@ interface SetExclusionVars {
 }
 
 export type MatchFavoriteResponse = components['schemas']['MatchFavoriteResponse']
+
+/** Vrai quand le serveur a refusé la demande (4xx) : rien n'a été écrit. */
+function isRefusal(error: unknown): boolean {
+  const status = (error as Partial<ApiError> | null)?.status
+  return status !== undefined && status >= 400 && status < 500
+}
 
 /**
  * useSetMatchExclusion — marque/démarque un match comme non pertinent.
@@ -33,7 +39,8 @@ export type MatchFavoriteResponse = components['schemas']['MatchFavoriteResponse
  *   - 404 `match_not_found`        → match absent du registre
  *
  * Le match entre ou sort de toutes les statistiques du joueur : toutes ses pages sont relues
- * (`invalidatePlayerStats`), la vue du match comprise.
+ * (`invalidatePlayerStats`), la vue du match comprise. Le serveur enregistre l'état avant le recalcul : un échec
+ * en cours de recalcul (erreur 5xx, connexion coupée) relit aussi les pages ; un refus (4xx) n'a rien changé.
  */
 export function useSetMatchExclusion(playerSlug: string) {
   const queryClient = useQueryClient()
@@ -43,7 +50,9 @@ export function useSetMatchExclusion(playerSlug: string) {
         `/players/${playerSlug}/matches/${matchId}/exclusion`,
         { excluded },
       ),
-    onSuccess: () => invalidatePlayerStats(queryClient, playerSlug),
+    onSettled: (_data, error) => {
+      if (!isRefusal(error)) invalidatePlayerStats(queryClient, playerSlug)
+    },
   })
 }
 

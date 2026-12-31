@@ -78,6 +78,7 @@ var resolveursCampagne = map[string]bool{
 	"resoudreMasquagePour":              true,
 	"resoudreMasquageParMatch":          true,
 	"resoudreMasquageParMatchPour":      true,
+	"resoudreMasquageDeLaPageMatch":     true,
 	"masquageMR":                        true,
 	"SQLExcludeCampaignByMatchIDCtx":    true,
 	"SQLResolveCampaignExclusionCtx":    true,

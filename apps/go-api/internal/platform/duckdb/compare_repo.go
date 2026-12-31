@@ -170,7 +170,8 @@ func (r *CompareRepo) GetPlayerATH(ctx context.Context) (*domain.PlayerATH, erro
 
 // GetPlayerATHFor retourne les métriques all-time pour n'importe quel joueur local
 // en le cherchant dans le pool global par la clé "{titleSlug}:{gamertag}".
-// Retourne nil, nil si le joueur n'est pas dans le pool (best-effort).
+// Retourne nil, nil si le joueur n'est pas dans le pool (best-effort). Les matchs que ce joueur a exclus de
+// ses statistiques comptent : l'exclusion ne vaut que sur ses propres pages.
 func (r *CompareRepo) GetPlayerATHFor(ctx context.Context, gamertag, titleSlug string) (*domain.PlayerATH, error) {
 	key := titleSlug + ":" + gamertag
 	pdb, ok := LookupFromPool(key)
@@ -182,7 +183,7 @@ func (r *CompareRepo) GetPlayerATHFor(ctx context.Context, gamertag, titleSlug s
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	q := playerATHQuery(pdb.SQLWithoutExcluded(ctx, "match_id"))
+	q := playerATHQuery("")
 
 	var perfATH, lusrATH float64
 	var careerRank int64
@@ -247,7 +248,7 @@ func (r *CompareRepo) GetEncounterStats(ctx context.Context, xuidA, xuidB string
 	var killsDealt, deathsSuffered int
 	matchsA, err := matchsOuJoue(ctx, db, xuidA, r.pdb.sansExclusDe(ctx, xuidA, "match_id"))
 	if err == nil {
-		err = db.QueryRowContext(ctx, r.pdb.resoudreMasquageParMatchPour(ctx, xuidA, QKillsBetweenPlayers, "match_id"),
+		err = db.QueryRowContext(ctx, r.pdb.resoudreMasquageParMatchPour(ctx, xuidA, QKillsBetweenPlayers),
 			xuidA, xuidB, xuidB, xuidA, argListe(matchsA)).Scan(&killsDealt, &deathsSuffered)
 	}
 	if err != nil {

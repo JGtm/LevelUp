@@ -61,12 +61,25 @@ func (pdb *PlayerDB) loadExcludedMatchIDs(ctx context.Context) ([]string, error)
 // n'y en a aucun. Une lecture en échec est journalisée et ne masque rien : la page reste servie avec tous
 // ses matchs, et le résultat n'est pas mis en cache (bestEffortFailed).
 func (pdb *PlayerDB) SQLWithoutExcluded(ctx context.Context, matchIDCol string) string {
+	return pdb.sansExclusSauf(ctx, "", matchIDCol)
+}
+
+// sansExclusSauf : SQLWithoutExcluded qui garde le match `matchID`. La page d'un match exclu compte ce
+// match dans les rencontres de ses joueurs, et lui seul parmi les exclus.
+func (pdb *PlayerDB) sansExclusSauf(ctx context.Context, matchID, matchIDCol string) string {
 	ids, err := pdb.ExcludedMatchIDs(ctx)
 	if err != nil {
 		bestEffortFailed(ctx, "excluded_matches", err)
 		return ""
 	}
+	ids = slices.DeleteFunc(ids, func(id string) bool { return id == matchID })
 	return sqlfrag.SQLMatchIDNotIn(matchIDCol, ids)
+}
+
+// resoudreMasquageDeLaPageMatch remplace campaignExclusionToken par la Campagne et sansExclusSauf.
+func (pdb *PlayerDB) resoudreMasquageDeLaPageMatch(ctx context.Context, matchID, query, matchIDCol string) string {
+	return strings.Replace(query, campaignExclusionToken,
+		excludeCampaignByMatchID(pdbTitleSlug(pdb), matchIDCol)+pdb.sansExclusSauf(ctx, matchID, matchIDCol), 1)
 }
 
 // masquage rend les clauses Campagne et matchs exclus pour une requête où le registre est joint sous
@@ -115,8 +128,9 @@ func (pdb *PlayerDB) resoudreMasquagePour(ctx context.Context, xuid, query, alia
 	return strings.Replace(query, campaignExclusionToken, pdb.masquagePour(ctx, xuid, alias), 1)
 }
 
-// resoudreMasquageParMatchPour : resoudreMasquageParMatch pour les lignes du joueur `xuid`.
-func (pdb *PlayerDB) resoudreMasquageParMatchPour(ctx context.Context, xuid, query, matchIDCol string) string {
+// resoudreMasquageParMatchPour : resoudreMasquageParMatch pour les lignes du joueur `xuid`, sur une colonne
+// `match_id` non qualifiée.
+func (pdb *PlayerDB) resoudreMasquageParMatchPour(ctx context.Context, xuid, query string) string {
 	return strings.Replace(query, campaignExclusionToken,
-		pdb.masquageParMatchPour(ctx, xuid, pdbTitleSlug(pdb), matchIDCol), 1)
+		pdb.masquageParMatchPour(ctx, xuid, pdbTitleSlug(pdb), "match_id"), 1)
 }

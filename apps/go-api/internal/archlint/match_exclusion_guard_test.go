@@ -49,6 +49,7 @@ var lecteursGardantLesExclus = map[string]string{
 	"internal/platform/duckdb/squad_vehicle_repo.go:lireCampDuJoueur":                     "2026-12-31 : camp du joueur sur une liste de matchs donnée",
 	"internal/platform/duckdb/objective_team_rows_repo.go:LoadObjectiveTeamRowsForPlayer": "2026-12-31 : lignes jointes aux matchs du moteur de notes, qui retire les exclus",
 	// Le match lui-même reste consultable, et la navigation passe par lui.
+	"internal/platform/duckdb/solo_lives_repo.go:SoloLivesRepo.lireParJoueur":                             "2026-12-31 : liste de matchs obligatoire, déjà filtrée par les pages de statistiques ; sert aussi la page du match",
 	"internal/platform/duckdb/match_view_repo_neighbors_skill.go:MatchViewRepo.GetMatchNeighbors":         "2026-12-31 : navigation entre matchs, pas une statistique",
 	"internal/platform/duckdb/match_view_repo_neighbors_skill.go:MatchViewRepo.GetMatchNeighborsFiltered": "2026-12-31 : navigation entre matchs, pas une statistique",
 	"internal/platform/duckdb/replay_same_map_repo.go:ReplaySameMapRepo.MatchesOnMap":                     "2026-12-31 : rejeux à préparer, pas une statistique",
