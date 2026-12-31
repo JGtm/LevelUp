@@ -97,7 +97,7 @@ func tallyPlayerKillSources(
 	xuid string,
 	matchIDs []string,
 ) (map[string]int, error) {
-	q, args := buildPlayerKillSourceQuery(pdbTitleSlug(pdb), xuid, matchIDs)
+	q, args := buildPlayerKillSourceQuery(pdb.masquageParMatchPour(ctx, xuid, pdbTitleSlug(pdb), "k.match_id"), xuid, matchIDs)
 
 	db, release, err := pdb.SharedReadDB().Get(ctx)
 	if err != nil {
@@ -127,9 +127,10 @@ func tallyPlayerKillSources(
 	return out, rows.Err()
 }
 
-// buildPlayerKillSourceQuery : morts creditees au joueur, agregees par source. Le tag reste
+// buildPlayerKillSourceQuery : morts creditees au joueur, agregees par source ; `masquage` est la clause
+// des matchs qui ne comptent pas (Campagne, matchs exclus). Le tag reste
 // un ENTIER cote SQL — aucune chaine a comparer.
-func buildPlayerKillSourceQuery(titleSlug, xuid string, matchIDs []string) (string, []any) {
+func buildPlayerKillSourceQuery(masquage, xuid string, matchIDs []string) (string, []any) {
 	var sb strings.Builder
 	args := make([]any, 0, len(matchIDs)+1)
 	sb.WriteString(`
@@ -147,7 +148,7 @@ WHERE k.feed_killer_xuid = ?
 			args = append(args, id)
 		}
 	}
-	sb.WriteString(excludeCampaignByMatchID(titleSlug, "k.match_id"))
+	sb.WriteString(masquage)
 	sb.WriteString(`
 GROUP BY k.source_tag`)
 	return sb.String(), args

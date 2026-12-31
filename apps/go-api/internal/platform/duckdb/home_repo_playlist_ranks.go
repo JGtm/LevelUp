@@ -148,7 +148,7 @@ func (r *HomeRepo) loadPlaylistPhaseB(ctx context.Context) ([]playlistPhaseBRow,
 	}
 	defer release()
 
-	q := resolveCampaignExclusion(Q26gPlaylistPhaseBShared, r.titleSlug(), "r")
+	q := r.pdb.resoudreMasquage(ctx, Q26gPlaylistPhaseBShared, "r")
 	rows, err := sharedDB.QueryContext(ctx, q, r.pdb.XUID)
 	if err != nil {
 		return nil, err

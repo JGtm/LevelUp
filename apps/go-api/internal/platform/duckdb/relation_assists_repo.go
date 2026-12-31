@@ -127,6 +127,8 @@ LEFT JOIN echanges e ON e.partner = b.partner`
 // assistExchangeQuery : paramètres de lecture de Q28c.
 type assistExchangeQuery struct {
 	me string
+	// sansExclus : clause des matchs que `me` a exclus de ses statistiques ; sans effet sous un scope.
+	sansExclus string
 	// scope : nil = tous les matchs ; non-nil = restreint à ces match_id (vide = rien).
 	scope []string
 	// borne : la liste liée sous les fenêtres `_latest` (cf. Q28cRelationAssistsTpl). Posée
@@ -167,7 +169,7 @@ func queryRelationAssists(ctx context.Context, db *sql.DB, q assistExchangeQuery
 	}
 	q.borne = q.scope
 	if q.borne == nil {
-		matchs, err := matchsOuJoue(ctx, db, q.me)
+		matchs, err := matchsOuJoue(ctx, db, q.me, q.sansExclus)
 		if err != nil {
 			return nil, fmt.Errorf("relation assists (Q28c): %w", err)
 		}
@@ -208,7 +210,9 @@ func (r *CareerRepo) GetRelationAssists(ctx context.Context, scope []string) (ma
 		return nil, fmt.Errorf("CareerRepo.GetRelationAssists: shared reader: %w", err)
 	}
 	defer release()
-	out, err := queryRelationAssists(ctx, db, assistExchangeQuery{me: r.pdb.XUID, scope: scope})
+	out, err := queryRelationAssists(ctx, db, assistExchangeQuery{
+		me: r.pdb.XUID, sansExclus: r.pdb.SQLWithoutExcluded(ctx, "match_id"), scope: scope,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("CareerRepo.GetRelationAssists: %w", err)
 	}

@@ -20,13 +20,13 @@ WHERE enabled IS NOT FALSE
 ORDER BY category, citation_name_norm`
 
 // Q35 : Citations — totaux agrégés depuis match_citations (player stats.duckdb).
-// Paramètre : aucun.
-const Q35CitationTotals = `
+// Paramètre : aucun ; le %s reçoit la clause des matchs exclus (PlayerDB.SQLWithoutExcluded) ou rien.
+const Q35CitationTotalsTpl = `
 SELECT
     citation_name_norm,
     SUM(value) AS total
 FROM match_citations_latest
-WHERE citation_name_norm NOT LIKE '\_%%' ESCAPE '\'
+WHERE citation_name_norm NOT LIKE '\_%%' ESCAPE '\'%s
 GROUP BY citation_name_norm
 ORDER BY total DESC`
 

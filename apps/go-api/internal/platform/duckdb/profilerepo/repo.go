@@ -43,11 +43,10 @@ func New(pdb *duckdb.PlayerDB) *Repo {
 // TitleSlug rend le titre des bases du joueur.
 func (r *Repo) TitleSlug() string { return r.pdb.TitleSlug }
 
-// campaignExclMR retourne la clause littérale de masquage des matchs Campagne pour l'alias registre `mr`
-// (title-aware via le titre du joueur ; no-op Infinite). Source unique sqlfrag.SQLExcludeCampaignVariants :
-// sans ce filtre les matchs Campagne (Halo 5) biaiseraient les axes et compteurs de la page Ascension.
-func (r *Repo) campaignExclMR() string {
-	return sqlfrag.SQLExcludeCampaignVariants(r.pdb.TitleSlug, "mr")
+// masquageMR rend les clauses des matchs qui ne comptent pas pour l'alias registre `mr` : Campagne du titre,
+// matchs exclus par le joueur.
+func (r *Repo) masquageMR(ctx context.Context) string {
+	return sqlfrag.SQLExcludeCampaignVariants(r.pdb.TitleSlug, "mr") + r.pdb.SQLWithoutExcluded(ctx, "mr.match_id")
 }
 
 // CountWindowMatches retourne le nombre de matchs distincts du joueur dans la fenêtre. Source :
@@ -63,7 +62,7 @@ func (r *Repo) CountWindowMatches(ctx context.Context, userID string, since, unt
 			SELECT COUNT(DISTINCT mp.match_id)
 			FROM match_participants mp
 			JOIN match_registry mr ON mr.match_id = mp.match_id
-			WHERE mp.xuid = ?`+r.campaignExclMR()+`
+			WHERE mp.xuid = ?`+r.masquageMR(ctx)+`
 			  AND `+startTimeCanonicalMR+` >= ? AND `+startTimeCanonicalMR+` <= ?
 		`, userID, since, until).Scan(&count)
 	if err != nil {
@@ -92,7 +91,7 @@ func (r *Repo) MatchDays(ctx context.Context, userID string, since, until time.T
 			SELECT mp.match_id, `+startTimeCanonicalMR+`
 			FROM match_participants mp
 			JOIN match_registry mr ON mr.match_id = mp.match_id
-			WHERE mp.xuid = ?`+r.campaignExclMR()+`
+			WHERE mp.xuid = ?`+r.masquageMR(ctx)+`
 			  AND `+startTimeCanonicalMR+` >= ? AND `+startTimeCanonicalMR+` <= ?
 		`, userID, since, until)
 	if err != nil {

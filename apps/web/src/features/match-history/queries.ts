@@ -8,6 +8,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
+import { invalidatePlayerStats } from '@/lib/query/playerStats'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { patchFavoriteFlag } from '@/lib/home-tiles/homeTiles.logic'
 
@@ -31,9 +32,8 @@ export type MatchFavoriteResponse = components['schemas']['MatchFavoriteResponse
  *   - 422 `ranked_not_excludable` → match classé non excluable
  *   - 404 `match_not_found`        → match absent du registre
  *
- * Invalide matchHistory (préfixe joueur), matchView (match courant), la carrière (préfixe
- * joueur : graphe LUSR) et le profil du joueur (préfixe joueur : composantes LUSR) pour
- * refléter immédiatement les nouveaux scores et l'état du flag.
+ * Le match entre ou sort de toutes les statistiques du joueur : toutes ses pages sont relues
+ * (`invalidatePlayerStats`), la vue du match comprise.
  */
 export function useSetMatchExclusion(playerSlug: string) {
   const queryClient = useQueryClient()
@@ -43,25 +43,7 @@ export function useSetMatchExclusion(playerSlug: string) {
         `/players/${playerSlug}/matches/${matchId}/exclusion`,
         { excluded },
       ),
-    onSuccess: (_, { matchId }) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.matchHistoryAll(playerSlug) })
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.matchView(
-          playerSlug,
-          useAppShellStore.getState().currentTitleSlug,
-          matchId,
-          useAppShellStore.getState().locale,
-        ),
-      })
-      // Le match exclu sort aussi du graphe de carrière (LUSR) et des composantes du profil d'Ascension.
-      void queryClient.invalidateQueries({ queryKey: queryKeys.careerAll(playerSlug) })
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.ascensionProfileAll(
-          playerSlug,
-          useAppShellStore.getState().currentTitleSlug,
-        ),
-      })
-    },
+    onSuccess: () => invalidatePlayerStats(queryClient, playerSlug),
   })
 }
 

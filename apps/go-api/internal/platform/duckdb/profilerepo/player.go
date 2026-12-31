@@ -8,14 +8,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 	"time"
 
 	"levelup/go-api/internal/platform/duckdb"
 	"levelup/go-api/internal/platform/duckdb/sqlfrag"
 	"levelup/go-api/internal/port"
-	"levelup/go-api/internal/sync/skill"
 )
 
 // LatestLUSR lit le dernier rating LUSR + count total.
@@ -36,7 +33,7 @@ func (r *Repo) LatestLUSR(ctx context.Context) (port.ProfileLUSR, error) {
 	row, err := r.pdb.Player.QueryRowRecovered(ctx, `
 			SELECT rating_value, rating_deviation, COALESCE(start_time, written_at)
 			FROM match_skill_rank_latest
-			WHERE rating_type = 'LUSR' AND rating_value IS NOT NULL
+			WHERE rating_type = 'LUSR' AND rating_value IS NOT NULL`+r.pdb.SQLWithoutExcluded(ctx, "match_id")+`
 			ORDER BY written_at DESC
 			LIMIT 1
 		`)
@@ -60,7 +57,7 @@ func (r *Repo) LatestLUSR(ctx context.Context) (port.ProfileLUSR, error) {
 
 	count, err := r.pdb.Player.QueryRowRecovered(ctx, `
 			SELECT COUNT(*) FROM match_skill_rank_latest
-			WHERE rating_type = 'LUSR' AND rating_value IS NOT NULL
+			WHERE rating_type = 'LUSR' AND rating_value IS NOT NULL`+r.pdb.SQLWithoutExcluded(ctx, "match_id")+`
 		`)
 	if err == nil {
 		err = count.Scan(&lusr.MatchesCount)
@@ -80,7 +77,7 @@ func (r *Repo) LUSRSeriesPoints(ctx context.Context, since, until time.Time) ([]
 	rows, err := r.pdb.Player.QueryRecovered(ctx, `
 			SELECT rating_value, COALESCE(start_time, written_at)
 			FROM match_skill_rank_latest
-			WHERE rating_type = 'LUSR' AND rating_value IS NOT NULL
+			WHERE rating_type = 'LUSR' AND rating_value IS NOT NULL`+r.pdb.SQLWithoutExcluded(ctx, "match_id")+`
 			  AND COALESCE(start_time, written_at) >= ? AND COALESCE(start_time, written_at) <= ?
 			ORDER BY COALESCE(start_time, written_at) ASC
 		`, since, until)
@@ -112,7 +109,7 @@ func (r *Repo) LUSRSeries(ctx context.Context, since, until time.Time) ([]float6
 	rows, err := r.pdb.Player.QueryRecovered(ctx, `
 			SELECT rating_value
 			FROM match_skill_rank_latest
-			WHERE rating_type = 'LUSR' AND rating_value IS NOT NULL
+			WHERE rating_type = 'LUSR' AND rating_value IS NOT NULL`+r.pdb.SQLWithoutExcluded(ctx, "match_id")+`
 			  AND COALESCE(start_time, written_at) >= ? AND COALESCE(start_time, written_at) <= ?
 			ORDER BY COALESCE(start_time, written_at) ASC
 		`, since, until)
@@ -168,15 +165,14 @@ func lusrComponentsQuery(excluded []string) (string, []any) {
 	return fmt.Sprintf(lusrComponentsBaseSQL, clause), duckdb.ToAnySlice(excluded)
 }
 
-// excludedMatchIDs rend, triés, les identifiants des matchs exclus du joueur. La lecture est celle de
-// skill.LoadExcludedMatchIDs (source unique, vue _latest) : une base sans la vue ne porte aucune exclusion,
-// toute autre erreur est remontée avec son contexte, car continuer sans elle ferait peser des matchs exclus.
+// excludedMatchIDs rend, triés, les identifiants des matchs exclus du joueur. Toute erreur de lecture est
+// remontée avec son contexte, car continuer sans elle ferait peser des matchs exclus.
 func (r *Repo) excludedMatchIDs(ctx context.Context) ([]string, error) {
-	set, err := skill.LoadExcludedMatchIDs(ctx, r.pdb.Player.SQLDb())
+	ids, err := r.pdb.ExcludedMatchIDs(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("profile: lecture des matchs exclus: %w", err)
 	}
-	return slices.Sorted(maps.Keys(set)), nil
+	return ids, nil
 }
 
 // LUSRComponents agrège, pour chaque composante LUSR, la moyenne, le seuil du quintile haut et les moyennes

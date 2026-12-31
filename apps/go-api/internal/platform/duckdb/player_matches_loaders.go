@@ -9,7 +9,7 @@ import (
 )
 
 func (r *PlayerMatchesRepo) loadSharedRows(ctx context.Context, filters port.PlayerMatchFilters) ([]playerMatchScanResult, error) {
-	q, args, _, err := r.buildSharedQuery(filters)
+	q, args, _, err := r.buildSharedQuery(ctx, filters)
 	if err != nil {
 		return nil, fmt.Errorf("build shared query: %w", err)
 	}

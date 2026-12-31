@@ -52,7 +52,7 @@ func (r *ExplorerRepo) GetCommonMatches(ctx context.Context, xuid1, xuid2 string
 	}
 	defer release()
 	// Masquage Campagne (Halo 5) : match_registry aliasé "r" dans Q19. No-op Infinite.
-	q := resolveCampaignExclusion(Q19CommonMatches, r.pdb.TitleSlug, "r")
+	q := r.pdb.resoudreMasquage(ctx, Q19CommonMatches, "r")
 	rows, err := sharedDB.QueryContext(ctx, q, xuid1, xuid2)
 	if err != nil {
 		return nil, fmt.Errorf("ExplorerRepo.GetCommonMatches: query: %w", err)
@@ -96,12 +96,12 @@ func (r *ExplorerRepo) GetKillerVictimBetween(ctx context.Context, xuid1, xuid2 
 		return domain.KillerVictimAggregate{}, fmt.Errorf("ExplorerRepo.GetKillerVictimBetween: shared reader: %w", err)
 	}
 	defer release()
-	matchs, err := matchsOuJoue(ctx, sharedDB, xuid1)
+	matchs, err := matchsOuJoue(ctx, sharedDB, xuid1, r.pdb.sansExclusDe(ctx, xuid1, "match_id"))
 	if err != nil {
 		return domain.KillerVictimAggregate{}, fmt.Errorf("ExplorerRepo.GetKillerVictimBetween: %w", err)
 	}
 	liste := argListe(matchs)
-	row := sharedDB.QueryRowContext(ctx, resolveCampaignExclusionByMatchID(QKillsBetweenPlayers, pdbTitleSlug(r.pdb), "match_id"), xuid1, xuid2, xuid2, xuid1, liste)
+	row := sharedDB.QueryRowContext(ctx, r.pdb.resoudreMasquageParMatchPour(ctx, xuid1, QKillsBetweenPlayers, "match_id"), xuid1, xuid2, xuid2, xuid1, liste)
 	var agg domain.KillerVictimAggregate
 	if err := row.Scan(&agg.KillsDealt, &agg.DeathsSuffered); err != nil {
 		return domain.KillerVictimAggregate{}, fmt.Errorf("ExplorerRepo.GetKillerVictimBetween: %w", err)
@@ -151,7 +151,7 @@ func (r *ExplorerRepo) GetParticipantStatsForMatches(
 		WHERE xuid = ? AND match_id IN (%s)
 	`, winExpr, lossExpr, drawExpr, placeholders) +
 		// Masquage Campagne (sous-requête, participants-only). No-op Infinite.
-		excludeCampaignByMatchID(r.pdb.TitleSlug, "match_id")
+		r.pdb.masquageParMatchPour(ctx, xuid, pdbTitleSlug(r.pdb), "match_id")
 
 	args := make([]any, 0, 1+len(matchIDs))
 	args = append(args, xuid)
@@ -247,7 +247,7 @@ func (r *ExplorerRepo) GetMatchStartTimesForXUID(ctx context.Context, xuid strin
 		SELECT ` + StartTimeCanonicalSQL("reg") + ` AS start_time
 		FROM match_participants p
 		JOIN match_registry reg ON reg.match_id = p.match_id
-		WHERE p.xuid = ?` + excludeCampaignClause(r.pdb.TitleSlug, "reg")
+		WHERE p.xuid = ?` + r.pdb.masquagePour(ctx, xuid, "reg")
 
 	db, release, err := r.pdb.SharedReadDB().Get(ctx)
 	if err != nil {
@@ -290,7 +290,7 @@ func (r *ExplorerRepo) GetTargetRecentMatches(
 
 	// Set perfect-kill résolu pour le titre du joueur (HINF byte-identique).
 	q := resolvePerfectKillClause(Q19cTargetRecentMatches, "medal_name_id", pdbTitleSlug(r.pdb))
-	q = resolveCampaignExclusion(q, pdbTitleSlug(r.pdb), "r")
+	q = r.pdb.resoudreMasquagePour(ctx, xuid, q, "r")
 	rows, err := db.QueryContext(ctx, q, xuid, xuid, limit)
 	if err != nil {
 		return nil, fmt.Errorf("ExplorerRepo.GetTargetRecentMatches: query: %w", err)

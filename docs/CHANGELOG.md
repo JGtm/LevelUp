@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- **Excluded matches** — a match removed from the statistics no longer counts anywhere: Home, Synthesis, Time series, Squad, Career, medals, citations, Tactical, Ascension and comparison leave it out right away, and it comes back everywhere when restored. Its own page stays available, and a teammate's exclusion changes nothing on your pages.
 - **Numbers in the interface language** — every number outside the charts uses the decimal separator of the chosen language ("1,50" in French), on all pages, in the replay, in tooltips and in notifications.
 
 ## [8.3.6] - 2026-12-30

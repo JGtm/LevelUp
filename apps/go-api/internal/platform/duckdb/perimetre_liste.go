@@ -60,9 +60,10 @@ func argListe(ids []string) any {
 // celle de la lecture bornée.
 const QMatchsOuJoue = `SELECT DISTINCT match_id FROM match_participants WHERE xuid = ?`
 
-// matchsOuJoue rend les matchs de [QMatchsOuJoue] pour `xuid` (liste vide si aucun).
-func matchsOuJoue(ctx context.Context, db *sql.DB, xuid string) ([]string, error) {
-	rows, err := db.QueryContext(ctx, QMatchsOuJoue, xuid)
+// matchsOuJoue rend les matchs de [QMatchsOuJoue] pour `xuid` (liste vide si aucun). `sansExclus` est la clause des
+// matchs que ce joueur a exclus (PlayerDB.sansExclusDe) : la lecture bornée ne les compte pas.
+func matchsOuJoue(ctx context.Context, db *sql.DB, xuid, sansExclus string) ([]string, error) {
+	rows, err := db.QueryContext(ctx, QMatchsOuJoue+sansExclus, xuid)
 	if err != nil {
 		return nil, fmt.Errorf("matchs où le joueur a joué: %w", err)
 	}

@@ -73,7 +73,7 @@ func (r *CareerRepo) lireRelationsDuPerimetre(ctx context.Context, db *sql.DB, s
 	// byte-identique Halo). Ordre des %s : win, loss, win, loss.
 	winExpr := outcomeSQLEq(ctx, "e.my_outcome", canonical.OutcomeWin, "e.my_outcome = 2")
 	lossExpr := outcomeSQLEq(ctx, "e.my_outcome", canonical.OutcomeLoss, "e.my_outcome = 3")
-	sqlText, args := r.buildRelationsQuery(matchs, winExpr, lossExpr)
+	sqlText, args := r.buildRelationsQuery(ctx, matchs, winExpr, lossExpr)
 	out, err := lireRelations(ctx, db, sqlText, args)
 	return matchs, out, err
 }
@@ -114,12 +114,12 @@ func (r *CareerRepo) matchsDuPerimetre(ctx context.Context, db *sql.DB, scope []
 	if scope != nil {
 		return scope, nil
 	}
-	return matchsDeLHistorique(ctx, db, r.historique())
+	return matchsDeLHistorique(ctx, db, r.historique(ctx))
 }
 
 // buildRelationsQuery assemble Q28 et ses args positionnels sur une liste de matchs NON VIDE
 // (le périmètre scopé ou l'historique du joueur, cf. GetRelations).
-func (r *CareerRepo) buildRelationsQuery(matchs []string, winExpr, lossExpr string) (string, []any) {
+func (r *CareerRepo) buildRelationsQuery(ctx context.Context, matchs []string, winExpr, lossExpr string) (string, []any) {
 	x := r.pdb.XUID
 	// Masquage Campagne (Halo 5) : my_history ne joint pas match_registry → forme
 	// sous-requête by-match-id (sans placeholder, résolue AVANT Sprintf, ne décale
@@ -128,7 +128,7 @@ func (r *CareerRepo) buildRelationsQuery(matchs []string, winExpr, lossExpr stri
 	// (clauseListeMatchs) : c'est la seconde qui borne la fenêtre du kill-feed.
 	histo, histoArg := clauseListeMatchs("match_id", matchs)
 	kv, kvArg := clauseListeMatchs("kv.match_id", matchs)
-	tpl := resolveCampaignExclusionByMatchID(Q28RelationsScopedTpl, r.pdb.TitleSlug, "match_id")
+	tpl := r.pdb.resoudreMasquageParMatch(ctx, Q28RelationsScopedTpl, "match_id")
 	sqlText := fmt.Sprintf(tpl,
 		" AND "+histo, winExpr, lossExpr, winExpr, lossExpr, " AND "+kv)
 	// my_history.xuid, liste, encounters p.xuid<>, kv_stats 3 CASE + 2 WHERE, liste.

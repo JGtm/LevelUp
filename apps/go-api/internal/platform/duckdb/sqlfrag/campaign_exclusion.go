@@ -38,9 +38,9 @@ func SQLExcludeCampaignVariants(titleSlug, alias string) string {
 
 // quotedIDList quote chaque id en littéral SQL (quotes internes doublées — défense
 // en profondeur, les GUID n'en contiennent pas) et les joint par ','. Retourne ""
-// si la liste est vide. UNIQUE point de quoting du fichier : les ids proviennent
-// EXCLUSIVEMENT de constantes compile-time (analysis.CampaignExcludedVariantIDs) → aucune
-// surface d'injection.
+// si la liste est vide. UNIQUE point de quoting du paquet : les ids viennent des
+// constantes analysis.CampaignExcludedVariantIDs ou de la base du joueur (match_id exclus,
+// SQLMatchIDNotIn), jamais d'une saisie ; les quotes sont doublées dans tous les cas.
 func quotedIDList(ids []string) string {
 	if len(ids) == 0 {
 		return ""

@@ -156,14 +156,15 @@ func (l *lecturesDeLaPage) membrePartage(
 	return lu.rows, lu.err
 }
 
-// membre rend l'historique d'un membre, lu au premier appel puis servi de mémoire.
+// membre rend l'historique d'un membre, lu au premier appel puis servi de mémoire. Les matchs exclus le sont
+// par le joueur de la page seul : ceux qu'un coéquipier a exclus de ses statistiques restent.
 func (l *lecturesDeLaPage) membre(ctx context.Context, slug, gamertag string) ([]canonical.PlayerMatchRow, error) {
 	cle := slug + "\x00" + gamertag
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	lu, ok := l.membres[cle]
 	if !ok {
-		rows, err := l.loader.LoadFor(ctx, slug, gamertag, port.PlayerMatchFilters{})
+		rows, err := l.loader.LoadFor(ctx, slug, gamertag, port.PlayerMatchFilters{IncludeExcluded: gamertag != l.principal})
 		lu = lectureMembre{rows: rows, err: err}
 		l.membres[cle] = lu
 	}

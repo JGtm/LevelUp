@@ -310,7 +310,7 @@ ils vivent dans `shared_social`.
 
 | Table | Description | Lecture |
 |---|---|---|
-| `player_match_enrichment` | `performance_score`, `session_id`, `is_with_friends` | append-only ; `player_match_enrichment_latest` |
+| `player_match_enrichment` | `performance_score`, `session_id`, `is_with_friends`, `is_excluded` (match retiré des statistiques par le joueur : toute lecture de ses statistiques passe par `PlayerDB.masquage*` ou `SQLWithoutExcluded`, garde `archlint/match_exclusion_guard_test.go`) | append-only ; `player_match_enrichment_latest` |
 | `personal_score_awards` | Awards objectifs (PersonalScores API) | append-only ; `personal_score_awards_latest` |
 | `match_citations` | Citations calculées par match | append-only ; `match_citations_latest` |
 | `match_skill_rank` | Rating LUSR ou CSR par match | append-only : `match_skill_rank_latest` (une ligne par match, priorité CSR > LUSR, `start_time` avant `written_at`) ou `match_skill_rank_latest_by_type` (une par match ET type, `written_at` : graphe d'évolution). Le LUSR n'est écrit que par la v2 (ADR 0024) : lignes `LUSR` + `LUSR_V2` (audit) dans la même transaction. `tier_fr` est inerte : ni lue ni écrite (le libellé de rang se dérive du code de rang et du TOML), la table n'est pas reconstruite pour une colonne inutilisée (ADR 0026, ADR 0040 D-5) |

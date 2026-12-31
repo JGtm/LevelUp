@@ -101,7 +101,7 @@ func (r *MedalsRepo) LoadMedalTotals(ctx context.Context, xuid string) ([]domain
 	}
 	defer release()
 
-	rows, err := db.QueryContext(ctx, resolveCampaignExclusionByMatchID(Q36aMedalTotals, pdbTitleSlug(r.pdb), "match_id"), xuid)
+	rows, err := db.QueryContext(ctx, r.pdb.resoudreMasquageParMatchPour(ctx, xuid, Q36aMedalTotals, "match_id"), xuid)
 	if err != nil {
 		return nil, fmt.Errorf("LoadMedalTotals: %w", err)
 	}

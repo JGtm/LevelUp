@@ -58,7 +58,8 @@ var racinesSansSousRepertoires = map[string]bool{"internal/api/wire": true}
 
 // resolveursCampagne : fonctions qui posent l'exclusion (appel reconnu quel que soit le
 // qualificatif). Les alias de platform/duckdb délèguent à la source unique platform/duckdb/sqlfrag ;
-// campaignExclMR est la méthode de platform/duckdb/profilerepo (même délégation).
+// les méthodes masquage* et resoudreMasquage* de PlayerDB (et masquageMR de profilerepo) y ajoutent les
+// matchs exclus par le joueur (match_exclusion_guard_test.go).
 var resolveursCampagne = map[string]bool{
 	"SQLResolveCampaignExclusion":       true,
 	"SQLExcludeCampaignVariants":        true,
@@ -69,13 +70,22 @@ var resolveursCampagne = map[string]bool{
 	"excludeCampaignClause":             true,
 	"excludeCampaignByMatchID":          true,
 	"excludeAllCampaignByMatchID":       true,
-	"campaignExclMR":                    true,
+	"masquage":                          true,
+	"masquagePour":                      true,
+	"masquageParMatch":                  true,
+	"masquageParMatchPour":              true,
+	"resoudreMasquage":                  true,
+	"resoudreMasquagePour":              true,
+	"resoudreMasquageParMatch":          true,
+	"resoudreMasquageParMatchPour":      true,
+	"masquageMR":                        true,
 	"SQLExcludeCampaignByMatchIDCtx":    true,
 	"SQLResolveCampaignExclusionCtx":    true,
 }
 
-// jetonsCampagne : identifiants du jeton d'exclusion (résolu au call site).
-var jetonsCampagne = map[string]bool{"campaignExclusionToken": true, "CampaignExclusionToken": true}
+// jetonsCampagne : identifiants du jeton d'exclusion (résolu au call site), et `masquage`, nom du paramètre
+// par lequel une fonction d'assemblage reçoit la clause déjà résolue par son appelant.
+var jetonsCampagne = map[string]bool{"campaignExclusionToken": true, "CampaignExclusionToken": true, "masquage": true}
 
 var (
 	sourceMatchsJoueur = regexp.MustCompile(`\b(match_participants|mv_player_matches|killer_victim_pairs|match_kill_events(_latest)?|match_kill_pairs(_latest)?|match_assist_pairs(_latest)?|(v_)?medals_earned)\b`)

@@ -33,7 +33,7 @@ func (r *Repo) ValidityParticipants(ctx context.Context, since, until time.Time)
 	rows, err := r.queryShared(ctx, `SELECT mp.match_id, mp.xuid, `+startTimeCanonicalMR+`,
   CASE WHEN `+win+` THEN 1 WHEN `+loss+` THEN 2 ELSE 0 END
 FROM match_participants mp JOIN match_registry mr ON mr.match_id = mp.match_id
-WHERE `+sqlfrag.SQLIsNotBotCol("mp.xuid")+` AND NOT (`+sqlfrag.SQLParticipantFantome("mp")+`)`+r.campaignExclMR()+`
+WHERE `+sqlfrag.SQLIsNotBotCol("mp.xuid")+` AND NOT (`+sqlfrag.SQLParticipantFantome("mp")+`)`+sqlfrag.SQLExcludeCampaignVariants(r.pdb.TitleSlug, "mr")+`
   AND `+startTimeCanonicalMR+` >= ? AND `+startTimeCanonicalMR+` <= ?`, since, until)
 	if err != nil {
 		return nil, fmt.Errorf("profile dims: participants de la période: %w", err)

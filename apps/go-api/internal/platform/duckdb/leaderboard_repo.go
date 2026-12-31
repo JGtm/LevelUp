@@ -57,12 +57,12 @@ func (r *LeaderboardRepo) GetLocalLeaderboard(ctx context.Context, titleSlug, se
 		updatedAt     *time.Time
 		createdAt     *time.Time
 	}
-	const qMSR = `
+	qMSR := `
 		SELECT match_id, rating_value, tier, COALESCE(sub_tier, 0),
 		       COALESCE(rating_type, ''), COALESCE(playlist_group, ''),
 		       start_time, updated_at, created_at
 		FROM match_skill_rank_latest
-		WHERE rating_value > 0`
+		WHERE rating_value > 0` + r.pdb.SQLWithoutExcluded(ctx, "match_id")
 	rows, err := r.pdb.Player.QueryRecovered(ctx, qMSR)
 	if err != nil {
 		return nil, fmt.Errorf("LeaderboardRepo.GetLocalLeaderboard: phase A: %w", err)

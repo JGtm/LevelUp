@@ -35,7 +35,7 @@ import (
 // campaignExclusionToken TERMINE LE WHERE (garde-rail
 // internal/archlint/campaign_exclusion_guard_test.go) : sans lui, un match de Campagne Halo 5 (masque
 // partout ailleurs cote lecture) serait declare ouvrable ici. Resolu au call site par
-// resolveCampaignExclusion, qui connait le titre du joueur (no-op pour Infinite).
+// PlayerDB.resoudreMasquage, qui connait le titre du joueur (no-op pour Infinite).
 const QTacticalMatchsOuvrablesTemplate = `
 SELECT mr.match_id, %s AS start_time_utc
 FROM match_registry mr
@@ -68,9 +68,8 @@ func (r *TacticalRepo) MatchsOuvrables(
 	// DEDOUBLONNE : un match_id repete dans le perimetre ne doit pas gonfler le IN, ni
 	// entrainer plusieurs lignes pour la meme cle dans la map de sortie.
 	uniques := dedupliquer(matchIDs)
-	query := resolveCampaignExclusion(
-		fmt.Sprintf(QTacticalMatchsOuvrablesTemplate, StartTimeCanonicalSQL("mr"), Placeholders(len(uniques))),
-		r.pdb.TitleSlug, "mr")
+	query := r.pdb.resoudreMasquage(ctx,
+		fmt.Sprintf(QTacticalMatchsOuvrablesTemplate, StartTimeCanonicalSQL("mr"), Placeholders(len(uniques))), "mr")
 	args := append(ToAnySlice(uniques), playerXUID)
 
 	rows, err := db.QueryContext(ctx, query, args...)

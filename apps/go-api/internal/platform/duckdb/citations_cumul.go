@@ -26,6 +26,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -66,10 +67,15 @@ func loadCitationCumulAfterMatch(ctx context.Context, pdb *PlayerDB, norms []str
 	if err != nil {
 		return nil, err
 	}
+	excluded, err := pdb.ExcludedMatchIDs(ctx)
+	if err != nil {
+		return nil, err
+	}
 	entries := make([]analysis.CitationHistoryEntry, len(history))
 	for i, h := range history {
 		entries[i] = analysis.CitationHistoryEntry{
 			MatchID: h.matchID, Norm: h.norm, Value: h.delta, StartTime: starts[h.matchID],
+			Excluded: slices.Contains(excluded, h.matchID),
 		}
 	}
 	return analysis.CitationCumulAfterMatch(entries), nil

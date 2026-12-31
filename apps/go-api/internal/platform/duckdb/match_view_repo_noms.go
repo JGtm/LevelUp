@@ -106,7 +106,7 @@ func (r *MatchViewRepo) GetMatchEncounters(ctx context.Context, matchID, myXUID 
 func (r *MatchViewRepo) lireRencontresDuMatch(ctx context.Context, db *sql.DB, matchID, myXUID string) ([]domain.EncounterRaw, error) {
 	// Masquage Campagne (Halo 5) : count_together agrège l'historique du joueur
 	// (me.xuid) → forme by-match-id sur me.match_id. No-op Infinite. Item backlog H1.
-	q := resolveCampaignExclusionByMatchID(Q23MatchEncounters, r.pdb.TitleSlug, "me.match_id")
+	q := r.pdb.resoudreMasquageParMatch(ctx, Q23MatchEncounters, "me.match_id")
 	rows, err := db.QueryContext(ctx, q,
 		matchID, myXUID, // this_match WHERE
 		matchID, myXUID, // my_team WHERE

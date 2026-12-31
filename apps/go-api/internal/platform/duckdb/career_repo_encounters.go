@@ -67,7 +67,7 @@ func (r *CareerRepo) GetTopEncountersGlobal(ctx context.Context, excludeXUIDs []
 func (r *CareerRepo) lireTopEncounters(ctx context.Context, db *sql.DB, excludeXUIDs []string) (
 	[]string, []domain.MatchEncounterRow, []domain.EncounterStatsRaw, error,
 ) {
-	matchs, err := matchsDeLHistorique(ctx, db, r.historique())
+	matchs, err := matchsDeLHistorique(ctx, db, r.historique(ctx))
 	if err != nil || len(matchs) == 0 {
 		return matchs, nil, nil, err
 	}
@@ -99,7 +99,7 @@ func (r *CareerRepo) topEncountersQuery(ctx context.Context, matchs, excludeXUID
 	lossExpr := outcomeSQLEq(ctx, "e.my_outcome", canonical.OutcomeLoss, "e.my_outcome = 3")
 	// Masquage Campagne (Halo 5) : my_history ne joint pas match_registry → forme
 	// sous-requête by-match-id (sans placeholder, résolue AVANT Sprintf). No-op Infinite.
-	tpl := resolveCampaignExclusionByMatchID(Q26CareerTopEncountersTpl, r.pdb.TitleSlug, "match_id")
+	tpl := r.pdb.resoudreMasquageParMatch(ctx, Q26CareerTopEncountersTpl, "match_id")
 	return fmt.Sprintf(tpl, winExpr, lossExpr, winExpr, lossExpr, " AND "+liste, excludeClause), args
 }
 
@@ -167,14 +167,14 @@ func encounterFromStats(st domain.EncounterStatsRaw, countTogether int, lastSeen
 }
 
 // historique : le joueur sur les matchs duquel l'annuaire nomme une lecture agrégée
-// (QMatchsDuJoueurTpl), et le titre qui décide l'exclusion Campagne.
+// (QMatchsDuJoueurTpl), et la clause des matchs qui ne comptent pas (Campagne, matchs exclus).
 type historique struct {
-	xuid, titre string
+	xuid, masquage string
 }
 
 // historique du joueur du repo (même titre que Q26 pour l'exclusion Campagne).
-func (r *CareerRepo) historique() historique {
-	return historique{xuid: r.pdb.XUID, titre: r.pdb.TitleSlug}
+func (r *CareerRepo) historique(ctx context.Context) historique {
+	return historique{xuid: r.pdb.XUID, masquage: r.pdb.masquageParMatch(ctx, "match_id")}
 }
 
 // nommerSurLHistorique nomme les lignes d'une lecture agrégée par l'annuaire de la lecture
@@ -192,7 +192,7 @@ func nommerSurLHistorique[T any](ctx context.Context, db *sql.DB, h historique, 
 
 // matchsDeLHistorique rend les matchs de QMatchsDuJoueurTpl (exclusion Campagne résolue par match).
 func matchsDeLHistorique(ctx context.Context, db *sql.DB, h historique) ([]string, error) {
-	q := resolveCampaignExclusionByMatchID(QMatchsDuJoueurTpl, h.titre, "match_id")
+	q := strings.Replace(QMatchsDuJoueurTpl, campaignExclusionToken, h.masquage, 1)
 	rows, err := db.QueryContext(ctx, q, h.xuid)
 	if err != nil {
 		return nil, fmt.Errorf("matchs du joueur: %w", err)
@@ -228,7 +228,7 @@ func (r *CareerRepo) GetEncounters(ctx context.Context) ([]domain.EncounterRawRo
 		return nil, fmt.Errorf("CareerRepo.GetEncounters: %w", err)
 	}
 	stop = timing.FromContext(ctx).Section("encounters_annuaire")
-	err = nommerSurLHistorique(ctx, db, r.historique(), results, accesLigne[domain.EncounterRawRow]{
+	err = nommerSurLHistorique(ctx, db, r.historique(ctx), results, accesLigne[domain.EncounterRawRow]{
 		xuid:   func(e domain.EncounterRawRow) string { return e.XUID },
 		nommer: func(e *domain.EncounterRawRow, gt string) { e.Gamertag = gt },
 	})
@@ -243,7 +243,7 @@ func (r *CareerRepo) GetEncounters(ctx context.Context) ([]domain.EncounterRawRo
 func (r *CareerRepo) scanEncounters(ctx context.Context, db *sql.DB) ([]domain.EncounterRawRow, error) {
 	// Masquage Campagne (Halo 5) : Q10 ne joint pas match_registry → forme
 	// sous-requête by-match-id (p1.match_id). No-op Infinite. Item backlog H1.
-	q := resolveCampaignExclusionByMatchID(Q10Encounters, r.pdb.TitleSlug, "p1.match_id")
+	q := r.pdb.resoudreMasquageParMatch(ctx, Q10Encounters, "p1.match_id")
 	rows, err := db.QueryContext(ctx, q, r.pdb.XUID)
 	if err != nil {
 		return nil, err

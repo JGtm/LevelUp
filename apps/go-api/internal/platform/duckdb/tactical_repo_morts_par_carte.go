@@ -95,7 +95,7 @@ func (r *TacticalRepo) MortsParCarte(ctx context.Context, q domain.TacticalQuery
 	}
 	defer release()
 
-	query, args := r.mortsParCarteSQL(q, matchs)
+	query, args := r.mortsParCarteSQL(ctx, q, matchs)
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, r.degrader(ctx, "MortsParCarte", err)
@@ -122,7 +122,7 @@ func (r *TacticalRepo) MortsParCarte(ctx context.Context, q domain.TacticalQuery
 // L'ORDRE DES ARGUMENTS SUIT L'ORDRE TEXTUEL DES `?` : le joueur (jointure du participant), la
 // liste deux fois (positions, journal), la composition, puis LA VICTIME — filtree APRES le
 // regroupement.
-func (r *TacticalRepo) mortsParCarteSQL(q domain.TacticalQuery, matchs []string) (string, []any) {
+func (r *TacticalRepo) mortsParCarteSQL(ctx context.Context, q domain.TacticalQuery, matchs []string) (string, []any) {
 	perim, perimArgs := clauseComposition(q)
 	listePos, argPos := clauseListeMatchs("kp.match_id", matchs)
 	listeJournal, argJournal := clauseListeMatchs("e.match_id", matchs)
@@ -130,8 +130,8 @@ func (r *TacticalRepo) mortsParCarteSQL(q domain.TacticalQuery, matchs []string)
 	args = append(args, q.PlayerXUID, argPos, argJournal)
 	args = append(args, perimArgs...)
 	args = append(args, q.PlayerXUID)
-	query := resolveCampaignExclusion(
-		fmt.Sprintf(QTacticalMortsParCarte, positionsAtKill, listePos, listeJournal), r.pdb.TitleSlug, "mr") + perim +
+	query := r.pdb.resoudreMasquage(ctx,
+		fmt.Sprintf(QTacticalMortsParCarte, positionsAtKill, listePos, listeJournal), "mr") + perim +
 		"\n  GROUP BY mr.map_id, kp.match_id, kp.killer_xuid, kp.time_ms\n" +
 		"  HAVING count(*) = 1\n) WHERE victim_xuid = ?"
 	return query, args

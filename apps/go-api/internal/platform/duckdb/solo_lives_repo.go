@@ -161,7 +161,7 @@ func (r *SoloLivesRepo) lireParJoueur(
 		return err
 	}
 	// La Campagne est exclue (D-5) : la fenêtre de la page l'exclut déjà, la lecture ne s'y fie pas.
-	exclusion := excludeCampaignByMatchID(pdbTitleSlug(r.pdb), "e.match_id")
+	exclusion := r.pdb.masquageParMatch(ctx, "e.match_id")
 	return lire(qSoloFrags, "e.match_id", "e.feed_killer_xuid", exclusion, func(rows *sql.Rows) error { return scanFragLu(rows, of) })
 }
 

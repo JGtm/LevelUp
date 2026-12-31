@@ -105,7 +105,7 @@ func (r *CareerRepo) loadHighlightCandidates(
 	ctx context.Context, extraClause string, extraArgs []any,
 ) ([]highlightSharedRow, map[string]highlightPMEEntry, error) {
 	pmes := make(map[string]highlightPMEEntry)
-	pmeRows, err := r.pdb.Player.QueryRecovered(ctx, Q9bHighlightPlayer)
+	pmeRows, err := r.pdb.Player.QueryRecovered(ctx, Q9bHighlightPlayer+r.pdb.SQLWithoutExcluded(ctx, "match_id"))
 	if err != nil {
 		return nil, nil, fmt.Errorf("loadHighlightCandidates: phase A: %w", err)
 	}
@@ -130,8 +130,8 @@ func (r *CareerRepo) loadHighlightCandidates(
 		return nil, nil, fmt.Errorf("loadHighlightCandidates: shared reader: %w", err)
 	}
 	defer release()
-	query := resolveCampaignExclusion(
-		fmt.Sprintf(Q9bHighlightSharedTpl, Placeholders(len(matchIDs)), extraClause), r.titleSlug(), "r")
+	query := r.pdb.resoudreMasquage(ctx,
+		fmt.Sprintf(Q9bHighlightSharedTpl, Placeholders(len(matchIDs)), extraClause), "r")
 	args := make([]any, 0, 1+len(matchIDs)+len(extraArgs))
 	args = append(args, r.pdb.XUID)
 	args = append(args, ToAnySlice(matchIDs)...)

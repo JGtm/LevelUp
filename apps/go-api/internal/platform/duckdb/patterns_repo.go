@@ -170,7 +170,7 @@ func (r *PatternsRepo) loadShared(ctx context.Context, limit int, since, until *
 	}
 	defer release()
 
-	q, args := r.sharedMatchesQuery(limit, since, until)
+	q, args := r.sharedMatchesQuery(ctx, limit, since, until)
 	sqlRows, err := db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, err
@@ -195,7 +195,7 @@ func (r *PatternsRepo) loadShared(ctx context.Context, limit int, since, until *
 }
 
 // sharedMatchesQuery compose la requête des matchs du joueur et ses arguments (fenêtre et limite facultatives).
-func (r *PatternsRepo) sharedMatchesQuery(limit int, since, until *time.Time) (string, []any) {
+func (r *PatternsRepo) sharedMatchesQuery(ctx context.Context, limit int, since, until *time.Time) (string, []any) {
 	// played_at : pattern timezone canonique du projet — start_time_utc est
 	// TIMESTAMPTZ UTC garanti, fallback sur start_time AT TIME ZONE 'UTC' pour
 	// les matchs sans start_time_utc (cf. media_repo, ADR add_start_time_utc).
@@ -227,7 +227,7 @@ SELECT
     ` + analysis.SQLKnownMMR("p.team_mmr") + ` IS NOT NULL AS is_ranked
 FROM match_participants p
 JOIN match_registry r USING (match_id)
-WHERE p.xuid = ?` + excludeCampaignClause(r.pdb.TitleSlug, "r") + windowClause + `
+WHERE p.xuid = ?` + r.pdb.masquage(ctx, "r") + windowClause + `
 ORDER BY ` + StartTimeCanonicalSQL("r") + ` DESC` + limitClause
 	return q, args
 }

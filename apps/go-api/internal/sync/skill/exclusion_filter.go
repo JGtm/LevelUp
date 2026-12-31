@@ -11,7 +11,8 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
-	"strings"
+
+	"levelup/go-api/internal/platform/duckdb/sqlfrag"
 )
 
 // LoadExcludedMatchIDs renvoie l'ensemble des match_id marqués is_excluded = TRUE
@@ -27,9 +28,9 @@ import (
 func LoadExcludedMatchIDs(ctx context.Context, playerDB *sql.DB) (map[string]bool, error) {
 	result := make(map[string]bool)
 	rows, err := playerDB.QueryContext(ctx,
-		`SELECT match_id FROM player_match_enrichment_latest WHERE COALESCE(is_excluded, FALSE) = TRUE`)
+		sqlfrag.SQLExcludedMatchIDs)
 	if err != nil {
-		if isSchemaMissingErr(err) {
+		if sqlfrag.IsSchemaMissing(err) {
 			slog.DebugContext(ctx, "LoadExcludedMatchIDs: schéma absent — aucun match exclu pris en compte",
 				"err", err)
 			return result, nil
@@ -48,17 +49,4 @@ func LoadExcludedMatchIDs(ctx context.Context, playerDB *sql.DB) (map[string]boo
 		return nil, fmt.Errorf("LoadExcludedMatchIDs rows: %w", err)
 	}
 	return result, nil
-}
-
-// isSchemaMissingErr détecte les erreurs DuckDB de type "table introuvable" ou
-// "colonne introuvable". Volontairement étroit (motifs littéraux) : on ne veut
-// pas avaler les erreurs SQL légitimes (disque plein, contention…).
-func isSchemaMissingErr(err error) bool {
-	if err == nil {
-		return false
-	}
-	msg := err.Error()
-	return strings.Contains(msg, "does not exist") ||
-		strings.Contains(msg, "not found in FROM clause") ||
-		strings.Contains(msg, "Catalog Error")
 }
