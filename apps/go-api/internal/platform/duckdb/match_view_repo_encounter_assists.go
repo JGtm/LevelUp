@@ -24,7 +24,9 @@ func (r *MatchViewRepo) GetMatchEncounterAssists(
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounterAssists: shared reader: %w", err)
 	}
 	defer release()
-	out, err := queryRelationAssists(ctx, db, assistExchangeQuery{me: myXUID, partnersOfMatch: matchID})
+	out, err := queryRelationAssists(ctx, db, assistExchangeQuery{
+		me: myXUID, sansExclus: r.pdb.sansExclusSauf(ctx, matchID, "match_id"), partnersOfMatch: matchID,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounterAssists: %w", err)
 	}

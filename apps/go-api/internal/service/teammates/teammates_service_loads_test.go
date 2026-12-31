@@ -167,6 +167,10 @@ func TestGetPage_UnLoadForParMembre(t *testing.T) {
 	if parMembre["Main"] != 1 || parMembre["Ally"] != 1 || len(loader.calls) != 2 {
 		t.Fatalf("LoadFor par membre = %v (appels %v), attendu une lecture chacun", parMembre, loader.calls)
 	}
+	// Les matchs exclus le sont par le joueur de la page seul.
+	if loader.avecExclus["Main"] || !loader.avecExclus["Ally"] {
+		t.Fatalf("IncludeExcluded par membre = %v, attendu faux pour Main, vrai pour Ally", loader.avecExclus)
+	}
 }
 
 // TestGetPage_SansPopulationEscouade_BandeauSeulLitLesCoequipiers : sans match commun, seul le

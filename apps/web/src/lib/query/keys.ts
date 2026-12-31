@@ -563,9 +563,6 @@ export const queryKeys = {
   // (locale en dernier segment), une réponse par fenêtre d'analyse et par périmètre de matchs.
   ascensionProfile: (playerSlug: string, titleSlug: string, window: string, scope: string, locale: string) =>
     ['ascension', playerSlug, titleSlug, 'profile', window, scope, locale] as const,
-  // Préfixe sans fenêtre ni langue : invalide le profil du titre après un changement de matchs.
-  ascensionProfileAll: (playerSlug: string, titleSlug: string) =>
-    ['ascension', playerSlug, titleSlug, 'profile'] as const,
   // Progression d'Ascension (onglet Progresser) : cap, objectifs, suggestions et arc, libellés servis dans la
   // langue de la requête. Le préfixe sans langue invalide toutes les langues après une mutation.
   ascensionProgress: (playerSlug: string, titleSlug: string, locale: string) =>

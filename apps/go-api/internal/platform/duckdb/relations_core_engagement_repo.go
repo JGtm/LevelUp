@@ -43,7 +43,7 @@ func (r *CareerRepo) queryPlayerWinRate(ctx context.Context) (*float64, error) {
 	winExpr := outcomeSQLEq(ctx, "outcome", canonical.OutcomeWin, "outcome = 2")
 	lossExpr := outcomeSQLEq(ctx, "outcome", canonical.OutcomeLoss, "outcome = 3")
 	sqlText := fmt.Sprintf(QRelationsPlayerWinRateTpl, winExpr, winExpr, lossExpr) +
-		excludeCampaignByMatchID(r.pdb.TitleSlug, "match_id")
+		r.pdb.masquageParMatch(ctx, "match_id")
 
 	db, release, err := r.pdb.SharedReadDB().Get(ctx)
 	if err != nil {
@@ -113,7 +113,7 @@ func (r *CareerRepo) queryRecentForm(ctx context.Context, baseTpl string, xuids,
 	args = append(args, limit)
 	// Masquage Campagne (Halo 5) : my_matches est filtré via la forme sous-requête
 	// by-match-id (sans placeholder, résolue AVANT Sprintf). No-op Infinite.
-	tpl := resolveCampaignExclusionByMatchID(baseTpl, r.pdb.TitleSlug, "mp.match_id")
+	tpl := r.pdb.resoudreMasquageParMatch(ctx, baseTpl, "mp.match_id")
 	sqlText := fmt.Sprintf(tpl, scopeIn, Placeholders(len(xuids)), winExpr, lossExpr)
 
 	db, release, err := r.pdb.SharedReadDB().Get(ctx)

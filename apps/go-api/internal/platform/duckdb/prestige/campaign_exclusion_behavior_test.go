@@ -137,3 +137,19 @@ func TestCampaignExclusion_SquadUsualContexts(t *testing.T) {
 		}
 	}
 }
+
+// Un match exclu par le joueur ne compte ni dans ses derniers matchs ni dans un cumul : la clause du
+// fournisseur s'ajoute à celle de la Campagne.
+func TestMatchExclu_FournisseurDeProgression(t *testing.T) {
+	ctx := context.Background()
+	p := NewHaloBaselineProvider(newB4SharedReader(t), b4XUIDA).
+		WithoutExcluded(func(_ context.Context, col string) string { return " AND " + col + " NOT IN ('camp1')" })
+	got, err := p.RecentMatches(ctx, "halo_infinite", "kills", 20)
+	if err != nil || len(got) != 1 || got[0].MatchID != "arena1" {
+		t.Errorf("RecentMatches = %v, %v ; attendu arena1 seul", got, err)
+	}
+	total, n, err := p.CumulativeSince(ctx, "halo_infinite", "kills", time.Time{})
+	if err != nil || total != 5 || n != 1 {
+		t.Errorf("CumulativeSince = %v sur %d, %v ; attendu 5 sur 1", total, n, err)
+	}
+}

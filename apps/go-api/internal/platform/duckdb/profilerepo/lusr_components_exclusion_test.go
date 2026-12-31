@@ -174,7 +174,7 @@ func TestLoadLUSRComponentsBreakdown_ExclusionReadFailureIsReturned(t *testing.T
 }
 
 // Une base sans la vue des enrichissements ne porte aucune exclusion : le calcul continue
-// sur tous les matchs (contrat de skill.LoadExcludedMatchIDs).
+// sur tous les matchs (contrat de PlayerDB.ExcludedMatchIDs).
 func TestLoadLUSRComponentsBreakdown_MissingEnrichmentViewMeansNoExclusion(t *testing.T) {
 	db := newExclusionPlayerDB(t)
 	day := time.Date(2026, 6, 1, 20, 0, 0, 0, time.UTC)

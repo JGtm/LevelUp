@@ -93,9 +93,9 @@ func (r *FiltersRepo) LoadMatchesForFilters(ctx context.Context) ([]domain.Filte
 	hasMV := r.hasMVPlayerMatches(ctx)
 	var sharedQuery string
 	if hasMV {
-		sharedQuery = resolveCampaignExclusion(Q4MVSharedMatchesForFilters, r.pdb.TitleSlug, "mv_player_matches")
+		sharedQuery = r.pdb.resoudreMasquage(ctx, Q4MVSharedMatchesForFilters, "mv_player_matches")
 	} else {
-		sharedQuery = resolveCampaignExclusion(Q4SharedMatchesForFilters, r.pdb.TitleSlug, "r")
+		sharedQuery = r.pdb.resoudreMasquage(ctx, Q4SharedMatchesForFilters, "r")
 	}
 
 	results, err := r.loadSharedFilterRows(ctx, sharedQuery)
@@ -217,7 +217,7 @@ func (r *FiltersRepo) GetMatchCount(ctx context.Context) (int, error) {
 	defer release()
 
 	var count int
-	q := resolveCampaignExclusion(Q1MatchCount, r.pdb.TitleSlug, "mr")
+	q := resolveCampaignExclusion(Q1MatchCount, pdbTitleSlug(r.pdb), "mr")
 	err = db.QueryRowContext(ctx, q).Scan(&count)
 	return count, err
 }
@@ -235,7 +235,7 @@ func (r *FiltersRepo) GetPlayerMatchCount(ctx context.Context) (int, error) {
 
 	var count int
 	q := `SELECT COUNT(*) FROM match_participants WHERE xuid = ?` +
-		excludeCampaignByMatchID(r.pdb.TitleSlug, "match_id")
+		r.pdb.masquageParMatch(ctx, "match_id")
 	err = db.QueryRowContext(ctx, q, r.pdb.XUID).Scan(&count)
 	return count, err
 }

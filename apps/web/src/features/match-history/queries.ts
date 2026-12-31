@@ -6,8 +6,9 @@
  *   PATCH /players/{slug}/matches/{matchId}/favorite   → MatchFavoriteResponse
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api/client'
+import { api, type ApiError } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
+import { invalidatePlayerStats } from '@/lib/query/playerStats'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { patchFavoriteFlag } from '@/lib/home-tiles/homeTiles.logic'
 
@@ -18,6 +19,12 @@ interface SetExclusionVars {
 }
 
 export type MatchFavoriteResponse = components['schemas']['MatchFavoriteResponse']
+
+/** Vrai quand le serveur a refusé la demande (4xx) : rien n'a été écrit. */
+function isRefusal(error: unknown): boolean {
+  const status = (error as Partial<ApiError> | null)?.status
+  return status !== undefined && status >= 400 && status < 500
+}
 
 /**
  * useSetMatchExclusion — marque/démarque un match comme non pertinent.
@@ -31,9 +38,9 @@ export type MatchFavoriteResponse = components['schemas']['MatchFavoriteResponse
  *   - 422 `ranked_not_excludable` → match classé non excluable
  *   - 404 `match_not_found`        → match absent du registre
  *
- * Invalide matchHistory (préfixe joueur), matchView (match courant), la carrière (préfixe
- * joueur : graphe LUSR) et le profil du joueur (préfixe joueur : composantes LUSR) pour
- * refléter immédiatement les nouveaux scores et l'état du flag.
+ * Le match entre ou sort de toutes les statistiques du joueur : toutes ses pages sont relues
+ * (`invalidatePlayerStats`), la vue du match comprise. Le serveur enregistre l'état avant le recalcul : un échec
+ * en cours de recalcul (erreur 5xx, connexion coupée) relit aussi les pages ; un refus (4xx) n'a rien changé.
  */
 export function useSetMatchExclusion(playerSlug: string) {
   const queryClient = useQueryClient()
@@ -43,24 +50,8 @@ export function useSetMatchExclusion(playerSlug: string) {
         `/players/${playerSlug}/matches/${matchId}/exclusion`,
         { excluded },
       ),
-    onSuccess: (_, { matchId }) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.matchHistoryAll(playerSlug) })
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.matchView(
-          playerSlug,
-          useAppShellStore.getState().currentTitleSlug,
-          matchId,
-          useAppShellStore.getState().locale,
-        ),
-      })
-      // Le match exclu sort aussi du graphe de carrière (LUSR) et des composantes du profil d'Ascension.
-      void queryClient.invalidateQueries({ queryKey: queryKeys.careerAll(playerSlug) })
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.ascensionProfileAll(
-          playerSlug,
-          useAppShellStore.getState().currentTitleSlug,
-        ),
-      })
+    onSettled: (_data, error) => {
+      if (!isRefusal(error)) invalidatePlayerStats(queryClient, playerSlug)
     },
   })
 }

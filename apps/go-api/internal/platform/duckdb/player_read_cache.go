@@ -80,7 +80,10 @@ func InvalidatePlayerReadCaches(ctx context.Context, xuid, titleSlug string) {
 	if xuid == "" {
 		return
 	}
-	removed := playerMatchesReadCache.invalidate(xuid, titleSlug) + filterRowsReadCache.invalidate(xuid, titleSlug) +
+	// La liste des matchs exclus d'abord : les autres lectures en dépendent, un chargement entamé entre deux
+	// invalidations la relirait sinon périmée.
+	removed := excludedMatchesReadCache.invalidate(xuid, titleSlug)
+	removed += playerMatchesReadCache.invalidate(xuid, titleSlug) + filterRowsReadCache.invalidate(xuid, titleSlug) +
 		highlightsScopeReadCache.invalidate(xuid, titleSlug) + capSeriesReadCache.invalidate(xuid, titleSlug)
 	slog.DebugContext(ctx, "cache des lectures joueur invalidé",
 		"xuid", xuid, "titleSlug", titleSlug, "entries", removed)

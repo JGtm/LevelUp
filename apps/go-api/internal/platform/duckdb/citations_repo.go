@@ -98,7 +98,7 @@ func (r *CitationsRepo) LoadCitationTotals(ctx context.Context) ([]domain.Citati
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	rows, err := r.pdb.ReadDB().QueryRecovered(ctx, Q35CitationTotals)
+	rows, err := r.pdb.ReadDB().QueryRecovered(ctx, fmt.Sprintf(Q35CitationTotalsTpl, r.pdb.SQLWithoutExcluded(ctx, "match_id")))
 	if err != nil {
 		return nil, fmt.Errorf("LoadCitationTotals: %w", err)
 	}
@@ -129,7 +129,7 @@ func (r *CitationsRepo) LoadMedalTotals(ctx context.Context, xuid string) ([]dom
 	}
 	defer release()
 
-	rows, err := db.QueryContext(ctx, resolveCampaignExclusionByMatchID(Q36aMedalTotals, pdbTitleSlug(r.pdb), "match_id"), xuid)
+	rows, err := db.QueryContext(ctx, r.pdb.resoudreMasquageParMatchPour(ctx, xuid, Q36aMedalTotals), xuid)
 	if err != nil {
 		return nil, fmt.Errorf("LoadMedalTotals: %w", err)
 	}

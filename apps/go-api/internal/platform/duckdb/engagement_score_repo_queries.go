@@ -323,7 +323,7 @@ func (r *EngagementScoreRepo) ListRecentPvPMatchIDs(
 		WHERE mp.xuid = ?
 		  AND ` + ts + ` IS NOT NULL
 		  AND COALESCE(mr.is_firefight, FALSE) = FALSE
-		` + excludeCampaignClause(pdbTitleSlug(r.pdb), "mr") + `
+		` + r.pdb.masquagePour(ctx, xuid, "mr") + `
 		ORDER BY ` + ts + ` DESC
 		LIMIT ?
 	`

@@ -78,7 +78,7 @@ import (
 // qui balaie toutes les declarations). Sans le prefixe, un lecteur per-player passait sous son radar ;
 // sans le token, les ~287 matchs Campagne d'un joueur Halo 5 entraient dans
 // l'univers des rasters alors que l'Explorateur les masque. Le token est resolu au
-// call site par resolveCampaignExclusion, qui connait le titre du joueur (no-op
+// call site par PlayerDB.resoudreMasquage, qui connait le titre du joueur (no-op
 // pour Infinite, qui n'a aucun match Campagne au registre).
 //
 // LA LISTE BLANCHE EST POSEE UNE SECONDE FOIS, DANS LE EXISTS (lot L5a du plan perf,
@@ -221,7 +221,7 @@ func clauseJournalPerimetre(q domain.TacticalQuery) (string, []any) {
 
 // universSQL assemble le SELECT de l'univers et ses arguments, token Campagne
 // resolu pour le titre du joueur. `q.MapIDs` vide = toutes les cartes.
-func (r *TacticalRepo) universSQL(q domain.TacticalQuery) (string, []any) {
+func (r *TacticalRepo) universSQL(ctx context.Context, q domain.TacticalQuery) (string, []any) {
 	perim, perimArgs := clausePerimetre(q)
 	journal, journalArgs := clauseJournalPerimetre(q)
 
@@ -249,7 +249,7 @@ func (r *TacticalRepo) universSQL(q domain.TacticalQuery) (string, []any) {
 	sql = strings.Replace(sql, jetonCartes, cartes, 1)
 	sql = strings.Replace(sql, journalPerimetre, journal, 1)
 	sql = strings.Replace(sql, colonneT0, sqlfrag.SQLT0Ms("mr"), 1)
-	return resolveCampaignExclusion(sql, r.pdb.TitleSlug, "mr") + perim, args
+	return r.pdb.resoudreMasquage(ctx, sql, "mr") + perim, args
 }
 
 // listeDeLUnivers rend la liste `IN` des matchs RETENUS par l'univers deja lu : ses points
@@ -292,7 +292,7 @@ func listeDeLUnivers(univ domain.TacticalUnivers, fois int) (string, []any) {
 func (r *TacticalRepo) chargerUnivers(ctx context.Context, db *sql.DB, q domain.TacticalQuery) (domain.TacticalUnivers, error) {
 	univ := domain.TacticalUnivers{Equipes: domain.EquipesParMatch{}}
 
-	selectSQL, args := r.universSQL(q)
+	selectSQL, args := r.universSQL(ctx, q)
 	rows, err := db.QueryContext(ctx, selectSQL+" ORDER BY mr.match_id", args...)
 	if err != nil {
 		return univ, fmt.Errorf("univers: %w", err)

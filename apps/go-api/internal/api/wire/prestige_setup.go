@@ -325,7 +325,8 @@ func (b *PrestigeBundle) serviceAndPlayerDB(ctx context.Context, playerSlug stri
 		// Le reader ET le xuid viennent du MÊME PlayerDB : impossible de croiser
 		// le shared d'un joueur avec l'identité d'un autre.
 		BaselineProvider: prestigedb.NewHaloBaselineProvider(pdb.SharedReadDB(), pdb.XUID).
-			WithMedalIDResolver(medalIDResolverFor(pdb)),
+			WithMedalIDResolver(medalIDResolverFor(pdb)).
+			WithoutExcluded(pdb.SQLWithoutExcluded),
 		// Indice escouade : modes servis en FR canonique (mode_name_tr) prêts à
 		// afficher, comme home/match-view — le sous-titre « surtout … » était en EN.
 		// Playlists : résolution FR par playlist_id (asset_translations, même

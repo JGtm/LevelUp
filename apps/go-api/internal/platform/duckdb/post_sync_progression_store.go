@@ -70,7 +70,7 @@ func (st *PostSyncProgressionStore) MatchRows(ctx context.Context, since time.Ti
 		FROM match_participants mp
 		JOIN match_registry mr ON mp.match_id = mr.match_id
 		WHERE mp.xuid = ? AND `+sqlfrag.SQLStartTimeCanonical("mr")+` >= ?`+
-		sqlfrag.SQLExcludeCampaignVariants(pdb.TitleSlug, "mr")+`
+		pdb.masquage(ctx, "mr")+`
 		ORDER BY start_time ASC
 	`, pdb.XUID, since.UTC())
 	if err != nil {
@@ -150,10 +150,10 @@ func (st *PostSyncProgressionStore) Aggregates(ctx context.Context, p port.Progr
 	// raw_code différent. Slug explicite (pdb.TitleSlug) car le ctx post-sync
 	// détaché ne porte pas forcément le titleSlug.
 	winExpr := OutcomeSQLEqSlug(pdb.TitleSlug, "outcome", canonical.OutcomeWin, "outcome = 2")
-	// Campagne exclue des trois agrégats (D-5, backlog B4 ; no-op pour un titre sans
-	// variante de Campagne) : sous-requête par match_id là où le registre n'est pas joint.
-	campagneExclue := sqlfrag.SQLExcludeCampaignByMatchID(pdb.TitleSlug, "match_id")
-	campagneExclueMR := sqlfrag.SQLExcludeCampaignVariants(pdb.TitleSlug, "mr")
+	// Campagne et matchs exclus par le joueur hors des trois agrégats : sous-requête par
+	// match_id là où le registre n'est pas joint.
+	masquage := pdb.masquageParMatch(ctx, "match_id")
+	masquageMR := pdb.masquage(ctx, "mr")
 	statsQuery := `
 		SELECT
 			COUNT(*),
@@ -162,7 +162,7 @@ func (st *PostSyncProgressionStore) Aggregates(ctx context.Context, p port.Progr
 			COALESCE(SUM(headshot_kills), 0),
 			COALESCE(SUM(assists), 0)
 		FROM match_participants
-		WHERE xuid = ?` + campagneExclue + `
+		WHERE xuid = ?` + masquage + `
 	`
 	if err := sharedDB.QueryRowContext(ctx, statsQuery, pdb.XUID).Scan(&out.MatchesPlayed, &out.Wins, &out.Kills, &out.Headshots, &out.Assists); err != nil {
 		return out, fmt.Errorf("aggregate stats: %w", err)
@@ -176,7 +176,7 @@ func (st *PostSyncProgressionStore) Aggregates(ctx context.Context, p port.Progr
 		SELECT COUNT(DISTINCT CAST(`+sqlfrag.SQLStartTimeCanonical("mr")+` AS DATE))
 		FROM match_participants mp
 		JOIN match_registry mr ON mp.match_id = mr.match_id
-		WHERE mp.xuid = ? AND mp.accuracy >= ?`+campagneExclueMR+`
+		WHERE mp.xuid = ? AND mp.accuracy >= ?`+masquageMR+`
 	`, pdb.XUID, p.AccuracyThreshold).Scan(&out.AccuracyDays); err != nil {
 		return out, fmt.Errorf("aggregate accuracy days: %w", err)
 	}
@@ -195,7 +195,7 @@ func (st *PostSyncProgressionStore) Aggregates(ctx context.Context, p port.Progr
 				AND damage_taken / (%[1]g * deaths) >= ? THEN 1 END)
 		FROM match_participants
 		WHERE xuid = ?%[2]s
-	`, p.HPToKill, campagneExclue)
+	`, p.HPToKill, masquage)
 	if err := sharedDB.QueryRowContext(ctx, combatMetricsQuery,
 		p.OCThreshold, p.DRThreshold, p.OCThreshold, p.DRThreshold,
 		pdb.XUID).Scan(&out.PrecisionMatches, &out.EnduranceMatches, &out.ExcellenceMatches); err != nil {

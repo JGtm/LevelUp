@@ -46,7 +46,7 @@ func (r *HomeRepo) LoadFavoriteWeapon(ctx context.Context, locale string) (strin
 			"err", err, "xuid", r.pdb.XUID, "locale", locale)
 		return "", 0, nil //nolint:nilerr // dégradation silencieuse côté contrat externe
 	}
-	err = sharedDB.QueryRowContext(ctx, Q26kFavoriteWeapon, r.pdb.XUID).Scan(&weaponID, &totalKills)
+	err = sharedDB.QueryRowContext(ctx, fmt.Sprintf(Q26kFavoriteWeaponTpl, r.pdb.SQLWithoutExcluded(ctx, "wk.match_id")), r.pdb.XUID).Scan(&weaponID, &totalKills)
 	release()
 	if err != nil {
 		if err != sql.ErrNoRows && !isTableNotFoundErr(err) {

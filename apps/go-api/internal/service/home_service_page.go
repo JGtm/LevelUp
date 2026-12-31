@@ -24,9 +24,9 @@ import (
 // fabriqué pour une perf absente. Le comptage par chaîne porte sur TOUT l'historique
 // (allRows) ; l'application sur les items visibles.
 //
-// Divergence assumée vs l'Explorer : la row canonique de l'Accueil ne porte pas
-// `is_excluded` (exclusions manuelles, rares et hors placement) → l'éligibilité ne
-// filtre que le DNF (miroir du COALESCE(outcome,0) != 4 de loadHistoryForPerf).
+// La row canonique de l'Accueil ne porte pas `is_excluded` et n'en a pas besoin : sa lecture retire les
+// matchs exclus (PlayerDB.masquagePour). L'éligibilité ne filtre donc que le DNF (miroir du
+// COALESCE(outcome,0) != 4 de loadHistoryForPerf).
 func applyPerfPlacementsToRecentItems(ctx context.Context, allRows []canonical.PlayerMatchRow, itemLists ...[]domain.RecentMatchItem) {
 	if len(allRows) == 0 {
 		return

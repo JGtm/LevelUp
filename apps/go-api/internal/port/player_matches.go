@@ -58,6 +58,11 @@ type PlayerMatchFilters struct {
 	// nil ou vide = pas de filtre.
 	MapIDs []string
 
+	// IncludeExcluded garde les matchs que le joueur charge a exclus de ses statistiques. false (defaut) :
+	// ils sont retires. true : lecture d un coequipier pour la page d un autre joueur, que l exclusion
+	// du coequipier ne concerne pas.
+	IncludeExcluded bool
+
 	// Limit borne le nombre de rows retournees. 0 = pas de limite.
 	// Negatif = invalide (cf. Validate).
 	Limit int

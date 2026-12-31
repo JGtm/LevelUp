@@ -66,7 +66,7 @@ func (r *EngagementScoreRepo) LoadPlayerHistory(
 		return nil, port.ErrEngagementUnavailable
 	}
 
-	q, args := buildEngagementHistoryQuery(filter)
+	q, args := buildEngagementHistoryQuery(filter, r.pdb.SQLWithoutExcluded(ctx, "match_id"))
 	rows, err := r.pdb.ReadDB().QueryRecovered(ctx, q, args...)
 	if err != nil {
 		slog.ErrorContext(ctx, "EngagementScoreRepo: history query failed",
@@ -397,7 +397,7 @@ func (r *EngagementScoreRepo) LoadRatioSamples(
 		return nil, port.ErrEngagementUnavailable
 	}
 
-	const q = `
+	q := `
 		SELECT
 			match_id,
 			COALESCE(engagement_pace_player, 0),
@@ -406,7 +406,7 @@ func (r *EngagementScoreRepo) LoadRatioSamples(
 			COALESCE(engagement_player_activity, 0)
 		FROM player_match_enrichment_latest
 		WHERE mode_category = ?
-		  AND engagement_pace_team IS NOT NULL
+		  AND engagement_pace_team IS NOT NULL` + r.pdb.SQLWithoutExcluded(ctx, "match_id") + `
 		ORDER BY match_id DESC
 		LIMIT ?
 	`
@@ -534,7 +534,8 @@ func (r *EngagementScoreRepo) coefficientsTableExists(ctx context.Context) bool 
 // player_match_enrichment ou est calcule cote SQL via les flags is_ranked /
 // is_pve. Phase 1.5 : on suppose la presence d'une colonne mode_category
 // (sinon a ajouter via la migration Phase 2 ou un SELECT plus complexe).
-func buildEngagementHistoryQuery(f port.EngagementHistoryFilter) (string, []any) {
+// `sansExclus` : clause des matchs que le joueur a exclus, ou rien.
+func buildEngagementHistoryQuery(f port.EngagementHistoryFilter, sansExclus string) (string, []any) {
 	var sb strings.Builder
 	args := make([]any, 0, 4)
 
@@ -544,6 +545,7 @@ FROM player_match_enrichment_latest
 WHERE mode_category = ?
   AND engagement_score_brut IS NOT NULL
 `)
+	sb.WriteString(sansExclus + "\n")
 	args = append(args, f.ModeCategory)
 
 	if f.ExcludeMatchID != "" {

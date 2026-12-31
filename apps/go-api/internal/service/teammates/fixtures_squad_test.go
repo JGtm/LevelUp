@@ -20,10 +20,12 @@ import (
 
 // fakeSquadLoader mock de squadagg.SquadV2Loader pour les tests.
 type fakeSquadLoader struct {
-	mu         sync.Mutex
-	rowsByGT   map[string][]canonical.PlayerMatchRow
-	errByGT    map[string]error
-	calls      []string // gamertags appeles dans l'ordre
+	mu       sync.Mutex
+	rowsByGT map[string][]canonical.PlayerMatchRow
+	errByGT  map[string]error
+	calls    []string // gamertags appeles dans l'ordre
+	// avecExclus : par gamertag, IncludeExcluded reçu.
+	avecExclus map[string]bool
 	delayPerGT time.Duration
 	// modelByGT : si renseigné, LoadPlayerAssistsModel retourne ce modèle personnel
 	// pour le gamertag (tous modes). Sert les tests d'écart au FDA attendu (D8).
@@ -59,10 +61,14 @@ func (f *fakeSquadLoader) LoadPopulationalAssistsCoef(
 func (f *fakeSquadLoader) LoadFor(
 	ctx context.Context,
 	_, gamertag string,
-	_ port.PlayerMatchFilters,
+	filters port.PlayerMatchFilters,
 ) ([]canonical.PlayerMatchRow, error) {
 	f.mu.Lock()
 	f.calls = append(f.calls, gamertag)
+	if f.avecExclus == nil {
+		f.avecExclus = map[string]bool{}
+	}
+	f.avecExclus[gamertag] = filters.IncludeExcluded
 	f.mu.Unlock()
 	if f.delayPerGT > 0 {
 		time.Sleep(f.delayPerGT)

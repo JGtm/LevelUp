@@ -67,7 +67,7 @@ func (r *CareerRepo) ResolveFriendXUIDs(ctx context.Context, gamertags []string)
 	defer cancel()
 
 	valeurs := strings.TrimSuffix(strings.Repeat("(?), ", len(gamertags)), ", ")
-	q := resolveCampaignExclusionByMatchID(strings.Replace(QAmisParGamertagTpl, qAmisToken, valeurs, 1), r.pdb.TitleSlug, "match_id")
+	q := r.pdb.resoudreMasquageParMatch(ctx, strings.Replace(QAmisParGamertagTpl, qAmisToken, valeurs, 1), "match_id")
 	args := make([]any, 0, len(gamertags)+1)
 	for _, gt := range gamertags {
 		args = append(args, gt)

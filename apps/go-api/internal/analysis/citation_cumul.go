@@ -14,6 +14,8 @@ type CitationHistoryEntry struct {
 	Norm      string
 	Value     int
 	StartTime time.Time
+	// Excluded : match retiré des statistiques. Son propre cumul est rendu, les matchs suivants ne le portent pas.
+	Excluded bool
 }
 
 // CitationMatchKey désigne la citation `Norm` gagnée au match `MatchID`.
@@ -29,7 +31,8 @@ type CitationMatchKey struct {
 // Ordre d'une citation : début du match croissant ; à début égal, match_id croissant (départage
 // déterministe) ; un match de début inconnu passe après tous les matchs datés, jamais avant
 // (son cumul vaut alors le total de la citation, ce qui ne ressuscite aucune citation maîtrisée
-// plus tôt). Un même (match, citation) répété voit ses valeurs sommées.
+// plus tôt). Un même (match, citation) répété voit ses valeurs sommées. Un match exclu ne pèse que sur son
+// propre cumul.
 func CitationCumulAfterMatch(history []CitationHistoryEntry) map[CitationMatchKey]int {
 	ordered := make([]CitationHistoryEntry, len(history))
 	copy(ordered, history)
@@ -53,8 +56,10 @@ func CitationCumulAfterMatch(history []CitationHistoryEntry) map[CitationMatchKe
 		if i == 0 || ordered[i-1].Norm != e.Norm {
 			running = 0
 		}
-		running += e.Value
-		out[CitationMatchKey{MatchID: e.MatchID, Norm: e.Norm}] = running
+		out[CitationMatchKey{MatchID: e.MatchID, Norm: e.Norm}] = running + e.Value
+		if !e.Excluded {
+			running += e.Value
+		}
 	}
 	return out
 }

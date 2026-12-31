@@ -57,7 +57,7 @@ func (r *SquadRepo) LoadTopTeammates(ctx context.Context, xuid string) ([]domain
 	// Masquage Campagne (Halo 5) : le set match_id « avec amis » peut contenir des
 	// matchs Campagne coop → by-match-id (p1.match_id), résolu AVANT Sprintf. No-op
 	// Infinite. Item backlog H1.
-	tpl := resolveCampaignExclusionByMatchID(Q29TopTeammatesSharedTpl, pdbTitleSlug(r.pdb), "p1.match_id")
+	tpl := r.pdb.resoudreMasquageParMatch(ctx, Q29TopTeammatesSharedTpl, "p1.match_id")
 	query := fmt.Sprintf(tpl, winExpr, winExpr, Placeholders(len(matchIDs)))
 	args := make([]any, 0, 2+len(matchIDs))
 	args = append(args, xuid)
@@ -114,7 +114,8 @@ func (r *SquadRepo) loadWithFriendsMatchIDs(ctx context.Context) ([]string, erro
 	defer cancel()
 
 	rows, err := r.pdb.Player.QueryRecovered(ctx2,
-		`SELECT match_id FROM player_match_enrichment_latest WHERE is_with_friends = TRUE`)
+		`SELECT match_id FROM player_match_enrichment_latest WHERE is_with_friends = TRUE`+
+			r.pdb.SQLWithoutExcluded(ctx2, "match_id"))
 	if err != nil {
 		return nil, fmt.Errorf("loadWithFriendsMatchIDs: %w", err)
 	}
@@ -249,7 +250,7 @@ func (r *SquadRepo) loadSquadMatchesShared(ctx context.Context, playerXUID, team
 	q := resolvePerfectKillClause(Q30SquadMatchesSharedQuery, "me.medal_name_id", pdbTitleSlug(r.pdb))
 	// Masquage Campagne (Halo 5) : liste des matchs communs escouade, registre
 	// aliasé "r" (v_match_full). No-op Infinite. Item backlog H1.
-	q = resolveCampaignExclusion(q, pdbTitleSlug(r.pdb), "r")
+	q = r.pdb.resoudreMasquage(ctx, q, "r")
 	rows, err := db.QueryContext(ctx, q, teammateXUID, playerXUID)
 	if err != nil {
 		return nil, fmt.Errorf("shared query: %w", err)
@@ -319,7 +320,7 @@ func (r *SquadRepo) LoadTeammateMatches(ctx context.Context, playerXUID, teammat
 
 	// Masquage Campagne (Halo 5) : liste des matchs d'un coéquipier, registre
 	// aliasé "r" (v_match_full). No-op Infinite. Item backlog H1.
-	q := resolveCampaignExclusion(Q31TeammateMatches, pdbTitleSlug(r.pdb), "r")
+	q := r.pdb.resoudreMasquage(ctx, Q31TeammateMatches, "r")
 	rows, err := db.QueryContext(ctx, q, playerXUID, teammateXUID)
 	if err != nil {
 		return nil, fmt.Errorf("LoadTeammateMatches: %w", err)

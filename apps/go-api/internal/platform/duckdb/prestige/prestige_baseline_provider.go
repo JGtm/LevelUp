@@ -50,6 +50,8 @@ type HaloBaselineProvider struct {
 	// identité que `match_participants.xuid` accepte. Jamais un player_slug.
 	xuid     string
 	resolver metricResolver
+	// withoutExcluded : clause des matchs que le joueur a exclus de ses statistiques ; nil = aucun.
+	withoutExcluded func(ctx context.Context, matchIDCol string) string
 }
 
 // NewHaloBaselineProvider construit le provider pour UN joueur, depuis un
@@ -71,6 +73,22 @@ func NewHaloBaselineProvider(reader duckdb.SharedReader, playerXUID string) *Hal
 func (p *HaloBaselineProvider) WithMedalIDResolver(fn MedalIDResolver) *HaloBaselineProvider {
 	p.resolver = metricResolver{medalIDs: fn}
 	return p
+}
+
+// WithoutExcluded injecte la clause des matchs que le joueur a exclus de ses statistiques
+// (PlayerDB.SQLWithoutExcluded) : ils ne comptent ni dans la référence ni dans la progression. Chaînable.
+func (p *HaloBaselineProvider) WithoutExcluded(clause func(ctx context.Context, matchIDCol string) string) *HaloBaselineProvider {
+	p.withoutExcluded = clause
+	return p
+}
+
+// playerWhere : le prédicat des matchs du joueur (un paramètre, son xuid), matchs exclus retirés.
+func (p *HaloBaselineProvider) playerWhere(ctx context.Context) string {
+	where := " WHERE mp.xuid = ?"
+	if p.withoutExcluded != nil {
+		where += p.withoutExcluded(ctx, "mp.match_id")
+	}
+	return where
 }
 
 // Compile-time assertion.
@@ -118,7 +136,8 @@ func (p *HaloBaselineProvider) RecentMatches(ctx context.Context, titleSlug, met
 	if spec.aggregate() {
 		value = spec.firstSeenSQL("b.st", "")
 	}
-	q := "WITH " + spec.filmCTE() + measureBase(spec, titleSlug, " WHERE mp.xuid = ?", measureBounds{limit: true}) +
+	playerWhere := p.playerWhere(ctx)
+	q := "WITH " + spec.filmCTE() + measureBase(spec, titleSlug, playerWhere, measureBounds{limit: true}) +
 		" SELECT b.match_id, b.st, " + value + measureFrom(spec) + " ORDER BY b.st DESC"
 
 	db, release, err := p.reader.Get(ctx)
@@ -127,7 +146,7 @@ func (p *HaloBaselineProvider) RecentMatches(ctx context.Context, titleSlug, met
 	}
 	defer release()
 
-	scope, err := filmScope(ctx, db, spec, p.xuid, titleSlug, time.Time{}, filmCandidateCap)
+	scope, err := filmScope(ctx, db, spec, playerScope{xuid: p.xuid, where: playerWhere, titleSlug: titleSlug}, time.Time{}, filmCandidateCap)
 	if err != nil {
 		return nil, fmt.Errorf("HaloBaselineProvider.RecentMatches: %w", err)
 	}
@@ -182,7 +201,8 @@ func (p *HaloBaselineProvider) CumulativeSince(ctx context.Context, titleSlug, m
 	if spec.aggregate() {
 		sel = "COUNT(DISTINCT " + spec.distinct + "), COUNT(*)"
 	}
-	q := "WITH " + spec.filmCTE() + measureBase(spec, titleSlug, " WHERE mp.xuid = ?", bounds) +
+	playerWhere := p.playerWhere(ctx)
+	q := "WITH " + spec.filmCTE() + measureBase(spec, titleSlug, playerWhere, bounds) +
 		" SELECT " + sel + measureFrom(spec)
 
 	db, release, err := p.reader.Get(ctx)
@@ -191,7 +211,7 @@ func (p *HaloBaselineProvider) CumulativeSince(ctx context.Context, titleSlug, m
 	}
 	defer release()
 
-	scope, err := filmScope(ctx, db, spec, p.xuid, titleSlug, since, 0)
+	scope, err := filmScope(ctx, db, spec, playerScope{xuid: p.xuid, where: playerWhere, titleSlug: titleSlug}, since, 0)
 	if err != nil {
 		return 0, 0, fmt.Errorf("HaloBaselineProvider.CumulativeSince: %w", err)
 	}
@@ -235,7 +255,8 @@ func (p *HaloBaselineProvider) SliceValues(ctx context.Context, titleSlug, metri
 	sliceSeconds := float64(sliceDays) * 24 * 3600
 	oldest := now.Add(-time.Duration(slices) * time.Duration(sliceDays) * 24 * time.Hour)
 	agg := sliceAggregateSQL(spec, cumulative)
-	q := "WITH " + spec.filmCTE() + measureBase(spec, titleSlug, " WHERE mp.xuid = ?", measureBounds{since: true}) +
+	playerWhere := p.playerWhere(ctx)
+	q := "WITH " + spec.filmCTE() + measureBase(spec, titleSlug, playerWhere, measureBounds{since: true}) +
 		" SELECT CAST(FLOOR((? - epoch(b.st)) / ?) AS INTEGER) AS k, " + agg +
 		measureFrom(spec) + " GROUP BY k"
 
@@ -245,7 +266,7 @@ func (p *HaloBaselineProvider) SliceValues(ctx context.Context, titleSlug, metri
 	}
 	defer release()
 
-	scope, err := filmScope(ctx, db, spec, p.xuid, titleSlug, oldest, 0)
+	scope, err := filmScope(ctx, db, spec, playerScope{xuid: p.xuid, where: playerWhere, titleSlug: titleSlug}, oldest, 0)
 	if err != nil {
 		return nil, fmt.Errorf("HaloBaselineProvider.SliceValues: %w", err)
 	}

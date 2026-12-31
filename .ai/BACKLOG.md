@@ -24,7 +24,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (19)
+## 1. À faire dans LevelUp (21)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -33,6 +33,18 @@ Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découver
 ### [rejeu 3D] Dessin de la scène dans un fil séparé
 
 Noté le 2026-12-30 (plan `.ai/PLAN_8_4_0_HINDSIGHT_2026-12-29.md`, D-5 ; décision du user du 2026-12-29 : plus tard). Le contributeur dessine sa scène dans un fil séparé par défaut. Dans LevelUp, ce mode perdrait la carte gardée entre deux matchs et ses requêtes ne connaîtraient pas l'adresse du serveur. **Pour reprendre :** `.ai/annexes_8_4_0/etude_fusion_scene.md`, tableau du fil séparé.
+
+---
+
+### [statistiques] Exclure ou réintégrer un match prend presque deux minutes
+
+Noté le 2026-12-31 (mesuré sur une copie des bases du bureau, compte de 1 219 matchs classés ; déjà présent avant). La requête attend le rejeu complet de la note de niveau, environ 110 s ; le serveur coupe la réponse à 120 s (`serverWriteTimeout`) alors que l'exclusion est déjà enregistrée. L'écran se relit quand même après une coupure. **Pour reprendre :** répondre dès l'exclusion enregistrée et rejouer la note en tâche de fond, ou ne rejouer qu'à partir du match exclu.
+
+---
+
+### [match] « Rencontres » de la page d'un match : quelques matchs manquent au compte
+
+Noté le 2026-12-31 (déjà présent avant). La page d'un match lit une copie de lecture qui ne contient que 1 207 des 1 230 matchs du joueur : 616 rencontres affichées au lieu de 618 pour un coéquipier. **Pour reprendre :** chercher pourquoi la copie de lecture n'a pas ces 23 matchs.
 
 ---
 

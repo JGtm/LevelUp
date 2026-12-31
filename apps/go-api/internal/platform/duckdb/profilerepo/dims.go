@@ -50,7 +50,7 @@ func (r *Repo) PlayerMatches(ctx context.Context, xuid string, since, until time
   CASE WHEN `+ranked+` THEN 'ranked' WHEN `+social+` THEN 'social' ELSE 'other' END
 FROM match_participants mp
 JOIN match_registry mr ON mr.match_id = mp.match_id
-WHERE mp.xuid = ?`+r.campaignExclMR()+`
+WHERE mp.xuid = ?`+r.masquageMR(ctx)+`
   AND `+startTimeCanonicalMR+` >= ? AND `+startTimeCanonicalMR+` <= ?`, xuid, since, until)
 	if err != nil {
 		return nil, fmt.Errorf("profile dims: matchs du joueur: %w", err)

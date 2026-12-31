@@ -122,6 +122,7 @@ func filtersCacheKey(f port.PlayerMatchFilters) string {
 		BTBExcluded          bool     `json:"btb_excluded,omitempty"`
 		PlaylistKind         *string  `json:"playlist_kind,omitempty"`
 		MapIDs               []string `json:"map_ids,omitempty"`
+		IncludeExcluded      bool     `json:"include_excluded,omitempty"`
 		Limit                int      `json:"limit,omitempty"`
 		OrderBy              string   `json:"order_by,omitempty"`
 	}{
@@ -131,6 +132,7 @@ func filtersCacheKey(f port.PlayerMatchFilters) string {
 		MinTimePlayedSeconds: f.MinTimePlayedSeconds,
 		BTBExcluded:          f.BTBExcluded,
 		PlaylistKind:         f.PlaylistKind,
+		IncludeExcluded:      f.IncludeExcluded,
 		Limit:                f.Limit,
 		OrderBy:              f.OrderBy,
 	}

@@ -1,3 +1,10 @@
+## [2026-12-31] Match exclu : retiré de toutes les statistiques du joueur - Complété
+
+- **Décision technique principale** : la liste des matchs exclus se lit une fois dans la base du joueur (cache du joueur, vidé par l'exclusion et par la synchronisation) et devient une clause `NOT IN` posée à côté de celle de la Campagne dans chaque lecture par joueur (`match_exclusion_filter.go`, fragments dans `sqlfrag/match_exclusion.go`). L'exclusion est le choix du joueur de la page : celle d'un coéquipier ne retire rien. La page du match, la navigation entre matchs, les récompenses et objectifs déjà crédités gardent le match. Côté web, l'exclusion périme toute réponse rangée sous le joueur, sauf les données de film.
+- **Garde-rail** : `TestLecteursExcluentLesMatchsRetires` refuse un lecteur qui masque la Campagne sans masquer les matchs exclus ; liste datée des lecteurs qui les gardent.
+- **Résultats observés** : copie des bases du bureau, ancienne et nouvelle version comparées sur 58 réponses d'API. Aucun match exclu : aucun écart hors ordre instable déjà présent. Deux matchs exclus : Synthèse, Séries, filtres et sessions passent de 1 230 à 1 228 matchs, comme l'historique ; la page du match exclu reste complète, seuls ses cumuls de citations ne le comptent plus. Relecture : deux défauts mineurs corrigés (carte de comparaison d'un autre joueur, rencontres de la page du match exclu) ; la comparaison en a trouvé un troisième (frags par vie vides sur cette page), corrigé avec son test.
+- **Conclusion / prochaine étape** : part avec la 8.4.0. Deux découvertes au backlog : durée d'une exclusion, rencontres de la page d'un match.
+
 ## [2026-12-31] Version 8.4.0 : copie d'essai prête, mémoire et changement de carte mesurés - Complété
 
 - **Décision technique principale** : la copie d'essai (`Downloads/Scripts/essai-840`, sans jeton Xbox, mise à jour automatique coupée) sert aux vérifications à l'écran ; la 8.4.0 est comparée à la version installée sur huit matchs, deux séries alternées par version.

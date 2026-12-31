@@ -18,10 +18,12 @@ import (
 
 // fakeSquadLoader mock de SquadV2Loader pour les tests.
 type fakeSquadLoader struct {
-	mu         sync.Mutex
-	rowsByGT   map[string][]canonical.PlayerMatchRow
-	errByGT    map[string]error
-	calls      []string // gamertags appeles dans l'ordre
+	mu       sync.Mutex
+	rowsByGT map[string][]canonical.PlayerMatchRow
+	errByGT  map[string]error
+	calls    []string // gamertags appeles dans l'ordre
+	// avecExclus : par gamertag, IncludeExcluded reçu.
+	avecExclus map[string]bool
 	delayPerGT time.Duration
 
 	// active/maxActive : PREUVE DE CONCURRENCE par compteur de chevauchement, pas par
@@ -35,10 +37,14 @@ type fakeSquadLoader struct {
 func (f *fakeSquadLoader) LoadFor(
 	_ context.Context,
 	_, gamertag string,
-	_ port.PlayerMatchFilters,
+	filters port.PlayerMatchFilters,
 ) ([]canonical.PlayerMatchRow, error) {
 	f.mu.Lock()
 	f.calls = append(f.calls, gamertag)
+	if f.avecExclus == nil {
+		f.avecExclus = map[string]bool{}
+	}
+	f.avecExclus[gamertag] = filters.IncludeExcluded
 	f.mu.Unlock()
 	n := atomic.AddInt32(&f.active, 1)
 	for {
@@ -207,6 +213,10 @@ func TestSquadServiceV2_GetSquadPage_ThreeTeammates(t *testing.T) {
 	}
 	if len(resp.SharedMatches[0].Players) != 4 {
 		t.Errorf("want 4 players in m1, got %d", len(resp.SharedMatches[0].Players))
+	}
+	// Les matchs exclus le sont par le joueur de la page seul.
+	if loader.avecExclus["main"] || !loader.avecExclus["f1"] || !loader.avecExclus["f2"] || !loader.avecExclus["f3"] {
+		t.Errorf("IncludeExcluded par membre = %v, attendu faux pour main, vrai pour les coéquipiers", loader.avecExclus)
 	}
 }
 
