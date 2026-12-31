@@ -1,7 +1,13 @@
+## [2026-12-31] Version 8.4.0 : page du rejeu 3D restée sur son message alors que le rejeu est prêt - Complété
+
+- **Décision technique principale** : l'état d'un match lit la demande en cours et la file sous un seul verrou. La lecture en deux temps laissait passer une demande que la boucle prenait entre les deux ; la vérification du téléchargement du jeu, ajoutée le 29/12 entre ces deux lectures, rendait le cas fréquent. La page, qui ne relit que l'état d'un match en attente, restait alors sur « version précédente » ou « absent ».
+- **Résultats observés** : 2 matchs sur 10 bloqués sur la copie d'essai (deux matchs à enregistrer de nouveau, le cas de tout rejeu 3D préparé avant la révision d'enregistrement) ; test écrit d'abord, rouge 5 fois sur 5, vert 30 fois sur 30 après la correction, tests du paquet verts avec `-race` ; les deux matchs s'ouvrent 3 fois sur 3.
+- **Conclusion / prochaine étape** : mesure de la mémoire sur 20 ouvertures, puis vérifications à l'écran du user sur la copie d'essai.
+
 ## [2026-12-30] Version 8.4.0 : effets d'élimination cosmétiques coupés, optimisation de l'ouverture close - Complété
 
 - **Décision technique principale** (user, 2026-12-30) : les effets d'élimination des joueurs sont désactivés par défaut dans la scène (`v0.2.11-levelup.3`, seul changement). Les gains d'ouverture restants (drapeaux peints gardés par carte, modèles d'armes de la vue subjective gardés en mémoire) ne sont pas faits : au mieux 1,4 s en tout, estimé. Le user ne rouvre le sujet que pour un gain de plusieurs secondes.
-- **Résultats observés** : cause des 2 s de plus au retour lue dans le code et les relevés (drapeau habillé attendu au chargement, effets, 56 Mo de la vue subjective rechargés à chaque match). Le gain des effets coupés n'est pas mesuré.
+- **Résultats observés** : cause des 2 s de plus au retour seulement en partie établie (effets, 56 Mo de la vue subjective rechargés à chaque match). Les 0,9 s de préparation des modèles (`lit-models`) restent inexpliquées : elles avaient été attribuées aux drapeaux, mais les deux matchs mesurés sont des Assassin sans drapeau. Le gain des effets coupés n'est pas mesuré.
 - **Conclusion / prochaine étape** : vérifications à l'écran du user, puis publication sur son accord.
 
 ## [2026-12-30] Version 8.4.0 : ouverture du rejeu 3D mesurée, chantier clos hors publication - Complété

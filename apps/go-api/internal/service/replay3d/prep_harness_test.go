@@ -39,6 +39,7 @@ type sceneModel struct {
 	prepareDelay  time.Duration
 	onRemove      func(freed int64)
 	statusHook    func(id string) // appelé avant de rendre un état, hors du verrou
+	librariesHook func()          // appelé UNE fois avant de rendre l'état des bibliothèques, hors du verrou
 }
 
 func key(id, q string) string { return id + "/" + q }
@@ -116,6 +117,13 @@ func (f *fakeScene) Cancel(id, q string) domain.Replay3DBuildStatus {
 
 func (f *fakeScene) LibrariesStatus() domain.Replay3DBuildStatus {
 	m := &f.bench.m
+	m.mu.Lock()
+	hook := m.librariesHook
+	m.librariesHook = nil
+	m.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.libraries.State == "" {
