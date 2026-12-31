@@ -72,20 +72,29 @@ type coalescedRun struct {
 // demandeur ; il n'interrompt jamais un recalcul. Après le début de l'arrêt (Drain), rend
 // ErrDraining sans rien lancer ni absorber.
 func (c *Runs) Do(ctx context.Context, key string, fn func(context.Context) error) error {
+	wait, err := c.Start(ctx, key, fn)
+	if err != nil {
+		return err
+	}
+	return wait(ctx)
+}
+
+// Start dépose la même demande que Do et rend la main sans attendre le recalcul. wait attend la fin du recalcul qui
+// sert la demande, avec le contrat de Do ; l'appelant peut l'ignorer. Après le début de l'arrêt : ErrDraining.
+func (c *Runs) Start(ctx context.Context, key string, fn func(context.Context) error) (wait func(context.Context) error, err error) {
 	tracker := inflight
 	c.mu.Lock()
 	if run, busy := c.runs[key]; busy {
+		defer c.mu.Unlock()
 		if tracker.draining() {
-			c.mu.Unlock()
-			return ErrDraining
+			return nil, ErrDraining
 		}
 		run.dirty = true
-		c.mu.Unlock()
-		return run.wait(ctx)
+		return run.wait, nil
 	}
 	if !tracker.begin() {
 		c.mu.Unlock()
-		return ErrDraining
+		return nil, ErrDraining
 	}
 	run := &coalescedRun{done: make(chan struct{})}
 	if c.runs == nil {
@@ -98,7 +107,15 @@ func (c *Runs) Do(ctx context.Context, key string, fn func(context.Context) erro
 		defer tracker.end()
 		c.loop(readbudget.Detach(ctx), tracker, key, run, fn)
 	}()
-	return run.wait(ctx)
+	return run.wait, nil
+}
+
+// Running dit si un recalcul de key est en cours, rattrapage compris.
+func (c *Runs) Running(key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	_, busy := c.runs[key]
+	return busy
 }
 
 // wait attend la fin du dernier recalcul de run, au plus jusqu'à l'annulation de ctx.

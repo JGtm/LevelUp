@@ -36,6 +36,8 @@ type shadowOptions struct {
 	// errorOnHeldWrites : un cycle qui a tenu au moins une écriture canonical rend
 	// ErrCanonicalWriteHeld au lieu de nil.
 	errorOnHeldWrites bool
+	// inMemory : rejeu complet en mémoire (WithInMemoryReplay).
+	inMemory bool
 	// betweenBursts : appelée entre deux rafales d'écriture (nil : rien entre les rafales).
 	betweenBursts func(ctx context.Context) error
 }
@@ -49,6 +51,14 @@ type shadowOptions struct {
 // enveloppée, et l'appelant ne range rien.
 func WithBetweenBursts(fn func(ctx context.Context) error) ShadowOption {
 	return func(o *shadowOptions) { o.betweenBursts = fn }
+}
+
+// WithInMemoryReplay fait tourner le cycle comme un rejeu complet (skill_v2_replay.go) : états de tous les joueurs et
+// notes déjà écrites lus une fois, calcul sous des segments de LECTURE de la base partagée, états du joueur écrits en
+// une seule rafale à la fin. Réservé à la variante « owner-only » : elle seule n'écrit l'état de personne d'autre, donc
+// les états lus au départ restent justes. Les valeurs écrites sont celles du cycle ordinaire.
+func WithInMemoryReplay() ShadowOption {
+	return func(o *shadowOptions) { o.inMemory = o.ownerOnly }
 }
 
 // WithErrorOnHeldWrites fait rendre ErrCanonicalWriteHeld (avec le nombre de matchs traités)

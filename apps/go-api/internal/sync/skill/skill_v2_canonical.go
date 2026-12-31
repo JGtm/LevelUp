@@ -51,6 +51,9 @@ func writeCanonicalLUSRRow(ctx context.Context, c shadowRunContext, matchID stri
 	tgtTier, tgtSub := skillv2.InferTier(state.Mu, boundaries)
 	targetOrd := skillv2.TierOrdinal(boundaries, tgtTier.Name, tgtSub)
 	prev := previousQuery{group: state.PlaylistGroup, matchID: matchID, start: startTime, excluded: c.excluded}
+	if c.replay != nil {
+		prev.notes = c.replay.notes
+	}
 	prevOrd := loadPreviousDisplayedOrdinal(ctx, playerDB, prev, boundaries)
 	dispOrd := skillv2.SmoothDisplayedOrdinal(prevOrd, targetOrd, state.Experience)
 	tier, sub := skillv2.TierSubFromOrdinal(boundaries, dispOrd)
@@ -119,6 +122,9 @@ func writeCanonicalLUSRRow(ctx context.Context, c shadowRunContext, matchID stri
 		return err
 	}
 	canonicalWritesTotal.Add(1)
+	if c.replay != nil {
+		c.replay.notes.record(rowLUSR)
+	}
 	return nil
 }
 
@@ -132,6 +138,8 @@ type previousQuery struct {
 	// excluded : matchs is_excluded du joueur. Leur ancienne ligne reste dans la table
 	// append-only après l'exclusion : elle ne peut pas servir de précédent.
 	excluded map[string]bool
+	// notes : notes du joueur tenues en mémoire par un rejeu ; nil = lecture en base.
+	notes *replayNotes
 }
 
 // previousLUSRSQL liste les lignes LUSR candidates au rôle de précédent, du plus récent
@@ -162,6 +170,9 @@ type previousRow struct {
 // n'est pas exclu (start_time juste avant q.start). nil si aucune. notNull : colonne que la
 // ligne doit porter (rating_value ou tier).
 func loadPreviousRow(ctx context.Context, playerDB *sql.DB, q previousQuery, notNull string) (*previousRow, error) {
+	if q.notes != nil {
+		return q.notes.previous(q, notNull), nil
+	}
 	rows, err := playerDB.QueryContext(ctx, fmt.Sprintf(previousLUSRSQL, notNull+" IS NOT NULL"),
 		q.group, q.matchID, q.start)
 	if err != nil {

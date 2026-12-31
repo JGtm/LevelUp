@@ -248,12 +248,9 @@ player lease and on the shared writer, which uses the same lease).
 - Callers that hold the shared writer for the whole replay (CLI and admin `RecomputeLUSRCanonical`,
   OpenSpartan post-import) take the long-work turn and do not yield: no writer could pass anyway.
 
-**Limit.** The turn only orders the jobs that take it, inside one process. The Halo 5 live sync
-post-score hook (`games/halo_5/livesync/wire.go`) runs an incremental LUSR replay and writes the
-player database under the shared writer only: it takes neither the long-work turn nor the player
-lease. Between two bursts of a full replay of the same Halo 5 player, whether or not that replay has
-yielded the lease, this hook can take the shared writer, write ratings and advance the same
-watermark. Command-line tools that open the databases in
+**Limit.** The turn only orders the jobs that take it, inside one process. Since 2026-12-31 the
+Halo 5 live sync post-score takes it for the phase that rates the LUSR (`postScore.enrichAndScore`), so
+no job that rates the LUSR of a player interleaves with a full replay. Command-line tools that open the databases in
 another process are outside the turn as well; the single-writer rule (one process per database) is
 what keeps them apart.
 

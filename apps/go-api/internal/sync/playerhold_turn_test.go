@@ -36,7 +36,7 @@ func TestMatchRecomputer_AttendLeTourDuPostSync(t *testing.T) {
 	r := NewMatchRecomputer(path, filepath.Join(t.TempDir(), "shared.duckdb"), "", "1", "Joueur", nil)
 	ctx, annuler := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer annuler()
-	if err := r.recompute(ctx, "m1"); !errors.Is(err, context.DeadlineExceeded) {
+	if err := recomputeAndWait(ctx, r, "m1"); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("recalcul pendant l'étape film du post-sync : err=%v, attendu l'attente du tour jusqu'à expiration", err)
 	}
 	if !essaiDeVerrouJoueur(path) {

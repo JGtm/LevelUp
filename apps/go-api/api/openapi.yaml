@@ -6583,6 +6583,31 @@ paths:
       summary: PB courants + timeline des records battus
       tags:
         - progression
+  /players/{player_slug}/score-recompute:
+    get:
+      operationId: getScoreRecompute
+      parameters:
+        - in: path
+          name: player_slug
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoreRecomputeStatus'
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: Error
+      summary: Dire si les notes du joueur sont en cours de recalcul
+      tags:
+        - match-exclusion
   /players/{player_slug}/squad-challenges/{id}:
     delete:
       operationId: abandonSquadChallenge
@@ -28347,6 +28372,14 @@ components:
         - truncated
         - oracle
         - points
+      type: object
+    ScoreRecomputeStatus:
+      additionalProperties: false
+      properties:
+        running:
+          type: boolean
+      required:
+        - running
       type: object
     ScoreRound:
       additionalProperties: false

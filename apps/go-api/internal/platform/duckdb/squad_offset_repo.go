@@ -61,6 +61,33 @@ func (r *SquadOffsetRepo) LoadSquadOffsets(ctx context.Context, xuid, playlistGr
 	return out, nil
 }
 
+// LoadEverySquadOffset retourne les offsets de synergie de tous les joueurs, par joueur, groupe puis coéquipier.
+func (r *SquadOffsetRepo) LoadEverySquadOffset(ctx context.Context) (map[string]map[string]map[string]float64, error) {
+	rows, err := r.shared.QueryContext(ctx, `
+		SELECT xuid, playlist_group, partner_xuid, offset_value
+		FROM player_squad_offset_latest`)
+	if err != nil {
+		return nil, fmt.Errorf("SquadOffsetRepo.LoadEverySquadOffset: %w", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	out := make(map[string]map[string]map[string]float64)
+	for rows.Next() {
+		var xuid, group, partner string
+		var offset float64
+		if err := rows.Scan(&xuid, &group, &partner, &offset); err != nil {
+			return nil, fmt.Errorf("SquadOffsetRepo.LoadEverySquadOffset scan: %w", err)
+		}
+		if out[xuid] == nil {
+			out[xuid] = make(map[string]map[string]float64)
+		}
+		if out[xuid][group] == nil {
+			out[xuid][group] = make(map[string]float64)
+		}
+		out[xuid][group][partner] = offset
+	}
+	return out, rows.Err()
+}
+
 // UpsertSquadOffset écrit un nouveau snapshot d'offset (INSERT pur append-only).
 // La vue _latest dédoublonne par (xuid, partner_xuid, playlist_group).
 func (r *SquadOffsetRepo) UpsertSquadOffset(ctx context.Context, o domain.SquadOffset) error {

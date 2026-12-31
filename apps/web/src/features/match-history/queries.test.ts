@@ -13,6 +13,9 @@ import { api } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
 import { useSetMatchExclusion } from './queries'
 
+const refresh = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/query/scoreRecompute', () => ({ refreshAfterScoreRecompute: refresh }))
+
 function makeClient() {
   return new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
@@ -26,6 +29,7 @@ function wrapperFor(client: QueryClient) {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  refresh.mockReset()
 })
 
 describe('useSetMatchExclusion', () => {
@@ -38,6 +42,7 @@ describe('useSetMatchExclusion', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 2000 })
     expect(patch).toHaveBeenCalledWith('/players/JGtm/matches/m1/exclusion', { excluded: true })
+    expect(refresh).toHaveBeenCalledExactlyOnceWith(expect.any(QueryClient), 'JGtm')
   })
 
   it('périme toutes les pages de statistiques du joueur, et elles seules', async () => {
@@ -92,12 +97,13 @@ describe('useSetMatchExclusion', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 2000 })
     expect(invalidate).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it.each([
-    ['erreur du recalcul', { status: 500, code: 'internal' }],
+    ['erreur du serveur', { status: 500, code: 'internal' }],
     ['connexion coupée', new TypeError('Failed to fetch')],
-  ])('relit les pages quand le recalcul échoue après l enregistrement : %s', async (_nom, error) => {
+  ])('relit les pages quand la réponse est perdue, l état ayant pu être enregistré : %s', async (_nom, error) => {
     vi.spyOn(api, 'patch').mockRejectedValue(error)
     const client = makeClient()
     const invalidate = vi.spyOn(client, 'invalidateQueries')

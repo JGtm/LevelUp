@@ -44,8 +44,9 @@ func RecomputeLUSRCanonicalForPlayer(ctx context.Context, playerDB, sharedDB *sq
 // joueur. Les matchs is_excluded du joueur n'y entrent pas.
 //
 // Accès shared : le reset prend UNE rafale d'écriture courte (un INSERT), relâchée avant
-// le replay ; le replay prend lui-même ses rafales bornées (au plus 50 matchs ou 2 s
-// chacune) et sa sélection sous lecteur. L'écrivain n'est donc jamais tenu en continu —
+// le replay ; le replay calcule en mémoire sous des segments de lecture bornés (au plus 50
+// matchs ou 2 s chacun), puis écrit tous les états du joueur en UNE rafale courte
+// (skill.WithInMemoryReplay). L'écrivain n'est donc jamais tenu en continu —
 // c'est le contrat des appelants de requête (MatchRecomputer) : un écrivain tenu fait
 // répondre 503 aux lecteurs du site. En mode épinglé, tout se passe sur le handle tenu.
 //
@@ -70,7 +71,7 @@ func RecomputeLUSRCanonicalWithAccess(ctx context.Context, playerDB *sql.DB, sha
 	}
 	// Le rejeu complet n'a pas de cycle suivant : une écriture tenue doit remonter
 	// (skill.ErrCanonicalWriteHeld), pas laisser croire à un rejeu complet.
-	replayOpts := append(slices.Clone(opts), skill.WithErrorOnHeldWrites())
+	replayOpts := append(slices.Clone(opts), skill.WithErrorOnHeldWrites(), skill.WithInMemoryReplay())
 	n, err := RunLUSRV2ShadowOwnerOnly(ctx, playerDB, shared, xuid, replayOpts...)
 	if err != nil {
 		return n, fmt.Errorf("RecomputeLUSRCanonicalWithAccess replay: %w", err)
@@ -78,11 +79,11 @@ func RecomputeLUSRCanonicalWithAccess(ctx context.Context, playerDB *sql.DB, sha
 	return n, nil
 }
 
-// yieldBetweenBursts rend le verrou de la base du joueur entre deux rafales d'écriture du rejeu des
-// notes, puis le reprend avant la rafale suivante, en se rangeant derrière les écrivains qui
+// yieldBetweenBursts rend le verrou de la base du joueur entre deux segments du rejeu des notes (deux
+// rafales d'un cycle incrémental), puis le reprend avant le suivant, en se rangeant derrière les écrivains qui
 // attendaient (file d'arrivée de dblease) : la persistance des matchs du cycle et les écrivains
 // courts passent pendant un long rejeu. Le tour de travail long reste tenu : aucun travail long
-// qui prend le tour ne s'intercale (limite : playerhold.Hold). Chaque match s'écrit dans sa rafale,
+// qui prend le tour ne s'intercale (limite : playerhold.Hold). Chaque match s'écrit dans son segment,
 // sous le verrou repris. Une reprise refusée arrête le rejeu (skill.WithBetweenBursts) : la suite
 // n'est pas écrite, le verrou reste rendu et l'appelant ne range ni révision ni marque. Tenue nil :
 // aucune cession.
@@ -187,22 +188,28 @@ func hasPendingScoringReplay(ctx context.Context, sharedDB *sql.DB, xuid string)
 // LUSR sont concernés, comme le passage de démarrage. Une révision illisible ne déclenche rien : l'étape ne
 // rejoue pas sur une lecture en échec, le passage de démarrage suivant reprend.
 func (e *SyncEngine) hasStaleScoringRevision(ctx context.Context, playerDB *sql.DB) bool {
+	_, stale := e.storedScoringRevision(ctx, playerDB)
+	return stale
+}
+
+// storedScoringRevision rend la révision rangée et dit si les notes sont à rejouer pour elle.
+func (e *SyncEngine) storedScoringRevision(ctx context.Context, playerDB *sql.DB) (stored string, stale bool) {
 	if !slugHasLUSR(e.titleSlug) {
-		return false
+		return "", false
 	}
 	stored, err := readScoringRevision(ctx, playerDB)
 	if err != nil {
 		slog.WarnContext(ctx, "post-sync: révision des formules rangée illisible, pas de rejeu de révision",
 			"gamertag", e.gamertag, "err", err)
-		return false
+		return "", false
 	}
-	return stored != skill.ScoringRevision()
+	return stored, stored != skill.ScoringRevision()
 }
 
 // runPendingScoringReplay rejoue les notes du joueur quand sa marque est posée ou que sa révision de formule
 // diffère, puis range la révision et lève la marque. Rend 1 quand un rejeu complet a eu lieu. Les lectures de la
 // base partagée passent par des segments courts : jamais un segment de lecture ouvert quand le rejeu demande
-// une rafale d'écriture. Le rejeu du LUSR rend le verrou de la base du joueur entre ses rafales
+// une rafale d'écriture. Le rejeu du LUSR rend le verrou de la base du joueur entre ses segments
 // (yieldBetweenBursts) ; le `sync_meta` du joueur ne s'écrit qu'après un rejeu complet, verrou repris.
 // hold nil : l'appelant tient le verrou pour toute l'étape.
 func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.DB, hold *playerhold.Hold, shared *SharedAccess, r *domain.PostSyncResult) int {
@@ -216,7 +223,7 @@ func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.
 		}
 		seen = v
 	})
-	staleRevision := e.hasStaleScoringRevision(ctx, playerDB)
+	storedRevision, staleRevision := e.storedScoringRevision(ctx, playerDB)
 	if seen == "" && !staleRevision {
 		return 0
 	}
@@ -230,7 +237,7 @@ func (e *SyncEngine) runPendingScoringReplay(ctx context.Context, playerDB *sql.
 		return 0
 	}
 	if staleRevision {
-		e.storeScoringRevision(ctx, playerDB)
+		e.storeScoringRevision(ctx, playerDB, storedRevision)
 	}
 	clearScoringReplayMark(ctx, shared, e.xuid, e.gamertag, seen)
 	e.flushReadCaches(ctx)
@@ -275,10 +282,10 @@ func (e *SyncEngine) replayScores(ctx context.Context, playerDB *sql.DB, hold *p
 }
 
 // storeScoringRevision range la révision courante dans le `sync_meta` du joueur, par le chemin du passage de
-// démarrage (`writeScoringRevision`). Un échec est journalisé : la révision reste différente, le rejeu se refera
+// démarrage (`storeScoringRevisionAfterReplay` ; seen : valeur lue avant le rejeu). Un échec est journalisé : la révision reste différente, le rejeu se refera
 // au post-sync suivant ou au démarrage suivant.
-func (e *SyncEngine) storeScoringRevision(ctx context.Context, playerDB *sql.DB) {
-	if err := writeScoringRevision(ctx, playerDB, skill.ScoringRevision()); err != nil {
+func (e *SyncEngine) storeScoringRevision(ctx context.Context, playerDB *sql.DB, seen string) {
+	if err := storeScoringRevisionAfterReplay(ctx, playerDB, e.gamertag, seen, skill.ScoringRevision()); err != nil {
 		slog.WarnContext(ctx, "post-sync: révision des formules non rangée après le rejeu, rejeu à refaire",
 			"gamertag", e.gamertag, "err", err)
 	}

@@ -22,10 +22,10 @@ export const FR_TEXT = {
   reactivateTooltip: 'Réintégrer ce match dans les statistiques',
   excludeConfirmTitle: 'Exclure ce match ?',
   excludeConfirmBody:
-    'Ce match sera marqué non pertinent et retiré des statistiques. Le score de performance et le LUSR des matchs ultérieurs seront recalculés (quelques secondes).',
+    'Ce match sera marqué non pertinent et retiré des statistiques. Le score de performance et le LUSR des matchs ultérieurs se recalculent ensuite en arrière-plan.',
   reactivateConfirmTitle: 'Réintégrer ce match ?',
   reactivateConfirmBody:
-    'Ce match sera ré-intégré aux statistiques. Le score de performance et le LUSR des matchs ultérieurs seront recalculés (quelques secondes).',
+    'Ce match sera ré-intégré aux statistiques. Le score de performance et le LUSR des matchs ultérieurs se recalculent ensuite en arrière-plan.',
   confirmAction: 'Confirmer',
   cancelAction: 'Annuler',
   excludeRankedDenied: 'Les matchs classés ne peuvent pas être exclus (CSR officiel)',

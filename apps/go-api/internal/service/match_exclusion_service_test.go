@@ -34,16 +34,20 @@ func (m *mockExclusionRepo) GetMatchRegistryInfo(_ context.Context, matchID stri
 
 // mockRecomputer compte les appels au recompute pour assertions.
 type mockRecomputer struct {
-	calls    int
-	lastID   string
-	returnTo error
+	calls   int
+	lastID  string
+	running bool
+	pending bool
 }
 
-func (m *mockRecomputer) RecomputeAfterExclusion(_ context.Context, matchID string) error {
+func (m *mockRecomputer) RecomputeAfterExclusion(_ context.Context, matchID string) {
 	m.calls++
 	m.lastID = matchID
-	return m.returnTo
 }
+
+func (m *mockRecomputer) RecomputeRunning() bool { return m.running }
+
+func (m *mockRecomputer) RecomputePending() bool { return m.pending }
 
 func newSvc(t *testing.T) (*MatchExclusionService, *mockExclusionRepo, *mockRecomputer) {
 	t.Helper()
@@ -109,20 +113,18 @@ func TestMatchExclusionService_MatchNotFound(t *testing.T) {
 	}
 }
 
-func TestMatchExclusionService_RecomputeErrorPropagates(t *testing.T) {
-	svc, repo, rec := newSvc(t)
-	rec.returnTo = errors.New("disk full")
-	err := svc.SetExclusion(context.Background(), "m1", true)
-	if err == nil {
-		t.Fatal("expected error from recomputer to propagate")
+// L'état du recalcul est celui du recomputer ; sans recomputer, rien ne tourne.
+func TestMatchExclusionService_ScoresRecomputing(t *testing.T) {
+	svc, _, rec := newSvc(t)
+	if svc.ScoresRecomputing() {
+		t.Fatal("aucun recalcul en cours : ScoresRecomputing doit être faux")
 	}
-	// Le flag a été UPSERT avant l'échec du recompute — l'utilisateur peut retenter,
-	// le SetExclusion reste idempotent.
-	if !repo.excluded["m1"] {
-		t.Error("flag should be set even when recompute fails")
+	rec.running = true
+	if !svc.ScoresRecomputing() {
+		t.Fatal("recalcul en cours : ScoresRecomputing doit être vrai")
 	}
-	if rec.calls != 1 {
-		t.Fatalf("recomputer should be called once, got %d", rec.calls)
+	if NewMatchExclusionService(&mockExclusionRepo{}, nil).ScoresRecomputing() {
+		t.Fatal("sans recomputer : ScoresRecomputing doit être faux")
 	}
 }
 
@@ -209,52 +211,22 @@ func TestMatchExclusionService_RankedStillRefusedBeforeNoOpCheck(t *testing.T) {
 	}
 }
 
-// pendingRecomputer échoue puis réussit, et déclare un recalcul en attente après un échec.
-type pendingRecomputer struct {
-	mockRecomputer
-	failNext bool
-	pending  bool
-}
-
-func (p *pendingRecomputer) RecomputeAfterExclusion(ctx context.Context, matchID string) error {
-	p.calls++
-	if p.failNext {
-		p.failNext = false
-		p.pending = true
-		return errors.New("db locked")
-	}
-	p.pending = false
-	return nil
-}
-
-func (p *pendingRecomputer) RecomputePending() bool { return p.pending }
-
-// Après un recalcul en échec, la même demande répétée recalcule (le flag est déjà posé :
+// Après un recalcul en échec, la même demande répétée recalcule (l'état est déjà posé :
 // aucune seconde écriture) au lieu d'être tenue pour un no-op qui laisserait l'historique
-// périmé.
+// périmé. Le recalcul réussi, elle est de nouveau un no-op.
 func TestMatchExclusionService_RetryAfterFailedRecomputeRecomputes(t *testing.T) {
-	repo := &mockExclusionRepo{
-		excluded: make(map[string]bool),
-		registry: map[string]domain.MatchRegistryInfo{"m1": {MatchID: "m1"}},
-	}
-	rec := &pendingRecomputer{failNext: true}
-	svc := NewMatchExclusionService(repo, rec)
+	svc, repo, rec := newSvc(t)
 	ctx := context.Background()
-
-	if err := svc.SetExclusion(ctx, "m1", true); err == nil {
-		t.Fatal("le premier appel devait échouer (recalcul en échec)")
-	}
-	if err := svc.SetExclusion(ctx, "m1", true); err != nil {
-		t.Fatalf("la reprise doit réussir: %v", err)
-	}
-	if rec.calls != 2 || repo.sets != 1 {
-		t.Fatalf("recalculs=%d écritures=%d, attendu 2/1", rec.calls, repo.sets)
-	}
-	// Recalcul réussi : la demande suivante identique est de nouveau un no-op.
-	if err := svc.SetExclusion(ctx, "m1", true); err != nil {
-		t.Fatal(err)
-	}
-	if rec.calls != 2 || repo.sets != 1 {
-		t.Fatalf("après succès: recalculs=%d écritures=%d, attendu 2/1", rec.calls, repo.sets)
+	for i, step := range []struct {
+		pending bool
+		calls   int
+	}{{false, 1}, {true, 2}, {false, 2}} {
+		rec.pending = step.pending
+		if err := svc.SetExclusion(ctx, "m1", true); err != nil {
+			t.Fatal(err)
+		}
+		if rec.calls != step.calls || repo.sets != 1 {
+			t.Fatalf("demande %d : recalculs=%d écritures=%d, attendu %d/1", i+1, rec.calls, repo.sets, step.calls)
+		}
 	}
 }

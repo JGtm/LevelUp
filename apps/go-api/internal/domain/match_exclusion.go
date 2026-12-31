@@ -19,6 +19,12 @@ type SetMatchExclusionRequest struct {
 	Excluded bool `json:"excluded"`
 }
 
+// ScoreRecomputeStatus est la réponse de GET .../score-recompute.
+type ScoreRecomputeStatus struct {
+	// Running : les notes du joueur (performance et niveau) sont en cours de recalcul.
+	Running bool `json:"running"`
+}
+
 // MatchRegistryInfo : sous-ensemble de shared.match_registry consulté avant
 // d'autoriser une exclusion (garde "match classé" → refus si IsRanked) et de
 // déterminer la chaîne perf / playlist_group LUSR pour le recompute.

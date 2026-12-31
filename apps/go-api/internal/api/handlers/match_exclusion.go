@@ -3,6 +3,7 @@
 // Endpoint :
 //
 //	PATCH /api/v1/players/{player_slug}/matches/{match_id}/exclusion
+//	GET   /api/v1/players/{player_slug}/score-recompute
 //
 // MIGRÉ vers Huma (Phase 3b) : Mount crée humacore.NewAPI(r) sur le sous-routeur
 // (préfixe /players/{player_slug} + middleware ownership/title hérités, lit
@@ -38,11 +39,12 @@ func NewMatchExclusionHandler(newSvc ServiceFactory[port.MatchExclusionService])
 	return &MatchExclusionHandler{newSvc: newSvc}
 }
 
-// Mount enregistre la route via Huma sur le sous-routeur chi (préfixe
+// Mount enregistre les routes via Huma sur le sous-routeur chi (préfixe
 // /players/{player_slug} + middleware ownership/title hérités).
 func (h *MatchExclusionHandler) Mount(r chi.Router, opts ...humacore.MountOption) {
 	api := humacore.NewAPI(r, opts...)
 	huma.Patch(api, "/matches/{match_id}/exclusion", h.SetExclusion, humacore.Op("setMatchExclusion", "Marquer ou démarquer un match comme non pertinent", "match-exclusion"))
+	huma.Get(api, "/score-recompute", h.GetScoreRecompute, humacore.Op("getScoreRecompute", "Dire si les notes du joueur sont en cours de recalcul", "match-exclusion"))
 }
 
 // ─── Inputs/Outputs Huma ─────────────────────────────────────────────────────
@@ -59,12 +61,23 @@ type matchExclusionNoContent struct {
 	Status int
 }
 
+// scoreRecomputeInput : {player_slug} parent.
+type scoreRecomputeInput struct {
+	PlayerSlug string `path:"player_slug"`
+}
+
+// scoreRecomputeOutput : état du recalcul des notes.
+type scoreRecomputeOutput struct {
+	Body domain.ScoreRecomputeStatus
+}
+
 // ─── Endpoint ────────────────────────────────────────────────────────────────
 
 // SetExclusion marque ou démarque un match comme non pertinent.
 // PATCH /api/v1/players/{player_slug}/matches/{match_id}/exclusion
 // Body: {"excluded": true}
-// Réponse: 204 No Content
+// Réponse: 204 No Content, dès l'état enregistré ; les notes se recalculent en tâche de fond
+// (GetScoreRecompute).
 func (h *MatchExclusionHandler) SetExclusion(ctx context.Context, in *matchExclusionInput) (*matchExclusionNoContent, error) {
 	svc, err := h.resolve(ctx, in.PlayerSlug)
 	if err != nil {
@@ -97,6 +110,17 @@ func (h *MatchExclusionHandler) SetExclusion(ctx context.Context, in *matchExclu
 		"excluded", in.Body.Excluded,
 	)
 	return &matchExclusionNoContent{Status: http.StatusNoContent}, nil
+}
+
+// GetScoreRecompute dit si les notes du joueur sont en cours de recalcul : la page qui vient
+// d'exclure un match relit ses données à la fin.
+// GET /api/v1/players/{player_slug}/score-recompute
+func (h *MatchExclusionHandler) GetScoreRecompute(ctx context.Context, in *scoreRecomputeInput) (*scoreRecomputeOutput, error) {
+	svc, err := h.resolve(ctx, in.PlayerSlug)
+	if err != nil {
+		return nil, err
+	}
+	return &scoreRecomputeOutput{Body: domain.ScoreRecomputeStatus{Running: svc.ScoresRecomputing()}}, nil
 }
 
 // resolve résout le slug courant en MatchExclusionService ou renvoie une erreur

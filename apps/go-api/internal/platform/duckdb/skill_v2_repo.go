@@ -9,6 +9,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
+	"time"
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/port"
@@ -78,26 +80,7 @@ func (r *SkillV2Repo) LoadAllStates(ctx context.Context, xuid string) ([]domain.
 	}
 	defer rows.Close() //nolint:errcheck
 
-	var out []domain.SkillV2State
-	for rows.Next() {
-		var s domain.SkillV2State
-		var lastMatchID sql.NullString
-		var lastMatchAt sql.NullTime
-		if err := rows.Scan(
-			&s.XUID, &s.PlaylistGroup, &s.Mu, &s.Sigma, &s.Experience,
-			&lastMatchID, &lastMatchAt, &s.WrittenAt,
-		); err != nil {
-			return nil, fmt.Errorf("SkillV2Repo.LoadAllStates scan: %w", err)
-		}
-		if lastMatchID.Valid {
-			s.LastMatchID = &lastMatchID.String
-		}
-		if lastMatchAt.Valid {
-			s.LastMatchAt = &lastMatchAt.Time
-		}
-		out = append(out, s)
-	}
-	return out, rows.Err()
+	return scanSkillV2States(rows, "LoadAllStates")
 }
 
 // UpsertState écrit un nouveau snapshot du posterior. Append-only : chaque appel
@@ -172,6 +155,62 @@ func (r *SkillV2Repo) LoadStateHistory(ctx context.Context, xuid, playlistGroup 
 	}
 	defer rows.Close() //nolint:errcheck
 
+	return scanSkillV2States(rows, "LoadStateHistory")
+}
+
+// LoadEveryState retourne le posterior courant de tous les joueurs, tous groupes confondus : lecture unique d'un
+// rejeu complet, qui consulte sinon un état par joueur et par match.
+func (r *SkillV2Repo) LoadEveryState(ctx context.Context) ([]domain.SkillV2State, error) {
+	rows, err := r.shared.QueryContext(ctx, `
+		SELECT xuid, playlist_group, mu, sigma, experience,
+		       last_match_id, last_match_at, written_at
+		FROM player_skill_state_v2_latest`)
+	if err != nil {
+		return nil, fmt.Errorf("SkillV2Repo.LoadEveryState: %w", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	return scanSkillV2States(rows, "LoadEveryState")
+}
+
+// appendStatesChunk borne le nombre de lignes d'un INSERT de AppendStates.
+const appendStatesChunk = 200
+
+// AppendStates écrit une suite d'états dans son ordre, en une transaction : tous ou aucun. Chaque ligne est datée
+// d'une microseconde de plus que la précédente, à partir de from (UTC) : la vue _latest, qui retient l'écriture la
+// plus récente, voit donc le dernier état de chaque groupe, et l'historique garde l'ordre du calcul.
+func (r *SkillV2Repo) AppendStates(ctx context.Context, states []domain.SkillV2State, from time.Time) error {
+	if len(states) == 0 {
+		return nil
+	}
+	tx, err := r.shared.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("SkillV2Repo.AppendStates begin: %w", err)
+	}
+	defer tx.Rollback() //nolint:errcheck // sans effet après Commit
+	for start := 0; start < len(states); start += appendStatesChunk {
+		chunk := states[start:min(start+appendStatesChunk, len(states))]
+		args := make([]any, 0, len(chunk)*8)
+		for i, s := range chunk {
+			args = append(args, s.XUID, s.PlaylistGroup, s.Mu, s.Sigma, s.Experience,
+				nullableStringPtr(s.LastMatchID), nullableTime(s.LastMatchAt),
+				from.UTC().Add(time.Duration(start+i)*time.Microsecond))
+		}
+		values := strings.TrimSuffix(strings.Repeat("(?, ?, ?, ?, ?, ?, ?, ?),", len(chunk)), ",")
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO player_skill_state_v2
+				(xuid, playlist_group, mu, sigma, experience, last_match_id, last_match_at, written_at)
+			VALUES `+values, args...); err != nil {
+			return fmt.Errorf("SkillV2Repo.AppendStates: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("SkillV2Repo.AppendStates commit: %w", err)
+	}
+	return nil
+}
+
+// scanSkillV2States lit les lignes d'états d'une requête de caller.
+func scanSkillV2States(rows *sql.Rows, caller string) ([]domain.SkillV2State, error) {
 	var out []domain.SkillV2State
 	for rows.Next() {
 		var s domain.SkillV2State
@@ -181,7 +220,7 @@ func (r *SkillV2Repo) LoadStateHistory(ctx context.Context, xuid, playlistGroup 
 			&s.XUID, &s.PlaylistGroup, &s.Mu, &s.Sigma, &s.Experience,
 			&lastMatchID, &lastMatchAt, &s.WrittenAt,
 		); err != nil {
-			return nil, fmt.Errorf("SkillV2Repo.LoadStateHistory scan: %w", err)
+			return nil, fmt.Errorf("SkillV2Repo.%s scan: %w", caller, err)
 		}
 		if lastMatchID.Valid {
 			s.LastMatchID = &lastMatchID.String
