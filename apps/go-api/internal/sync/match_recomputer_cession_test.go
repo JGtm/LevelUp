@@ -2,6 +2,7 @@ package sync
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"reflect"
 	gosync "sync"
@@ -13,16 +14,16 @@ import (
 	"levelup/go-api/internal/platform/duckdb/sharedprovider"
 )
 
-// lentProvider : chaque prise de l'écrivain partagé tient `delai` de plus, pour simuler un long
-// recalcul (rafales de 2 s en production). `rafale` se ferme à la deuxième prise : la sentinelle
-// de remise à zéro est posée, la première rafale du rejeu commence. À chaque prise, un essai
-// unique sur le verrou de `joueur` compte dans `sansVerrou` les rafales commencées alors que
-// personne ne tenait ce verrou : le rejeu écrit la base du joueur dans ses rafales, sous le verrou.
+// lentProvider : chaque lecture et chaque prise de l'écrivain partagé tient `delai` de plus, pour simuler un long
+// recalcul (segments de 2 s en production). `rafale` se ferme à la première lecture qui suit la remise à zéro : le
+// rejeu commence. À chaque segment et à chaque prise, un essai unique sur le verrou de `joueur` compte dans
+// `sansVerrou` les cas où personne ne le tenait : le rejeu écrit la base du joueur sous ce verrou.
 type lentProvider struct {
 	sharedprovider.Provider
 	delai      time.Duration
 	joueur     string
 	prises     atomic.Int32
+	lectures   atomic.Int32 // lectures depuis la remise à zéro
 	sansVerrou atomic.Int32
 	rafale     chan struct{}
 	once       gosync.Once
@@ -33,15 +34,28 @@ func (p *lentProvider) AcquireWriter(ctx context.Context) (*sharedprovider.Write
 	if err != nil {
 		return nil, err
 	}
-	if p.prises.Add(1) == 2 {
-		p.once.Do(func() { close(p.rafale) })
+	p.prises.Add(1)
+	p.tenir()
+	return h, nil
+}
+
+func (p *lentProvider) Get(ctx context.Context) (*sql.DB, func(), error) {
+	db, release, err := p.Provider.Get(ctx)
+	if err != nil || p.prises.Load() == 0 {
+		return db, release, err
 	}
+	p.lectures.Add(1)
+	p.once.Do(func() { close(p.rafale) })
+	p.tenir()
+	return db, release, nil
+}
+
+func (p *lentProvider) tenir() {
 	if w, err := dblease.AcquireWriter(nil, p.joueur, dblease.KindPlayer, 0); err == nil {
 		w.Release()
 		p.sansVerrou.Add(1)
 	}
 	time.Sleep(p.delai)
-	return h, nil
 }
 
 // notesLUSR rend, triées, les notes LUSR et les huit composantes de la base joueur (sans horloge
@@ -79,8 +93,8 @@ func notesLUSR(t *testing.T, playerPath string) []string {
 }
 
 // TestMatchRecomputer_EcrivainCourtPasseEntreDeuxRafales — S.1b. Pendant un long recalcul des notes
-// (quatre rafales tenues chacune au moins 1,5 s), un écrivain court de la base du joueur arrivé au
-// début de la première rafale obtient le verrou dans son délai (dblease.PlayerLeaseTimeout, celui de
+// (quatre segments tenus chacun au moins 1,5 s), un écrivain court de la base du joueur arrivé au
+// début du premier segment obtient le verrou dans son délai (dblease.PlayerLeaseTimeout, celui de
 // sync_meta, de l'accueil et du passe de combat) et écrit ; la persistance des matchs (base partagée
 // puis verrou du joueur) passe aussi. Le recalcul se termine sans erreur et ses notes (LUSR et huit
 // composantes) sont identiques à celles d'un second rejeu sans écrivain concurrent.
@@ -88,7 +102,7 @@ func TestMatchRecomputer_EcrivainCourtPasseEntreDeuxRafales(t *testing.T) {
 	dir := t.TempDir()
 	sharedPath := filepath.Join(dir, "shared_matches_v2.duckdb")
 	playerPath := filepath.Join(dir, "player", "stats.duckdb")
-	seedLUSRShared(t, sharedPath, 151) // rafales de 50 : 50, 50, 50, 1
+	seedLUSRShared(t, sharedPath, 151) // segments de 50 : 50, 50, 50, 1
 	seedLUSRPlayer(t, playerPath)
 	base, err := sharedprovider.New(sharedPath)
 	if err != nil {
@@ -99,7 +113,7 @@ func TestMatchRecomputer_EcrivainCourtPasseEntreDeuxRafales(t *testing.T) {
 	rec := NewMatchRecomputer(playerPath, sharedPath, "", recomputerTestXUID, "Tester", lent)
 
 	fini := make(chan error, 1)
-	go func() { fini <- rec.RecomputeAfterExclusion(context.Background(), "m") }()
+	go func() { fini <- recomputeAndWait(context.Background(), rec, "m") }()
 	select {
 	case <-lent.rafale:
 	case <-time.After(60 * time.Second):
@@ -128,8 +142,11 @@ func TestMatchRecomputer_EcrivainCourtPasseEntreDeuxRafales(t *testing.T) {
 	if err := <-fini; err != nil {
 		t.Fatalf("recalcul : %v", err)
 	}
-	if lent.prises.Load() < 5 {
-		t.Fatalf("%d prise(s) de l'écrivain partagé, attendu au moins 5 (remise à zéro et quatre rafales)", lent.prises.Load())
+	if lent.prises.Load() != 2 {
+		t.Fatalf("%d prise(s) de l'écrivain partagé, attendu 2 (remise à zéro, états du rejeu)", lent.prises.Load())
+	}
+	if lent.lectures.Load() < 4 {
+		t.Fatalf("%d lecture(s) depuis la remise à zéro, attendu au moins les quatre segments du rejeu", lent.lectures.Load())
 	}
 	if n := lent.sansVerrou.Load(); n > 0 {
 		t.Fatalf("%d rafale(s) commencée(s) sans le verrou de la base du joueur", n)
@@ -140,7 +157,7 @@ func TestMatchRecomputer_EcrivainCourtPasseEntreDeuxRafales(t *testing.T) {
 		t.Fatal("aucune note écrite")
 	}
 	lent.delai = 0
-	if err := rec.RecomputeAfterExclusion(context.Background(), "m"); err != nil {
+	if err := recomputeAndWait(context.Background(), rec, "m"); err != nil {
 		t.Fatalf("second rejeu : %v", err)
 	}
 	if second := notesLUSR(t, playerPath); !reflect.DeepEqual(premier, second) {

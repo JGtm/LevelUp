@@ -3620,6 +3620,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{player_slug}/score-recompute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dire si les notes du joueur sont en cours de recalcul */
+        get: operations["getScoreRecompute"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_slug}/squad-challenges/{id}": {
         parameters: {
             query?: never;
@@ -13068,6 +13085,9 @@ export interface components {
             statsWithheld?: number;
             teamIdentity: string;
             truncated: boolean;
+        };
+        ScoreRecomputeStatus: {
+            running: boolean;
         };
         ScoreRound: {
             points: components["schemas"]["ScoreTick"][] | null;
@@ -24288,6 +24308,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getScoreRecompute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreRecomputeStatus"];
                 };
             };
             /** @description Error */

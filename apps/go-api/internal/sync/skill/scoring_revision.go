@@ -1,5 +1,7 @@
 package skill
 
+import "levelup/go-api/internal/platform/duckdb"
+
 // Révisions des formules de notation. Toute modification d'une formule ou d'un paramètre de
 // calcul impose de changer la constante correspondante : la valeur composée par ScoringRevision
 // est comparée à celle stockée par joueur, et une différence relance le calcul complet de
@@ -15,8 +17,9 @@ const (
 	LUSRRev = "lusr-2026-11-24b"
 
 	// SyncMetaScoringRevision est la clé de `sync_meta` qui porte, par joueur, la dernière
-	// valeur de ScoringRevision dont le recalcul complet a réussi.
-	SyncMetaScoringRevision = "scoring_revision"
+	// valeur de ScoringRevision dont le recalcul complet a réussi. L'exclusion d'un match y pose
+	// une valeur différente (duckdb.MatchExclusionRepo) : les notes sont à rejouer.
+	SyncMetaScoringRevision = duckdb.SyncMetaScoringRevision
 )
 
 // ScoringRevision compose les révisions en une seule valeur stockée par joueur.

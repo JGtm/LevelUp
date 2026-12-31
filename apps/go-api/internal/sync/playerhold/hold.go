@@ -34,9 +34,8 @@ var workTurns verrous.Jetons
 //     le verrou : deux rejeux des notes croisés (sentinelle de remise à zéro puis rejeu complet)
 //     donneraient une chaîne fausse. Les écrivains courts (persistance des matchs, accueil,
 //     `sync_meta`) ne le prennent pas. Le tour n'ordonne que ceux qui le prennent, dans ce
-//     processus : le post-score de la synchronisation en direct de Halo 5 rejoue le LUSR
-//     incrémental sans le tour (AcquireWrite : verrou seul), et peut écrire entre deux rafales d'un
-//     rejeu complet du même joueur ;
+//     processus : tout ce qui note le LUSR d'un joueur le prend, y compris le post-score de la
+//     synchronisation en direct de Halo 5, qui verrait sinon le filigrane remis à zéro d'un rejeu complet ;
 //   - le VERROU D'ÉCRITURE de la base (dblease.KindPlayer, ADR 0013), que le travail rend
 //     (Yield) pendant ses étapes qui n'écrivent pas cette base et reprend (Resume) avant d'y
 //     écrire : un écrivain court passe pendant ce temps.
@@ -97,7 +96,7 @@ func Acquire(ctx context.Context, path, qui string) (*Hold, error) {
 
 // AcquireWrite prend le seul verrou d'écriture de la base `path`, sans le tour de travail long :
 // c'est la tenue d'une étape qui écrit la base du joueur sans être un travail long (après-import,
-// post-score de la synchronisation en direct). L'attente est bornée par `wait` à la prise et à chaque
+// ratings de la synchronisation en direct). L'attente est bornée par `wait` à la prise et à chaque
 // reprise (Resume), en plus de ctx ; un échec ne laisse rien de tenu et est compté (CounterRefused).
 // Le détenteur n'a pas de tour : il ne doit pas attendre derrière un travail long en tenant une base
 // que ce travail attend (ordre de prise : verrou du joueur d'abord, puis la base partagée).

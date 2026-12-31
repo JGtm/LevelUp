@@ -45,7 +45,7 @@ func TestMatchRecomputer_EcrivainPerduPendantLeRejeu_EchecPuisRelance(t *testing
 
 	const matchID = "00000000-0000-0000-0000-000000000001"
 	rec := NewMatchRecomputer(playerPath, sharedPath, "", recomputerTestXUID, "Tester", flaky)
-	err = rec.RecomputeAfterExclusion(context.Background(), matchID)
+	err = recomputeAndWait(context.Background(), rec, matchID)
 	if !errors.Is(err, errSharedWriterDown) {
 		t.Fatalf("recalcul sans écrivain pour le rejeu : err = %v, attendu l'erreur de l'écrivain", err)
 	}
@@ -55,7 +55,7 @@ func TestMatchRecomputer_EcrivainPerduPendantLeRejeu_EchecPuisRelance(t *testing
 
 	// L'écrivain revient : la demande suivante recalcule et mène le rejeu au bout.
 	rec = NewMatchRecomputer(playerPath, sharedPath, "", recomputerTestXUID, "Tester", base)
-	if err := rec.RecomputeAfterExclusion(context.Background(), matchID); err != nil {
+	if err := recomputeAndWait(context.Background(), rec, matchID); err != nil {
 		t.Fatalf("recalcul relancé : %v", err)
 	}
 	if rec.RecomputePending() {

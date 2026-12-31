@@ -17,12 +17,11 @@ import (
 //  2. Lecture de l'état et décision sous le verrou d'écriture de la base joueur
 //     (repo.SetExclusion) : sans changement d'état, rien n'est écrit
 //  3. INSERT de is_excluded en player_match_enrichment (append-only), sous le même verrou
-//  4. Recompute synchrone perf_score + LUSR (filtrage is_excluded déjà appliqué)
+//  4. Recalcul de perf_score + LUSR lancé en tâche de fond, sans l'attendre
 //
-// Le recomputer est optionnel (peut être nil pour des tests bas niveau) ; si
-// présent, son échec propage une erreur — l'utilisateur peut retenter : le flag est
-// déjà persisté, et un recomputer qui sait que son dernier recalcul a échoué
-// (RecomputePending) fait recalculer la demande répétée au lieu de la tenir pour un no-op.
+// Le recomputer est optionnel (peut être nil pour des tests bas niveau). Un recalcul en échec
+// ne remonte pas ici : les notes restent marquées « à rejouer » par l'étape 3, et une demande
+// répétée recalcule (RecomputePending) au lieu d'être tenue pour un no-op.
 type MatchExclusionService struct {
 	repo       port.MatchExclusionRepository
 	recomputer port.MatchRecomputer
@@ -73,20 +72,19 @@ func (s *MatchExclusionService) SetExclusion(ctx context.Context, matchID string
 			"match_id", matchID, "excluded", excluded, "pair_name", info.PairName,
 			"is_firefight", info.IsFirefight)
 	}
-	if s.recomputer == nil {
-		return nil
-	}
-	if err := s.recomputer.RecomputeAfterExclusion(ctx, matchID); err != nil {
-		slog.WarnContext(ctx, "MatchExclusionService: recompute échoué après UPSERT",
-			"match_id", matchID, "excluded", excluded, "err", err)
-		return fmt.Errorf("MatchExclusionService.SetExclusion recompute: %w", err)
+	if s.recomputer != nil {
+		s.recomputer.RecomputeAfterExclusion(ctx, matchID)
 	}
 	return nil
+}
+
+// ScoresRecomputing dit si les notes du joueur sont en cours de recalcul.
+func (s *MatchExclusionService) ScoresRecomputing() bool {
+	return s.recomputer != nil && s.recomputer.RecomputeRunning()
 }
 
 // recomputePending dit si le dernier recalcul du joueur a échoué : le flag est alors déjà
 // persisté mais l'historique n'a pas suivi, et la demande répétée doit recalculer.
 func (s *MatchExclusionService) recomputePending() bool {
-	p, ok := s.recomputer.(interface{ RecomputePending() bool })
-	return ok && p.RecomputePending()
+	return s.recomputer != nil && s.recomputer.RecomputePending()
 }

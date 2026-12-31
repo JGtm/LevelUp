@@ -311,24 +311,26 @@ func TestMatchRecomputer_ApplyScoringRevision_InvalideLesCachesDeLecture(t *test
 	}
 }
 
-// Un match dont la note LUSR ne s'écrit pas ne fait pas échouer l'exclusion d'un match pour
-// l'utilisateur (comportement d'avant : l'échec est journalisé), mais le recalcul reste marqué
-// échoué : une demande répétée recalcule.
-func TestMatchRecomputer_RecomputeAfterExclusion_MatchEnEchecNEchouePasEtResteEnAttente(t *testing.T) {
+// Un match dont la note LUSR ne s'écrit pas laisse le recalcul marqué échoué et ne range aucune révision : une demande
+// répétée recalcule, et le démarrage suivant aussi.
+func TestMatchRecomputer_RecomputeAfterExclusion_MatchEnEchecResteEnAttente(t *testing.T) {
 	f := newScoringRevisionFixture(t, identity)
 	repair := breakLUSRNoteWrite(t, f.playerPath)
 	ctx := context.Background()
 	const matchID = "00000000-0000-0000-0000-000000000001"
 
-	if err := f.rec.RecomputeAfterExclusion(ctx, matchID); err != nil {
-		t.Fatalf("RecomputeAfterExclusion avec un match en échec : %v, attendu nil", err)
+	if err := recomputeAndWait(ctx, f.rec, matchID); !errors.Is(err, ErrPartialRecompute) {
+		t.Fatalf("recalcul avec un match en échec : %v, attendu ErrPartialRecompute", err)
+	}
+	if got := f.storedRevision(t); got != "" {
+		t.Fatalf("révision rangée après un recalcul partiel : %q", got)
 	}
 	if !f.rec.RecomputePending() {
 		t.Fatal("RecomputePending = false : une demande répétée doit recalculer")
 	}
 
 	repair()
-	if err := f.rec.RecomputeAfterExclusion(ctx, matchID); err != nil {
+	if err := recomputeAndWait(ctx, f.rec, matchID); err != nil {
 		t.Fatalf("demande répétée : %v", err)
 	}
 	if f.rec.RecomputePending() {

@@ -57,16 +57,24 @@ type MatchExclusionService interface {
 	// SetExclusion marque ou démarque un match comme non pertinent.
 	// Retourne ErrRankedMatchNotExcludable si excluded=true sur un match classé.
 	// Retourne ErrMatchNotFound si le match_id n'existe pas dans shared.match_registry.
+	// Rend la main dès l'état enregistré : les notes du joueur se recalculent en tâche de fond.
 	SetExclusion(ctx context.Context, matchID string, excluded bool) error
+	// ScoresRecomputing dit si les notes du joueur sont en cours de recalcul.
+	ScoresRecomputing() bool
 }
 
 // MatchRecomputer relance les batches perf_score + LUSR pour propager l'effet
 // d'une (dé)exclusion manuelle. Implémenté par sync.MatchRecomputer.
 type MatchRecomputer interface {
-	// RecomputeAfterExclusion recalcule en force=true le perf_score et le LUSR
-	// du joueur. matchID est conservé pour les logs uniquement (le filtrage se
-	// fait via le flag is_excluded déjà persisté en DB).
-	RecomputeAfterExclusion(ctx context.Context, matchID string) error
+	// RecomputeAfterExclusion lance en tâche de fond le recalcul du perf_score et du LUSR
+	// du joueur, sans l'attendre ; un échec est journalisé et laisse les notes « à rejouer ».
+	// matchID est conservé pour les logs uniquement (le filtrage se fait via le flag
+	// is_excluded déjà persisté en DB).
+	RecomputeAfterExclusion(ctx context.Context, matchID string)
+	// RecomputeRunning dit si un recalcul du joueur est en cours.
+	RecomputeRunning() bool
+	// RecomputePending dit si le dernier recalcul du joueur a échoué.
+	RecomputePending() bool
 }
 
 // SocialService gère les interactions sociales (favoris de matchs).

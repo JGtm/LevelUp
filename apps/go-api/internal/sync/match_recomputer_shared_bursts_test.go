@@ -163,8 +163,8 @@ func (s *burstSpyProvider) Get(ctx context.Context) (*sql.DB, func(), error) {
 
 // Contrat d'accès du recalcul d'une exclusion (D-6, plan backlog 2026-10-16) : le rejeu LUSR v2
 // écrit l'état du joueur dans la base partagée, donc le recalcul PREND l'écrivain, mais par rafales
-// courtes — une pour la sentinelle de reset, une pour les 12 matchs de la fixture (au plus 50
-// matchs ou 2 s par rafale) — et JAMAIS en continu : la lecture des notes de performance se fait
+// courtes — une pour la sentinelle de reset, une pour les états de tout le rejeu, calculés sous des
+// segments de lecture — et JAMAIS en continu : la lecture des notes de performance se fait
 // base en lecture seule, et la base y revient dès la dernière rafale. Remplace le contrat
 // précédent (« n'acquiert jamais l'écrivain »), qui valait tant que le recalcul rejouait la v1.
 func TestMatchRecomputer_TakesTheSharedWriterInShortBurstsOnly(t *testing.T) {
@@ -182,12 +182,12 @@ func TestMatchRecomputer_TakesTheSharedWriterInShortBurstsOnly(t *testing.T) {
 	spy := &burstSpyProvider{Provider: base}
 
 	rec := NewMatchRecomputer(playerPath, sharedPath, "", recomputerTestXUID, "Tester", spy)
-	if err := rec.RecomputeAfterExclusion(context.Background(), "00000000-0000-0000-0000-000000000001"); err != nil {
+	if err := recomputeAndWait(context.Background(), rec, "00000000-0000-0000-0000-000000000001"); err != nil {
 		t.Fatalf("RecomputeAfterExclusion: %v", err)
 	}
 
 	if got := spy.writers.Load(); got != 2 {
-		t.Fatalf("écrivain partagé pris %d fois, attendu 2 (reset du filigrane + une rafale de rejeu)", got)
+		t.Fatalf("écrivain partagé pris %d fois, attendu 2 (reset du filigrane + états du rejeu)", got)
 	}
 	if got := spy.readers.Load(); got < 1 {
 		t.Fatalf("lecteur du fournisseur jamais utilisé (%d)", got)
@@ -232,7 +232,7 @@ func TestMatchRecomputer_NoProviderReleasesTheSharedWriterLease(t *testing.T) {
 	seedLUSRPlayer(t, playerPath)
 
 	rec := NewMatchRecomputer(playerPath, sharedPath, "", recomputerTestXUID, "Tester", nil)
-	if err := rec.RecomputeAfterExclusion(context.Background(), "00000000-0000-0000-0000-000000000001"); err != nil {
+	if err := recomputeAndWait(context.Background(), rec, "00000000-0000-0000-0000-000000000001"); err != nil {
 		t.Fatalf("RecomputeAfterExclusion: %v", err)
 	}
 

@@ -126,7 +126,11 @@ func runLUSRV2Shadow(ctx context.Context, playerDB *sql.DB, shared SharedAccesso
 	base.matchFailures = cfg.matchFailures
 	base.betweenBursts = cfg.betweenBursts
 	base.components.medals = work.medals
-	bursts, err := runWriterBursts(ctx, shared, base, work, &s)
+	run := runWriterBursts
+	if cfg.inMemory && canonical {
+		run = runInMemoryReplay
+	}
+	bursts, err := run(ctx, shared, base, work, &s)
 	logShadowBurstDone(ctx, xuid, work, s, bursts)
 	repli.logSummary(ctx, xuid, s.processed)
 	if err != nil {
@@ -197,6 +201,7 @@ type shadowRunContext struct {
 	components    *componentTracker
 	matchFailures *atomic.Int64                   // WithMatchFailureCounter ; nil sans l'option
 	betweenBursts func(ctx context.Context) error // WithBetweenBursts ; nil sans l'option
+	replay        *replayMemory                   // rejeu en mémoire ; nil pour un cycle ordinaire
 }
 
 // shadowRunStats compte les buckets de skip pour le log de fin de run.

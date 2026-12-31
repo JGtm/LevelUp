@@ -93,6 +93,9 @@ func TestMatchExclusionRepo_SetExclusion_DecidesOnLatestState(t *testing.T) {
 	t.Cleanup(func() { _ = db.Close() })
 	seedPlayerEnrichment(t, db)
 	ctx := context.Background()
+	if _, err := db.Exec(ctx, `CREATE TABLE sync_meta (key VARCHAR PRIMARY KEY, value VARCHAR, updated_at TIMESTAMP)`); err != nil {
+		t.Fatal(err)
+	}
 	repo := NewMatchExclusionRepo(&PlayerDB{Player: db, Shared: db})
 
 	for i, step := range []struct{ excluded, wantChanged bool }{
@@ -116,6 +119,56 @@ func TestMatchExclusionRepo_SetExclusion_DecidesOnLatestState(t *testing.T) {
 	}
 	if rows != 2 {
 		t.Fatalf("%d ligne(s) d'exclusion écrites, attendu 2 (un changement d'état par écriture)", rows)
+	}
+}
+
+// Un changement d'état marque les notes du joueur « à rejouer » : la révision rangée n'est plus celle du binaire, y
+// compris sur une base qui n'en avait pas. Une demande sans effet ne range rien.
+func TestMatchExclusionRepo_SetExclusion_MarqueLesNotesARejouer(t *testing.T) {
+	db, err := OpenReadWrite(filepath.Join(t.TempDir(), "stats.duckdb"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	seedPlayerEnrichment(t, db)
+	ctx := context.Background()
+	exec := func(q string) {
+		t.Helper()
+		if _, err := db.Exec(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	revision := func() string {
+		t.Helper()
+		var v string
+		if err := db.QueryRow(ctx, `SELECT COALESCE(MAX(value), '') FROM sync_meta WHERE key = 'scoring_revision'`).Scan(&v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	exec(`CREATE TABLE sync_meta (key VARCHAR PRIMARY KEY, value VARCHAR, updated_at TIMESTAMP)`)
+	repo := NewMatchExclusionRepo(&PlayerDB{Player: db, Shared: db})
+	set := func(excluded bool) string {
+		t.Helper()
+		if _, err := repo.SetExclusion(ctx, "m1", excluded); err != nil {
+			t.Fatal(err)
+		}
+		return revision()
+	}
+
+	if got := set(true); got == "" {
+		t.Fatal("base sans révision : aucune marque posée")
+	}
+	exec(`UPDATE sync_meta SET value = 'rev-a' WHERE key = 'scoring_revision'`)
+	if got := set(true); got != "rev-a" {
+		t.Fatalf("demande sans effet : révision %q, attendu rev-a", got)
+	}
+	first := set(false)
+	if first == "rev-a" || first == "" {
+		t.Fatalf("réintégration : révision %q, attendu une marque « à rejouer »", first)
+	}
+	if second := set(true); second == first {
+		t.Fatalf("deux changements d'état portent la même marque %q : un rejeu en cours ne verrait pas le second", second)
 	}
 }
 

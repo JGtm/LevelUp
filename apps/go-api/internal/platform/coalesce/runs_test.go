@@ -158,3 +158,36 @@ func TestRecomputeCoalescer_RemembersFailedLastRun(t *testing.T) {
 		t.Fatal("échec toujours retenu après un succès")
 	}
 }
+
+// Start rend la main pendant le recalcul ; Running suit la clé jusqu'à la fin, rattrapage compris.
+func TestRecomputeCoalescer_StartNAttendPas(t *testing.T) {
+	var c Runs
+	var runs atomic.Int32
+	release := make(chan struct{})
+	fn := func(context.Context) error {
+		runs.Add(1)
+		<-release
+		return nil
+	}
+	if c.Running("player-1") {
+		t.Fatal("aucun recalcul demandé : Running doit être faux")
+	}
+	if _, err := c.Start(context.Background(), "player-1", fn); err != nil {
+		t.Fatal(err)
+	}
+	wait, err := c.Start(context.Background(), "player-1", fn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Running("player-1") || c.Running("player-2") {
+		t.Fatal("Running doit être vrai pour player-1 seul")
+	}
+	close(release)
+	if err := wait(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if c.Running("player-1") || runs.Load() != 2 {
+		t.Fatalf("après la fin : Running=%v, %d recalcul(s), attendu false et 2 (rattrapage de la seconde demande)",
+			c.Running("player-1"), runs.Load())
+	}
+}

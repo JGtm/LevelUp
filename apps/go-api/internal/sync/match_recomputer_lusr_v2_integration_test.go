@@ -121,7 +121,7 @@ func TestMatchRecomputer_ExclusionServeLaNoteV2SansLeMatchExclu(t *testing.T) {
 		t.Fatalf("sharedprovider.New: %v", err)
 	}
 	rec := NewMatchRecomputer(playerPath, sharedPath, "", recomputerTestXUID, "Tester", provider)
-	if err := rec.RecomputeAfterExclusion(context.Background(), excludedID); err != nil {
+	if err := recomputeAndWait(context.Background(), rec, excludedID); err != nil {
 		_ = provider.Close()
 		t.Fatalf("RecomputeAfterExclusion: %v", err)
 	}

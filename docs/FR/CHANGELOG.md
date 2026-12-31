@@ -10,6 +10,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ### Corrigé
 - **Matchs exclus** — un match retiré des statistiques ne compte plus nulle part : Accueil, Synthèse, Séries temporelles, Escouade, Carrière, médailles, citations, Tactique, Ascension et comparaison l'écartent aussitôt, et il revient partout quand on le réintègre. Sa page reste consultable, et l'exclusion faite par un coéquipier ne change rien à tes pages.
+- **Exclure ou réintégrer un match** — l'effet est immédiat, au lieu d'une attente qui pouvait durer deux minutes. Le score de performance et la note de niveau se recalculent en arrière-plan, environ sept fois plus vite, et la page se met à jour quand ils sont prêts.
 - **Nombres dans la langue de l'interface** — tous les nombres hors graphiques prennent le séparateur décimal de la langue choisie (« 1,50 » en français), sur toutes les pages, dans le rejeu, les infobulles et les notifications.
 
 ## [8.3.6] - 2026-12-30

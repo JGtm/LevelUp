@@ -9,6 +9,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, type ApiError } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
 import { invalidatePlayerStats } from '@/lib/query/playerStats'
+import { refreshAfterScoreRecompute } from '@/lib/query/scoreRecompute'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { patchFavoriteFlag } from '@/lib/home-tiles/homeTiles.logic'
 
@@ -29,18 +30,16 @@ function isRefusal(error: unknown): boolean {
 /**
  * useSetMatchExclusion — marque/démarque un match comme non pertinent.
  *
- * Côté backend : l'endpoint déclenche un recompute synchrone perf_score + LUSR
- * (cf. sync.MatchRecomputer) → la réponse 204 arrive après plusieurs secondes
- * sur un gros joueur. L'appelant doit s'appuyer sur `isPending` pour bloquer
- * l'UI le temps du recompute.
+ * Le serveur répond dès l'état enregistré ; il recalcule ensuite les notes du joueur en tâche de fond.
  *
  * Erreurs typées remontées au caller via `onError` :
  *   - 422 `ranked_not_excludable` → match classé non excluable
  *   - 404 `match_not_found`        → match absent du registre
  *
  * Le match entre ou sort de toutes les statistiques du joueur : toutes ses pages sont relues
- * (`invalidatePlayerStats`), la vue du match comprise. Le serveur enregistre l'état avant le recalcul : un échec
- * en cours de recalcul (erreur 5xx, connexion coupée) relit aussi les pages ; un refus (4xx) n'a rien changé.
+ * (`invalidatePlayerStats`), la vue du match comprise, tout de suite puis à la fin du recalcul
+ * (`refreshAfterScoreRecompute`). Une réponse perdue (erreur 5xx, connexion coupée) relit aussi les pages : l'état a
+ * pu être enregistré ; un refus (4xx) n'a rien changé.
  */
 export function useSetMatchExclusion(playerSlug: string) {
   const queryClient = useQueryClient()
@@ -51,7 +50,9 @@ export function useSetMatchExclusion(playerSlug: string) {
         { excluded },
       ),
     onSettled: (_data, error) => {
-      if (!isRefusal(error)) invalidatePlayerStats(queryClient, playerSlug)
+      if (isRefusal(error)) return
+      invalidatePlayerStats(queryClient, playerSlug)
+      void refreshAfterScoreRecompute(queryClient, playerSlug)
     },
   })
 }

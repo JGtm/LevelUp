@@ -19,8 +19,11 @@ import (
 
 // mockMatchExclusionService implémente port.MatchExclusionService.
 type mockMatchExclusionService struct {
-	setErr error
+	setErr  error
+	running bool
 }
+
+func (m *mockMatchExclusionService) ScoresRecomputing() bool { return m.running }
 
 func (m *mockMatchExclusionService) SetExclusion(_ context.Context, _ string, _ bool) error {
 	return m.setErr
@@ -144,3 +147,18 @@ func TestMatchExclusionHandler_Set_MatchNotFound(t *testing.T) {
 
 // TestMatchExclusionHandler_List_* supprimés en revue 2026-04-29 P0.2 Q6
 // (endpoint GET /match-exclusions retiré, voir match_exclusion.go).
+
+// GET .../score-recompute dit si les notes du joueur sont en cours de recalcul.
+func TestMatchExclusionHandler_ScoreRecompute(t *testing.T) {
+	for _, running := range []bool{true, false} {
+		r := newMatchExclusionRouter(func(context.Context, string) (port.MatchExclusionService, error) {
+			return &mockMatchExclusionService{running: running}, nil
+		})
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/players/test-player/score-recompute", nil))
+		var got domain.ScoreRecomputeStatus
+		if err := json.Unmarshal(w.Body.Bytes(), &got); w.Code != http.StatusOK || err != nil || got.Running != running {
+			t.Fatalf("running=%v : statut %d, corps %s (%v)", running, w.Code, w.Body.String(), err)
+		}
+	}
+}
