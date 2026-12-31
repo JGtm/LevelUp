@@ -24,7 +24,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (16)
+## 1. À faire dans LevelUp (19)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -33,6 +33,24 @@ Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découver
 ### [rejeu 3D] Dessin de la scène dans un fil séparé
 
 Noté le 2026-12-30 (plan `.ai/PLAN_8_4_0_HINDSIGHT_2026-12-29.md`, D-5 ; décision du user du 2026-12-29 : plus tard). Le contributeur dessine sa scène dans un fil séparé par défaut. Dans LevelUp, ce mode perdrait la carte gardée entre deux matchs et ses requêtes ne connaîtraient pas l'adresse du serveur. **Pour reprendre :** `.ai/annexes_8_4_0/etude_fusion_scene.md`, tableau du fil séparé.
+
+---
+
+### [médias] Installation neuve : la partie Médias d'un match est en erreur tant qu'aucune indexation n'a tourné
+
+Noté le 2026-12-31 (copie d'essai de la 8.4.0 ; existait déjà en 8.3). Les migrations créent `media_files` sans `duration_seconds`, que seule `ensureMediaTables` (`internal/ops/media_store.go`) ajoute à la première indexation ou au premier clip. D'ici là, `GetMatchMedia` échoue à chaque ouverture d'un match et la page le redemande toutes les 30 s. **Pour reprendre :** ajouter la colonne par une migration de `shared_social`, avec un test qui lit les médias d'un match sur une base neuve.
+
+---
+
+### [rejeu 3D] Behemoth : ciel noir
+
+Noté le 2026-12-31 (copie d'essai de la 8.4.0 ; identique en 8.3.4). Le ciel de la carte est entièrement noir en 3D alors que son dôme est publié avec la carte (`levelupSkyDome`, objet `8e16d4cc`). **Pour reprendre :** comparer au jeu, puis regarder les textures et l'opacité du dôme dans la scène.
+
+---
+
+### [rejeu 3D] « rank 10 » affiché pour un équipement sans nom
+
+Noté le 2026-12-31 (Ravin Parasite, 24/07/2026 ; déjà présent en 8.3.4). Le rejeu de ce match ne porte aucun libellé d'équipement (`abilityLabels` vide pour 236 lectures) et l'affichage du joueur montre « rank 10 », en anglais. **Pour reprendre :** chercher pourquoi les libellés manquent sur ce match ; à défaut, montrer une icône neutre sans texte.
 
 ---
 

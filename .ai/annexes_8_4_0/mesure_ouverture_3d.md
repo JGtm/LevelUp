@@ -54,3 +54,34 @@ La page de la 8.4.0 monte de 4,6 à 5,3 Go sur six ouvertures. Fuite ni établie
 
 `smoke-3d.ps1` réussi sur les deux matchs : 8 joueurs et leurs armures, armes sans repli, aucune exception, arrêt propre. Les 404 des images
 du HUD (`hudbody-*`, `hudfill-*`, `hudline-*`) existent déjà dans le paquet de la 8.3.5.
+
+## Complément du 31/12/2026 : dix matchs, huit cartes, version d'essai 8.4.0 contre 8.3.4
+
+Mesuré de 3 h à 5 h 10, poste au repos, scène `v0.2.11-levelup.3` (effets d'élimination coupés). Huit matchs communs aux deux copies, ouverts
+à la file dans la même fenêtre, deux tours ; deux séries par version, alternées. Les deux séries d'une même version se tiennent à 7 % près.
+
+| Moyenne par ouverture | 8.4.0 | 8.3.4 | Écart |
+|---|---|---|---|
+| Premier passage, carte différente à chaque fois | 22,8 s | 25,4 s | -10 % |
+| Second passage, carte différente à chaque fois | 21,8 s | 19,0 s | +2,7 s (+14 %) |
+| Mémoire privée de la page, second passage | 8,3 Go (8,9 au plus) | 6,0 Go (6,9 au plus) | +2,2 Go |
+
+**Mémoire : un palier, pas de fuite visible.** La page 8.4.0 atteint environ 8 Go dès le troisième match et y reste. Sur une série de 20
+ouvertures (dix matchs, deux tours), elle va de 7,2 à 9,4 Go au second tour, sans hausse régulière ; aucun contexte graphique perdu.
+
+**Deux ralentissements de plusieurs secondes, répétés dans toutes les séries :**
+
+- Ravin Parasite (24 joueurs, véhicules) : l'étape `lit-models` prend 5,9 à 6,5 s contre 0,9 à 1,0 s. L'ouverture reste à égalité au premier
+  passage (33 s contre 36 s) parce que d'autres étapes ont gagné du temps.
+- Retour sur Bazaar et Aquarius : le décodage de la carte passe de 2,7 s au premier passage à 5,7 à 9,3 s au second (2,5 s en 8.3.4). Le
+  chronomètre `map:plants` (végétation), 1,3 s puis 5,5 s sur Bazaar, porte presque tout l'écart. Cause non cherchée.
+
+**Corrections de l'explication du 30/12.** `lit-models` ne suit pas les drapeaux : 0,5 à 0,9 s sur Behemoth, Aquarius et Bazaar en Super
+Fiesta, 1,0 s sur Origine (drapeau) et sur Treillis (Oddball), 1,6 à 1,8 s sur Nomade (Bases, sans drapeau) comme sur Tribord (drapeau). Couper les effets
+d'élimination ne change pas l'étape `effect-pools` (0,3 à 0,5 s sur les deux matchs Bazaar, comme avant) : elle prépare surtout les effets
+des armes.
+
+**Défaut trouvé et corrigé :** deux matchs sur dix restaient sur « version précédente » alors que leur rejeu 3D était prêt (état lu en deux
+temps). Après la correction, ils s'ouvrent six fois sur six.
+
+**Vu et déjà présent en 8.3.4 :** ciel noir sur Behemoth, texte « rank 10 » pour un équipement sans nom sur Ravin Parasite.

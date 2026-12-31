@@ -1,3 +1,9 @@
+## [2026-12-31] Version 8.4.0 : copie d'essai prête, mémoire et changement de carte mesurés - Complété
+
+- **Décision technique principale** : la copie d'essai (`Downloads/Scripts/essai-840`, sans jeton Xbox, mise à jour automatique coupée) sert aux vérifications à l'écran ; la 8.4.0 est comparée à la version installée sur huit matchs, deux séries alternées par version.
+- **Résultats observés** (`.ai/annexes_8_4_0/mesure_ouverture_3d.md`) : les dix matchs s'ouvrent ; mémoire de la page en palier vers 8,3 Go (6,0 Go en 8.3.4), sans fuite visible ; premier passage 10 % plus rapide, second passage 2,7 s plus lent. Deux ralentissements de plusieurs secondes localisés : modèles de Ravin Parasite, végétation au retour sur Bazaar et Aquarius.
+- **Conclusion / prochaine étape** : décision du user sur ces deux ralentissements, vérifications à l'écran, puis publication sur son accord.
+
 ## [2026-12-31] Version 8.4.0 : page du rejeu 3D restée sur son message alors que le rejeu est prêt - Complété
 
 - **Décision technique principale** : l'état d'un match lit la demande en cours et la file sous un seul verrou. La lecture en deux temps laissait passer une demande que la boucle prenait entre les deux ; la vérification du téléchargement du jeu, ajoutée le 29/12 entre ces deux lectures, rendait le cas fréquent. La page, qui ne relit que l'état d'un match en attente, restait alors sur « version précédente » ou « absent ».
