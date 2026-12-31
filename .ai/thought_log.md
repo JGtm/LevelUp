@@ -1,3 +1,10 @@
+## [2026-12-31] Page d'un match : rencontres et moyennes lues sur tous les matchs - Complété
+
+- **Constat** : la page d'un match lit l'instantané, où un match n'entre qu'une fois « complet ». 31 des 33 matchs bloqués du compte ont leurs scores personnels en base sans le marqueur `psa_checked_at` (le chemin par match ne le pose pas, la convergence saute un match qui a déjà ses lignes) ; 2 sont des abandons sans note. Ils entrent par la pose forcée à 60 jours : 616 rencontres affichées au lieu de 618.
+- **Décision technique principale** : les lectures qui agrègent plusieurs matchs (Q23, Q23b, Q28c, Q29) lisent le live, comme la navigation (`historyRead`, ex-`neighborsRead`) ; ADR 0036 amendée. La règle de complétude n'est PAS changée : faire entrer un match plus tôt figerait sans elles les données écrites après la synchronisation (résumé d'usage du film), l'instantané ne se refaisant que si l'ensemble des matchs prêts change.
+- **Résultats observés** : sur une copie des bases du bureau, 618 au lieu de 616 ; cinq lectures en 120 ms environ en direct contre 190 ms sur l'instantané. Test `TestMatchView_HistoriqueLitLeLiveJamaisLeSnapshot` éprouvé par mutation (cinq cas rouges).
+- **Suite** : aucune.
+
 ## [2026-12-31] Exclusion d'un match : réponse immédiate, notes recalculées en arrière-plan - Complété
 
 - **Décision technique principale** : le rejeu complet de la note de niveau se calcule en mémoire sous des lectures courtes et n'écrit la base partagée qu'une fois, à la fin (`skill.WithInMemoryReplay`) ; la route répond dès l'exclusion enregistrée et le recalcul tourne en tâche de fond. Mettre seulement en arrière-plan aurait ralenti toutes les pages pendant deux minutes. L'exclusion marque les notes « à rejouer » dans la même transaction (`sync_meta.scoring_revision`) : un arrêt en cours de recalcul se rattrape au démarrage (ADR 0047, amendement du jour).
