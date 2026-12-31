@@ -183,8 +183,8 @@ func (r *MatchViewRepo) GetMatchEncounterStats(ctx context.Context, matchID, myX
 	defer cancel()
 
 	// Q23b lit match_participants + match_registry + le kill-feed canonique (shared-only) — via
-	// SharedReader (ADR 0016). Aucun nom : lot A, 2026-09-26.
-	sharedDB, release, err := r.sharedRead().Get(ctx)
+	// SharedReader LIVE (historyRead). Aucun nom : lot A, 2026-09-26.
+	sharedDB, release, err := r.historyRead().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounterStats: shared reader: %w", err)
 	}
@@ -355,14 +355,14 @@ func (r *MatchViewRepo) GetMatchExpectedStats(ctx context.Context, matchID, xuid
 
 // GetHistoryForAvg retourne les 50 derniers matchs du joueur (Q29) pour le
 // calcul des moyennes historiques K/D/A + spree/headshots/perfect.
-// Exécutée sur SharedReader (ADR 0016) — Q29 lit match_participants +
+// Exécutée sur le SharedReader LIVE (historyRead) — Q29 lit match_participants +
 // match_registry + medals_earned (shared-only). Un lecteur indisponible ou une requête en
 // échec est une PANNE et remonte : un historique vide se lirait « pas de moyenne locale ».
 func (r *MatchViewRepo) GetHistoryForAvg(ctx context.Context, xuid string) ([]domain.MatchHistAvgRow, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	sharedDB, release, err := r.sharedRead().Get(ctx)
+	sharedDB, release, err := r.historyRead().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("GetHistoryForAvg: shared reader: %w", err)
 	}
@@ -411,7 +411,7 @@ func (r *MatchViewRepo) GetHistoryForAvgBulk(ctx context.Context, xuids []string
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	sharedDB, release, err := r.sharedRead().Get(ctx)
+	sharedDB, release, err := r.historyRead().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("GetHistoryForAvgBulk: shared reader: %w", err)
 	}

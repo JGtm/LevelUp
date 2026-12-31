@@ -72,13 +72,13 @@ func lireEvenementsDuMatch(ctx context.Context, db *sql.DB, matchID string) ([]d
 }
 
 // GetMatchEncounters retourne l'historique de rencontres avec les participants (Q23).
-// Exécutée sur SharedReader (ADR 0016) — Q23 lit match_participants ; les noms viennent de
+// Exécutée sur le SharedReader LIVE (historyRead) — Q23 lit match_participants ; les noms viennent de
 // l'annuaire du match en portée base (lot A, plus de jointure sur la vue des noms).
 func (r *MatchViewRepo) GetMatchEncounters(ctx context.Context, matchID, myXUID string) ([]domain.EncounterRaw, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 
-	sharedDB, release, err := r.sharedRead().Get(ctx)
+	sharedDB, release, err := r.historyRead().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounters: shared reader: %w", err)
 	}

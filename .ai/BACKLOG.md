@@ -36,12 +36,6 @@ Noté le 2026-12-30 (plan `.ai/PLAN_8_4_0_HINDSIGHT_2026-12-29.md`, D-5 ; décis
 
 ---
 
-### [match] « Rencontres » de la page d'un match : quelques matchs manquent au compte
-
-Noté le 2026-12-31 (déjà présent avant). La page d'un match lit une copie de lecture qui ne contient que 1 207 des 1 230 matchs du joueur : 616 rencontres affichées au lieu de 618 pour un coéquipier. **Pour reprendre :** chercher pourquoi la copie de lecture n'a pas ces 23 matchs.
-
----
-
 ### [médias] Installation neuve : la partie Médias d'un match est en erreur tant qu'aucune indexation n'a tourné
 
 Noté le 2026-12-31 (copie d'essai de la 8.4.0 ; existait déjà en 8.3). Les migrations créent `media_files` sans `duration_seconds`, que seule `ensureMediaTables` (`internal/ops/media_store.go`) ajoute à la première indexation ou au premier clip. D'ici là, `GetMatchMedia` échoue à chaque ouverture d'un match et la page le redemande toutes les 30 s. **Pour reprendre :** ajouter la colonne par une migration de `shared_social`, avec un test qui lit les médias d'un match sur une base neuve.
