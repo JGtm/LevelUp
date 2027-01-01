@@ -194,7 +194,7 @@ func evalSince(createdAt time.Time, windowType WindowType, windowValue string, n
 // computeAverage retourne la moyenne de la métrique sur les matchs fournis.
 //
 // Pour win_rate, calcule (#wins / #matches) × 100.
-// TODO(expiry:2026-12-31) P4 ADR 0006 : retirer *100 (convention API canonique 0..1).
+// TODO(expiry:2027-03-31) P4 ADR 0006 : retirer *100 (convention API canonique 0..1) ; repoussé : change le contrat servi et l'affichage.
 func computeAverage(matches []MatchSample, metric string) float64 {
 	if len(matches) == 0 {
 		return 0

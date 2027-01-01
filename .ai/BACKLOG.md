@@ -24,7 +24,7 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (20)
+## 1. À faire dans LevelUp (21)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
 
@@ -51,6 +51,12 @@ Noté le 2026-12-31 (copie d'essai de la 8.4.0 ; identique en 8.3.4). Le ciel de
 ### [rejeu 3D] « rank 10 » affiché pour un équipement sans nom
 
 Noté le 2026-12-31 (Ravin Parasite, 24/07/2026 ; déjà présent en 8.3.4). Le rejeu de ce match ne porte aucun libellé d'équipement (`abilityLabels` vide pour 236 lectures) et l'affichage du joueur montre « rank 10 », en anglais. **Pour reprendre :** chercher pourquoi les libellés manquent sur ce match ; à défaut, montrer une icône neutre sans texte.
+
+---
+
+### [api/unités] Taux de victoire encore servi en 0..100 à cinq endroits
+
+Noté le 2027-01-01 (rappels datés arrivés à échéance le 31/12/2026, repoussés au 31/03/2027). L'ADR 0006 veut des ratios 0..1 dans l'API, le pourcentage se faisant à l'affichage ; cinq calculs multiplient encore par 100 (`prestige/evaluator.go`, `session_compare_stat_helpers.go`, `squad_service.go`, `stats_service.go`, `timeseries_service_buckets.go`). Aucun effet visible. **Pour reprendre :** les cinq en une fois avec leurs lecteurs web et les cibles d'objectifs déjà enregistrées, avant le 31/03/2027 : passé cette date, le test `TestNoExpiredTODO` bloque la CI de toutes les branches.
 
 ---
 
