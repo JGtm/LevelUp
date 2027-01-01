@@ -42,6 +42,10 @@ const (
 // pouvant pas importer handlers.
 const Scene3DReadPrefix = "/api/v1/scene3d/"
 
+// scene3DBundlePath est le chargement groupé de la scène : un POST dont le corps nomme les fichiers
+// voulus, donc une lecture malgré sa méthode.
+const scene3DBundlePath = Scene3DReadPrefix + "api/bundle"
+
 // RateLimit retourne un middleware qui limite à rpm req/min par IP (défaut
 // RateLimitRequests si rpm <= 0). En mode démo/test, la limite est 10× plus haute
 // pour éviter de bloquer les benchmarks.
@@ -111,8 +115,10 @@ func clientIPKey(r *http.Request) (string, error) {
 // charge en rafale des centaines de fichiers (textures, armes, images du HUD) depuis le disque
 // local ; la page seule dépasse la fenêtre et le 429 touche alors toute l'application. La scène
 // n'est montée que sur le bureau (capacité UseGameInstall), derrière la session, et ne sert que
-// des fichiers locaux : il n'y a pas d'appel sortant à protéger. Les écritures (PUT, POST) de la
-// scène restent limitées.
+// des fichiers locaux : il n'y a pas d'appel sortant à protéger. Son chargement groupé
+// (scene3DBundlePath) est exempté aussi : deux rejeux ouverts dans la même minute dépassaient la
+// fenêtre, et un lot refusé laisse des objets ou des textures absents de la scène. Les écritures
+// (PUT, autres POST) de la scène restent limitées.
 //
 // L'exemption ne couvre JAMAIS le reste de /api/* (hors /api/v1/assets/ et scène ci-dessus) : un
 // endpoint applicatif à extension `.json` dans son chemin resterait limité.
@@ -121,6 +127,9 @@ func rateLimitExempt(method, urlPath string) bool {
 		return true
 	}
 	if (method == http.MethodGet || method == http.MethodHead) && strings.HasPrefix(urlPath, Scene3DReadPrefix) {
+		return true
+	}
+	if method == http.MethodPost && urlPath == scene3DBundlePath {
 		return true
 	}
 	if strings.HasPrefix(urlPath, "/api/") {

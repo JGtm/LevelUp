@@ -2,6 +2,8 @@
 
 - **Décision technique principale** : scène `v0.2.11-levelup.4`. Un seul dessin caché pour les objets tardifs liés ensemble, hauteur de pose gardée par modèle, listes de la dernière image vidées à la fermeture, tables réutilisées pour les plantes.
 - **Résultats observés** (`.ai/annexes_8_4_0/mesure_ouverture_3d.md`) : Ravin Parasite 33,9 à 27,5 s ; second passage 22,4 à 18,8 s en moyenne (19,0 s en 8.3.4) ; mémoire encore utile 4,5 à 3,0 Go, mais la page occupe toujours environ 8 Go. Image identique, contrôlée objet par objet.
+- **Objets manquants à l'ouverture rapprochée de plusieurs matchs** : le contrôle final a montré une fois quatre textures et 27 pièces absentes sur Bazaar. Cause : `POST /scene3d/api/bundle`, chargement groupé de la scène, comptait dans le plafond de 300 demandes par minute, alors que les lectures GET de la scène en sont exemptées ; un lot refusé (429) n'est pas redemandé. Défaut antérieur à la 8.4 (mêmes refus dans les journaux du bureau le 08/12). Cette route exacte est exemptée, test écrit d'abord et rouge (20 refus sur 70).
+- **Avis de sécurité du 31/12** (RUSTSEC-2026-0752, `zbus`, dépendance Linux absente du binaire Windows) : versions corrigées dans `Cargo.lock` ; `main` a encore les anciennes.
 - **Garde des dettes datées** : cinq rappels « P4 ADR 0006 » (taux de victoire servi en 0..100) ont expiré le 31/12 et auraient rendu la CI rouge sur toutes les branches. Repoussés au 31/03/2027 : les traiter change le contrat de l'API et l'affichage. Entrée au backlog ; `main` les porte encore à l'ancienne date.
 - **Conclusion / prochaine étape** : vérifications à l'écran du user sur la copie d'essai, puis publication sur son accord.
 
