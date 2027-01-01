@@ -1,3 +1,10 @@
+## [2027-01-01] Version 8.4.0 : les deux ralentissements du rejeu 3D corrigés - Complété
+
+- **Décision technique principale** : scène `v0.2.11-levelup.4`. Un seul dessin caché pour les objets tardifs liés ensemble, hauteur de pose gardée par modèle, listes de la dernière image vidées à la fermeture, tables réutilisées pour les plantes.
+- **Résultats observés** (`.ai/annexes_8_4_0/mesure_ouverture_3d.md`) : Ravin Parasite 33,9 à 27,5 s ; second passage 22,4 à 18,8 s en moyenne (19,0 s en 8.3.4) ; mémoire encore utile 4,5 à 3,0 Go, mais la page occupe toujours environ 8 Go. Image identique, contrôlée objet par objet.
+- **Garde des dettes datées** : cinq rappels « P4 ADR 0006 » (taux de victoire servi en 0..100) ont expiré le 31/12 et auraient rendu la CI rouge sur toutes les branches. Repoussés au 31/03/2027 : les traiter change le contrat de l'API et l'affichage. Entrée au backlog ; `main` les porte encore à l'ancienne date.
+- **Conclusion / prochaine étape** : vérifications à l'écran du user sur la copie d'essai, puis publication sur son accord.
+
 ## [2026-12-31] Page d'un match : rencontres et moyennes lues sur tous les matchs - Complété
 
 - **Constat** : la page d'un match lit l'instantané, où un match n'entre qu'une fois « complet ». 31 des 33 matchs bloqués du compte ont leurs scores personnels en base sans le marqueur `psa_checked_at` (le chemin par match ne le pose pas, la convergence saute un match qui a déjà ses lignes) ; 2 sont des abandons sans note. Ils entrent par la pose forcée à 60 jours : 616 rencontres affichées au lieu de 618.

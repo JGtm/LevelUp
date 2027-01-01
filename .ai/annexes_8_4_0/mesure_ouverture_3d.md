@@ -85,3 +85,38 @@ des armes.
 temps). Après la correction, ils s'ouvrent six fois sur six.
 
 **Vu et déjà présent en 8.3.4 :** ciel noir sur Behemoth, texte « rank 10 » pour un équipement sans nom sur Ravin Parasite.
+
+## Complément du 01/01/2027 : les deux ralentissements, cause et correction
+
+Mesuré de 3 h à 5 h 20, poste au repos (12 Go libres sur 31), huit matchs à la file, deux tours par série, séries alternées. « Avant » = scène
+`v0.2.11-levelup.3`, « après » = le contenu de `v0.2.11-levelup.4`. La colonne 8.3.4 vient de la nuit du 31/12.
+
+| | 8.3.4 | 8.4 avant | 8.4 après |
+|---|---|---|---|
+| Premier passage, moyenne | 25,4 s | 22,3 s | 21,2 s |
+| Second passage, moyenne | 19,0 s | 22,4 s | 18,8 s |
+| Ravin Parasite, premier puis second passage | 36 s au premier | 33,9 puis 33,7 s | 27,5 puis 26,8 s |
+| Bazaar, second passage | | 31,5 s | 23,8 s |
+| Aquarius, second passage | | 25,2 s | 21,1 s |
+| Étape `lit-models` sur Ravin Parasite | 0,9 à 1,0 s | 6,1 à 6,6 s | 1,3 à 1,6 s |
+| Étape `map:plants` au second passage, Bazaar / Aquarius | 0,2 à 0,45 s | 6,6 / 5,0 s | 1,3 / 2,9 s |
+| Mémoire privée de la page, second passage | 6,0 Go | 8,1 Go | 7,8 Go |
+| Mémoire encore utile après un nettoyage forcé (cinq ouvertures) | non mesuré | 4,5 Go | 3,0 Go |
+
+**Ravin Parasite, deux causes.** Chaque arme au sol (920) déclenchait deux dessins cachés de la scène (depuis le 20/12) ; les objets liés dans
+la même tâche partagent maintenant un seul dessin. Et la hauteur de pose relisait tous les sommets du modèle pour chaque arme ; elle est
+gardée par modèle.
+
+**Retour sur Bazaar et Aquarius : le ramasse-miettes.** Trace du navigateur : 2,7 à 8,1 s de nettoyages complets pendant l'étape des plantes au second
+passage, contre 15 ms au premier. Le match fermé restait entier en mémoire : trois listes de travail de la scène, vidées seulement à l'image
+suivante, le retenaient pendant tout le chargement du match suivant (photo de la mémoire : 1,6 Go retenus après fermeture et libération).
+Elles sont vidées à la fermeture, et l'étape des plantes réutilise ses tables.
+
+**Essayé sans effet mesurable :** nettoyage avant l'ouverture, cache des cartes à 512 Mio au lieu de 2 Gio, libération du cache entre deux
+matchs, nettoyage demandé 2,5 s après la fermeture. Aucun n'est gardé.
+
+**Reste :** la page occupe toujours environ 8 Go. Le navigateur garde longtemps la mémoire déjà libérable ; sur les 7,8 Go, environ 3 Go servent.
+Aquarius garde 1 à 2 s de nettoyage au retour.
+
+**Même image :** sur Ravin Parasite et Bazaar, à deux instants, les 174 lots de géométrie et les 2 574 et 910 objets posés sont identiques avant et après,
+captures comprises. Suite complète de la scène verte (7 455 tests), relecture indépendante sans défaut bloquant.
