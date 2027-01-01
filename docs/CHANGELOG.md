@@ -8,11 +8,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [8.4.0] - 2027-01-02
+
+### Changed
+- **3D replay** — scene taken from the current branch of Hindsight (llampwall). Over eight maps, a first opening takes 21 s on average, against 25 s with 8.3.4, and going back to a match already seen takes as long as before.
+- **Film decoder v1.13.1** (replay schema 177) — decoding 28% faster, films from old versions of the game read, overtime, damage amounts, creator of each projectile. An older replay still plays; it is upgraded when generated again.
+- **Cosmetic kill effects in 3D** — off by default.
+- **Graphics caches of the Windows app** — 512 MiB for each of the two caches, reduced in steps so that they are never emptied at once.
+
+### Added
+- **"Solo" and "Hide" mute sounds** — those of hidden players, in 2D, in 3D and in exports.
+- **Halo Infinite still downloading** — the 3D says so and holds the matches until it is done, instead of failing.
+
 ### Fixed
 - **Excluded matches** — a match removed from the statistics no longer counts anywhere: Home, Synthesis, Time series, Squad, Career, medals, citations, Tactical, Ascension and comparison leave it out right away, and it comes back everywhere when restored. Its own page stays available, and a teammate's exclusion changes nothing on your pages.
 - **Excluding or restoring a match** — takes effect right away instead of blocking for up to two minutes. The performance score and the level rating are recalculated in the background, about seven times faster, and the page updates when they are ready.
 - **Match page** — "Encounters" and the comparison averages count every match, including the latest ones, which could be missing for up to 60 days.
+- **Objects missing from the 3D replay** — opening several matches within a minute went over the server's request limit, and the refused objects were not asked for again.
+- **Flag actions** — grabs, captures, returns and assists are almost all in the replay (over 26 matches, 40 of 99 captures missing before, 2 now).
+- **Scoped aim** — it ends when a hit taken or a weapon switch interrupts it.
+- **Weapon pads** — a mere preview no longer counts as an available weapon.
 - **Numbers in the interface language** — every number outside the charts uses the decimal separator of the chosen language ("1,50" in French), on all pages, in the replay, in tooltips and in notifications.
+
+### Security
+- **Windows shell** — zbus 5.19.3 and 6.12.0 (RUSTSEC-2026-0752; Linux-only code, never compiled in the Windows application).
 
 ## [8.3.6] - 2026-12-30
 

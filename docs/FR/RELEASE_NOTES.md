@@ -1,5 +1,17 @@
 ## Dernières nouveautés
 
+**v8.4.0 — Un rejeu 3D plus rapide, des rejeux plus justes et des matchs vraiment exclus**
+
+- **Le rejeu 3D s'ouvre plus vite** — surtout la première fois qu'on ouvre une carte et sur les Grandes batailles. La scène reprend les derniers progrès de Hindsight, le projet de llampwall.
+- **Plus d'objets manquants en 3D** — ouvrir plusieurs matchs à la suite en moins d'une minute pouvait laisser des armes et des morceaux de décor absents.
+- **« Seul » et « Masquer » coupent aussi les sons** — dans les rejeux 2D et 3D, un joueur masqué ne se voit plus et ne s'entend plus, exports compris.
+- **Des parties de drapeau complètes** — presque toutes les prises, captures et retours du drapeau apparaissent maintenant dans le rejeu ; il en manquait plus d'un tiers.
+- **Davantage de précision par arme sur les anciens matchs** — des matchs joués sous d'anciennes versions du jeu, jusque-là illisibles, donnent leurs tirs et leurs touches.
+- **Un match exclu ne compte plus nulle part** — il quitte aussitôt toutes les statistiques, et revient quand tu le réintègres ; les notes se recalculent en arrière-plan.
+- **Les nombres dans ta langue** — « 1,50 » en français, sur toutes les pages.
+
+Un rejeu généré par une version précédente reste lisible ; il gagne les nouveautés ci-dessus une fois généré de nouveau.
+
 **v8.3.6 — Des pages plus lisibles et des objectifs du coach qui s'affichent**
 
 - **Les objectifs du coach apparaissent** — un objectif accepté se voit tout de suite dans les objectifs en cours ; ceux acceptés auparavant y reviennent à la synchronisation suivante. Le mode pilote ne propose plus de cible impossible.

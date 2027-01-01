@@ -1,3 +1,10 @@
+## [2027-01-01] Version 8.4.0 : publication accordée, notes et numéro posés - En cours
+
+- **Décision** (user, 2027-01-01) : accord pour publier la 8.4.0 quand elle est prête ; les deux vérifications du rejeu 3D (image ; son, clips et export) sont faites par Claude sur la copie d'essai, à l'écran, avant la publication.
+- **Décision technique principale** : numéro 8.4.0 dans la coquille, notes de version et journaux FR et EN datés du 02/01/2027. Ordre : vérifications à l'écran, `gate-push`, rejeux de la démonstration, `main` et étiquette, puis régénération unique du parc, passes dérivées et copie des rejeux en production.
+- **Armes au sol préparées plus tôt** (question du user) : non retenu. L'étape entière (`lit-models`) est descendue de 6,1 à 6,6 s à 1,3 à 1,6 s sur la carte la plus chargée ; l'avancer rendrait au mieux ce reste, sous le seuil de plusieurs secondes qu'il a fixé le 30/12.
+- **Conclusion / prochaine étape** : programme lourd dans la nuit du 01 au 02/01.
+
 ## [2027-01-01] Version 8.4.0 : les deux ralentissements du rejeu 3D corrigés - Complété
 
 - **Décision technique principale** : scène `v0.2.11-levelup.4`. Un seul dessin caché pour les objets tardifs liés ensemble, hauteur de pose gardée par modèle, listes de la dernière image vidées à la fermeture, tables réutilisées pour les plantes.
