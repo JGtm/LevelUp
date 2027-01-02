@@ -4,7 +4,10 @@
 - **Cause** : `useColumnSort` passe un tableau `sorting` neuf à chaque rendu ; TanStack Table recalcule les lignes triées, puis son retour automatique en page 1 redéfinit l'état, donc un nouveau rendu, sans fin dès le second rendu du composant. Code présent depuis la 8.2.0 (déduit : les versions publiées ont le même défaut).
 - **Décision technique principale** : `autoResetPageIndex: false` dans `useColumnSort`, qui n'a pas de pages ; les douze tableaux qui l'utilisent sont couverts. Les autres tableaux du front gardent leur tri et leurs lignes stables : pas touchés.
 - **Résultats observés** : test de non-régression en échec sans le correctif (« rendus sans fin »), vert avec.
-- **Conclusion / prochaine étape** : clips à générer et à regarder sur la copie d'essai, puis `gate-push`.
+- **Vérifications à l'écran** (copie d'essai) : image du rejeu 3D juste sur quatre matchs, sons d'un joueur masqué absents de l'export, deux clips générés après le correctif et regardés image par image.
+- **`gate-push`** : lint Go 0, types et lint web verts, 24 154 tests Go sans échec. `replay-equiv` : 20 différents, références toujours figées à la v1.11.1. Les écarts neufs suivent la v1.13.1 (listes de messages des builds 1.4 à 1.10 enfin lues, pings, lunette, drapeau), mesurée le 29/12 sur 63 films contre l'API : frags, morts et aides inchangés (`.ai/annexes_8_4_0/mesure_v1130.md`). Baisse des créations d'objets sur quatre films anciens : attribuée à la relecture des listes (déduit).
+- **Démonstration** : ses 10 rejeux générés au schéma 177, 0 échec.
+- **Conclusion / prochaine étape** : fusion dans `main`, étiquette, puis régénération unique du parc.
 
 ## [2027-01-01] Version 8.4.0 : publication accordée, notes et numéro posés - En cours
 
