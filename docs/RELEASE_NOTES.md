@@ -1,6 +1,6 @@
 ## What's new
 
-**v8.4.0 — A faster 3D replay, more accurate replays and matches that are really excluded**
+**v8.4 — A faster 3D replay, more accurate replays and matches that are really excluded**
 
 - **The 3D replay opens faster** — especially the first time you open a map, and on Big Team Battle matches. The scene takes in the latest progress of Hindsight, llampwall's project.
 - **No more missing objects in 3D** — opening several matches within a minute could leave weapons and pieces of scenery out.

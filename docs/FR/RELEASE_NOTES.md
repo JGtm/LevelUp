@@ -1,6 +1,6 @@
 ## Dernières nouveautés
 
-**v8.4.0 — Un rejeu 3D plus rapide, des rejeux plus justes et des matchs vraiment exclus**
+**v8.4 — Un rejeu 3D plus rapide, des rejeux plus justes et des matchs vraiment exclus**
 
 - **Le rejeu 3D s'ouvre plus vite** — surtout la première fois qu'on ouvre une carte et sur les Grandes batailles. La scène reprend les derniers progrès de Hindsight, le projet de llampwall.
 - **Plus d'objets manquants en 3D** — ouvrir plusieurs matchs à la suite en moins d'une minute pouvait laisser des armes et des morceaux de décor absents.
