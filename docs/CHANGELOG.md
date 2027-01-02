@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Excluding or restoring a match** — takes effect right away instead of blocking for up to two minutes. The performance score and the level rating are recalculated in the background, about seven times faster, and the page updates when they are ready.
 - **Match page** — "Encounters" and the comparison averages count every match, including the latest ones, which could be missing for up to 60 days.
 - **Objects missing from the 3D replay** — opening several matches within a minute went over the server's request limit, and the refused objects were not asked for again.
+- **Page frozen by a sortable table** — ticking a highlight to make a clip froze the match page. The fix covers the twelve tables that share the same sorting code: highlights, leaderboard, career encounters, Ascension profile and administration.
 - **Flag actions** — grabs, captures, returns and assists are almost all in the replay (over 26 matches, 40 of 99 captures missing before, 2 now).
 - **Scoped aim** — it ends when a hit taken or a weapon switch interrupts it.
 - **Weapon pads** — a mere preview no longer counts as an available weapon.

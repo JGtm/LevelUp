@@ -25,6 +25,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 - **Exclure ou réintégrer un match** — l'effet est immédiat, au lieu d'une attente qui pouvait durer deux minutes. Le score de performance et la note de niveau se recalculent en arrière-plan, environ sept fois plus vite, et la page se met à jour quand ils sont prêts.
 - **Page d'un match** — « Rencontres » et les moyennes de comparaison comptent tous les matchs, y compris les plus récents, qui pouvaient manquer jusqu'à 60 jours.
 - **Objets absents du rejeu 3D** — ouvrir plusieurs matchs en une minute dépassait le plafond de demandes du serveur, et les objets refusés n'étaient pas redemandés.
+- **Page figée par un tableau triable** — cocher un temps fort pour en faire un clip figeait la page du match. La correction couvre les douze tableaux qui partagent le même tri : temps forts, classement, rencontres de la Carrière, profil Ascension et administration.
 - **Actions du drapeau** — prises, captures, retours et aides presque toutes présentes dans le rejeu (sur 26 matchs, 40 captures manquantes sur 99 avant, 2 maintenant).
 - **Visée à la lunette** — elle se termine quand un tir reçu ou un changement d'arme l'interrompt.
 - **Râteliers d'armes** — un simple aperçu n'est plus compté comme une arme disponible.

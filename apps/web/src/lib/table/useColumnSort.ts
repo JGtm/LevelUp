@@ -110,6 +110,9 @@ export function useColumnSort<T, K extends string>(
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     manualSorting: false,
+    // Ce tableau n'a pas de pages. Le retour automatique en page 1 redéfinirait l'état après chaque calcul des
+    // lignes, et `sorting` est un tableau neuf à chaque rendu : les rendus s'enchaîneraient sans fin.
+    autoResetPageIndex: false,
     enableMultiSort: false,
   })
 

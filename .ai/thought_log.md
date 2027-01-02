@@ -1,3 +1,11 @@
+## [2027-01-02] Version 8.4.0 : page figée par les tableaux triables corrigée - Complété
+
+- **Constat** : pendant la vérification à l'écran des clips, cocher un temps fort sur la page d'un match figeait la page (processeur à 100 %, sans fin). Reproduit trois fois sur la copie d'essai.
+- **Cause** : `useColumnSort` passe un tableau `sorting` neuf à chaque rendu ; TanStack Table recalcule les lignes triées, puis son retour automatique en page 1 redéfinit l'état, donc un nouveau rendu, sans fin dès le second rendu du composant. Code présent depuis la 8.2.0 (déduit : les versions publiées ont le même défaut).
+- **Décision technique principale** : `autoResetPageIndex: false` dans `useColumnSort`, qui n'a pas de pages ; les douze tableaux qui l'utilisent sont couverts. Les autres tableaux du front gardent leur tri et leurs lignes stables : pas touchés.
+- **Résultats observés** : test de non-régression en échec sans le correctif (« rendus sans fin »), vert avec.
+- **Conclusion / prochaine étape** : clips à générer et à regarder sur la copie d'essai, puis `gate-push`.
+
 ## [2027-01-01] Version 8.4.0 : publication accordée, notes et numéro posés - En cours
 
 - **Décision** (user, 2027-01-01) : accord pour publier la 8.4.0 quand elle est prête ; les deux vérifications du rejeu 3D (image ; son, clips et export) sont faites par Claude sur la copie d'essai, à l'écran, avant la publication.

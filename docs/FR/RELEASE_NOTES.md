@@ -5,6 +5,7 @@
 - **Le rejeu 3D s'ouvre plus vite** — surtout la première fois qu'on ouvre une carte et sur les Grandes batailles. La scène reprend les derniers progrès de Hindsight, le projet de llampwall.
 - **Plus d'objets manquants en 3D** — ouvrir plusieurs matchs à la suite en moins d'une minute pouvait laisser des armes et des morceaux de décor absents.
 - **« Seul » et « Masquer » coupent aussi les sons** — dans les rejeux 2D et 3D, un joueur masqué ne se voit plus et ne s'entend plus, exports compris.
+- **Des clips depuis la page du match** — cocher un temps fort ne fige plus la page.
 - **Des parties de drapeau complètes** — presque toutes les prises, captures et retours du drapeau apparaissent maintenant dans le rejeu ; il en manquait plus d'un tiers.
 - **Davantage de précision par arme sur les anciens matchs** — des matchs joués sous d'anciennes versions du jeu, jusque-là illisibles, donnent leurs tirs et leurs touches.
 - **Un match exclu ne compte plus nulle part** — il quitte aussitôt toutes les statistiques, et revient quand tu le réintègres ; les notes se recalculent en arrière-plan.

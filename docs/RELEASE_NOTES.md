@@ -5,6 +5,7 @@
 - **The 3D replay opens faster** — especially the first time you open a map, and on Big Team Battle matches. The scene takes in the latest progress of Hindsight, llampwall's project.
 - **No more missing objects in 3D** — opening several matches within a minute could leave weapons and pieces of scenery out.
 - **"Solo" and "Hide" now mute sounds too** — in 2D and 3D replays, a hidden player is no longer seen or heard, exports included.
+- **Clips from the match page** — ticking a highlight no longer freezes the page.
 - **Complete flag matches** — almost every flag grab, capture and return now shows in the replay; more than a third were missing.
 - **More accuracy by weapon on older matches** — matches played on old versions of the game, unreadable until now, give their shots and hits.
 - **An excluded match no longer counts anywhere** — it leaves every statistic right away and comes back when you restore it; ratings are recalculated in the background.
