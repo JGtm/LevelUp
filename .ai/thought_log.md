@@ -1,3 +1,11 @@
+## [2027-01-02] Version 8.4.0 publiée, parc des rejeux régénéré - En cours
+
+- **Publication** : demande 273 fusionnée dans `main`, étiquette `v8.4.0` sur `1df725fbe0`, installeur et mise à jour automatique en ligne, site et démonstration déployés (10 rejeux de la démonstration « copie », schéma 177).
+- **Incident** : le message de fusion par défaut reprenait des titres portant le marqueur qui saute la CI ; ni CI, ni déploiement, ni release. Décision : un commit de documentation (demande 275) relance la chaîne normale, étiquette reposée dessus (aucune release n'était sortie). Piège ajouté au runbook. Le déploiement a ensuite dépassé ses 55 min d'attente, CI lente dans la file de GitHub ; relancé une fois la CI verte.
+- **Régénération unique du parc** : 1 463 rejeux au schéma 177 en 49 min (2 h 34 à la 8.3.0), 2 films illisibles, les mêmes qu'à la 8.3.0.
+- **Passes dérivées** : lancées sur la base de développement, sauvegarde faite avant.
+- **Conclusion / prochaine étape** : rejeux et passes dérivées en production, puis base du bureau une fois l'application en 8.4.0 ; plan à archiver ensuite.
+
 ## [2027-01-02] Version 8.4.0 : page figée par les tableaux triables corrigée - Complété
 
 - **Constat** : pendant la vérification à l'écran des clips, cocher un temps fort sur la page d'un match figeait la page (processeur à 100 %, sans fin). Reproduit trois fois sur la copie d'essai.
