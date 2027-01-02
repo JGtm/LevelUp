@@ -1,5 +1,9 @@
 ## Dernières nouveautés
 
+**v8.4.1 — Plus de message d'erreur sur les pages de match d'une installation neuve**
+
+- **Page du match** — sans dossier de captures, chaque page de match annonçait à tort qu'une partie du match n'avait pas pu être lue.
+
 **v8.4 — Un rejeu 3D plus rapide, des rejeux plus justes et des matchs vraiment exclus**
 
 - **Le rejeu 3D s'ouvre plus vite** — surtout la première fois qu'on ouvre une carte et sur les Grandes batailles. La scène reprend les derniers progrès de Hindsight, le projet de llampwall.

@@ -351,6 +351,8 @@ func sharedSocialSteps() []migration.Migration {
 		mediaFilesOriginStep(),
 		// Fenêtre du moment d'un clip (rejet retrouvable après une révision du détecteur) : steps_shared_social_media_files_clip_window.go.
 		mediaFilesClipWindowStep(),
+		// Colonnes de l'indexeur de médias, pour une base jamais indexée : steps_shared_social_media_files_index_columns.go.
+		mediaFilesIndexColumnsStep(),
 		// ─── famille records append-only (player_records → player_records_history) ───
 		{
 			Name:        "create_player_records_history_append_only",

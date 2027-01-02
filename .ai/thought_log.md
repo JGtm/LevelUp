@@ -1,3 +1,18 @@
+## [2027-01-02] 8.4.1 : page du match sans dossier de captures - En cours
+
+- **Constat** : en préparant la publication Reddit, chaque page de match de la démonstration affichait « Une partie de ce match n'a pas pu être lue ». La lecture des médias du match demande `media_files.duration_seconds`, que seul l'indexeur de médias posait : une base neuve dont aucun dossier de captures n'a été indexé ne l'avait pas. Requête en place depuis la 8.0.0 ; une installation neuve est touchée de la même façon (test sur une base neuve, Halo Infinite et Halo 5).
+- **Décision** : une migration, `add_index_columns_to_media_files_v1`, pose les neuf colonnes de l'indexeur. Un test compare une base neuve migrée à la liste de l'indexeur et joue la lecture des médias d'un match.
+- **Résultats** : test rouge avant, vert après ; comparaison de schéma base neuve / base réelle : aucune autre colonne manquante dans la base partagée ni dans la base sociale.
+- **Conclusion / prochaine étape** : publication de la 8.4.1 sur accord de l'utilisateur, avant la publication Reddit.
+
+## [2027-01-02] Version 8.4.0 publiée, parc des rejeux régénéré - En cours
+
+- **Publication** : demande 273 fusionnée dans `main`, étiquette `v8.4.0` sur `1df725fbe0`, installeur et mise à jour automatique en ligne, site et démonstration déployés (10 rejeux de la démonstration « copie », schéma 177).
+- **Incident** : le message de fusion par défaut reprenait des titres portant le marqueur qui saute la CI ; ni CI, ni déploiement, ni release. Décision : un commit de documentation (demande 275) relance la chaîne normale, étiquette reposée dessus (aucune release n'était sortie). Piège ajouté au runbook. Le déploiement a ensuite dépassé ses 55 min d'attente, CI lente dans la file de GitHub ; relancé une fois la CI verte.
+- **Régénération unique du parc** : 1 463 rejeux au schéma 177 en 49 min (2 h 34 à la 8.3.0), 2 films illisibles, les mêmes qu'à la 8.3.0.
+- **Passes dérivées** : lancées sur la base de développement, sauvegarde faite avant.
+- **Conclusion / prochaine étape** : rejeux et passes dérivées en production, puis base du bureau une fois l'application en 8.4.0 ; plan à archiver ensuite.
+
 ## [2027-01-02] Version 8.4.0 : page figée par les tableaux triables corrigée - Complété
 
 - **Constat** : pendant la vérification à l'écran des clips, cocher un temps fort sur la page d'un match figeait la page (processeur à 100 %, sans fin). Reproduit trois fois sur la copie d'essai.

@@ -1,5 +1,9 @@
 ## What's new
 
+**v8.4.1 — No more error message on match pages of a new installation**
+
+- **Match page** — without a captures folder, every match page wrongly said that part of the match could not be read.
+
 **v8.4 — A faster 3D replay, more accurate replays and matches that are really excluded**
 
 - **The 3D replay opens faster** — especially the first time you open a map, and on Big Team Battle matches. The scene takes in the latest progress of Hindsight, llampwall's project.

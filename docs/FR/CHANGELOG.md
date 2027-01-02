@@ -8,6 +8,11 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+## [8.4.1] - 2027-01-02
+
+### Corrigé
+- **Page du match sans dossier de captures** — sur une installation neuve où aucun dossier de captures n'avait encore été parcouru, chaque page de match affichait « Une partie de ce match n'a pas pu être lue ». La démonstration en ligne était touchée aussi.
+
 ## [8.4.0] - 2027-01-02
 
 ### Modifié
