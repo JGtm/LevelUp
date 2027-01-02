@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [8.4.1] - 2027-01-02
+
+### Fixed
+- **Match page without a captures folder** — on a new installation where no captures folder had been scanned yet, every match page showed "Part of this match could not be read". The online demo was affected too.
+
 ## [8.4.0] - 2027-01-02
 
 ### Changed
