@@ -47,6 +47,12 @@ Each item cites its source so it can be re-verified against the code. Structure:
       summarising the task; the branch is deleted afterwards — see `CLAUDE.md`, branch strategy).
       Merge through the pull request, never with a local `git merge` into `main`. The squash
       commit landing on `main` is what triggers the deploy.
+- [ ] **Write the squash message yourself** (`gh pr merge <n> --squash --subject ... --body ...`). By default GitHub
+      lists the titles of every commit of the branch; if one of them carries the "skip ci" marker in square brackets,
+      GitHub skips every workflow of the push on `main` AND of the tag put on that commit: no CI, no deploy, no
+      release, and no error (seen on 2027-01-02, v8.4.0). Check right after the merge:
+      `gh run list --branch main --event push --limit 5` lists CI and "Deploy to VPS". Neither CI nor Release can be
+      started by hand: the way out is a new commit on `main`, then the tag on that commit.
 - [ ] **The deploy WAITS for the CI verdict** (D29, 2026-07-26 — `deploy.yml` job `attente-ci`).
       Before that date CI and Deploy ran in parallel: production received the code before any
       verdict, and a red CI had no consequence (40 % of `main` runs red over 14 days, no visible
