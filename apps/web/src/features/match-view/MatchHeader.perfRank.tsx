@@ -57,7 +57,7 @@ export function RankCell({ rank, locale, compact = false }: RankCellProps) {
           {rank.delta_value != null && (
             <span className={`font-bold tabular-nums ${compact ? FOLDED_BAR_DETAIL_CLASS : ''}`} style={{ color: deltaColor }}>
               {rank.delta_value > 0 ? '▲ ' : rank.delta_value < 0 ? '▼ ' : ''}
-              {formatRankDelta(rank.delta_value, rank.rating_type)}
+              {formatRankDelta(rank.delta_value, rank.rating_type, locale)}
             </span>
           )}
         </div>

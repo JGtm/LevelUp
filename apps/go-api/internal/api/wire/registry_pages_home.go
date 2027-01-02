@@ -168,7 +168,7 @@ func (r *ServiceRegistry) SquadV2Ctx(ctx context.Context, slug string) (port.Squ
 
 // MatchExclusion retourne un MatchExclusionService pour le joueur, câblé sur
 // un MatchRecomputer (recompute global perf_score + LUSR après chaque
-// (dé)exclusion). metadataDBPath peut être vide → le recompute fonctionne
+// (dé)exclusion, en tâche de fond). metadataDBPath peut être vide → le recompute fonctionne
 // sans bonus médailles.
 func (r *ServiceRegistry) MatchExclusion(ctx context.Context, slug string) (port.MatchExclusionService, error) {
 	pdb, err := r.resolve(ctx, slug)

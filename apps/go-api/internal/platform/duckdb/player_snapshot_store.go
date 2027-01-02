@@ -136,7 +136,7 @@ func (st *PlayerSnapshotStore) fillSkillTiers(ctx context.Context, s *port.Playe
 				sub_tier,
 				ROW_NUMBER() OVER (PARTITION BY playlist_group ORDER BY start_time DESC, match_id DESC) AS rn
 			FROM match_skill_rank_latest
-			WHERE playlist_group IS NOT NULL AND tier IS NOT NULL
+			WHERE playlist_group IS NOT NULL AND tier IS NOT NULL`+st.pdb.SQLWithoutExcluded(ctx, "match_id")+`
 		) WHERE rn = 1
 	`)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -172,16 +172,16 @@ func (st *PlayerSnapshotStore) FillSharedAggregates(ctx context.Context, s *port
 		slog.DebugContext(ctx, "snapshot: shared reader unavailable", "err", sharedErr)
 		return
 	}
-	// Campagne exclue des trois lectures (D-5, backlog B4 ; no-op pour un titre sans variante de Campagne) :
+	// Campagne et matchs exclus par le joueur ne comptent pas ; seul le dernier match joué garde les exclus :
 	// les deltas notifiés suivent les agrégats affichés.
-	campagneExclue := sqlfrag.SQLExcludeCampaignByMatchID(pdb.TitleSlug, "match_id")
+	masquage := pdb.masquageParMatch(ctx, "match_id")
 	var kd, winrate sql.NullFloat64
 	err := sharedDB.QueryRowContext(ctx, `
 				SELECT
 					CAST(SUM(kills) AS DOUBLE) / NULLIF(SUM(deaths), 0)        AS kd_ratio,
 					AVG(CASE WHEN outcome = ? THEN 1.0 ELSE 0.0 END)            AS winrate
 				FROM match_participants
-				WHERE xuid = ?`+campagneExclue, domain.OutcomeWin, pdb.XUID).Scan(&kd, &winrate)
+				WHERE xuid = ?`+masquage, domain.OutcomeWin, pdb.XUID).Scan(&kd, &winrate)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		slog.DebugContext(ctx, "snapshot: kd/winrate", "err", err)
 	}
@@ -210,7 +210,7 @@ func (st *PlayerSnapshotStore) FillSharedAggregates(ctx context.Context, s *port
 					CAST(kills + assists AS DOUBLE) / GREATEST(deaths, 1) AS kda,
 					match_id
 				FROM match_participants
-				WHERE xuid = ?`+campagneExclue+`
+				WHERE xuid = ?`+masquage+`
 				ORDER BY kda DESC
 				LIMIT 1`, pdb.XUID).Scan(&bestKDA, &matchID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -240,14 +240,14 @@ func (st *PlayerSnapshotStore) FillSharedAggregates(ctx context.Context, s *port
 
 	// EarnedMedalIDs : set des médailles déjà obtenues (V72-20). nil = INVALIDE (cf. loadEarnedMedalIDs) →
 	// détection « médaille inédite » en seed silencieux.
-	s.EarnedMedalIDs = loadEarnedMedalIDs(ctx, sharedDB, pdb.XUID, pdb.TitleSlug)
+	s.EarnedMedalIDs = loadEarnedMedalIDs(ctx, sharedDB, pdb.XUID, masquage)
 	release()
 }
 
 // loadEarnedMedalIDs retourne l'ensemble des medal_name_id déjà décrochés par le
 // joueur : lecture BRUTE de medals_earned (table per-match INSERT-only, agrégat
-// SUM(count) > 0 ; pas de vue _latest à consommer — parité Q36a), hors matchs de Campagne du
-// titre (une médaille obtenue seulement en Campagne n'est pas « déjà obtenue »).
+// SUM(count) > 0 ; pas de vue _latest à consommer — parité Q36a), hors matchs de `masquage`
+// (Campagne, matchs exclus : une médaille obtenue seulement là n'est pas « déjà obtenue »).
 //
 // CONTRAT D'INVALIDITÉ (contre-revue V7.2, 2026-07-25) : retourne nil dès que le
 // set ne peut pas être garanti COMPLET — table absente (titre sans capability
@@ -258,11 +258,11 @@ func (st *PlayerSnapshotStore) FillSharedAggregates(ctx context.Context, s *port
 // emitMedalFirstEarned sème silencieusement et le diff se tait pour ce cycle
 // (même pattern que snapshotLooksCold). Un set VIDE non-nil (0 ligne, requête
 // saine) reste un état valide et légitime : joueur sans médaille.
-func loadEarnedMedalIDs(ctx context.Context, sharedDB *sql.DB, xuid, titleSlug string) map[int64]struct{} {
+func loadEarnedMedalIDs(ctx context.Context, sharedDB *sql.DB, xuid, masquage string) map[int64]struct{} {
 	rows, err := sharedDB.QueryContext(ctx, `
 		SELECT medal_name_id
 		FROM medals_earned
-		WHERE xuid = ?`+sqlfrag.SQLExcludeCampaignByMatchID(titleSlug, "match_id")+`
+		WHERE xuid = ?`+masquage+`
 		GROUP BY medal_name_id
 		HAVING SUM(count) > 0`, xuid)
 	if err != nil {

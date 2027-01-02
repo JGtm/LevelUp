@@ -4,8 +4,9 @@ package livesync
 // incrémental, ratings par match et progression des nouveaux matchs.
 //
 // Écritures de la base du joueur : chaque phase qui l'écrit tient son verrou d'écriture (ADR 0013,
-// playerhold.AcquireWrite, attente bornée par dblease.PlayerLeaseTimeout) le temps de ses seules écritures,
-// et le rend entre deux phases. Le réseau (carnage de chaque nouveau match) se fait HORS de ce verrou : les
+// playerhold) le temps de ses seules écritures, et le rend entre deux phases. La phase qui note le LUSR prend aussi le
+// tour de travail long du joueur : elle attend la fin d'un rejeu complet de ses notes ; les ratings n'attendent que le
+// verrou, au plus dblease.PlayerLeaseTimeout. Le réseau (carnage de chaque nouveau match) se fait HORS de ce verrou : les
 // ratings se rassemblent d'abord (CollectPerMatchRatings), puis s'écrivent sous le verrou. Le verrou du
 // joueur se prend AVANT la base partagée, comme le rejeu des notes (aucune attente croisée).
 
@@ -78,24 +79,20 @@ func (p postScore) run(ctx context.Context, src halo5.CaptureSource, inserted []
 	return ratingsErr
 }
 
-// holdPlayer prend le verrou d'écriture de la base du joueur pour une phase.
-func (p postScore) holdPlayer(ctx context.Context, step string) (*playerhold.Hold, error) {
-	hold, err := playerhold.AcquireWrite(ctx, p.playerPath, postScoreLabel+"_"+step, dblease.PlayerLeaseTimeout)
-	if err != nil {
-		slog.WarnContext(ctx, "h5 post-score: verrou de la base joueur indisponible — phase non écrite",
-			"gamertag", p.gamertag, "step", step, "err", err)
-		return nil, fmt.Errorf("h5 post-score %s: %w", step, err)
-	}
-	return hold, nil
+// refusedHold journalise et nomme une phase dont la tenue de la base du joueur est refusée.
+func (p postScore) refusedHold(ctx context.Context, step string, err error) error {
+	slog.WarnContext(ctx, "h5 post-score: verrou de la base joueur indisponible — phase non écrite",
+		"gamertag", p.gamertag, "step", step, "err", err)
+	return fmt.Errorf("h5 post-score %s: %w", step, err)
 }
 
 // enrichAndScore écrit l'enrichissement par joueur puis le LUSR incrémental, sous le verrou du joueur puis
 // la base partagée en rafales (aucun appel réseau). Entre deux rafales d'écriture du LUSR le verrou est rendu : un
 // écrivain court passe.
 func (p postScore) enrichAndScore(ctx context.Context, playerDB *sql.DB) error {
-	hold, err := p.holdPlayer(ctx, "enrichment")
+	hold, err := playerhold.Acquire(ctx, p.playerPath, postScoreLabel+"_enrichment")
 	if err != nil {
-		return err
+		return p.refusedHold(ctx, "enrichment", err)
 	}
 	defer hold.Release()
 	// L'écrivain partagé tenu ne sert qu'à l'enrichissement et est rendu avant le LUSR : celui-ci prend et
@@ -153,9 +150,9 @@ func (p postScore) persistRatings(ctx context.Context, playerDB *sql.DB, ratings
 		logPerMatchRatings(ctx, p.gamertag, ratings.summary)
 		return nil
 	}
-	hold, err := p.holdPlayer(ctx, "ratings")
+	hold, err := playerhold.AcquireWrite(ctx, p.playerPath, postScoreLabel+"_ratings", dblease.PlayerLeaseTimeout)
 	if err != nil {
-		return err
+		return p.refusedHold(ctx, "ratings", err)
 	}
 	defer hold.Release()
 	if sum := ratings.Persist(ctx, playerDB, p.gamertag); sum.CSRWritten > 0 || sum.SRWritten > 0 {

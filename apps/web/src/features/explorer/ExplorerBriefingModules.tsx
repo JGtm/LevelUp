@@ -24,7 +24,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { useCapability } from '@/lib/capabilities/capabilities'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import { kdaNetColor, winRateColor } from '@/lib/colors/outcomePalette'
-import { formatPercentInt } from '@/lib/formatters'
+import { formatPercentInt, formatNumber } from '@/lib/formatters'
 import { formatMessage } from '@/lib/i18n/format'
 import { useAppShellStore } from '@/stores/appShellStore'
 import type {
@@ -333,6 +333,7 @@ function ContextSplitRow({
   group: ExplorerBriefingContextGroup
   t: T
 }) {
+  const locale = useAppShellStore((s) => s.locale)
   return (
     <li className="flex items-center gap-2 text-xs">
       {/* Label tronqué : Tooltip stylé (portal, hover immédiat) sur le label complet.
@@ -356,7 +357,7 @@ function ContextSplitRow({
       </span>
       {/* FDA coloré via kdaNetColor (DP-10) — même convention que la tuile socle FDA. */}
       <span className="w-12 shrink-0 text-right tabular-nums" style={{ color: kdaNetColor(group.kda) }}>
-        {group.kda.toFixed(2)}
+        {formatNumber(group.kda, locale, 2)}
       </span>
     </li>
   )

@@ -8,6 +8,32 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.fr/fr/1.1.0/).
 
 ## [Unreleased]
 
+## [8.4.0] - 2027-01-02
+
+### Modifié
+- **Rejeu 3D** — scène reprise de la branche actuelle de Hindsight (llampwall). Sur huit cartes, première ouverture en 21 s en moyenne contre 25 s avec la 8.3.4, à durée égale au retour sur un match déjà vu.
+- **Décodeur de film v1.13.1** (schéma des rejeux 177) — décodage 28 % plus rapide, films des anciennes versions du jeu lus, prolongation, montant des dégâts, créateur de chaque projectile. Un rejeu plus ancien reste lisible ; il se met à niveau quand on le génère de nouveau.
+- **Effets d'élimination cosmétiques en 3D** — désactivés par défaut.
+- **Caches graphiques de l'application Windows** — 512 Mio pour chacun des deux caches, réduits par paliers pour ne jamais être vidés d'un coup.
+
+### Ajouté
+- **« Seul » et « Masquer » coupent les sons** — ceux des joueurs masqués, en 2D, en 3D et dans les exports.
+- **Halo Infinite en cours de téléchargement** — la 3D le dit et retient les matchs jusqu'à la fin, au lieu d'échouer.
+
+### Corrigé
+- **Matchs exclus** — un match retiré des statistiques ne compte plus nulle part : Accueil, Synthèse, Séries temporelles, Escouade, Carrière, médailles, citations, Tactique, Ascension et comparaison l'écartent aussitôt, et il revient partout quand on le réintègre. Sa page reste consultable, et l'exclusion faite par un coéquipier ne change rien à tes pages.
+- **Exclure ou réintégrer un match** — l'effet est immédiat, au lieu d'une attente qui pouvait durer deux minutes. Le score de performance et la note de niveau se recalculent en arrière-plan, environ sept fois plus vite, et la page se met à jour quand ils sont prêts.
+- **Page d'un match** — « Rencontres » et les moyennes de comparaison comptent tous les matchs, y compris les plus récents, qui pouvaient manquer jusqu'à 60 jours.
+- **Objets absents du rejeu 3D** — ouvrir plusieurs matchs en une minute dépassait le plafond de demandes du serveur, et les objets refusés n'étaient pas redemandés.
+- **Page figée par un tableau triable** — cocher un temps fort pour en faire un clip figeait la page du match. La correction couvre les douze tableaux qui partagent le même tri : temps forts, classement, rencontres de la Carrière, profil Ascension et administration.
+- **Actions du drapeau** — prises, captures, retours et aides presque toutes présentes dans le rejeu (sur 26 matchs, 40 captures manquantes sur 99 avant, 2 maintenant).
+- **Visée à la lunette** — elle se termine quand un tir reçu ou un changement d'arme l'interrompt.
+- **Râteliers d'armes** — un simple aperçu n'est plus compté comme une arme disponible.
+- **Nombres dans la langue de l'interface** — tous les nombres hors graphiques prennent le séparateur décimal de la langue choisie (« 1,50 » en français), sur toutes les pages, dans le rejeu, les infobulles et les notifications.
+
+### Sécurité
+- **Coquille Windows** — zbus 5.19.3 et 6.12.0 (RUSTSEC-2026-0752 ; code propre à Linux, jamais compilé dans l'application Windows).
+
 ## [8.3.6] - 2026-12-30
 
 ### Corrigé

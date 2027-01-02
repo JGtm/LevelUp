@@ -75,7 +75,8 @@ func (b *CoachAdvisorBundle) ServiceForPlayer(
 		// Même fournisseur de mesures que l'évaluation des objectifs : la preuve d'atteignabilité
 		// et la progression lisent les matchs de la même façon.
 		Reach: prestigedb.NewHaloBaselineProvider(pdb.SharedReadDB(), pdb.XUID).
-			WithMedalIDResolver(medalIDResolverFor(pdb)),
+			WithMedalIDResolver(medalIDResolverFor(pdb)).
+			WithoutExcluded(pdb.SQLWithoutExcluded),
 		// Les jugements du filtre d'atteignabilité entrent dans la télémétrie Prestige du joueur.
 		Telemetry: prestigedb.NewPrestigeTelemetryRepo(pdb.Player),
 	})

@@ -87,7 +87,7 @@ func (r *HomeRepo) loadHomeMatchesSharedPart(ctx context.Context) ([]legacymatch
 	// J7 : 3 params xuid — base (fenêtre 150), perfect (médailles bornées), principale.
 	q := resolvePerfectKillClause(Q26HomeMatchesSharedPart, "medal_name_id", r.titleSlug())
 	// Masquage read-side des matchs Campagne (Halo 5) dans la fenêtre CTE `base`.
-	q = resolveCampaignExclusion(q, r.titleSlug(), "r")
+	q = r.pdb.resoudreMasquage(ctx, q, "r")
 	rows, err := sharedDB.QueryContext(ctx, q, r.pdb.XUID, r.pdb.XUID, r.pdb.XUID)
 	if err != nil {
 		return nil, err
@@ -291,7 +291,7 @@ func (r *HomeRepo) CountPlayerMatches(ctx context.Context) (int, error) {
 	}
 	defer release()
 	var count int
-	q := resolveCampaignExclusion(Q26bCountPlayerMatches, r.titleSlug(), "r")
+	q := r.pdb.resoudreMasquage(ctx, Q26bCountPlayerMatches, "r")
 	err = sharedDB.QueryRowContext(ctx, q, r.pdb.XUID).Scan(&count)
 	return count, err
 }
@@ -308,7 +308,7 @@ func (r *HomeRepo) CountPlayerMatches(ctx context.Context) (int, error) {
 //   - Merge + sort by start_time DESC Go-side.
 func (r *HomeRepo) LoadHomeSessions(ctx context.Context) ([]legacymatch.HomeSessionRow, error) {
 	// ── Phase A — player conn ──────────────────────────────────────────────
-	rows, err := r.pdb.ReadDB().QueryRecovered(ctx, Q27HomeSessionsPlayerPart)
+	rows, err := r.pdb.ReadDB().QueryRecovered(ctx, Q27HomeSessionsPlayerPart+r.pdb.SQLWithoutExcluded(ctx, "pme.match_id"))
 	if err != nil {
 		return nil, err
 	}

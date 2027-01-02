@@ -8,6 +8,8 @@
 import type { Locale } from '@/lib/i18n/locale'
 
 import type { ObjectiveRole } from '../formes/model/objectives'
+import { intlLocale } from '@/lib/formatters/intlLocale'
+import { formatNumber } from '@/lib/formatters/number'
 
 /** Le bloc qui remplace un graphe absent (`EmptyStateNotice`) : sa ligne en gras, puis sa cause. */
 export interface ObjectifNotice {
@@ -24,6 +26,8 @@ export interface ObjectifText {
   matchesFmt: (n: number) => string
   pctFmt: (v: number, digits?: number) => string
   durationFmt: (seconds: number) => string
+  /** Une moyenne : une décimale au plus, « 2 » ou « 2,5 ». */
+  numberFmt: (v: number) => string
   /** Libellé du résultat d'un match (clé canonique win / loss / tie / dnf). */
   outcome: Record<'win' | 'loss' | 'tie' | 'dnf', string>
   balance: {
@@ -75,12 +79,15 @@ export interface ObjectifText {
   }
 }
 
+/** Une décimale au plus, sans zéro inutile. */
+const count = (v: number, tag: string) => v.toLocaleString(tag, { maximumFractionDigits: 1 })
+
 function frPct(v: number, digits = 0): string {
-  return `${v.toFixed(digits).replace('.', ',')} %`
+  return `${formatNumber(v, 'fr', digits)} %`
 }
 
 function enPct(v: number, digits = 0): string {
-  return `${v.toFixed(digits)}%`
+  return `${formatNumber(v, 'en', digits)}%`
 }
 
 /** « 2 min 05 » ; sous la minute : « 45 s ». Mêmes mots en français et en anglais. */
@@ -98,6 +105,7 @@ const FR: ObjectifText = {
   parity: '50 % : autant que l’adversaire',
   matchesFmt: (n) => (n > 1 ? `${n} matchs` : `${n} match`),
   pctFmt: frPct,
+  numberFmt: (v) => count(v, intlLocale('fr')),
   durationFmt: duration,
   outcome: { win: 'victoire', loss: 'défaite', tie: 'égalité', dnf: 'abandon' },
   balance: {
@@ -179,6 +187,7 @@ const EN: ObjectifText = {
   parity: '50%: as much as the opponent',
   matchesFmt: (n) => (n > 1 ? `${n} matches` : `${n} match`),
   pctFmt: enPct,
+  numberFmt: (v) => count(v, intlLocale('en')),
   durationFmt: duration,
   outcome: { win: 'win', loss: 'loss', tie: 'draw', dnf: 'left' },
   balance: {

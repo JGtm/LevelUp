@@ -32,7 +32,7 @@ func (r *SessionsRepo) LoadSessionMatches(ctx context.Context) ([]domain.Session
 		return nil, fmt.Errorf("SessionsRepo.LoadSessionMatches: shared reader: %w", err)
 	}
 	defer release()
-	q := resolveCampaignExclusion(Q22SessionMatches, r.pdb.TitleSlug, "r")
+	q := r.pdb.resoudreMasquage(ctx, Q22SessionMatches, "r")
 	rows, err := sharedDB.QueryContext(ctx, q, r.pdb.XUID, r.pdb.XUID)
 	if err != nil {
 		return nil, fmt.Errorf("SessionsRepo.LoadSessionMatches: %w", err)

@@ -207,7 +207,7 @@ describe('Replay3DSection', () => {
       renderWithProviders(<Replay3DSection />)
       const bloc = await screen.findByTestId('replay3d-usage')
       expect(bloc).toHaveTextContent('Éléments communs (jamais supprimés)')
-      expect(bloc).toHaveTextContent('2.5 Go')
+      expect(bloc).toHaveTextContent('2,5 Go')
       expect(bloc).toHaveTextContent('5 Go / 20 Go')
       expect(bloc).toHaveTextContent('80 Go')
       expect(screen.getByRole('button', { name: "Libérer l'espace" })).toBeInTheDocument()
@@ -218,7 +218,14 @@ describe('Replay3DSection', () => {
       const message = 'Place insuffisante pour préparer les éléments communs de la 3D : il manque 1,0 Go sur le disque.'
       serveReplay3D({ state: ACTIF, desktop: { libraries: { state: 'no_space', message } } })
       renderWithProviders(<Replay3DSection />)
-      expect(await screen.findByTestId('replay3d-libraries-no-space')).toHaveTextContent(message)
+      expect(await screen.findByTestId('replay3d-libraries-notice')).toHaveTextContent(message)
+    })
+
+    it('dit que Halo Infinite est encore en téléchargement', async () => {
+      const message = "Halo Infinite est encore en cours de téléchargement. Les fichiers 3D se prépareront ensuite."
+      serveReplay3D({ state: ACTIF, desktop: { libraries: { state: 'failed', message } } })
+      renderWithProviders(<Replay3DSection />)
+      expect(await screen.findByTestId('replay3d-libraries-notice')).toHaveTextContent(message)
     })
 
     it('dit que le serveur travaille sur son dossier par défaut quand le dossier choisi est d’une version plus récente', async () => {

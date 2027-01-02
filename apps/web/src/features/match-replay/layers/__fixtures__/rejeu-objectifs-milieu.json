@@ -124,9 +124,9 @@
 {"op":"set lineJoin","args":["round"]}
 {"op":"set lineWidth","args":[2.4]}
 {"op":"set strokeStyle","args":["#4ee3ef"]}
-{"op":"strokeText","args":["133 s",300.56434125000004,167.50595033125]}
+{"op":"strokeText","args":["163 s",300.56434125000004,167.50595033125]}
 {"op":"set fillStyle","args":["#5b6f63"]}
-{"op":"fillText","args":["133 s",300.56434125000004,167.50595033125]}
+{"op":"fillText","args":["163 s",300.56434125000004,167.50595033125]}
 {"op":"set strokeStyle","args":["#d71486"]}
 {"op":"set fillStyle","args":["#d71486"]}
 {"op":"set globalAlpha","args":[0.35]}
@@ -144,9 +144,9 @@
 {"op":"set lineJoin","args":["round"]}
 {"op":"set lineWidth","args":[2.4]}
 {"op":"set strokeStyle","args":["#4ee3ef"]}
-{"op":"strokeText","args":["133 s",670.4879325000002,167.50595033125]}
+{"op":"strokeText","args":["163 s",670.4879325000002,167.50595033125]}
 {"op":"set fillStyle","args":["#5b6f63"]}
-{"op":"fillText","args":["133 s",670.4879325000002,167.50595033125]}
+{"op":"fillText","args":["163 s",670.4879325000002,167.50595033125]}
 {"op":"set strokeStyle","args":["#718d42"]}
 {"op":"set fillStyle","args":["#718d42"]}
 {"op":"set globalAlpha","args":[0.35]}
@@ -164,9 +164,9 @@
 {"op":"set lineJoin","args":["round"]}
 {"op":"set lineWidth","args":[2.4]}
 {"op":"set strokeStyle","args":["#4ee3ef"]}
-{"op":"strokeText","args":["73 s",355.91782875000007,166.8585598125]}
+{"op":"strokeText","args":["103 s",355.91782875000007,166.8585598125]}
 {"op":"set fillStyle","args":["#5b6f63"]}
-{"op":"fillText","args":["73 s",355.91782875000007,166.8585598125]}
+{"op":"fillText","args":["103 s",355.91782875000007,166.8585598125]}
 {"op":"set strokeStyle","args":["#718d42"]}
 {"op":"set fillStyle","args":["#718d42"]}
 {"op":"set globalAlpha","args":[0.95]}

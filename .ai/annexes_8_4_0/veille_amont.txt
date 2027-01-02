@@ -1,0 +1,2095 @@
+since 7ed2213e on 4a2f260e: 1493 commits (60 touch the decoder, 1433 other)
+
+== To carry into the published decoder (touch third_party/film-decoder) ==
+3c5b5bca test(film-decoder): per-weapon explosive hit measure for Disruptor and Cindershot
+    third_party/film-decoder/internal/grammar/explo_touches_armes_research_test.go
+    third_party/film-decoder/internal/grammar/explo_touches_research_test.go
+658c8546 test(film-decoder): direct-pairing and completeness measure against match API hits
+    third_party/film-decoder/internal/grammar/explo_touches_completude_research_test.go
+aebe990c fix(oddball): start a skull carry at the ball weapon's take
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/skull_carries.go
+    third_party/film-decoder/replay/skull_carries_take_test.go
+91865563 fix(oddball): end a skull carry at the ball weapon's drop
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/skull_carries.go
+    third_party/film-decoder/replay/skull_carries_take_test.go
+46132b86 test(replay): regenerate the shape golden's schema line for 154
+    third_party/film-decoder/replay/testdata/document_shape.golden
+d862b95a feat(film-decoder): read the body region each hit landed on
+    third_party/film-decoder/internal/facts/killsource/rev_chronique.go
+    third_party/film-decoder/internal/facts/killsource/testdata/killsource_rev.golden
+    third_party/film-decoder/internal/facts/objectives/rev.go
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+    third_party/film-decoder/internal/grammar/actions_du_film.go
+    third_party/film-decoder/internal/grammar/hit_region_research_test.go
+    third_party/film-decoder/internal/grammar/lecture/actions.go
+    third_party/film-decoder/internal/grammar/rev.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/internal/grammar/testdata/grammar_rev.golden
+    third_party/film-decoder/internal/grammar/vue_a_actions.go
+    third_party/film-decoder/internal/grammar/vue_a_charges.go
+    third_party/film-decoder/internal/grammar/vue_a_partie_touchee_test.go
+    third_party/film-decoder/replay/document_actions_joueur.go
+    third_party/film-decoder/replay/document_actions_joueur_test.go
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/filmfacts_actions.go
+    third_party/film-decoder/replay/filmfacts_fichier.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+    third_party/film-decoder/types/grammar_actions.go
+    third_party/film-decoder/types/testdata/shapes.golden
+9964a1ad feat(film): keep each biped_equipment_activation message the film records
+    third_party/film-decoder/internal/grammar/activations.go
+    third_party/film-decoder/internal/grammar/distribuer_tetes.go
+    third_party/film-decoder/internal/grammar/lecteur.go
+    third_party/film-decoder/internal/grammar/lecture/paquet.go
+    third_party/film-decoder/internal/grammar/lecture/paquet_activations.go
+    third_party/film-decoder/internal/grammar/vue_a_charge_activation.go
+    third_party/film-decoder/internal/grammar/vue_a_charge_activation_test.go
+    third_party/film-decoder/internal/grammar/vue_a_lecture.go
+    third_party/film-decoder/types/equipment_activation.go
+6263f7bc feat(replay): publish every equipment activation message in the document
+    third_party/film-decoder/replay/build_inventaire.go
+    third_party/film-decoder/replay/document.go
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_equipment_activations.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/film_inputs.go
+    third_party/film-decoder/replay/film_scan_pont.go
+    third_party/film-decoder/replay/layers.go
+    third_party/film-decoder/replay/options.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+ac3cc00a feat(film): count genre 30 listed against read in each decode
+    third_party/film-decoder/internal/grammar/activations.go
+    third_party/film-decoder/replay/film_scan_pont.go
+    third_party/film-decoder/types/equipment_activation.go
+a5e1bc98 fix(replay): a deathless player's replication gap no longer ends his life
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/identity_registry_creation_test.go
+    third_party/film-decoder/replay/identity_registry_pont.go
+    third_party/film-decoder/replay/lives_decoupe.go
+    third_party/film-decoder/replay/lives_decoupe_meme_corps_test.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+578f0538 fix(decoder): drop the early placeholder on ground weapon pads
+    third_party/film-decoder/replay/build_calques.go
+    third_party/film-decoder/replay/build_ground_weapons.go
+    third_party/film-decoder/replay/ground_weapon_pads.go
+    third_party/film-decoder/replay/ground_weapon_pads_placeholder_test.go
+    third_party/film-decoder/replay/ground_weapon_pads_test.go
+    third_party/film-decoder/replay/ground_weapon_rest_until_test.go
+83884653 chore(decoder): bump the replay document schema to 158 for the pad placeholder fix
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+93eb6c72 fix(decoder): port genre 13 motor_system_interruption so view-A reading continues
+    third_party/film-decoder/internal/grammar/debut_par_vue_a_test.go
+    third_party/film-decoder/internal/grammar/lecteur.go
+    third_party/film-decoder/internal/grammar/lecture/paquet_interruption_moteur.go
+    third_party/film-decoder/internal/grammar/vue_a_charge_interruption.go
+    third_party/film-decoder/internal/grammar/vue_a_charge_interruption_test.go
+    third_party/film-decoder/internal/grammar/vue_a_charges.go
+3f78c09b overshield episode carries its value (schema 158)
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/equipment_episodes.go
+    third_party/film-decoder/replay/equipment_episodes_test.go
+330fedca fix(replay): overshield Q pairs re-dated to T0 when window clamps, revert generated.ts hand edit
+    third_party/film-decoder/replay/equipment_episodes.go
+    third_party/film-decoder/replay/equipment_episodes_test.go
+caeafe61 fix(replay): an overshield topped back up keeps its pair
+    third_party/film-decoder/replay/equipment_episodes.go
+    third_party/film-decoder/replay/equipment_episodes_test.go
+ff381796 style(replay): gofmt the overshield episode tests
+    third_party/film-decoder/replay/equipment_episodes_test.go
+9a5ff234 fix(decoder): gate the pad placeholder rule per round reset, not per match
+    third_party/film-decoder/internal/facts/objectives/slotidentity_rounds.go
+    third_party/film-decoder/replay/build_calques.go
+    third_party/film-decoder/replay/build_ground_weapons.go
+    third_party/film-decoder/replay/ground_weapon_pads.go
+    third_party/film-decoder/replay/ground_weapon_pads_placeholder_test.go
+    third_party/film-decoder/replay/ground_weapon_pads_test.go
+    third_party/film-decoder/replay/ground_weapon_rest_until_test.go
+01a6bd22 fix(decoder): read view-A genre 117 in the message list so its tick is not dropped
+    third_party/film-decoder/internal/grammar/vue_a_charge_translocation_test.go
+    third_party/film-decoder/internal/grammar/vue_a_charges.go
+    third_party/film-decoder/internal/grammar/vue_a_charges_execution.go
+58825a09 fix(decoder): read view-A genre 93 deactivate and slot forms so the list reader continues
+    third_party/film-decoder/internal/grammar/lecteur.go
+    third_party/film-decoder/internal/grammar/lecture/paquet_activation_spartan.go
+    third_party/film-decoder/internal/grammar/vue_a_charge_spartan.go
+    third_party/film-decoder/internal/grammar/vue_a_charge_spartan_test.go
+    third_party/film-decoder/internal/grammar/vue_a_charges.go
+af6a83ab fix(decoder): publish mid-tick genre 117 messages as translocator teleports
+    third_party/film-decoder/internal/grammar/distribuer_tetes.go
+    third_party/film-decoder/internal/grammar/lecteur.go
+    third_party/film-decoder/internal/grammar/lecture/paquet.go
+    third_party/film-decoder/internal/grammar/lecture/paquet_transloc_liste.go
+    third_party/film-decoder/internal/grammar/transloc_events.go
+    third_party/film-decoder/internal/grammar/vue_a_charge_translocation_test.go
+    third_party/film-decoder/internal/grammar/vue_a_charges.go
+    third_party/film-decoder/internal/grammar/vue_a_charges_execution.go
+    third_party/film-decoder/internal/grammar/vue_a_lecture.go
+c63876f2 fix(decoder): old-build films write weapon hits without the hit kind field
+    third_party/film-decoder/internal/grammar/profil_balayage.go
+    third_party/film-decoder/internal/grammar/vue_a_charges_tir.go
+    third_party/film-decoder/internal/grammar/vue_a_charges_tir_hitkind_test.go
+df4c8d4d docs(decoder): describe the per-reset pad placeholder rule in the 158 notes
+    third_party/film-decoder/replay/document_chronicle.go
+347ec3c9 fix(decoder): major 37 films end a weapon fire message without the position tail
+    third_party/film-decoder/internal/grammar/profil_balayage.go
+    third_party/film-decoder/internal/grammar/vue_a_charges_tir.go
+    third_party/film-decoder/internal/grammar/vue_a_charges_tir_firetail_test.go
+a441b934 fix(decoder): a reset-capped pad occupancy no longer accepts a native pickup
+    third_party/film-decoder/replay/document_ground_weapons.go
+    third_party/film-decoder/replay/ground_weapon_pads.go
+    third_party/film-decoder/replay/ground_weapon_pads_placeholder_test.go
+    third_party/film-decoder/replay/pad_pickup_dating.go
+c8976349 test(decoder): shape golden for schema 158 carries the overshield q pairs
+    third_party/film-decoder/replay/testdata/document_shape.golden
+3fec84ce fix(decoder): drop a pad placeholder even when a passerby falsely dates it
+    third_party/film-decoder/replay/ground_weapon_pads.go
+    third_party/film-decoder/replay/ground_weapon_pads_placeholder_test.go
+768ac9f8 fix(decoder): pad placeholder lead is about 30.2 s, document frames are 33 ms
+    third_party/film-decoder/replay/ground_weapon_pads.go
+    third_party/film-decoder/replay/ground_weapon_pads_placeholder_test.go
+26e8ee5e fix(decoder): read old-build films per message type, weapon fire tail from the film's own version table
+    third_party/film-decoder/internal/grammar/profil_balayage.go
+    third_party/film-decoder/internal/grammar/vue_a_charges.go
+    third_party/film-decoder/internal/grammar/vue_a_charges_tir.go
+    third_party/film-decoder/internal/grammar/vue_a_execution_test.go
+    third_party/film-decoder/internal/grammar/vue_a_lecture_test.go
+    third_party/film-decoder/internal/grammar/vue_a_majeure_test.go
+    third_party/film-decoder/internal/grammar/vue_a_versions.go
+    third_party/film-decoder/internal/grammar/vue_a_versions_exceptions_test.go
+71b2bc29 fix(decoder): pad hologram preview is told by the script's 30 s lead and the absence of an engine pickup
+    third_party/film-decoder/replay/ground_weapon_pads.go
+    third_party/film-decoder/replay/ground_weapon_pads_placeholder_test.go
+    third_party/film-decoder/replay/ground_weapon_pads_test.go
+b2fd254e fix(decoder): a weapon taken the moment it spawns is not a pad hologram preview
+    third_party/film-decoder/replay/ground_weapon_pads.go
+    third_party/film-decoder/replay/ground_weapon_pads_placeholder_test.go
+96088855 chore(decoder): bump the grammar and killsource layer revisions for the view-A readers and old-build forms
+    third_party/film-decoder/internal/facts/killsource/rev.go
+    third_party/film-decoder/internal/facts/killsource/rev_chronique.go
+    third_party/film-decoder/internal/facts/killsource/testdata/killsource_rev.golden
+    third_party/film-decoder/internal/facts/objectives/rev.go
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+    third_party/film-decoder/internal/grammar/rev.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/internal/grammar/testdata/grammar_rev.golden
+6b8891f6 feat(decoder): publish each pad's hologram preview spans
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_ground_weapons.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/ground_weapon_pads.go
+    third_party/film-decoder/replay/ground_weapon_pads_placeholder_test.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+c1f2b689 feat(film-decoder): publish the film's own round clock as change points
+    third_party/film-decoder/replay/document.go
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_round_clock.go
+    third_party/film-decoder/replay/document_round_clock_test.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+40d52657 feat(round-clock): production scanner for the game engine round timer
+    third_party/film-decoder/internal/grammar/rev.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/internal/grammar/signaux/roundclock.go
+    third_party/film-decoder/internal/grammar/signaux/roundclock_test.go
+    third_party/film-decoder/internal/grammar/testdata/grammar_rev.golden
+    third_party/film-decoder/replay/build_from_film.go
+    third_party/film-decoder/replay/build_round_clock.go
+c6a16bd2 fix(decoder): read the CTF captures and steals the decode lost
+    third_party/film-decoder/internal/facts/objectives/departures.go
+    third_party/film-decoder/internal/facts/objectives/departures_test.go
+    third_party/film-decoder/internal/facts/objectives/named.go
+    third_party/film-decoder/internal/facts/objectives/named_series.go
+    third_party/film-decoder/internal/facts/objectives/rev.go
+    third_party/film-decoder/internal/facts/objectives/rounds_decision.go
+    third_party/film-decoder/internal/facts/objectives/rounds_opened.go
+    third_party/film-decoder/internal/facts/objectives/rounds_opened_test.go
+    third_party/film-decoder/internal/facts/objectives/slotidentity_seats.go
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+    third_party/film-decoder/replay/identity_registry_section.go
+    third_party/film-decoder/replay/pont_par_manche.go
+4c071425 feat(decoder): stored matches are decoded again for the CTF stat fix
+    third_party/film-decoder/internal/facts/objectives/rev.go
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+6f18243a test(decoder): bring the type shapes golden to today's revisions
+    third_party/film-decoder/types/testdata/shapes.golden
+f3642424 feat(film-decoder): publish control flag bit 3 and the held trigger as spans
+    third_party/film-decoder/internal/facts/killsource/rev_chronique.go
+    third_party/film-decoder/internal/facts/killsource/testdata/killsource_rev.golden
+    third_party/film-decoder/internal/facts/objectives/rev.go
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+    third_party/film-decoder/internal/grammar/boutons_de_controle.go
+    third_party/film-decoder/internal/grammar/boutons_de_controle_test.go
+    third_party/film-decoder/internal/grammar/rev.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/internal/grammar/testdata/grammar_rev.golden
+    third_party/film-decoder/replay/build.go
+    third_party/film-decoder/replay/control_spans.go
+    third_party/film-decoder/replay/control_spans_test.go
+    third_party/film-decoder/replay/coverage.go
+    third_party/film-decoder/replay/document.go
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/filmfacts_boutons.go
+    third_party/film-decoder/replay/filmfacts_fichier.go
+    third_party/film-decoder/replay/layers.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+    third_party/film-decoder/types/grammar_boutons.go
+    third_party/film-decoder/types/testdata/shapes.golden
+aea867a2 fix(film-decoder): list the object pushes, round clock and five types
+    third_party/film-decoder/replay/layers.go
+    third_party/film-decoder/types/shapes_test.go
+    third_party/film-decoder/types/testdata/shapes.golden
+4b1d3f9b feat(film-decoder): name control bit 3 what it is, the alternate mode
+    third_party/film-decoder/replay/control_spans.go
+    third_party/film-decoder/replay/control_spans_test.go
+    third_party/film-decoder/replay/document.go
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/types/grammar_boutons.go
+f646ab43 feat(film-decoder): publish the barrel a shot left
+    third_party/film-decoder/internal/grammar/fire_aim_modal_test.go
+    third_party/film-decoder/internal/grammar/fire_events.go
+    third_party/film-decoder/internal/grammar/fire_events_test.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/internal/grammar/testdata/grammar_rev.golden
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_tracks.go
+    third_party/film-decoder/replay/filmfacts.go
+    third_party/film-decoder/replay/filmfacts_decode.go
+    third_party/film-decoder/replay/filmfacts_encode.go
+    third_party/film-decoder/replay/filmfacts_fichier.go
+    third_party/film-decoder/replay/shots.go
+    third_party/film-decoder/replay/shots_test.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+    third_party/film-decoder/replay/vehicle_shots.go
+c13a26be fix(film-decoder): schema 161, for the two weapons now named at pickup
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+9cebce18 test(film-decoder): restamp the bot fixtures at killsource-2026-12-18
+    third_party/film-decoder/replay/testdata/bots_000d5950.json
+    third_party/film-decoder/replay/testdata/bots_111fa685.json
+    third_party/film-decoder/replay/testdata/bots_11de8353.json
+    third_party/film-decoder/replay/testdata/bots_60ae07c4.json
+    third_party/film-decoder/replay/testdata/bots_a521164d.json
+    third_party/film-decoder/replay/testdata/bots_bcb6d393.json
+    third_party/film-decoder/replay/testdata/bots_e5adf7b2.json
+    third_party/film-decoder/replay/testdata/bots_fb1a1a72.json
+19e072fd fix(decoder): name overtime stat slots from the film's slot entry
+    third_party/film-decoder/internal/facts/killsource/rev_chronique.go
+    third_party/film-decoder/internal/facts/killsource/testdata/killsource_rev.golden
+    third_party/film-decoder/internal/facts/objectives/rev.go
+    third_party/film-decoder/internal/facts/objectives/slotidentity_elimination.go
+    third_party/film-decoder/internal/facts/objectives/slotidentity_entries.go
+    third_party/film-decoder/internal/facts/objectives/slotidentity_entries_test.go
+    third_party/film-decoder/internal/facts/objectives/slotidentity_rounds.go
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+    third_party/film-decoder/internal/grammar/rev.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/internal/grammar/signaux/statborg.go
+    third_party/film-decoder/internal/grammar/signaux/statborg_entree.go
+    third_party/film-decoder/internal/grammar/signaux/statborg_entree_test.go
+    third_party/film-decoder/internal/grammar/testdata/grammar_rev.golden
+    third_party/film-decoder/replay/pont_par_manche.go
+d5a7e9f0 fix(decoder): name nothing from i57 when the film's table disagrees
+    third_party/film-decoder/internal/facts/objectives/slotidentity_entries.go
+    third_party/film-decoder/internal/facts/objectives/slotidentity_entries_test.go
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+f40bc02d fix(hud): name ping feed lines by the game's string table
+    third_party/film-decoder/internal/facts/killsource/rev_chronique.go
+    third_party/film-decoder/internal/facts/objectives/rev.go
+    third_party/film-decoder/internal/grammar/pings.go
+    third_party/film-decoder/internal/grammar/pings_evenements_test.go
+    third_party/film-decoder/internal/grammar/rev.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/replay/document_pings.go
+    third_party/film-decoder/replay/document_pings_test.go
+d518b54b fix(decoder): publish the location ping line and regenerate the gates
+    third_party/film-decoder/internal/facts/killsource/testdata/killsource_rev.golden
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+    third_party/film-decoder/internal/grammar/pings.go
+    third_party/film-decoder/internal/grammar/pings_evenements_test.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/internal/grammar/testdata/grammar_rev.golden
+462a0e98 fix(decoder): read a player's flag counter only with his team's
+    third_party/film-decoder/internal/facts/objectives/flag_team_counter.go
+    third_party/film-decoder/internal/facts/objectives/flag_team_counter_test.go
+    third_party/film-decoder/internal/facts/objectives/named.go
+    third_party/film-decoder/internal/facts/objectives/rev.go
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+14505caa fix(decoder): disambiguate projectile launches under crossfire
+    third_party/film-decoder/replay/catalog.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/projectile_launch.go
+    third_party/film-decoder/replay/projectile_launch_test.go
+    third_party/film-decoder/replay/projectiles_tirs.go
+    third_party/film-decoder/replay/projectiles_tirs_test.go
+    third_party/film-decoder/replay/seuils_ms_cadence_test.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+91380dd1 fix(viewer): players move at the velocity the film records
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+    third_party/film-decoder/replay/tracks_plein_debit.go
+    third_party/film-decoder/replay/tracks_plein_debit_test.go
+43e17cf7 fix(replay): resolve both CTF flags from the stored map variant
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+4eb74309 fix(decoder): the velocity columns take document schema 169
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+7f5bbbe9 fix(decoder): a hit takes the player out of the scope
+    third_party/film-decoder/internal/facts/killsource/testdata/killsource_rev.golden
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+    third_party/film-decoder/internal/grammar/distribuer_tetes.go
+    third_party/film-decoder/internal/grammar/lecteur.go
+    third_party/film-decoder/internal/grammar/lecture/paquet.go
+    third_party/film-decoder/internal/grammar/lecture/paquet_zoom_liste.go
+    third_party/film-decoder/internal/grammar/rev.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/internal/grammar/testdata/golden_minibobine_familles.tsv
+    third_party/film-decoder/internal/grammar/testdata/grammar_rev.golden
+    third_party/film-decoder/internal/grammar/vue_a_charges.go
+    third_party/film-decoder/internal/grammar/vue_a_lecture.go
+    third_party/film-decoder/internal/grammar/zoom_events.go
+    third_party/film-decoder/internal/grammar/zoom_liste_test.go
+    third_party/film-decoder/replay/build_aim.go
+    third_party/film-decoder/replay/document_aim.go
+    third_party/film-decoder/replay/film_inputs.go
+    third_party/film-decoder/replay/visee_etiquettes_research_test.go
+    third_party/film-decoder/replay/visee_zoom_cablage_test.go
+    third_party/film-decoder/replay/zoom_descope.go
+    third_party/film-decoder/replay/zoom_descope_test.go
+    third_party/film-decoder/replay/zoom_state.go
+    third_party/film-decoder/types/testdata/shapes.golden
+5c36691f fix(decoder): only a hit that took something off takes the scope
+    third_party/film-decoder/internal/facts/killsource/rev_chronique.go
+    third_party/film-decoder/internal/facts/killsource/testdata/killsource_rev.golden
+    third_party/film-decoder/internal/facts/objectives/rev.go
+    third_party/film-decoder/internal/facts/objectives/testdata/objectives_rev.golden
+    third_party/film-decoder/internal/grammar/actions_du_film.go
+    third_party/film-decoder/internal/grammar/lecture/actions.go
+    third_party/film-decoder/internal/grammar/lecture/tailles_test.go
+    third_party/film-decoder/internal/grammar/rev.go
+    third_party/film-decoder/internal/grammar/rev_chronique.go
+    third_party/film-decoder/internal/grammar/testdata/grammar_rev.golden
+    third_party/film-decoder/internal/grammar/vue_a_charges.go
+    third_party/film-decoder/internal/grammar/vue_a_montants_test.go
+    third_party/film-decoder/replay/build_inventaire.go
+    third_party/film-decoder/replay/document.go
+    third_party/film-decoder/replay/document_actions_joueur.go
+    third_party/film-decoder/replay/document_amounts_test.go
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/film_inputs.go
+    third_party/film-decoder/replay/filmfacts_actions.go
+    third_party/film-decoder/replay/filmfacts_fichier.go
+    third_party/film-decoder/replay/filmfacts_montants_test.go
+    third_party/film-decoder/replay/options.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+    third_party/film-decoder/replay/zoom_descope.go
+    third_party/film-decoder/replay/zoom_descope_test.go
+    third_party/film-decoder/replay/zoom_reads.go
+    third_party/film-decoder/replay/zoom_state.go
+    third_party/film-decoder/types/grammar_actions.go
+    third_party/film-decoder/types/testdata/shapes.golden
+6beca806 fix(decoder): a scope leaves at the exit the film writes
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+    third_party/film-decoder/replay/tracks_publication.go
+    third_party/film-decoder/replay/tracks_vitales_seules.go
+    third_party/film-decoder/replay/tracks_vitales_seules_test.go
+    third_party/film-decoder/replay/zoom_descope_test.go
+    third_party/film-decoder/replay/zoom_state.go
+84fc0a6c fix(decoder): a scope outlives a life's last position record
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/film_inputs.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+    third_party/film-decoder/replay/zoom_lives.go
+    third_party/film-decoder/replay/zoom_lives_test.go
+f5a17d7a fix(decoder): a change of gun ends the scope
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/zoom_descope.go
+    third_party/film-decoder/replay/zoom_descope_test.go
+    third_party/film-decoder/replay/zoom_state.go
+f546c835 feat(decoder): sprint and clamber spans carry their packet ms
+    third_party/film-decoder/internal/depottest/taille_test.go
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/document_stances.go
+    third_party/film-decoder/replay/document_stances_ms_test.go
+    third_party/film-decoder/replay/structure_test.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+8d918331 feat(decoder): the player's grenade swaps, and the HUD's selected grenade follows them
+    third_party/film-decoder/internal/depottest/taille_test.go
+    third_party/film-decoder/replay/build_inventaire.go
+    third_party/film-decoder/replay/document.go
+    third_party/film-decoder/replay/document_chronicle.go
+    third_party/film-decoder/replay/document_schema.go
+    third_party/film-decoder/replay/grenade_reads.go
+    third_party/film-decoder/replay/grenade_swaps.go
+    third_party/film-decoder/replay/grenade_swaps_test.go
+    third_party/film-decoder/replay/layers.go
+    third_party/film-decoder/replay/structure_test.go
+    third_party/film-decoder/replay/testdata/document_shape.golden
+
+== Other commits ==
+0855dca4 fix(warmup): draw every HTML marker look once under the pre-game page
+9a5b477c fix(effects): shot and attached generators read the camera distance (input 6)
+245f2cf0 feat(tools): theater.mjs autoexport renders a camera script from the shell
+baba4baf fix(effects): lay billboard style 2 quads with their x along the particle direction
+895472e1 fix(transport): count the followed player's K / D / A up to the playhead
+bbc4432a docs(todo): name the cause of the empty hand before an Oddball pickup
+a18c3244 fix(objectives): hide the ball waypoint for its carrier in first person
+7bb1fd4c fix(camera): repose the players when an event takes the orbit from first person
+ae60a410 docs(todo): the first-person rig has no in-front rule; name the game's depth squish
+15fb77e5 feat(scene3d): draw the first-person rig with the game's depth squish
+f7ab7830 fix(objectives): hide the carrier's ball waypoint by player, not by biped slot
+de521c8f fix(objectives): anchor the carrier navpoint on the carrier's live biped slot
+d8b3c6e0 fix(scene3d): draw first-person-only effect systems with the squished depth
+9418b6ff docs(todo): record the FP flame audit of U, alpha, palette V and the quad
+a843b976 docs(todo): record the Oddball look of 2026-12-11 and what still differs
+bc2952f5 docs(todo): record the Oddball starburst audit and the eye-socket glow's data element
+ff430a7e fix(weapons): carry the Library camera offset into weapon-attached idle effects
+a047c4e1 fix(weapons): schema 120 so idle effects rebuild with their camera offset
+4fa8850c feat(effects): idle rows in the effect instrument for held-weapon effects
+fae52edf docs: skull surface traced, the pale bone is not the coat
+9f58ff08 docs(todo): starburst c18204c9 audit, every term matches the tag
+8e9c2289 docs(todo): park the Oddball star with the measured exposure lead
+a225e9d1 docs(todo): file outside viewer feedback on muzzle flashes, first-person death, sound distance and hit regions
+349c2cb4 docs(todo): split the outside feedback into death view, hit location and unreproduced items
+f42399ce docs(todo): note the Shock Rifle's shielded-headshot exception on the hit-location item
+dd248276 docs(todo): plan the first-person death view from the data
+3c9a37cc fix(weapons): ask the model for every firing system's marker
+ae30044c docs(todo): replace the outside-feedback line with the shot sound and muzzle audits
+f17c0fb4 fix(scene3d): keep a dead body until its victim respawns (NOT SEEN)
+8d71ad47 fix(sound): other players' shots play the game's authored level plus bus path
+6241a334 docs(todo): note what still carries the shot anchor after 8d71ad47
+2941e2e5 docs(todo): the death screen HUD (killed by, respawn countdown) is not drawn
+080f576d perf(scene3d): freeze settled corpses so the frame skips their pose work
+755e411b fix(scene3d): a frozen corpse belongs to its death, not its copy
+41d2618e docs(todo): export blur double-exposes a take into its POV tail; contrails start with a hard edge
+cd1555f8 fix(export): every blur subframe takes the camera the script gives at its own time
+7343d0d2 docs(todo): HUD clock 2 s behind the game, missing score bars and tracker in a first-person export
+20cc14f0 fix(export): the listener sweep puts the scene's mode and POV back
+5a069181 docs(todo): close foliage triangles, Serenity red cast and held shield honeycomb from the launch exports
+ee3d5d20 build(web): IT3D_PERF_BUILD=1 makes an unminified build for profiling
+4cc5ad94 feat(theater): profile prints inclusive time per function, optionally under one
+757483d2 feat(perf): one-frame draw census per pass and group (theater.mjs draws)
+8fef565f feat(perf): the draw census groups by named ancestors
+82d6674e feat(perf): the Spartan merge stats say why a copy fell back
+9d0cd750 fix(perf): the Spartan merge follows the probe's level-reflection flag
+067c8360 fix(perf): a hidden copy's merge stays off instead of falling back on its stranded layer
+9730b3d0 feat(perf): the draw census names the drawn object and its material
+bb7d8cbc fix(perf): the weapon merge follows the probe's level-reflection flag
+b695a0d7 docs(todo): the player shells over merged bodies are open
+0c90a580 fix(perf): a player shell that shows nothing is not drawn
+42f450a3 docs: record the shell zero-skip and the step 2 plan's worked-out shape
+59d77ba4 fix(perf): player shells draw over the merged body
+992a43fb fix(perf): the shield screen's paint no longer stalls on a GPU readback
+85945790 fix(perf): shield readbacks land at the frame's start, before the scene's draws
+1292f2bd feat(perf): the draw census says what differs between materials of one program
+6d605782 fix(perf): draws --why prints a short program key
+926bb412 fix(perf): pad-glow cones share one material per state
+ed5e5809 feat(perf): draws --why identifies each group's objects and materials
+e01f0786 fix(perf): an instanced mesh with no instances is not drawn
+f92dc0f0 fix(perf): weapon idle effects skip the per-play work that draws nothing
+2c88fb9a docs(todo): Recharge 60 fps state after the perf branch, and the shield shell gaps
+e55341d9 feat(perf): the draw census counts empty draws
+a735f6b9 fix(perf): an effect mesh with nothing to draw is not drawn
+ec2de120 docs(perf): scope the game's precomputed visibility for map culling
+f6c95542 docs(todo): the map visibility scope: the export merges by material, so culling needs a cell split
+a1a60896 perf(scene3d): opaque draws group by program (perf toggle programSort)
+12f6ce18 docs(perf): name the Library's libtool without a local path
+03108793 fix(perf): shots layer merges and rebuilds the burst pulls only when they can change
+e90596a7 fix(perf): pad navpoints take the next return in one pass, no arrays a frame
+d2ad543d fix(perf): bodyfx reads a slot's equipment episodes from a per-document index
+8513d636 fix(scene3d): every armor piece carries the shield shell
+d2b4a661 fix(perf): keep the shield screen paint when its inputs hold
+4f63f622 fix(perf): memoize the loudness envelope per buffer
+e0599d69 fix(perf): cache the HUD and marker box sizes by observer
+06d15e72 fix(perf): the shield screen's sRGB encode stays exact
+4bf3f31b fix(perf): pad glow cones draw once per material
+e8bd0b3f feat(tools): map cull estimate per cell size
+ad6493fd docs(perf): the map cell split does not cut draws at Recharge's fight
+85abd2d1 docs(todo): the map is about 40 draws at Recharge's fight, hulls are 145
+c177b272 fix(perf): pickup outline hulls draw once per item and ring
+1334baac fix(perf): release merged pickup hull geometries
+9626c350 fix(diagnostics): end the GPU sampler when the app dies
+0a04345d docs(release): 0.2.11 changelog and known issues
+64812b0a docs(todo): rewrite the list from a full audit against 0.2.11
+62637f0a docs: correct stale reference docs and mark dated snapshots
+61ebaede docs(todo): record what the unmerged branch review found
+ce2e3668 perf(map): map texture levels leave the CPU once uploaded, back by range if needed
+64a47882 fix(equipment): camo ramp uses the decoded 2.0s activation interpolation time
+8b258d4d fix(hud): place and shade the damage arc from the game's indicator screen
+3beff617 docs(todo): fold in the merged left-behind branches
+59da84b9 feat(particles): sprite generators draw in the game's chain order
+f47d52fe test(particles): re-record generator snapshots for the game's chain order
+4fb319fb fix(particles): generator dispatches on a fixed 1/60 s age grid
+7cc1d11e fix(particles): GPU twin reference carries the chain's particle fields
+6da96129 docs(todo): record the left-behind ports and their open findings
+8e10a846 fix(memory): restore a map texture uploaded after its levels left
+36ec1146 docs(todo): record the GPU stall seen with another GPU app open
+7c7730c8 fix(warmup): draw every HTML marker look once under the pre-game page
+656f67b3 fix(scene3d): keep a dead body until its victim respawns (NOT SEEN)
+fcf7aefa fix(sound): other players' shots play the game's authored level plus bus path
+bcbdfc60 perf(scene3d): freeze settled corpses so the frame skips their pose work
+3a6917f3 fix(scene3d): a frozen corpse belongs to its death, not its copy
+daa04bf7 perf(map): map texture levels leave the CPU once uploaded, back by range if needed
+b8a75433 fix(memory): restore a map texture uploaded after its levels left
+05c272de docs(todo): record the GPU stall seen with another GPU app open
+a1215163 docs(todo): record the left-behind items now on main and what waits for a reference
+93a8d9f9 Revert "fix(equipment): camo ramp uses the decoded 2.0s activation interpolation time"
+87475db1 Revert "fix(hud): place and shade the damage arc from the game's indicator screen"
+022cca62 Revert "fix(export): every blur subframe takes the camera the script gives at its own time"
+e99ee581 docs(todo): record the look against the BR75, camo and plasma Theater clip
+eb50bd97 feat(server): serve a match's map intro cameras from its map variant
+    boundary: cmd/infinite-theater-3d/serve_intro_cameras.go
+    boundary: cmd/infinite-theater-3d/serve_intro_cameras_test.go
+044dd12f feat(viewer): play the map intro flythrough when a stored match opens
+7c4328b1 fix(viewer): the map intro freezes the film at the playback start, players as the film has them
+104666be feat(tools): theater.mjs intro replays the map intro and records it
+29c62996 docs(todo): camo activation differences from the game, and matched cameras for side-by-sides
+883c809d feat(intro): the game's OpenSimplex rotation noise and 4-40 s length
+b5e34a98 fix(warmup): compile the depth of field programs at load
+9330560a fix(viewer): the map intro hands back the play state it found
+5bb8f62c fix(viewer): a cloaked player keeps his team outline
+b643e080 docs(todo): camo activation leads for the white flood, chest glow and ramp start
+d40e27fe docs(todo): camo activation flood and chest glow found in the tags
+c23d956c feat(intro): fade, hold and black lengths between intro shots, tunable live
+9925809e feat(camo): draw the camo activate effect's shield generator on the wearer
+61b5154b fix(camo): the camo module's glows go dark once the wearer is fully cloaked
+92e08cd6 docs(todo): camo flood and chest glow built, timing and cmoe left open
+b9db1de7 fix(camo): key the camo shield event on the powerup_camo ability family
+80938ed4 fix(camo): the camo shield event plays at its generator part's fx_root
+aed1147d fix(camo): draw the shield event pass after the camo overlay
+9731cae3 docs(todo): camo flood terms, outline fill and width, black cloak on paused frames
+f6c5b77f chore(camo): the camo shield readout also lists the pass noise, hit sphere and draw state
+cf5f83d2 fix(shield): write a generator's a8_unorm texture as the GPU samples it
+02f58193 docs(todo): camo flood noise fix, always-on player fill and its candidates
+852286c8 docs(todo): camo flood timing blocked on the genre 30 reader, black cloak leads, flood shape
+ebcb9441 docs(research): every shield effect on the multiplayer Spartan against what the viewer draws
+8339aead feat(shield): export the biped's always-on shield fill and each generator's blend and sides
+7d1588c9 fix(shield): every live shield event draws on its own pass at once
+679dc77e fix(shield): hold the overshield generator for its whole episode
+5ab13705 fix(shield): feed the film's shield to the hit pass's shieldVitality color
+039f45c4 docs(todo): Rez Out has no body to draw on, overshield scales and shimmer
+6ca94f64 feat(shield): draw the biped's always-on shield fill and honor each generator's blend
+7875debf docs(research): every equipment's activation animation and effects against the viewer
+c49c776c feat(ledger): list each equipment activation the film records
+    boundary: cmd/infinite-theater-3d/serve_ledger_more.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_test.go
+3f9e3168 docs(todo): the always-on fill generator matches its listings; why it cannot draw the game's tint
+dab9cf5e feat(spartan): bake every equipment's third-person activation animation
+c9389fc9 feat(motion): play the third-person equipment activation at each use
+5cc164fb feat(motion): read the Spartan GLB's equipmentActivation into its clip catalog
+2e4a8875 fix(shield): feed each color term the generator's evaluated desaturation
+88e4a35f fix(shield): take the always-on generator fill out of the draw path
+544692db docs(outline): the fill composite is decoded; the theater's style is still open
+17de622b fix(spartan): read equipment activations from the sets' overlay tables
+aaee1aa7 docs(todo): equipment activation clips bake since the overlay fix
+b6739b4a feat(weapons): export the outline fill's pattern bitmaps with their sizes
+fb397cd1 feat(outline): draw the player fill and composite line and fill in linear light
+99f24338 docs(outline): fill strength BLOCKED on the observer's style and paper white
+e0b68b4d fix(outline): draw every player in the non-occluded enemy style 747b452e
+e72ccb75 docs(todo): the doc clock runs 1 percent slow, and the Live Fire camo look
+dd441079 docs(todo): the false death while cloaked, and the check on the real match
+e675e8a6 fix(colors): the free camera keeps Friendly and Enemy colors in the user's own match
+1fad24a0 fix(camo): a cloaked player's own shots drop the camo and it climbs back
+a4f31ed9 feat(lab): WebGPU vs WebGL submission lab behind #/lab/webgpu
+24226e4b perf(map): console knobs that switch off one term of the map's shading
+4b8ba919 fix(camo): the weapon idle effects' camo gate sees the wearer's shots
+1cdf3a03 docs(perf): the map's shading split by term on Aquarius
+94895cc2 fix(lab): convert shared vertex data to float32 once, report geometryBytes
+e0d97692 docs(todo): S7 has no firing effect and the BR75 flash is faint
+d83cb6be fix(weapons): one unconvertible texture drops its system, not the firing effect
+496cf6bc fix(particles): heat programs take their exposure override and heat black/white point
+dd987c9e fix(lab): float32 for every draw, textures off by default, GPU waits time out
+7b137a6c feat(weapons): export the camo rule, look curves and per-weapon dings
+603f4255 fix(camo): drive the camo amount and look by the game's rule and curves
+19a1d659 fix(lab): unlit materials on both renderers, draw meshes with no normal
+84e52e3b docs(perf): WebGPU against WebGL in WebView2, the lab's first numbers
+b18fe45c test(weapons): audit a weapon's firing effect against the game read
+91a7fe41 feat(weapons): export each emitter's angle fade range and cutoff
+ad46a41a fix(particles): edge-on fade by the game's 8b9fc04d rule
+e39bf0ca fix(effects): flag tone-mapped float textures sRGB (BR75 heat palette)
+cf4579ad fix(camo): center the fx_root shield event's hit on the posed b_pelvis
+6fd83a6e docs(todo): the decoded cmoe camo-effect rule and the viewer wiring left
+5077516c feat(camo): play equipment activation cmoe parts on the wearer's camo amount
+f9648fe2 docs(todo): the three GPU-side frame-rate items, in Jordan's order
+6073d2d3 perf(lamps): read the lamp atlas without an integer divide; grid stats and a mapCut knob
+6a0dfd7b docs(perf): the map's flat bound is vertex work on 33 M unculled triangles
+b6c3163e perf(knobs): mapLampShadows and mapLampGobos split the lamp loop's taps
+e0d2a421 docs(perf): spatial chunks cull nothing indoors; the lamp loop is down to 1.5 ms
+c726aedd docs(todo): map culling can't use the game's PVS (scoped 2026-12-13)
+ead28f6d perf(map): heavy meshes under 16 placements go instanced with their levels
+591db2b7 docs(perf): the game's own mesh levels on Aquarius, measured
+61b74948 docs(perf): hidden-map culling plan; read two views before calling a pass a cost
+8a800cfd docs(design): hidden-map culling plan, for review
+996a7a0e docs(design): fold fable-release-helper's review into the culling plan
+828e540d docs(design): back-face census and the two-sided question in the culling plan
+e980df4e docs(design): no Aquarius surface is two-sided in the game data
+35e5b6ff feat(perf): map visibility census hooks for hidden-map culling step 1
+4ff720ce docs(design): Aquarius shader count from libtool shadercensus
+97502fd6 fix(perf): map census sizes, camera, main-thread block and source breakdown
+9f4209ef fix(perf): census time limits, stage reporting, and a live-runnable copy
+135fe1de docs(todo): bring three branch findings onto main
+6f77aa51 docs(design): first census numbers; live-scene defines import.meta.env
+68d96d8e feat(perf): census counts the instanced batches, draws ids in chunks
+23c92f4c docs(design): census with the instanced batches at the busiest fight
+00dbbb6e docs(design): culling step 2 starts with the instanced batches
+32ca575c docs(design): fold fable-release-helper's 2a review into the culling plan
+b5c6609e feat(perf): census hide hook to measure culling the instanced batches
+5ae9b807 docs(design): the culling prize measured at the busiest fight
+8948c5c7 feat(perf): per-instance conservative census figure and hide mode
+78e3a91d docs(design): per-instance conservative culling measured at two views
+039c1697 docs(design): point the census figure note at its measurement
+d01dd1b6 docs(todo): fold the findings of 26 unmerged branches into main
+785ab278 docs(design): 2a rounds with fable-release-helper's third review
+2d66d3be docs(design): geometry never seen from play as a static cut
+328285af feat(scene3d): instanced batches' own draw list for the main scene pass (mapCull, 2a round 1)
+eb3c4f5c docs(design): 2a round 1 gate passed on the app
+414859e8 feat(scene3d): mapCull query loop, 8 m cells and 4 m clusters (2a round 2)
+b0c4d605 docs(design): culling round 2 read, a net loss in motion
+41e068a5 docs(design): round 3 gate adds frames delivered; depth pyramid before the baked table
+365c0bac feat(scene3d): mapCull round 3, raw-GL queries, budget 128, freeze
+bfe4581a docs(design): culling round 3 read, queries fail on fill
+8e7facf9 feat(scene3d): mapCull depth pyramid test replaces the query loop
+032857cf fix(scene3d): the pyramid test hides boxes off screen or behind the camera
+2bcb820c docs(design): depth pyramid read, passes the motion gate
+bee95b7a fix(scene3d): the pyramid warms its 2x2 reduction at load
+eb4e4539 docs(design): map cull late-link cause, query path removed, readback p90 open
+e422df92 refactor(scene3d): remove the map cull's occlusion query path
+09bd69f8 docs(design): pyramid follow-up read, no late link and no pop-in seen
+59c8b1d3 docs(todo): fold Library triage answers into TODO and light-atmosphere ledger
+219eb17a docs(todo): withdraw the Shock Rifle headshot film match, note vehicle gun body damage
+1f2a3764 docs(todo): state the head category conflict as open, not settled
+1709c2c7 docs(todo): record the Library's shield recharge and overshield numbers
+a78d256d docs(todo): head hits settled, lethal headshot rule, body damage table
+bfd16e74 docs(todo): body damage lookup rule, point to the Library's coverage record
+256be11f docs(todo): pad respawn timing vs film-item-economy.md, possible early draw
+2d6ac72d docs(todo): punctuation in the pad timing line
+d89eca3a docs(todo): early pad object located in a Live Fire match, fix waits on one read
+b0db373b docs(todo): an app left paused overnight ended after a GPU heartbeat silence
+8972234c fix(tools): launch at low priority, close the whole app tree
+20125b66 docs(ledger): the game's probe gain decodes to 1, the drawn 2.0 is unproven
+fc495470 docs(todo): three Library graphics facts settle outline, shield-override and heat-blend lines
+df9fbe39 docs(todo): camo cmoe combine, penalties and corpse lifetime solved by the Library
+a908f849 docs(todo): genre 30 equipment-activation layout confirmed, genre 13 still drops its tick
+393bc4b3 docs(todo): Theater outline rule and outline writers, probe gain confirmed in all programs
+289f308c fix(tools): close and set priority from the app host, not its CDP-owning WebView2 process
+e6b02153 docs(todo): pad hologram preview seen and recorded, script calls, old-build film results
+e7b5a215 docs(todo): cut-short tick counter with its reference table, loads that never end leave no record
+ffc07bf2 docs(references): withdraw the wrong camo pad reference, record what the game shows before the spawn
+74faf3ed docs(references): the camo dispenser does show a gold hologram, the far frames could not show it
+43504363 docs(todo): which pads show a hologram preview and in what color, from the Library
+316d9e09 docs: drop the misread recording figure, culling off is for the clip export
+5acf9e29 fix(map-cull): the clip export renders with culling off, resumes fresh
+3f3683db docs(design): map cull read on Recharge and Live Fire
+b2834aa7 fix(equipment): third-person gadget moves to its use marker during the activation
+de5eed97 fix(lamps): bound a light whose far start equals its range
+61fbb2fe fix(first-person): the held gadget draws with the rig's depth squish
+087ba4fd docs(todo): the FP held gadget squish fix awaits its checks and look
+62844219 fix(first-person): warm the held gadget's squished program at load
+ef7fc855 docs(todo): Serenity center-pit glowing block, the labeled group and why it is BLOCKED
+688a9847 fix(first-person): warm the hand gadget of every family a use clip shows
+b71bdec2 fix(first-person): link the hand gadget's opaque program in the live state
+8bd7a50e fix(first-person): the hand gadget is a copy prepared on each loaded rig
+d41388df fix(first-person): hang the prepared gadgets on a rig loaded during the load's prep
+18f3f4df fix(first-person): hand the rigs their gadgets with the rig loads, not at the warm-up
+b50a3759 fix(first-person): the rig's paint leaves the held gadget's own materials alone
+f4a50402 fix(first-person): the arm dressing leaves the hand gadget visible
+a9601973 docs(todo): Serenity's glowing block is deleted by its own Forge script at round start
+7b2b0723 perf(map-cull): Forge structure batches join the hidden-map cull
+8c598e0a fix(forge): objects a variant's own script deletes at round start are not drawn
+ce6bb79a docs(todo): effect override slots 1, 2 and 4 are decoded but still drawn white
+7546af87 fix(particles): draw every blend rank with the game's own color blend
+74c7c050 docs(todo): override color scope, slot 4 readers, and the unmerged particle blend table
+69d7e764 docs(todo): the HUD round clock ignores Oddball carries and held hills
+b7e40452 docs(todo): the override color stand-in is wrong on Forge-built maps, per-map counts
+a30cb57a docs(todo): round clock branch state, round start and KOTH rules from the Library
+d4e54437 docs(todo): Forge FX colors are already exported and partly drawn, only the generator paths are left
+441cfcb5 fix(fx): placed objects' Color Override 1 and 2 reach the GPU-template generators
+d2470019 test(ragdoll): a body shoved off a curb-high plate rests on the street below
+ea5ec3e7 docs(todo): bodies sometimes rest above the real ground, and what to read when it happens
+4fd92c74 docs(todo): damage direction indicator and motion tracker rules from the Library
+9232b438 feat(serve): --devtools-port and --priority flags for a rig panel launch
+ca5a9225 fix(particles): generator materials use the game's blend table, not the two-case rule
+cf16f3ea perf(map-cull): hidden-map culling on by default
+b37b1787 docs(todo): round clock has a document field but no production feed yet
+f8705135 docs(todo): where each particle blend rank occurs, from the Library's census
+695dc938 fix(hud): read the round clock from the film instead of computing it
+d53f01a1 docs(todo): projectile flight rule from the Library, to check against how shots are drawn
+aab7799e fix(particles): rank 0 draws opaque, ranks 2/4/7 skip exposure, rank 5 scales alpha
+8b4ef73a fix(shells): shield/translocator shells use the particle blend table
+d95313cc fix(window): pass WebView2 browser arguments on the built-in loader path
+3cff576c docs(todo): ranked map culling sweep with the default on, no holes on five maps
+46658e22 fix(window): bump the webview.h revision so the options change is compiled
+bc571f35 fix(window): built-in WebView2 loader only, and a failed creation no longer crashes
+cdcb6426 docs(todo): the WebView2 argument fix and the launch flags are checked on a second PC
+ed705e36 docs(todo): Spike Grenade detonation red disc not proven to a line
+078829b6 fix(hud): overtime clock gated on main-clock stop, round banner follows the clock's own resets
+2cb19afd docs(todo): correct the Spike blast red-disc line with the lead's live object id
+20bc8015 fix(hud): bonus round banner sums the closed round plus its own points
+f42c19db fix(effects): e478aa64 sprites fade their color against the scene depth like the flames
+c2528a00 docs(perf): with culling on, the main thread holds the frame; the draw stage split
+b599d1f4 test(hud): fix pre-existing roundClock fixtures for the bonus-round classifier
+7696ab91 docs(perf): the draw stage is three's per-draw setup, not its scene walks
+6c0df9d2 fix(effects): the e478aa64 and flame depth fade picks color or alpha by the draw's engine constants
+1de81f99 fix(effects): particle systems flagged "don't render system" are not drawn
+499fb954 docs(todo): sun shadow cascades per level, from the Library's dwsg read
+a422bcdf docs(todo): the Library's gameplay results of 2026-12-18 that bear on what is drawn
+cc9f3890 docs(todo): Recharge shade gap is the probe-to-direct balance; keep the probe factor
+bcedd9e7 docs(todo): Light Bounce and Sky Light rules from the Library, and the slide limits
+9f6f9e18 docs(effects): "don't render system" is CONFIRMED a draw-only skip; carriers' child effects are a gap
+b00a2527 docs(todo): vehicle health regeneration, parked vehicle records and melee timing from the Library
+bb1482f2 docs(todo): the flag stand effect marks an absent flag; camo distortion input; camo fade time caveat
+3a298afd feat(weapons): export emitter child effects and carry them into the shot table
+95922a4c feat(ctf): flag spawn effect gates on flag_missing (absence), not home
+861d5074 docs(todo): field of view reading is open against the exe; recoil returns to center; Recharge cube term
+b800aadb feat(effects): play carrier systems' child effects in detonations
+9b4fdd54 docs(perf): trimming three's per-draw path gains little; the lean WebGL draw floor
+227249f6 fix(fov): setting is a 4:3 horizontal angle, drawn vertical is 0.785 of it
+c78bdf5e test(hud): the shield bar pixel test no longer fails when no served HUD set is given
+d800e27d docs(todo): camo fade times while sprinting, grappling and thrusting, corrected by the Library
+60d182e8 docs(todo): reticle bloom cone and vent cancel rules from the Library
+98849bae fix(fov): scope zoom is linear in the angle; view model field is 44.2 deg
+9163190d fix(fov): scope zoom is linear in the Hor+ widened angle, not the 4:3 setting
+70b04fd1 fix(ragdoll): reread the map chunk wherever a falling body goes
+787c0b80 docs(todo): look results from the second viewer and the film variant fact
+6c83ac1b fix(particles): a sprayer emitter sprays in a cone of its emission angle
+dad2242f docs(todo): first-person follow-ups from the FOV look
+4b3fc9ae docs(particles): trace the near fade's engine constants, block on view +0x17a20
+cd94879a docs(todo): the 2026-12-19 round's branch states, the near fade block and the sinking body
+1b551a68 docs(todo): weapon variants are not to be labeled from the match variant's pool
+cdc7a658 docs(perf): plan A, the retained renderer, and its living record
+5f3b484f docs(todo): the near fade's depth multiplier is the drawn vertical angle over 0.86
+3e541c6b docs(todo): where the film records a ground weapon's configuration
+eac00314 fix(particles): scale the near fade depth by the game's fadeDepthMultiplier
+56c40c2d docs(perf): retained block piece 1 measured, and the next steps
+b880f963 fix(particles): fade on the shifted particle center's view depth
+5fc0127b docs(todo): particle movement comes from the emitter's inline block, not its template
+a166dabe fix(particles): read movement from the emitter's own block, apply gravity and rotational drag
+a8aad50e docs(todo): grenade blast clouds after the third look
+93566192 docs(perf): the in-place replay measured; plan A's ceiling and the reordered next steps
+2bbe71ee docs(todo): held weapons carry their configuration frame too
+e9c338c0 docs(perf): one frame-rate brief, and the probes behind its numbers
+3a082374 fix(particles): light ece67da0 blast smoke by one multiply, no added probe
+36bc58d0 docs(todo): grenade blast clouds after the shading look
+3dc4ff77 docs(todo): blast cloud tag terms read, cause still in the draw
+c877d8b6 docs(todo): blast clouds are zeroed by the near fade; first person missing for one player
+92b2494f docs(todo): blend table looked at and merged; Spike trail, casings and streak findings
+a25e0764 fix(particles): divide the near fade depth by the effect's size scale
+9d8d1a96 docs(todo): Spike cloud seen with the effect scale; Frag smoke is a draw fault, not the fade
+79400632 docs(todo): Frag smoke trace narrowed to the draw, alpha formula matches 4a37d315
+2d092002 docs(perf): the revised frame-rate plan, Round 1 first
+498221ee feat(effects): effect debug rows report the first particle and the draw path
+51c69cd9 perf(frame-rate): Round 1 measurement build, every instrument off by default
+12ad208d docs(todo): Frag smoke blend ruled out, COLOR1 is fog, next reading on the app
+99a5fd36 docs(todo): park the Frag dark smoke with its live reading and the two suspects left
+9b3e9138 docs(perf): Round 1 results, the HUD's thrown-away shield paints hold the frame
+2adec6ea docs(todo): blast streak length has no speed term in the game
+8d904526 docs(todo): blast streak length already follows scaleX over particle age
+a10070b0 docs(todo): streak length follows the game rule; aspect ratio side filed
+27167f9e docs(todo): game blast streaks leave smoke trails we do not draw
+ae1b9633 perf(hud): shieldRepaintSkip knob skips shield repaints that would draw the same pixels
+79d7576a perf(hud): shieldFastEncode knob encodes the shield's cover without a pow per channel
+9185ea40 docs(perf): Round 2 results, neither shield paint trim clears the decision rule
+ee0ce54a docs(perf): name the followed player by the moment, not the gamertag
+432d4c58 fix(effects): draw the blast carriers' smoke trails (lit trail 8e501074)
+0f08e2c0 docs(todo): blast streak trails found, export held after the look
+4f414f03 test(effects): pin the blast smoke trail's width, intensity and color to d0470cae
+b007964e docs(todo): blast trail export merged; motion waits on the pmov decode
+e869210c docs(todo): trail screen clamp 0.01 confirmed by the Library, line removed
+ccf67d1b docs(todo): blast carrier motion decoded in part, wiring still open
+53a6a0f8 perf(hud): shieldFastEncode fuses the cover split and encode, bucketed exact srgb8
+9e57e9af perf(hud): the shield cover's fused exact encode is the only path; repaint skip deleted
+3ca59344 feat(ragdoll): window.__it3dCorpseDebug readout of a corpse's bake
+ac397801 fix(package): find mt.exe when only one Windows SDK version is installed
+b1d94440 perf(hud): shieldReuseRaster knob reuses a landed raster's converted bar
+7fc7251f perf(hud): shieldRepaintSkip again, the skipped paint polls the fences itself
+35e566c9 docs(perf): raster reuse not confirmed, repaint skip v2 holds but its second window was loaded
+ece3f8ec Revert "perf(hud): shieldRepaintSkip again, the skipped paint polls the fences itself"
+e00c59f1 Revert "perf(hud): shieldReuseRaster knob reuses a landed raster's converted bar"
+cbc209ed docs(perf): repaint skip v2 not confirmed in a quiet rerun; both knobs reverted
+49a88573 docs(perf): the 3D frame's own main-thread split at the recharge
+52ff1be6 fix(ragdoll): the world send no longer holds every bake back; unbaked bodies stay above ground
+e31c7e82 docs(perf): traces at the recharge, the main thread holds the frame; Round 3 is the shield surface
+22a7fdca docs(todo): corpse bakes seen working on Live Fire; blast throw height and ray-mesh ground open
+b031c8ad perf(hud): shieldLightLut knob decodes the shield bloom's light through a pair table
+c3850f5e feat(tools): every measurement runs on the app's own defaults, enforced
+0c644cf5 docs(frame-rate): Rounds 1 and 2 ran with UI Bloom off; the bloom's cost and the defaults rule
+90d1c9e5 perf(hud): shieldBloomGpu knob draws the shield bloom on the shield GPU context
+2ba11f48 docs(frame-rate): the GPU bloom takes the default-settings recharge from 28 to 47 fps
+d7a07f8f feat(perf): window.__it3dHudOnly shows the HUD over black for a side-by-side
+b37c1800 Revert "feat(perf): window.__it3dHudOnly shows the HUD over black for a side-by-side"
+cf54a2a9 docs(todo): the GPU bloom's state, and a GPU hang on an emptied scene
+518440dc perf(hud): the shield bloom draws on the GPU by default
+f87678af docs(frame-rate): where the frame goes at the defaults with the GPU bloom; next is setProgram
+313cfdf7 perf(hud): shieldSurface knob and GPU-surface scaffolding for the shield bar
+432ca6f0 docs(frame-rate): cumulative control rerun on main 518440dc8
+74b603c1 perf(hud): shield surface Stages 1-2, quad/extra raster and warp on the main renderer
+4c5b7fff docs(todo): shield surface Stages 1-2 landed, what Stages 3-5 still need
+a2412a16 fix(hud): shield surface texcoords, filtering, normalization, extra-texture reuse
+6ef45488 perf(hud): shield surface Stage 3, bloom on the renderer's own context
+08aa45c0 docs(frame-rate): where the frame goes without the HUD at the 50 fps controls
+94144d0a perf(hud): shield surface Stage 5, warm-up compile
+8ea72058 docs(todo): shield surface Stages 1-3+5 landed, Stage 4's composition rule
+717f39ed perf(hud): shieldSurface knob paints the whole shield screen on the 3D context
+7fcf9e1b fix(hud): shield surface passes scissor and size through the target, not the canvas
+8d8fd31e perf(hud): shield screen on the 3D context by default
+45c57cce fix(spartan): float noise on a bone's scale no longer drops the merge
+84c8b1b8 docs(frame-rate): the 343ac86b frame with the HUD fixed, both CPU and GPU at the budget
+bbb81479 docs(frame-rate): check-in against the plan, the moves and questions for Codex
+3705c4af fix(tracers): draw the S7 smoke trail with its own alpha blend, not added
+3436e333 fix(tracers): fade, erode and scroll the S7 trail as the tracer shaders do
+36ca5f35 fix(tracers): apply the trail's origin and edge fades from the tracer fill
+ca8fcffe docs(todo): the S7 gold streak is trail generator 4fd558c2, its data so far
+c3ad4d40 feat(frame-record): end a record at a film frame, draining the late GPU results
+19267cf7 feat(perf-probes): bound measurement windows by film frames, score per film segment
+3a47c1fe docs(frame-rate): Round 4, the joint plan with Codex
+b297e37b fix(trails): read the palette ramp at base.r without wrapping it
+da5526d4 perf(exposure): exposureFreeze and exposureDiscard knobs hold the picture's exposure
+aa05d1c5 fix(tracers): draw the S7's second tracer through its palette ramp
+76053d3c feat(look): theater.mjs look points the camera at a subject and proves it is in frame
+a4aefd0a fix(trails): re-simulate trails and contrails along the emitter path on a seek
+18d5170f fix(shots): give every shot alive its path in the frame after a seek when few
+cc20505f feat(pick): hit ribbons widened in their vertex shader
+0eee2b69 test(look): drop an unused parameter in the runLook test
+f458aba0 docs(todo): the look verb's open items
+3e2a031e perf(exposure): the meterCull knob lets the meter's draw reuse this frame's map cull
+e9c5c8a5 fix(look): clear surface points, sight shots along the flight, walk a distance ladder
+fb53dc85 feat(look): aim a player look at the chest, framed feet to head
+388e2526 fix(trails): give grenade, Thruster, level and idle strips their emitter path
+11516ce1 fix(tracers): draw a shot's first-frame length at age 0
+a21760e8 fix(exposure): the meter compare counts a region lit in one reading only as a failure
+80c6e899 fix(look): choose each pose by sight and fit, reject cameras inside solids
+2c6cdac6 perf(exposure): meterCull on by default
+7c464dc6 docs(frame-rate): Round 4 results (rebaseline, meter cull, instanced runs stopped)
+5524ab84 docs(frame-rate): Round 4 traces and step 5 profile; no look-ahead worker
+d5a1c8e4 feat(himap): read weapon model kits from the customization globals
+20885d24 refactor(himap): call the customization weapon models "weapon model", not "kit"
+6efb2d65 perf(screen): capture the viewer's WebGL2 call stream for n frames
+36233c19 feat(weapons): build and serve weapon models per (weapon, weapon model)
+    boundary: cmd/infinite-theater-3d/serve_weapon_models_test.go
+    boundary: cmd/infinite-theater-3d/serve_weapons.go
+5fb46399 feat(filmlook): read each player's weapon table from the film
+a954c1da feat(spartans): serve each weapon's film weapon model and kill effect
+    boundary: cmd/infinite-theater-3d/serve_spartans.go
+    boundary: cmd/infinite-theater-3d/serve_spartans_test.go
+ce9c69fa perf(screen): lean WebGL replay of the captured GL stream
+fa948ccf feat(scene3d): draw each player's held weapon in his film weapon model
+5a4bc6a7 feat(weapons): export every weapon kill effect into the shot table
+    boundary: cmd/infinite-theater-3d/serve_spartans.go
+a9a7c6a0 perf(screen): WebGPU replay with and without render bundles
+902cc687 test(film): check 343ac86b's weapon models and kill effects against the game
+3f5d6b8a feat(scene3d): play each killer's weapon kill effect on his victims
+5f9fb878 feat(weapons): build the Bandit Evo's weapon models from the M392 record
+    boundary: cmd/infinite-theater-3d/serve_spartans.go
+8ae90315 feat(weapons): complete the kill effect class with the GameCMS catalog
+a2e9d634 docs(frame-rate): Round 4 step 6 stopped; the main thread pays for script, not GL
+0da3e073 feat(scene3d): play kill effects at their markers on the victim's body
+36ce9b9c feat(firstperson): build and serve first-person rigs in a weapon model
+    boundary: cmd/infinite-theater-3d/serve_firstperson.go
+    boundary: cmd/infinite-theater-3d/serve_weapon_models_test.go
+d0f727c7 feat(scene3d): the first-person rig wears the followed player's weapon model
+d20e2755 docs(frame-rate): Round 5 plan, agreed with Codex; the 8 to 12 ms reading withdrawn
+df0c0ddd perf(probes): score long gaps and the scope paint per segment
+9ee19c83 perf(hud): scope-only hold and scope paint attribution, off by default
+7e353685 perf(render): named per-family draw wrappers and per-family census totals, off by default
+4959a93f fix(scene3d): a weapon model gets its own paint, not the default model's
+552bc842 feat(weapons): export the Inferno Bandit's lava glow
+e68cab91 style(himap): gofmt the emission form's fields
+c557b228 perf(probes): float16 light layer readback against a direct half-float upload
+c5f18b88 docs(frame-rate): Round 5 step 1 attribution and the float16 probe
+04d82c41 perf(hud): scope light as a half-float texture of its own layer, no readback (scopeLinear, off by default)
+1038b251 fix(weapon-models): fetch a weapon model's glb by its own GET, never in a bundle
+0a729c7d feat(weapon-models): window.__it3dHeldWeapons readout of each held copy's source
+3f3df7f2 docs(frame-rate): Round 5 step 1 passes; scopeLinear waits on Jordan's look
+4aa1de56 fix(weapon-models): keep a first-person weapon model rig out of the bundle
+dc36628f fix(first-person): load the followed player's weapon model rigs with the load
+36facf6f docs(frame-rate): Round 5 steps 2 and 3; flat uniforms parked, no trim earned
+3a1ba429 fix(theater): profile no longer overwrites the page's frame recorder
+45f172b9 docs(frame-rate): Round 5 closed; recheck, Aquarius fill bound, next decision
+672991c1 docs(handoff): frame-rate lead handoff at Round 5 close; eval and sourcemap traps
+90c4cbf0 docs(handoff): joint Round 6 proposal, the missing -Follow, read pacing evidence
+d1afb989 docs(handoff): state the POV and backlog claims at what the evidence shows
+a8150f54 docs(frame-rate): Round 6 step 0, restate the POV and fill claims
+e8910dbf perf(probes): record the followed player and refuse an unmatched window
+14839a6e fix(probes): name the followed player from the ledger when the page has no Viewpoint menu
+74f858e6 docs(frame-rate): Round 6 step 1, matched controls explain the drift; the heavy Aquarius view is identified
+6cd737d6 fix(first-person): load every player's weapon model rigs during the load
+56570e47 perf(cull): pyramidPace, a read pacing experiment for the depth pyramid's answer
+56980433 docs(todo): blast grey cubes, narrowed to the carriers' smoke column sprite a3d0cb5c
+0e7eaab3 docs(todo): kill effect 80fa893c solid quads, findings so far
+cef6b853 perf(weapon-models): build a match's weapon models in one batch from its first spartans read
+    boundary: cmd/infinite-theater-3d/serve_firstperson.go
+    boundary: cmd/infinite-theater-3d/serve_spartans.go
+    boundary: cmd/infinite-theater-3d/serve_weapon_model_batch.go
+    boundary: cmd/infinite-theater-3d/serve_weapon_model_batch_test.go
+    boundary: cmd/infinite-theater-3d/serve_weapons.go
+713ee124 feat(perf-probes): retake A/B windows a single outside process disturbed
+417e2cc1 fix(scene3d): store particle alpha black/white points saturated
+cbb5ab82 docs(todo): blast dark lumps are Frag system 6; its draw matches ece67da0's forward listings
+81a21a0b test(scene3d): re-record the emitter state guard for the stored white point
+d942d065 feat(effects): per-system hide switch window.__it3dEffectHide for one-shot effects
+5ca676d8 perf(weapon-models): first-person batch on one pool with an arsenal per round, encode cache, status route
+    boundary: cmd/infinite-theater-3d/serve_weapon_model_batch.go
+    boundary: cmd/infinite-theater-3d/serve_weapon_model_batch_test.go
+d44066a5 docs(todo): blast lumps round 3: the Aquarius frame, s6's entry points and black point range
+7119500f docs(frame-rate): Round 6 step 2, the pyramid read costs main thread, not fps
+bcf3e944 feat(viewer): wait on the match's weapon model batch during the load
+4b69d7e5 docs(todo): weapon model batch, status route done, first-person split still to read
+a1232ecf docs(frame-rate): keep the pyramid read's main-thread saving open as headroom
+58171c38 feat(effects): hide and list generators and carriers in the effect instrument
+ad97a977 docs(todo): blast puffs round 4: the surface debris 62830502's lit rock generator, drawn unlit
+97974f09 test(effects): the Frag debris generators draw lit (failing before the fix)
+57aea2d2 fix(effects): light the Frag surface debris generators (325f9a65, 41d7388d)
+39a9333f perf(map-cull): pyramidLand knob reads the pyramid answer at the frame's start
+f69415e4 docs(todo): Frag debris lit on fix/blast-smoke-cubes; a pre-existing generator snapshot failure
+1a6d36e9 tools(perf-probes): frames.ps1 marks a window DISTURBED(gpu) on outside GPU use
+ef50d861 docs(frame-rate): Round 6 step 3, the gpu.scene split on the heavy Aquarius view
+0403db1f perf(map-cull): pyramidEvery knob spaces the pyramid tests and their reads
+1ea1c965 docs(frame-rate): Round 6 read placement and main-limited read results, check-in
+0fd247af docs(frame-rate): pyramidEvery 2 scored, a main-limited win kept as headroom
+19011fb9 perf(lamps): skip an out-of-range lamp before reading its other texels
+56728fa7 docs(frame-rate): lampRangeFirst scored, about 0.5 ms of GPU with the same picture
+72402fb2 perf(baked): a knob to read probe irradiance with one hardware bilinear fetch
+66041d38 fix(perf-probes): refuse a window under a screensaver, flag summed outside GPU use
+618a745a perf(lamps,pyramid): skip back-facing lamps first, copy pyramid depth only when a test can start
+64ce4b1d fix(perf-probes): a disturbed or GPU-unknown window drops its pair from the verdict
+688478f7 fix(baked): bakedHwProbe only where the bound atlas filters linearly
+b8d185ee docs(frame-rate): the screensaver voids two Round 6 reads; Codex's levers and the probe fix
+8ba9bd0c docs(frame-rate): the three exact GPU levers cut 1.6 ms of GPU, the hardware probe read nothing
+29f1bfbb fix(perf-probes): outside GPU sum limit 15%, so a browser tab in use does not disturb a window
+4b9e61c3 docs(frame-rate): the exact levers confirmed in a second window; pyramidEvery on top gains nothing
+58e6021a perf(lamps): pack each shadow tile texel's neighbours, one fetch per shadow tap
+ff5e4454 docs(frame-rate): Round 6 paused with its end state; shadow texel packing note
+7edf08b3 docs(frame-rate): correct the outside-GPU attribution in the Round 6 end state
+2e8a258b docs(todo): kill effect planes and Frag debris puffs fixed and seen
+916237c8 docs(todo): the outline fill's composite units finding, from fix/shield-fill
+be64c8a2 docs(todo): unmerged-branch list matches the branches that are left
+e609ccf4 feat(fetch): fetch-player downloads a player's newest matches into an archive
+327e000e fix(fetch): fetch-player renews the sign-in token during a long run
+3d75a2a1 feat(fetch): fetch-player --jobs fetches several matches at once
+324a074e feat(fetch): fetch-player --start skips the newest matches, --list only logs them
+65851197 feat(fetch): pro-index builds CSV tables and a SQLite db of a film archive
+2eaf4bfc feat(fetch): pro-decode and pro-extract turn a film archive into SQL tables
+138e2c18 feat(fetch): pro-report heatmap and speed over a film archive
+2a535ef7 feat(fetch): hidden gamecms-file command downloads GameCMS files by path
+06579188 feat(fetch): pro-index names every player from the films' player tables
+1db76872 docs(todo): flag gate, corpse sink and the pro-films tools are on main
+98631d7a docs(todo): Serenity pit floor sheen, what sits under the deleted group
+0df4ca04 fix(forge): draw the Forge water plane shaders as water, not their normal map
+e2153aac docs(lamps): shadow packing note, which windows were dropped and which precedent matches
+0e0775a3 docs(todo): Serenity's pit floor is seen right, drop its open look
+795720ae docs(todo): file three playback stalls found in today's freeze logs
+40d27deb perf(sound): a follow change reads no player's track again for footsteps
+8b264052 perf(timeline): a lane switch paints no new scrub mark
+a0914119 fix(first-person): prepare the charm on weapon model rigs at load
+e042c2c8 fix(first-person): keep the paint's programs across a follow switch
+0feaf9ab perf(timeline): a lane switch reuses each mark's art and the lane's rows
+57f64f5a perf(timeline): a follow switch reuses the lane's dead stretches
+58c64c4b perf(first-person): hold every player's piece programs at load
+8fa8361c perf(timeline): size the lane's pools from every lane at mount
+96a9a174 fix(export): the autoexport pill no longer re-renders the page without end
+9f792fbe docs(todo): an error boundary around the match view
+45b750e3 fix(diagnostics): freeze records name the first draws that caused them
+5c2d4492 fix(diagnostics): a first draw's new target is classed as a new format or a new size only
+045d1c7b perf(first-person): keep every player's painted copies from load
+6be74b68 fix(load): the warm-up draws every object unculled and once into the exposure meter's target
+1002543a fix(load): the warm-up draws the depth of field pass once
+7ddd5eaa fix(load): the warm-up draws the shot tracer, trail and contrail programs once
+0a0cd39c fix(diagnostics): the first-draw watch stays on across views and sees draws before the switch answers
+bb515a0a fix(load): a late object is drawn once into the scene buffer and the exposure meter before it shows
+fe658662 perf(load): a skinned mesh's bounding sphere is a bound for every pose, from its rig
+73530723 feat(diagnostics): a freeze record carries the JS stacks sampled inside it; first draws before it are not its cause
+    boundary: cmd/infinite-theater-3d/serve_embed_test.go
+07c7d9f5 docs(todo): the composer's targets are sized at a fractional pixel ratio
+3d8a2dee fix(cull): the map cull pyramid's answer is read at the frame's start, a frame after its fence passed
+932f6dcc test(cull): a latched pyramid answer is dropped on a camera cut, every unit drawn
+d01b32f7 test(cull): the cut test checks the live units only
+d3763e5f test(cull): reword the camera cut comment
+6be51419 fix(objectives): dress and paint each team's flag at load
+c768a6a5 perf(hud): paint every HUD element kind once during the load
+f7611db4 perf(hud): warm the film's own HUD images, the intro button and round break
+bd4f0890 perf(hud): warm the scoreboard, the score bar and the click readouts
+30e548c8 fix(diagnostics): a bare added element is named by its nearest classed ancestor
+31578796 perf(hud): build the visor wires canvas at load, warm the nameplate
+1ac11c58 perf(hud): mount the in-play HUD at the warm-up, keep it through ready
+508f3a32 docs(todo): the shot tracer's first meter draw, what the warm-up read rules out
+b8f68940 perf(tracers): a warm ribbon per prepared tracer, drawn by the warm-up into the meter
+2ffb9775 fix(web): the lockfile holds the @emnapi entries rolldown's wasm binding needs
+a58a471a perf(hud): paint the shield bar's low, broken, recharging and damaged states at load
+8a3b3e71 fix(view): size the post composer's targets in whole pixels
+7f13dbdd perf(hud): time the shield warm states as their own load step
+142005f3 feat(diagnostics): name 2D canvas first paints, image and audio decodes in freeze records
+c8cf89ff docs(todo): a nameplate's text color ignores the card variant
+b50d50b9 docs(todo): nameplate text color is per palette in the game data
+598a4c1c fix(nameplate): draw the game's backing panel and a whole service tag
+5a90e2bc docs(todo): nameplate SSG card is dark in the game data, not white
+e9ac26f7 docs(todo): describe two references instead of naming local paths
+b322994c fix(nameplate): draw a stemmed card from the game data first
+    boundary: cmd/infinite-theater-3d/serve_nameplates.go
+    boundary: cmd/infinite-theater-3d/serve_nameplates_test.go
+395bd6e4 feat(tools): the move registry, drill, gaps, check and the app slot
+3d21adbe feat(server): find across copied matches, decode status, and more ledger kinds
+    boundary: cmd/infinite-theater-3d/serve_decode_status.go
+    boundary: cmd/infinite-theater-3d/serve_decode_status_test.go
+    boundary: cmd/infinite-theater-3d/serve_find.go
+    boundary: cmd/infinite-theater-3d/serve_find_test.go
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_jumps_test.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_places.go
+    OLD NAME actions in cmd/infinite-theater-3d/serve_ledger_jumps_test.go: // TestLedgerJumpsAndShotsByWeapon — the document's jump actions are ledger events of kind jump
+    OLD NAME Actions in cmd/infinite-theater-3d/serve_ledger_jumps_test.go: Actions:         []replay.PlayerAction{{T: 10, Slot: 1, Kind: "jump"}, {T: 11, Slot: 1, Kind: "reload"}, {T: 12, Slot: 1
+ea2672e5 feat(look): the shared pose search and subject resolvers on the page
+e3d64d1d feat(viewer): the layer registry with a registration seam
+f6ba5b48 feat(viewer): the page reads the tool drives
+15ab27b4 fix(look): a subject's size is measured per axis, so a wide subject fills the wide axis
+2fd5a98e docs(tools): regenerate the move reference for the per-axis size wording
+e3460cec test(hud): served shield screen tests follow HUD Opacity and the CUI decode
+8dd72ed2 fix(tools): the decode drill case confirms its pick and owes progress only for the time taken
+87eceacb test(hud): served reticle screen tests follow the FOV rule, HUD Opacity and line tapers
+0e2aa16b fix(tools): check reads the move reference without line endings and skips go where it is absent
+3b0fe69b fix(tools): a regenerate never rewrites the move reference for line endings; check leaves the checkout as found
+071fc11a docs(hud): the reticle cones project through the drawn vertical field, confirmed
+ebf4c43e feat(hud): a reticle cone whose weap ui flag is set keeps the unzoomed field
+d84acefd fix(hud): name each world label kind so its paint warm-up matches the freeze watch
+d2aabd5e docs(hud): the reticle cones' zoom divisor, read from the exe; wiring blocked
+e7a4db5a fix(hud): warm every world label kind in the real label layer, as a first show paints it
+892614df fix(hud): key the grenade slot's root by element id, not its renamed name
+2a3f5328 feat(server): the ledger lists round ends and the match end
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_places.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_rounds.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_rounds_test.go
+4d596c95 feat(tools): readycheck --script firstplay, the cold first-play gate
+40358c60 feat(hud): wire the reticle cones' zoom divisor from the sight's ADS curve
+3f20546e fix(hud): key every HUD screen element lookup by element id, not name
+405b11ac fix(tools): defaults off reads every setting back against the backup and never waits on a reload
+88eeeb7c fix(tools): check builds libraries without -o, reads merged trailers, and splits long vitest runs
+aa186587 test(nameplate): check drawn cards keep Waypoint's edges
+c93a965c docs(todo): hip reticle under a scope is open, with the sight flag and template evidence
+01ae3361 docs(todo): hip reticle gate trace, setter is a folded thunk and west bit 0 is unread
+452764c5 feat(tools): check runs the env-gated test groups when their input exists, and says when it skips them
+00d39a3a docs(todo): hip reticle stays drawn while aimed, both sight classes
+2a97130e docs(todo): nameplate SSG card stays drawn; dark or white is open
+31c1fe00 fix(server): the ledger types a scope-in by the weapon in hand
+    boundary: cmd/infinite-theater-3d/serve_ledger_hand.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_zooms.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_zooms_test.go
+0563c145 test(server): pin the ledger's hand port to the viewer's weaponInHand
+    boundary: cmd/infinite-theater-3d/serve_ledger_hand.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_hand_test.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_zooms_test.go
+5d98e720 docs(claude): a scope-in is typed by the weapon in hand
+9a579988 feat(server): the ledger lists stance spans and reloads, a reload typed by the weapon in hand
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_jumps_test.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_test.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_zooms.go
+    OLD NAME Actions in cmd/infinite-theater-3d/serve_ledger_jumps_test.go: Actions:      []replay.PlayerAction{{T: 30, Ms: 990, Slot: 1, Kind: "reload"}},
+    OLD NAME Actions in cmd/infinite-theater-3d/serve_ledger_jumps_test.go: Actions:         []replay.PlayerAction{{T: 200, Ms: 6600, Slot: 10, Kind: "reload"}},
+5b24f340 feat(tools): extension points for an existing move's drill
+cbc02187 feat(tools): page routes an optional module adds to state and the hook check
+3cb466d3 fix(look): search in the free camera's lens, not the first-person zoom
+2a927f2e fix(tools): the look drill's place step tries six callouts and says why each failed
+6089ca43 fix(tools): check's gated skip names which side of the format is newer
+c92c0564 fix(tools): the first-play gate puts the stored settings back exactly, an absent key removed
+8c73051f docs(tools): the events help names the round kind
+e54fd703 fix(look): an event subject lands on the first film frame at or past the event
+19d2e41a fix(tools): check leaves the checkout as it found it, and says when a step did not
+c2a6a630 feat(server): the ledger lists the weapon in hand as spans
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_hands.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_hands_test.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_test.go
+c04d996e feat(tools): moment picks a provably hip or scoped first-person moment
+ca02929b perf(server): the ledger builds the hand spans only when a request asks for them
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_hands_test.go
+4273d5af test(server): time one whole ledger build of a real document and the zoom pass's share
+    boundary: cmd/infinite-theater-3d/serve_ledger_hands_test.go
+6bc245be perf(server): the ledger is built once per match file and served from a cache
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_cache.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_cache_test.go
+e042c36b fix(server): a ledger build that panics or is abandoned never wedges the cache
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_cache.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_cache_test.go
+94e50c3e docs(todo): the served-document cache misses the engine variant files and stamps after its load
+ecd6318e fix(server): the served document is keyed by its own bytes and its engine game variants
+    boundary: cmd/infinite-theater-3d/serve_objectives.go
+    boundary: cmd/infinite-theater-3d/serve_served_doc_test.go
+b2c6ee9c docs(todo): the Sidekick smart-link AMMO number draws as overlapping copies
+d03f83bd fix(tools): a match id may be given by its first characters
+bb550b9e feat(diagnostics): a freeze record times its GPU readbacks and its JS stacks by their samples
+d7079d28 feat(tools): the first-play gate saves the browser's trace around each freeze
+69df64f0 docs(diagnostics): the sampler and pyramid comments say only what was measured
+4ed6defb perf(sound): the footsteps' moments are read during the load, not at the sound click
+8bd2df00 feat(diagnostics): the load report times the footsteps' slices, the server log a ledger build's steps
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+ee4d9dd3 fix(map): a cached map reopened draws its merged pictures again
+81c32417 fix(replay): the flag is what its carrier picked up, whatever slot it landed in
+b9c04b33 test(replay): type the flag pickup fixtures
+aa350d18 fix(replay): a flag no longer blinks out between two of its states
+0b3ad09f feat(viewer): a look from above sees under a roof, and a view says whether a look proved it
+be4bb8fd feat(tools): a failed look or an unproven shot cannot pass for a look
+7ac46898 docs(todo): the 3rd person shield break to compare, and the look checks to run on a build
+15c11954 fix(tools): the pixel probe's shots are of the page, not of a proven subject
+d3e06e67 fix(tools): the hooks test knows shot reads the player's proof optionally
+9f2fd8a7 fix(jobs): a build process never raises its own thread limit
+0e4bade3 feat(tools): one heavy job at a time on a PC, and no app process left behind
+c062efac fix(tools): a test never takes the real heavy-job lock, and a load needs 8 GB
+0f2d809f feat(diag): video memory from Windows' counters, with what was free and what a load added
+    boundary: cmd/infinite-theater-3d/serve_loadreports.go
+    boundary: cmd/infinite-theater-3d/serve_loadreports_test.go
+454da09f fix(window): a hung GPU process leaves a dump, a stuck one closes the app, a busy page is left alone
+42d1d0d3 feat(diag): the load report lists what the viewer asked the GPU to hold, by kind
+50b9adea fix(window): no new window while the old GPU process is still being ended
+197a8656 feat(tools): a hidden watcher that says which session loads this PC
+779c0445 docs: keep the line endings of TODO.md and PERFORMANCE.md
+3fc93ec5 fix(window): a GPU dump that ran out of time counts toward the five kept
+edeff649 fix(tools): the leftover sweep never touches a browser a running app may use
+e66db8df fix(tools): the watcher stops no browser a running app may use, and stays small
+b2d82f2b feat(tools): a match can be opened at a map quality, for that open only
+9f65f723 fix(tools): closing one copy of the app leaves the browser another one uses
+5cf71574 fix(tools): a tool keeps its own exit code on Node 24, and check names what failed
+ec9beeb4 docs(todo): what the first launch of the hang recovery showed
+4d111f40 fix(memory): a closed match gives back its reflection probes and post buffers
+56902ebb test(memory): the probe tests' stand-in renderer can compile
+f2781ba6 docs(todo): the render target fix waits for its three-open proof
+7a6ed468 fix(memory): the map and layer on screen are never evicted from the session cache
+ca2810b9 docs(todo): the memory numbers of Dec 21 were taken at Native, not 1080p
+831eb39c feat(tools): a match opens on the measuring settings, and a measuring move refuses without them
+e567d772 fix(settings): a setting changed by hand while the defaults are applied survives
+2963ad3c feat(diagnostics): load reports and freeze records say which settings they ran on
+    boundary: cmd/infinite-theater-3d/serve_freezes.go
+    boundary: cmd/infinite-theater-3d/serve_freezes_test.go
+    boundary: cmd/infinite-theater-3d/serve_loadreports.go
+    boundary: cmd/infinite-theater-3d/serve_loadreports_test.go
+06ebc8a6 fix(tools): a comparison with game footage keeps the look it is matched to
+828ee194 fix(tools): the watcher names the app by itself, never by a reused process number
+56194e4b fix(tools): whatever loads a page takes the heavy-job lock before it touches anything
+8cbf90e0 fix(build): a build never raises its own priority or thread limit
+8dcbb024 test(tools): a plain test run needs no --no-gpu
+45b42f48 fix(tools): check runs the changed Go tests, and says BUILT when it ran none
+0225db65 fix(tools): check says BUILT when the named Go tests do not exist; the lock says no GPU
+5cf931a5 fix(tools): look keeps a side view level, pick hits posed models, the red bar draws on odd sizes
+c7365427 fix(tools): check names the failing vitest files and runs every part
+46a5a916 fix(map): a Forge layer's back faces are drawn again
+14e65f52 feat(tools): `console --stack` names what logged each error
+6928c493 feat(tools): console --objects describes the geometry an error logged
+77c22f27 docs(tools): console's --stack and --objects are in the move registry
+c9dd1915 fix(viewer): free the weapon masks when the weapon library is evicted
+fadedf4a fix(diagnostics): load reports record the size the 3D view settled at
+04347726 fix(diagnostics): drop the gpu/cpu verdict from the frame meter
+1503332a feat(diagnostics): load reports list what the session cache keeps
+1ab76e1b fix(tools): compare reads its reference index again, and gains weapon.br75-hip
+d1e83474 feat(tools): the PC watcher names the film decode job
+7232423d test(effects): the particle state guard holds on any JavaScript engine
+f7d52a9a fix(tools): the look drill finds a moment with live players itself
+dc386e85 chore: check snapshots out with LF
+01d699f4 perf(viewer): the next match on the same map reuses the loaded map
+    boundary: cmd/infinite-theater-3d/serve_loadreports.go
+    boundary: cmd/infinite-theater-3d/serve_loadreports_test.go
+    boundary: cmd/infinite-theater-3d/serve_mapfile.go
+    boundary: cmd/infinite-theater-3d/serve_mapfile_test.go
+9bfaa2e0 perf(viewer): bones nothing hangs from leave the draw's walks
+d9be3fe1 perf(viewer): a hit's body samples make each bone's matrix once
+ba40b1da feat(viewer): the 3D scene can run on its own draw thread, behind a switch
+827ada70 feat(viewer): the draw thread answers the look command, the map intro and goto
+61eab405 feat(viewer): export, overview, minimap click and script checks on the draw thread
+855cf23e feat(viewer): one draw thread for the session, reusing maps and models
+b0fd2fec fix(viewer): what the first live run of the draw thread broke
+c8957d83 feat(tools): launch starts a build where it lies
+06ab946d fix(hud): the first-person shield bar draws again
+d4f169d1 feat(tools): profile --draw samples the draw thread
+93d7972a perf(viewer): with the draw thread on, the HUD follows the drawn picture
+8e4b010f fix(hud): the first-person shield bar draws again
+5b656b56 docs(todo): the draw thread's first live results
+dd1504f7 perf(viewer): the draw thread stamps when each picture began and ended
+deb1c75e perf(viewer): the draw thread runs the film between the page's messages
+36f3ddda feat(tools): eval --draw runs on the draw thread
+9e842fd9 fix(tools): an app started by launch or install stays at its priority
+13bedc29 perf(reflections): the probe lookups build no lists each picture
+feebb1d1 feat(tools): launch and install name the data folder and refuse the user's own
+596af0d0 perf(exposure): the meter draws and hides only what it needs
+e56b7e67 docs(todo): the draw thread's second-PC results and CPU levers
+19bb1e82 feat(libraries): keep the weapon and first-person libraries per revision
+    boundary: cmd/infinite-theater-3d/serve_coatings.go
+    boundary: cmd/infinite-theater-3d/serve_coatings_test.go
+    boundary: cmd/infinite-theater-3d/serve_firstperson.go
+    boundary: cmd/infinite-theater-3d/serve_jobs.go
+    boundary: cmd/infinite-theater-3d/serve_jobs_ekur_test.go
+    boundary: cmd/infinite-theater-3d/serve_jobs_format_test.go
+    boundary: cmd/infinite-theater-3d/serve_jobs_lock.go
+    boundary: cmd/infinite-theater-3d/serve_redone.go
+    boundary: cmd/infinite-theater-3d/serve_startup.go
+    boundary: cmd/infinite-theater-3d/serve_weapon_models_test.go
+    boundary: cmd/infinite-theater-3d/serve_weapons.go
+13d7f986 feat(libraries): keep Spartan pieces and the sound set per revision
+    boundary: cmd/infinite-theater-3d/serve_jobs.go
+    boundary: cmd/infinite-theater-3d/serve_jobs_format_test.go
+    boundary: cmd/infinite-theater-3d/serve_sounds.go
+    boundary: cmd/infinite-theater-3d/serve_spartanpieces.go
+d58d45bc docs(todo): note the import-sounds line for the next release notes
+704d3d99 docs(todo): the draw thread's modes tried, the shadow switch named right
+f2ff8ed4 test(tools): install and launch are tested on their own app slot
+3d77d8f6 fix(libraries): keep valid old rig notes and name the real rebuild reason
+    boundary: cmd/infinite-theater-3d/serve_redone.go
+90e25c77 fix(tools): the app slot knows its app by start time, not PID alone
+32cfae0a test(tools): the start time read is skipped where there is no pwsh
+275ce384 docs(todo): light rays cost nothing on Solitude, Live Fire's draws are next
+16a31fd5 perf(players): the pose refresh updates the bones alone, not all that hangs from them
+7de9d30e perf(shield): a hit's body points are read once and skinned in one pass
+6cf1ce85 perf(walks): what draws nothing leaves the frame's walks
+dfb5ee4d perf(first person): the rig's bare joints leave the frame's walks
+304f5a6a perf(map): a batch no longer shares its material with a plain piece
+52e069ae perf(tone): the highlight ceiling's table is worked out without arrays
+3f691486 feat(weapons): read each barrel's angles, speed range and bounce range
+ccb3063f feat(replay): the Heatwave and the Hydra fire in the mode the film records
+2e550aa3 perf(players): the culling spheres reuse the bind inverse
+159d58ae fix(players): a seek while paused poses every player
+3a0bb929 fix(players): a short step of a paused film poses every player
+1cf97aa6 perf(map): the merged map leaves out the cells the depth test hides
+ffb28df3 perf(map): a map draw with nothing to show is not issued
+8c786e2d perf(map): racks, pads and the items on them are left out behind walls
+37faf9be docs: the hidden-draw cuts and where the draw thread stands
+15d49bae fix(export): the film stands still while a clip renders
+eeaec9df fix(export): the shield bar in a clip is the frame's own
+31edeac5 fix(viewer): the red reticle on the draw thread takes the asking HUD's sides
+eb8137ab docs(todo): the draw thread on the first PC, and what was checked on it
+eaf726f2 fix(weapons): name the ranked Heatwave, so its reticle and bolts draw
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_cache.go
+    boundary: cmd/infinite-theater-3d/serve_weapons_doc_test.go
+a188e4ae fix(hud): a reticle bind that asks for "not" gets it
+bbb0d1f5 feat(replay): the Heatwave's bolts draw their projectile's own effects
+0bf7ac7b fix(hud): a reticle polygon's span starts at its base angle
+146b2bd3 fix(hud): a reticle polygon's stroke lies on the side its alignment names
+ad5e463d docs: game references for five hip reticles and the Heatwave's two spreads
+e53e5f1e docs: record that the bot fixtures were restamped, not regenerated
+3b26f32b test(weapons): expect the four build steps added since vehicles left
+84cebc3e test(weapons): the vehicle stamp test follows the current schema
+63baf5ca fix(setup): count every step of the weapons library build in its bar
+d9645ea3 docs(todo): the slow-core request only helps an app in the background, not built
+becdb83f feat(viewer): matches draw on their own thread by default
+1be55ef4 fix(theater): a picture waits for the draw thread, and the scene readers say why they cannot
+05b225b9 fix(hud): size the reticle by the viewer's own field of view
+900aaffc feat(sounds): extract the sound a charge weapon makes while its trigger is held
+8137af0f feat(viewer): weapon charge-up on the gun, the reticle, the shot and the sound
+63778242 fix(scope): the BR75 sight's dark surround has its own opening and soft edge
+47d422a7 feat(viewer): a charged shot blows up as its own projectile, where the film says
+e9579aa9 fix(effects): particles of emission shape 6 spawn on a sphere
+81bfc937 feat(hud): the Plasma Pistol's reticle pulses once fully charged
+bd82d166 docs(todo): record the open items from the reticle, scope and charge looks
+557717c8 fix(draw-thread): name tags spread by their real size
+0c2e3192 feat(theater): layers, aids and the measuring defaults with the scene on the draw thread
+0690948b feat(theater): `heap free` collects the draw thread too and says what is held
+318fe35e fix(draw-thread): a page that goes away ends its draw thread
+ac3d4b07 fix(draw-thread): a match waits for an earlier page's thread to be gone
+81249b9b docs(todo): the desktop beside the draw thread, measured on the first PC
+a37f5244 docs: BR75, S7, memory and camera items that never reached main
+34df5fbb docs(todo): list the branches that are in no merge and need a ruling
+16ecb5c9 docs(todo): the store lock test fails on main
+00eb7c2b fix(tools): say when a match on its draw thread was not checked for freezes
+2191a5ae docs(todo): the slot glyph fit test fails on main
+45013753 fix(viewer): the free camera flies by keyboard on the draw thread
+d7b943c4 docs(todo): keyboard flight on the draw thread, fixed and seen
+5ec8e6b9 feat(tools): heap threads lists every thread and marks one that outlived its page
+4d5f6e9b fix(tools): heap threads counts the threads that give no answer
+f76d8d3d fix(viewer): a reload right after leaving a match frees the match's memory
+f656b46d docs(todo): the stuck draw thread is fixed, the window can die at its start
+925115af docs(todo): the check's Go build shares one output folder
+e725e83f docs(todo): 9 GB held on the home page is NVIDIA's shader cache
+25ee0b3e feat(tools): a page with no match on it needs no heavy-job lock
+ab454eee docs(todo): the 9 GB on the home page was the shader cache, proven
+f6d8ea8e build: sign Windows releases with Azure Artifact Signing on request
+f7e71f49 docs(todo): a tool test's time bound fails on a busy PC
+78ed20e8 fix(ragdoll): throw a blast-killed body by the game's radius push
+20a411c0 docs(todo): the grenade kill throw follows bdpd 6ae4a160, what stays open
+6d2094b6 docs(todo): blast carrier pmov motion is no longer blocked on a decode
+8dc24cef docs(todo): the Recharge skylight glass fix already landed on main
+4e171e67 feat(ctf): play flag_captured on the capturing team's own delivery plate
+ed620dd4 docs(todo): say where the skylight commits sit on main
+7ac68fb4 test(coat): a zone that names no intention paints nothing
+ee7c98ac fix(tracers): apply the tracer pixel program's exposure and texture swizzles
+e7d22a4e feat(weapons): serve each lens flare's occlusion reflection and falloff function
+3d062880 fix(scene3d): lens flares follow the game's visibility rule
+a82e8963 docs(todo): lens flare visibility follows the game's rule, V still sight lines
+abdd72cf test(scene3d): the parsed occlusion box keeps its offset, direction and new fields
+780b9c40 fix(tracers): reuse the package's a8 format constant
+bb00ef1c test(tracers): read tracers back against the Library's libtool tracer values
+d6ff541a feat(app): --gpu-adapter chooses the GPU the app window draws on
+c45e31b5 fix(app): the DXGI lister reuses the package's COM call helper
+6cc96f8e feat(tools): theater.mjs drives the app on a rig with --rig
+5132ff76 fix(coat): zones that name an intention fill the shader slots in order
+f6aee488 perf(viewer): our own draw path in place of three's per-draw work
+1ed1e7a6 feat(hud): weapon corner layout model from the game's layout record
+07016b2d feat(weaponicons): serve the HUD warp entries from the HUD globals
+c011f673 test(hud): fix the malformed-case test's record path
+4d1c7035 feat(hud): draw the HUD warps from the served game values
+79cb9979 test(hud): the visor wires wait for the served warp
+6b5ccbdb perf(viewer): still materials and harmless hooks in our own draw path
+82d3772f docs(viewer): where our own draw path stands
+3cc5a25d feat(himap): carry the Library's CUI layout solver and HUD warp
+06494f6c feat(hud): export the weapon corner's layout record from the game's layout solver
+7c7eb428 test(hud): the corner layout test's warp carries its descale
+329a7b5a fix(first-person): paint the rig of a player in the default armor
+fdb6b679 test(first-person): type the armory stub's defaultArmor
+c2f72f1f chore(himap): carry the Library's solver with the numeric display measure
+b0f8ca32 docs(todo): record the HUD wires wash findings and two viewer gaps
+e0122d67 feat(hud): export the weapon corner's ammo digits from the solver's numeric measure
+52ca166f feat(hud): a read hook for the visor wires' light canvas
+66956f4f feat(hud): the page model reads the corner's ammo digits
+a76e1e02 fix(hud): take the bitmap's pixels as they are typed in the wires census
+0f7d0e06 fix(hud): the corner solver measures texts in the install's fonts
+5ac568c0 docs(todo): the weapon corner's fonts are wired; the digits wait for the painter
+f00a4ce7 fix(hud): read the visor wires' warp back into a CPU canvas at warp time
+f25afaea fix(hud): keep the wires build record for a quad without a box or tint
+67ca5e81 feat(hud): paint the weapon corner from its layout record through the HUD warp
+29c7db2c test(hud): type fixes in the weapon corner painter tests; digits TODO current
+0584d1b0 fix(hud): a corner rule of zero thickness is not collapsed
+aa64678e feat(hud): the weapon corner record carries what each widget draws
+72b1ce55 feat(hud): the page model reads what each corner widget draws
+51a9df79 test(hud): the corner sample is written under web/test-output, never into the source tree
+3c52c9bc feat(hud): the weapon corner draws each widget from the record's spec
+63233b82 fix(hud): a corner quad whose bitmap is bound at run time parses without an authored bitmap
+cefe944e test(hud): dump the corner's drawn and skipped lists on the real sample (temporary)
+8a16377d test(hud): the corner's exact skipped list and drawn widgets on the real sample
+3f555946 chore(third_party): carry the Library's layout solver with per-instance inputs
+70e5598b feat(hud): export the weapon slot cases from per-instance solves
+2f48c816 feat(hud): the weapon corner draws the stowed slot from its slot case
+6c67a21b fix(map): batch a variant layer's back faces from readable indices
+0c8f4440 fix(camera-script): keep the camera when a weighted run starts on the sample grid
+ae29dab0 fix(hud): a record without slot cases reports none missing; readHud's stowed emplacement in its test
+b2758af0 docs(todo): the Fortress rooftop back-face plug, what the data rules out
+8670d31e feat(hud): the stowed slot's tint from the record's color-setting states
+aa5c9a17 test(hud): the corner sample at format 16, with its color-setting states
+72c036c7 wip(hud): the stowed tint reads its own instance's context; a temporary list dump
+894d37a9 wip(hud): dump the stowed slot's inks (temporary)
+91bcec43 wip(hud): a context trigger is read by name; exact lists with a stowed weapon
+62546b72 feat(hud): the record weapon corner in the live HUD, behind a switch
+a8044b7d test(hud): the record corner's paint calls by their options; TODO for the corner
+a84d8cae docs(todo): the Fortress black rectangle shows on a first open only
+5dc14338 docs(todo): the slot alt-sprite test that fails on main
+34b70258 docs(todo): the Fortress black rectangle did not show on a later first open
+6d86436d fix(hud): expect the alt sprite's square place in slotGlyphFit's test
+fd050ee3 perf(viewer): stop adding up every batch's list in our own draw path
+23080da2 perf(viewer): a still material's textures as a list of numbers
+99b8fa42 perf(viewer): stop per-picture work whose answer nobody reads
+55c82c88 docs(todo): ping feed lines read the wrong text ids
+6bb24f8f fix(tools): the heavy-job gate survives an empty process read
+256483ef fix(scene3d): pad glow flares fade by the marker's forward axis
+8fb80bdd fix(hud): serve the atlases the weapon corner binds at run time
+b5bd446d fix(hud): the record corner's light, draw order and divider
+eafc4ccc docs(todo): the flag capture effect is on the plate; what still differs from the game
+71679313 feat(hud): export binding comparisons in the HUD data (format 18)
+0176f5c5 docs(todo): Live Fire floor gaps in the collision and the drawn mesh
+1d771de0 fix(hud): draw an empty ability slot in its empty state
+3c707917 docs(todo): the weapon corner's open items after the empty-slot fix
+ab349e85 docs(todo): Live Fire floor gaps, measured on flat and sloped ground with both causes
+3a59df60 perf(viewer): a map surface whose depth is already drawn does not write it again
+4279408c test(hud): pin the record corner's swap repaint and its clear on unmount
+0d93e58c fix(hud): add two-tone and meter quads to the light layer as linear light
+86547c86 fix(hud): draw the weapon corner's stowed fill and slot glass as the record sets them
+d47a4013 test(weaponicons): compare the served icon atlas frames with the built icon set
+3e818a4b test(weaponicons): build the atlas sheet's mask from the alpha bytes
+a9e4525d test(hud): pin each weapon's own icon frame in the record corner
+10334769 feat(hud): draw the grenade's damage-type badge in the record corner
+cad55e83 perf(viewer): denoise only the occlusion pixels the map reads
+ed24e8b3 test(hud): pin the grenade badge's damage-type colour from the record's states
+08c42e88 fix(hud): apply the HUD Opacity's part above 1 to the record corner
+07f69081 docs(todo): the corner's fills, dashes and HUD Opacity, and two reticle faults
+051bb47b perf(viewer): a terrain's grass is drawn by patch of ground
+acfd980a fix(hud): a template placed more than once keeps every instance
+42d4d28f fix(hud): a full circle whose stroke passes its center draws as a disc
+60665543 docs(todo): Stalker chevrons and Shock dot, built and not yet seen
+c7d53d08 fix(fx): the broken shield's arcs lie on the armor, not in a cloud around it
+e4be8156 feat(hud): draw the ability slots' LB and RB labels from the gamepad glyph atlas
+a1268b60 test(hud): refresh the corner sample at format 19 and pin the LB and RB glyphs
+f17a1f8c fix(hud): composite the record corner in draw order
+bb8d7243 docs: the buffer read's wait is the browser's, and what limits the 4080
+b04640ab test(hud): compare the badge with its own slot's lights only
+4696cb42 test(hud): refresh the corner sample at format 20
+6d2c890e docs(todo): LB and RB labels drawn, case C and the merged reticle lines closed
+d5fe743a fix(effects): GPU particle plays keep their own place
+fec4cc8d perf(viewer): another thread waits for the hidden-object answer
+c64c38ed fix(hud): a line's completions cut it without squeezing its fade
+23cea6ad feat(hud): the ability slots' dashes take their list item's selected state
+043bf4f7 docs(todo): corner divider, dashes, reserve digits and grenade count, what the data settles
+04af901c docs(todo): what is left of the broken shield's arcs, traced
+23dbca5e test(hud): the empty slot's dash skipped by its empty list, the dash and divider tests read prims
+fd40104e docs(todo): the game also hangs broken shield arcs in open air
+65dfadd2 fix(effects): a particle system emits all its data asks for
+129e20c2 test(hud): the dash filter takes the dash's 19-unit width
+9f621c83 fix(effects): the broken shield's arcs start when the shield breaks
+fbb47ce4 test(effects): give the loop start test the tag's own particle limit
+35ca925e docs(todo): the pills' size, the dimmed pill's tint and the draw-order darkening, what the data settles
+36de0844 fix(hud): an arc's stroke alignment is 0 inside, 1 centered, 2 outside
+5b52b1d7 docs(todo): stroke alignment rule, polygon and chevron layout still open
+76519e6d feat(effects): the hide switch covers effects played on a body
+df3647c5 test(weaponicons): write a HUD set for the offline HUD painter
+4c7783bb feat(tools): hud-paint paints a HUD screen offline to PNG
+c6b4e83b test(hud): a coverage census of the HUD screens against their records
+961d3696 perf(viewer): our own draw path is on by default
+7b247862 fix(hud): a content-sized reticle group counts its padding
+840a8bb1 fix(tools): hud-paint crops reticles tighter and lists each quad's art size
+4fc2bdd8 docs: hud-paint, and builders look at HUD painter changes with it
+24a8e856 fix(hud): a polygon's stroke alignment is 0 inside, 1 centered, 2 outside
+0284216c test(hud): census classes routing binds, constant inputs and backward arcs
+14281fb5 docs(hud): the HUD coverage census report
+5e594a44 fix(tools): hud-paint's moment A holds the Repulsor glyph the app frame shows
+63c19b2a perf(viewer): find a program's named values once
+b57fdad3 fix(hud): a multi-image bitmap's frame 0 is image 0's own resource
+9e0bfd20 docs(todo): the broken shield's off-body arcs are what the tag asks for
+af656aa6 docs(todo): the weapon corner's frame 0, quad coverage and tint walk, what the exe settles
+1c73216b fix(hud): HUD set format 21, so every set rebuilds with the fixed frame 0
+360f72e3 perf(viewer): another thread waits for the exposure meter
+e8116a7d docs(todo): reticle fixes seen in the app, with what still differs
+5c48d3e0 docs(todo): the pill's inline image, what the text run emitter settles and what it does not
+f76b7084 feat(hud): reticle can-shoot dimming, intro, hit-out and backward arcs from the record
+b8897b44 docs(hud): coverage faults 1 to 5 fixed, spread and Ravager causes settled; can-shoot test
+35380fe0 docs(todo): the Stalker Rifle reticle compared with a game capture
+3f2aa978 fix(hud): can-shoot spans read a hand-built document and the test uses the doc's frame clock
+228abea7 docs(todo): the Shock Rifle's outer ring is a fire pulse; open lines for its inner ring and spikes
+3f6339bd fix(hud): the reticle's life lookups read a document without tracks; can-shoot ages compared with a tolerance
+c3a8f26b test(hud): aimHud's zoom document is a normalized one, as the reticle's inputs read its arrays
+9cd8b347 docs: our draw path checked on five maps, and the card is a limit too
+87f14867 docs(todo): what was seen of the Shock Rifle and the Oddball with the shield fix
+0de02e02 revert: hold the particle birth change until it is seen
+22632fa2 revert: hold the GPU particle place fix until it is seen
+b18d528b fix(hud): the film no longer dims the reticle at a reload or plays its intro at a swap or spawn
+7d77eecf docs(hud): footage settles can-shoot and the intro as unfed, the sprint dot as drawn; what a paint proves
+465c2dea docs(hud): canShoot.ts says it is not fed
+41500d9f docs(todo): ping feed lines compared with the game, and a sentinel ping position
+a830d206 docs(tracers): the material-constant read is confirmed by read-back
+3b66194a fix(tracers): blend each tracer by its game blend mode
+5e41c1fe fix(tracers): additive tracers blend One / One as the game does
+7e37fd9a perf(map): read only the material layers that show, and leave rare features out
+43a9fefe build: map build 159 for the merged lens flare and tracer fields
+dbaf528e test(hud): give the export ping fixture its one-enemy text id
+c148ef55 feat(timeline): model, fonts and styles for the team lanes
+50829c44 feat(viewer): the timeline plays to the spot instead of jumping
+b1e53ab1 feat(timeline): a Teams view, with a lane per team or per player
+81790a1d perf(map): light only the grass blades that show
+dd11fd57 feat(viewer): only the hand's own seeks glide, every other seek is a cut
+eee4ee44 docs(todo): what the timeline's Teams view still needs
+87cd0949 feat(player): a kill feed panel with a search, beside the picture
+6034ee13 perf(outline): look for a player only where one is near
+54dc9fb5 test(player): the transport's button order has the kill feed
+edf4187e docs(perf): the card's costs per draw, what was cut, what did not pay
+6eb3761a fix(load): wait for shader compiles as long as any of them finishes
+44dd640b fix(weapons): serve the library's alpha-only effect textures
+6cd81764 docs(perf): what vertex order and joined depth vertices would save
+9c325791 test(weapons): expect the alpha-only name of the shield hit's second noise
+476984b4 test(himap): digest what the sbsp reader produces for every structure
+f9c02556 refactor(himap): read sbsp fields from an own table, drop sbsp.xml
+addc2e13 feat(viewer): the whole map from above, with the players live
+59d1af52 feat(viewer): pop the picture out into its own window
+6a5a0c94 feat(viewer): show the overview map where the picture was
+ea0ea520 test(viewer): name the first person button as the bar does
+aa5a2344 fix(map): a split-off map material keeps its place in the draw order
+1d7e1120 feat(viewer): keyboard shortcuts in the picture window
+84588a4d fix(map): a split-off map material draws right beside the one it came from
+dfeb5671 fix(hud): keep the watched player's team on the left of the score bar
+a0bd464a docs(perf): two surfaces in one place, and how the picture was compared
+51cba1fc fix(hud): let the score bar's sides follow the color mode
+77589f05 test(hud): give the score bar sides fixture its carrier field
+803abeda fix(hud): keep your own team on the left whoever you follow
+98eb416f fix(tools): reach the picture window, and click the control that says it
+96c0862e fix(viewer): keep every name on the overview map readable
+09eead34 fix(viewer): only the letters of a name take a click from a disc
+34ab35e2 fix(oddball): switch off the forehead starburst in first person
+79b5470c docs(perf): the card's final time, and which readings not to trust
+f618487a fix(effects): take particle gravity from the emitter's own movement block
+    boundary: cmd/infinite-theater-3d/serve_mapmesh.go
+69fc3120 docs(oddball): the starburst fell by template gravity, now fixed
+bebc8541 docs(todo): what the particle gravity look saw and what it did not
+dba73544 feat(viewer): J K L shuttle, and a far click on the timeline cuts
+317ee374 docs(ui): the shuttle keys in the input table
+c5f55440 fix(timeline): the lanes' last minute labels no longer overlap
+ee49e318 fix(timeline): the view switch reads Player | Teams
+00ab90a3 feat(player): a click or drag on the Teams lanes glides, as on the bar
+32bb08e4 fix(player): the picture gives up the open kill feed's width again
+49af8d40 feat(theater): type, real key presses into a text field
+d48a6122 fix(kills): a kill in the feed names its one weapon
+    boundary: cmd/infinite-theater-3d/serve_context_kills.go
+    boundary: cmd/infinite-theater-3d/serve_context_test.go
+    OLD NAME killCauses in cmd/infinite-theater-3d/serve_context_test.go: if err := root.WriteFile(path, gzipJSON(t, []byte(`{"killCauses":[{"feedMs":30000,"killer":"1","victim":"2"},{"feedMs":3
+fc78c4a8 docs(player): plain words for the shuttle's range and the popout refusal
+de0ec21c docs(third_party): keep the README's own line endings
+ca56ed70 feat(tools): choose a dropdown option, and four moves that gave up
+ed774d09 fix(tools): heavy's drill passes on a PC that is free to run it
+804a0e9d fix(tools): close the app when an export stops drawing frames
+05ee4eee docs(todo): the stuck export ran beside another whole-map drawing
+babfddde fix(viewer): a picture that comes early after a late one poses the players too
+e0d7f01b test(viewer): one early picture may be held, the ones after it are not
+8a393384 fix(viewer): players in view are posed on every picture
+ef295922 fix(replay): keep both hands on the flag during jumps and turns
+d4c3b4aa fix(replay): animate the flag cloth and its glow together on film time
+79172f79 docs(todo): what the look at the Shock Rifle sparks, the frag blast and a weapon pad showed
+162d66a3 fix(shield): the break's ring faces the camera, its shell draws both sides
+de07a474 test(particles): the camera offset count covers the camera-facing mesh branch
+9758e8a8 docs(todo): the flag banner's cloth flutters on film time
+4fdcd0cb test(weapons): pin the delivery plate column's empty own movement block
+b1410f11 fix(viewer): a player's name tag comes down with his lowered head
+0bfbba7e fix(hud): the ping line's game glyph and the followed player's own line
+e8d39d78 test(hud): the ping feed sample is a film-gated paint kind
+f4ab32e9 docs(todo): what the look at charged shots, the ping line, name tags, movement and flag carry showed
+83b2cf9c fix(fx): a gated placement's effect plays from its gate's start
+228a57d8 docs(todo): what the pad glow and Shock Rifle housing digs found
+8183bef5 docs(todo): what the frag floor sheets and the Ravager pool read as in the game data
+2ebce03d test(fx): sweep the gated column on half-frames, off the float32 lifespan edge
+0a1a3035 fix(effects): spawn emission shape 6 on the GPU path as the exe does, a sphere
+df62548e docs(todo): the Ravager ring fix to look at, and what still leaves the frag sheets open
+4a090251 feat(pads): the weapon pad glow lights the pad with its effect's cheap lights
+52973125 docs(todo): pad cheap lights built, Shock Rifle k and light reception settled
+b82ae9ad fix(fx): a gated parallel set plays its shorter events once a pass
+d0f30433 fix(grenades): pick ground or airborne detonation by the game's downward ray
+54dbee8a fix(shield): the break's ring takes its shader's fresnel opacity
+3c9dff3e docs(pads): the pad glow's location is the container's fx_root marker
+93267619 docs(todo): pad flare placement and the Shock Rifle window's coating zone
+71fd42a3 docs(todo): tie the black first-open pictures to NVIDIA driver 610.88
+59d5ab88 fix(theater): drill restore ends a playing map intro before putting the view back
+f0505d80 fix(tools): clip exits 0 on a match on its draw thread and says the late-link check was not run
+55a75a6b docs(todo): the drill restore look and the map intro that starts after a tool's skip
+627be4e0 fix(bloom): game-size bloom layers and the 16-tap box downsample
+2e289b33 docs(todo): what the look at the shield break ring, grenade blasts, the Ravager pool and pad lights showed
+a0f36cc2 docs(todo): what the charged Ravager shot's data holds, and why no floor sheet is found
+ca0dd0be fix(theater): install <exe> on a rig reads the exe like --exe
+b51cacbe feat(effects): emission shape 6 drops onto the ground, and zero speed spawns at 0.001 for billboards 2, 3 and 9
+243a2b35 docs(todo): the charged Ravager burn's ground snap is built, what the lead looks at
+f10c9baf fix(theater): compare <key> honors --match, --at, --follow and --view
+96d291e7 feat(theater): events prints a span's end and length, and a kill's weapon
+5799c676 fix(theater): a slowed clip records film seconds around its event
+0010c548 fix(theater): a labeled hand mark is kept for freezes --since <label>
+0189738d fix(effects): the ground probe's field without a parameter property, the cube spawn test off the speed floor
+497268eb test(effects): the cube spawn tests on a screen-facing style, off the 0.001 speed floor
+e843a7ea docs(todo): the first-person flag at a juggle plays the draw, not a sprint pose
+35ea1123 fix(theater): compare puts back the settings and layers it changed
+aedf1ec1 feat(theater): look --objects lists the placed objects look can name
+1d5ec3b0 feat(first-person): bake each clip's frame events and the throw_weapon clip
+ba89ca09 test(first-person): name the frame event tests under one pattern
+670b427b docs(theater): regenerate theater-moves.md (compare --list spacing)
+65bd9519 feat(first-person): a draw gives way at its frame events, the flag is thrown
+29764fdd docs(todo): the juggle fix, what the lead must look at, and what is open
+dadc4099 fix(first-person): a flag drop is a throw only when the carrier lives on after it
+1ccbd6c7 fix(theater): compare's look restore reopens on the kept settings and never exits halfway
+30fee3a7 fix(sound): never request a layered stem's bare file
+27ca11b6 test(sound): the click's sounds follow the layers manifest
+3f7f3474 fix(particles): scene-depth fade for the derived sprite shader 4391da18
+c937edd7 feat(weapons): serve each weapon's left-hand IK modes and marker
+df778e8b fix(particles): depth fade range times sizeScale for every sprite-core shader
+105d633b feat(mapmesh): bake each body clip's left-hand IK weight curve
+b6fef3f6 fix(sound): the track waits for the layers manifest instead of dropping its events
+350df348 feat(scene3d): pull the left hand onto the held weapon
+e6aa2240 fix(scene3d): type the clip IK curve before copying it
+e130c09c docs: black first opens do not repeat on 621.47, a simpler Standard surface does not pay, failed pictures leak
+f2d2fd71 docs(todo): what the look at the charged Ravager's ground snap showed
+4e0d3084 docs(todo): the charged Ravager's spawned bloc and proj are not the pool
+2125885c test(first-person): the throw's clip time five frames before the drop is 3/30 s
+cb47935d fix(theater): look keeps --from and --dist on a subject with no facing
+40ddf393 feat(theater): look object:flag frames a whole match's flag
+ba5cd81a fix(effects): the flow particle program blends its flipbook along its flow map
+a417ab4a fix(draw thread): a picture that fails to draw no longer leaves memory behind
+bdaeee23 docs(todo): the charged Ravager burn read system by system, the flow fix, what is open
+8a3a57b5 fix(theater): a steep-view retry distance is never taken as a typed --dist
+c72c748f docs(todo): what the look at the left hand placement and the Frag flash fade showed
+dd681378 fix(first-person): a draw cut at its frame event crossfades out
+7d50d1f4 docs(todo): the take's empty hands and pop, the crossfade, and the throw still open
+36fdaeb0 feat(first-person): play the flag throw's follow-through, then the next draw
+f9c36f12 feat(spartan): bake the flag carrier's third-person throw
+150486a7 feat(replay): play the flag throw on the thrower's body
+051bacb3 fix(first-person): draw the flag with its any-row ready_initial
+f2fe4de9 docs(todo): the flag throw in both views, the any-row draw, what is open
+b3dcec0b perf(map): merge the surfaces the first merge had no texture unit for
+35122884 fix(guns): a first open waits for the players' own guns, and shared images no longer break a build
+    boundary: cmd/infinite-theater-3d/serve_weapon_model_batch.go
+    boundary: cmd/infinite-theater-3d/serve_weapon_model_batch_test.go
+8be15b85 fix(tools): opening a match notices that the app's window is gone
+4ce37780 fix(draw-thread): every preference write reaches the open draw sessions
+c827644d fix(theater): click by role rows, look ui: on any page, choose on a pressed group, roster waits on a busy app
+0e99d4f6 fix(window): the app makes its window again when the browser process in it crashes
+8b9f67e9 test(guns): a three minute gun build that finishes nothing until its end holds the load
+eb0b81a5 fix(window): a window made again is tied to the app like the first
+17fbee98 docs(todo): what the look at live settings on the draw thread and the flag carrier's hands showed
+8fa156ad fix(effects): start a bitmap authored vertically at 0.75 turn
+1ae7d96a docs(todo): multi-record sprite bitmaps already read from each slice's start
+dc32406d docs(todo): the distortion particle rule, for when they are drawn
+d5b58d92 docs(todo): the emitter relative direction is already read and applied
+0e26967c fix(find): a find that names a match reads that match alone
+    boundary: cmd/infinite-theater-3d/serve_find.go
+    boundary: cmd/infinite-theater-3d/serve_find_test.go
+bb509d88 fix(theater): a find that times out says the app is busy, exit 4
+568ee932 fix(tools): profile --draw says its frame rate is the page's
+09657fe6 fix(find): a uuid named without its dashes finds its match again
+    boundary: cmd/infinite-theater-3d/serve_find.go
+    boundary: cmd/infinite-theater-3d/serve_find_test.go
+fc3e2a52 test(find): a one-id find is pinned against the store listing and index locks
+    boundary: cmd/infinite-theater-3d/serve_find.go
+    boundary: cmd/infinite-theater-3d/serve_find_test.go
+84857175 fix(theater): alive and decode name exit 4 when the app is busy
+01aff0ca fix(effects): squish the shot effects' first-person systems like the rig
+06261de8 docs(todo): bit 3 is on none of the MA40, BR75 or Sidekick flames
+81c30cac fix(scene3d): a flag throw is the carrier's own let-go, however soon he dies
+2693e08a docs(todo): flag first person: the throw rule, and what the data says on the gap after a take and the low pole
+551b0c53 docs(todo): what the look at the flag throw rule showed
+3d0cf2e3 fix(theater): find.mjs keeps its LF line ends
+d54471dd docs(todo): the Mangler's missing first-person flame is not a wrong shooter
+230978be fix(scene3d): every shot fires its weapon's firing effect, whatever its flight
+4f27a233 docs(todo): the firing effect at every shot, and what the lead looks at
+38b4e430 fix(scene3d): keep the arc look's stand-in spray
+d05bcae8 feat(weapons): bake each shot effect's scale overrides and the firing weapon's functions
+ba529221 fix(scene3d): a firing effect's scales come from its own overrides on the weapon at the shot
+092bf2cf fix(scene3d): an unexported scale override reads 0, and aim is 0 at the hip
+46a6bb94 docs(todo): what the look at the muzzle flames showed
+a70fd9ac docs(todo): first-person muzzle flame sizes read from the data
+dcc0b992 perf(shadows): the kept static shadow map gives back its depth buffer
+4dcf6e64 docs(todo): the bonus round score bar looked at on the app, works
+a29c109a fix(tools): run the draw census on a match that draws on its own thread
+a255abcd docs(todo): the two match caches that keep every match opened
+cf78d9a0 perf(replay): keep each player's held weapon for the film frame
+f9ed7b9c fix(settings): the High texture hint says what it costs
+0c564c43 test: the draw census runs on the draw thread, and the High hint's new words
+f92b2e9f fix(theater): a picture waits for the draw thread to draw the page's frame
+2b6064d4 fix(viewer): a closed match lets go of its map
+78652fad feat(tools): the heap moves read the draw thread, and say what keeps its buffers
+c7997aa3 docs(todo): where the first-person swap timing and camera bone branches stand
+b884f217 docs: what keeps memory between matches, and the drawing thread at High
+bc2fd303 docs(todo): mesh particle rotation axis is not read yet
+f425dc59 docs(todo): the picture check run against an app
+d3e139f4 docs: the December 20 performance handoff is superseded
+fb62e043 docs(todo): memory over many opens, before and after the fix
+99fe873f fix(settings): the High texture hint is one fragment
+a6f2f010 docs(todo): memory over many opens is parked, with what was found
+685fb76f docs(frame-rate): what a third thread could take, and a number corrected
+b25b5eed docs(todo): loads and freezes are not recorded on the drawing thread
+e7878b82 docs(frame-rate): the 1.27 does not rule out overdraw
+33112731 docs(frame-rate): the best case of a third thread, on one PC
+a0d042dc docs(frame-rate): the third thread's best case on the RTX 4080 PC
+3dde1e37 docs(todo): a game stored twice is counted twice
+3cbbe5cc perf(server): a match's events are built from one read of its document
+    boundary: cmd/infinite-theater-3d/serve_context.go
+    boundary: cmd/infinite-theater-3d/serve_context_film.go
+    boundary: cmd/infinite-theater-3d/serve_context_kills.go
+    boundary: cmd/infinite-theater-3d/serve_ledger.go
+    boundary: cmd/infinite-theater-3d/serve_objectives.go
+    boundary: cmd/infinite-theater-3d/serve_one_read_test.go
+    boundary: cmd/infinite-theater-3d/serve_weapons_doc_test.go
+    OLD NAME KillCauses,killCauses in cmd/infinite-theater-3d/serve_context.go: KillCauses []replay.KillCause `json:"killCauses"`
+    OLD NAME KillCauses in cmd/infinite-theater-3d/serve_context_film.go: // the fields the context reads (T0FilmMs, KillCauses, Roster, and newKillWeapons' clock, tracks, shots and loadouts).
+    OLD NAME KillCauses in cmd/infinite-theater-3d/serve_context_film.go: doc: &contextDocument{T0FilmMS: doc.T0FilmMs, KillCauses: doc.KillCauses, Roster: doc.Roster}}
+    OLD NAME killCauses in cmd/infinite-theater-3d/serve_one_read_test.go: "killCauses":[{"feedMs":30000,"killer":"1","victim":"2","category":"Headshot"},{"feedMs":11000,"killer":"1","victim":"bi
+31142494 perf(renderer): every object of a class has one layout
+b9b1bd83 test(renderer): a class of three's objects keeps one layout
+ec55ff9e perf(players): the skeletons' matrices without the terms that are always 0
+8af177fe docs(frame-rate): where a picture's time is, and what a third thread gave
+f63ac6fb chore(perf): the app and the drawing bench take engine settings to measure
+21564357 docs(frame-rate): slow matrices, the players' bones and what a draw costs
+511e4bc8 docs(frame-rate): the busy threads after a load are the card driver's
+03fb98a7 style(renderer): a line break after the skeletons' own update
+234b1b96 docs(frame-rate): the card's fixed 8 ms is the draws, not the triangles
+8db6ada8 docs(frame-rate): the card's fixed 8 ms is not the number of draws either
+894b2814 docs(frame-rate): what the card's fixed time is made of
+1576ae26 docs(frame-rate): depth copy and wall back in one draw, tried and dropped
+1fa034dc fix(matchlist): resolve the signed-in account by xuid
+    boundary: cmd/infinite-theater-3d/serve_matchlist.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_account_test.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_disk_test.go
+bd8fe4a1 docs(frame-rate): starting pictures without the browser's signal shows fewer
+18464c39 perf(draw-thread): place the next picture while waiting for the signal
+39dd4080 docs(frame-rate): count pictures by the time the screen reported
+c280fd6c fix(matchlist): an account id beats a matching name
+    boundary: cmd/infinite-theater-3d/serve_matchlist.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_account_test.go
+9d2abb08 fix(draw-thread): a picture placed ahead of a seek is never shown
+84d3a6d4 fix(draw-thread): placing ahead was switched off by its own census check
+5a31a7b9 fix(matchlist): never show a negative score
+    boundary: cmd/infinite-theater-3d/serve_matchlist.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_account_test.go
+cb0006e5 test(tools): a tool test deletes its own temp folder
+8b763b1d perf(page): leave an empty damage layer and a still playhead alone
+355d7e1b docs(frame-rate): how a finished picture reaches the screen
+be495201 fix(tools): effects reads the draw thread, and state says ready
+86c3efaa fix(tools): install refuses a source that is the dist file or its backup
+eeb96454 docs(todo): frag rock chunks turn white indoors, and a red floor patch
+f0f847ec docs(todo): sprint changes are stored to the frame only
+d5e85e82 perf(builds): the build menu asks nothing per stored match
+    boundary: cmd/infinite-theater-3d/serve_builds.go
+    boundary: cmd/infinite-theater-3d/serve_builds_test.go
+7f92bbb5 perf(cull): the pyramid's and the meter's answers are read behind a fence
+2718c28a fix(cull): the reader's fields are written out, as the compiler asks
+bf910acd docs(todo): the SPNKr's first-person firing, five open items
+0794ed5e feat(auth): the sign-in state carries the player's xuid
+012beb80 perf(map): each map piece named by its draw, where the browser offers the call
+7de859f9 fix(map): the piece stream takes any batch with a geometry
+62d8476f fix(first-person): the eye reads the film's full-rate aim, sample for sample
+57d774eb docs(todo): the SPNKr's second-rocket clip and flight sound, both blocked
+8c80951f fix(first-person): the SPNKr's gun kick follows its tag
+dfe732bd fix(first-person): the SPNKr's gun kick runs the game's own step
+80513d5a fix(first-person): the rig index carries each action variant's stored weight
+d59e0ec9 fix(first-person): each shot picks its fire clip by the tag's weights
+479631e6 docs(todo): first-person fire variants follow the game's weighted pick; other variant actions stay open
+3d1dc5ab feat(sound): extract the looping sounds a projectile attaches for its flight
+7485acf4 feat(sound): a projectile's flight loop voices and their level by distance
+7cec37ba feat(sound): a projectile's attached loops play for its flight
+57729617 fix(first-person): compile and test errors found on a read
+eaec32ca feat(sound): a state read for the projectile loops; reverse play keeps its voices
+62bf2719 feat(sound): the projectile loops play in exported videos
+d48442ed perf(window): let the map's draws name their pieces by a per-instance buffer
+b711b4d7 perf(replay): validate predicted placements at the measured draw signal
+e1d878cc fix(sound): keep the friendly hit and shield break takes on a rebuild
+397731d7 docs(todo): the bare weapon stem 404 before footsteps.json arrives
+70e57326 docs(frame-rate): the map's named pieces, and the evening's measurements
+ea8caf60 fix(sound): an export decodes only the loop takes its clip plays
+be739cd9 style(himap): gofmt the animation record after its weight field
+9accdef0 style(sound): gofmt the projectile loops test
+447557b8 feat(sound): the sound build names any file its manifests list that is missing
+    boundary: cmd/infinite-theater-3d/serve_announcer.go
+55e17a0b fix(replay): retry unavailable pixel readers and expired live fences once
+307806d1 fix(cull): the reader goes back to the card after any number of missed deadlines
+c473ace1 perf(window): the shader store fits in memory, so a start finds every program
+46bc1e7f docs(frame-rate): the placement gate and the answer reader, measured
+781a0d7b docs(frame-rate): what the name tags cost, and shaders kept between starts
+2fe0a2b4 perf(matches): the list answers at once on a very large store
+    boundary: cmd/infinite-theater-3d/serve_matchlist.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_account_test.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_disk_test.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_fill_test.go
+93cc44f9 test(matches): match ids the store accepts
+    boundary: cmd/infinite-theater-3d/serve_matchlist_fill_test.go
+7ac8c47d test(matches): wait for the store's index before the first list
+    boundary: cmd/infinite-theater-3d/serve_matchlist_fill_test.go
+a77220a5 fix(window): a shader store over its limit is brought down, not lost
+75a58d90 perf(matches): only the rows in view are drawn on a long list
+b748e011 perf(draw-thread): a label's element is made on the page when it is first placed there
+81eefa93 fix(draw-thread): the HUD Marker Opacity setting reaches the draw thread
+5e3afd4f perf(labels): name tags and markers are drawn in the picture, not as HTML over it
+421cc1fb test(labels): enough looks to fill the first sheet
+8e60a621 style(window): comment lines
+fe6d7077 docs(todo): the launcher's muzzle effect is settled
+c694befa fix(labels): texts as heavy and as high as the page draws them, the arrow under its marker's opacity
+95e68918 fix(theater): a shot's time is its own, not its film step's
+6e0e733c docs(theater): the moves reference says a shot's time is its own
+f677152a fix(coat): a weapon's zero base draws black, not the neutral fallback
+f85e64eb docs(todo): what is settled and what is open on the zero base
+2a007954 perf(shaders): the browser keeps every program that takes it time to compile
+1630d4e1 docs(frame-rate): the name tags in the picture, measured on both PCs
+8747ed35 perf(shaders): a batch of short compiles is written to the store too
+e9bf1925 test(shaders): the fourth look of a compile that holds the thread pushes the queries out
+c68db6a2 fix(theater): a page on a rig loads while this PC runs a heavy job
+ed903fa3 fix(viewer): zone and flag waypoints keep their team's color for every player
+8a85caf7 fix(viewer): zone and flag icons are painted anew when the sides' colors change
+253ee678 docs(frame-rate): why shaders were not kept, the tags' look, where the thread stands
+3c590ce2 fix(viewer): the draw thread knows the match and its stage
+c0dd6aee feat(theater): late links are read where the match draws
+51c8f0c6 docs(todo): the launcher's first-person fire, looked at beside the game
+3c343614 fix(tools): a job that draws nothing waits for 12 GB of memory, not 20
+d8c787a8 fix(tools): the events move says why it is no measurement
+b782114d fix(tools): a job that opens a match waits for 16 GB of memory, not 20
+0ddc1c00 docs(todo): what a same-film pair beside the game showed, with owners
+921bfa04 perf(viewer): the walks of a picture go over the children that show
+3b8920ca fix(viewer): the scope lens knows forgetShown, and the shown children cast to bones
+2cfb794d docs(todo): the Bandit reload lines give film times
+4af6e589 docs(todo): why first-person weapons draw too large, and the M41's fire parked
+78d9f04e docs: replace other players' gamertags in prose with neutral phrases
+b1eda0a8 test: replace other players' gamertags in comments and test fixtures
+    boundary: cmd/infinite-theater-3d/serve_ledger_cache_test.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_test.go
+    boundary: internal/build/kill_details_test.go
+    boundary: internal/build/options.go
+    OLD NAME KillCauses in cmd/infinite-theater-3d/serve_ledger_test.go: doc.KillCauses = []replay.KillCause{{FeedMs: 436356 + int(*doc.OriginMs) + 40, Killer: ledgerLomEx, Victim: ledgerDT3N, 
+29f93f52 fix(tools): references name players by team slot and videos under a root
+ba42460f docs: say what local folders are instead of naming their paths
+b135e2b1 test: replace real account ids in test fixtures with made-up ones
+    boundary: cmd/infinite-theater-3d/serve_context_film_test.go
+    boundary: cmd/infinite-theater-3d/serve_ledger_test.go
+    boundary: internal/build/events_test.go
+    boundary: internal/build/kill_details_test.go
+f68944a7 docs: name the followed player by team slot instead of an account id
+14df94d3 perf(viewer): a list of shown children outlives a child hidden and shown again
+a456d0ae perf(viewer): a player's shells are lit once, not shown and hidden every picture
+c1f0f9b4 test(viewer): the outline mask's test asks what the mask would draw
+639bea23 fix(viewer): the timeline's ledger fetch waits for its own answer
+32c16bba fix(viewer): the setup poll skips a tick while the last poll is unanswered
+487c9549 fix(viewer): a live update no longer aborts the context request in flight
+913a2fb9 test: the ledger's player filter test asks for the renamed player
+    boundary: cmd/infinite-theater-3d/serve_ledger_test.go
+c8b6bda1 docs(tools): the move reference carries compare's references root
+c54d2995 fix(viewer): a failed ledger fetch waits for the next growth to ask again
+1ce0b6fa fix(viewer): a hung setup poll no longer stops polling for good
+e0210988 perf(viewer): our draw path uploads rewritten indices itself
+853c2170 perf(viewer): a hung charm has the shadow material of its kind
+8be1c31c perf(viewer): a value many shaders share is read once for all of them
+b8e7dc07 fix(matches): the empty Favorites tab shows a label, not two sentences
+d22c19a1 docs(todo): the weapon zero base fix waits on its branch for a game frame
+cf7e6dbc fix(tools): the key move presses PageUp, PageDown, Home and End
+321458dc docs(todo): which style an uncoated weapon gets is open
+9a1c5af8 docs(todo): evidence that an uncoated weapon gets the list's default record
+bb7756f6 perf(viewer): the red reticle's wall test asks the last wall first
+feec21a1 perf(viewer): a particle pool with nothing playing closes its frame at once
+59e3bc5d perf(viewer): a player's life, loadout and hand read their own entries of the film
+5baba1b6 feat(scoreboard): carry the skill answer's team MMRs into the context header
+    boundary: cmd/infinite-theater-3d/serve_context_cached.go
+    boundary: cmd/infinite-theater-3d/serve_context_test.go
+4d87ed6b feat(scoreboard): show each team's MMR in the scoreboard team header
+    boundary: web/src/lib/api/types.ts
+59dd99f0 feat(theater): a shot named .png keeps every pixel
+52f94cec docs(todo): the pinned recordings hold no frame for the zero base fix
+9a43b521 fix(reflections): exclude spare probe places and budget all three slot arrays
+8d926135 docs(frame-rate): hidden objects out of every walk, and what was not kept
+dc8c6776 perf(reflections): try the final atlas program for initial native map captures
+f6f191ce fix(matches): a stored row reads its team's outcome when the player line has none
+    boundary: cmd/infinite-theater-3d/serve_matchlist.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_account_test.go
+4fce9ad1 fix(matches): take out the team-outcome fallback
+    boundary: cmd/infinite-theater-3d/serve_matchlist.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_account_test.go
+ac12f364 docs(todo): a floor strip on Outlook reflects differently from open to open
+e052f97b perf(reflections): warm player copies with their assigned probe on eligible maps
+376c8d0d perf(reflections): allow skipping color compiles for shadow-only map batches
+62aee1b6 docs(todo): the stale reticle screens pin and two unformatted test files
+2b315009 perf(load): compile the map, the players and shadow copies once by default
+a6e9b647 fix(viewer): keep skinned bounds in bind space when first measured on a moving rig
+15c719f8 fix(load): delete no shader program while it is still compiling
+aff77ca5 docs(frame-rate): the held deletes, and the three compile steps' own numbers
+bc48d541 perf(viewer): one kept list of what draws, shared by the passes
+1d7c4d1a perf(viewer): keep what a draw asks the same way every time
+0a24c6ab perf(viewer): one kept draw entry for each drawn thing
+1a9e2c9e docs(frame-rate): what draws, and how, is kept from one picture to the next
+c6c99491 fix(load): skip completed shader polls and deduplicate deferred deletes
+73156852 docs(references): the Stalker Rifle under a coating, from the Streets tour
+6cb04a32 docs(perf): the kept draws measured, and what the graphics thread spends
+7ce58dd0 docs(todo): the zero base fix was seen beside a game frame
+27145649 feat(app): keep its speed while nobody is at the PC
+669e73e8 feat(tools): the PC watcher keeps heavy jobs and the app at full speed too
+d291550d fix(hud): a magazine of 0 on a battery weapon is a full battery
+9fe76cae fix(hud): the weapon tag decides battery against magazine
+64e75728 fix(hud): write noMagazine for a weapon whose tag has no magazine
+565a0848 fix(pregame): the map build lines are short labels, not sentences
+480736d0 fix(awayspeed): a full-screen game or film means somebody is there
+ece80ca7 docs(todo): why the score bar shows the clock alone on one-player films
+748258e4 docs(perf): kept draws timed on the first PC, uploads bounded, slow cores named
+d959897f docs(todo): the zero base fix beside its before frame
+63d9fd62 perf(load): compile only what can draw
+00e47b1e docs(todo): the ribs' leftover shade is lighting, not paint
+d9c35a33 test(outline): five pieces keep their own material beside the masks
+6ed4e392 fix(outline): leave a player's sprites and points in the mask's compile
+1df6122b fix(hudicons): each build keeps its own HUD icon set
+    boundary: cmd/infinite-theater-3d/serve_hudicons.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist.go
+    boundary: cmd/infinite-theater-3d/serve_matchlist_disk_test.go
+44f1458f test(pregame): the quality choice test reads the shortened build label
+585e06df fix(first-person): every player's copy gets its see-through shader at load
+ebd8217d test(serve): the opener test expects the address with its slash
+    boundary: cmd/infinite-theater-3d/serve_embed_test.go
+01b5bcc8 fix(tools): check Go packages when files are deleted
+c41dfd47 feat(diag): every library build can write a processor profile
+    boundary: cmd/infinite-theater-3d/serve_jobs.go
+3cfa504b fix(diag): build-mesh declares its own error
+16860185 perf(himap): a painted surface hands on the game's own texture blocks
+f7f80e27 feat(texcompress): encode one image through the encode cache
+6b6a46e8 perf(build): armor, arms and weapons keep one image store per library
+    boundary: cmd/infinite-theater-3d/serve_weapon_models_test.go
+    boundary: cmd/infinite-theater-3d/serve_weapons.go
+8fb52084 perf(scene3d): armor, arms and weapons read the game's own texture blocks
+11e310bc perf(icons): the icon sets no longer spend their time compressing
+b5e5801e perf(sounds): the sound extractions run side by side
+    boundary: cmd/infinite-theater-3d/serve_announcer.go
+02a48c4c refactor(parallel): one memo for values several workers ask for
+6b6961fe perf(himap): read all layers of a bitmap in one go
+96c029d5 perf(build): the coatings table is made on every core
+eebf36f8 perf(weapons): what follows the weapon models runs side by side
+d3265fb4 perf(coatings): the coating reference is one file
+    boundary: cmd/infinite-theater-3d/serve_startup.go
+    boundary: cmd/infinite-theater-3d/serve_startup_test.go
+232d0c0d perf(himap): an oblong painted surface passes as the game's blocks too
+068aa43e feat(jobs): builds may take the whole machine, and say what they are at
+    boundary: cmd/infinite-theater-3d/serve_announcer.go
+    boundary: cmd/infinite-theater-3d/serve_builds.go
+    boundary: cmd/infinite-theater-3d/serve_builds_test.go
+7bc1dae6 perf(icons): the HUD set's parts are built side by side
+e8252e6e feat(setup): the first start says what it is doing and how long it will take
+f4d0b133 test(serve): the window test expects the address with its slash
+29f49a93 perf(texdepot): the game's texture blocks lie packed on the disk
+    boundary: cmd/infinite-theater-3d/serve_bundle.go
+    boundary: cmd/infinite-theater-3d/serve_firstperson.go
+    boundary: cmd/infinite-theater-3d/serve_librarycache_test.go
+    boundary: cmd/infinite-theater-3d/serve_spartanpieces.go
+    boundary: cmd/infinite-theater-3d/serve_weapons.go
+581abb9c fix(setup): the bars' lengths are the measured times of a first start
+f2d8ea4e fix(installer): the disk space it asks for counts what the first start builds
+64af89ce fix(weapons): the weapon library's number is 180, other branches build 177 and 178
+35585192 test(serve): two copies share a match store, a move needs one alone
+    boundary: cmd/infinite-theater-3d/serve_storelock_test.go
+f3ffb67e docs: the first start, its times and what is left
+50dcd7df fix(firstperson): the first-person library's number is 25
+3ad5dbc6 perf(map): a map's pieces are placed on every core
+46c8a214 perf(map): vertex data, probe picks and reflections are worked out on every core
+3aa94c25 perf(map): a map's lighting and effects are read beside its geometry
+4a59f816 perf(builds): a build a player waits for gets the whole machine
+d4798d03 perf(map): a map's pictures are encoded side by side, and not packed twice
+40296c9c perf(textures): the texture pass starts its biggest pictures first
+c74a9e1e test(map): two stale tests of the map writer
+023cfc1d perf(map): a map's bitmaps are read side by side, and no longer by chance
+29f27e80 perf(map): the bar of a map's build follows the new times
+546554b8 docs: a map's build at its first open, 31 seconds to 12
+fca6c70c docs(perf): track playback, loading and memory across three test PCs
+07ee18b6 fix(weapons): read a projectile's own impact effects from the right place
+9d4c3613 docs(perf): the map build's row in the tracker is on main
+424a7243 feat(shots): draw the arcs a shot sends on to nearby players
+c2db79d7 docs(claude): looks go on one master list, no app launch for a single check
+7732cd1d perf(vehicles): every vehicle's pictures share the free cores
+fe5963ff fix(map): a blade's and a water's pictures are written in one order
+8fabf765 feat(ui): the build banner says Building and the step
+82312ff4 feat(setup): Getting ready builds everything, nothing runs behind the app
+    boundary: cmd/infinite-theater-3d/serve_builds.go
+    boundary: cmd/infinite-theater-3d/serve_builds_test.go
+    boundary: cmd/infinite-theater-3d/serve_decode_status.go
+    boundary: cmd/infinite-theater-3d/serve_jobs.go
+    boundary: cmd/infinite-theater-3d/serve_jobs_format_test.go
+    boundary: cmd/infinite-theater-3d/serve_recode.go
+    boundary: cmd/infinite-theater-3d/serve_startup.go
+    boundary: cmd/infinite-theater-3d/serve_startup_test.go
+    boundary: cmd/infinite-theater-3d/serve_weapons.go
+8b5b858d docs(perf): only shaders that can draw are compiled, with its numbers
+d41e8166 docs(perf): separate setup versions and measure shader preparation end to end
+932653dd docs(perf): track the High cold-open result separately from shader preparation
+483e02f7 docs(perf): record presented and drawn FPS on three PCs and isolate laptop GPU selection
+aafb14d6 fix(window): on a PC with two graphics cards the app draws on the fast one
+0eda72fb docs(todo): the open performance work, brought up to date
+ce7ba051 docs(todo): the slow long sessions may be the test's own doing
+a27e2781 docs(todo): the effect systems left out for want of a shader layout
+30943f64 docs(perf): record ranked map shader coverage and cache restart checks
+6c59d65e perf(replay3d): every match gets a drawing thread of its own, ended with it
+b334b2e3 docs(todo): memory over many opens, with a drawing thread for each match
+fa12a448 fix(tools): a job that draws nothing may start on a PC at 75% CPU
+42b60d5d fix(replay3d): the loading bar comes back when a drawing thread is replaced
+31f3540d test(mesh): the effects route gets the JSON it reads
+0825bd6b docs(todo): the speed of a scope a hit takes, the destroyed vehicle's sound
+b2a07e69 docs(todo): where a destroyed vehicle's explosion is named
+f59c7597 docs(todo): a hit that took nothing off still takes the scope
+99c4b25a docs(todo): the lens flare root's settings are answered in the Library
+4d581cd0 docs(todo): say who is on what, by role
+1ebe6c58 docs(todo): the blast hit point and direction are answered in the Library
+68b5fdf7 docs(todo): the lens flare depth test is half answered in the Library
+b47468dd docs(drivers): the first-draw watch fix is on main, not a TODO item
+ae0b4531 docs(todo): owners for the flare, blast and generator items, the reference file holds no camera
+6e8c4041 docs(todo): the GPU path's random order waits on the game's seed
+c12e06c7 fix(tools): close refuses while the app is still building
+f366ed90 fix(tools): a busy CPU no longer refuses an opened match
+fe818833 feat(ui): no build bar at the top, the header's small indicator says it
+7cae59c2 docs(server): comments name the header's build indicator, not the bar
+    boundary: cmd/infinite-theater-3d/serve_builds.go
+    boundary: cmd/infinite-theater-3d/serve_decode_status.go
+    boundary: cmd/infinite-theater-3d/serve_recode.go
+    boundary: cmd/infinite-theater-3d/serve_redone.go
+c7ae95b4 fix(replay): the map intro never starts in the middle of a match
+53669235 fix(export): a video export ends when its 3D view is closed under it
+482bb20e fix(replay): a map that loaded whole gets its fresh-page retry back
+024c1be5 fix(matches): one failed question no longer stops the list filling in
+34b1cc34 fix(setup): a retry waits for its libraries, and closing begins no build
+5935aeed fix(fetch): a match cut off before its map file is fetched again
+670475d8 docs(todo): five open items from reading the unreleased code
+8aa89407 fix(setup): a library still building at a coatings retry is waited for too
+    boundary: cmd/infinite-theater-3d/serve_coatings_setup.go
+58d696c8 fix(himodule): refuse a truncated module and keep build panics off the process
+7e9ce585 fix(build): keep a panic in any build worker off the process
+a9348287 feat(update): a signed copy installs only its own signer's updates
+4fad0ff2 test(ekurport): import context for the panic test
+ea4e5b35 build(release): name the signer when a signature is verified
+371ec680 fix(installer): an uninstall keeps favorites, settings and imported sounds
+378ed1cf fix(installer): name the films group and two older built folders in the uninstall lists
+8cf681f4 test(installer): wait for the uninstaller's last step before looking
+80b57f1a fix(serve): open old matches, maps and weapons when an update cannot rebuild them
+    boundary: cmd/infinite-theater-3d/serve_decode_status.go
+    boundary: cmd/infinite-theater-3d/serve_firstperson.go
+    boundary: cmd/infinite-theater-3d/serve_oldfiles.go
+    boundary: cmd/infinite-theater-3d/serve_oldfiles_test.go
+    boundary: cmd/infinite-theater-3d/serve_recode.go
+    boundary: cmd/infinite-theater-3d/serve_spartanpieces.go
+    boundary: cmd/infinite-theater-3d/serve_weapons.go
+d397b1ce fix(setup): find Halo Infinite in custom Steam and Xbox folders
+    boundary: cmd/infinite-theater-3d/serve_startup.go
+c1741cd8 fix(sign-in): ask once from Home, say why it failed, outlive a network drop
+ec500247 fix(launch): show why the app cannot start
+    boundary: cmd/infinite-theater-3d/serve_launch.go
+    boundary: cmd/infinite-theater-3d/serve_launch_other.go
+    boundary: cmd/infinite-theater-3d/serve_launch_windows.go
+5eac551b fix(pregame): name missing 3D graphics and a card with little memory
+60ac4873 fix(setup): drop an unused import
+    boundary: cmd/infinite-theater-3d/serve_startup.go
+7107eb29 fix(films): stop a stuck decode, end it with the app, refuse a film with a hole
+    boundary: internal/build/build.go
+    boundary: internal/build/build_test.go
+c49b74be fix(builds): say why a map build failed, and name a decode stopped by its time limit
+    boundary: cmd/infinite-theater-3d/serve_callouts_test.go
+    boundary: cmd/infinite-theater-3d/serve_jobs.go
+1d3091b1 fix(serve): draw and play what the last version left, images and sounds too
+    boundary: cmd/infinite-theater-3d/serve_ambience.go
+    boundary: cmd/infinite-theater-3d/serve_oldfiles.go
+    boundary: cmd/infinite-theater-3d/serve_oldfiles_test.go
+    boundary: cmd/infinite-theater-3d/serve_sounds.go
+9002327e docs(decode): say what the longest measured film was
+7f94e273 docs(reference): say how the game is found in custom folders
+73c7ea8b docs(todo): a map is not rebuilt when the game updates
+d6ff228f test(libraries): each old index has a write time of its own
+e4100133 fix(maps): a Forge map the last release named opens when its rebuild fails
+    boundary: cmd/infinite-theater-3d/serve_bvh.go
+    boundary: cmd/infinite-theater-3d/serve_mapfile.go
+    boundary: cmd/infinite-theater-3d/serve_mapmesh.go
+    boundary: cmd/infinite-theater-3d/serve_mesh_effect.go
+    boundary: cmd/infinite-theater-3d/serve_oldfiles.go
+    boundary: cmd/infinite-theater-3d/serve_oldfiles_test.go
+1b145f2b test(maps): the older Forge map's match has its version where a stored match has it
+    boundary: cmd/infinite-theater-3d/serve_oldfiles_test.go
+78d435ea test(maps): each test map file has a write time of its own
+    boundary: cmd/infinite-theater-3d/serve_jobs_format_test.go
+476ef1bc fix(objectives): a dropped flag's return ring runs at the CTF mode's 24 s
+7351c254 perf(load): draw late objects and measure ground weapons without walking everything
+40f242e9 docs(sound): list the announcer lines the viewer does not play
+55e31fc6 docs(todo): the announcer, intro fade and death camera values from the scripts
+ae8329d9 docs(todo): what is still open on Flag Taken and the death camera
+be82799e docs(announcer): remove a claim about Flag Taken that had no source
+59f96928 feat(intro): fade each map intro shot as the game does
+f5ba99ef fix(announcer): say the flag lines the game says to players
+99baa563 refactor(shield): drop the hit and break values nothing draws
+ed19529b feat(sound): play the followed player's health coming back
+2a5847d8 test(shield): the hit shell test no longer sets the removed hit value
+e819f0cd docs(todo): the flag lines and map intro fades are done; the shield alarms play at one level
+436b801b feat(3d): the death camera follows the multiplayer script
+43a21894 fix(rounds): a round that runs out of time ends at its clock's zero
+    boundary: cmd/infinite-theater-3d/serve_ledger_rounds.go
+13f40747 feat(announcer): the calls the game's mode scripts make
+    boundary: cmd/infinite-theater-3d/serve_context.go
+e5fffd6c test(announcer): the ball's documents play on past their drops, the clock case goes last
+5983255a fix(serve): two requests for the same missing coating no longer end the app
+    boundary: cmd/infinite-theater-3d/serve_spartans.go
+    boundary: cmd/infinite-theater-3d/serve_spartans_log_test.go
+80171dfb docs(todo): record the branch name check of 2026-12-29
+93a26062 docs(todo): two performance entries no longer name branches that are gone
+135154e5 fix(theater): a held Tab no longer walks the focus
+daa6c371 docs(todo): keep the film facts with each decoded match
+01432c76 docs(todo): which weapon effects the viewer still leaves out
+ce3b7e54 docs(todo): a pad preview cut off by the end of the film reads as an item
+6ca4829b docs(todo): pad previews without their item in the middle of a round
+1e2f920c docs(todo): two conditions before a pad item without a creation is placed
+4a2f260e docs(todo): 7 pad items, not 10, were due in the match's last second

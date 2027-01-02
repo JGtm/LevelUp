@@ -134,6 +134,15 @@ func TestAvecEtiquetteBuildStatusRangeLeJeuIntrouvableSousLErreurDeDomaine(t *te
 	}
 }
 
+// Le jeu que Steam télécharge encore, typé par la scène, devient l'erreur de domaine que le service lit pour choisir
+// son texte et reprendre la préparation.
+func TestAvecEtiquetteBuildStatusRangeLeJeuEnTelechargementSousLErreurDeDomaine(t *testing.T) {
+	got := buildStatus(theater.Status{State: theater.StateFailed, Error: "host: game still downloading", Err: theater.ErrGameDownloading})
+	if got.State != domain.Replay3DBuildFailed || !errors.Is(got.Err, domain.ErrReplay3DGameDownloading) {
+		t.Errorf("état = %+v : attendu failed et l'erreur de domaine", got)
+	}
+}
+
 // Un dossier de jeu qui n'est pas un dossier : les bibliothèques échouent avec la cause typée.
 func TestAvecEtiquetteLesBibliothequesSansJeuRendentLaCauseTypee(t *testing.T) {
 	dir := t.TempDir()

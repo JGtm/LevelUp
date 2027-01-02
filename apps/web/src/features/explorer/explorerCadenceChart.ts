@@ -20,6 +20,7 @@ import {
   getEChartsThemeColors,
   getTooltipBase,
 } from '@/components/charts/_utils'
+import { tipNumber } from '@/components/charts/tipNumber'
 
 export interface CadenceBarsLabels {
   frags: string
@@ -47,7 +48,7 @@ export function buildCadenceBarsOption(
   const fragsColor = resolveToken('stat-kills')
   const deathsColor = resolveToken('stat-deaths')
   const assistsColor = resolveToken('stat-assists')
-  const fmt = (v: number) => v.toFixed(fractionDigits)
+  const fmt = (v: number) => tipNumber(v, fractionDigits)
 
   return {
     backgroundColor: CHART_BG,

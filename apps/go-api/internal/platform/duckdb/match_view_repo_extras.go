@@ -183,8 +183,8 @@ func (r *MatchViewRepo) GetMatchEncounterStats(ctx context.Context, matchID, myX
 	defer cancel()
 
 	// Q23b lit match_participants + match_registry + le kill-feed canonique (shared-only) — via
-	// SharedReader (ADR 0016). Aucun nom : lot A, 2026-09-26.
-	sharedDB, release, err := r.sharedRead().Get(ctx)
+	// SharedReader LIVE (historyRead). Aucun nom : lot A, 2026-09-26.
+	sharedDB, release, err := r.historyRead().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounterStats: shared reader: %w", err)
 	}
@@ -192,7 +192,7 @@ func (r *MatchViewRepo) GetMatchEncounterStats(ctx context.Context, matchID, myX
 	defer timing.FromContext(ctx).Section("match_encounter_stats")()
 
 	// Borne du kill-feed sous sa fenêtre `_latest` (ADR 0036 I2, cf. Q23bMatchEncounterStats).
-	mesMatchs, err := matchsOuJoue(ctx, sharedDB, myXUID)
+	mesMatchs, err := matchsOuJoue(ctx, sharedDB, myXUID, r.pdb.sansExclusSauf(ctx, matchID, "match_id"))
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounterStats: %w", err)
 	}
@@ -204,7 +204,7 @@ func (r *MatchViewRepo) GetMatchEncounterStats(ctx context.Context, matchID, myX
 	lossExpr := outcomeSQLEq(ctx, "eh.me_outcome", canonical.OutcomeLoss, "eh.me_outcome = 3")
 	// Masquage Campagne (Halo 5) : my_history agrège tout l'historique du joueur
 	// → forme by-match-id (résolue AVANT Sprintf, sans placeholder). No-op Infinite.
-	tpl := resolveCampaignExclusionByMatchID(Q23bMatchEncounterStats, r.pdb.TitleSlug, "match_id")
+	tpl := r.pdb.resoudreMasquageDeLaPageMatch(ctx, matchID, Q23bMatchEncounterStats, "match_id")
 	encounterStatsSQL := fmt.Sprintf(tpl, winExpr, lossExpr, winExpr, lossExpr, lotKV)
 	rows, err := sharedDB.QueryContext(ctx, encounterStatsSQL,
 		matchID, myXUID, // this_match
@@ -355,14 +355,14 @@ func (r *MatchViewRepo) GetMatchExpectedStats(ctx context.Context, matchID, xuid
 
 // GetHistoryForAvg retourne les 50 derniers matchs du joueur (Q29) pour le
 // calcul des moyennes historiques K/D/A + spree/headshots/perfect.
-// Exécutée sur SharedReader (ADR 0016) — Q29 lit match_participants +
+// Exécutée sur le SharedReader LIVE (historyRead) — Q29 lit match_participants +
 // match_registry + medals_earned (shared-only). Un lecteur indisponible ou une requête en
 // échec est une PANNE et remonte : un historique vide se lirait « pas de moyenne locale ».
 func (r *MatchViewRepo) GetHistoryForAvg(ctx context.Context, xuid string) ([]domain.MatchHistAvgRow, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	sharedDB, release, err := r.sharedRead().Get(ctx)
+	sharedDB, release, err := r.historyRead().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("GetHistoryForAvg: shared reader: %w", err)
 	}
@@ -370,7 +370,7 @@ func (r *MatchViewRepo) GetHistoryForAvg(ctx context.Context, xuid string) ([]do
 
 	// Set perfect-kill résolu pour le titre du joueur (HINF byte-identique).
 	q := resolvePerfectKillClause(Q29HistoryForAvg, "m.medal_name_id", pdbTitleSlug(r.pdb))
-	q = resolveCampaignExclusion(q, pdbTitleSlug(r.pdb), "r")
+	q = r.pdb.resoudreMasquagePour(ctx, xuid, q, "r")
 	rows, err := sharedDB.QueryContext(ctx, q, xuid, xuid)
 	if err != nil {
 		return nil, fmt.Errorf("GetHistoryForAvg: query: %w", err)
@@ -411,7 +411,7 @@ func (r *MatchViewRepo) GetHistoryForAvgBulk(ctx context.Context, xuids []string
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	sharedDB, release, err := r.sharedRead().Get(ctx)
+	sharedDB, release, err := r.historyRead().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("GetHistoryForAvgBulk: shared reader: %w", err)
 	}

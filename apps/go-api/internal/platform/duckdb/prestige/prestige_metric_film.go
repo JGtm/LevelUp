@@ -129,17 +129,20 @@ func (s metricSpec) populationReadable() bool {
 	return !s.aggregate() && len(s.medalIDs) == 0 && s.film == nil
 }
 
+// playerScope : les matchs d'un joueur sur un titre ; `where` porte un paramètre, le xuid.
+type playerScope struct{ xuid, where, titleSlug string }
+
 // filmScope rend les matchs du joueur parmi lesquels chercher ceux dont le film est lu : les plus
 // récents (`limit` > 0), depuis `since` (non nul), Campagne du titre exclue. Nil sans film : la
 // lecture n'a pas besoin de liste.
-func filmScope(ctx context.Context, db *sql.DB, spec metricSpec, xuid, titleSlug string, since time.Time, limit int) ([]string, error) {
+func filmScope(ctx context.Context, db *sql.DB, spec metricSpec, scope playerScope, since time.Time, limit int) ([]string, error) {
 	if spec.film == nil {
 		return nil, nil
 	}
 	st := duckdb.StartTimeCanonicalSQL("mr")
 	q := "SELECT mp.match_id FROM match_participants mp JOIN match_registry mr ON mr.match_id = mp.match_id" +
-		" WHERE mp.xuid = ?" + sqlfrag.SQLExcludeCampaignVariants(titleSlug, "mr")
-	args := []any{xuid}
+		scope.where + sqlfrag.SQLExcludeCampaignVariants(scope.titleSlug, "mr")
+	args := []any{scope.xuid}
 	if !since.IsZero() {
 		q += " AND " + st + " >= ?"
 		args = append(args, since.UTC())

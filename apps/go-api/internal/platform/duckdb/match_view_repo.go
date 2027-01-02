@@ -42,7 +42,8 @@ type MatchViewRepo struct {
 	// sharedReader (optionnel) override le SharedReader des lectures shared — câblé au
 	// pilote snapshot (lecture decouplee du B-swap, fallback live). nil = comportement
 	// historique (pdb.SharedReadDB() = live B-swap). SCOPED a MatchView : seules les
-	// lectures shared MATCH-IMMUTABLES de cette page passent par le snapshot ; les
+	// lectures shared d'UN match passent par le snapshot ; celles qui agrègent
+	// plusieurs matchs lisent le live (historyRead) ; les
 	// relations shared non-match-immutables (ex. world_csr_leaderboard) lues par
 	// d'autres repos restent sur le live. Media (SharedSocial) + player (ReadDB) idem.
 	sharedReader SharedReader

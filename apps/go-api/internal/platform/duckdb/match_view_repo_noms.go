@@ -72,13 +72,13 @@ func lireEvenementsDuMatch(ctx context.Context, db *sql.DB, matchID string) ([]d
 }
 
 // GetMatchEncounters retourne l'historique de rencontres avec les participants (Q23).
-// Exécutée sur SharedReader (ADR 0016) — Q23 lit match_participants ; les noms viennent de
+// Exécutée sur le SharedReader LIVE (historyRead) — Q23 lit match_participants ; les noms viennent de
 // l'annuaire du match en portée base (lot A, plus de jointure sur la vue des noms).
 func (r *MatchViewRepo) GetMatchEncounters(ctx context.Context, matchID, myXUID string) ([]domain.EncounterRaw, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 
-	sharedDB, release, err := r.sharedRead().Get(ctx)
+	sharedDB, release, err := r.historyRead().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounters: shared reader: %w", err)
 	}
@@ -106,7 +106,7 @@ func (r *MatchViewRepo) GetMatchEncounters(ctx context.Context, matchID, myXUID 
 func (r *MatchViewRepo) lireRencontresDuMatch(ctx context.Context, db *sql.DB, matchID, myXUID string) ([]domain.EncounterRaw, error) {
 	// Masquage Campagne (Halo 5) : count_together agrège l'historique du joueur
 	// (me.xuid) → forme by-match-id sur me.match_id. No-op Infinite. Item backlog H1.
-	q := resolveCampaignExclusionByMatchID(Q23MatchEncounters, r.pdb.TitleSlug, "me.match_id")
+	q := r.pdb.resoudreMasquageDeLaPageMatch(ctx, matchID, Q23MatchEncounters, "me.match_id")
 	rows, err := db.QueryContext(ctx, q,
 		matchID, myXUID, // this_match WHERE
 		matchID, myXUID, // my_team WHERE

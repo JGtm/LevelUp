@@ -28,7 +28,7 @@ func (r *CareerRepo) GetRelationsHeatmap(ctx context.Context, scope []string, to
 		return []domain.RelationHeatmapRawRow{}, nil
 	}
 
-	sqlText, args := r.buildHeatmapQuery(scope, topN)
+	sqlText, args := r.buildHeatmapQuery(ctx, scope, topN)
 	db, release, err := r.pdb.SharedReadDB().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("CareerRepo.GetRelationsHeatmap: shared reader: %w", err)
@@ -81,11 +81,11 @@ func lireHeatmap(ctx context.Context, db *sql.DB, sqlText string, args []any) ([
 }
 
 // buildHeatmapQuery assemble Q29 + args selon le scope.
-func (r *CareerRepo) buildHeatmapQuery(scope []string, topN int) (string, []any) {
+func (r *CareerRepo) buildHeatmapQuery(ctx context.Context, scope []string, topN int) (string, []any) {
 	x := r.pdb.XUID
 	// Masquage Campagne (Halo 5) : my_history sans registre → by-match-id, résolu
 	// AVANT Sprintf (sans placeholder). No-op Infinite. Item backlog H1.
-	tpl := resolveCampaignExclusionByMatchID(Q29RelationsHeatmapTpl, r.pdb.TitleSlug, "match_id")
+	tpl := r.pdb.resoudreMasquageParMatch(ctx, Q29RelationsHeatmapTpl, "match_id")
 	if len(scope) == 0 { // scope == nil ici (le cas vide est court-circuité en amont)
 		sqlText := fmt.Sprintf(tpl, "")
 		return sqlText, []any{x, x, topN}
@@ -116,7 +116,7 @@ func (r *CareerRepo) GetRivalTimeline(ctx context.Context, rivalXUID string, sco
 
 	winExpr := outcomeSQLEq(ctx, "p1.outcome", canonical.OutcomeWin, "p1.outcome = 2")
 	lossExpr := outcomeSQLEq(ctx, "p1.outcome", canonical.OutcomeLoss, "p1.outcome = 3")
-	sqlText, args := r.buildRivalTimelineQuery(rivalXUID, scope, winExpr, lossExpr, limit)
+	sqlText, args := r.buildRivalTimelineQuery(ctx, rivalXUID, scope, winExpr, lossExpr, limit)
 
 	db, release, err := r.pdb.SharedReadDB().Get(ctx)
 	if err != nil {
@@ -190,11 +190,11 @@ func (r *CareerRepo) nameDuels(ctx context.Context, rows []domain.RelationDuelRa
 }
 
 // buildRivalTimelineQuery assemble Q30 + args selon le scope.
-func (r *CareerRepo) buildRivalTimelineQuery(rivalXUID string, scope []string, winExpr, lossExpr string, limit int) (string, []any) {
+func (r *CareerRepo) buildRivalTimelineQuery(ctx context.Context, rivalXUID string, scope []string, winExpr, lossExpr string, limit int) (string, []any) {
 	me := r.pdb.XUID
 	// Masquage Campagne (Halo 5) : recent joint match_registry aliasé "r" → forme
 	// alias, résolue AVANT Sprintf (sans placeholder). No-op Infinite. Item backlog H1.
-	tpl := resolveCampaignExclusion(Q30RivalTimelineTpl, r.pdb.TitleSlug, "r")
+	tpl := r.pdb.resoudreMasquage(ctx, Q30RivalTimelineTpl, "r")
 	if len(scope) == 0 { // scope == nil ici
 		sqlText := fmt.Sprintf(tpl, "", winExpr, lossExpr, "")
 		// duel CTE : me(kills), me(deaths), (me,rival), (rival,me) ; recent : me, rival ; LIMIT.

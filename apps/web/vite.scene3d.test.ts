@@ -53,6 +53,27 @@ describe('scene3dTranscoder', () => {
     for (const name of workers) expect(module, name).toContain(`new URL("assets/${name}", import.meta.url)`)
   })
 
+  it('chaque worker que la scène démarre est un fichier de la sortie, jamais une adresse data:, et ses morceaux sont pris', async () => {
+    const workers = sceneAssetFiles().filter((name) => /Worker3d-[\w-]+\.js$/.test(name))
+    const sortie = await buildEntry(`import(${JSON.stringify(SCENE_PACKAGE)}).then((m) => console.log(m))`)
+    const code = sortie.map((o) => (o.type === 'chunk' ? o.code : '')).join('\n')
+    expect(code).not.toContain('data:text/javascript')
+    const adresses = [...code.matchAll(/["'`]\/(assets\/[\w-]+Worker3d-[\w-]+\.js)["'`]/g)].map((m) => m[1])
+    for (const name of workers) {
+      const prefixe = `assets/${name.replace(/\.js$/, '')}-`
+      const adresse = adresses.find((a) => a.startsWith(prefixe))
+      expect(adresse, `${name} n'est référencé par aucune adresse de la sortie`).toBeDefined()
+      expect(sortie.some((o) => o.type === 'asset' && o.fileName === adresse), adresse).toBe(true)
+    }
+    // Les morceaux posés à la racine du paquet entrent dans la sortie : aucun import relatif ne reste sans fichier.
+    for (const chunk of sortie) {
+      if (chunk.type !== 'chunk') continue
+      for (const imported of [...chunk.imports, ...chunk.dynamicImports]) {
+        expect(sortie.some((o) => o.fileName === imported), `${chunk.fileName} importe ${imported}`).toBe(true)
+      }
+    }
+  }, 120_000)
+
   it('le morceau de la scène est dans assets/, donc voisin de assets/assets/ où se trouve le transcodeur', async () => {
     const sortie = await buildEntry(`import(${JSON.stringify(SCENE_PACKAGE)}).then((m) => console.log(m))`)
     const morceauxScene = sortie.filter((o) => o.type === 'chunk' && o.moduleIds.some((id) => id.includes(`/node_modules/${SCENE_PACKAGE}/`)))

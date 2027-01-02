@@ -27,7 +27,7 @@ func TestMatchExclusionHandler_Set_BusyDatabaseAnswers503(t *testing.T) {
 		"fournisseur partagé fermé":   sharedprovider.ErrProviderClosed,
 	} {
 		t.Run(name, func(t *testing.T) {
-			mock := &mockMatchExclusionService{setErr: fmt.Errorf("MatchExclusionService.SetExclusion recompute: %w", cause)}
+			mock := &mockMatchExclusionService{setErr: fmt.Errorf("MatchExclusionService.SetExclusion: %w", cause)}
 			r := newMatchExclusionRouter(func(context.Context, string) (port.MatchExclusionService, error) {
 				return mock, nil
 			})

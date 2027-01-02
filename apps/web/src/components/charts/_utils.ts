@@ -21,7 +21,6 @@
  */
 import { resolveToken, type SemanticToken } from '@/lib/accessibility'
 import { getEChartsThemeColors, type EChartsThemeColors } from '@/lib/echarts/themeColors'
-import { formatNumberFixed } from '@/lib/formatters'
 
 import { tipNumberAuto } from './tipNumber'
 import { chartTooltipPosition } from './tooltipPosition'
@@ -315,15 +314,6 @@ function extremeStackedSum(
  * Source unique : `lib/formatters/date.ts` (réexport, plus de duplication).
  */
 export { formatDateShort } from '@/lib/formatters'
-
-/**
- * Format chiffre arrondi (1 décimale par défaut) pour tooltips/axes.
- * Délègue à `formatNumberFixed` (lib/formatters) en conservant le fallback
- * historique "-" des axes ECharts (le barrel renvoie "—").
- */
-export function formatNumber(v: number, decimals = 1): string {
-  return formatNumberFixed(v, decimals, '-')
-}
 
 /** Re-export pour les builders qui veulent récupérer le helper themeColors. */
 export { getEChartsThemeColors }

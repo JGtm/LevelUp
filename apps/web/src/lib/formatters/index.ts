@@ -11,7 +11,7 @@
 
 export { formatPercent, formatPercentInt } from './percent'
 export { formatDate, formatDateRange, formatDateShort, formatDateTime } from './date'
-export { formatNumber, formatNumberFixed, formatSignedFixed, formatRatio, formatKDA } from './number'
+export { formatNumber, formatSignedFixed, formatRatio, formatKDA } from './number'
 export {
   formatClockMMSS,
   formatClockMShort,

@@ -74,7 +74,7 @@ var requestPathWriterAllowlist = map[string]struct {
 	// 2026-10-17 : exclusion de match (PATCH …/matches/{id}/exclusion, RequireAuth). Le rejeu
 	// LUSR v2 écrit l'état du joueur côté shared : décision D-6 du plan backlog 2026-10-16
 	// (utilisateur) — le recalcul prend l'écrivain par RAFALES COURTES (sentinelle de reset, puis
-	// au plus 50 matchs ou 2 s par rafale), jamais en continu, et les demandes concurrentes d'un
+	// les états du rejeu calculé en mémoire), jamais en continu, et les demandes concurrentes d'un
 	// même joueur sont absorbées (coalesce.Runs). Remplace l'ancien contrat « jamais l'écrivain »
 	// (TestMatchRecomputer_TakesTheSharedWriterInShortBurstsOnly).
 	"internal/sync/match_recomputer.go": {1, "exclusion de match : rejeu LUSR v2 par rafales courtes, jamais en continu (D-6)"},

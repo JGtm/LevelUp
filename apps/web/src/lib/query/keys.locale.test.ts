@@ -313,7 +313,6 @@ const nePasDependreDeLaLangue: Record<string, string> = {
   notificationsAll: PREFIXE_LARGE,
   coachAll: PREFIXE_LARGE,
   ascensionProgressAll: PREFIXE_LARGE,
-  ascensionProfileAll: PREFIXE_LARGE,
   ascensionAll: PREFIXE_LARGE,
   ascensionJourneyAll: PREFIXE_LARGE,
   'squad.everyChallenges': PREFIXE_LARGE,

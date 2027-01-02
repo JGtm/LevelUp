@@ -28,13 +28,13 @@ describe('parseDelta', () => {
 
 describe('formatPercent', () => {
   it("formate une valeur 0..100 avec 1 décimale + suffixe '%'", () => {
-    expect(formatPercent(64.83)).toBe('64.8%')
-    expect(formatPercent(0)).toBe('0.0%')
-    expect(formatPercent(100)).toBe('100.0%')
+    expect(formatPercent(64.83, 'fr')).toBe('64,8%')
+    expect(formatPercent(0, 'en')).toBe('0.0%')
+    expect(formatPercent(100, 'en')).toBe('100.0%')
   })
 
   it("retourne '—' pour null", () => {
-    expect(formatPercent(null)).toBe('—')
+    expect(formatPercent(null, 'fr')).toBe('—')
   })
 })
 

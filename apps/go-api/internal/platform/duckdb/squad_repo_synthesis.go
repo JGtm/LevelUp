@@ -97,7 +97,7 @@ func (r *SquadRepo) LoadSynthesisMatches(ctx context.Context, xuid string) ([]le
 	}
 	defer release()
 
-	synthQ := resolveCampaignExclusion(Q33bSynthesisSharedQuery, r.pdb.TitleSlug, "r")
+	synthQ := r.pdb.resoudreMasquage(ctx, Q33bSynthesisSharedQuery, "r")
 	rows, err := db.QueryContext(ctx, synthQ, xuid)
 	if err != nil {
 		return nil, fmt.Errorf("LoadSynthesisMatches: %w", err)

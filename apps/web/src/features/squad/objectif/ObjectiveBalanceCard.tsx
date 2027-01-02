@@ -41,7 +41,7 @@ const fitKey = (family: string, key: string, side: 'us' | 'them') => `${family}|
 
 /** Ce que chaque camp écrit sur une ligne : « compte · part » (nous) et son compte (adversaire). */
 function lineTexts(line: BalanceLine, t: ObjectifText): { us: string; them: string } {
-  const fmt = (v: number) => (line.duration ? t.durationFmt(v) : String(Math.round(v * 10) / 10))
+  const fmt = (v: number) => (line.duration ? t.durationFmt(v) : t.numberFmt(v))
   const sharePct = line.share * 100
   return {
     us: `${fmt(line.us)} · ${t.pctFmt(sharePct)}`,
@@ -118,7 +118,7 @@ function BalanceBar({
   t: ObjectifText
   inset: { left: number; right: number }
 }) {
-  const fmt = (v: number) => (line.duration ? t.durationFmt(v) : String(Math.round(v * 10) / 10))
+  const fmt = (v: number) => (line.duration ? t.durationFmt(v) : t.numberFmt(v))
   const sharePct = line.share * 100
   const { us: usText, them: themText } = lineTexts(line, t)
   // Un segment vide n'a pas de place, comme celui où la valeur ne tient pas : sa valeur s'écrit à côté de la barre.

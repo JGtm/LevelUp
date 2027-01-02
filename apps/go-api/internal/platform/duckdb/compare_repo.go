@@ -38,7 +38,7 @@ func (r *CompareRepo) GetLocalStats(ctx context.Context, xuid, titleSlug string)
 	defer release()
 
 	stop := timing.FromContext(ctx).Section("compare_local_stats")
-	row := db.QueryRowContext(ctx, localStatsQuery(titleSlug), xuid)
+	row := db.QueryRowContext(ctx, localStatsQuery(titleSlug, r.pdb.masquageParMatchPour(ctx, xuid, titleSlug, "mp.match_id")), xuid)
 	var s domain.NormalizedPlayerStats
 	var kda, kdr sql.NullFloat64
 	err = row.Scan(
@@ -69,7 +69,7 @@ func (r *CompareRepo) GetLocalStats(ctx context.Context, xuid, titleSlug string)
 	// Nom : l'annuaire de la lecture (lot perf L7, plus de jointure v_gamertag_lookup), sur
 	// l'historique du joueur — tous ses matchs hors Campagne, ceux que la lecture agrège.
 	stop = timing.FromContext(ctx).Section("compare_local_stats_annuaire")
-	err = nommerSurLHistorique(ctx, db, historique{xuid: xuid, titre: titleSlug}, []*domain.NormalizedPlayerStats{&s},
+	err = nommerSurLHistorique(ctx, db, historique{xuid: xuid, masquage: r.pdb.masquageParMatchPour(ctx, xuid, titleSlug, "match_id")}, []*domain.NormalizedPlayerStats{&s},
 		accesLigne[*domain.NormalizedPlayerStats]{
 			xuid:   func(p *domain.NormalizedPlayerStats) string { return p.XUID },
 			nommer: func(p **domain.NormalizedPlayerStats, gt string) { (*p).Gamertag = gt },
@@ -84,7 +84,8 @@ func (r *CompareRepo) GetLocalStats(ctx context.Context, xuid, titleSlug string)
 
 // localStatsQuery assemble la lecture de GetLocalStats. AUCUN GAMERTAG EN SQL (lot perf L7) :
 // GetLocalStats le pose par l'annuaire de la lecture.
-func localStatsQuery(titleSlug string) string {
+// `masquage` : clause des matchs qui ne comptent pas (Campagne, matchs exclus par le joueur lu).
+func localStatsQuery(titleSlug, masquage string) string {
 	// shared-only via SharedReader (root-level naming). PMT-5 : win_rate title-aware
 	// (fallback "mp.outcome = 2" byte-identique Halo).
 	winExpr := outcomeSQLEqSlug(titleSlug, "mp.outcome", canonical.OutcomeWin, "mp.outcome = 2")
@@ -120,8 +121,26 @@ func localStatsQuery(titleSlug string) string {
 			WHERE ` + perfectKillMedalInClause("medal_name_id", titleSlug) + `
 			GROUP BY match_id, xuid
 		) me ON me.match_id = mp.match_id AND me.xuid = mp.xuid
-		WHERE mp.xuid = ?` + excludeCampaignByMatchID(titleSlug, "mp.match_id") + `
+		WHERE mp.xuid = ?` + masquage + `
 		GROUP BY mp.xuid`
+}
+
+// playerATHQuery : rang de carrière et meilleurs scores du joueur, lus sur sa base (stats.duckdb, sans
+// préfixe de schéma). `sansExclus` écarte ses matchs exclus : leur ancienne ligne de note reste en base.
+func playerATHQuery(sansExclus string) string {
+	return `
+		SELECT
+			COALESCE(
+				(SELECT cp.rank FROM career_progression cp
+				 ORDER BY cp.recorded_at DESC LIMIT 1),
+				0) AS career_rank,
+			COALESCE(
+				(SELECT MAX(performance_score) FROM player_match_enrichment_latest WHERE TRUE` + sansExclus + `),
+				0.0) AS perf_ath,
+			COALESCE(
+				(SELECT MAX(rating_value) FROM match_skill_rank_latest
+				 WHERE rating_type = 'LUSR'` + sansExclus + `),
+				0.0) AS lusr_ath`
 }
 
 // GetPlayerATH retourne les métriques all-time depuis pdb.Player (stats.duckdb).
@@ -130,20 +149,7 @@ func (r *CompareRepo) GetPlayerATH(ctx context.Context) (*domain.PlayerATH, erro
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	// Toutes les tables sont dans stats.duckdb (pdb.Player, sans préfixe de schéma).
-	const q = `
-		SELECT
-			COALESCE(
-				(SELECT cp.rank FROM career_progression cp
-				 ORDER BY cp.recorded_at DESC LIMIT 1),
-				0) AS career_rank,
-			COALESCE(
-				(SELECT MAX(pme.performance_score) FROM player_match_enrichment_latest pme),
-				0.0) AS perf_ath,
-			COALESCE(
-				(SELECT MAX(msr.rating_value) FROM match_skill_rank_latest msr
-				 WHERE msr.rating_type = 'LUSR'),
-				0.0) AS lusr_ath`
+	q := playerATHQuery(r.pdb.SQLWithoutExcluded(ctx, "match_id"))
 
 	var perfATH, lusrATH float64
 	var careerRank int64
@@ -164,7 +170,8 @@ func (r *CompareRepo) GetPlayerATH(ctx context.Context) (*domain.PlayerATH, erro
 
 // GetPlayerATHFor retourne les métriques all-time pour n'importe quel joueur local
 // en le cherchant dans le pool global par la clé "{titleSlug}:{gamertag}".
-// Retourne nil, nil si le joueur n'est pas dans le pool (best-effort).
+// Retourne nil, nil si le joueur n'est pas dans le pool (best-effort). Les matchs que ce joueur a exclus de
+// ses statistiques comptent : l'exclusion ne vaut que sur ses propres pages.
 func (r *CompareRepo) GetPlayerATHFor(ctx context.Context, gamertag, titleSlug string) (*domain.PlayerATH, error) {
 	key := titleSlug + ":" + gamertag
 	pdb, ok := LookupFromPool(key)
@@ -176,19 +183,7 @@ func (r *CompareRepo) GetPlayerATHFor(ctx context.Context, gamertag, titleSlug s
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	const q = `
-		SELECT
-			COALESCE(
-				(SELECT cp.rank FROM career_progression cp
-				 ORDER BY cp.recorded_at DESC LIMIT 1),
-				0) AS career_rank,
-			COALESCE(
-				(SELECT MAX(pme.performance_score) FROM player_match_enrichment_latest pme),
-				0.0) AS perf_ath,
-			COALESCE(
-				(SELECT MAX(msr.rating_value) FROM match_skill_rank_latest msr
-				 WHERE msr.rating_type = 'LUSR'),
-				0.0) AS lusr_ath`
+	q := playerATHQuery("")
 
 	var perfATH, lusrATH float64
 	var careerRank int64
@@ -230,7 +225,7 @@ func (r *CompareRepo) GetEncounterStats(ctx context.Context, xuidA, xuidB string
 				NULLIF(COUNT(CASE WHEN a.team_id IS NOT NULL AND b.team_id IS NOT NULL AND a.team_id != b.team_id THEN 1 END), 0) AS winrate_vs_enemy
 		FROM match_participants a
 		JOIN match_participants b ON b.match_id = a.match_id AND b.xuid = ?
-		WHERE a.xuid = ?` + excludeCampaignByMatchID(pdbTitleSlug(r.pdb), "a.match_id")
+		WHERE a.xuid = ?` + r.pdb.masquageParMatchPour(ctx, xuidA, pdbTitleSlug(r.pdb), "a.match_id")
 
 	db, release, err := r.pdb.SharedReadDB().Get(ctx)
 	if err != nil {
@@ -251,9 +246,9 @@ func (r *CompareRepo) GetEncounterStats(ctx context.Context, xuidA, xuidB string
 	// textuelles vivaient ici et dans queries_match.go — le même duel avait deux chances
 	// d'afficher deux nombres différents.
 	var killsDealt, deathsSuffered int
-	matchsA, err := matchsOuJoue(ctx, db, xuidA)
+	matchsA, err := matchsOuJoue(ctx, db, xuidA, r.pdb.sansExclusDe(ctx, xuidA, "match_id"))
 	if err == nil {
-		err = db.QueryRowContext(ctx, resolveCampaignExclusionByMatchID(QKillsBetweenPlayers, pdbTitleSlug(r.pdb), "match_id"),
+		err = db.QueryRowContext(ctx, r.pdb.resoudreMasquageParMatchPour(ctx, xuidA, QKillsBetweenPlayers),
 			xuidA, xuidB, xuidB, xuidA, argListe(matchsA)).Scan(&killsDealt, &deathsSuffered)
 	}
 	if err != nil {

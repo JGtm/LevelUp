@@ -18,7 +18,7 @@
  *  - l'équipement n'a un compte de charges que si le canal des charges ou l'équipement porté en
  *    établit un ; le document ne dit pas combien de charges font un plein.
  */
-import type { AmmoHint } from '../i18n/i18nContract'
+import type { AmmoHint, ReplayText } from '../i18n/i18nContract'
 import { catalogText } from '../i18n/catalogLabel'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 import { abilityChargesAt, type AbilityChargeDisplay } from './abilityChargeLogic'
@@ -34,7 +34,7 @@ import {
   type GrenadeBox,
 } from './inventoryReading'
 import { weaponFullIcon, type FullWeaponIcon } from './weaponFullIcon'
-import { formatSeconds, frameToMs } from '../../../lib/replay/replayLogic'
+import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { type ReplayPlayer } from '../../../lib/replay/rosterLogic'
 import { playerStateAt, type PlayerState, type VitalityPresence } from '../../../lib/replay/playerState'
@@ -219,10 +219,11 @@ export function playerNowReadings({ player, doc, frame, presence, locale }: Play
  * fiche de la colonne (`loadoutAge`, `inventoryAge`, `abilityAge`…).
  */
 export function readingAgeTitle(
+  t: Pick<ReplayText, 'secondsFmt'>,
   past: string,
   ahead: string,
   age: number,
   doc: Pick<ReplayDocumentReady, 'frameIntervalMs'>,
 ): string {
-  return `${age < 0 ? ahead : past} ${formatSeconds(frameToMs(Math.abs(age), doc))}`
+  return `${age < 0 ? ahead : past} ${t.secondsFmt(frameToMs(Math.abs(age), doc))}`
 }

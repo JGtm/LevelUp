@@ -185,3 +185,27 @@ read. Serialising gains nothing on the total or on the readers, so the cycle kee
 **Known limits.** An old match inserted by the cycle of a teammate (not the player's own cycle) is not checked: it stays
 a gap counted by the health check until the next replay of the player. The deferral reads the backlog of the title, not
 of the player: a backlog made of other players' films also defers, within the 2-hour bound.
+
+## Amendment 2026-12-31 — an exclusion answers at once, the replay runs in memory
+
+**Relates to** — the full replay (startup pass, exclusion, step 1.585) and its stored revision.
+
+- **The full replay computes in memory** (`skill.WithInMemoryReplay`, set by `RecomputeLUSRCanonicalWithAccess`). It
+  loads the states of every player, the squad offsets and the player's previous notes once, computes under READ segments
+  bounded like the write bursts (50 matches or 2 s, player lease yielded between two segments), and writes the player's
+  states in ONE writer burst at the end (`SkillV2Repo.AppendStates`). The per-match body is the one of the incremental
+  cycle and the written values are identical (test `TestLUSRV2Replay_MemesEcrituresQuUnCycleOrdinaire`; row-by-row
+  comparison on a copy of a real database, no difference), so the revision constants do not move. Measured on 1,178
+  matches: 101 s before, 13 to 16 s after; the shared writer is held about 0.2 s instead of 58 bursts of 2 s. An
+  interrupted replay writes no state: the watermark stays where the reset put it.
+- **The exclusion route answers as soon as the state is stored**; the replay runs in the background
+  (`coalesce.Runs.Start`). `GET /players/{slug}/score-recompute` tells the page when to read its data again.
+- **An exclusion marks the notes as stale in its own transaction**: `MatchExclusionRepo.SetExclusion` replaces the
+  revision stored in the player `sync_meta` with `exclusion:<timestamp>`, or creates it. The replay that follows stores the revision
+  again. If the process stops before, the startup pass or step 1.585 finds a different revision and replays.
+- **A replay never clears the mark of an exclusion it may not have seen**: every full replay stores the revision only if
+  the value read before it has not moved (`storeScoringRevisionAfterReplay`).
+- **The Halo 5 live sync waits for a full replay to end** before it rates its new matches (long-work turn, ADR 0013).
+
+**Known limit.** A second exclusion made during a replay that fails is not replayed at once; its mark stays and the next
+sync or the next startup replays.

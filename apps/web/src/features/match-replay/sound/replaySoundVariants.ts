@@ -18,11 +18,17 @@
  * est censée éviter.
  */
 
+import type { ElementParty } from '../model/playerPanelLogic'
 import { VEHICLE_BOOM_SOUND_VARIANTS } from './vehicleDestructionSound'
 import { VEHICLE_SHOT_SOUND_VARIANTS } from './vehicleShotSound'
 
 /** Un événement sonore posé sur l'horloge du rejeu. */
 export interface ReplaySoundEvent {
+  /**
+   * LES JOUEURS à qui est ce son (`soundOwners.ts`) : vide = à personne. « Seul » / « Masquer » le
+   * lisent. Absent sur les voix des répliques, déjà filtrées en amont (`useChatterVoices`).
+   */
+  owners?: ElementParty[]
   /** Instant en ms sur l'horloge du rejeu (celle du fil et des fiches). */
   ms: number
   /**
@@ -109,9 +115,11 @@ export const SOUND_VARIANTS: Readonly<Record<string, readonly string[]>> = {
  * du stem quand il en a. Passer par lui partout est ce qui garantit qu'un geste à variantes ne
  * peut pas être poussé « nu » par un appelant qui l'ignorerait.
  */
-export function soundEvent(ms: number, stem: string): ReplaySoundEvent {
+export function soundEvent(ms: number, stem: string, owners: ElementParty[]): ReplaySoundEvent {
   const variants = SOUND_VARIANTS[stem]
-  return variants ? { ms, stem, variants } : { ms, stem }
+  // Un son à personne (ou dont le joueur ne se lit pas) ne porte pas le champ : il s'entend toujours.
+  const owned = owners.length > 0 ? { owners } : {}
+  return variants ? { ms, stem, variants, ...owned } : { ms, stem, ...owned }
 }
 
 /**

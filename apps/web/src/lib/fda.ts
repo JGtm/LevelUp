@@ -26,6 +26,9 @@
  * Module PUR : ni React, ni DOM (l'appelant fait le rendu).
  */
 
+import { formatNumber } from '@/lib/formatters/number'
+import type { Locale } from '@/lib/i18n/locale'
+
 /** Poids canonique d'une assistance dans le FDA : trois assistances valent un frag. */
 export const FDA_ASSIST_WEIGHT = 1 / 3
 
@@ -59,7 +62,6 @@ export function matchFda(c: FdaCounters | null | undefined): number | null {
 }
 
 /** formatFda écrit un FDA à deux décimales ; « - » quand il n'est pas lu. Le format de la colonne FDA de l'Explorer. */
-export function formatFda(v: number | null | undefined): string {
-  if (v === undefined || v === null) return '-'
-  return v.toFixed(2)
+export function formatFda(v: number | null | undefined, locale: Locale): string {
+  return formatNumber(v, locale, 2, '-')
 }

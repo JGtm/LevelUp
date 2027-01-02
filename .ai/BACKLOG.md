@@ -24,9 +24,45 @@ Rangé par nature le 2026-11-25 (63 entrées) ; le 2026-11-29, cinq entrées ret
 
 ---
 
-## 1. À faire dans LevelUp (14)
+## 1. À faire dans LevelUp (21)
 
 Sujets que LevelUp peut traiter seul : restes des retours à l'écran, découvertes du plan du 29 novembre, dette, idées. Aucun ne bloque la 8.3.0.
+
+---
+
+### [rejeu 3D] Dessin de la scène dans un fil séparé
+
+Noté le 2026-12-30 (plan `.ai/PLAN_8_4_0_HINDSIGHT_2026-12-29.md`, D-5 ; décision du user du 2026-12-29 : plus tard). Le contributeur dessine sa scène dans un fil séparé par défaut. Dans LevelUp, ce mode perdrait la carte gardée entre deux matchs et ses requêtes ne connaîtraient pas l'adresse du serveur. **Pour reprendre :** `.ai/annexes_8_4_0/etude_fusion_scene.md`, tableau du fil séparé.
+
+---
+
+### [médias] Installation neuve : la partie Médias d'un match est en erreur tant qu'aucune indexation n'a tourné
+
+Noté le 2026-12-31 (copie d'essai de la 8.4.0 ; existait déjà en 8.3). Les migrations créent `media_files` sans `duration_seconds`, que seule `ensureMediaTables` (`internal/ops/media_store.go`) ajoute à la première indexation ou au premier clip. D'ici là, `GetMatchMedia` échoue à chaque ouverture d'un match et la page le redemande toutes les 30 s. **Pour reprendre :** ajouter la colonne par une migration de `shared_social`, avec un test qui lit les médias d'un match sur une base neuve.
+
+---
+
+### [rejeu 3D] Behemoth : ciel noir
+
+Noté le 2026-12-31 (copie d'essai de la 8.4.0 ; identique en 8.3.4). Le ciel de la carte est entièrement noir en 3D alors que son dôme est publié avec la carte (`levelupSkyDome`, objet `8e16d4cc`). **Pour reprendre :** comparer au jeu, puis regarder les textures et l'opacité du dôme dans la scène.
+
+---
+
+### [rejeu 3D] « rank 10 » affiché pour un équipement sans nom
+
+Noté le 2026-12-31 (Ravin Parasite, 24/07/2026 ; déjà présent en 8.3.4). Le rejeu de ce match ne porte aucun libellé d'équipement (`abilityLabels` vide pour 236 lectures) et l'affichage du joueur montre « rank 10 », en anglais. **Pour reprendre :** chercher pourquoi les libellés manquent sur ce match ; à défaut, montrer une icône neutre sans texte.
+
+---
+
+### [api/unités] Taux de victoire encore servi en 0..100 à cinq endroits
+
+Noté le 2027-01-01 (rappels datés arrivés à échéance le 31/12/2026, repoussés au 31/03/2027). L'ADR 0006 veut des ratios 0..1 dans l'API, le pourcentage se faisant à l'affichage ; cinq calculs multiplient encore par 100 (`prestige/evaluator.go`, `session_compare_stat_helpers.go`, `squad_service.go`, `stats_service.go`, `timeseries_service_buckets.go`). Aucun effet visible. **Pour reprendre :** les cinq en une fois avec leurs lecteurs web et les cibles d'objectifs déjà enregistrées, avant le 31/03/2027 : passé cette date, le test `TestNoExpiredTODO` bloque la CI de toutes les branches.
+
+---
+
+### [rejeu 3D/mémoire] Limiter la mémoire de la construction d'une carte
+
+Noté le 2026-12-30 (même plan, V2). Une construction prend 3,6 à 4,0 Go ; une limite la ramènerait à 2,5 Go pour 1 à 3 s de plus, utile aux postes de 16 Go. **Pour reprendre :** `.ai/annexes_8_4_0/vitesse_cartes.md`.
 
 ---
 
@@ -143,7 +179,7 @@ Rien à coder tant que la vérification à l'écran n'est pas faite ou que la re
 
 ## 3. Décodeur de film (2)
 
-- **Références d'équivalence du rejeu périmées depuis la v1.12.0** : elles datent de la v1.11.1 ; `make replay-equiv` rend 20 films différents, sur les seules étapes `damages` (mêmes comptes, zone du corps ajoutée) et `artifact` (schémas 155 à 157). À refiger dans la prochaine version du décodeur, avant son tag, puis repasser à 20 identiques (constaté le 2026-12-19, publication de la 8.3.1).
+- **Références d'équivalence du rejeu périmées depuis la v1.12.0** : elles datent de la v1.11.1 ; `make replay-equiv` rend 20 films différents, sur les seules étapes `damages` (mêmes comptes, zone du corps ajoutée) et `artifact` (schémas 155 à 157). À refiger dans la prochaine version du décodeur, avant son tag, puis repasser à 20 identiques (constaté le 2026-12-19, publication de la 8.3.1). Depuis la v1.13.1 (8.4.0), une trentaine d'étapes diffèrent : ce contrôle ne protège plus rien tant qu'il n'est pas refigé.
 
 Chaque entrée demande une recherche ou une version de la brique `halo-infinite-film-decoder` (la v1.8.0 est publiée et montée), puis, le cas échéant, une montée dans LevelUp. Les restes `[!]` du plan du 29 novembre, dont la reprise dépend d'une condition, sont au registre des reports (`.ai/REGISTRE_REPORTS.md`). Depuis le 2026-12-09 (décision du user), les cinq entrées de cette section sont versées dans la prochaine version du décodeur, celle du plan `.ai/PLAN_REJEU_3D_HINDSIGHT_2026-12-09.md`, avec les verdicts de l'étape 0 du plan du 8 décembre (`.ai/annexes_backlog_1208/etape0.md`, sections 0.3 à 0.5) : une seule publication, une seule régénération du parc.
 

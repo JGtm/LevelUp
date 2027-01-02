@@ -260,9 +260,9 @@ func TestRateLimitMiddleware_429NotCountedWhenExempt(t *testing.T) {
 	}
 }
 
-// TestRateLimitMiddleware_Scene3DReads : les lectures (GET, HEAD) de la scène du rejeu 3D ne
-// consomment pas le bucket (une rafale de fichiers locaux d'une seule page) ; les écritures, un
-// chemin ambigu et un préfixe voisin restent limités.
+// TestRateLimitMiddleware_Scene3DReads : les lectures (GET, HEAD et chargement
+// groupé) de la scène du rejeu 3D ne consomment pas le bucket (une rafale de fichiers locaux d'une
+// seule page) ; les écritures, un chemin ambigu et un préfixe voisin restent limités.
 func TestRateLimitMiddleware_Scene3DReads(t *testing.T) {
 	const limit = 50
 	cases := []struct {
@@ -276,6 +276,9 @@ func TestRateLimitMiddleware_Scene3DReads(t *testing.T) {
 		{"HEAD", http.MethodHead, "/api/v1/scene3d/static/weapons/fx-1.png", true},
 		{"PUT bvh", http.MethodPut, "/api/v1/scene3d/api/matches/m1/bvh", false},
 		{"POST", http.MethodPost, "/api/v1/scene3d/api/matches/m1/build", false},
+		{"POST bundle", http.MethodPost, "/api/v1/scene3d/api/bundle", true},
+		{"PUT bundle", http.MethodPut, "/api/v1/scene3d/api/bundle", false},
+		{"POST sous bundle", http.MethodPost, "/api/v1/scene3d/api/bundle/x", false},
 		{"GET ambigu", http.MethodGet, "/api/v1/scene3d/static/../../players/x", false},
 		{"GET prefixe voisin", http.MethodGet, "/api/v1/scene3dx/api/matches", false},
 	}

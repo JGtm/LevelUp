@@ -116,7 +116,7 @@ func (r *PlayerMatchesRepo) Load(
 //
 // ORDER BY : si sur colonne shared (start_time), ajouté ici + LIMIT propagé.
 // Si sur colonne player (performance_score), order/limit appliqués post-merge.
-func (r *PlayerMatchesRepo) buildSharedQuery(f port.PlayerMatchFilters) (string, []any, sharedQueryHints, error) {
+func (r *PlayerMatchesRepo) buildSharedQuery(ctx context.Context, f port.PlayerMatchFilters) (string, []any, sharedQueryHints, error) {
 	var sb strings.Builder
 	// Set perfect-kill title-aware (source unique analysis.PerfectKillMedalIDs ;
 	// HINF byte-identique = me.medal_name_id IN (1512363953)).
@@ -131,10 +131,13 @@ func (r *PlayerMatchesRepo) buildSharedQuery(f port.PlayerMatchFilters) (string,
 	if err := appendPlayerMatchSetFilters(&sb, &args, f); err != nil {
 		return "", nil, sharedQueryHints{}, err
 	}
-	// Masquage read-side des matchs Campagne du titre (Halo 5). Alias "r" =
-	// v_match_full dans playerMatchesSharedBaseSelect. Clause littérale (aucun arg,
-	// source unique sqlfrag.SQLExcludeCampaignVariants) ; no-op pour Infinite.
-	sb.WriteString(sqlfrag.SQLExcludeCampaignVariants(pdbTitleSlug(r.pdb), "r"))
+	// Matchs qui ne comptent pas : Campagne du titre et, sauf IncludeExcluded, matchs exclus par le joueur
+	// lu. Alias "r" = v_match_full dans playerMatchesSharedBaseSelect ; clauses littérales, sans argument.
+	if f.IncludeExcluded {
+		sb.WriteString(excludeCampaignClause(pdbTitleSlug(r.pdb), "r"))
+	} else {
+		sb.WriteString(r.pdb.masquagePour(ctx, xuid, "r"))
+	}
 
 	hints, orderBy, err := classifyOrderBy(f.OrderBy)
 	if err != nil {

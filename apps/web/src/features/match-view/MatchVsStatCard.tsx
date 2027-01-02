@@ -8,6 +8,8 @@ import type { ReactNode } from 'react'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import { InfoTooltip } from '@/components/ui/info-tooltip'
 import { KpiCard } from '@/components/cards/KpiCard'
+import { formatNumber } from '@/lib/formatters'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 interface MatchVsStatCardProps {
   label: string
@@ -54,10 +56,11 @@ export function MatchVsStatCard({
   fixedAccent,
   help,
 }: MatchVsStatCardProps) {
+  const locale = useAppShellStore((s) => s.locale)
   const fmt = (v: number | string | null | undefined) => {
     if (v == null) return '—'
     if (typeof v === 'string') return v
-    return precision > 0 ? v.toFixed(precision) : Math.round(v).toString()
+    return precision > 0 ? formatNumber(v, locale, precision) : Math.round(v).toString()
   }
 
   const isFavorable =

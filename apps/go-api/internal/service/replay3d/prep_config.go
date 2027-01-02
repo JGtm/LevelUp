@@ -24,6 +24,10 @@ const (
 	maxFilmRetryDelay     = 30 * time.Minute
 	// DefaultFilmMaxRetries borne les reprises : avec les délais par défaut, environ deux heures d'attente.
 	DefaultFilmMaxRetries = 8
+	// DefaultLibrariesRetryEvery est le délai entre deux demandes des éléments communs tant que le jeu se télécharge ;
+	// il borne aussi l'attente des matchs retenus une fois le jeu complet. Chaque demande fait analyser les dossiers du
+	// jeu par la scène, qui écrit un avertissement.
+	DefaultLibrariesRetryEvery = 2 * time.Minute
 )
 
 // PrepConfig est ce que la préparation 3D demande au serveur. Chaque champ vide prend son défaut ou désarme la
@@ -60,6 +64,9 @@ type PrepConfig struct {
 	// [DefaultFilmRetryEvery]. FilmMaxRetries : nombre de reprises avant d'abandonner ; zéro = [DefaultFilmMaxRetries].
 	FilmRetryEvery time.Duration
 	FilmMaxRetries int
+	// LibrariesRetryEvery : délai entre deux demandes des éléments communs tant que le jeu se télécharge ; zéro =
+	// [DefaultLibrariesRetryEvery].
+	LibrariesRetryEvery time.Duration
 	// Now rend l'instant présent ; nil = [time.Now].
 	Now func() time.Time
 }
@@ -97,6 +104,13 @@ func (c PrepConfig) filmMaxRetries() int {
 		return c.FilmMaxRetries
 	}
 	return DefaultFilmMaxRetries
+}
+
+func (c PrepConfig) librariesRetryEvery() time.Duration {
+	if c.LibrariesRetryEvery > 0 {
+		return c.LibrariesRetryEvery
+	}
+	return DefaultLibrariesRetryEvery
 }
 
 // filmRetryDelay est l'attente avant la reprise numéro n (1 pour la première) : le délai de base, doublé à chaque

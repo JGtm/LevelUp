@@ -115,7 +115,7 @@ func (r *HomeRepo) loadHomeSkillPeak(ctx context.Context, ratingType string) *do
 // QueryRecovered (Phase 5 ART) : retry après Reopen si la handle player DB
 // est invalidée (FATAL DuckDB).
 func (r *HomeRepo) loadPeakPhaseA(ctx context.Context) ([]peakRow, error) {
-	rows, err := r.pdb.Player.QueryRecovered(ctx, Q26ePeakPhaseAPlayer)
+	rows, err := r.pdb.Player.QueryRecovered(ctx, Q26ePeakPhaseAPlayer+r.pdb.SQLWithoutExcluded(ctx, "msr.match_id"))
 	if err != nil {
 		return nil, err
 	}

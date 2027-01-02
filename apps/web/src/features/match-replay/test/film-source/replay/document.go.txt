@@ -20,7 +20,6 @@ type ReplayDocument struct {
 	// OriginMs est l'instant de la FRAME 0 sur l'horloge du fil des éliminations, en
 	// millisecondes — c'est-à-dire sur l'horloge que le client reconstruit par
 	// `event_time_ms + t0_ms` (le T0 réel du match, déjà servi par la Match View).
-	//
 	// CE QU'IL FERME. La frame 0 est calée sur le premier paquet de POSITION du film, un
 	// instant qui varie de 3,6 s à 39,8 s après le début du film selon le match (chargement
 	// et mise en place). Sans ce champ, poser le fil sur l'axe du rejeu exigeait de mesurer
@@ -104,8 +103,8 @@ type ReplayDocument struct {
 	// degaine et du marqueur de lecture vide. Les deux axes coexistent parce qu'ils n'ont pas la
 	// meme cadence, et les melanger ferait masquer une lecture pleine par une lecture partielle.
 	GrenadeReads []GrenadeRead `json:"grenadeReads,omitempty"`
-	// AmmoReads : les munitions portees a chaque changement de valeur, images-cles et trames delta sur un axe (ammo_reads.go).
-	AmmoReads []AmmoRead `json:"ammoReads,omitempty"`
+	GrenadeSwaps []GrenadeSwap `json:"grenadeSwaps,omitempty"` // sélections envoyées sans compteurs (grenade_swaps.go)
+	AmmoReads    []AmmoRead    `json:"ammoReads,omitempty"`    // AmmoReads : les munitions portees a chaque changement de valeur, images-cles et trames delta sur un axe (ammo_reads.go).
 	// AbilityLabels nomme les RANGS de capacité que le document emploie.
 	//
 	// LA TABLE EST PARTIELLE, et un rang absent GARDE SON NUMÉRO à l'écran, marqué non
@@ -441,7 +440,6 @@ type ReplayDocument struct {
 	// L'API 343 n'en publie AUCUNE pour ce mode — le bundle `Stats` de `GetMatchStats` ne porte
 	// ni `bomb` ni la famille `BombStats` du moteur, qui est de la TÉLÉMÉTRIE Bond et n'est
 	// jamais répliquée dans le film (mesure Ghidra du 2026-09-04).
-	//
 	// POURQUOI ELLES SONT DANS L'ARTEFACT ET PAS RECALCULÉES PAR LEUR CONSOMMATEUR : elles
 	// naissent de quatre sources que SEULE la cuisson tient en pleine fidélité — la chronologie
 	// de portage en MILLISECONDES (le document, lui, la publie en frames sous `bombCarries`),
@@ -465,8 +463,10 @@ type ReplayDocument struct {
 	// là où le résultat l'est. Absent des artefacts construits avant cette version.
 	Coverage          *Coverage          `json:"coverage,omitempty"`
 	RoundClock        []ClockSample      `json:"roundClock,omitempty"`        // document_horloges.go
+	OvertimeClock     []ClockSample      `json:"overtimeClock,omitempty"`     // document_horloges.go
 	RespawnCountdowns []RespawnCountdown `json:"respawnCountdowns,omitempty"` // document_horloges.go
 	Rules             *MatchRules        `json:"rules,omitempty"`             // document_regles.go
+	ControlSpans      []ControlSpan      `json:"controlSpans,omitempty"`      // control_spans.go
 	// Identity est LE REGISTRE D'IDENTITÉ du film (schéma 50, lot P2) : chaque lien entre une
 	// entité du film et un joueur, avec sa PROVENANCE (`direct` / `catalogue` / `externe` /
 	// `deduit` / `non_resolu`), la voie exacte qui l'a produit, et les BORNES entre lesquelles

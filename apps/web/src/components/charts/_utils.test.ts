@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest'
 
 import {
   formatDateShort,
-  formatNumber,
   legendEntries,
   outcomeColor,
   seriesColor,
@@ -113,19 +112,6 @@ describe('_utils', () => {
       const a = stackedAxisExtent([[[30]], [[12]]], [[[-2]], [[-4]]])
       const b = stackedAxisExtent([[[12]], [[30]]], [[[-4]], [[-2]]])
       expect(a).toEqual(b)
-    })
-  })
-
-  describe('formatNumber', () => {
-    it('arrondit avec 1 décimale par défaut', () => {
-      expect(formatNumber(3.456)).toBe('3.5')
-    })
-    it('respecte decimals', () => {
-      expect(formatNumber(3.456, 2)).toBe('3.46')
-    })
-    it('NaN/Infinity → "-"', () => {
-      expect(formatNumber(NaN)).toBe('-')
-      expect(formatNumber(Infinity)).toBe('-')
     })
   })
 

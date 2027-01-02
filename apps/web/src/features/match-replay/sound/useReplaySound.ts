@@ -72,6 +72,8 @@ import {
 } from './replaySoundCursor'
 import { useReplayEngineSound } from './useReplayEngineSound'
 import { useAudioUnlock } from './useAudioUnlock'
+import { useSoundAudibility } from './useSoundAudibility'
+import type { HiddenPlayers } from '../model/playerPanelLogic'
 import { CHATTER_VOICE_AHEAD_MS, ChatterVoiceCache, voicesInWindow } from './chatterVoiceCache'
 import type { EnginePlan } from './vehicleEngineSound'
 
@@ -343,6 +345,8 @@ export interface ReplaySoundContext {
    * panneau les retire de la piste, comme celle d'une arme.
    */
   chatterVoices?: readonly ReplaySoundEvent[]
+  /** Les joueurs masqués (« Seul » masque tous les autres) : leurs sons se taisent, à la page et à l’export. */
+  hidden?: HiddenPlayers | null
 }
 
 export function useReplaySound(
@@ -352,7 +356,7 @@ export function useReplaySound(
   speed: number,
   context: ReplaySoundContext,
 ): ReplaySound {
-  const { allegiance, endMatch, locale, chatterVoices = NO_VOICES } = context
+  const { allegiance, endMatch, locale, chatterVoices = NO_VOICES, hidden = null } = context
   const sideOfXuid = useMemo(() => objectiveSideResolver(allegiance), [allegiance])
   // Le camp allié EN NUMÉRO : les sons d'état de zone joignent sur le propriétaire d'une zone,
   // pas sur le xuid d'un joueur. Même allégeance du film que le résolveur ci-dessus.
@@ -368,15 +372,21 @@ export function useReplaySound(
   const tuning = useInstanceSoundTuning(playerRef)
   // LES MOTEURS DE VÉHICULES (sous-hook dédié, même raison de taille que les deux autres) :
   // des états continus, pas des événements — ils ne passent ni par la piste ni par le curseur.
-  const engine = useReplayEngineSound(doc)
+  const engine = useReplayEngineSound(doc, hidden)
+  const audibleRef = useSoundAudibility(hidden, playerRef)
 
   // Piste JOUÉE, catégories coupées retirées À LA CONSTRUCTION (jamais en aval, dans le
   // lecteur) ; DISPONIBILITÉ DU PANNEAU indépendante de ce filtre (hasSoundEvents ci-dessus).
-  const timeline = useMemo(() => {
-    const base = buildSoundTimeline(doc, kills, categories, sideOfXuid, allyTeam, locale)
-    // Les voix des répliques rejoignent la piste dans l'ordre du temps ; la catégorie « Voix » coupée n'en laisse aucune.
-    return categories.voice && chatterVoices.length > 0 ? [...base, ...chatterVoices].sort((a, b) => a.ms - b.ms) : base
-  }, [doc, kills, categories, sideOfXuid, allyTeam, locale, chatterVoices])
+  const base = useMemo(
+    () => buildSoundTimeline(doc, kills, categories, sideOfXuid, allyTeam, locale),
+    [doc, kills, categories, sideOfXuid, allyTeam, locale],
+  )
+  // Les voix des répliques rejoignent la piste dans l'ordre du temps ; la catégorie « Voix » coupée n'en laisse aucune.
+  const timeline = useMemo(
+    () => (categories.voice && chatterVoices.length > 0 ? [...base, ...chatterVoices].sort((a, b) => a.ms - b.ms) : base),
+    [base, categories.voice, chatterVoices],
+  )
+  const baseRef = useRef(base)
   // Les MOTEURS comptent dans la disponibilité : un match sans événement sonore mais avec un
   // véhicule occupé a bien quelque chose à faire entendre, donc un bouton à offrir.
   const hasAnySound = useMemo(
@@ -418,11 +428,15 @@ export function useReplaySound(
   useEffect(() => {
     timelineRef.current = timeline
     urlsRef.current = urls
-    resyncRef.current = true
+    // SEULES LES VOIX ONT CHANGÉ (un joueur masqué ou rendu) : le curseur garde son instant, rien ne
+    // se rejoue ni ne se saute. Une autre piste le recale au prochain battement.
+    if (baseRef.current === base) cursorRef.current = resyncSoundCursor(timeline, cursorRef.current.ms)
+    else resyncRef.current = true
+    baseRef.current = base
     // Un match qui change alors que le son tourne : les nouveaux sons se chargent, les
     // anciens restent en cache (même lecteur, mêmes URL le cas échéant).
     if (onRef.current) playerRef.current?.preload(urls.values())
-  }, [timeline, urls])
+  }, [base, timeline, urls])
 
   // Le lecteur meurt AVEC le composant : un AudioContext laissé ouvert survit à la page.
   useEffect(() => () => {
@@ -566,6 +580,7 @@ export function useReplaySound(
     const { cursor, fire } = advanceSoundCursor(tl, cursorRef.current, ms)
     cursorRef.current = cursor
     for (const e of fire) {
+      if (!audibleRef.current(e)) continue
       // UNE VOIX DE RÉPLIQUE ne part que si son tampon est déjà prêt : jamais en retard sur son texte, jamais chargée à cet
       // instant (une voix qui n'est pas arrivée est sautée).
       if (e.chatter) {
@@ -598,7 +613,7 @@ export function useReplaySound(
         shape,
       )
     }
-  }, [tuning, engine.stop, engine.sync])
+  }, [tuning, engine.stop, engine.sync, audibleRef])
 
   /**
    * seek — LE CHEMIN DES DÉPLACEMENTS : il lève le drapeau de recalage puis bat une fois.
@@ -645,7 +660,7 @@ export function useReplaySound(
   // arbitraire et casserait la mémoïsation, ce que le lint du compilateur React signale.
   const exportTrack = useCallback(
     (): ReplayExportTrack => ({
-      timeline: timelineRef.current,
+      timeline: timelineRef.current.filter(audibleRef.current),
       // `endMatchSounds` et NON `endMatchSoundStems` : le second est la liste de
       // PRECHARGEMENT (toutes les prises possibles), le premier ce qui JOUE reellement — une
       // voix tiree, plus la musique. Les confondre faisait jouer les deux prises a la fois.
@@ -656,7 +671,7 @@ export function useReplaySound(
       variationPercent: tuning.variationPercentRef.current,
       distancePercent: tuning.distancePercentRef.current,
     }),
-    [tuning, engine.plansForExport, locale],
+    [tuning, engine.plansForExport, locale, audibleRef],
   )
 
   // LA PAUSE COUPE LES MOTEURS (rampe de 20 ms) : sans battement, une boucle en vol ne

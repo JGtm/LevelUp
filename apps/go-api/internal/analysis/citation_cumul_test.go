@@ -97,3 +97,16 @@ func TestCitationCumulAfterMatch_NouvellementMaitriseUneSeuleFois(t *testing.T) 
 		t.Errorf("m1 : palier %d maîtrisée=%v, want palier 2 non maîtrisée", tp.TierIndex, tp.IsNewlyMastered)
 	}
 }
+
+// Un match exclu garde son propre cumul (sa page reste lisible) et ne pèse sur aucun match suivant.
+func TestCitationCumulAfterMatch_MatchExclu(t *testing.T) {
+	day := func(d int) time.Time { return time.Date(2026, 6, d, 20, 0, 0, 0, time.UTC) }
+	got := CitationCumulAfterMatch([]CitationHistoryEntry{
+		{MatchID: "m1", Norm: "c", Value: 10, StartTime: day(1)},
+		{MatchID: "m2", Norm: "c", Value: 82, StartTime: day(2), Excluded: true},
+		{MatchID: "m3", Norm: "c", Value: 5, StartTime: day(3)},
+	})
+	cumulAt(t, got, "m1", "c", 10)
+	cumulAt(t, got, "m2", "c", 92)
+	cumulAt(t, got, "m3", "c", 15)
+}

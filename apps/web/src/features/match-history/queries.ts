@@ -6,8 +6,10 @@
  *   PATCH /players/{slug}/matches/{matchId}/favorite   → MatchFavoriteResponse
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api/client'
+import { api, type ApiError } from '@/lib/api/client'
 import { queryKeys } from '@/lib/query/keys'
+import { invalidatePlayerStats } from '@/lib/query/playerStats'
+import { refreshAfterScoreRecompute } from '@/lib/query/scoreRecompute'
 import { useAppShellStore } from '@/stores/appShellStore'
 import { patchFavoriteFlag } from '@/lib/home-tiles/homeTiles.logic'
 
@@ -19,21 +21,25 @@ interface SetExclusionVars {
 
 export type MatchFavoriteResponse = components['schemas']['MatchFavoriteResponse']
 
+/** Vrai quand le serveur a refusé la demande (4xx) : rien n'a été écrit. */
+function isRefusal(error: unknown): boolean {
+  const status = (error as Partial<ApiError> | null)?.status
+  return status !== undefined && status >= 400 && status < 500
+}
+
 /**
  * useSetMatchExclusion — marque/démarque un match comme non pertinent.
  *
- * Côté backend : l'endpoint déclenche un recompute synchrone perf_score + LUSR
- * (cf. sync.MatchRecomputer) → la réponse 204 arrive après plusieurs secondes
- * sur un gros joueur. L'appelant doit s'appuyer sur `isPending` pour bloquer
- * l'UI le temps du recompute.
+ * Le serveur répond dès l'état enregistré ; il recalcule ensuite les notes du joueur en tâche de fond.
  *
  * Erreurs typées remontées au caller via `onError` :
  *   - 422 `ranked_not_excludable` → match classé non excluable
  *   - 404 `match_not_found`        → match absent du registre
  *
- * Invalide matchHistory (préfixe joueur), matchView (match courant), la carrière (préfixe
- * joueur : graphe LUSR) et le profil du joueur (préfixe joueur : composantes LUSR) pour
- * refléter immédiatement les nouveaux scores et l'état du flag.
+ * Le match entre ou sort de toutes les statistiques du joueur : toutes ses pages sont relues
+ * (`invalidatePlayerStats`), la vue du match comprise, tout de suite puis à la fin du recalcul
+ * (`refreshAfterScoreRecompute`). Une réponse perdue (erreur 5xx, connexion coupée) relit aussi les pages : l'état a
+ * pu être enregistré ; un refus (4xx) n'a rien changé.
  */
 export function useSetMatchExclusion(playerSlug: string) {
   const queryClient = useQueryClient()
@@ -43,24 +49,10 @@ export function useSetMatchExclusion(playerSlug: string) {
         `/players/${playerSlug}/matches/${matchId}/exclusion`,
         { excluded },
       ),
-    onSuccess: (_, { matchId }) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.matchHistoryAll(playerSlug) })
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.matchView(
-          playerSlug,
-          useAppShellStore.getState().currentTitleSlug,
-          matchId,
-          useAppShellStore.getState().locale,
-        ),
-      })
-      // Le match exclu sort aussi du graphe de carrière (LUSR) et des composantes du profil d'Ascension.
-      void queryClient.invalidateQueries({ queryKey: queryKeys.careerAll(playerSlug) })
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.ascensionProfileAll(
-          playerSlug,
-          useAppShellStore.getState().currentTitleSlug,
-        ),
-      })
+    onSettled: (_data, error) => {
+      if (isRefusal(error)) return
+      invalidatePlayerStats(queryClient, playerSlug)
+      void refreshAfterScoreRecompute(queryClient, playerSlug)
     },
   })
 }

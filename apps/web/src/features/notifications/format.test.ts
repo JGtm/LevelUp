@@ -14,7 +14,7 @@ describe('resolveTitle — arrondi des params numériques (enrichParams)', () =>
       },
       'fr',
     )
-    expect(title).toBe('À 12.85 pts de Or III')
+    expect(title).toBe('À 12,85 pts de Or III')
   })
 
   it('arrondit gap à 2 décimales dans notif.lusr_tier_approach.title (en)', () => {

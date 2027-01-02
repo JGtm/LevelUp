@@ -107,17 +107,8 @@ func runWriterBursts(ctx context.Context, shared SharedAccessor, base shadowRunC
 	q := &burstQueue{pending: w.pending, heldGroups: make(map[string]bool)}
 	bursts := 0
 	for len(q.pending) > 0 {
-		if err := ctx.Err(); bursts > 0 && err != nil {
-			slog.InfoContext(ctx, "lusr_v2: cycle interrompu entre deux rafales — reste reporté au prochain cycle",
-				"xuid", base.xuid, "bursts", bursts, "remaining", len(q.pending), "err", err)
-			return bursts, fmt.Errorf("cycle interrompu après %d rafale(s), %d match(s) restants: %w", bursts, len(q.pending), err)
-		}
-		if bursts > 0 && base.betweenBursts != nil {
-			if err := base.betweenBursts(ctx); err != nil {
-				slog.WarnContext(ctx, "lusr_v2: cession entre deux rafales refusée — reste reporté",
-					"xuid", base.xuid, "bursts", bursts, "remaining", len(q.pending), "err", err)
-				return bursts, fmt.Errorf("cession refusée après %d rafale(s), %d match(s) restants: %w", bursts, len(q.pending), err)
-			}
+		if err := yieldBeforeBurst(ctx, base, bursts, len(q.pending)); err != nil {
+			return bursts, err
 		}
 		matches, held, err := runOneWriterBurst(ctx, shared, base, q, s)
 		if err != nil {
@@ -129,6 +120,28 @@ func runWriterBursts(ctx context.Context, shared SharedAccessor, base shadowRunC
 			"matches", matches, "held_ms", held.Milliseconds(), "remaining", len(q.pending))
 	}
 	return bursts, nil
+}
+
+// yieldBeforeBurst s'arrête sur un contexte annulé et cède le verrou de la base du joueur, entre deux rafales
+// seulement (jamais avant la première). Une erreur laisse le reste de la file au prochain cycle.
+func yieldBeforeBurst(ctx context.Context, base shadowRunContext, bursts, remaining int) error {
+	if bursts == 0 {
+		return nil
+	}
+	if err := ctx.Err(); err != nil {
+		slog.InfoContext(ctx, "lusr_v2: cycle interrompu entre deux rafales — reste reporté au prochain cycle",
+			"xuid", base.xuid, "bursts", bursts, "remaining", remaining, "err", err)
+		return fmt.Errorf("cycle interrompu après %d rafale(s), %d match(s) restants: %w", bursts, remaining, err)
+	}
+	if base.betweenBursts == nil {
+		return nil
+	}
+	if err := base.betweenBursts(ctx); err != nil {
+		slog.WarnContext(ctx, "lusr_v2: cession entre deux rafales refusée — reste reporté",
+			"xuid", base.xuid, "bursts", bursts, "remaining", remaining, "err", err)
+		return fmt.Errorf("cession refusée après %d rafale(s), %d match(s) restants: %w", bursts, remaining, err)
+	}
+	return nil
 }
 
 // runOneWriterBurst prend UNE rafale Write("lusr") et y traite la tête de la file dans les
@@ -163,8 +176,12 @@ func processShadowBurst(ctx context.Context, base shadowRunContext, burstDB *sql
 	q *burstQueue, s *shadowRunStats) (int, time.Duration) {
 	c := base
 	c.sharedDB = burstDB
-	c.repo = duckdb.NewSkillV2Repo(burstDB)
-	c.squadRepo = duckdb.NewSquadOffsetRepo(burstDB)
+	if c.replay != nil {
+		c.repo, c.squadRepo = c.replay, c.replay
+	} else {
+		c.repo = duckdb.NewSkillV2Repo(burstDB)
+		c.squadRepo = duckdb.NewSquadOffsetRepo(burstDB)
+	}
 	start := c.burst.now()
 	n, held := 0, time.Duration(0)
 	for n < len(q.pending) {

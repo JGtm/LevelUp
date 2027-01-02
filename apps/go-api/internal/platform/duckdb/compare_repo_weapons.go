@@ -46,7 +46,7 @@ const compareWeaponScopeTimeout = 15 * time.Second
 //
 // MÊMES CLAUSES QUE GetLocalStats, et c'est le point : deux définitions du « lifetime » sur la
 // même page en feraient diverger les nombres à la première évolution de l'une. L'exclusion de
-// campagne passe par `excludeCampaignByMatchID`, source unique du dépôt (no-op sur un titre
+// campagne et des matchs exclus passe par `masquageParMatchPour` (no-op sur un titre
 // sans mode masqué).
 //
 // ZÉRO MATCH REND (nil, nil) ET JAMAIS UN SCOPE VIDE : un scope vide passerait aux deux
@@ -64,7 +64,7 @@ func (r *CompareRepo) GetWeaponScope(
 			COALESCE(mp.kills, 0), COALESCE(mp.deaths, 0),
 			COALESCE(mp.melee_kills, 0), COALESCE(mp.grenade_kills, 0)
 		FROM match_participants mp
-		WHERE mp.xuid = ?` + excludeCampaignByMatchID(titleSlug, "mp.match_id")
+		WHERE mp.xuid = ?` + r.pdb.masquageParMatchPour(ctx, xuid, titleSlug, "mp.match_id")
 
 	db, release, err := r.pdb.SharedReadDB().Get(ctx)
 	if err != nil {

@@ -8,6 +8,7 @@
  */
 import { CompositeProgressBar } from '@/components/ui/composite-progress-bar'
 import { Tooltip } from '@/components/ui/tooltip'
+import { intlLocale } from '@/lib/formatters'
 import { formatAscensionDate, formatMultiplier, interpolate, nextPPTier, streakTierProgressPct } from './format'
 import { getAscensionText } from './i18n'
 import type { Locale } from '@/lib/i18n/locale'
@@ -56,9 +57,9 @@ export function StreakCard({ streak: s, locale, t, compact = false }: StreakCard
               <h3 className="min-w-0 truncate text-xs font-medium text-foreground">{t.streakTypeName[s.type]}</h3>
               <span
                 className="shrink-0 rounded-full bg-info/10 px-2 py-0.5 text-2xs font-semibold tabular-nums text-info"
-                title={interpolate(t.streakPPMultiplier, { value: formatMultiplier(nextTier ? nextTier.multiplier : s.pp_multiplier).replace('×', '') })}
+                title={interpolate(t.streakPPMultiplier, { value: formatMultiplier(nextTier ? nextTier.multiplier : s.pp_multiplier, intlLocale(locale)).replace('×', '') })}
               >
-                PP {formatMultiplier(nextTier ? nextTier.multiplier : s.pp_multiplier)}
+                PP {formatMultiplier(nextTier ? nextTier.multiplier : s.pp_multiplier, intlLocale(locale))}
               </span>
             </div>
             <CompositeProgressBar
@@ -111,14 +112,14 @@ export function StreakCard({ streak: s, locale, t, compact = false }: StreakCard
       <dl className="mt-1 space-y-1 text-xs">
         <div>
           <dt className="inline text-muted-foreground">
-            {interpolate(t.streakPPMultiplier, { value: formatMultiplier(s.pp_multiplier).replace('×', '') })}
+            {interpolate(t.streakPPMultiplier, { value: formatMultiplier(s.pp_multiplier, intlLocale(locale)).replace('×', '') })}
           </dt>
         </div>
         {nextTier && s.status === 'active' && (
           <div className="text-muted-foreground">
             {interpolate(t.streakNextMilestone, {
               n: nextTier.length,
-              mul: formatMultiplier(nextTier.multiplier).replace('×', ''),
+              mul: formatMultiplier(nextTier.multiplier, intlLocale(locale)).replace('×', ''),
               unit: streakUnit(t, s.type, nextTier.length),
             })}
           </div>

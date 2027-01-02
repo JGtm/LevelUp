@@ -9,6 +9,7 @@
  *
  * null / undefined / chaîne vide → null (les appelants affichent leur propre fallback).
  */
+import type { Locale } from '@/lib/i18n/locale'
 import { formatSignedFixed } from './number'
 
 export function displayRatingLabel(raw: string | null | undefined): string | null {
@@ -26,6 +27,6 @@ export function displayRatingLabel(raw: string | null | undefined): string | nul
  * s'affiche +0. Delta nul → ±0 (CSR) / ±0.00 (LUSR), jamais -0. Glyphe
  * négatif − (U+2212) via le helper canonique formatSignedFixed.
  */
-export function formatRankDelta(delta: number, type: string): string {
-  return formatSignedFixed(delta, type.toLowerCase() === 'csr' ? 0 : 2)
+export function formatRankDelta(delta: number, type: string, locale: Locale): string {
+  return formatSignedFixed(delta, type.toLowerCase() === 'csr' ? 0 : 2, locale)
 }

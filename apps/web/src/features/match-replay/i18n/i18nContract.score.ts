@@ -68,10 +68,12 @@ export interface ReplayTextScore {
   roundOverFmt: (index: number) => string
   /**
    * LE COMPTE À REBOURS DE LA BOMBE (Assaut, schéma 29) : le bandeau affiché pendant la mèche,
-   * de l'armement à l'explosion. `remaining` arrive déjà formaté (`formatSeconds`, « 4.9 s ») —
+   * de l'armement à l'explosion. `remaining` arrive déjà formaté (`formatSeconds`, « 4,9 s ») —
    * le texte ne porte que le fait : la bombe est armée, il reste ce temps.
    */
   bombArmedFmt: (remaining: string) => string
+  /** Un délai court (ms) en secondes à une décimale, au séparateur de la langue : « 4,9 s ». */
+  secondsFmt: (ms: number) => string
   /**
    * L'ÉCRAN DE FIN DE MATCH, à l'instant où la lecture atteint la fin déclarée.
    *

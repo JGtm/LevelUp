@@ -12,19 +12,21 @@ import (
 )
 
 // GetMatchEncounterAssists retourne, pour chaque joueur du match qui a déjà été
-// coéquipier du joueur sur un match mesuré, les assistances échangées (Q28c). Map vide
-// quand rien n'est mesuré.
+// coéquipier du joueur sur un match mesuré, les assistances échangées (Q28c), lues sur le
+// SharedReader LIVE (historyRead). Map vide quand rien n'est mesuré.
 func (r *MatchViewRepo) GetMatchEncounterAssists(
 	ctx context.Context, matchID, myXUID string,
 ) (map[string]domain.RelationAssists, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	db, release, err := r.sharedRead().Get(ctx)
+	db, release, err := r.historyRead().Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounterAssists: shared reader: %w", err)
 	}
 	defer release()
-	out, err := queryRelationAssists(ctx, db, assistExchangeQuery{me: myXUID, partnersOfMatch: matchID})
+	out, err := queryRelationAssists(ctx, db, assistExchangeQuery{
+		me: myXUID, sansExclus: r.pdb.sansExclusSauf(ctx, matchID, "match_id"), partnersOfMatch: matchID,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("MatchViewRepo.GetMatchEncounterAssists: %w", err)
 	}

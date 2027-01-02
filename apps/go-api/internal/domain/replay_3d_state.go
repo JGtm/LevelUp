@@ -71,17 +71,16 @@ type Replay3DQualityState struct {
 	Step           string  `json:"step,omitempty" enum:"registering,building" doc:"Étape en cours (état building seulement)."`
 	Progress       float64 `json:"progress" doc:"Avancement de la construction, de 0 à 1 (étape building seulement)."`
 	WaitingForGame bool    `json:"waiting_for_game" doc:"La file automatique attend la fin de la partie en cours."`
-	Retryable      bool    `json:"retryable" doc:"Un nouvel essai peut aboutir (état failed seulement)."`
-	Message        string  `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte."`
+	// WaitingForDownload : la demande est en file et ne part pas tant que le jeu se télécharge.
+	WaitingForDownload bool   `json:"waiting_for_download" doc:"La demande attend la fin du téléchargement du jeu ; elle reprend seule."`
+	Retryable          bool   `json:"retryable" doc:"Un nouvel essai peut aboutir (état failed seulement)."`
+	Message            string `json:"message" doc:"Texte à afficher, dans la langue de la requête ; vide quand l'état se passe de texte."`
 }
 
 // Replay3DMatchState : l'état d'un match aux deux qualités.
 type Replay3DMatchState struct {
 	Standard Replay3DQualityState `json:"standard" doc:"État de la préparation en qualité standard."`
 	High     Replay3DQualityState `json:"high" doc:"État de la préparation en haute définition."`
-	// MapKey est la clé que la scène donne à la carte du match dans son dossier : la même pour tous les matchs d'une
-	// carte. Le web la passe à la scène, qui garde la carte chargée sous cette clé d'un match à l'autre.
-	MapKey string `json:"map_key,omitempty" doc:"Clé de la carte du match dans le dossier des fichiers 3D, la même pour tous les matchs de la carte ; absente tant que la scène ne tient pas la carte."`
 }
 
 // Replay3DPrepareRequest : le corps de POST .../replay/3d/prepare et .../replay/3d/cancel.
@@ -147,6 +146,9 @@ var (
 	// ErrReplay3DGameNotFound : le dossier du jeu n'est pas un dossier, aucune bibliothèque ne peut se construire
 	// (typé par la scène, sans lecture de texte).
 	ErrReplay3DGameNotFound = errors.New("replay 3d: installation du jeu introuvable")
+	// ErrReplay3DGameDownloading : Steam n'a pas fini de télécharger le jeu, les bibliothèques attendent la fin du
+	// téléchargement (typé par la scène, sans lecture de texte).
+	ErrReplay3DGameDownloading = errors.New("replay 3d: jeu en cours de téléchargement")
 )
 
 // ErrReplay3DNoReplay : le match n'a pas de rejeu 2D, que la 3D suppose.

@@ -140,3 +140,39 @@ func TestScene3DReadPrefix_SuitLePointDeMontage(t *testing.T) {
 		t.Fatalf("middleware.Scene3DReadPrefix = %q, attendu %q (point de montage de la scène)", middleware.Scene3DReadPrefix, want)
 	}
 }
+
+// Le fichier de carte partagé (adresse que rend `mesh/file`, clé et requête comprises) et les modèles d'armes d'un
+// match passent par le même montage que le reste de la scène : préfixe retiré, session exigée, bureau seulement.
+func TestMountScene3D_FichierDeCartePartage(t *testing.T) {
+	for _, path := range []string{
+		"/api/matches/m1/mesh/file?quality=high",
+		"/api/maps/carte-a/mesh.glb?quality=high&v=1f-2a",
+		"/api/matches/m1/weapon-model-builds",
+	} {
+		var got string
+		scene := &sceneMountPathFake{serve: func(r *http.Request) { got = r.URL.RequestURI() }}
+		h := newSceneMountRouter(true, scene)
+		if w := sceneMountDo(h, http.MethodGet, "/api/v1/scene3d"+path, false); w.Code != http.StatusUnauthorized || got != "" {
+			t.Errorf("%s sans session = %d (scène atteinte : %q), attendu 401 sans l'atteindre", path, w.Code, got)
+		}
+		if w := sceneMountDo(h, http.MethodGet, "/api/v1/scene3d"+path, true); w.Code != http.StatusOK || got != path {
+			t.Errorf("%s avec session = %d, la scène a reçu %q", path, w.Code, got)
+		}
+		got = ""
+		if w := sceneMountDo(newSceneMountRouter(false, scene), http.MethodGet, "/api/v1/scene3d"+path, true); w.Code != http.StatusNotFound || got != "" {
+			t.Errorf("%s hors bureau = %d (scène atteinte : %q), attendu 404", path, w.Code, got)
+		}
+	}
+}
+
+// sceneMountPathFake est une scène ouverte qui rend 200 et montre la requête reçue.
+type sceneMountPathFake struct {
+	sceneMountFake
+	serve func(*http.Request)
+}
+
+func (f *sceneMountPathFake) ServeScene(w http.ResponseWriter, r *http.Request) bool {
+	f.serve(r)
+	w.WriteHeader(http.StatusOK)
+	return true
+}

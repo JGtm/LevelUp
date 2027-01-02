@@ -154,7 +154,7 @@ describe('ReplayPlayerCard — la tuile : mise en page et effets', () => {
     expect(within(foxtrot).getByTitle(/FDA/)).toBeTruthy()
     // Echo revient à 180 : le décompte lu, « Réapp. N s » à la place des barres, la phrase entière en infobulle.
     const echo = tuile(vue, 'Echo')
-    const delai = formatSeconds(frameToMs(180 - FRAME, doc))
+    const delai = formatSeconds(frameToMs(180 - FRAME, doc), 'fr')
     const decompte = within(echo).getByText(`Réapp. ${delai}`)
     expect(decompte.title).toBe(`Réapparition dans ${delai}`)
     expect(within(echo).queryByText('Éliminé')).toBeNull()

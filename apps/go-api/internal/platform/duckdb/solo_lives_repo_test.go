@@ -23,6 +23,7 @@ import (
 	duckdbdrv "github.com/duckdb/duckdb-go/v2"
 
 	"levelup/go-api/internal/games"
+	"levelup/go-api/internal/migration"
 )
 
 // poserVieDuFilm : une ligne de `match_lives`.
@@ -236,5 +237,21 @@ func TestSoloLivesRepo_TableAbsente(t *testing.T) {
 	_, err = NewSoloLivesRepo(pdb).LoadLivesNearTeammate(context.Background(), []string{"m1"}, "P")
 	if !errors.Is(err, games.ErrCapabilityNotSupported) {
 		t.Fatalf("err = %v, attendu games.ErrCapabilityNotSupported", err)
+	}
+}
+
+// La page d'un match que le joueur a exclu de ses statistiques lit ses vies ET ses frags.
+func TestSoloLivesRepo_MatchExcluGardeSesFrags(t *testing.T) {
+	b := newBaseNotee(t)
+	corpusVies(t, b.pdb)
+	b.pdb.Player = openMigratedFile(t, "stats.duckdb", migration.TargetPlayer)
+	markExcluded(t, b.pdb, "m1")
+
+	got, err := NewSoloLivesRepo(b.pdb).LoadLivesNearTeammate(context.Background(), []string{"m1"}, "P")
+	if err != nil {
+		t.Fatalf("LoadLivesNearTeammate : %v", err)
+	}
+	if len(got.Vies) != 2 || len(got.Frags) != 2 {
+		t.Errorf("%d vies et %d frags, attendu 2 et 2", len(got.Vies), len(got.Frags))
 	}
 }

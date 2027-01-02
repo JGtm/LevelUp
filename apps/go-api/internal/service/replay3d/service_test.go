@@ -22,8 +22,23 @@ type fakeScene struct {
 }
 
 func (f *fakeScene) Handler() http.Handler { return f.handler }
-func (f *fakeScene) PrepareLibraries()     { f.bench.log("prepare:" + f.at.DataDir) }
-func (f *fakeScene) Close(time.Duration)   { f.bench.log("close:" + f.at.DataDir) }
+
+// PrepareLibraries note la demande ; comme la scène, elle ne connaît l'état du jeu qu'à partir de cet appel.
+func (f *fakeScene) PrepareLibraries() {
+	f.bench.log("prepare:" + f.at.DataDir)
+	m := &f.bench.m
+	m.mu.Lock()
+	seen, delay := m.seenByPrepare, m.prepareDelay
+	m.mu.Unlock()
+	if seen == nil {
+		return
+	}
+	time.Sleep(delay)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.libraries = *seen
+}
+func (f *fakeScene) Close(time.Duration) { f.bench.log("close:" + f.at.DataDir) }
 
 // fakePresenceFile est le nom du fichier de présence que la scène simulée dit tenir.
 const fakePresenceFile = "presence-simulee.lock"

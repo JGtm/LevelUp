@@ -696,6 +696,7 @@ export const adminManifest = {
   "admin.tasks.r3d.space_label": { fr: "Cartes sur le plafond", en: "Maps against the cap" },
   "admin.tasks.r3d.space_over_cap": { fr: "au-dessus du plafond", en: "over the cap" },
   "admin.tasks.r3d.unavailable": { fr: "L'état du rejeu 3D est illisible pour le moment.", en: "The 3D replay state cannot be read right now." },
+  "admin.tasks.r3d.wait_download": { fr: "Attend la fin du téléchargement du jeu", en: "Waiting for the game to finish downloading" },
   "admin.tasks.r3d.wait_film": { fr: "Attend le film, prochaine tentative à", en: "Waiting for the film, next attempt at" },
   "admin.tasks.r3d.wait_game": { fr: "Attend la fin de la partie", en: "Waiting for the game to end" },
   "admin.titles.col_capabilities": { fr: "Capabilities", en: "Capabilities" },

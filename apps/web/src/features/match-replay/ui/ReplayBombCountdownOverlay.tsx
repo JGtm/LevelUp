@@ -19,7 +19,6 @@
  * et aucune couleur d'équipe n'est affirmée (le canal ne connaît pas le camp de l'armeur).
  */
 import { activeBombCountdown } from '../model/bombCountdown'
-import { formatSeconds } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { REPLAY_TEXT, type ReplayLocale } from '../i18n/i18n'
 
@@ -43,7 +42,7 @@ export function ReplayBombCountdownOverlay({ doc, frame, locale }: Props) {
     >
       <div className="rounded-md border border-border bg-card/90 px-3 py-1.5 shadow-md backdrop-blur-sm">
         <p className="text-center text-xs font-semibold uppercase tracking-wide text-foreground">
-          {t.bombArmedFmt(formatSeconds(state.remainingMs))}
+          {t.bombArmedFmt(t.secondsFmt(state.remainingMs))}
         </p>
         {/* La barre de mèche : pleine à l'armement, vide à l'explosion. Piste en `border`
             (neutre), course en `destructive` — la seule encre de danger de la page. */}

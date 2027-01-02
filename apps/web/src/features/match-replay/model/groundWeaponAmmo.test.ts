@@ -173,10 +173,10 @@ describe('groundWeaponAmmoLine — la phrase dit la NATURE de la lecture', () =>
 
   it('écrit la lecture DATÉE avec son « ≈ » et son âge, en FR comme en EN', () => {
     const datee = { kind: 'dated', mag: 12, res: 24, ageMs: 9_000 } as const
-    for (const t of [REPLAY_TEXT.fr, REPLAY_TEXT.en]) {
+    for (const [t, age] of [[REPLAY_TEXT.fr, '9,0'], [REPLAY_TEXT.en, '9.0']] as const) {
       const phrase = groundWeaponAmmoLine(t, datee)
       expect(phrase).toContain('≈')
-      expect(phrase).toContain('9.0')
+      expect(phrase).toContain(age)
     }
   })
 

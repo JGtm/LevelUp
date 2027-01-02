@@ -22,19 +22,19 @@ export function Replay3DUsage({ state, t, disabled }: { state: Replay3DDesktopSt
     <div className="space-y-2 rounded border border-border p-3" data-testid="replay3d-usage">
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
         <dt className="text-muted-foreground">{t.usageLibraries}</dt>
-        <dd className="text-foreground">{sizeLabel(state.libraries_bytes, t)}</dd>
+        <dd className="text-foreground">{sizeLabel(state.libraries_bytes, t, locale)}</dd>
         <dt className="text-muted-foreground">{t.usageMaps}</dt>
-        <dd className="text-foreground">{sizeLabel(state.maps_bytes, t)}</dd>
+        <dd className="text-foreground">{sizeLabel(state.maps_bytes, t, locale)}</dd>
         <dt className="text-muted-foreground">{t.usageCapped}</dt>
         <dd className="text-foreground">
-          {sizeLabel(state.maps_bytes, t)} / {sizeLabel(state.cap_bytes, t)}
+          {sizeLabel(state.maps_bytes, t, locale)} / {sizeLabel(state.cap_bytes, t, locale)}
         </dd>
         <dt className="text-muted-foreground">{t.usageFree}</dt>
-        <dd className="text-foreground">{sizeLabel(state.free_bytes, t)}</dd>
+        <dd className="text-foreground">{sizeLabel(state.free_bytes, t, locale)}</dd>
       </dl>
       {state.over_cap_bytes > 0 && (
         <p role="status" className="text-xs text-warning">
-          {t.usageOverCap.replace('{size}', sizeLabel(state.over_cap_bytes, t))}
+          {t.usageOverCap.replace('{size}', sizeLabel(state.over_cap_bytes, t, locale))}
         </p>
       )}
       {state.maps.length > 0 && (

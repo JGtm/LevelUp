@@ -13,7 +13,7 @@ import type { ReplayText } from '../i18n/i18nContract'
 import type { ReplayLocale } from '../i18n/i18n'
 import { grenadeBoxAt, inventoryAt, type GrenadeBox } from './inventoryReading'
 import { nowGrenades, type NowGrenade } from './playerNowReadings'
-import { formatSeconds, frameToMs } from '../../../lib/replay/replayLogic'
+import { frameToMs } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import type { PlayerState } from '../../../lib/replay/playerState'
 
@@ -28,11 +28,11 @@ export function respawnText(
   state: Pick<PlayerState, 'respawnFrame' | 'departed'>,
   doc: Pick<ReplayDocumentReady, 'frameIntervalMs'>,
   frame: number,
-  t: Pick<ReplayText, 'respawnIn' | 'goneLabel' | 'goneValue' | 'presenceLeft'>,
+  t: Pick<ReplayText, 'secondsFmt' | 'respawnIn' | 'goneLabel' | 'goneValue' | 'presenceLeft'>,
 ): string {
   if (state.departed) return t.presenceLeft
   if (state.respawnFrame < 0) return `${t.goneLabel} · ${t.goneValue}`
-  return `${t.respawnIn} ${formatSeconds(frameToMs(state.respawnFrame - frame, doc))}`
+  return `${t.respawnIn} ${t.secondsFmt(frameToMs(state.respawnFrame - frame, doc))}`
 }
 
 /**
@@ -45,11 +45,11 @@ export function respawnShort(
   state: Pick<PlayerState, 'respawnFrame' | 'departed'>,
   doc: Pick<ReplayDocumentReady, 'frameIntervalMs'>,
   frame: number,
-  t: Pick<ReplayText, 'goneLabel' | 'presenceLeft'> & { roster: Pick<ReplayText['roster'], 'respawnShort'> },
+  t: Pick<ReplayText, 'secondsFmt' | 'goneLabel' | 'presenceLeft'> & { roster: Pick<ReplayText['roster'], 'respawnShort'> },
 ): string {
   if (state.departed) return t.presenceLeft
   if (state.respawnFrame < 0) return t.goneLabel
-  return `${t.roster.respawnShort} ${formatSeconds(frameToMs(state.respawnFrame - frame, doc))}`
+  return `${t.roster.respawnShort} ${t.secondsFmt(frameToMs(state.respawnFrame - frame, doc))}`
 }
 
 /** La cellule de grenades : le type qui partira (icône, nom, stock) ou, à défaut, le total porté. */

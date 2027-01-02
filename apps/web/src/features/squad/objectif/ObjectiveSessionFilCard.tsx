@@ -62,7 +62,7 @@ export function ObjectiveSessionFilCard({ matches, familyLabel, dominanceLabels,
       buildFilOption(matches, resolveObjectifColors(), {
         roles: t.roles,
         pctFmt: (v) => t.pctFmt(v),
-        countFmt: (v, duration) => (duration ? t.durationFmt(v) : String(Math.round(v * 10) / 10)),
+        countFmt: (v, duration) => (duration ? t.durationFmt(v) : t.numberFmt(v)),
         timeOf: (iso) => formatMatchTime(iso, locale),
         familyLabel,
         contextOf: (m) =>

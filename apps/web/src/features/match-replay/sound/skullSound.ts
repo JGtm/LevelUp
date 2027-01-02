@@ -82,6 +82,7 @@ import type {
 } from '../../../lib/replay/replayNormalize'
 import { durationToFrames, frameToMs } from '../../../lib/replay/replayLogic'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { NO_OWNER, soundOwnersOf } from './soundOwners'
 import { scoreTimelineOf } from '@/lib/replay/scoreTimeline'
 
 /**
@@ -215,7 +216,7 @@ function ticketsDeMarque(doc: ReplayDocumentReady, allyTeam: number | null): Rep
     const stem = cote === 'ally' ? SKULL_SOUND_STEMS.scoringTeam : SKULL_SOUND_STEMS.scoringEnemy
     let precedent: number | undefined
     for (const p of team.total) {
-      if (precedent !== undefined && p.v > precedent) out.push(soundEvent(frameToMs(p.t, doc), stem))
+      if (precedent !== undefined && p.v > precedent) out.push(soundEvent(frameToMs(p.t, doc), stem, NO_OWNER))
       precedent = p.v
     }
   }
@@ -247,6 +248,7 @@ export function skullSoundEvents(
   const lives = doc.objectiveObjects ?? []
   const toleranceFrames = durationToFrames(TOLERANCE_MS, doc)
   const retombeeFrames = durationToFrames(RETOMBEE_MS, doc)
+  const owners = soundOwnersOf(doc)
   const out: ReplaySoundEvent[] = []
 
   // LES APPARITIONS SONT UN ENSEMBLE D'INSTANTS, pas une suite de `push` : l'apparition
@@ -259,21 +261,23 @@ export function skullSoundEvents(
 
   for (const c of carries) {
     const prise = priseSurRepos(lives, c.t0, toleranceFrames) ? SKULL_SOUND_STEMS.taken : SKULL_SOUND_STEMS.pickup
-    out.push(soundEvent(frameToMs(c.t0, doc), prise))
+    // Les gestes du crâne porté sont à son porteur ; son apparition et les points d’équipe, à personne.
+    const porteur = owners.xuids(c.xuid)
+    out.push(soundEvent(frameToMs(c.t0, doc), prise, porteur))
     if (!c.closed) continue
     // CHUTE ou HORS MAP, jamais les deux : le crane est retombe au sol, ou il a disparu.
     if (retombeApres(lives, c.t1, retombeeFrames)) {
-      out.push(soundEvent(frameToMs(c.t1, doc), SKULL_SOUND_STEMS.dropped))
+      out.push(soundEvent(frameToMs(c.t1, doc), SKULL_SOUND_STEMS.dropped, porteur))
       continue
     }
-    out.push(soundEvent(frameToMs(c.t1, doc), SKULL_SOUND_STEMS.despawn))
+    out.push(soundEvent(frameToMs(c.t1, doc), SKULL_SOUND_STEMS.despawn, porteur))
     // ... et le crane REAPPARAIT sur son socle a la vie suivante. C'est ce chainage qui borne
     // le nombre d'apparitions (cf. l'en-tete).
     const socle = premiereVieApres(lives, c.t1)
     if (socle !== undefined) apparitions.add(socle)
   }
 
-  for (const t of apparitions) out.push(soundEvent(frameToMs(t, doc), SKULL_SOUND_STEMS.spawn))
+  for (const t of apparitions) out.push(soundEvent(frameToMs(t, doc), SKULL_SOUND_STEMS.spawn, NO_OWNER))
   out.push(...ticketsDeMarque(doc, allyTeam))
   return out.sort((a, b) => a.ms - b.ms)
 }

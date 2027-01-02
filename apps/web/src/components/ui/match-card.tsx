@@ -25,7 +25,7 @@ import { skillDeltaScale, kdaDivergentScale, mmrDeltaScale } from '@/lib/accessi
 import { tokenCssVar } from '@/lib/accessibility'
 import { dropShadowForDifficulty } from '@/lib/medalDifficulty'
 import { formatMessage } from '@/lib/i18n/format'
-import { effectiveDmgPerFrag, intlLocale } from '@/lib/formatters'
+import { effectiveDmgPerFrag, intlLocale, formatNumber } from '@/lib/formatters'
 import { commonManifest, type CommonManifestKey } from '@/lib/i18n/generated/common'
 import { normalizeModeLabel } from '@/lib/halo/modeLabel'
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/locale'
@@ -363,7 +363,7 @@ export function MatchCard({ match: m, locale = DEFAULT_LOCALE, timezone = 'UTC',
                           className="text-xs font-semibold leading-none"
                           style={{ color: tokenCssVar(skillDeltaScale(skillDelta)) }}
                         >
-                          {skillDelta >= 0 ? `+${skillDelta.toFixed(1)}` : skillDelta.toFixed(1)} {t('common.units.points_short')}
+                          {skillDelta >= 0 ? '+' : ''}{formatNumber(skillDelta, locale, 1)} {t('common.units.points_short')}
                         </span>
                       )}
                     </div>
@@ -429,7 +429,7 @@ export function MatchCard({ match: m, locale = DEFAULT_LOCALE, timezone = 'UTC',
                         className="text-2xl font-black leading-none"
                         style={{ color: tokenCssVar(kdaDivergentScale(m.kda)) }}
                       >
-                        {m.kda.toFixed(2)}
+                        {formatNumber(m.kda, locale, 2)}
                       </span>
                       <span className="text-2xs font-medium leading-none text-muted-foreground">{t('common.match_card.kda')}</span>
                     </div>
@@ -467,7 +467,7 @@ export function MatchCard({ match: m, locale = DEFAULT_LOCALE, timezone = 'UTC',
                 )}
                 {m.avg_life_secs != null && (
                   <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-sm font-bold text-foreground leading-none">{m.avg_life_secs.toFixed(1)} s</span>
+                    <span className="text-sm font-bold text-foreground leading-none">{formatNumber(m.avg_life_secs, locale, 1)} s</span>
                     <span className="text-2xs font-medium leading-none text-muted-foreground">{t('common.match_card.avg_life')}</span>
                   </div>
                 )}

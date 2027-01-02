@@ -298,8 +298,13 @@ databases) ran on all of them.
   same total order (instant descending, then `match_id` descending: Q25 ranks with that tie-break),
   and the context label ("Recent matches") from the navigation context descriptor
   (`useMatchNeighborsResolved`). Q25 reads the LIVE shared reader like the tile loader, never the
-  immutable snapshot (`neighborsRead`): a snapshot cut before the latest matches would return no
+  immutable snapshot (`historyRead`): a snapshot cut before the latest matches would return no
   neighbours for them and a short total for the others (`TestMatchNeighbors_LisentLeLiveJamaisLeSnapshot`).
+  Amended 2026-12-31: every match-page read that spans SEVERAL matches follows the same rule
+  (encounters Q23, Q23b, Q28c; averages Q29). A match enters the snapshot only once all its
+  derivations are done, up to 60 days after it was played, so these totals ran short. Measured on a
+  copy of a real base: 616 encounters on the snapshot, 618 live; the five reads take about 120 ms live
+  and 190 ms on the snapshot (`TestMatchView_HistoriqueLitLeLiveJamaisLeSnapshot`).
 - Title-agnostic: no comparison of a title slug; the window test runs under `halo_infinite` and
   `halo_5`.
 

@@ -1,6 +1,6 @@
 # ADR 0051 — 3D replay: how the contributor's scene is integrated
 
-Status: accepted (2026-11-30), first integration code (plan lot 1) written on the same date. Amended: 2026-11-30 (Tasks tab, 3D folder shared by two servers), 2026-12-02 (3D view, a fourth 2D background), 2026-12-08 ("Satellite" images published; one cached map per map and quality), 2026-12-10 (permanent fork "Hindsight", host entry, network lent by LevelUp).
+Status: accepted (2026-11-30), first integration code (plan lot 1) written on the same date. Amended: 2026-11-30 (Tasks tab, 3D folder shared by two servers), 2026-12-02 (3D view, a fourth 2D background), 2026-12-08 ("Satellite" images published; one cached map per map and quality), 2026-12-10 (permanent fork "Hindsight", host entry, network lent by LevelUp), 2026-12-29 (unpublished upstream commit, drawing on the page, map key replaced, encode cache cap).
 Relates to: ADR 0043 (briques are published modules; the scene is not one), ADR 0045 (desktop shell and server
 sidecar), ADR 0044 (deployment profile, capabilities), ADR 0041 (module boundaries), ADR 0034 (the replay document the
 scene reads).
@@ -317,3 +317,34 @@ revision of the scene's cache, the scene's source of game and Halo data, and the
 - **The page.** The scene mounts on `SceneHost.document`, and the page releases the scene's session (`releaseSceneSession`)
   when it is left.
 - **Credit.** The acknowledgments name Hindsight (the maintained fork of the scene) next to the contributor.
+
+## Amendment of 2026-12-29 — An unpublished upstream commit, drawn on the page
+
+- **Two merges into the fork.** The contributor's published `v0.2.11` first (tag `v0.2.11-levelup.1`), then his
+  unpublished commit `4a2f260e`. This is an exception to "we merge HIS versions" (amendment of 2026-12-10). The first
+  tag is the fallback if the second merge is too slow or too heavy on memory; going back to it also brings back the
+  map key below, which that tag still needs.
+- **Published versions.** The second merge is tag `v0.2.11-levelup.2` of the fork (commit `eee8d479`), whose Go module and web
+  package LevelUp requires together. It reads the film decoder `v1.13.1` (document schema 177), the version LevelUp requires.
+- **Kill effects off by default.** Tag `v0.2.11-levelup.3` (commit `a1c5e703`) only changes that default: the players' cosmetic
+  kill effects are not prepared at the open nor drawn. LevelUp shows no switch for them. To check at each upstream merge.
+- **Faster opens, same picture.** Tag `v0.2.11-levelup.4` (commit `f405d900`): late objects linked in the same task share one
+  hidden draw, a weapon model lying on the ground is measured once, a map's plants are compacted with kept tables, and a closed
+  match is no longer held by the last frame's module lists. Ours, to keep at each upstream merge.
+- **Drawn on the page.** The host entry keeps the scene on the page. Upstream's separate drawing thread is not used: it
+  would lose the map kept between two matches and the work started before the document arrives, and it does not receive
+  the server base of a host page.
+- **The map key is replaced by the address of the map file.** This replaces the map key of the amendments of 2026-12-08
+  and 2026-12-10. The host hands nothing: the scene asks `GET .../matches/{id}/mesh/file`, gets
+  `/api/maps/{key}/mesh.glb` (the same for every match of the map, another one after a rebuild) and keeps the decoded
+  map under it. LevelUp relays both under `/scene3d`, behind the same session and capability as the rest, and no longer
+  serves `map_key` in the state of a match.
+- **A game still downloading is a typed error.** `theater.ErrGameDownloading` is mapped to
+  `domain.ErrReplay3DGameDownloading`. The Games tab says it, a match not built yet stays queued and says it too
+  (`waiting_for_download`), and a match already built opens. The shared libraries are asked for again every two minutes, and
+  the queue resumes by itself.
+- **Texture encode cache.** The scene caps it at 2 GiB (`<3D folder>/cache/ktx2`, least recently used removed). It is
+  part of the scene's `Other` bytes: neither LevelUp's map cap nor the sizes of the Games tab count it.
+- **Formats.** Map build 160 and layer revision 19: the format stamp of a shared 3D folder rises, and a server still on
+  the older scene falls back to its default folder and says so; nothing is removed. Libraries are now built per
+  revision (`<name>/r<revision>`), and a vehicle library is added.

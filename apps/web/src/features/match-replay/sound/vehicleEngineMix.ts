@@ -80,7 +80,7 @@ export function planEngineSegments(
     const a = Math.max(ep.t0Ms, bounds.startMs)
     const b = Math.min(ep.t1Ms, bounds.endMs)
     if (b <= a) continue
-    const entered = ep.t0Ms >= bounds.startMs
+    const entered = ep.t0Ms >= bounds.startMs && !ep.sansEnter
     const enterDur = entered ? durOf(stems.enter) : null
     // La voix tenue démarre à la jonction de l'enter quand il joue, au bord du clip sinon.
     let heldStart = rel(a)
@@ -97,7 +97,7 @@ export function planEngineSegments(
       heldStart = fadeAt
       heldFadeIn = ENGINE_CROSSFADE_S
     }
-    const exits = ep.t1Ms <= bounds.endMs
+    const exits = ep.t1Ms <= bounds.endMs && !ep.sansExit
     const courses = durOf(stems.loop) === null ? [] : courseSpans(ep, a, b)
     for (let i = 0; i < courses.length; i++) {
       const c = courses[i]

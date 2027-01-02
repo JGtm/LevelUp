@@ -436,14 +436,15 @@ WHERE rn = 1`
 
 // Q26k : Home — arme favorite (kills totaux) du joueur toutes armes confondues.
 // Paramètre : ?1 = xuid.
+// Le %s reçoit la clause des matchs exclus (PlayerDB.SQLWithoutExcluded) ou rien.
 // Requête sur pdb.Player (shared attaché). Label résolu ensuite via pdb.Metadata.
-const Q26kFavoriteWeapon = `
+const Q26kFavoriteWeaponTpl = `
 SELECT
     wk.effective_weapon_id AS weapon_id,
     COUNT(*)               AS total_kills
 FROM v_weapon_kills wk
 WHERE wk.xuid = ?
-  AND wk.effective_weapon_id NOT IN (0, 1, 2)
+  AND wk.effective_weapon_id NOT IN (0, 1, 2)%s
 GROUP BY wk.effective_weapon_id
 ORDER BY total_kills DESC
 LIMIT 1`

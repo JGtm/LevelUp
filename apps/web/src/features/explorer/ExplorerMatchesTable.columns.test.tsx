@@ -286,7 +286,7 @@ describe('ExplorerMatchesTable — badge « En placement » (Perf/ΔPerf/Note, V
     })
     renderWithProviders(<ExplorerMatchesTable rows={[row]} playerSlug="me" />)
     expect(screen.queryByText('En placement')).not.toBeInTheDocument()
-    expect(screen.getByText('73')).toBeInTheDocument()
+    expect(screen.getByText('73,0')).toBeInTheDocument()
     expect(screen.getByText('LUSR')).toBeInTheDocument()
   })
 })

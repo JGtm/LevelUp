@@ -97,4 +97,18 @@ describe('useColumnSort', () => {
     act(() => result.current.header('name').onClick())
     expect(names(result.current.rows)).toBe('dcbAa')
   })
+
+  it('ne relance aucun rendu de lui-même quand le composant se rend à nouveau', async () => {
+    let renders = 0
+    const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+    const { rerender } = renderHook(() => {
+      // Une boucle s'arrête ici au lieu de figer le test.
+      if (++renders > 20) throw new Error('rendus sans fin')
+      return useColumnSort(ROWS, COLUMNS)
+    })
+    await settle()
+    rerender()
+    await settle()
+    expect(renders).toBe(2)
+  })
 })

@@ -25,6 +25,7 @@ export interface SoloSheetText {
   roles: Record<ObjectiveRole, string>
   pctFmt: (v: number) => string
   durationFmt: (seconds: number) => string
+  numberFmt: (v: number) => string
   /** « JGtm · Drapeau\nVols de drapeau : 3 des 14 de mon camp (21,4 %) ». */
   lineTip: (player: string, family: string, column: string, value: string, camp: string, pct: string | null) => string
 }
@@ -41,7 +42,7 @@ interface Props {
 const INK = SQUAD_MAIN_PLAYER_INK
 
 export function ObjectiveSoloSheetCard({ sheet, name, emblemUrl, familyLabel, columns, t }: Props) {
-  const fmt = (v: number, duration: boolean) => (duration ? t.durationFmt(v) : String(Math.round(v * 10) / 10))
+  const fmt = (v: number, duration: boolean) => (duration ? t.durationFmt(v) : t.numberFmt(v))
   return (
     <ObjectifFrame title={t.title} info={t.info} testId="objective-solo-sheet">
       <SquadPlayerSheet

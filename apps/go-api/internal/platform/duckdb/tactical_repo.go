@@ -137,7 +137,7 @@ func (r *TacticalRepo) MapsPlayed(ctx context.Context, q domain.TacticalQuery) (
 
 	perim, perimArgs := clausePerimetre(q)
 	args := append([]any{domain.OutcomeWin, domain.OutcomeLoss, q.PlayerXUID}, perimArgs...)
-	query := resolveCampaignExclusion(QTacticalMaps, r.pdb.TitleSlug, "mr") + perim +
+	query := r.pdb.resoudreMasquage(ctx, QTacticalMaps, "mr") + perim +
 		` GROUP BY mr.map_id ORDER BY matchs DESC, mr.map_id`
 
 	rows, err := db.QueryContext(ctx, query, args...)

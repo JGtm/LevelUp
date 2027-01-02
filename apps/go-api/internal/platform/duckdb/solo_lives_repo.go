@@ -160,7 +160,8 @@ func (r *SoloLivesRepo) lireParJoueur(
 	if err := lire(qSoloMorts, "c.match_id", "c.victim_xuid", "", func(rows *sql.Rows) error { return scanMortSituee(rows, of) }); err != nil {
 		return err
 	}
-	// La Campagne est exclue (D-5) : la fenêtre de la page l'exclut déjà, la lecture ne s'y fie pas.
+	// La Campagne est exclue : la fenêtre de la page l'exclut déjà, la lecture ne s'y fie pas. Les matchs exclus
+	// par le joueur restent : la page d'un match exclu lit les vies de ce match.
 	exclusion := excludeCampaignByMatchID(pdbTitleSlug(r.pdb), "e.match_id")
 	return lire(qSoloFrags, "e.match_id", "e.feed_killer_xuid", exclusion, func(rows *sql.Rows) error { return scanFragLu(rows, of) })
 }

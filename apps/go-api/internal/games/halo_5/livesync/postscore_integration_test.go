@@ -18,6 +18,7 @@ import (
 	halo5 "levelup/go-api/internal/games/halo_5"
 	"levelup/go-api/internal/platform/dblease"
 	syncpkg "levelup/go-api/internal/sync"
+	"levelup/go-api/internal/sync/playerhold"
 
 	h5api "github.com/JGtm/halo-api/halo5"
 )
@@ -87,6 +88,27 @@ func TestPostScore_EnrichissementAttendLeVerrouDuJoueur(t *testing.T) {
 	held.Release()
 	if !errors.Is(err, dblease.ErrDBLocked) {
 		t.Fatalf("verrou du joueur tenu ailleurs : err = %v, attendu une cause %v", err, dblease.ErrDBLocked)
+	}
+}
+
+// Un rejeu complet des notes a rendu le verrou entre deux segments mais garde son tour : le LUSR du post-score attend
+// la fin du rejeu, dont il verrait sinon le filigrane remis à zéro.
+func TestPostScore_LUSRAttendLeTourDUnRejeuComplet(t *testing.T) {
+	f := newPostScoreFixture(t)
+	rejeu, err := playerhold.Acquire(context.Background(), f.player, "rejeu")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rejeu.Yield(context.Background(), "segment")
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	err = f.postScore(ctx, carnageOnly{}, nil)
+	rejeu.Release()
+	if !errors.Is(err, dblease.ErrDBLocked) {
+		t.Fatalf("rejeu en cours : err = %v, attendu une cause %v", err, dblease.ErrDBLocked)
+	}
+	if err := f.postScore(context.Background(), carnageOnly{}, nil); err != nil {
+		t.Fatalf("rejeu terminé : %v", err)
 	}
 }
 

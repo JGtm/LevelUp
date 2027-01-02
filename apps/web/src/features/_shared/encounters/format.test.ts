@@ -25,17 +25,17 @@ describe('formatKDCross — frags/morts en croisé', () => {
 
 describe('formatKDRatio — frags ÷ morts', () => {
   it('rend le tiret dès qu’un côté est absent (là où le croisé, lui, affiche 0)', () => {
-    expect(formatKDRatio(null, 2)).toBe('—')
-    expect(formatKDRatio(3, null)).toBe('—')
-    expect(formatKDRatio(undefined, undefined)).toBe('—')
+    expect(formatKDRatio(null, 2, 'fr')).toBe('—')
+    expect(formatKDRatio(3, null, 'fr')).toBe('—')
+    expect(formatKDRatio(undefined, undefined, 'fr')).toBe('—')
   })
   it('zéro mort : ∞ avec des frags, tiret sans — 0/0 n’est pas un ratio infini', () => {
-    expect(formatKDRatio(5, 0)).toBe('∞')
-    expect(formatKDRatio(0, 0)).toBe('—')
+    expect(formatKDRatio(5, 0, 'fr')).toBe('∞')
+    expect(formatKDRatio(0, 0, 'fr')).toBe('—')
   })
   it('deux décimales, toujours', () => {
-    expect(formatKDRatio(3, 2)).toBe('1.50')
-    expect(formatKDRatio(1, 3)).toBe('0.33')
+    expect(formatKDRatio(3, 2, 'fr')).toBe('1,50')
+    expect(formatKDRatio(1, 3, 'fr')).toBe('0,33')
   })
 })
 

@@ -27,10 +27,10 @@ export const EN_TEXT = {
   reactivateTooltip: 'Re-include this match in stats and analyses',
   excludeConfirmTitle: 'Exclude this match?',
   excludeConfirmBody:
-    'This match will be marked irrelevant and removed from stats. The performance score and LUSR of subsequent matches will be recomputed (a few seconds).',
+    'This match will be marked irrelevant and removed from stats. The performance score and LUSR of later matches are then recalculated in the background.',
   reactivateConfirmTitle: 'Reactivate this match?',
   reactivateConfirmBody:
-    'This match will be re-included in stats. The performance score and LUSR of subsequent matches will be recomputed (a few seconds).',
+    'This match will be re-included in stats. The performance score and LUSR of later matches are then recalculated in the background.',
   confirmAction: 'Confirm',
   cancelAction: 'Cancel',
   excludeRankedDenied: 'Ranked matches cannot be excluded (official CSR)',

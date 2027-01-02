@@ -230,7 +230,7 @@ describe('LeaderboardBlock', () => {
     // moyenne (1050/20=52,5%), delta signé, nb matchs.
     const aceRow = screen.getByText('Ace').closest('tr')!
     expect(within(aceRow).getByText('65,0%')).toBeInTheDocument()
-    expect(within(aceRow).getByText('1.80')).toBeInTheDocument()
+    expect(within(aceRow).getByText('1,80')).toBeInTheDocument()
     expect(within(aceRow).getByText('52,5%')).toBeInTheDocument()
     expect(within(aceRow).getByText('+3')).toBeInTheDocument()
     expect(within(aceRow).getByText('20')).toBeInTheDocument()

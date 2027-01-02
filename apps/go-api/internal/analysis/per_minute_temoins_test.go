@@ -81,7 +81,7 @@ func TestTemoinMinute_HighlightTuile(t *testing.T) {
 		mkRow(23, 13, 5, 1051, canonical.OutcomeLoss, nil, nil),
 		mkRow(99, 99, 99, 0, canonical.OutcomeLoss, nil, nil),
 	}
-	item := buildPerMinuteHighlightCanonical(window)
+	item := buildPerMinuteHighlightCanonical(window, "en")
 	if item == nil {
 		t.Fatal("tuile attendue")
 	}
@@ -93,7 +93,7 @@ func TestTemoinMinute_HighlightTuile(t *testing.T) {
 	}
 	temoinS(t, "highlight.value", item.Value, "1.03")
 
-	if got := buildPerMinuteHighlightCanonical([]canonical.PlayerMatchRow{mkRow(9, 4, 2, 0, canonical.OutcomeWin, nil, nil)}); got != nil {
+	if got := buildPerMinuteHighlightCanonical([]canonical.PlayerMatchRow{mkRow(9, 4, 2, 0, canonical.OutcomeWin, nil, nil)}, "en"); got != nil {
 		t.Errorf("durée nulle : tuile nil attendue, obtenu %+v", got)
 	} else {
 		t.Log("highlight.zero = nil")

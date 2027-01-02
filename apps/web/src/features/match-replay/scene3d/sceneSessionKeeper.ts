@@ -3,9 +3,9 @@
  *
  * Le paquet de la scène garde d'une ouverture à l'autre ce qu'il a chargé : la carte, les bibliothèques communes
  * (armes, Spartans), le moteur de rendu et ses programmes compilés. À l'ouverture d'un match, il retire lui-même de
- * son cache les cartes des autres matchs (`evictOtherMaps` du paquet) ; avec la clé de carte de l'hôte (`mapKey`), un
- * autre match sur la même carte et à la même qualité retrouve la carte déjà chargée. Changer de carte ne libère donc
- * rien ici : seule l'ancienne carte part, et la suivante profite du reste.
+ * son cache les cartes des autres matchs (`evictOtherMaps` du paquet). La carte est rangée sous l'adresse de son
+ * fichier, que le serveur rend (`mesh/file`) : un autre match sur la même carte et à la même qualité la retrouve déjà
+ * chargée. Changer de carte ne libère donc rien ici : seule l'ancienne carte part, et la suivante profite du reste.
  *
  * Ce gardien ne décide que de la SORTIE DÉFINITIVE : quitter la page du rejeu arme un délai (`SCENE_RETAIN_MS`) ; s'il
  * s'écoule sans réouverture, tout est libéré (`releaseSceneSession`). Une ouverture annule le délai.

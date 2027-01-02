@@ -338,8 +338,8 @@ Référence complète des commandes : `docs/COMMANDS.md`. Déploiement : `docs/R
    Réutiliser les KPI dérivés existants, ne pas recalculer ad hoc.
 10. **Ratings** : lecteurs → vues `_latest` uniquement (règle ART n°2). LUSR : v2 seul
     (ADR 0024) ; la v1 est SUPPRIMÉE (code, tests, interrupteurs `LEVELUP_LUSR_*`, aperçu
-    `--lusr --dry-run`). Rejeu complet : `RecomputeLUSRCanonicalWithAccess` (rafales courtes
-    de l'écrivain partagé, jamais en continu) ou `…ForPlayer` (handle déjà tenu) ; les 8
+    `--lusr --dry-run`). Rejeu complet : `RecomputeLUSRCanonicalWithAccess` (calcul en
+    mémoire sous des lectures bornées, états écrits en une rafale courte de l'écrivain partagé) ou `…ForPlayer` (handle déjà tenu) ; les 8
     composantes (`lusr_component_history`) sont écrites par la v2, les matchs `is_excluded`
     n'entrent pas dans la note.
 11. **Feature flags** : pas de flag qui laisse une feature OFF « pour plus tard » —

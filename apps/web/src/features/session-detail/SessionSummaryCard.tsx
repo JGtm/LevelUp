@@ -17,14 +17,15 @@ import { Card, CardContent } from '@/components/ui/card'
 import { EmptyStateNotice } from '@/components/ui/empty-state'
 import { tokenCssVar, type SemanticToken } from '@/lib/accessibility'
 import { accuracyScale, kdScale, lifespanScale, perfScale } from '@/lib/accessibility/scales'
-import { formatDurationMMSS, formatDurationMShort, displayRatingLabel } from '@/lib/formatters'
+import { formatDurationMMSS, formatDurationMShort, displayRatingLabel, formatNumber } from '@/lib/formatters'
 import { combatYieldToken } from '@/lib/formatters/combatYield'
 import { useProvidesDamageTaken } from '@/lib/damage/effectiveHp'
 import type { SessionCompareEntry } from '@/lib/api/types'
 import { useFieldMappings } from '@/lib/i18n/fieldMappings'
 
-import { formatNumber, formatPercent, formatRankDelta, rankDeltaToken, useSessionT } from './_shared'
+import { formatPercent, formatRankDelta, rankDeltaToken, useSessionT } from './_shared'
 import { log } from './_logger'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 interface Props {
   entry: SessionCompareEntry | null
@@ -41,6 +42,7 @@ export function SessionSummaryCard({ entry }: Props) {
   const { data: fieldMappings } = useFieldMappings()
   const labelOf = (key: string): string => fieldMappings?.fields[key]?.label ?? key
   const t = useSessionT()
+  const locale = useAppShellStore((s) => s.locale)
   // false (Halo 5) → DR non calculable : on neutralise la Résistance dans l'accent
   // (sinon DR=0 tirerait l'accent vers le rouge) ; le composite reste visible dès
   // que le Rendement (OC) existe, et affiche N/A pour la Résistance.
@@ -78,12 +80,12 @@ export function SessionSummaryCard({ entry }: Props) {
       {/* Précision moyenne de la session (le KDA est désormais au centre du donut F/D/A). */}
       <KpiStat
         label={labelOf('accuracy')}
-        value={entry.avg_accuracy != null ? formatPercent(entry.avg_accuracy * 100) : '—'}
+        value={entry.avg_accuracy != null ? formatPercent(entry.avg_accuracy * 100, locale) : '—'}
         accent={entry.avg_accuracy != null ? accuracyScale(entry.avg_accuracy * 100) : undefined}
       />
       <KpiStat
         label={t('session.detail.stat_kills_per_match')}
-        value={formatNumber(entry.kills_per_match, 1)}
+        value={formatNumber(entry.kills_per_match, locale, 1)}
         accent={kdScale(entry.kdr)}
       />
       <KpiStat
@@ -96,7 +98,7 @@ export function SessionSummaryCard({ entry }: Props) {
       />
       <KpiStat
         label={t('session.detail.stat_perf_score')}
-        value={formatNumber(entry.performance_score, 1)}
+        value={formatNumber(entry.performance_score, locale, 1)}
         token={perfAccent(entry.performance_score)}
         accent={perfAccent(entry.performance_score)}
       />
@@ -130,7 +132,7 @@ export function SessionSummaryCard({ entry }: Props) {
       {entry.skill_rating_delta != null && entry.skill_rating_type ? (
         <KpiStat
           label={`Δ ${displayRatingLabel(entry.skill_rating_type) ?? ''}`}
-          value={formatRankDelta(entry.skill_rating_delta, entry.skill_rating_type)}
+          value={formatRankDelta(entry.skill_rating_delta, entry.skill_rating_type, locale)}
           token={rankDeltaToken(entry.skill_rating_delta)}
           accent={rankDeltaToken(entry.skill_rating_delta)}
         />

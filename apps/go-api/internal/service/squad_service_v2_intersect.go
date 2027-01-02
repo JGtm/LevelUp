@@ -29,7 +29,7 @@ func (s *SquadServiceV2) loadAllPlayers(
 	for _, gt := range allGTs {
 		gt := gt
 		g.Go(func() error {
-			rows, err := s.loader.LoadFor(gctx, slug, gt, filters)
+			rows, err := s.loader.LoadFor(gctx, slug, gt, filtersFor(filters, gt != mainGT))
 			if err != nil {
 				if errors.Is(err, games.ErrCapabilityNotSupported) {
 					mu.Lock()
@@ -54,4 +54,11 @@ func (s *SquadServiceV2) loadAllPlayers(
 		return nil, nil, err
 	}
 	return perPlayer, capGaps, nil
+}
+
+// filtersFor rend les filtres de chargement d'un membre. L'exclusion d'un match est le choix de celui dont
+// la page s'affiche : celle d'un coéquipier ne retire rien à l'escouade.
+func filtersFor(filters port.PlayerMatchFilters, teammate bool) port.PlayerMatchFilters {
+	filters.IncludeExcluded = teammate
+	return filters
 }

@@ -73,7 +73,7 @@ export interface FocusFilter {
  * lu dans la vie qui vient de finir — la même frontière que `ownerAtFrameOrLast`. Un slot négatif (aucun
  * auteur mesuré) ou sans vie avant l'image n'a pas de partie : rien n'est deviné.
  */
-function slotParty(
+export function slotParty(
   bySlot: ReturnType<typeof buildLivesBySlot>,
   slot: number,
   frame: number,
@@ -90,6 +90,19 @@ function occupantParty(
   frame: number,
 ): ElementParty | null {
   return partyOf(slotParty(bySlot, ride.slot, frame)?.life, ride.xuid)
+}
+
+/** Les parties d'une destruction de véhicule : ceux qui étaient à bord et celui qui l'a détruit. */
+export function destructionParties(
+  bySlot: ReturnType<typeof buildLivesBySlot>,
+  track: ReplayVehicleTrackReady,
+  frame: number,
+): ElementParty[] {
+  return present(
+    ...vehicleActiveRides(track, frame).map((r) => occupantParty(bySlot, r, frame)),
+    partyOf(undefined, track.destruction?.by?.xuid),
+    partyOf(undefined, track.destruction?.occupant),
+  )
 }
 
 function present(...parties: Array<ElementParty | null>): ElementParty[] {
@@ -120,13 +133,7 @@ export function buildFocusFilter(
       shown(present(...vehicleActiveRides(track, frame).map((r) => occupantParty(bySlot, r, frame)))),
     occupant: (ride, frame) => shown(present(occupantParty(bySlot, ride, frame))),
     vehicleDestruction: (track, frame) =>
-      shown(
-        present(
-          ...vehicleActiveRides(track, frame).map((r) => occupantParty(bySlot, r, frame)),
-          partyOf(undefined, track.destruction?.by?.xuid),
-          partyOf(undefined, track.destruction?.occupant),
-        ),
-      ),
+      shown(destructionParties(bySlot, track, frame)),
     reveal: (r, frame) =>
       shown(present(slotParty(bySlot, r.owner, r.ownerFrame), slotParty(bySlot, r.slot, frame))),
   }

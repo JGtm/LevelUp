@@ -24,6 +24,7 @@ import type { ExplorerMatchRow, SessionDetailMatchRow } from '@/lib/api/types'
 import { tokenCssVar } from '@/lib/accessibility'
 
 import { formatRankDelta, rankDeltaToken, useSessionT } from './_shared'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 // I16 : tri client activé (sortable) — l'ordre initial doit reproduire le tri
 // chronologique ASC déjà appliqué manuellement ci-dessous (`rows` useMemo),
@@ -111,6 +112,7 @@ export function toExplorerRow(m: SessionDetailMatchRow, withFriends: boolean): E
 
 export function SessionMatchesTable({ matches, playerSlug, variant = 'full', withFriends = false }: Props) {
   const t = useSessionT()
+  const locale = useAppShellStore((s) => s.locale)
   // Tri chronologique ASC (oldest first) — cohérent avec les charts de session
   // au-dessus. start_time ISO UTC → comparaison lexicale = ordre chrono.
   const rows = useMemo(
@@ -140,13 +142,13 @@ export function SessionMatchesTable({ matches, playerSlug, variant = 'full', wit
           if (d == null) return '-'
           return (
             <span className="font-mono tabular-nums" style={{ color: tokenCssVar(rankDeltaToken(d)) }}>
-              {formatRankDelta(d, ctx.row.original.rating_type ?? '')}
+              {formatRankDelta(d, ctx.row.original.rating_type ?? '', locale)}
             </span>
           )
         },
       },
     ],
-    [deltaRatingLabel],
+    [deltaRatingLabel, locale],
   )
 
   // Début de session = match le plus ancien (start_time ISO UTC → tri lexical = chrono).

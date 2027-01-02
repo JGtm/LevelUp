@@ -13,8 +13,8 @@
  * DEMONTER LA SCENE NE LIBERE PAS SA SESSION : le paquet garde d'une ouverture a l'autre la carte, ses
  * bibliotheques, le moteur de rendu et son contexte WebGL, pour qu'une bascule 2D / 3D dans le meme rejeu soit
  * immediate. Le gardien (`sceneSessionKeeper`) decide quand tout liberer : une seule carte gardee (celle du match et
- * sa qualite : un autre match de la meme carte la retrouve), remplacee a l'ouverture d'une autre, liberee quand la page du rejeu est quittee sans retour (`leaveScene3dSession`, appele par
- * `useReleaseScene3dOnLeave`). `releaseScene3dSession` libere le tout sans attendre.
+ * sa qualite : un autre match de la meme carte la retrouve), remplacee a l'ouverture d'une autre, liberee quand la
+ * page du rejeu est quittee sans retour (`leaveScene3dSession`, appele par `useReleaseScene3dOnLeave`). `releaseScene3dSession` libere le tout sans attendre.
  */
 import { useEffect, useRef } from 'react'
 
@@ -24,7 +24,7 @@ import { createSceneSessionKeeper, SCENE_CACHE_CAP_BYTES } from './sceneSessionK
 
 type SceneModule = typeof import('@jgtm/infinite-theater-3d-scene')
 
-/** L'hôte que la page donne à la scène (celui du paquet, avec la clé de la carte du match `mapKey`), nommé ici pour que seul ce fichier importe le paquet. */
+/** L'hôte que la page donne à la scène (celui du paquet), nommé ici pour que seul ce fichier importe le paquet. */
 export type PageSceneHost = SceneHost
 
 /** Charge la scene et sa feuille de style (un seul chargement, partage entre les montages). */

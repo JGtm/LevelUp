@@ -28,81 +28,65 @@ func isMapUnknown(err error) bool {
 
 // matchState rend l'état du match aux deux qualités.
 func (s *Service) matchState(ctx context.Context, h *hosted, info matchInfo, titleSlug string) domain.Replay3DMatchState {
-	st := domain.Replay3DMatchState{
+	return domain.Replay3DMatchState{
 		Standard: s.qualityState(ctx, h, info, titleSlug, domain.Replay3DQualityStandard),
 		High:     s.qualityState(ctx, h, info, titleSlug, domain.Replay3DQualityHigh),
 	}
-	// La clé de la carte ne se lit que pour un match que la scène a construit : la mesure du dossier (brève en cache)
-	// n'est pas payée à chaque relevé d'un match en file.
-	if st.Standard.State == domain.Replay3DBuildReady || st.High.State == domain.Replay3DBuildReady {
-		st.MapKey = s.mapKeyOfBuilt(ctx, h, info.FullID)
-	}
-	return st
-}
-
-// mapKeyOfBuilt rend la clé de la carte d'un match que la scène dit construit. La mesure en cache peut précéder la
-// construction : si elle ne connaît pas le match, elle est refaite une fois, pour que le premier état « prêt » porte la
-// clé (une clé qui arrive plus tard change l'identité de la carte d'une scène déjà ouverte).
-func (s *Service) mapKeyOfBuilt(ctx context.Context, h *hosted, fullID string) string {
-	u, ok := s.measure(ctx, h, false)
-	if !ok {
-		return ""
-	}
-	if key := mapKeyOf(u, fullID); key != "" {
-		return key
-	}
-	if u, ok = s.measure(ctx, h, true); ok {
-		return mapKeyOf(u, fullID)
-	}
-	return ""
 }
 
 // qualityState rend l'état d'un match à une qualité : la demande en cours, la file, puis la scène, puis ce que
-// l'index a retenu d'un échec ou d'un refus d'espace.
+// l'index a retenu d'un échec ou d'un refus d'espace. La demande en cours et la file se lisent sous le MÊME verrou :
+// la boucle fait passer une demande de l'une à l'autre, et une demande vue nulle part laisserait la page, qui ne relit
+// que l'état d'un match en attente, sur un état périmé.
 func (s *Service) qualityState(ctx context.Context, h *hosted, info matchInfo, titleSlug, quality string) domain.Replay3DQualityState {
 	loc := i18n.FromContext(ctx)
 	key := queueItem{TitleSlug: titleSlug, MatchID: info.FullID, Quality: quality}.key()
-	if st, ok := s.inFlight(h, key, info.FullID, quality, loc); ok {
-		return st
+	hold := s.downloadHold(h) // avant le verrou : la retenue interroge la scène
+	h.mu.Lock()
+	active := h.active != nil && h.active.item.key() == key
+	var step string
+	var queued domain.Replay3DQualityState
+	var waiting bool
+	if active {
+		step = h.active.step
+	} else {
+		queued, waiting = s.waitingLocked(h, key, hold, loc)
 	}
-	if st, ok := s.waiting(h, key, loc); ok {
-		return st
+	h.mu.Unlock()
+	switch {
+	case active:
+		return inFlight(h, info.FullID, quality, step, loc)
+	case waiting:
+		return queued
 	}
 	return s.settled(ctx, h, info.FullID, titleSlug, quality, loc)
 }
 
-// inFlight : la demande que la boucle traite en ce moment.
-func (s *Service) inFlight(h *hosted, key, fullID, quality string, loc i18n.Locale) (domain.Replay3DQualityState, bool) {
-	h.mu.Lock()
-	var step string
-	match := h.active != nil && h.active.item.key() == key
-	if match {
-		step = h.active.step
-	}
-	h.mu.Unlock()
-	if !match {
-		return domain.Replay3DQualityState{}, false
-	}
+// inFlight : la demande que la boucle traite en ce moment, à cette étape.
+func inFlight(h *hosted, fullID, quality, step string, loc i18n.Locale) domain.Replay3DQualityState {
 	st := domain.Replay3DQualityState{State: domain.Replay3DBuildBuilding, Step: step}
 	if step == domain.Replay3DStepBuilding {
 		st.Progress = h.scene.Status(fullID, quality).Progress
 	}
 	st.Message = buildingMessage(loc, st)
-	return st, true
+	return st
 }
 
-// waiting : la demande qui attend dans la file. Une préparation automatique attend la fin de la partie.
-func (s *Service) waiting(h *hosted, key string, loc i18n.Locale) (domain.Replay3DQualityState, bool) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
+// waitingLocked : la demande qui attend dans la file. Le téléchargement du jeu retient tout match non construit ; une
+// préparation automatique attend la fin de la partie. L'appelant tient h.mu.
+func (s *Service) waitingLocked(h *hosted, key string, hold downloadHold, loc i18n.Locale) (domain.Replay3DQualityState, bool) {
 	for i, r := range replay3dqueue.Order(rulesOf(h.items)) {
 		if r.Key != key {
 			continue
 		}
+		st := domain.Replay3DQualityState{State: domain.Replay3DBuildQueued, Position: i + 1}
+		if hold.holds(key) {
+			st.WaitingForDownload, st.Message = true, i18n.Msg(loc, "replay3d.waiting_for_download", nil)
+			return st, true
+		}
 		if it := h.items[slices.IndexFunc(h.items, func(q queueItem) bool { return q.key() == key })]; it.FilmRetries > 0 {
 			return filmWaitingState(loc), true // le film n'est pas encore à l'archive : la reprise se fait seule
 		}
-		st := domain.Replay3DQualityState{State: domain.Replay3DBuildQueued, Position: i + 1}
 		st.WaitingForGame = !r.Requested && !s.cfg.Prep.heavyAllowed()
 		if st.WaitingForGame {
 			st.Message = i18n.Msg(loc, "replay3d.waiting_for_game", nil)
@@ -254,9 +238,12 @@ func librariesState(loc i18n.Locale, sc domain.Replay3DBuildStatus) domain.Repla
 	case domain.Replay3DBuildReady:
 		st.Message = i18n.Msg(loc, "replay3d.libraries.ready", nil)
 	case domain.Replay3DBuildFailed:
-		if errors.Is(sc.Err, domain.ErrReplay3DGameNotFound) {
+		switch {
+		case errors.Is(sc.Err, domain.ErrReplay3DGameNotFound):
 			st.Message = i18n.Msg(loc, "replay3d.libraries.game_not_found", nil)
-		} else {
+		case errors.Is(sc.Err, domain.ErrReplay3DGameDownloading):
+			st.Message = i18n.Msg(loc, "replay3d.libraries.game_downloading", nil)
+		default:
 			st.Message = i18n.Msg(loc, "replay3d.libraries.failed", nil)
 		}
 	}

@@ -4,6 +4,8 @@
  */
 import type { ReplayBounds, ReplayMapObject, ReplayPoint } from '@/lib/api/types'
 
+import { formatNumber } from '../formatters/number'
+import type { Locale } from '../i18n/locale'
 import { clamp } from '../clamp'
 import { lastIndexAtOrBefore, upperBound } from '../indexSearch'
 import { matchClock } from './matchClock'
@@ -447,9 +449,9 @@ export function formatClock(ms: number): string {
   return `${Math.floor(total / 60)}:${sec < 10 ? '0' : ''}${sec}`
 }
 
-/** formatSeconds rend un délai court en secondes avec une décimale (virgule décimale FR/EN). */
-export function formatSeconds(ms: number): string {
-  return `${(Math.max(0, ms) / 1000).toFixed(1)} s`
+/** formatSeconds rend un délai court en secondes avec une décimale, au séparateur de la langue. */
+export function formatSeconds(ms: number, locale: Locale): string {
+  return `${formatNumber(Math.max(0, ms) / 1000, locale, 1)} s`
 }
 
 /**

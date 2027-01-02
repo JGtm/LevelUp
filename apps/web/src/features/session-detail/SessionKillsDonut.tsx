@@ -12,7 +12,8 @@ import type { SemanticToken } from '@/lib/accessibility'
 import { useFieldMappings } from '@/lib/i18n/fieldMappings'
 import type { SessionDetailMatchRow } from '@/lib/api/types'
 
-import { formatNumber } from './_shared'
+import { formatNumber } from '@/lib/formatters'
+import { useAppShellStore } from '@/stores/appShellStore'
 
 interface Props {
   title: string
@@ -24,6 +25,7 @@ interface Props {
 
 export function SessionKillsDonut({ title, matches, kda, height = 260 }: Props) {
   const { data: fieldMappings } = useFieldMappings()
+  const locale = useAppShellStore((s) => s.locale)
   const fields = fieldMappings?.fields
 
   const labels = useMemo(
@@ -73,7 +75,7 @@ export function SessionKillsDonut({ title, matches, kda, height = 260 }: Props) 
       series={total === 0 ? [] : series}
       sliceColors={sliceColors}
       height={height}
-      centerValue={kda != null ? formatNumber(kda, 2) : undefined}
+      centerValue={kda != null ? formatNumber(kda, locale, 2) : undefined}
       centerLabel={kda != null ? labels.kda : undefined}
     />
   )

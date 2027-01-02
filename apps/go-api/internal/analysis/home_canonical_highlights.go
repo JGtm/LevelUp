@@ -13,6 +13,7 @@ import (
 
 	"levelup/go-api/internal/domain"
 	"levelup/go-api/internal/games/canonical"
+	"levelup/go-api/internal/i18n"
 )
 
 // BuildHighlightsFromCanonical : full canonical (P4.3 finale).
@@ -129,7 +130,7 @@ func BuildHighlightsFromCanonical(rows []canonical.PlayerMatchRow, locale string
 			detail := homeMapModeDetail(locale, assetText(best.Summary.Map), modeText(*best))
 			highlights = append(highlights, domain.HighlightItem{
 				TitleKey:   "highlight.title.kda_peak",
-				Value:      fmt.Sprintf("%.2f", *best.Self.KDA),
+				Value:      i18n.FormatFixed(normalizeHomeLocale(locale), *best.Self.KDA, 2),
 				Detail:     detail,
 				ValueColor: highlightKDAColor(*best.Self.KDA),
 			})
@@ -142,7 +143,7 @@ func BuildHighlightsFromCanonical(rows []canonical.PlayerMatchRow, locale string
 	}
 
 	// Highlight 6 : Per-minute.
-	if perMin := buildPerMinuteHighlightCanonical(window); perMin != nil {
+	if perMin := buildPerMinuteHighlightCanonical(window, locale); perMin != nil {
 		highlights = append(highlights, *perMin)
 	}
 
@@ -164,7 +165,7 @@ func BuildHighlightsFromCanonical(rows []canonical.PlayerMatchRow, locale string
 		detailKey := "highlight.detail.volume_wr"
 		if kdaN > 0 {
 			detailKey = "highlight.detail.volume_kda_wr"
-			params["kda"] = fmt.Sprintf("%.2f", kdaSum/float64(kdaN))
+			params["kda"] = i18n.FormatFixed(normalizeHomeLocale(locale), kdaSum/float64(kdaN), 2)
 		}
 		highlights = append(highlights, domain.HighlightItem{
 			TitleKey:     "highlight.title.volume",

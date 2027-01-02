@@ -12,7 +12,7 @@ import type { ReplayDocument, ReplayGrenade } from '@/lib/api/types'
 
 import { SOUND_CUT_MAX_S, SOUND_FADE_S, soundEnvelope } from './replayAudio'
 import {
-  buildSoundTimeline,
+  buildSoundTimeline as pisteAvecProprietaires,
   killSound,
   killSourceSpriteStem,
   shotSoundStem,
@@ -26,6 +26,9 @@ import {
   SOUND_RESYNC_JUMP_MS,
 } from './replaySoundCursor'
 import { testReplayDoc } from '../test/testDoc'
+import { sansProprietaires } from '../test/soundFixtures'
+
+const buildSoundTimeline = (...args: Parameters<typeof pisteAvecProprietaires>) => sansProprietaires(pisteAvecProprietaires(...args))
 
 /** URL de vignette telle que le backend la compose (adapter_asset_urls.go + static.URL). */
 function vignette(sprite: string): string {

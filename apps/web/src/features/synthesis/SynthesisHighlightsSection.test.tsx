@@ -75,7 +75,7 @@ describe('SynthesisHighlightsSection', () => {
 
     it('affiche le K/D du meilleur match', () => {
       renderSection(fullPreview)
-      expect(screen.getByText('4.00')).toBeInTheDocument()
+      expect(screen.getByText('4,00')).toBeInTheDocument()
     })
 
     it('affiche la performance de chaque match, sans classe qui la masque selon la largeur', () => {
@@ -120,7 +120,7 @@ describe('SynthesisHighlightsSection', () => {
       renderSection(fallbackPreview)
       expect(screen.getByText('Meilleurs matchs')).toBeInTheDocument()
       // kda=8.0
-      expect(screen.getByText('8.00')).toBeInTheDocument()
+      expect(screen.getByText('8,00')).toBeInTheDocument()
     })
 
     it('n\'affiche pas "Matchs difficiles" si worst_by_deaths est vide', () => {

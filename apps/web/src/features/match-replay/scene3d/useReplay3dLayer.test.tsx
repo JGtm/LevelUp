@@ -75,23 +75,21 @@ describe('useReplay3dLayer', () => {
     expect(result.current.minimap).toBe(true)
   })
 
-  it('état prêt, document en route : l’hôte existe sans document, avec la clé de carte, et rien ne passe à l’écran', () => {
-    const withKey = { standard: { state: 'ready' }, high: { state: 'absent' }, map_key: 'carte-a' } as Replay3dPreparation['state']
-    prep.value = preparation({ state: withKey, document: undefined, documentPending: true })
+  it('état prêt, document en route : l’hôte existe sans document, et rien ne passe à l’écran', () => {
+    prep.value = preparation({ document: undefined, documentPending: true })
     const { result, rerender } = renderHook((p: Replay3dLayerInput) => useReplay3dLayer(p), { initialProps: input() })
     const host = result.current.stage?.host
     expect(host).toBeTruthy()
     expect(host?.document).toBeUndefined()
-    expect(host).toMatchObject({ matchId: 'm-1', quality: 'standard', mapKey: 'carte-a' })
+    expect(host).toMatchObject({ matchId: 'm-1', quality: 'standard' })
     expect(host?.action).toMatchObject({ shotFx: [] })
     expect(result.current.stage?.documentPending).toBe(true)
     expect(result.current.minimap).toBe(false)
     expect(result.current.exportTarget).toBeNull()
-    // Le document arrive : l'hôte le porte, la clé de carte nommée au montage ne bouge pas.
-    prep.value = preparation({ state: { ...withKey, map_key: 'autre' } as Replay3dPreparation['state'] })
+    // Le document arrive : l'hôte le porte.
+    prep.value = preparation()
     rerender(input())
     expect(result.current.stage?.host?.document).toBe(DOC)
-    expect(result.current.stage?.host?.mapKey).toBe('carte-a')
     expect(result.current.stage?.documentPending).toBe(false)
     expect(result.current.minimap).toBe(true)
   })
@@ -199,35 +197,6 @@ describe('useReplay3dLayer', () => {
     const { result } = renderHook(() => useReplay3dLayer(input()))
     expect(result.current.stage).toBeNull()
     expect(result.current.dimension.value).toBe('2d')
-  })
-
-  it('l’hôte porte la clé de la carte du match quand le serveur la rend, et la garde tant que le match est le même', () => {
-    prep.value = preparation({ state: { standard: { state: 'ready' }, high: { state: 'absent' }, map_key: 'carte-a' } as Replay3dPreparation['state'] })
-    const { result, rerender } = renderHook((p: Replay3dLayerInput) => useReplay3dLayer(p), { initialProps: input() })
-    expect(result.current.stage?.host?.mapKey).toBe('carte-a')
-    // Un relevé d'état sans clé ne change pas l'identité de la carte ouverte (la scène la rechargerait).
-    prep.value = preparation()
-    rerender(input())
-    expect(result.current.stage?.host?.mapKey).toBe('carte-a')
-    // Un autre match sans clé connue : pas de clé, la scène garde sa carte par match.
-    rerender(input({ matchId: 'm-2' }))
-    expect(result.current.stage?.host?.mapKey).toBeUndefined()
-  })
-
-  it('la clé de carte qui arrive pendant que la scène est montée ne change pas l’hôte ; elle sert à l’ouverture suivante', () => {
-    prep.value = preparation() // scène ouverte sans clé
-    const withKey = { standard: { state: 'ready' }, high: { state: 'absent' }, map_key: 'carte-a' } as Replay3dPreparation['state']
-    const { result, rerender } = renderHook((p: Replay3dLayerInput) => useReplay3dLayer(p), { initialProps: input() })
-    expect(result.current.stage?.host?.mapKey).toBeUndefined()
-    prep.value = preparation({ state: withKey })
-    rerender(input())
-    expect(result.current.stage?.host?.mapKey).toBeUndefined()
-    // La scène se ferme (bandeau : plus de document), puis rouvre : la clé est prise.
-    prep.value = preparation({ document: undefined, view: { kind: 'band', band: { kind: 'absent' } }, state: withKey })
-    rerender(input())
-    prep.value = preparation({ state: withKey })
-    rerender(input())
-    expect(result.current.stage?.host?.mapKey).toBe('carte-a')
   })
 
   it('choisir la 3D sur ce match ouvre le bandeau ; le segment 2D rend la 2D sans toucher au choix retenu', () => {

@@ -93,7 +93,7 @@ func (r *SquadRepo) loadMapStatsSquadShared(ctx context.Context, mainXUID string
 
 	// Masquage Campagne (Halo 5) : registre aliasé "r", résolu AVANT Sprintf
 	// (sans placeholder). No-op Infinite. Item backlog H1.
-	tpl := resolveCampaignExclusion(Q42MapStatsForSquadSharedTpl, pdbTitleSlug(r.pdb), "r")
+	tpl := r.pdb.resoudreMasquage(ctx, Q42MapStatsForSquadSharedTpl, "r")
 	q := fmt.Sprintf(tpl, Placeholders(len(squadXUIDs)), len(uniqueXUIDs(squadXUIDs)))
 	args := make([]any, 0, len(squadXUIDs)+1+len(excludeXUIDs))
 	for _, x := range squadXUIDs {

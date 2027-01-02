@@ -104,7 +104,7 @@ func projeterRivaux(lus []rivalLu) []domain.CareerRivalRawRow {
 // lireRivaux lit les matchs du joueur puis Q27 bornée à ces matchs : TOUS les adversaires, SANS
 // nom. Sans match : aucune ligne, sans requête (`IN ()` n'est pas du SQL valide).
 func (r *CareerRepo) lireRivaux(ctx context.Context, db *sql.DB) ([]string, []rivalLu, error) {
-	matchs, err := matchsDeLHistorique(ctx, db, r.historique())
+	matchs, err := matchsDeLHistorique(ctx, db, r.historique(ctx))
 	if err != nil {
 		return nil, nil, fmt.Errorf("CareerRepo.GetRivals: %w", err)
 	}

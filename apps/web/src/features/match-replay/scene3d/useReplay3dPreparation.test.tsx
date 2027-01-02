@@ -20,7 +20,7 @@ const MATCH = '11111111-2222-4333-8444-555555555555'
 const PATH = `${API}/players/jg/matches/${MATCH}/replay/3d`
 
 const q = (over: Partial<Replay3DQualityState> = {}): Replay3DQualityState => ({
-  state: 'absent', position: 0, progress: 0, waiting_for_game: false, retryable: false, message: '', ...over,
+  state: 'absent', position: 0, progress: 0, waiting_for_game: false, waiting_for_download: false, retryable: false, message: '', ...over,
 })
 const state = (standard: Partial<Replay3DQualityState>, high: Partial<Replay3DQualityState> = {}): Replay3DMatchState => ({
   standard: q(standard), high: q(high),

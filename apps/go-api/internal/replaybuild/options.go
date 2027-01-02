@@ -77,5 +77,8 @@ func (b *Builder) buildReplayOptions(ctx context.Context,
 		Vitesse:          replay.OptionsVitesse{Fils: b.fils},
 		SpawnPoints:      cat.spawnPts,
 		SpawnPointsState: cat.spawnPointsState,
+		// LA VITESSE DES CORPS (`tracks[].fullRate.velT/vx/vy/vz`) : le décodeur ne la publie que sur demande, la scène 3D
+		// la lit dans le document stocké. Toute cuisson de LevelUp passe par cette fonction.
+		VitessesDesCorps: true,
 	}
 }

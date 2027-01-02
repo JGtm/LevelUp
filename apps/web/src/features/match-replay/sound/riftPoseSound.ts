@@ -15,6 +15,7 @@
 import type { ReplayDocumentReady } from '../../../lib/replay/replayNormalize'
 import { frameToMs } from '../../../lib/replay/replayLogic'
 import { soundEvent, type ReplaySoundEvent } from './replaySoundVariants'
+import { soundOwnersOf } from './soundOwners'
 
 /** Le stem de la pose de la faille. */
 export const RIFT_POSE_SOUND_STEM = 'translocator_deploy'
@@ -24,9 +25,10 @@ export const RIFT_POSE_HIT_OFFSET_MS = 1045
 
 /** riftPoseSoundEvents — un son par pose publiée, son coup à l'instant de la pose. */
 export function riftPoseSoundEvents(doc: ReplayDocumentReady): ReplaySoundEvent[] {
+  const owners = soundOwnersOf(doc)
   return doc.riftPoses.map((p) => {
     let depart = frameToMs(p.t, doc) - RIFT_POSE_HIT_OFFSET_MS
     if (p.a !== undefined) depart = Math.max(depart, frameToMs(p.a, doc))
-    return soundEvent(Math.max(0, depart), RIFT_POSE_SOUND_STEM)
+    return soundEvent(Math.max(0, depart), RIFT_POSE_SOUND_STEM, owners.slot(p.slot, p.t))
   })
 }

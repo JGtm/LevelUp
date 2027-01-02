@@ -153,7 +153,6 @@ const titleScopedInvocations: Record<string, () => readonly unknown[]> = {
   adminCoachTracking: () => queryKeys.adminCoachTracking(T, '90d', 'fr'),
   ascensionProgress: () => queryKeys.ascensionProgress(P, T, 'fr'),
   ascensionProgressAll: () => queryKeys.ascensionProgressAll(P, T),
-  ascensionProfileAll: () => queryKeys.ascensionProfileAll(P, T),
   ascensionAll: () => queryKeys.ascensionAll(P, T),
   ascensionJourneyAll: () => queryKeys.ascensionJourneyAll(P, T),
   ascensionJourney: () => queryKeys.ascensionJourney(P, T, 'fr', '', 50),

@@ -74,7 +74,7 @@ function highName(high: HighBar, t: Scene3dText): string {
     case 'active':
       return t.highTitle
     case 'queued':
-      return t.highQueued(high.position)
+      return high.download || t.highQueued(high.position)
     case 'building':
       return high.preparing ? t.highPreparing : t.highBuilding(percentOf(high.progress))
     case 'failed':

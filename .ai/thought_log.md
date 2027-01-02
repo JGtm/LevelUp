@@ -1,8 +1,124 @@
-## [2026-12-30] Version 8.3.6 : défauts trouvés en contrôlant les vérifications, préparée pour `main` - En cours
+## [2027-01-02] Version 8.4.0 : page figée par les tableaux triables corrigée - Complété
+
+- **Constat** : pendant la vérification à l'écran des clips, cocher un temps fort sur la page d'un match figeait la page (processeur à 100 %, sans fin). Reproduit trois fois sur la copie d'essai.
+- **Cause** : `useColumnSort` passe un tableau `sorting` neuf à chaque rendu ; TanStack Table recalcule les lignes triées, puis son retour automatique en page 1 redéfinit l'état, donc un nouveau rendu, sans fin dès le second rendu du composant. Code présent depuis la 8.2.0 (déduit : les versions publiées ont le même défaut).
+- **Décision technique principale** : `autoResetPageIndex: false` dans `useColumnSort`, qui n'a pas de pages ; les douze tableaux qui l'utilisent sont couverts. Les autres tableaux du front gardent leur tri et leurs lignes stables : pas touchés.
+- **Résultats observés** : test de non-régression en échec sans le correctif (« rendus sans fin »), vert avec.
+- **Vérifications à l'écran** (copie d'essai) : image du rejeu 3D juste sur quatre matchs, sons d'un joueur masqué absents de l'export, deux clips générés après le correctif et regardés image par image.
+- **`gate-push`** : lint Go 0, types et lint web verts, 24 154 tests Go sans échec. `replay-equiv` : 20 différents, références toujours figées à la v1.11.1. Les écarts neufs suivent la v1.13.1 (listes de messages des builds 1.4 à 1.10 enfin lues, pings, lunette, drapeau), mesurée le 29/12 sur 63 films contre l'API : frags, morts et aides inchangés (`.ai/annexes_8_4_0/mesure_v1130.md`). Baisse des créations d'objets sur quatre films anciens : attribuée à la relecture des listes (déduit).
+- **Démonstration** : ses 10 rejeux générés au schéma 177, 0 échec.
+- **Conclusion / prochaine étape** : fusion dans `main`, étiquette, puis régénération unique du parc.
+
+## [2027-01-01] Version 8.4.0 : publication accordée, notes et numéro posés - En cours
+
+- **Décision** (user, 2027-01-01) : accord pour publier la 8.4.0 quand elle est prête ; les deux vérifications du rejeu 3D (image ; son, clips et export) sont faites par Claude sur la copie d'essai, à l'écran, avant la publication.
+- **Décision technique principale** : numéro 8.4.0 dans la coquille, notes de version et journaux FR et EN datés du 02/01/2027. Ordre : vérifications à l'écran, `gate-push`, rejeux de la démonstration, `main` et étiquette, puis régénération unique du parc, passes dérivées et copie des rejeux en production.
+- **Armes au sol préparées plus tôt** (question du user) : non retenu. L'étape entière (`lit-models`) est descendue de 6,1 à 6,6 s à 1,3 à 1,6 s sur la carte la plus chargée ; l'avancer rendrait au mieux ce reste, sous le seuil de plusieurs secondes qu'il a fixé le 30/12.
+- **Conclusion / prochaine étape** : programme lourd dans la nuit du 01 au 02/01.
+
+## [2027-01-01] Version 8.4.0 : les deux ralentissements du rejeu 3D corrigés - Complété
+
+- **Décision technique principale** : scène `v0.2.11-levelup.4`. Un seul dessin caché pour les objets tardifs liés ensemble, hauteur de pose gardée par modèle, listes de la dernière image vidées à la fermeture, tables réutilisées pour les plantes.
+- **Résultats observés** (`.ai/annexes_8_4_0/mesure_ouverture_3d.md`) : Ravin Parasite 33,9 à 27,5 s ; second passage 22,4 à 18,8 s en moyenne (19,0 s en 8.3.4) ; mémoire encore utile 4,5 à 3,0 Go, mais la page occupe toujours environ 8 Go. Image identique, contrôlée objet par objet.
+- **Objets manquants à l'ouverture rapprochée de plusieurs matchs** : le contrôle final a montré une fois quatre textures et 27 pièces absentes sur Bazaar. Cause : `POST /scene3d/api/bundle`, chargement groupé de la scène, comptait dans le plafond de 300 demandes par minute, alors que les lectures GET de la scène en sont exemptées ; un lot refusé (429) n'est pas redemandé. Défaut antérieur à la 8.4 (mêmes refus dans les journaux du bureau le 08/12). Cette route exacte est exemptée, test écrit d'abord et rouge (20 refus sur 70).
+- **Avis de sécurité du 31/12** (RUSTSEC-2026-0752, `zbus`, dépendance Linux absente du binaire Windows) : versions corrigées dans `Cargo.lock` ; `main` a encore les anciennes.
+- **Garde des dettes datées** : cinq rappels « P4 ADR 0006 » (taux de victoire servi en 0..100) ont expiré le 31/12 et auraient rendu la CI rouge sur toutes les branches. Repoussés au 31/03/2027 : les traiter change le contrat de l'API et l'affichage. Entrée au backlog ; `main` les porte encore à l'ancienne date.
+- **Conclusion / prochaine étape** : vérifications à l'écran du user sur la copie d'essai, puis publication sur son accord.
+
+## [2026-12-31] Page d'un match : rencontres et moyennes lues sur tous les matchs - Complété
+
+- **Constat** : la page d'un match lit l'instantané, où un match n'entre qu'une fois « complet ». 31 des 33 matchs bloqués du compte ont leurs scores personnels en base sans le marqueur `psa_checked_at` (le chemin par match ne le pose pas, la convergence saute un match qui a déjà ses lignes) ; 2 sont des abandons sans note. Ils entrent par la pose forcée à 60 jours : 616 rencontres affichées au lieu de 618.
+- **Décision technique principale** : les lectures qui agrègent plusieurs matchs (Q23, Q23b, Q28c, Q29) lisent le live, comme la navigation (`historyRead`, ex-`neighborsRead`) ; ADR 0036 amendée. La règle de complétude n'est PAS changée : faire entrer un match plus tôt figerait sans elles les données écrites après la synchronisation (résumé d'usage du film), l'instantané ne se refaisant que si l'ensemble des matchs prêts change.
+- **Résultats observés** : sur une copie des bases du bureau, 618 au lieu de 616 ; cinq lectures en 120 ms environ en direct contre 190 ms sur l'instantané. Test `TestMatchView_HistoriqueLitLeLiveJamaisLeSnapshot` éprouvé par mutation (cinq cas rouges).
+- **Suite** : aucune.
+
+## [2026-12-31] Exclusion d'un match : réponse immédiate, notes recalculées en arrière-plan - Complété
+
+- **Décision technique principale** : le rejeu complet de la note de niveau se calcule en mémoire sous des lectures courtes et n'écrit la base partagée qu'une fois, à la fin (`skill.WithInMemoryReplay`) ; la route répond dès l'exclusion enregistrée et le recalcul tourne en tâche de fond. Mettre seulement en arrière-plan aurait ralenti toutes les pages pendant deux minutes. L'exclusion marque les notes « à rejouer » dans la même transaction (`sync_meta.scoring_revision`) : un arrêt en cours de recalcul se rattrape au démarrage (ADR 0047, amendement du jour).
+- **Résultats observés** (copie des bases du bureau, 1 178 matchs) : réponse en 37 ms contre environ 130 s ; recalcul en 15 à 19 s contre 101 s et plus ; pages aussi rapides pendant le recalcul qu'au repos (elles étaient 7 à 14 fois plus lentes) ; notes, composantes et états identiques ligne à ligne à l'ancien rejeu ; exclusions répétées pendant un recalcul prises en compte ; arrêt en plein recalcul repris au démarrage. Relecture : trois défauts mineurs corrigés (exclusion pendant un rejeu sur une base sans révision, synchronisation Halo 5 pendant un rejeu, changement de jeu pendant l'attente).
+- **Conclusion / prochaine étape** : part avec la 8.4.0.
+
+## [2026-12-31] Match exclu : retiré de toutes les statistiques du joueur - Complété
+
+- **Décision technique principale** : la liste des matchs exclus se lit une fois dans la base du joueur (cache du joueur, vidé par l'exclusion et par la synchronisation) et devient une clause `NOT IN` posée à côté de celle de la Campagne dans chaque lecture par joueur (`match_exclusion_filter.go`, fragments dans `sqlfrag/match_exclusion.go`). L'exclusion est le choix du joueur de la page : celle d'un coéquipier ne retire rien. La page du match, la navigation entre matchs, les récompenses et objectifs déjà crédités gardent le match. Côté web, l'exclusion périme toute réponse rangée sous le joueur, sauf les données de film.
+- **Garde-rail** : `TestLecteursExcluentLesMatchsRetires` refuse un lecteur qui masque la Campagne sans masquer les matchs exclus ; liste datée des lecteurs qui les gardent.
+- **Résultats observés** : copie des bases du bureau, ancienne et nouvelle version comparées sur 58 réponses d'API. Aucun match exclu : aucun écart hors ordre instable déjà présent. Deux matchs exclus : Synthèse, Séries, filtres et sessions passent de 1 230 à 1 228 matchs, comme l'historique ; la page du match exclu reste complète, seuls ses cumuls de citations ne le comptent plus. Relecture : deux défauts mineurs corrigés (carte de comparaison d'un autre joueur, rencontres de la page du match exclu) ; la comparaison en a trouvé un troisième (frags par vie vides sur cette page), corrigé avec son test.
+- **Conclusion / prochaine étape** : part avec la 8.4.0. Deux découvertes au backlog : durée d'une exclusion, rencontres de la page d'un match.
+
+## [2026-12-31] Version 8.4.0 : copie d'essai prête, mémoire et changement de carte mesurés - Complété
+
+- **Décision technique principale** : la copie d'essai (`Downloads/Scripts/essai-840`, sans jeton Xbox, mise à jour automatique coupée) sert aux vérifications à l'écran ; la 8.4.0 est comparée à la version installée sur huit matchs, deux séries alternées par version.
+- **Résultats observés** (`.ai/annexes_8_4_0/mesure_ouverture_3d.md`) : les dix matchs s'ouvrent ; mémoire de la page en palier vers 8,3 Go (6,0 Go en 8.3.4), sans fuite visible ; premier passage 10 % plus rapide, second passage 2,7 s plus lent. Deux ralentissements de plusieurs secondes localisés : modèles de Ravin Parasite, végétation au retour sur Bazaar et Aquarius.
+- **Conclusion / prochaine étape** : décision du user sur ces deux ralentissements, vérifications à l'écran, puis publication sur son accord.
+
+## [2026-12-31] Version 8.4.0 : page du rejeu 3D restée sur son message alors que le rejeu est prêt - Complété
+
+- **Décision technique principale** : l'état d'un match lit la demande en cours et la file sous un seul verrou. La lecture en deux temps laissait passer une demande que la boucle prenait entre les deux ; la vérification du téléchargement du jeu, ajoutée le 29/12 entre ces deux lectures, rendait le cas fréquent. La page, qui ne relit que l'état d'un match en attente, restait alors sur « version précédente » ou « absent ».
+- **Résultats observés** : 2 matchs sur 10 bloqués sur la copie d'essai (deux matchs à enregistrer de nouveau, le cas de tout rejeu 3D préparé avant la révision d'enregistrement) ; test écrit d'abord, rouge 5 fois sur 5, vert 30 fois sur 30 après la correction, tests du paquet verts avec `-race` ; les deux matchs s'ouvrent 3 fois sur 3.
+- **Conclusion / prochaine étape** : mesure de la mémoire sur 20 ouvertures, puis vérifications à l'écran du user sur la copie d'essai.
+
+## [2026-12-30] Version 8.4.0 : effets d'élimination cosmétiques coupés, optimisation de l'ouverture close - Complété
+
+- **Décision technique principale** (user, 2026-12-30) : les effets d'élimination des joueurs sont désactivés par défaut dans la scène (`v0.2.11-levelup.3`, seul changement). Les gains d'ouverture restants (drapeaux peints gardés par carte, modèles d'armes de la vue subjective gardés en mémoire) ne sont pas faits : au mieux 1,4 s en tout, estimé. Le user ne rouvre le sujet que pour un gain de plusieurs secondes.
+- **Résultats observés** : cause des 2 s de plus au retour seulement en partie établie (effets, 56 Mo de la vue subjective rechargés à chaque match). Les 0,9 s de préparation des modèles (`lit-models`) restent inexpliquées : elles avaient été attribuées aux drapeaux, mais les deux matchs mesurés sont des Assassin sans drapeau. Le gain des effets coupés n'est pas mesuré.
+- **Conclusion / prochaine étape** : vérifications à l'écran du user, puis publication sur son accord.
+
+## [2026-12-30] Version 8.4.0 : ouverture du rejeu 3D mesurée, chantier clos hors publication - Complété
+
+- **Décision technique principale** : la scène fusionnée est gardée, pas de repli sur `v0.2.11-levelup.1`. Les trois arguments contre le ralentissement en arrière-plan ne sont pas repris : un clip se rend sans eux, fenêtre réduite ou cachée.
+- **Résultats observés** (`.ai/annexes_8_4_0/mesure_ouverture_3d.md`, copie isolée sans jeton Xbox, 8.3.5 mesurée la même nuit) : premier match 18,2 à 19,6 s contre 21,3 à 21,6 s, autre match sur la même carte 11,1 à 11,5 s contre 10,4 à 10,9 s, retour sur un match vu 9,6 s contre 7,7 s, aucune perte du contexte graphique, page jusqu'à 0,7 Go de plus. Lecture et clips plus rapides.
+- **Conclusion / prochaine étape** : vérifications à l'écran du user (13 lignes), puis, sur son accord, préparation de la publication, `gate-push`, `main` et régénération unique.
+
+## [2026-12-29] Version 8.4.0 : décodeur v1.13.1 et scène v0.2.11-levelup.2 dans la release - En cours
+
+- **Décision technique principale** : LevelUp lit les deux versions publiées, sans dépendance locale. La v1.13.0 du décodeur a été suivie d'une v1.13.1 : trois garde-rails de LevelUp (sites de replis, porte unique aux octets) n'avaient pas été lancés avant l'étiquette.
+- **Résultats observés** : `go test ./...`, tests d'intégration des paquets touchés, tests `scene3d`, types et suite web complète (18 909 tests) verts. Revue finale : aucun défaut bloquant, trois points mineurs corrigés.
+- **Conclusion / prochaine étape** : mesure de l'ouverture du rejeu 3D sur une copie isolée (nuit du 29 au 30/12), puis vérifications à l'écran. La régénération du parc attend la publication.
+
+## [2026-12-29] Version 8.4.0 : match retenu pendant le téléchargement du jeu - Complété
+
+- **Décision technique principale** : tant que la scène dit que le jeu se télécharge, la boucle ne prend aucune demande dont le match n'est pas déjà construit ; elle reste en file, son état porte `waiting_for_download` (file des tâches : `waiting_for = download`). La boucle d'un hôte part après la première demande des éléments communs, sans quoi une file reprise partait avant que la scène ait regardé le jeu. Redemande des éléments communs : toutes les 2 min au lieu de 30 s.
+- **Résultats observés** : voir le compte rendu de la revue ; tests Go et web ciblés écrits rouges puis verts ; tests de moteur des joueurs masqués ajoutés et éprouvés par mutation.
+- **Suite** : voir le texte à l'écran sur une installation en cours de téléchargement.
+
+## [2026-12-29] Version 8.4.0 : lecture du décodeur v1.13.0 (schéma 177, faits 39) - En cours
+
+- **Décision technique principale** : les champs neufs ne sont pas recopiés dans le document servi à la page 2D (aucun lecteur ; la scène 3D reçoit le document stocké). Toute cuisson demande les vitesses des corps (`replaybuild/options.go`). Fixtures de contrat et témoins de dessin du web régénérés (témoins : seuls les comptes à rebours des socles changent).
+- **Résultats observés** : tests Go ciblés et d'intégration verts, `tsc` vert, tests web ciblés verts sauf la fraîcheur de la scène (replace local). Trois gardes de `archlint` refusent le code du décodeur v1.13.0 (un site d'extraction de bits, trois replis mal déclarés au registre).
+- **Suite** : régler ces trois gardes, poser le tag v1.13.0, monter le `require` : d'ici là ce commit ne compile pas avec le `go.mod` versionné.
+
+## [2026-12-29] Version 8.4.0 : jeu encore en téléchargement dit par la 3D - Complété
+
+- **Décision technique principale** : l'état des éléments communs reste `failed`, avec son texte (contrat d'API inchangé) ; la boucle de préparation les redemande à la scène toutes les 30 s tant que Steam télécharge. La page affiche désormais le texte du serveur sur un échec des éléments communs.
+- **Résultats observés** : compilation, vet et tests Go ciblés verts avec et sans `scene3d` ; types, lint et tests web ciblés verts (essai avec la scène locale).
+- **Suite** : voir le texte à l'écran sur une installation en cours de téléchargement.
+
+## [2026-12-29] Version 8.4.0 : LevelUp prêt pour la scène fusionnée - En cours
+
+- **Décision technique principale** : la clé de carte est retirée (la scène range la carte sous l'adresse de son fichier) ; les workers de la scène sont tous livrés en fichiers ; ADR 0051 amendé.
+- **Résultats observés** : essai avec la scène locale (non commitée) : compilation avec et sans l'étiquette, tests Go de la scène et de l'API, types et tests web de la scène verts ; le test de fraîcheur du commit de la scène reste rouge tant que les vraies versions ne sont pas posées.
+- **Suite** : poser le tag du fork et l'archive web, puis mesurer l'ouverture et la mémoire. Un repli sur `v0.2.11-levelup.1` demande de rétablir la clé de carte.
+
+## [2026-12-29] Version 8.4.0 : reprise de la branche actuelle de Hindsight - En cours
+
+- **Constat** : le contributeur a poussé environ 1 790 commits depuis sa 0.2.11, sans version publiée. Trois études (décodeur, scène, mesure sur 63 films) sont dans `.ai/annexes_8_4_0/`.
+- **Décision technique principale** : ses corrections du décodeur entrent une par une dans le nôtre (v1.13.0), jamais sa copie entière, qui perd des portages de drapeau et des lignes de score. Sa scène entre en deux marches, sa 0.2.11 publiée puis le commit figé `4a2f260e`, sans dessin dans un fil séparé.
+- **Résultats** : mesure de référence des deux décodeurs (63 films, aucun échec) ; plan `.ai/PLAN_8_4_0_HINDSIGHT_2026-12-29.md` validé par le user le même jour.
+- **Suite** : pistes décodeur, fork, coquille et études de vitesse lancées en parallèle.
+## [2026-12-30] Nombres dans la langue de l'interface, hors graphiques - Complété
+
+- **Constat** : une centaine de nombres affichés passaient par `toFixed` (web) ou `%.2f` (serveur) et gardaient un point décimal en français.
+- **Décision technique principale** : web, un seul `formatNumber(valeur, langue, décimales)` ; `formatNumberFixed`, `formatPercentValue` et les copies locales supprimés ; garde-rail `nombresDansLaLangue.guard.test.ts` (aucun `toFixed` à décimales affiché). Serveur : `i18n.FormatFixed` pour les tuiles de l'accueil, la tuile d'un match récent et les comportements du coach.
+- **Laissés tels quels** : champs de saisie numérique, export CSV, libellés d'anciens objectifs déjà écrits en base.
+- **Résultats observés** : balayage sans fenêtre de 50 pages en français (Halo Infinite et Halo 5, onglets de match compris) : restaient quatre nombres de l'accueil, composés par le serveur, et la note de performance de l'Explorer, corrigés. Rejeu 2D contrôlé par ses tests seulement (aucun rejeu sur la copie).
+- **Conclusion / prochaine étape** : fusionné dans `release/v8.4.0` (demande 268), CI verte ; part avec la 8.4.0.
+
+## [2026-12-30] Version 8.3.6 : défauts trouvés en contrôlant les vérifications, préparée pour `main` - En cours (site à déployer)
 
 - **Décision technique principale** : la version porte la demande 265. Aucun rattrapage à lancer : l'index `idx_arc_user_title` se retire au démarrage, les anciens objectifs du coach reviennent au joueur à la synchronisation. Les nombres au point décimal hors graphiques partent dans la version suivante.
 - **Résultats observés** : version posée dans la coquille de bureau, notes de version et journaux FR et EN datés.
-- **Conclusion / prochaine étape** : `make gate-push`, squash dans `main` (déploiement automatique), étiquette `v8.3.6` sur ce commit ; accord de l'utilisateur du 2026-12-30.
+- **Publication** : squash dans `main` (demande 266) et étiquette `v8.3.6` le 2026-12-30, installeur et mise à jour automatique en ligne. Contrôle local : lint et baseline Go verts ; `replay-equiv` rend l'écart connu du backlog.
+- **Conclusion / prochaine étape** : déploiement du site en échec, le VPS ne répond plus (ping, SSH, HTTPS) ; relancer « Deploy to VPS » dès son retour.
 
 ## [2026-12-30] Onze défauts trouvés en contrôlant les vérifications en attente - En cours
 
@@ -123618,3 +123734,9 @@ Prix : la carte se recharge à chaque réouverture (moment prêt en 12 s, plus l
 - **Copie neuve du dépôt, caches vides** : installeur complet en 13 min 51, téléchargements compris.
 - **CI** : fusionné dans `release/v8.3.1` (PR 236 et 237) ; CI de l'installeur verte, test d'installation compris, en 11 min 23 une fois le cache cargo réenregistré (20 min avant).
 - **Suite** : aucune.
+
+## [2026-12-29] Rejeu : « Seul » et « Masquer » coupent aussi les sons du joueur - Complété
+
+- **Décision technique principale** : demande de l'utilisateur. La règle des calques (`ownershipShown`) sert telle quelle au son : chaque producteur pose ses joueurs sur l'événement (slot lu à l'instant), un seul prédicat filtre à la lecture et à l'export ; les moteurs coupés deviennent des arrêts du plan. Les jingles d'objectif (drapeau, capture de zone, bombe explosée) suivent leur auteur, comme leurs éclats à la carte ; les états de zone restent.
+- **Résultats observés** : piste sans joueur masqué identique sur les documents témoins ; tests neufs et garde-rail des producteurs de sons.
+- **Conclusion / prochaine étape** : écoute par l'utilisateur.

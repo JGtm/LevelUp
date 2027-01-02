@@ -16,7 +16,7 @@
  */
 import { catalogText, type CatalogLabel } from '../i18n/catalogLabel'
 import type { REPLAY_TEXT, ReplayLocale } from '../i18n/i18n'
-import { formatSeconds, frameToMs, trackWindow } from '../../../lib/replay/replayLogic'
+import { frameToMs, trackWindow } from '../../../lib/replay/replayLogic'
 import type { ReplayDocumentReady, ReplayInventoryReady } from '../../../lib/replay/replayNormalize'
 import { currentLifeOf, nearestReading } from '../../../lib/replay/slotReadings'
 
@@ -160,9 +160,9 @@ export function inventoryEmptyHint(
   doc: ReplayDocumentReady,
 ): string {
   const why = empty.kind === 'dead' ? t.inventoryDeadHint : t.inventoryEmptyHint
-  const emptyAge = formatSeconds(frameToMs(Math.abs(empty.age), doc))
+  const emptyAge = t.secondsFmt(frameToMs(Math.abs(empty.age), doc))
   if (!read.substituted) return `${why} ${emptyAge} · ${t.inventoryNoPriorHint}`
-  const gearAge = formatSeconds(frameToMs(Math.abs(read.age), doc))
+  const gearAge = t.secondsFmt(frameToMs(Math.abs(read.age), doc))
   return `${why} ${emptyAge} · ${t.inventoryFallbackHint} ${gearAge}`
 }
 
@@ -298,7 +298,7 @@ export function grenadeBoxHint(
   carried: readonly { name: string; count: number }[],
   doc: ReplayDocumentReady,
 ): string {
-  const ms = formatSeconds(frameToMs(Math.abs(box.age), doc))
+  const ms = t.secondsFmt(frameToMs(Math.abs(box.age), doc))
   const when = box.age < 0 ? `${t.grenadeAhead} ${ms}` : `${t.grenadeAge} ${ms}`
   if (carried.length === 0) return when
   return `${carried.map((g) => `${g.name} ×${g.count}`).join(' · ')} · ${when}`
